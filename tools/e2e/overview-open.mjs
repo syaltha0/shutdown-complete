@@ -19,7 +19,7 @@ try {
  for (const state of ['empty','one','done','few','many','shutdown','inbox']) {
   const count = state === 'few' ? 3 : state === 'many' ? 12 : state === 'one' ? 1 : 0;
   await api.put(key, {...original, columns:[{id:'main',blocks:[]}], tasks:Array.from({length:state==='done'?3:count},(_,i)=>({id:'task'+i,text:'Review the next step '+i,done:state==='done'})),metrics:state==='few'?{}:{measure:0},shutdown:{done:state!=='shutdown',at:null,steps:{}}});
-  await api.put('inbox',{items:state==='inbox'?[{id:'incoming',text:'Sort this task'}]:[]});
+  await api.put('inbox',{items:state==='inbox'?[{id:'done',text:'Finished task',done:true,due:iso(time)},{id:'future',text:'Future task',done:false,due:'2099-12-31'},{id:'incoming',text:'Due task',done:false,due:iso(time)}]:[]});
   for (const [width,height] of [[1440,900],[390,844]]) for (const theme of ['light','dark']) {
    await p.setViewportSize({width,height}); await p.goto(s.url+'/');
    const tile=p.locator('.b-today'); await tile.waitFor(); await p.waitForTimeout(300);
@@ -39,7 +39,15 @@ try {
     assert.ok(gap<=8,'Add action follows content');
    }
    if(state==='shutdown') assert.equal(await tile.locator('.due').count(),1);
-   if(state==='inbox') assert.match(await tile.innerText(),/Inbox: 1 to sort/);
+   if(state==='inbox') {
+    assert.match(await tile.innerText(),/Tasks: 1 due today/);
+    assert.equal(await p.locator('a.rail-item[href="/tasks"] .count').innerText(),'1');
+    await tile.locator('a[href="/tasks/today"]').click();
+    await p.waitForURL('**/tasks/today');
+    assert.equal(await p.locator('.tk-views button[data-drop="today"][aria-current="page"]').count(),1);
+    await p.goto(s.url+'/');
+    await tile.waitFor();
+   }
    await p.screenshot({path:`${dir}/${state}-${width}-${theme}.png`,fullPage:true});
   }
   if(state==='few') {

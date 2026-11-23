@@ -2,6 +2,7 @@ import { CardHead } from "./CardHead";
 import { emptyInbox, featureOn, type InboxDoc } from "../../lib/model";
 import { onLinkClick } from "../../lib/router";
 import { useDoc } from "../../lib/useDoc";
+import { inView } from "../../lib/tasks";
 import { cardDone } from "../../lib/links";
 import { offerUndo } from "../../lib/undo";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -13,7 +14,7 @@ export function Today({ T, settings, t, day, update, tasks, B, now, plan }: Over
   const { value: inbox } = useDoc<InboxDoc>("inbox", emptyInbox);
   const [adding, setAdding] = useState(false);
   const metrics = settings.metrics.filter(m => m.kind === "number" && featureOn(settings, "metrics") && day?.metrics[m.id] == null);
-  const inboxCount = featureOn(settings, "inbox") ? (inbox?.items.length ?? 0) : 0;
+  const inboxCount = featureOn(settings, "inbox") ? (inbox?.items.filter(x => inView(x, "today")).length ?? 0) : 0;
   const shutdown = !day?.shutdown.done;
   const ended = now >= 1080 || (plan.length > 0 && plan.every(b => b.end <= now));
   const doneToday = day?.tasks.filter(x => x.done && x.text.trim()) ?? [];
@@ -63,7 +64,7 @@ export function Today({ T, settings, t, day, update, tasks, B, now, plan }: Over
       {tasks.length > fit && <li className="b-open-row b-today-more"><a href={`/day/${t}`} onClick={onLinkClick}>{B.openMore(tasks.length - fit)}<span aria-hidden="true"> ›</span></a></li>}
       {shutdown && row(<IconShutdown />, ended ? B.openClose : T.runShutdown, `/shutdown/${t}`, B.openClosingGroup, ended)}
       {metrics.length > 0 && row(<IconMetrics />, B.openMetrics(metrics.length), `/day/${t}`, B.openLog)}
-      {inboxCount > 0 && row(<IconInbox />, B.openInbox(inboxCount), "/inbox", B.openSort)}
+      {inboxCount > 0 && row(<IconInbox />, B.openInbox(inboxCount), "/tasks/today", B.openSort)}
     </ul>}
     {doneToday.length > 0 && <div className="b-open-done"><span className="num">{B.openDoneLine(doneToday.length)}</span><ul>{doneToday.slice(0, 3).map(x => <li key={x.id}><s title={x.text}>{x.text}</s></li>)}</ul></div>}
     </div>}
