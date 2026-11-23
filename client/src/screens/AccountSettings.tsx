@@ -293,6 +293,7 @@ export function ServerSettings() {
           </div>
         </Row>
       )}
+      <AnnouncementEditor value={state.announcement} />
       <SignupNote value={state.note} onSaved={(note) => setState({ ...state, note })} />
       <Invites state={state} onChange={(invites) => setState({ ...state, invites })} />
       <Row id="s-users" title={A.accounts(state.users.length)} about={A.adminAbout}>
@@ -555,4 +556,27 @@ function AccountActions({ u, onChange }: { u: AdminUser; onChange: (users: Admin
       </Pop>
     </div>
   </>;
+}
+
+function AnnouncementEditor({ value }: { value: import('../lib/api').Announcement | null }) {
+  const T = useT();
+  const { refresh } = useAccount();
+  const [text, setText] = useState(value?.text ?? '');
+  const [until, setUntil] = useState(() => value?.until ? new Date(Date.parse(value.until) - new Date(value.until).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  return <Row id="s-announcement" title={T.announcement.title} about={T.announcement.about}>
+    <form className="announcement-form" onSubmit={async (e) => {
+      e.preventDefault(); setBusy(true); setMessage('');
+      try { await api.setAnnouncement(text, until ? new Date(until).toISOString() : null); setMessage(T.announcement.saved); refresh(); }
+      catch { setMessage(T.announcement.error); } finally { setBusy(false); }
+    }}>
+      <label htmlFor="announcement-text">{T.announcement.title}</label>
+      <input id="announcement-text" className="input" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} />
+      <label htmlFor="announcement-until">{T.announcement.until}</label>
+      <input id="announcement-until" className="input" type="datetime-local" value={until} onChange={(e) => setUntil(e.target.value)} />
+      <div><button className="btn" disabled={busy}>{T.announcement.save}</button></div>
+      {message && <p role="status">{message}</p>}
+    </form>
+  </Row>;
 }

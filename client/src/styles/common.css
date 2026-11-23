@@ -170,3 +170,7 @@ td a { font-weight: 500; }
  .settings-section-links { display: none; }
  .settings-section-select { display: block; min-width: 0; }
 }
+
+.announcement-bar { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); margin-bottom: 16px; min-width: 0; font-size: var(--fs-small); }
+.announcement-bar span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.announcement-bar button { flex-shrink: 0; min-width: 44px; min-height: 44px; background: none; border: 0; color: inherit; cursor: pointer; }

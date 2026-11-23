@@ -90,6 +90,10 @@ function formProblem(b) {
   return null;
 }
 // A few lines from the owner, shown above the sign-up form ("This server is for our family", "Data stays at home").
+const announcement = (active = true) => {
+  const value = JSON.parse(db.meta.get('announcement', 'null'));
+  return value && (!active || !value.until || Date.parse(value.until) > Date.now()) ? value : null;
+};
 const signupNote = () => db.meta.get('signup_note', '') || '';
 const inviteOf = (token) => (token ? db.invites.valid(sha256(String(token))) : null);
 const baseUrl = (c) => APP_URL || `${c.req.header('x-forwarded-proto') || (COOKIE_SECURE ? 'https' : 'http')}://${c.req.header('x-forwarded-host') || c.req.header('host')}`;
@@ -185,7 +189,7 @@ app.get('/api/auth/state', (c) => {
   const attention = me?.user.is_admin ? db.requests.count() + db.users.list().filter((u) => !u.approved).length : undefined;
   return c.json({ setup: db.users.count() === 0, signups: signupsOpen(), invites: mode === 'invite', approval: mode === 'approve', attention,
     domains: mode === 'open' ? signupDomains() : [], note: me ? undefined : signupNote() || undefined, form: me ? undefined : formToken(),
-    policy: passwordPolicy(), mail: mailEnabled, source: SOURCE_URL, user: me ? publicUser(me.user) : null });
+    announcement: me ? announcement() : undefined, policy: passwordPolicy(), mail: mailEnabled, source: SOURCE_URL, user: me ? publicUser(me.user) : null });
 });
 
 /**
@@ -619,7 +623,7 @@ const userRows = () => db.users.list().map((u) => ({ id: u.id, email: u.email, n
   totp: !!u.totp_enabled, approved: !!u.approved, mustChange: !!u.must_change, created: u.created_at, suspended: !!u.suspended, lastSeen: u.last_seen, bytes: u.bytes }));
 app.get('/api/admin/state', (c) => c.json({
   signups: signupsOpen(), mode: signupMode(), domains: signupDomains(), note: signupNote(), mail: mailEnabled, users: userRows(), invites: db.invites.list().map(inviteRow),
-  requests: requestRows(), policy: passwordPolicy(),
+  requests: requestRows(), policy: passwordPolicy(), announcement: announcement(false),
 }));
 
 /**
@@ -649,6 +653,14 @@ app.put('/api/admin/password-policy', async (c) => {
   db.meta.set('password_policy', 'strong');
   db.users.askNewPasswords(user.id);
   return c.json({ policy: 'strong', changed: !fits });
+});
+app.put('/api/admin/announcement', async (c) => {
+  const b = await body(c);
+  if (typeof b.text !== 'string' || b.text.length > 200 || (b.until != null && (typeof b.until !== 'string' || !Number.isFinite(Date.parse(b.until))))) return fail(c, 'invalid');
+  const text = b.text.replace(/[\r\n]+/g, ' ').trim();
+  const value = text ? { text, until: b.until ? new Date(b.until).toISOString() : null } : null;
+  db.meta.set('announcement', JSON.stringify(value));
+  return c.json({ announcement: value });
 });
 app.put('/api/admin/state', async (c) => {
   const b = await body(c);

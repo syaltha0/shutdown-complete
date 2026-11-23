@@ -22,7 +22,9 @@ export interface User {
 
 export type PasswordPolicy = 'basic' | 'strong';
 
+export interface Announcement { text: string; until: string | null }
 export interface AuthState {
+  announcement?: Announcement | null;
   setup: boolean;
   /** anyone may sign up */
   signups: boolean;
@@ -60,6 +62,7 @@ export interface Invite { id: string; created: string; expires: string | null; m
 export interface InviteRequest { id: string; email: string; note: string; created: string }
 export interface AdminUser { id: string; email: string; name: string; isAdmin: boolean; verified: boolean; totp: boolean; approved: boolean; created: string; mustChange?: boolean; suspended: boolean; lastSeen: string | null; bytes: number }
 export interface AdminState {
+  announcement: Announcement | null;
   signups: boolean;
   mode: SignupMode;
   domains: string[];
@@ -229,6 +232,7 @@ export const api = {
   manageUser: (id: string, kind: string, current = '') => request<{ users: AdminUser[] }>(`/api/admin/users/${encodeURIComponent(id)}${kind === 'delete' ? '' : '/' + kind}`, { method: kind === 'delete' ? 'DELETE' : 'POST', body: JSON.stringify({ current }) }),
   declineUser: (id: string) => request<{ users: AdminUser[] }>(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   createInvite: (d: { uses: number; days: number; note: string; email: string; lang: string }) => post<{ id: string; link: string; sent: boolean; invites: Invite[] }>('/api/admin/invites', d),
+  setAnnouncement: (text: string, until: string | null) => request<{ announcement: Announcement | null }>('/api/admin/announcement', { method: 'PUT', body: JSON.stringify({ text, until }) }),
   setSignupNote: (note: string) => request<{ note: string }>('/api/admin/state', { method: 'PUT', body: JSON.stringify({ note }) }),
   inviteRequest: (id: string) => post<{ link: string; sent: boolean; email: string; requests: InviteRequest[]; invites: Invite[] }>(`/api/admin/requests/${encodeURIComponent(id)}/invite`),
   declineRequest: (id: string) => request<{ requests: InviteRequest[] }>(`/api/admin/requests/${encodeURIComponent(id)}`, { method: 'DELETE' }),

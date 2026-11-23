@@ -60,4 +60,3 @@
 .status-backup-file .row-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 
 /* The embedded section provides the server heading below the tabs. */
-:has(> .server-settings) > p:has(> a[href="/settings/status"]) { display: none; }

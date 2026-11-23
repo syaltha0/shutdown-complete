@@ -77,7 +77,7 @@ function Stagger() {
 interface SettingsCtx { settings: Settings; update: (fn: (s: Settings) => Settings) => void }
 const SettingsContext = createContext<SettingsCtx>({ settings: defaultSettings(), update: () => {} });
 export const useSettings = () => useContext(SettingsContext);
-const AccountContext = createContext<{ user: User; source: string; attention: number; refresh: () => void } | null>(null);
+const AccountContext = createContext<{ user: User; source: string; attention: number; announcement?: AuthState['announcement']; refresh: () => void } | null>(null);
 export const useAccount = () => useContext(AccountContext)!;
 
 export function App() {
@@ -119,7 +119,7 @@ export function App() {
   if (!state.user) return <Suspense fallback={<div className="loading-screen" />}><Auth state={state} onIn={() => { location.href = sessionStorage.getItem('together') ? '/focus' : '/'; }} /></Suspense>;
   if (state.user.mustChange) return <Suspense fallback={<div className="loading-screen" />}><MustChange user={state.user} source={state.source} /></Suspense>;
   return (
-    <AccountContext.Provider value={{ user: state.user, source: state.source, attention: state.attention ?? 0, refresh: load }}>
+    <AccountContext.Provider value={{ user: state.user, source: state.source, attention: state.attention ?? 0, announcement: state.announcement, refresh: load }}>
       <Planner />
     </AccountContext.Provider>
   );
@@ -325,6 +325,7 @@ function Shell() {
       )}
 
       <main className="canvas" key={r?.nav}>
+        <AnnouncementBar />
         <OfflineQueue />
         <ConflictDraft path={path} />
         <div className="phone-only phone-brand"><Mark />Shutdown Complete</div>
@@ -340,4 +341,22 @@ function Shell() {
       {r?.nav === 'day' && <Tour />}
     </div>
   );
+}
+
+function AnnouncementBar() {
+  const { announcement, user, refresh } = useAccount();
+  const T = useT();
+  const key = `sc-announcement:${user.id}`;
+  const [dismissed, setDismissed] = useState(() => { try { return localStorage.getItem(key); } catch { return null; } });
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const tick = window.setInterval(() => { setNow(Date.now()); refresh(); }, 60000);
+    return () => window.clearInterval(tick);
+  }, [refresh]);
+  if (!announcement || dismissed === announcement.text || (announcement.until && Date.parse(announcement.until) <= now)) return null;
+  return <aside className="announcement-bar" aria-label={T.announcement.title}>
+    <span>{announcement.text}</span><button type="button" aria-label={T.announcement.dismiss} onClick={() => {
+      setDismissed(announcement.text); try { localStorage.setItem(key, announcement.text); } catch { /* Storage can be unavailable. */ }
+    }}><IconX /></button>
+  </aside>;
 }

@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { startServer, client } from '../lib/server.mjs';
+import { demoAccount } from '../lib/demo.mjs';
+import { launch } from '../lib/browser.mjs';
+const srv = await startServer(); let browser;
+try {
+  const admin = await demoAccount(client(srv.url));
+  const other = await demoAccount(client(srv.url), { lang: 'tr' });
+  const save = (text, until = null) => admin.call('/api/admin/announcement', { text, until }, 'PUT');
+  assert.equal((await other.call('/api/admin/announcement', { text: 'No' }, 'PUT')).status, 403);
+  assert.equal((await save('x'.repeat(201))).status, 400);
+  assert.equal((await save('test', 'invalid')).status, 400);
+  const cross = await fetch(srv.url + '/api/admin/announcement', { method: 'PUT', headers: { cookie: admin.cookie, origin: 'https://example.invalid', 'content-type': 'application/json' }, body: JSON.stringify({ text: 'No' }) });
+  assert.equal(cross.status, 403);
+  const text = '<script>window.announcementXss=1</script> Maintenance';
+  assert.equal((await save(text)).status, 200);
+  assert.equal((await other.call('/api/auth/state')).body.announcement.text, text);
+  browser = await launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addCookies([{ name: 'sc_session', value: other.cookie.split('=')[1], url: srv.url }]);
+  const page = await ctx.newPage();
+  await page.goto(srv.url);
+  const bar = page.locator('.announcement-bar');
+  await bar.waitFor(); assert.equal(await bar.locator('span').textContent(), text);
+  assert.equal(await bar.locator('script').count(), 0);
+  assert.equal(await page.evaluate(() => window.announcementXss), undefined);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await bar.locator('button').click(); await page.reload();
+  await page.locator('.canvas').waitFor(); assert.equal(await bar.count(), 0);
+  await save('Changed announcement'); await page.reload(); await bar.waitFor();
+  await save('Expired', new Date(Date.now() - 1000).toISOString());
+  assert.equal((await other.call('/api/auth/state')).body.announcement, null);
+  await page.reload(); await page.locator('.canvas').waitFor(); assert.equal(await bar.count(), 0);
+  await save(''); assert.equal((await admin.call('/api/admin/state')).body.announcement, null);
+  console.log('announcement: authorization, origin, length, expiry, plain text, dismissal, replacement and mobile checks passed');
+} finally { await browser?.close(); srv.stop(); await srv.exited; }
