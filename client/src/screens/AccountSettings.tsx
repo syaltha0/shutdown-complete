@@ -1,8 +1,9 @@
+import { Pop } from '../components/Pop';
 import { ServerStatus } from './ServerStatus';
 import { CalendarPublication } from './Publication';
 import { useEffect, useState } from 'react';
 import { useAccount } from '../App';
-import { api, ApiError, type AdminState, type SessionInfo, type SignupMode, type PasswordPolicy } from '../lib/api';
+import { api, ApiError, type AdminUser, type AdminState, type SessionInfo, type SignupMode, type PasswordPolicy } from '../lib/api';
 import { getLang, useT } from '../lib/i18n';
 import { authError, useA } from '../lib/i18n-auth';
 import { addPasskey, deviceName, passkeysSupported } from '../lib/passkey';
@@ -286,7 +287,6 @@ export function ServerSettings() {
                 <div><b>{u.name}</b><small>{u.email}</small></div>
                 <span className="row-actions">
                   <button type="button" className="btn primary" onClick={() => api.approveUser(u.id).then((r) => { setState({ ...state, users: r.users }); refresh(); })}>{A.approve}</button>
-                  <button type="button" className="btn ghost" onClick={() => api.declineUser(u.id).then((r) => { setState({ ...state, users: r.users }); refresh(); })}>{A.decline}</button>
                 </span>
               </div>
             ))}
@@ -298,13 +298,14 @@ export function ServerSettings() {
       <Row id="s-users" title={A.accounts(state.users.length)} about={A.adminAbout}>
         <div className="user-list">
           {state.users.map((u) => (
-            <div className="user-row" key={u.id}>
+            <div className="user-row" key={u.id} style={{ flexWrap: 'wrap', minWidth: 0, overflowWrap: 'anywhere' }}>
               <b style={{ fontWeight: 500 }}>{u.name}</b>
               {u.isAdmin && <span className="badge">{A.ownerTag}</span>}
               {u.totp && <span className="badge on">{A.twoTag}</span>}
               {!u.approved && <span className="badge warn">{A.waitingTag}</span>}
               {u.mustChange && <span className="badge">{A.mustTag}</span>}
               <span className="e">{u.email}</span>
+              <AccountActions u={u} onChange={(users) => { setState({ ...state, users }); refresh(); }} />
             </div>
           ))}
         </div>
@@ -525,4 +526,33 @@ function displayDevice(name: string, T: ReturnType<typeof useT>) {
   const [br, os] = name.split(' on ');
   const browser = br === 'Browser' ? T.browserName : br;
   return os ? T.deviceOn(browser, os) : browser;
+}
+
+function AccountActions({ u, onChange }: { u: AdminUser; onChange: (users: AdminUser[]) => void }) {
+  const W = useT().accountManagement;
+  const { user } = useAccount();
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState('');
+  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('');
+  const act = useAction();
+  const close = () => { setOpen(false); setKind(''); setPassword(''); setEmail(''); };
+  const needsPassword = ['delete', 'promote', 'demote'].includes(kind);
+  const choices = [[u.suspended ? 'resume' : 'suspend', u.suspended ? W.resume : W.suspend], ['logout', W.logout], ['reset-password', W.reset], [u.isAdmin ? 'demote' : 'promote', u.isAdmin ? W.demote : W.promote], ['delete', W.delete]];
+  return <>
+    {u.suspended && <span className="badge">{W.suspended}</span>}
+    <small>{W.seen}: {u.lastSeen ? new Date(u.lastSeen).toLocaleString(getLang()) : W.never} ? {W.space}: {u.bytes.toLocaleString()} B</small>
+    <div style={{ position: 'relative' }}>
+      <button type="button" className="btn ghost" style={{ minHeight: 44, minWidth: 44 }} aria-label={W.actions} onClick={() => setOpen(!open)}>?</button>
+      <Pop open={open} onClose={close} title={W.actions} align="right">
+        {!kind ? choices.map(([k, label]) => <button key={k} type="button" className="btn ghost" style={{ minHeight: 44, width: '100%', whiteSpace: 'normal' }} disabled={user.id === u.id && ['suspend', 'demote', 'delete'].includes(k)} onClick={() => setKind(k)}>{label}</button>) : <form onSubmit={e => { e.preventDefault(); act.run(async () => { const r = await api.manageUser(u.id, kind, password); onChange(r.users); close(); }); }}>
+          <p>{choices.find(([k]) => k === kind)?.[1]} ? {u.email}</p>
+          {needsPassword && <label className="field">{W.password}<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></label>}
+          {kind === 'delete' && <label className="field">{W.email}<input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>}
+          {act.error && <p role="alert">{act.error}</p>}
+          <button type="submit" className="btn danger" style={{ minHeight: 44 }} disabled={act.busy || (kind === 'delete' && email !== u.email)}>{W.confirm}</button>
+        </form>}
+      </Pop>
+    </div>
+  </>;
 }

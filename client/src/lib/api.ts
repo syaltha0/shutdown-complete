@@ -58,7 +58,7 @@ export interface SessionInfo {
 export type SignupMode = 'open' | 'approve' | 'invite' | 'closed';
 export interface Invite { id: string; created: string; expires: string | null; maxUses: number | null; uses: number; note: string; email: string; live: boolean }
 export interface InviteRequest { id: string; email: string; note: string; created: string }
-export interface AdminUser { id: string; email: string; name: string; isAdmin: boolean; verified: boolean; totp: boolean; approved: boolean; created: string; mustChange?: boolean }
+export interface AdminUser { id: string; email: string; name: string; isAdmin: boolean; verified: boolean; totp: boolean; approved: boolean; created: string; mustChange?: boolean; suspended: boolean; lastSeen: string | null; bytes: number }
 export interface AdminState {
   signups: boolean;
   mode: SignupMode;
@@ -226,6 +226,7 @@ export const api = {
   setSignupMode: (mode: SignupMode) => request<{ signups: boolean; mode: SignupMode; domains: string[] }>('/api/admin/state', { method: 'PUT', body: JSON.stringify({ mode }) }),
   setDomains: (domains: string) => request<{ signups: boolean; mode: SignupMode; domains: string[] }>('/api/admin/state', { method: 'PUT', body: JSON.stringify({ domains }) }),
   approveUser: (id: string) => post<{ users: AdminUser[] }>(`/api/admin/users/${encodeURIComponent(id)}/approve`),
+  manageUser: (id: string, kind: string, current = '') => request<{ users: AdminUser[] }>(`/api/admin/users/${encodeURIComponent(id)}${kind === 'delete' ? '' : '/' + kind}`, { method: kind === 'delete' ? 'DELETE' : 'POST', body: JSON.stringify({ current }) }),
   declineUser: (id: string) => request<{ users: AdminUser[] }>(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   createInvite: (d: { uses: number; days: number; note: string; email: string; lang: string }) => post<{ id: string; link: string; sent: boolean; invites: Invite[] }>('/api/admin/invites', d),
   setSignupNote: (note: string) => request<{ note: string }>('/api/admin/state', { method: 'PUT', body: JSON.stringify({ note }) }),

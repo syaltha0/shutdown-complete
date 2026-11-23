@@ -28,7 +28,7 @@ export function openDb(file) {
     userCount: db.prepare('SELECT COUNT(*) AS n FROM users'),
     userById: db.prepare('SELECT * FROM users WHERE id = ?'),
     userByEmail: db.prepare('SELECT * FROM users WHERE email = ?'),
-    users: db.prepare('SELECT id, email, name, is_admin, email_verified, totp_enabled, approved, must_change, created_at FROM users ORDER BY created_at'),
+    users: db.prepare('SELECT id, email, name, is_admin, email_verified, totp_enabled, approved, must_change, suspended, last_seen, (SELECT COALESCE(SUM(length(CAST(value AS BLOB))),0) FROM user_docs WHERE user_id=users.id) AS bytes, created_at FROM users ORDER BY created_at'),
     // the online parts start off: a new account shares nothing until it says so (Focus -> friends)
     userInsert: db.prepare('INSERT INTO users (id, email, name, password, is_admin, email_verified, approved, lang, created_at, share_focus) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)'),
     userDelete: db.prepare('DELETE FROM users WHERE id = ?'),
@@ -98,7 +98,7 @@ export function openDb(file) {
     apUse: db.prepare('UPDATE app_passwords SET last_used = ? WHERE id = ?'),
     apDelete: db.prepare('DELETE FROM app_passwords WHERE id = ? AND user_id = ?'),
     dlGet: db.prepare('SELECT * FROM dav_links WHERE user_id = ?'),
-    dlAll: db.prepare('SELECT user_id FROM dav_links'),
+    dlAll: db.prepare('SELECT d.user_id FROM dav_links d JOIN users u ON u.id=d.user_id WHERE u.suspended=0'),
     dlSet: db.prepare(`INSERT INTO dav_links (user_id, url, username, secret, state, created_at) VALUES (?, ?, ?, ?, '{}', ?)
       ON CONFLICT(user_id) DO UPDATE SET url = excluded.url, username = excluded.username, secret = excluded.secret, state = '{}', last_sync = NULL, last_error = NULL`),
     dlState: db.prepare('UPDATE dav_links SET state = ?, last_sync = ?, last_error = ? WHERE user_id = ?'),
@@ -117,6 +117,7 @@ export function openDb(file) {
   const tx = (fn) => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
 
   return {
+    close: () => db.close(),
     tx,
     feeds: {
       get: (u) => db.prepare('SELECT timezone, tasks FROM calendar_feeds WHERE user_id = ?').get(u),
@@ -125,8 +126,8 @@ export function openDb(file) {
       remove: (u) => db.prepare('DELETE FROM calendar_feeds WHERE user_id = ?').run(u),
     },
     push: {
-      all: () => db.prepare('SELECT * FROM push_subscriptions').all(),
-      forUser: (u) => db.prepare('SELECT * FROM push_subscriptions WHERE user_id=?').all(u),
+      all: () => db.prepare('SELECT p.* FROM push_subscriptions p JOIN users u ON u.id=p.user_id WHERE u.suspended=0').all(),
+      forUser: (u) => db.prepare('SELECT p.* FROM push_subscriptions p JOIN users u ON u.id=p.user_id WHERE p.user_id=? AND u.suspended=0').all(u),
       has: (u, e) => !!db.prepare('SELECT 1 FROM push_subscriptions WHERE user_id=? AND endpoint=?').get(u, e),
       put: (u, b) => db.prepare('INSERT INTO push_subscriptions VALUES (?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id, keys=excluded.keys, timezone=excluded.timezone').run(b.endpoint, u, JSON.stringify(b.keys), b.timeZone, now()),
       remove: (u, e) => db.prepare('DELETE FROM push_subscriptions WHERE user_id=? AND endpoint=?').run(u, e),
@@ -153,7 +154,22 @@ export function openDb(file) {
         if (!cols.length) return;
         db.prepare(`UPDATE users SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`).run(...cols.map((c) => fields[c]), id);
       },
-      remove: (id) => tx(() => { db.prepare('DELETE FROM user_docs WHERE user_id = ?').run(id); q.userDelete.run(id); }),
+      remove: (id) => tx(() => {
+        for (const team of db.prepare('SELECT id FROM teams WHERE owner=?').all(id)) {
+          const next = db.prepare('SELECT user_id FROM team_members WHERE team_id=? AND user_id!=? ORDER BY added_at, user_id LIMIT 1').get(team.id, id);
+          if (next) {
+            db.prepare('UPDATE teams SET owner=? WHERE id=?').run(next.user_id, team.id);
+            db.prepare("UPDATE team_members SET role='owner' WHERE team_id=? AND user_id=?").run(team.id, next.user_id);
+          }
+        }
+        for (const room of db.prepare('SELECT id FROM rooms WHERE host=?').all(id)) {
+          const next = db.prepare('SELECT user_id FROM room_people WHERE room_id=? AND user_id!=? ORDER BY joined DESC, user_id LIMIT 1').get(room.id, id);
+          if (next) db.prepare('UPDATE rooms SET host=? WHERE id=?').run(next.user_id, room.id);
+        }
+        db.prepare('DELETE FROM invites WHERE created_by=?').run(id);
+        db.prepare('DELETE FROM invite_requests WHERE email=(SELECT email FROM users WHERE id=?)').run(id);
+        q.userDelete.run(id);
+      }),
       // stricter password rules: everyone but the owner who chose them picks a new password at their next sign-in
       // (unless theirs already meets them); back to the basic rules, those flags go (a temporary password's stays)
       askNewPasswords: (exceptId) => db.prepare('UPDATE users SET must_change = 1 WHERE id != ? AND must_change = 0').run(exceptId),
@@ -162,7 +178,7 @@ export function openDb(file) {
     sessions: {
       create: (s) => q.sessionInsert.run(s.id, s.tokenHash, s.userId, now(), now(), s.expiresAt, s.remember ? 1 : 0, s.ua, s.ip),
       byHash: (h) => q.sessionByHash.get(h) ?? null,
-      touch: (id, expiresAt, ip) => q.sessionTouch.run(now(), expiresAt, ip, id),
+      touch: (id, expiresAt, ip) => tx(() => { q.sessionTouch.run(now(), expiresAt, ip, id); db.prepare('UPDATE users SET last_seen=? WHERE id=(SELECT user_id FROM user_sessions WHERE id=?)').run(now(), id); }),
       of: (userId) => q.sessionsOf.all(userId),
       remove: (id, userId) => q.sessionDelete.run(id, userId),
       removeOthers: (userId, keepId) => q.sessionDeleteOthers.run(userId, keepId),

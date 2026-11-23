@@ -84,7 +84,7 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
     if (failing(ip).length >= 30) return 'limited';
     const row = pw && db.appPasswords.byHash(sha256(pw));
     const user = row && db.users.byId(row.user_id);
-    if (!user || user.email.toLowerCase() !== String(email).trim().toLowerCase() || !user.approved) { fails.set(ip, [...failing(ip), Date.now()]); return null; }
+    if (!user || user.email.toLowerCase() !== String(email).trim().toLowerCase() || !user.approved || user.suspended) { fails.set(ip, [...failing(ip), Date.now()]); return null; }
     db.appPasswords.use(row.id);
     return user;
   }

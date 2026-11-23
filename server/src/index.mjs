@@ -130,6 +130,7 @@ function startSession(c, user, remember) {
     id: randomUUID(), tokenHash: sha256(token), userId: user.id, remember,
     expiresAt: new Date(Date.now() + ttl).toISOString(), ua: (c.req.header('user-agent') || '').slice(0, 300), ip: clientIp(c),
   });
+  db.users.set(user.id, { last_seen: new Date().toISOString() });
   // without "remember me" the cookie ends with the browser session as well
   setCookie(c, COOKIE, token, { httpOnly: true, secure: COOKIE_SECURE, sameSite: 'Lax', path: '/', ...(remember ? { maxAge: LONG / 1000 } : {}) });
 }
@@ -141,7 +142,7 @@ function current(c) {
   const s = db.sessions.byHash(sha256(token));
   if (!s || s.expires_at < new Date().toISOString()) return null;
   const user = db.users.byId(s.user_id);
-  if (!user) return null;
+  if (!user || user.suspended) return null;
   if (Date.now() - Date.parse(s.last_seen) > 60_000) {
     db.sessions.touch(s.id, new Date(Date.now() + (s.remember ? LONG : SHORT)).toISOString(), clientIp(c));
   }
@@ -276,6 +277,7 @@ app.post('/api/auth/verify', async (c) => {
   if (!t) return fail(c, 'expired', 410);
   db.users.set(t.user_id, { email_verified: 1 });
   const u = db.users.byId(t.user_id);
+  if (!u || u.suspended) return fail(c, 'expired', 410);
   if (!u.approved) return c.json({ pending: true });
   startSession(c, u, true);
   return c.json({ ok: true });
@@ -301,7 +303,7 @@ app.post('/api/auth/login', async (c) => {
   const u = db.users.byEmail(email);
   // the same answer and roughly the same work whether or not the account exists
   const ok = verifyPassword(b.password || '', u?.password || 'scrypt$00$00');
-  if (!u || !ok) return fail(c, 'wrong', 401);
+  if (!u || u.suspended || !ok) return fail(c, 'wrong', 401);
   if (mailEnabled && !u.email_verified) return fail(c, 'unverified', 403);
   if (!u.approved) return fail(c, 'pending', 403);
   clearLimit(`login:${email}`);
@@ -323,7 +325,7 @@ app.post('/api/auth/login/2fa', async (c) => {
   const t = db.tokens.peek(hash, 'login2fa');
   if (!t) return fail(c, 'expired', 410);
   const u = db.users.byId(t.user_id);
-  if (!u) return fail(c, 'expired', 410);
+  if (!u || u.suspended) return fail(c, 'expired', 410);
   // a code is six digits: a ticket allows a few tries, and an account a few more however many tickets it is given
   if (limited(`2fa-ticket:${hash}`, 5, 5 * 60_000)) { db.tokens.take(hash, 'login2fa'); return fail(c, 'too-many', 429); }
   if (limited(`2fa-user:${u.id}`, 15, 15 * 60_000)) return fail(c, 'too-many', 429);
@@ -361,6 +363,7 @@ app.post('/api/auth/passkey', async (c) => {
     return fail(c, 'bad-passkey', 401);
   }
   const u = db.users.byId(stored.user_id);
+  if (!u || u.suspended) return fail(c, 'bad-passkey', 401);
   if (mailEnabled && !u.email_verified) return fail(c, 'unverified', 403);
   if (!u.approved) return fail(c, 'pending', 403);
   startSession(c, u, b.remember !== false);
@@ -394,6 +397,7 @@ app.post('/api/auth/reset', async (c) => {
   const t = db.tokens.peek(hash, 'reset');
   if (!t) return fail(c, 'expired', 410);
   const u = db.users.byId(t.user_id);
+  if (!u || u.suspended) return fail(c, 'expired', 410);
   const weak = weakness(b.password, u.email, u.name);
   if (weak) return fail(c, `weak-${weak}`);
   db.tokens.take(hash, 'reset');
@@ -612,7 +616,7 @@ app.use('/api/admin/*', async (c, next) => { if (!me(c).user.is_admin) return fa
 const inviteRow = (i) => ({ id: i.id, created: i.created_at, expires: i.expires_at, maxUses: i.max_uses, uses: i.uses, note: i.note, email: i.email || '',
   live: (!i.expires_at || i.expires_at > new Date().toISOString()) && (i.max_uses == null || i.uses < i.max_uses) });
 const userRows = () => db.users.list().map((u) => ({ id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin, verified: !!u.email_verified,
-  totp: !!u.totp_enabled, approved: !!u.approved, mustChange: !!u.must_change, created: u.created_at }));
+  totp: !!u.totp_enabled, approved: !!u.approved, mustChange: !!u.must_change, created: u.created_at, suspended: !!u.suspended, lastSeen: u.last_seen, bytes: u.bytes }));
 app.get('/api/admin/state', (c) => c.json({
   signups: signupsOpen(), mode: signupMode(), domains: signupDomains(), note: signupNote(), mail: mailEnabled, users: userRows(), invites: db.invites.list().map(inviteRow),
   requests: requestRows(), policy: passwordPolicy(),
@@ -674,16 +678,34 @@ app.post('/api/admin/users/:id/approve', async (c) => {
   if (!u) return fail(c, 'gone', 404);
   if (!u.approved) {
     db.users.set(u.id, { approved: 1 });
+    adminAction('approve', uid(c), u.id);
     if (mailEnabled) await sendApproved(u, `${baseUrl(c)}/login`);
   }
   return c.json({ users: userRows() });
 });
-/** Turn a waiting account away: it is deleted. Approved accounts are not removed from here. */
-app.delete('/api/admin/users/:id', (c) => {
-  const u = db.users.byId(c.req.param('id'));
-  if (u && !u.approved && !u.is_admin) db.users.remove(u.id);
+// Single integration point for the upcoming administrative audit log.
+function adminAction(kind, actor, target) { void kind; void actor; void target; }
+async function manageAccount(c, kind) {
+  const actor = me(c).user, target = db.users.byId(c.req.param('id'));
+  if (!target) return fail(c, 'gone', 404);
+  const b = await body(c);
+  if (['delete', 'suspend', 'demote'].includes(kind) && (actor.id === target.id || (target.is_admin && db.users.list().filter(u => u.is_admin && !u.suspended).length <= 1))) return fail(c, 'invalid');
+  if (['delete', 'promote', 'demote'].includes(kind)) {
+    if (limited(`pw:${actor.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
+    if (!verifyPassword(b.current || '', actor.password)) return fail(c, 'wrong', 401);
+  }
+  if (kind === 'delete') db.users.remove(target.id);
+  else db.tx(() => {
+    if (kind === 'suspend' || kind === 'resume') db.users.set(target.id, { suspended: kind === 'suspend' ? 1 : 0 });
+    if (kind === 'promote' || kind === 'demote') db.users.set(target.id, { is_admin: kind === 'promote' ? 1 : 0 });
+    if (kind === 'reset-password') db.users.set(target.id, { must_change: 2 });
+    if (['suspend', 'logout', 'reset-password'].includes(kind)) db.sessions.removeAll(target.id);
+  });
+  adminAction(kind, actor.id, target.id);
   return c.json({ users: userRows() });
-});
+}
+for (const kind of ['suspend', 'resume', 'logout', 'reset-password', 'promote', 'demote']) app.post(`/api/admin/users/:id/${kind}`, c => manageAccount(c, kind));
+app.delete('/api/admin/users/:id', c => manageAccount(c, 'delete'));
 /** A new invite link: for one person or several, for a few days or until it is revoked. The link is shown only now. */
 app.post('/api/admin/invites', async (c) => {
   const b = await body(c);
