@@ -335,14 +335,15 @@ export function Day({ date }: { date: string }) {
               <Overload day={day} r0={settings.startHour * 60} r1={settings.endHour * 60} floor={floor} now={isToday ? now : null} past={date < t} />
               <Checklist label={T.tasks} items={day.tasks} placeholder={T.captureTask} onChange={(tasks) => { syncCards(day.tasks, tasks); update((d) => ({ ...d, tasks })); }} onGrab={grabTask}
                 steps
-                line={(it, change) => (it.due || it.estimate || it.card || it.up) && <>
-                  {(it.due || it.estimate) && <TaskMeta item={it} onChange={change} />}
+                meta={(it) => it.estimate ? <span className="day-estimate num">{duration(it.estimate)}</span> : null}
+                line={(it, change) => (it.due || it.card || it.up) && <>
+                  {it.due && <TaskMeta item={it} onChange={change} />}
                   <PartOf up={it.up} choices={weekChoices} onChange={(up) => change({ up })} level={T.levels.week} place="line" />
                   {it.card && <CardChip link={it.card} />}
                 </>}
                 tools={(it, change) => <>
                   <button type="button" className="card-link key-task" title={T.keyTask} aria-label={`${T.keyTask}: ${it.text}`} aria-pressed={day.keyTaskId === it.id} onClick={() => update(d => ({ ...d, keyTaskId: d.keyTaskId === it.id ? undefined : it.id }))}>1</button>
-                  {!it.due && !it.estimate && <TaskMeta item={it} onChange={change} />}
+                  {!it.due && <TaskMeta item={it} onChange={change} />}
                   <PartOf up={it.up} choices={weekChoices} onChange={(up) => change({ up })} level={T.levels.week} place="tool" />
                 </>}
                 age={(it) => (it.since && it.since < date ? T.waitingDays(daysBetween(it.since, date)) : null)}
@@ -518,6 +519,7 @@ function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: string; de
   const { settings } = useSettings();
   const deepPlanned = minutesOfKind(day, 'deep');
   const setMetric = (id: string, v: number | boolean | null) => update((d) => ({ ...d, metrics: { ...d.metrics, [id]: v } }));
+  const [allMetrics, setAllMetrics] = useState(false);
   const at = day.shutdown.at ? new Date(day.shutdown.at) : null;
   return (
     <section className="panel metrics-box" aria-labelledby="metrics-h" data-tour="metrics" data-anim>
@@ -525,11 +527,9 @@ function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: string; de
         <h2 id="metrics-h">{T.dailyMetrics}</h2>
         <a className="card-link" style={{ fontWeight: 400 }} href={`/week/${weekOf(date)}`} onClick={onLinkClick}>{T.weekN(weekNumber(weekOf(date)))}</a>
       </header>
-      <details className={`day-metric-details${defs.length <= 8 ? " day-metrics-small" : ""}`} open={defs.length <= 8 ? true : undefined}>
-        <summary>{T.dailyMetrics} <span className="meta num">{defs.filter(m => m.kind === 'check' && day.metrics[m.id] === true).length} / {defs.length}</span></summary>
       <div className="metric-rows">
         {defs.length === 0 && <div className="empty">{T.noMetricsYet} <a className="card-link" href="/settings" onClick={onLinkClick}>{T.nav.settings}</a></div>}
-        {defs.map((m) => {
+        {(allMetrics ? defs : defs.slice(0, 6)).map((m) => {
           const v = day.metrics[m.id];
           const hint = m.kind === 'number'
             ? [m.target != null ? T.target(`${m.target} ${m.unit}`.trim()) : '', m.id === 'deep' ? T.plannedDeep(duration(deepPlanned)) : ''].filter(Boolean).join(' · ')
@@ -557,7 +557,7 @@ function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: string; de
           </div>
         )}
       </div>
-      </details>
+      {defs.length > 6 && <button type="button" className="btn ghost metric-more" aria-expanded={allMetrics} onClick={() => setAllMetrics(v => !v)}>{allMetrics ? T.dayMetricsLess : T.dayMetricsMore(defs.length - 6)} <span aria-hidden="true">{allMetrics ? '\u2303' : '\u2304'}</span></button>}
       <a className="card-link day-focus-link" href="/focus" onClick={onLinkClick}>{T.openFocus}</a>
       <FocusLog sessions={day.focus?.sessions} />
       <div className="shutdown-line">
