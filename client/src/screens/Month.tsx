@@ -29,6 +29,14 @@ export function Month({ id }: { id: string }) {
   const { docs } = useRange<DayDoc>(`day:${first}`, `day:${last}`);
   const [newDate, setNewDate] = useState(`${id}-01`);
   const [newText, setNewText] = useState('');
+  const [datesExpanded, setDatesExpanded] = useState(() => {
+    try { return localStorage.getItem('sc-month-dates-expanded') === 'true'; } catch { return false; }
+  });
+  function toggleDates() {
+    const next = !datesExpanded;
+    setDatesExpanded(next);
+    try { localStorage.setItem('sc-month-dates-expanded', String(next)); } catch { /* Storage may be unavailable. */ }
+  }
   const [examOpen, setExamOpen] = useState<{ exam: Exam | null } | null>(null);
   const { update: updateSettings } = useSettings();
   const exams = [...(settings.exams ?? [])].filter((x) => x.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
@@ -100,9 +108,9 @@ export function Month({ id }: { id: string }) {
 
           <section className="panel" aria-labelledby="md-h" data-anim>
             <header><h2 id="md-h">{T.datesToRemember}</h2></header>
-            <div className="date-list">
+            <div className="date-list" id="month-dates">
               {month && dates.length === 0 && <div className="empty">{T.noDates}</div>}
-              {dates.map((d) => (
+              {(datesExpanded ? dates : dates.slice(0, 5)).map((d) => (
                 <div className="date-row" key={d.id}>
                   <a className="num" href={`/day/${d.date}`} onClick={onLinkClick}>{shortDate(d.date)}</a>
                   <span>{d.text}</span>
@@ -115,6 +123,7 @@ export function Month({ id }: { id: string }) {
                 </div>
               ))}
             </div>
+            {dates.length > 5 && <button type="button" className="btn ghost month-dates-toggle" aria-expanded={datesExpanded} aria-controls="month-dates" onClick={toggleDates}>{datesExpanded ? T.monthDatesLess : T.monthDatesMore(dates.length - 5)}</button>}
             <form className="date-add" onSubmit={(e) => { e.preventDefault(); addDate(); }}>
               <select className="input num" aria-label={T.dateLabel} value={newDate} onChange={(e) => setNewDate(e.target.value)}>{days.map(d => <option key={d} value={d}>{fmtDay(d, { day: 'numeric', month: 'long', year: 'numeric' })}</option>)}</select>
               <input className="input" aria-label={T.whatLabel} placeholder={T.datePh} value={newText} onChange={(e) => setNewText(e.target.value)} />
@@ -186,6 +195,7 @@ export function Month({ id }: { id: string }) {
                       {doc?.shutdown.done && <span className="shut" title={T.legendShutdown} />}
                       {typeof deep === 'number' && <span className="dv num">{deep} {settings.metrics.find((m) => m.id === 'deep')?.unit ?? ''}</span>}
                       {remember.slice(0, 2).map((r) => <span key={r.id} className="rem" title={r.text}>{r.text}</span>)}
+                      {remember.length > 2 && <span className="rem" title={remember.slice(2).map((r) => r.text).join(", ")}>{T.monthDatesMore(remember.length - 2)}</span>}
                       {habits.length > 0 && doc && (
                         <span className="hb" aria-label={`${T.legendHabits}: ${done}/${habits.length}`}>
                           <i style={{ transform: `scaleX(${done / habits.length})` }} />

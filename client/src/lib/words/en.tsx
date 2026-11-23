@@ -905,6 +905,8 @@ export const en = {
   datePh: 'Exam, deadline, trip, birthday',
   noDates: 'No dates yet',
   dateLabel: 'Date', whatLabel: 'What',
+  monthDatesLess: 'Show fewer dates',
+  monthDatesMore: (n: number) => `+${n} more`,
   monthNotes: 'Notes for the month',
   monthNotesPh: 'What the month is about, what to protect, what to drop',
   prevMonth: 'Previous month', nextMonth: 'Next month', thisMonth: 'This month',

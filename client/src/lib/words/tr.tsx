@@ -890,6 +890,8 @@ serverStatus: { remedy: 'İlgili ayarı veya kurulum yönergesini aç',"title":"
   datePh: 'Sınav, teslim, seyahat, doğum günü',
   noDates: 'Henüz tarih yok',
   dateLabel: 'Tarih', whatLabel: 'Ne',
+  monthDatesLess: 'Daha az tarih g?ster',
+  monthDatesMore: (n: number) => `+${n} daha`,
   monthNotes: 'Ayın notları',
   monthNotesPh: 'Bu ay neyle ilgili, neyi korumalı, neyi bırakmalı',
   prevMonth: 'Önceki ay', nextMonth: 'Sonraki ay', thisMonth: 'Bu ay',
