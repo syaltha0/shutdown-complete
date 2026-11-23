@@ -1009,7 +1009,11 @@ export const en = {
   undo: 'Undo', deleted: (what: string) => `Deleted: ${what}`, metricWord: 'metric',
   needsAttention: (n: number) => (n === 1 ? '1 thing waits for you in Server settings' : `${n} things wait for you in Server settings`),
   keys: {
-    navigation: 'Navigation', tasks: 'Tasks and planning',
+    openBlock: 'Open selected day block', moveBlock: 'Move selected day block by 5 minutes', resizeBlock: 'Adjust selected day block end by 5 minutes',
+    navigation: 'Navigation', tasks: 'Tasks', planning: 'Day / planning', general: 'General',
+    search: 'Filter shortcuts', noResults: 'No matching shortcuts', physical: 'Shortcuts work with a physical keyboard.',
+    context: 'Single keys work outside text fields and overlays. Screen-specific actions are labelled below. Use lowercase letters.',
+    space: 'Space', focusSpace: 'Start, pause or resume (Focus; pause in focus room)', focusSkip: 'Finish or skip phase (Focus / focus room)', focusReset: 'Reset solo session (Focus / focus room)', focusExtend: 'Add 5 minutes (Focus / focus room)', leaveRoom: 'Leave focus room', dismiss: 'Close this window',
     title: 'Keyboard shortcuts', pauseFocus: 'Pause or resume the focus timer (on any screen)', newBlock: 'A new block (on a day)', newTask: 'Write a new task (on Tasks)', searchTasks: 'Search tasks (on Tasks)', selectTasks: 'Select several tasks (on Tasks)', revise: 'Revise from now (on a day)', prevNext: 'The day, week or month before / after',
     today: 'Today', week: 'This week', month: 'This month', quarter: 'This quarter', planWeek: 'Plan this week', focus: 'Focus',
     habits: 'Habits', inbox: 'Tasks', shutdown: 'Today’s shutdown', undo: 'Undo the last deletion', help: 'This list',

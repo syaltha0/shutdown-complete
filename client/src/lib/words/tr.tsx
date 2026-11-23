@@ -991,7 +991,8 @@ serverStatus: { testEmail: "Test e-postası gönder", testPush: "Test bildirimi 
   undo: 'Geri al', deleted: (what) => `Silindi: ${what}`, metricWord: 'metrik',
   needsAttention: (n) => `Sunucu ayarlarında seni bekleyen ${n} şey var`,
   keys: {
-    navigation: 'Gezinme', tasks: 'Görevler ve planlama',
+    openBlock: 'Seçili gün bloğunu aç', moveBlock: 'Seçili gün bloğunu 5 dakika taşı', resizeBlock: 'Seçili gün bloğunun bitişini 5 dakika ayarla',
+    navigation: "Gezinme", tasks: "Görevler", planning: "Gün / Planlama", general: "Genel", search: "Kısayolları süz", noResults: "Eşleşen kısayol yok", physical: "Kısayollar fiziksel klavyede çalışır.", context: "Tek tuşlar metin alanları ve katmanlar dışında çalışır. Küçük harf kullanın.", space: "Boşluk", focusSpace: "Başlat, duraklat veya sürdür (Odak / odak odası)", focusSkip: "Fazı bitir veya atla (Odak / odak odası)", focusReset: "Tek kişilik oturumu sıfırla (Odak / odak odası)", focusExtend: "5 dakika ekle (Odak / odak odası)", leaveRoom: "Odak odasından çık", dismiss: "Bu pencereyi kapat",
     title: 'Klavye kısayolları', pauseFocus: 'Odak zamanlayıcıyı duraklat / sürdür (her ekranda)', newBlock: 'Yeni blok (gün ekranında)', newTask: 'Yeni görev yaz (Görevler ekranında)', searchTasks: 'Görevlerde ara (Görevler ekranında)', selectTasks: 'Birkaç görevi seç (Görevler ekranında)', revise: 'Şimdiden revize et (gün ekranında)', prevNext: 'Önceki / sonraki gün, hafta ya da ay',
     today: 'Bugün', week: 'Bu hafta', month: 'Bu ay', quarter: 'Bu çeyrek', planWeek: 'Bu haftayı planla', focus: 'Odak',
     habits: 'Alışkanlıklar', inbox: 'Görevler', shutdown: 'Bugünün kapanışı', undo: 'Son silmeyi geri al', help: 'Bu liste',
