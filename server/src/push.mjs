@@ -134,6 +134,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
   // One push to one device, once: the claim is the deduplication, an expired subscription is dropped.
   // Only a short type (and a count) leaves here, encrypted for that device; no endpoint or key is ever logged.
   async function deliver(sub, id, payload, ttl, at) {
+    if (db.users.byId(sub.user_id)?.suspended) return;
     if (!db.push.claim(sub.endpoint, id, at)) return;
     if (!allowed(sub.user_id, at)) { db.push.release(sub.endpoint, id); return; }
     try {
@@ -145,6 +146,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
   }
 
   async function test(user) {
+    if (db.users.byId(user)?.suspended) return 'no-subscriptions';
     if (!keys.publicKey || !keys.privateKey) return 'push-disabled';
     const subscriptions = db.push.forUser(user);
     if (!subscriptions.length) return 'no-subscriptions';

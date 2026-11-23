@@ -385,7 +385,7 @@ app.post('/api/auth/forgot', async (c) => {
   if (limited(`forgot:${clientIp(c)}`, 5, 3600_000)) return fail(c, 'too-many', 429);
   const b = await body(c);
   const u = db.users.byEmail(b.email || '');
-  if (mailEnabled && u) {
+  if (mailEnabled && u && !u.suspended) {
     db.tokens.clear(u.id, 'reset');
     const token = randomToken();
     db.tokens.create(sha256(token), 'reset', u.id, new Date(Date.now() + 3600_000).toISOString());
@@ -415,7 +415,7 @@ app.get('/ics/:file', (c) => {
   const file = c.req.param('file');
   if (!/^[A-Za-z0-9_-]{43}\.ics$/.test(file)) return c.notFound();
   const feed = db.feeds.find(sha256(file.slice(0, -4)));
-  if (!feed) return c.notFound();
+  if (!feed || db.users.byId(feed.user_id)?.suspended) return c.notFound();
   c.header('Cache-Control', 'no-store');
   c.header('Referrer-Policy', 'no-referrer');
   return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });
@@ -616,10 +616,10 @@ app.delete('/api/account/nextcloud', (c) => { syncer.disconnect(uid(c)); return 
 app.delete('/api/account/app-passwords/:id', (c) => { dav.remove(uid(c), c.req.param('id')); return c.json(davInfo(c)); });
 teamRoutes(app, { db, uid, fail, body, limited });
 
-app.use('/api/admin/*', async (c, next) => { if (!me(c).user.is_admin) return fail(c, 'forbidden', 403); await next(); });
+app.use('/api/admin/*', async (c, next) => { if (!['GET', 'HEAD'].includes(c.req.method)) await body(c); if (!db.users.byId(uid(c))?.is_admin || db.users.byId(uid(c))?.suspended) return fail(c, 'forbidden', 403); await next(); });
 const inviteRow = (i) => ({ id: i.id, created: i.created_at, expires: i.expires_at, maxUses: i.max_uses, uses: i.uses, note: i.note, email: i.email || '',
   live: (!i.expires_at || i.expires_at > new Date().toISOString()) && (i.max_uses == null || i.uses < i.max_uses) });
-const userRows = () => db.users.list().map((u) => ({ id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin, verified: !!u.email_verified,
+const userRows = () => db.users.list(true).map((u) => ({ id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin, verified: !!u.email_verified,
   totp: !!u.totp_enabled, approved: !!u.approved, mustChange: !!u.must_change, created: u.created_at, suspended: !!u.suspended, lastSeen: u.last_seen, bytes: u.bytes }));
 app.get('/api/admin/state', (c) => c.json({
   signups: signupsOpen(), mode: signupMode(), domains: signupDomains(), note: signupNote(), mail: mailEnabled, users: userRows(), invites: db.invites.list().map(inviteRow),
@@ -698,13 +698,18 @@ app.post('/api/admin/users/:id/approve', async (c) => {
 // Single integration point for the upcoming administrative audit log.
 function adminAction(kind, actor, target) { void kind; void actor; void target; }
 async function manageAccount(c, kind) {
-  const actor = me(c).user, target = db.users.byId(c.req.param('id'));
-  if (!target) return fail(c, 'gone', 404);
   const b = await body(c);
-  if (['delete', 'suspend', 'demote'].includes(kind) && (actor.id === target.id || (target.is_admin && db.users.list().filter(u => u.is_admin && !u.suspended).length <= 1))) return fail(c, 'invalid');
+  const actor = db.users.byId(uid(c)), target = db.users.byId(c.req.param('id'));
+  if (!actor?.is_admin || actor.suspended) return fail(c, 'forbidden', 403);
+  if (!target) return fail(c, 'gone', 404);
+  if (kind === 'delete' && !target.approved && !target.is_admin && !db.docs.all(target.id).length) {
+    db.users.remove(target.id);
+    return c.json({ users: userRows() });
+  }
+  if (['delete', 'suspend', 'demote'].includes(kind) && (actor.id === target.id || (target.is_admin && !target.suspended && db.users.list().filter(u => u.is_admin && !u.suspended).length <= 1))) return fail(c, 'invalid');
   if (['delete', 'promote', 'demote'].includes(kind)) {
     if (limited(`pw:${actor.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
-    if (!verifyPassword(b.current || '', actor.password)) return fail(c, 'wrong', 401);
+    if (!verifyPassword(b.current || '', actor.password)) return fail(c, 'wrong', 403);
   }
   if (kind === 'delete') db.users.remove(target.id);
   else db.tx(() => {
@@ -796,7 +801,7 @@ app.post('/api/admin/backups/upload', async (c) => {
 app.post('/api/admin/backups/:name/restore', async (c) => {
   const b = await body(c);
   if (limited(`pw:${uid(c)}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
-  if (!verifyPassword(b.password || '', me(c).user.password)) return fail(c, 'wrong', 401);
+  if (!verifyPassword(b.password || '', db.users.byId(uid(c)).password)) return fail(c, 'wrong', 403);
   const r = await bk.restore(c.req.param('name'));
   if (r.error) return fail(c, r.error, r.error === 'not-found' ? 404 : 400);
   console.log(`Restore of ${c.req.param('name')} asked for by account ${uid(c)}: stopping so it is put in place at the next start.`);

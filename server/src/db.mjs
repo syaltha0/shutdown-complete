@@ -143,7 +143,7 @@ export function openDb(file) {
       count: () => q.userCount.get().n,
       byId: (id) => q.userById.get(id) ?? null,
       byEmail: (email) => q.userByEmail.get(String(email).trim()) ?? null,
-      list: () => q.users.all(),
+      list: (withBytes = false) => withBytes ? q.users.all() : db.prepare('SELECT id, email, name, is_admin, email_verified, totp_enabled, approved, must_change, suspended, last_seen, created_at FROM users ORDER BY created_at').all(),
       create({ email, name, password, isAdmin = false, verified = false, approved = true, lang = 'en' }) {
         const id = randomUUID();
         q.userInsert.run(id, String(email).trim(), String(name).trim(), password, isAdmin ? 1 : 0, verified ? 1 : 0, approved ? 1 : 0, lang, now());
@@ -163,7 +163,7 @@ export function openDb(file) {
           }
         }
         for (const room of db.prepare('SELECT id FROM rooms WHERE host=?').all(id)) {
-          const next = db.prepare('SELECT user_id FROM room_people WHERE room_id=? AND user_id!=? ORDER BY joined DESC, user_id LIMIT 1').get(room.id, id);
+          const next = db.prepare('SELECT user_id FROM room_people WHERE room_id=? AND user_id!=? AND joined != 0 AND joined IS NOT NULL ORDER BY joined DESC, user_id LIMIT 1').get(room.id, id);
           if (next) db.prepare('UPDATE rooms SET host=? WHERE id=?').run(next.user_id, room.id);
         }
         db.prepare('DELETE FROM invites WHERE created_by=?').run(id);

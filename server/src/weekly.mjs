@@ -104,6 +104,7 @@ export function weeklyMails({ db, send, baseUrl, hour = Number(process.env.WEEKL
     const now = new Date();
 
     for (const u of db.users.list()) {
+      if (u.suspended) continue;
       const s = db.docs.get(u.id, 'settings')?.value;
       const start = dayStartOf(s), date = planningDay(now, start), week = weekOf(date);
       if (at(date).getDay() !== 0 || planningNow(now, start) < hour * 60) continue;
