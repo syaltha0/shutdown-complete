@@ -202,7 +202,7 @@ try {
   const junk = await fetch(`${srv.url}/api/admin/backups/upload`, { method: 'POST', body: Buffer.from('not a database'), headers: { cookie: api.cookie, 'content-type': 'application/octet-stream' } });
   check('anything else is refused', junk.status === 400, `${junk.status} ${await junk.text()}`);
   await api.put('inbox', { ...(await api.get('inbox')).value, items: [...(await api.get('inbox')).value.items, { id: 'late', text: 'Written after the backup', done: false }] });
-  check('a restore needs the owner’s password', (await api.call(`/api/admin/backups/${name}/restore`, { password: 'wrong' })).status === 401);
+  check('a restore needs the owner’s password', (await api.call(`/api/admin/backups/${name}/restore`, { password: 'wrong' })).status === 403);
   await uploadedRow.getByLabel('Your password').fill('Demo-password-1');
   const restored = page.waitForResponse(r => r.url().endsWith('/restore') && r.request().method() === 'POST');
   await uploadedRow.getByRole('button',{name:'Restore this backup',exact:true}).click();

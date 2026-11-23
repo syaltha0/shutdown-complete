@@ -616,7 +616,7 @@ app.delete('/api/account/nextcloud', (c) => { syncer.disconnect(uid(c)); return 
 app.delete('/api/account/app-passwords/:id', (c) => { dav.remove(uid(c), c.req.param('id')); return c.json(davInfo(c)); });
 teamRoutes(app, { db, uid, fail, body, limited });
 
-app.use('/api/admin/*', async (c, next) => { if (!['GET', 'HEAD'].includes(c.req.method)) await body(c); if (!db.users.byId(uid(c))?.is_admin || db.users.byId(uid(c))?.suspended) return fail(c, 'forbidden', 403); await next(); });
+app.use('/api/admin/*', async (c, next) => { if (!['GET', 'HEAD'].includes(c.req.method) && c.req.header('content-type')?.includes('application/json')) await body(c); if (!db.users.byId(uid(c))?.is_admin || db.users.byId(uid(c))?.suspended) return fail(c, 'forbidden', 403); await next(); });
 const inviteRow = (i) => ({ id: i.id, created: i.created_at, expires: i.expires_at, maxUses: i.max_uses, uses: i.uses, note: i.note, email: i.email || '',
   live: (!i.expires_at || i.expires_at > new Date().toISOString()) && (i.max_uses == null || i.uses < i.max_uses) });
 const userRows = () => db.users.list(true).map((u) => ({ id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin, verified: !!u.email_verified,
