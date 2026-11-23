@@ -97,7 +97,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(0, 'offline', { error: 'other' });
   }
   const body = await res.json().catch(() => null);
-  if (res.status === 401 && !path.startsWith('/api/auth/') && !path.startsWith('/api/account/password') && !path.startsWith('/api/account/totp') && !path.startsWith('/api/account/delete')) {
+  if (res.status === 401 && body?.error !== 'wrong' && !path.startsWith('/api/auth/') && !path.startsWith('/api/account/password') && !path.startsWith('/api/account/totp') && !path.startsWith('/api/account/delete')) {
     signedOut.dispatchEvent(new Event('signedout'));
   }
   if (!res.ok) throw new ApiError(res.status, body?.error || res.statusText, body);

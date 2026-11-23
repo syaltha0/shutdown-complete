@@ -9,7 +9,7 @@ import { authError, useA } from '../lib/i18n-auth';
 import { addPasskey, deviceName, passkeysSupported } from '../lib/passkey';
 import { modeName, PasswordMeter, passwordOk, setPasswordPolicy } from './Auth';
 import { passwordCheck } from '../../../server/src/passwords.mjs';
-import { IconX } from '../components/Icons';
+import { IconX, IconMore } from '../components/Icons';
 import { Segmented } from '../components/Segmented';
 import { Nextcloud, TaskApps } from './TaskSync';
 
@@ -257,7 +257,7 @@ export function ServerSettings() {
   useEffect(() => { api.adminState().then(setState).catch(() => setState(null)); }, []);
   if (!state) return <div className="settings"><div className="skeleton" style={{ height: 160 }} /></div>;
   const setMode = (mode: SignupMode) => api.setSignupMode(mode).then((r) => setState({ ...state, mode: r.mode, signups: r.signups }));
-  const waiting = state.users.filter((u) => !u.approved);
+  const waiting = state.users.filter((u) => !u.approved && !u.isAdmin);
   return (
     <div className="settings server-settings">
       <ServerStatus embedded />
@@ -287,6 +287,7 @@ export function ServerSettings() {
                 <div><b>{u.name}</b><small>{u.email}</small></div>
                 <span className="row-actions">
                   <button type="button" className="btn primary" onClick={() => api.approveUser(u.id).then((r) => { setState({ ...state, users: r.users }); refresh(); })}>{A.approve}</button>
+                  <button type="button" className="btn" style={{ minHeight: 44 }} onClick={() => { if (window.confirm(A.decline)) api.declineUser(u.id).then(r => { setState({ ...state, users: r.users }); refresh(); }); }}>{A.decline}</button>
                 </span>
               </div>
             ))}
@@ -530,7 +531,8 @@ function displayDevice(name: string, T: ReturnType<typeof useT>) {
 }
 
 function AccountActions({ u, onChange }: { u: AdminUser; onChange: (users: AdminUser[]) => void }) {
-  const W = useT().accountManagement;
+  const T = useT();
+  const W = T.accountManagement;
   const { user } = useAccount();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState('');
@@ -539,18 +541,20 @@ function AccountActions({ u, onChange }: { u: AdminUser; onChange: (users: Admin
   const act = useAction();
   const close = () => { setOpen(false); setKind(''); setPassword(''); setEmail(''); };
   const needsPassword = ['delete', 'promote', 'demote'].includes(kind);
+  const unit = Math.min(3, Math.floor(Math.log(Math.max(1, u.bytes)) / Math.log(1024)));
+  const space = new Intl.NumberFormat(T.locale, { maximumFractionDigits: 1 }).format(u.bytes / 1024 ** unit) + ' ' + ['B', 'KB', 'MB', 'GB'][unit];
   const choices = [[u.suspended ? 'resume' : 'suspend', u.suspended ? W.resume : W.suspend], ['logout', W.logout], ['reset-password', W.reset], [u.isAdmin ? 'demote' : 'promote', u.isAdmin ? W.demote : W.promote], ['delete', W.delete]];
   return <>
     {u.suspended && <span className="badge">{W.suspended}</span>}
-    <small>{W.seen}: {u.lastSeen ? new Date(u.lastSeen).toLocaleString(getLang()) : W.never} ? {W.space}: {u.bytes.toLocaleString()} B</small>
+    <small>{W.seen}: {u.lastSeen ? new Date(u.lastSeen).toLocaleString(getLang()) : W.never} · {W.space}: {space}</small>
     <div style={{ position: 'relative' }}>
-      <button type="button" className="btn ghost" style={{ minHeight: 44, minWidth: 44 }} aria-label={W.actions} onClick={() => setOpen(!open)}>?</button>
+      <button type="button" className="btn ghost" style={{ minHeight: 44, minWidth: 44 }} aria-label={W.actions} onClick={() => setOpen(!open)}><IconMore /></button>
       <Pop open={open} onClose={close} title={W.actions} align="right">
         {!kind ? choices.map(([k, label]) => <button key={k} type="button" className="btn ghost" style={{ minHeight: 44, width: '100%', whiteSpace: 'normal' }} disabled={user.id === u.id && ['suspend', 'demote', 'delete'].includes(k)} onClick={() => setKind(k)}>{label}</button>) : <form onSubmit={e => { e.preventDefault(); act.run(async () => { const r = await api.manageUser(u.id, kind, password); onChange(r.users); close(); }); }}>
-          <p>{choices.find(([k]) => k === kind)?.[1]} ? {u.email}</p>
+          <p>{choices.find(([k]) => k === kind)?.[1]} → {u.email}</p>
           {needsPassword && <label className="field">{W.password}<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></label>}
           {kind === 'delete' && <label className="field">{W.email}<input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>}
-          {act.error && <p role="alert">{act.error}</p>}
+          {act.error && <p role="alert">{authError(act.error)}</p>}
           <button type="submit" className="btn danger" style={{ minHeight: 44 }} disabled={act.busy || (kind === 'delete' && email !== u.email)}>{W.confirm}</button>
         </form>}
       </Pop>
