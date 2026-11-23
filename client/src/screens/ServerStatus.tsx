@@ -4,7 +4,7 @@ import { useT } from '../lib/i18n';
 import './server-status.css';
 import type { ServerStatusData as Status } from '../lib/server-status';
 import { api, ApiError, type BackupState } from '../lib/api';
-import { fmtDateTime } from '../lib/dates';
+
 export function ServerStatus({ embedded = false }: {
     embedded?: boolean;
 }) {
@@ -60,7 +60,13 @@ export function ServerStatus({ embedded = false }: {
         void load(); }, [user.isAdmin]);
     if (!user.isAdmin)
         return null;
-    const date = (v: string | null | undefined) => v ? fmtDateTime(v) : W.unknown;
+    const date = (v: string | null | undefined) => {
+        if (!v) return W.unknown;
+        const value = new Date(v);
+        return value.toLocaleString(T.locale, { day: 'numeric', month: 'short',
+            ...(value.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } as const : {}),
+            hour: '2-digit', minute: '2-digit' });
+    };
     const bytes = (v: number | null | undefined) => {
         if (v == null)
             return W.unknown;
@@ -78,8 +84,8 @@ export function ServerStatus({ embedded = false }: {
     const row = (label: string, value: React.ReactNode) => <div className="status-row" key={label}><dt>{label}</dt><dd>{value}</dd></div>;
     const renderBackup = (b: BackupState['list'][number]) => <div className="status-backup-file" key={b.name}>
            <span>{date(b.at)}<small>{bytes(b.size)} / {T.backup.kinds[b.kind]}</small></span>
-           <div className="row-actions"><a className="btn" href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download>{T.backup.download(date(b.at))}</a>
-           <button type="button" className="btn danger" disabled={busy} onClick={() => { setSure(sure === b.name ? null : b.name); setPw(''); setBackupError(null); }}>{T.backup.restore}</button></div>
+           <div className="row-actions"><a className="btn" href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download aria-label={T.backup.download(date(b.at))}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>{W.download}</a>
+           <button type="button" className="btn" disabled={busy} onClick={() => { setSure(sure === b.name ? null : b.name); setPw(''); setBackupError(null); }}>{T.backup.restore}</button></div>
            {sure === b.name && <form className="backup-sure" onSubmit={e => {
              e.preventDefault(); if (!pw || busy) return;
              setBusy(true); setBackupError(null);
