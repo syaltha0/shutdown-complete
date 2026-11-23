@@ -19,6 +19,11 @@ const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isCo
 export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
   const T = useT(), K = T.keys;
   const [help, setHelp] = useState(false);
+  const [query, setQuery] = useState('');
+  const search = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform;
+  const mod = /mac|iphone|ipad/i.test(platform) ? '⌘' : 'Ctrl';
   const { settings } = useSettings();
   const paletteRef = useRef(paletteOpen);
   paletteRef.current = paletteOpen;
@@ -76,27 +81,58 @@ export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
   useEffect(() => {
     const d = dialog.current;
     if (!d) return;
-    if (help && !d.open) d.showModal();
+    if (help && !d.open) {
+      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setQuery('');
+      d.showModal();
+      search.current?.focus();
+    }
     if (!help && d.open) d.close();
   }, [help]);
 
-  const groups: [string, [string[], string][]][] = [
-    [K.navigation, [[['Ctrl / Cmd', 'K'], T.historySearch.placeholder], [['←', '→'], K.prevNext], [['T'], K.today], [['W'], K.week], [['M'], K.month], [['A'], T.calendarViews.agenda], [['Y'], T.year.current], [['Q'], K.quarter], [['P'], K.planWeek], [['F'], K.focus], [['H'], K.habits], [['I'], K.inbox], [['S'], K.shutdown], [['?'], K.help]]],
-    [K.focus, [[['Space', 'S', 'R', '+'], T.focusOptions.shortcuts], [['Alt', 'P'], K.pauseFocus]]],
-    [K.tasks, [[['N'], K.newBlock], [['N'], K.newTask], [['/'], K.searchTasks], [['X'], K.selectTasks], [['R'], K.revise], [['Ctrl', 'Z'], K.undo]]],
+  // Each inner array is a chord; multiple chords are alternatives.
+  type Row = [string[][], string];
+  const row = (key: string, label: string): Row => [[[key]], label];
+  const groups: [string, Row[]][] = [
+    [K.navigation, [row('T', K.today), row('W', K.week),
+      ...(featureOn(settings, 'longTerm') ? [row('M', K.month), row('Q', K.quarter), row('Y', T.year.current)] : []),
+      row('A', T.calendarViews.agenda), row('P', K.planWeek), row('F', K.focus),
+      ...(featureOn(settings, 'habits') ? [row('H', K.habits)] : []),
+      ...(featureOn(settings, 'inbox') ? [row('I', K.inbox)] : []), row('S', K.shutdown)]],
+    [K.planning, [[[['←'], ['→']], K.prevNext], row('N', K.newBlock), row('R', K.revise), [[['Enter'], [K.space]], K.openBlock], [[['Alt', '\u2191'], ['Alt', '\u2193']], K.moveBlock], [[['Alt', 'Shift', '\u2191'], ['Alt', 'Shift', '\u2193']], K.resizeBlock]]],
+    ...(featureOn(settings, 'inbox') ? [[K.tasks, [row('N', K.newTask), row('/', K.searchTasks), row('X', K.selectTasks)]] as [string, Row[]]] : []),
+    [K.focus, [row(K.space, K.focusSpace), row('S', K.focusSkip), row('R', K.focusReset), [[['+'], ['=']], K.focusExtend], [[['Alt', 'P']], K.pauseFocus], row('Esc', K.leaveRoom)]],
+    [K.general, [[[[mod, 'K']], T.historySearch.placeholder], [[[mod, 'Z']], K.undo], row('?', K.help), row('Esc', K.dismiss)]],
   ];
+  const needle = query.trim().toLocaleLowerCase();
+  const filtered = groups.map(([title, rows]): [string, Row[]] => [title, rows.filter(([keys, label]) =>
+    (title + ' ' + label + ' ' + keys.map(chord => chord.join(' + ')).join(' ')).toLocaleLowerCase().includes(needle))]).filter(([, rows]) => rows.length);
   return (
     <>
-      <dialog ref={dialog} className="sheet keys-sheet" aria-labelledby="keys-h" onClose={() => setHelp(false)} onClick={(e) => { if (e.target === dialog.current) setHelp(false); }}>
+      <dialog ref={dialog} className="sheet keys-sheet" aria-labelledby="keys-h" onClose={() => { setHelp(false); if (opener.current?.isConnected) opener.current.focus(); }} onClick={(e) => { if (e.target === dialog.current) setHelp(false); }}>
         <div className="keys-head">
           <h2 id="keys-h">{K.title}</h2>
           <button type="button" className="btn ghost icon" aria-label={T.close} onClick={() => setHelp(false)}><IconX /></button>
         </div>
-        {groups.map(([title, rows]) => <section className="keys-group" key={title}><h3>{title}</h3><dl className="keys">
-          {rows.map(([keys, what]) => (
-            <div key={what}><dt>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</dt><dd>{what}</dd></div>
-          ))}
-        </dl></section>)}
+        <div className="keys-search">
+          <label htmlFor="keys-search">{K.search}</label>
+          <input ref={search} id="keys-search" type="search" value={query} onChange={e => setQuery(e.target.value)} autoComplete="off" />
+        </div>
+        <div className="keys-body">
+          <p className="keys-context">{K.context}</p>
+          <div className="keys-grid">
+            {filtered.map(([title, rows]) => <section className="keys-group" key={title}><h3>{title}</h3><dl className="keys">
+              {rows.map(([chords, what]) => <div key={what}>
+                <dt>{what}</dt><dd>{chords.map((chord, i) => <span className="keys-chord" key={chord.join()}>
+                  {i > 0 && <span className="keys-separator">/</span>}
+                  {chord.map((key, j) => <span className="keys-key" key={key}>{j > 0 && <span className="keys-separator">+</span>}<kbd>{key}</kbd></span>)}
+                </span>)}</dd>
+              </div>)}
+            </dl></section>)}
+          </div>
+          {!filtered.length && <p className="empty" role="status">{K.noResults}</p>}
+        </div>
+        <p className="keys-foot">{K.physical}</p>
       </dialog>
       <UndoNote />
     </>
