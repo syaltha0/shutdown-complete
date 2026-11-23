@@ -13,9 +13,10 @@ try {
  const zeroDate=new Date(monday);zeroDate.setDate(zeroDate.getDate()+2);
  const date0=iso(monday), date1=new Date(monday);date1.setDate(date1.getDate()+1);
  const session={id:'qa-session',minutes:25,kind:'deep',blockId:null,label:'QA session',start:date0+'T09:00:00Z',end:date0+'T09:25:00Z'};
- await api.put('day:'+date0,{...base,metrics:{deep:2},focus:{active:null,sessions:[session]}});
- await api.put('day:'+iso(date1),{...base,metrics:{},focus:{active:null,sessions:[{...session,id:'qa-fallback'}]}});
- await api.put('day:'+iso(zeroDate),{...base,metrics:{deep:0},focus:{active:null,sessions:[{...session,id:'qa-zero'}]}});
+ const openShutdown={done:false,at:null,steps:{}};
+ await api.put('day:'+date0,{...base,metrics:{deep:2},focus:{active:null,sessions:[session]},shutdown:openShutdown});
+ await api.put('day:'+iso(date1),{...base,metrics:{},focus:{active:null,sessions:[{...session,id:'qa-fallback'}]},shutdown:openShutdown});
+ await api.put('day:'+iso(zeroDate),{...base,metrics:{deep:0},focus:{active:null,sessions:[{...session,id:'qa-zero'}]},shutdown:openShutdown});
  const c=await b.newContext({viewport:{width:1440,height:1000},timezoneId:'Europe/Istanbul'});
  await c.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:s.url}]);
  const p=await c.newPage(), errors=[];
