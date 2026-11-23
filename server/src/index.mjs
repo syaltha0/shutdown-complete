@@ -127,6 +127,10 @@ function publicUser(u) {
   };
 }
 
+function securityEvent(c, kind, actor = null, target = null) {
+  db.securityLog.add({kind, actor, target, ip: clientIp(c), ua: describeAgent(c.req.header('user-agent') || '')});
+}
+
 function startSession(c, user, remember) {
   const token = randomToken();
   const ttl = remember ? LONG : SHORT;
@@ -134,6 +138,7 @@ function startSession(c, user, remember) {
     id: randomUUID(), tokenHash: sha256(token), userId: user.id, remember,
     expiresAt: new Date(Date.now() + ttl).toISOString(), ua: (c.req.header('user-agent') || '').slice(0, 300), ip: clientIp(c),
   });
+  securityEvent(c, 'login.success', user.id, user.id);
   db.users.set(user.id, { last_seen: new Date().toISOString() });
   // without "remember me" the cookie ends with the browser session as well
   setCookie(c, COOKIE, token, { httpOnly: true, secure: COOKIE_SECURE, sameSite: 'Lax', path: '/', ...(remember ? { maxAge: LONG / 1000 } : {}) });
@@ -196,6 +201,24 @@ app.get('/api/auth/state', (c) => {
  * Someone asks for an invite while sign-ups are by invitation. The same bot checks as a sign-up; the answer is the same
  * whether or not the address already has an account, so this cannot be used to find out who is here.
  */
+app.use('/api/*', async (c, next) => {
+  await next();
+  if (c.res.status >= 300) {
+    if (['/api/auth/login/2fa', '/api/auth/passkey'].includes(c.req.path)) securityEvent(c, 'login.failed');
+    return;
+  }
+  const changes = {
+    'POST /api/account/password': 'account.password',
+    'POST /api/account/totp/enable': 'account.totp-enable', 'POST /api/account/totp/disable': 'account.totp-disable',
+    'POST /api/account/totp/recovery': 'account.recovery', 'POST /api/account/passkeys': 'account.passkey-add',
+    'PUT /api/admin/state': 'settings.registration', 'PUT /api/admin/password-policy': 'settings.password-policy',
+    'PUT /api/admin/announcement': 'settings.announcement',
+  };
+  const kind = changes[c.req.method + ' ' + c.req.path] || (c.req.method === 'DELETE' && c.req.path.startsWith('/api/account/passkeys/') ? 'account.passkey-remove' : null);
+  if (kind) securityEvent(c, kind, current(c)?.user?.id || null);
+  else if (['POST', 'PUT', 'DELETE'].includes(c.req.method) && c.req.path.startsWith('/api/admin/') && !c.req.path.startsWith('/api/admin/users/')) securityEvent(c, 'admin.operation', current(c)?.user?.id || null);
+});
+
 app.post('/api/auth/request-invite', async (c) => {
   if (signupMode() !== 'invite') return fail(c, 'not-invite', 409);
   const b = await body(c);
@@ -307,7 +330,7 @@ app.post('/api/auth/login', async (c) => {
   const u = db.users.byEmail(email);
   // the same answer and roughly the same work whether or not the account exists
   const ok = verifyPassword(b.password || '', u?.password || 'scrypt$00$00');
-  if (!u || u.suspended || !ok) return fail(c, 'wrong', 401);
+  if (!u || u.suspended || !ok) { securityEvent(c, 'login.failed', null, u?.id); return fail(c, 'wrong', 401); }
   if (mailEnabled && !u.email_verified) return fail(c, 'unverified', 403);
   if (!u.approved) return fail(c, 'pending', 403);
   clearLimit(`login:${email}`);
@@ -408,6 +431,7 @@ app.post('/api/auth/reset', async (c) => {
   db.users.set(u.id, { password: hashPassword(b.password), email_verified: 1, must_change: 0 });
   db.sessions.removeAll(u.id);
   sendPasswordChanged(u);
+  securityEvent(c, 'account.password-reset', u.id, u.id);
   return c.json({ ok: true });
 });
 
@@ -621,6 +645,13 @@ const inviteRow = (i) => ({ id: i.id, created: i.created_at, expires: i.expires_
   live: (!i.expires_at || i.expires_at > new Date().toISOString()) && (i.max_uses == null || i.uses < i.max_uses) });
 const userRows = () => db.users.list(true).map((u) => ({ id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin, verified: !!u.email_verified,
   totp: !!u.totp_enabled, approved: !!u.approved, mustChange: !!u.must_change, created: u.created_at, suspended: !!u.suspended, lastSeen: u.last_seen, bytes: u.bytes }));
+app.get('/api/admin/security-log', c => {
+  const limit = Math.min(50, Math.max(1, Math.floor(Number(c.req.query('limit')) || 50)));
+  const cursor = Number(c.req.query('before'));
+  const before = Number.isSafeInteger(cursor) && cursor > 0 ? cursor : Number.MAX_SAFE_INTEGER;
+  const group = ['login.', 'admin.', 'settings.'].includes(c.req.query('group')) ? c.req.query('group') : '';
+  return c.json({items: db.securityLog.list(limit, before, group)});
+});
 app.get('/api/admin/state', (c) => c.json({
   signups: signupsOpen(), mode: signupMode(), domains: signupDomains(), note: signupNote(), mail: mailEnabled, users: userRows(), invites: db.invites.list().map(inviteRow),
   requests: requestRows(), policy: passwordPolicy(), announcement: announcement(false),
@@ -690,13 +721,13 @@ app.post('/api/admin/users/:id/approve', async (c) => {
   if (!u) return fail(c, 'gone', 404);
   if (!u.approved) {
     db.users.set(u.id, { approved: 1 });
-    adminAction('approve', uid(c), u.id);
+    adminAction(c, 'approve', uid(c), u.id);
     if (mailEnabled) await sendApproved(u, `${baseUrl(c)}/login`);
   }
   return c.json({ users: userRows() });
 });
 // Single integration point for the upcoming administrative audit log.
-function adminAction(kind, actor, target) { void kind; void actor; void target; }
+function adminAction(c, kind, actor, target) { securityEvent(c, 'admin.' + kind, actor, target); }
 async function manageAccount(c, kind) {
   const b = await body(c);
   const actor = db.users.byId(uid(c)), target = db.users.byId(c.req.param('id'));
@@ -718,7 +749,7 @@ async function manageAccount(c, kind) {
     if (kind === 'reset-password') db.users.set(target.id, { must_change: 2 });
     if (['suspend', 'logout', 'reset-password'].includes(kind)) db.sessions.removeAll(target.id);
   });
-  adminAction(kind, actor.id, target.id);
+  adminAction(c, kind, actor.id, target.id);
   return c.json({ users: userRows() });
 }
 for (const kind of ['suspend', 'resume', 'logout', 'reset-password', 'promote', 'demote']) app.post(`/api/admin/users/:id/${kind}`, c => manageAccount(c, kind));

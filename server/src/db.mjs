@@ -117,6 +117,20 @@ export function openDb(file) {
   const tx = (fn) => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
 
   return {
+    securityLog: {
+      add({kind, actor = null, target = null, ip = '', ua = ''}) {
+        const at = now();
+        db.prepare("DELETE FROM security_log WHERE at < ?").run(new Date(Date.now() - 90 * 86400000).toISOString());
+        if (kind === 'login.failed' && db.prepare('SELECT COUNT(*) AS n FROM security_log WHERE ip=? AND kind=? AND at>=?').get(ip, kind, new Date(Date.now()-60000).toISOString()).n >= 20) return;
+        db.prepare('INSERT INTO security_log(at,kind,actor_id,target_id,ip,ua) VALUES (?,?,?,?,?,?)').run(at,kind,actor,target,ip,ua);
+        db.prepare('DELETE FROM security_log WHERE id NOT IN (SELECT id FROM security_log ORDER BY id DESC LIMIT 1000)').run();
+      },
+      list(limit, before, group = '') {
+        return db.prepare(`SELECT l.*, a.name AS actor_name, t.name AS target_name FROM security_log l
+          LEFT JOIN users a ON a.id=l.actor_id LEFT JOIN users t ON t.id=l.target_id
+          WHERE l.id < ? AND (? = '' OR l.kind LIKE ?) ORDER BY l.id DESC LIMIT ?`).all(before, group, group + '%', limit).map(r => ({...r, detail: JSON.parse(r.detail)}));
+      },
+    },
     close: () => db.close(),
     tx,
     feeds: {

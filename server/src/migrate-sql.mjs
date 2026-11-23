@@ -181,6 +181,10 @@ export const migrations = [
   db.exec('ALTER TABLE teams ADD COLUMN fmt INTEGER NOT NULL DEFAULT 1');
 },
 (db) => { db.exec('ALTER TABLE users ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0; ALTER TABLE users ADD COLUMN last_seen TEXT'); },
+(db) => { db.exec(`CREATE TABLE security_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL,
+  actor_id TEXT, target_id TEXT, ip TEXT NOT NULL, ua TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '{}'
+); CREATE INDEX security_log_rate ON security_log(ip, kind, at);`); },
 ];
 export const SCHEMA_VERSION = migrations.length;
 export function assertSchemaVersion(db) {
