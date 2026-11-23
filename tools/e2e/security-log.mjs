@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
+import {join} from 'node:path';
+import {openDb} from '../../server/src/db.mjs';
+import {base32Decode} from '../../server/src/auth.mjs';
+import {startServer, client} from '../lib/server.mjs';
+const srv = await startServer(), owner = client(srv.url), other = client(srv.url);
+const password = 'Example-password-123', nextPassword = 'Another-password-456';
+const sql = new DatabaseSync(join(srv.dir, 'planner.db'));
+try {
+ assert.equal((await owner.call('/api/auth/setup',{email:'owner@example.test',password})).status,200);
+ const actor = (await owner.call('/api/admin/state')).body.users[0].id;
+ await owner.call('/api/admin/state',{mode:'open'},'PUT');
+ const form=(await other.call('/api/auth/state')).body.form;
+ await new Promise(r=>setTimeout(r,3100));
+ assert.equal((await other.call('/api/auth/register',{form,website:'',email:'other@example.test',password,name:'Other'})).status,200);
+ await other.call('/api/auth/login',{email:'other@example.test',password});
+ const target = sql.prepare("SELECT id FROM users WHERE email='other@example.test'").get().id;
+ assert.equal((await other.call('/api/admin/security-log')).status,403);
+ await owner.call('/api/auth/login',{email:'owner@example.test',password:'wrong'});
+ assert.equal((await owner.call('/api/account/password',{current:password,password:nextPassword})).status,200);
+ const secret = (await owner.call('/api/account/totp/start',{})).body.secret;
+ const msg=Buffer.alloc(8);msg.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));
+ const h=createHmac('sha1',base32Decode(secret)).update(msg).digest(), o=h.at(-1)&15;
+ const code=String((h.readUInt32BE(o)&0x7fffffff)%1000000).padStart(6,'0');
+ assert.equal((await owner.call('/api/account/totp/enable',{code})).status,200);
+ assert.equal((await owner.call(`/api/admin/users/${target}/suspend`,{current:nextPassword})).status,200);
+ assert.equal((await owner.call(`/api/admin/users/${target}`,{current:nextPassword,email:'other@example.test'},'DELETE')).status,200);
+ const items=(await owner.call('/api/admin/security-log')).body.items;
+ for(const kind of ['login.failed','login.success','account.password','account.totp-enable','admin.suspend','admin.delete','settings.registration']) assert.ok(items.some(e=>e.kind===kind && (kind==='login.failed' || e.actor_id===actor || kind==='login.success')) ,kind);
+ assert.equal(items.find(e=>e.kind==='admin.delete').target_name,null);
+ const page=(await owner.call('/api/admin/security-log?limit=2')).body.items;
+ const older=(await owner.call('/api/admin/security-log?before='+page.at(-1).id)).body.items;
+ assert.ok(older.length && older.every(e=>e.id<page.at(-1).id));
+ for(let i=0;i<30;i++) await other.call('/api/auth/login',{email:`missing${i}@example.test`,password:'wrong'});
+ assert.ok(sql.prepare("SELECT count(*) n FROM security_log WHERE kind='login.failed'").get().n<=20);
+ const dump=JSON.stringify(sql.prepare('SELECT * FROM security_log').all());
+ for(const secretValue of [password,nextPassword,owner.cookie.split('=')[1],secret]) assert.ok(!dump.includes(secretValue));
+ const db=openDb(join(srv.dir,'planner.db'));
+ try {
+  sql.prepare("UPDATE security_log SET at='2000-01-01T00:00:00.000Z'").run();
+  db.securityLog.add({kind:'login.failed',ip:'rate-test'});
+  assert.equal(sql.prepare("SELECT count(*) n FROM security_log WHERE at<'2020'").get().n,0);
+  for(let i=0;i<30;i++) db.securityLog.add({kind:'login.failed',ip:'rate-test'});
+  assert.equal(sql.prepare("SELECT count(*) n FROM security_log WHERE ip='rate-test'").get().n,20);
+  for(let i=0;i<1005;i++) db.securityLog.add({kind:'login.success'});
+  assert.equal(sql.prepare('SELECT count(*) n FROM security_log').get().n,1000);
+ } finally {db.close();}
+ console.log('PASS security log events, actors, deleted accounts, authorization, pagination, rate cap and secret exclusion');
+} finally {sql.close();srv.stop();await srv.exited;}

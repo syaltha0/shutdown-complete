@@ -1,9 +1,11 @@
+import { shortDate, toISODate } from '../lib/dates';
+import { Segmented } from '../components/Segmented';
 import { useEffect, useState } from 'react';
 import { useAccount } from '../App';
 import { useT } from '../lib/i18n';
 import './server-status.css';
 import type { ServerStatusData as Status } from '../lib/server-status';
-import { api, ApiError, type BackupState } from '../lib/api';
+import { api, ApiError, type SecurityEvent, type BackupState } from '../lib/api';
 
 export function ServerStatus({ embedded = false }: {
     embedded?: boolean;
@@ -97,6 +99,7 @@ export function ServerStatus({ embedded = false }: {
            </form>}
          </div>;
     return <section className="server-status" aria-label={W.title}>
+   {user?.isAdmin && <SecurityLog />}
    <header className="status-heading"><Heading>{W.title}</Heading><div className="status-actions"><button className="btn" disabled={busy} onClick={() => void load()}>{W.refresh}</button></div></header>
    {error && <p role="alert">{W.error}</p>}{busy && <p role="status">{W.loading}</p>}
    {data && <div className="status-grid">
@@ -144,4 +147,32 @@ export function ServerStatus({ embedded = false }: {
      </section>
    </div>}
  </section>;
+}
+
+
+function SecurityLog() {
+  const T = useT(), W = T.securityLog;
+  const [items, setItems] = useState<SecurityEvent[]>([]), [group, setGroup] = useState('');
+  const [busy, setBusy] = useState(false), [error, setError] = useState(false), [more, setMore] = useState(false);
+  async function load(before?: number, signal?: AbortSignal) {
+    setBusy(true); setError(false);
+    try {
+      const data = await api.securityLog(group, before, signal);
+      if (signal?.aborted) return;
+      setItems(old => before ? [...old, ...data.items] : data.items); setMore(data.items.length === 50);
+    } catch { if (!signal?.aborted) setError(true); }
+    finally { if (!signal?.aborted) setBusy(false); }
+  }
+  useEffect(() => { const c = new AbortController(); setItems([]); void load(undefined, c.signal); return () => c.abort(); }, [group]);
+  return <article className="status-card"><h2>{W.title}</h2>
+    <Segmented aria-label={W.title}>{[['', W.all], ['login.', W.login], ['admin.', W.admin], ['settings.', W.settings]].map(([value,label]) => <button type="button" key={value} aria-pressed={group === value} style={{minHeight: 44}} onClick={() => setGroup(value)}>{label}</button>)}</Segmented>
+    {error && <p role="alert">{W.error}</p>}
+    {!busy && !items.length && !error && <p className="empty">{W.empty}</p>}
+    <ul style={{listStyle: 'none', padding: 0}}>{items.map(e => <li key={e.id} style={{minHeight: 44, padding: '8px 0', overflowWrap: 'anywhere'}}>
+      <time dateTime={e.at}>{shortDate(toISODate(new Date(e.at)))} {new Date(e.at).toLocaleTimeString(T.locale, {hour: '2-digit', minute: '2-digit'})}</time>{' ? '}{W.kinds[e.kind as keyof typeof W.kinds] || W.title}
+      <div>{e.actor_id && (e.actor_name || W.deleted)}{e.target_id && <> ? {e.target_name || W.deleted}</>}</div>
+      <small style={{color: 'var(--muted)'}}>{e.ip} ? {e.ua}</small>
+    </li>)}</ul>
+    {more && <button className="btn" disabled={busy} onClick={() => void load(items.at(-1)?.id)}>{W.more}</button>}
+  </article>;
 }

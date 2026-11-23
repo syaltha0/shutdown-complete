@@ -120,7 +120,10 @@ export interface NextcloudLink { history: SyncRun[]; url: string; username: stri
 
 const post = <T>(path: string, data: unknown = {}) => request<T>(path, { method: 'POST', body: JSON.stringify(data) });
 
+export interface SecurityEvent {id: number; at: string; kind: string; actor_id: string | null; target_id: string | null; actor_name: string | null; target_name: string | null; ip: string; ua: string}
+
 export const api = {
+  securityLog: (group: string, before?: number, signal?: AbortSignal) => request<{items: SecurityEvent[]}>('/api/admin/security-log?limit=50&group=' + encodeURIComponent(group) + (before ? '&before=' + before : ''), {signal}),
   search: (q: string, signal?: AbortSignal) => request<import('./historySearch').SearchResult[]>('/api/search?q='+encodeURIComponent(q), {signal}),
   calendarFeed: () => request<{ timezone: string; tasks: number } | null>('/api/account/calendar-feed'),
   createCalendarFeed: (timezone: string, tasks: boolean) => post<{ path: string }>('/api/account/calendar-feed', { timezone, tasks }),
