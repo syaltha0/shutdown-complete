@@ -10,9 +10,13 @@
 .metric-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--rule); }
 .metric-row .name { font-size: 15px; }
 .metric-row .name small { display: block; color: var(--muted); font-size: var(--fs-small); line-height: 16px; }
-.metric-input { display: inline-flex; align-items: baseline; gap: 4px; }
+.metric-input { display: grid; grid-template-columns: 72px 56px; align-items: center; gap: 4px; }
 .metric-input input { width: 72px; height: 32px; padding: 0 8px; text-align: right; border: 1px solid var(--control); border-radius: var(--radius-control); background: var(--surface); font-size: 16px; font-variant-numeric: tabular-nums; }
-.metric-input .unit { color: var(--muted); font-size: var(--fs-small); min-width: 28px; }
+.metric-input input[type="number"] { appearance: textfield; }
+.metric-input input::-webkit-inner-spin-button,
+.metric-input input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.metric-input .unit { color: var(--muted); font-size: var(--fs-small); overflow-wrap: anywhere; }
+@media (pointer: coarse) { .metric-input input { min-height: 44px; } }
 .shutdown-line { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-top: 12px; }
 .shutdown-line label { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; cursor: pointer; }
 .shutdown-line .when { color: var(--muted); font-size: var(--fs-small); }
