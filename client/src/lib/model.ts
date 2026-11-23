@@ -331,6 +331,7 @@ export interface Settings {
   /** the first-run answers: what the planner is for, what it is used for, whether to focus with friends */
   profile?: { uses: string[]; activities: string[]; together: boolean };
   /** open tasks of earlier days: offered on today ('ask', the default) or moved by themselves ('auto') */
+  unifiedTasks?: boolean;
   carryTasks?: 'ask' | 'auto';
   /** minutes after midnight the planning day begins (0..360; missing = midnight): working past midnight still counts as the day before */
   dayStart?: number;
@@ -361,6 +362,7 @@ export const defaultSettings = (lang: Lang = getLang()): Settings => {
   const d = dict(lang).defaults;
   return {
     lang,
+    unifiedTasks: false,
     focus: defaultFocus(),
     startHour: 9,
     endHour: 17,

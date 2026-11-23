@@ -263,6 +263,7 @@ export function SettingsScreen() {
             <p>{T.carryAbout}</p>
           </div>
           <div className="set-panel">
+            <label className="switch-row"><input type="checkbox" className="switch" checked={!!settings.unifiedTasks} onChange={e => update(s => ({ ...s, unifiedTasks: e.target.checked }))} />{T.unifiedTasks}</label>
             <Segmented role="group" aria-labelledby="s-carry">
               <button type="button" aria-pressed={(settings.carryTasks ?? 'ask') === 'ask'} onClick={() => update((s) => ({ ...s, carryTasks: 'ask' }))}>{T.carryAsk}</button>
               <button type="button" aria-pressed={settings.carryTasks === 'auto'} onClick={() => update((s) => ({ ...s, carryTasks: 'auto' }))}>{T.carryAuto}</button>

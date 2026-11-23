@@ -1,3 +1,5 @@
+import { ListedRows } from '../components/overview/Today';
+import { inView } from '../lib/tasks';
 import { confirmAction } from '../components/ConfirmDialog';
 import { suggestBlockStart } from '../lib/layout';
 import { emptyInbox, type InboxDoc } from '../lib/model';
@@ -40,6 +42,9 @@ import { choicesOf, syncCards } from '../lib/links';
 export function Day({ date }: { date: string }) {
   const T = useT();
   const { settings, update: updateSettings } = useSettings();
+  const { value: inbox, update: updateInbox } = useDoc<InboxDoc>('inbox', emptyInbox);
+  const unified = !!settings.unifiedTasks && featureOn(settings, 'inbox') && date === today();
+  const incoming = unified ? (inbox?.items ?? []).filter(x => inView(x, 'today')) : [];
   const { value: day, update, status, error, retry } = useDoc<DayDoc>(`day:${date}`, emptyDay);
   useEffect(() => {
     if (!day) return;
@@ -340,7 +345,7 @@ export function Day({ date }: { date: string }) {
             <section className="day-tasks" aria-labelledby="tasks-h">
               <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <h2 id="tasks-h">{T.tasks}</h2>
-                <span className="meta num">{day.tasks.length ? T.tasksDone(day.tasks.filter((x) => x.done).length, day.tasks.length) : ''}</span>
+                <span className="meta num">{(day.tasks.length + incoming.length) ? T.tasksDone(day.tasks.filter((x) => x.done).length, day.tasks.length + incoming.length) : ''}</span>
               </header>
               <Overload day={day} r0={settings.startHour * 60} r1={settings.endHour * 60} floor={floor} now={isToday ? now : null} past={date < t} />
               <Checklist label={T.tasks} items={day.tasks} placeholder={T.captureTask} onChange={(tasks) => { syncCards(day.tasks, tasks); update((d) => ({ ...d, tasks })); }} onGrab={grabTask}
@@ -358,7 +363,8 @@ export function Day({ date }: { date: string }) {
                 </>}
                 age={(it) => (it.since && it.since < date ? T.waitingDays(daysBetween(it.since, date)) : null)}
               />
-              {featureOn(settings, 'inbox') && date >= t && <FromLists date={date} onGrab={(item, from, e) => grabTask(item, e, from)} />}
+              {unified && <ListedRows items={incoming} inbox={inbox ?? emptyInbox()} update={updateInbox} onGrab={(item, e) => grabTask(item, e, item)} />}
+              {!unified && featureOn(settings, 'inbox') && date >= t && <FromLists date={date} onGrab={(item, from, e) => grabTask(item, e, from)} />}
               {featureOn(settings, 'inbox') && <button type="button" className="card-link quiet inbox-pull" onClick={() => setPickInbox(true)}>{T.fromInbox}</button>}
               <InboxPicker open={pickInbox} onClose={() => setPickInbox(false)}
                 onTake={(items) => update((d) => ({ ...d, tasks: [...d.tasks, ...items] }))} />
@@ -667,7 +673,7 @@ function Overload({ day, r0, r1, floor, now, past }: { day: DayDoc; r0: number; 
   const over = need - free;
   return (
     <p className={`overload${over > 0 ? ' over' : ''}`} role={over > 0 ? 'status' : undefined}>
-      {over > 0 ? T.overloaded(duration(need), duration(free), duration(over)) : T.fits(duration(need), duration(free))} �E {T.workBudget(clock(r0), clock(r1))}
+      {over > 0 ? T.overloaded(duration(need), duration(free), duration(over)) : T.fits(duration(need), duration(free))} · {T.workBudget(clock(r0), clock(r1))}
     </p>
   );
 }

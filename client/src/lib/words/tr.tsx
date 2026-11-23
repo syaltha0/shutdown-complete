@@ -223,6 +223,8 @@ serverStatus: { testEmail: "Test e-postası gönder", testPush: "Test bildirimi 
   scheduleAbout: 'Her hafta tekrar eden bloklar: dersler, antrenman gibi. Her gün açıldığında bunları alır, eklendikleri günden itibaren. Eklemek için bir bloğu aç ve “Her hafta tekrarla” altında günlerini seç.',
   scheduleNone: 'Henüz tekrar eden blok yok.',
   scheduleRemove: (n) => `${n} tekrarını kaldır`,
+  unifiedTasks: 'Birleşik görevler',
+  unifiedOverdue: (n: number) => `${n} gün gecikti`,
   carryTitle: 'Bitmeyen görevler',
   carryAbout: 'Son yedi günde açık kalan görevler. Bugün bunları taşımayı önerebilir ya da kendiliğinden taşıyabilir. Her görev ilk yazıldığı günü korur; ne kadar beklediğini görürsün.',
   carryAsk: 'Öner', carryAuto: 'Kendiliğinden taşı',

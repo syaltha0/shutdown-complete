@@ -1,8 +1,11 @@
+import { today, parseISODate } from "../../lib/dates";
+import { IconGrip } from "../Icons";
+import { useT } from "../../lib/i18n";
 import { CardHead } from "./CardHead";
-import { emptyInbox, featureOn, type InboxDoc } from "../../lib/model";
+import { emptyInbox, featureOn, type Item, type InboxDoc } from "../../lib/model";
 import { onLinkClick } from "../../lib/router";
 import { useDoc } from "../../lib/useDoc";
-import { inView } from "../../lib/tasks";
+import { inView, rollOn, listsOf, listOf } from "../../lib/tasks";
 import { cardDone } from "../../lib/links";
 import { offerUndo } from "../../lib/undo";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -10,15 +13,18 @@ import { AddTodayDialog, RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
 import { IconInbox, IconMetrics, IconShutdown } from "../Icons";
 
-export function Today({ T, settings, t, day, update, tasks, B, now, plan }: OverviewData) {
-  const { value: inbox } = useDoc<InboxDoc>("inbox", emptyInbox);
+export function Today({ T, settings, t, day, update, tasks: dayTasks, B, now, plan }: OverviewData) {
+  const { value: inbox, update: updateInbox } = useDoc<InboxDoc>("inbox", emptyInbox);
+  const unified = !!settings.unifiedTasks && featureOn(settings, "inbox");
+  const incoming = unified ? (inbox?.items ?? []).filter(x => inView(x, 'today')) : [];
+  const tasks = [...dayTasks, ...incoming];
   const [adding, setAdding] = useState(false);
   const metrics = settings.metrics.filter(m => m.kind === "number" && featureOn(settings, "metrics") && day?.metrics[m.id] == null);
-  const inboxCount = featureOn(settings, "inbox") ? (inbox?.items.filter(x => inView(x, "today")).length ?? 0) : 0;
+  const inboxCount = !unified && featureOn(settings, "inbox") ? (inbox?.items.filter(x => inView(x, "today")).length ?? 0) : 0;
   const shutdown = !day?.shutdown.done;
   const ended = now >= 1080 || (plan.length > 0 && plan.every(b => b.end <= now));
   const doneToday = day?.tasks.filter(x => x.done && x.text.trim()) ?? [];
-  const total = day?.tasks.filter(x => x.text.trim()).length ?? 0;
+  const total = (day?.tasks.filter(x => x.text.trim()).length ?? 0) + incoming.length;
   const done = doneToday.length;
   const remaining = tasks.length + metrics.length + Number(shutdown) + Number(inboxCount > 0);
   const row = (icon: React.ReactNode, text: string, href: string, action: string, due = false) => <li className={`b-open-row${due ? " due" : ""}`}>
@@ -57,10 +63,11 @@ export function Today({ T, settings, t, day, update, tasks, B, now, plan }: Over
     {!empty && <div className="b-today-content" ref={content}>
     {!remaining ? <div className="b-done"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" strokeWidth="1" /><path d="m19 32 9 9 18-19" fill="none" stroke="currentColor" strokeWidth="2" /></svg><span>{B.allDone}</span></div> : <ul className="b-open-list" aria-label={B.today}>
       {[...tasks].sort((a, b) => Number(b.id === day?.keyTaskId) - Number(a.id === day?.keyTaskId)).slice(0, fit).map(x => <li key={x.id} className={`b-open-row task${x.id === day?.keyTaskId ? " key-task-selected" : ""}`}><label><input type="checkbox" className="check" aria-label={T.doneLabel(x.text)} checked={false} onChange={() => {
+        if (incoming.includes(x)) { completeListed(x, updateInbox, B.openCompleted(x.text)); return; }
         if (x.card) cardDone(x.card).catch(() => {});
         update(d => ({ ...d, tasks: d.tasks.map(y => y.id === x.id ? { ...y, done: true } : y) }));
         offerUndo(B.openCompleted(x.text), () => update(d => ({ ...d, tasks: d.tasks.map(y => y.id === x.id ? { ...y, done: false } : y) })));
-      }} /><span className="b-open-text" title={x.text}>{x.text}</span></label></li>)}
+      }} /><span className="b-open-text" title={x.text}>{x.text}{incoming.includes(x) && <ListedMeta item={x} inbox={inbox ?? emptyInbox()} />}</span></label></li>)}
       {tasks.length > fit && <li className="b-open-row b-today-more"><a href={`/day/${t}`} onClick={onLinkClick}>{B.openMore(tasks.length - fit)}<span aria-hidden="true"> ›</span></a></li>}
       {shutdown && row(<IconShutdown />, ended ? B.openClose : T.runShutdown, `/shutdown/${t}`, B.openClosingGroup, ended)}
       {metrics.length > 0 && row(<IconMetrics />, B.openMetrics(metrics.length), `/day/${t}`, B.openLog)}
@@ -71,4 +78,26 @@ export function Today({ T, settings, t, day, update, tasks, B, now, plan }: Over
     {empty || sparse ? <RoundAction layout="stack" onClick={() => setAdding(true)} title={T.overviewTasksAdd} hint={B.roundOpen} /> : <button type="button" className="b-round-action b-today-add" onClick={() => setAdding(true)}><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 6v12M6 12h12" /></svg></span>{T.overviewTasksAdd}</button>}
     {adding && <AddTodayDialog onAdd={text => update(d => ({ ...d, tasks: [...d.tasks, { id: crypto.randomUUID(), text, done: false }] }))} onClose={() => setAdding(false)} />}
   </section>;
+}
+
+// Completion stays in the list document; repeating tasks use the same rule as Tasks.
+export function completeListed(item: Item, update: (fn: (doc: InboxDoc) => InboxDoc) => void, message: string) {
+  const patch = item.repeat ? rollOn(item) : { done: true, doneAt: today() };
+  update(doc => ({ ...doc, items: doc.items.map(x => x.id === item.id ? { ...x, ...patch } : x) }));
+  offerUndo(message, () => update(doc => ({ ...doc, items: doc.items.map(x => {
+    if (x.id !== item.id) return x;
+    const restored = { ...x };
+    for (const key of Object.keys(patch) as (keyof Item)[]) delete restored[key];
+    return { ...restored, ...item };
+  }) })));
+}
+export function ListedMeta({ item, inbox }: { item: Item; inbox: InboxDoc }) {
+  const T = useT();
+  const list = listsOf(inbox, T).find(x => x.id === listOf(item));
+  const late = item.due && item.due < today() ? Math.round((parseISODate(today()).getTime() - parseISODate(item.due).getTime()) / 86400000) : 0;
+  return <small className="muted"> ? {list?.name}{late > 0 && <> ? {T.unifiedOverdue(late)}</>}</small>;
+}
+export function ListedRows({ items, inbox, update, onGrab }: { items: Item[]; inbox: InboxDoc; update: (fn: (doc: InboxDoc) => InboxDoc) => void; onGrab: (item: Item, e: React.PointerEvent) => void }) {
+  const T = useT();
+  return <ul className="checklist unified-tasks">{items.map(item => <li key={item.id} className="row"><button type="button" className="btn ghost icon" style={{ minHeight: 44, minWidth: 44 }} aria-label={T.tkDragToDay(item.text)} onPointerDown={e => { e.preventDefault(); onGrab(item, e); }}><IconGrip /></button><label style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}><input type="checkbox" className="check" checked={false} aria-label={T.doneLabel(item.text)} onChange={() => completeListed(item, update, T.doneLabel(item.text))} /><span>{item.text}<ListedMeta item={item} inbox={inbox} /></span></label></li>)}</ul>;
 }

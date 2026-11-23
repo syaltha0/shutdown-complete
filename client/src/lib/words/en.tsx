@@ -232,6 +232,8 @@ export const en = {
   scheduleAbout: 'Blocks that come back every week, like classes or training. Each day gets them when it is opened, from the day they were made on. To add one, open a block and pick its days under Repeat every week.',
   scheduleNone: 'No repeating blocks yet.',
   scheduleRemove: (n: string) => `Stop repeating ${n}`,
+  unifiedTasks: 'Unified tasks',
+  unifiedOverdue: (n: number) => `${n} days overdue`,
   carryTitle: 'Unfinished tasks',
   carryAbout: 'Open tasks left on the last seven days. Today can offer to bring them over, or bring them by itself. Each keeps the day it was first written down, so you see how long it has waited.',
   carryAsk: 'Offer them', carryAuto: 'Bring them by themselves',
