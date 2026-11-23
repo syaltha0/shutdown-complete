@@ -1,3 +1,4 @@
+import { ServerStatus } from './ServerStatus';
 import { CalendarPublication } from './Publication';
 import { useEffect, useState } from 'react';
 import { useAccount } from '../App';
@@ -249,6 +250,7 @@ function Sessions() {
 
 export function ServerSettings() {
   const A = useA();
+  const W = useT().serverStatus;
   const { refresh } = useAccount();
   const [state, setState] = useState<AdminState | null>(null);
   useEffect(() => { api.adminState().then(setState).catch(() => setState(null)); }, []);
@@ -256,7 +258,10 @@ export function ServerSettings() {
   const setMode = (mode: SignupMode) => api.setSignupMode(mode).then((r) => setState({ ...state, mode: r.mode, signups: r.signups }));
   const waiting = state.users.filter((u) => !u.approved);
   return (
-    <div className="settings">
+    <div className="settings server-settings">
+      <ServerStatus embedded />
+      <h2 className="server-management-title">{W.management}</h2>
+      <nav className="server-management-nav" aria-label={W.management}><a href="#s-server">{A.signupMode}</a><a href="#s-pw">{A.policyTitle}</a><a href="#s-invites">{A.invitesTitle}</a><a href="#s-note">{A.noteTitle}</a><a href="#s-users">{A.accounts(state.users.length)}</a><a href="#s-backup">{W.backup}</a></nav>
       <Row id="s-server" title={A.admin} about={A.adminAbout}>
         <div className="field">
           <span className="label" id="s-mode">{A.signupMode}</span>

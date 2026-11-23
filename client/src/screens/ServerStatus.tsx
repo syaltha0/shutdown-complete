@@ -1,21 +1,79 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAccount } from '../App';
 import { useT } from '../lib/i18n';
 import './server-status.css';
+import type { ServerStatusData as Status } from '../lib/server-status';
+import { api } from '../lib/api';
 import { fmtDateTime } from '../lib/dates';
-type Status = {version:string; release:{version:string;update:boolean}|null; uptime:number; warnings:string[]; backup:{last:{at:string;size:number}|null;attempt:{at:string;ok:boolean}|null;count:number;keep:number;next:string|null}; storage:{data:number|null;database:number|null;free:number|null;used:number|null};accounts:number;pending:number;push:number;config:{vapid:boolean;smtp:boolean;appUrl:boolean};nextcloud:{count:number;last:string|null;errors:number};calendars:{checked:number;errors:number}};
-export function ServerStatus(){
- const {user}=useAccount(), T=useT(), W=T.serverStatus, useAttention=T.uiux.attention;
- const [data,setData]=useState<Status|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
- async function load(backup=false){setBusy(true);setError(false);try{if(backup){const r=await fetch('/api/admin/backups',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error();}const r=await fetch('/api/admin/server-status');if(!r.ok)throw Error();setData(await r.json());}catch{setError(true);}finally{setBusy(false);}}
- useEffect(()=>{if(user.isAdmin)void load();},[user.isAdmin]);
- if(!user.isAdmin)return null;
- const date=(v:string|null|undefined)=>v?fmtDateTime(v):W.unknown;
- const bytes=(v:number|null|undefined)=>v==null?W.unknown:new Intl.NumberFormat(T.locale,{maximumFractionDigits:3}).format(v/1048576)+' MB';
- const yes=(v:boolean)=>v?W.yes:W.no;
- const row=(label:string,value:React.ReactNode)=><div className="status-row" key={label}><dt>{label}</dt><dd>{value}</dd></div>;
- return <div className="server-status"><h1>{W.title}</h1><div className="status-actions"><button className="btn" disabled={busy} onClick={()=>void load()}>{W.refresh}</button><button className="btn" disabled={busy} onClick={()=>void load(true)}>{W.now}</button></div>{error&&<p role="alert">{W.error}</p>}{busy&&<p role="status">{W.loading}</p>}{data&&<><div role="status"><h2>{data.warnings.length ? useAttention : W.healthy}</h2><p>{W.last}: {date(data.backup.last?.at)}</p>{data.warnings.length?data.warnings.map(w=><p className="status-warning" key={w}>{W[w as keyof typeof W]}{' '}<a href={w==='appUrlMissing' ? 'https://github.com/syaltha0/shutdown-complete#e-mail-optional' : w.startsWith('backup') || w==='diskFull' ? 'https://github.com/syaltha0/shutdown-complete#backups-and-recovery' : '/settings#s-cal'}>{W.remedy}</a></p>):<p>{W.healthy}</p>}{data.release?.update&&<p>{W.update}</p>}</div><dl>
- {row(W.last,date(data.backup.last?.at))}{row(W.attempt,data.backup.attempt?date(data.backup.attempt.at)+' / '+(data.backup.attempt.ok?W.success:W.failed):W.unknown)}{row(W.size,bytes(data.backup.last?.size))}{row(W.count,data.backup.count)}{row(W.keep,data.backup.keep)}{row(W.next,date(data.backup.next))}
- {row(W.data,bytes(data.storage.data))}{row(W.database,bytes(data.storage.database))}{row(W.free,bytes(data.storage.free))}{row(W.used,data.storage.used==null?W.unknown:Math.round(data.storage.used*100)+'%')}{row(W.version,data.version)}{row(W.release,data.release?.version??W.unknown)}{row(W.uptime,data.uptime)}{row(W.accounts,data.accounts)}{row(W.pending,data.pending)}{row(W.push,data.push)}{row(W.vapid,yes(data.config.vapid))}{row(W.smtp,yes(data.config.smtp))}{row(W.appUrl,yes(data.config.appUrl))}{row(W.nextcloud,data.nextcloud.count)}{row(W.lastSync,date(data.nextcloud.last))}{row(W.nextcloud+' / '+W.errors,data.nextcloud.errors)}{row(W.calendars,data.calendars.checked)}{row(W.calendars+' / '+W.errors,data.calendars.errors)}</dl></>}</div>;
+export function ServerStatus({ embedded = false }: {
+    embedded?: boolean;
+}) {
+    const { user } = useAccount(), T = useT(), W = T.serverStatus, useAttention = T.uiux.attention;
+    const [data, setData] = useState<Status | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(false);
+    async function load(backup = false) {
+        setBusy(true);
+        setError(false);
+        try {
+            if (backup)
+                await api.backupNow();
+            setData(await api.serverStatus());
+        }
+        catch {
+            setError(true);
+        }
+        finally {
+            setBusy(false);
+        }
+    }
+    useEffect(() => { if (user.isAdmin)
+        void load(); }, [user.isAdmin]);
+    if (!user.isAdmin)
+        return null;
+    const date = (v: string | null | undefined) => v ? fmtDateTime(v) : W.unknown;
+    const bytes = (v: number | null | undefined) => {
+        if (v == null)
+            return W.unknown;
+        const unit = v < 1024 ? 0 : Math.min(3, Math.floor(Math.log(v) / Math.log(1024)));
+        return new Intl.NumberFormat(T.locale, { maximumFractionDigits: 1 }).format(v / 1024 ** unit) + ' ' + ['B', 'KB', 'MB', 'GB'][unit];
+    };
+    const uptime = (s: number) => {
+        const m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+        return d ? `${d} ${W.days} ${h % 24} ${W.hours}` : h ? `${h} ${W.hours} ${m % 60} ${W.minutes}` : `${m} ${W.minutes}`;
+    };
+    const guide = 'https://github.com/syaltha0/shutdown-complete/blob/main/docs/self-hosting.md';
+    const remedy = (w: string) => w === 'appUrlMissing' ? guide + '#e-mail-optional' : w.startsWith('backup') || w === 'diskFull' ? guide + '#backups-and-recovery' : /push|vapid/i.test(w) ? guide + '#mobile-reminders-and-offline-edits' : null;
+    const Heading = embedded ? 'h2' : 'h1';
+    const yes = (v: boolean) => v ? W.yes : W.no;
+    const row = (label: string, value: React.ReactNode) => <div className="status-row" key={label}><dt>{label}</dt><dd>{value}</dd></div>;
+    return <section className="server-status" aria-label={W.title}>
+   <header className="status-heading"><Heading>{W.title}</Heading><div className="status-actions"><button className="btn" disabled={busy} onClick={() => void load()}>{W.refresh}</button></div></header>
+   {error && <p role="alert">{W.error}</p>}{busy && <p role="status">{W.loading}</p>}
+   {data && <div className="status-grid">
+     <section className="status-card status-health" aria-labelledby="status-health">
+       <h3 id="status-health">{W.health}</h3>
+       <div role="status"><p className="status-summary">{data.warnings.length ? useAttention : W.healthy}</p>
+         {!!data.warnings.length && <ul className="status-warnings">{data.warnings.map(w => <li className="status-warning" key={w}>
+           {W[w as keyof typeof W] ?? W.unknown}{' '}{remedy(w) && <a href={remedy(w)!}>{W.remedy}</a>}
+           {w === 'syncFailed' && <span className="status-sync-links">{data.nextcloud.errors > 0 && <a href="/settings/account#a-nc">{W.nextcloud}</a>}{data.calendars.errors > 0 && <a href="/settings#s-cal">{W.calendars}</a>}</span>}
+         </li>)}</ul>}
+       </div>
+       <dl>{row(W.version, data.version)}{row(W.release, data.release?.version ?? W.unknown)}{row(W.uptime, uptime(data.uptime))}{row(W.accounts, data.accounts)}{row(W.pending, data.pending)}</dl>
+       {data.release?.update && <p>{W.update}</p>}
+     </section>
+     <section className="status-card" aria-labelledby="status-backup">
+       <header><h3 id="status-backup">{W.backup}</h3><button className="btn" disabled={busy} onClick={() => void load(true)}>{W.now}</button></header>
+       <dl>{row(W.last, date(data.backup.last?.at))}{row(W.attempt, data.backup.attempt ? date(data.backup.attempt.at) + ' / ' + (data.backup.attempt.ok ? W.success : W.failed) : W.unknown)}{row(W.size, bytes(data.backup.last?.size))}{row(W.count, data.backup.count)}{row(W.keep, data.backup.keep)}{row(W.next, date(data.backup.next))}</dl>
+     </section>
+     <section className="status-card" aria-labelledby="status-storage">
+       <h3 id="status-storage">{W.storage}</h3>
+       <dl>{row(W.used, data.storage.used == null ? W.unknown : Math.round(data.storage.used * 100) + '%')}</dl>
+       {data.storage.used != null && <meter className="status-meter" min={0} max={1} high={0.9} optimum={0} value={data.storage.used} aria-label={W.used}/>}
+       <dl>{row(W.data, bytes(data.storage.data))}{row(W.database, bytes(data.storage.database))}{row(W.free, bytes(data.storage.free))}</dl>
+     </section>
+     <section className="status-card" aria-labelledby="status-connections">
+       <h3 id="status-connections">{W.connections}</h3>
+       <dl>{row(W.smtp, yes(data.config.smtp))}{row(W.vapid, yes(data.config.vapid))}{row(W.appUrl, yes(data.config.appUrl))}{row(W.push, data.push)}{row(W.nextcloud, data.nextcloud.count + ' / ' + W.errors + ': ' + data.nextcloud.errors)}{row(W.lastSync, date(data.nextcloud.last))}{row(W.calendars, data.calendars.checked + ' / ' + W.errors + ': ' + data.calendars.errors)}</dl>
+     </section>
+   </div>}
+ </section>;
 }
-

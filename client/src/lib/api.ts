@@ -1,3 +1,4 @@
+import type { ServerStatusData } from './server-status';
 import { clearOfflineData } from './pwa';
 
 export interface Doc<T> {
@@ -219,6 +220,7 @@ export const api = {
   passkeyLogin: (credential: unknown) => post<{ ok: true }>('/api/auth/passkey', { credential }),
 
   // the owner's settings
+  serverStatus: () => request<ServerStatusData>('/api/admin/server-status'),
   adminState: () => request<AdminState>('/api/admin/state'),
   setSignupMode: (mode: SignupMode) => request<{ signups: boolean; mode: SignupMode; domains: string[] }>('/api/admin/state', { method: 'PUT', body: JSON.stringify({ mode }) }),
   setDomains: (domains: string) => request<{ signups: boolean; mode: SignupMode; domains: string[] }>('/api/admin/state', { method: 'PUT', body: JSON.stringify({ domains }) }),
