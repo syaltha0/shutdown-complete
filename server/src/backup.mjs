@@ -3,7 +3,7 @@
 // whenever the owner asks; the newest BACKUP_KEEP (default 7) are kept. A restore puts the chosen copy in place at the
 // next start (the copy is checked first, and what is there now is kept as a backup of its own); the server then stops,
 // so Docker's restart policy (or whoever runs it) starts it again.
-import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, lstatSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -105,7 +105,7 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
   const dir = join(dataDir, 'backups');
   mkdirSync(dir, { recursive: true });
 
-  const list = () => readdirSync(dir).filter((f) => NAME.test(f)).map((name) => {
+  const list = () => readdirSync(dir).filter((f) => NAME.test(f) && lstatSync(join(dir, f)).isFile()).map((name) => {
     const st = statSync(join(dir, name));
     return { name, size: st.size, at: st.mtime.toISOString(), kind: name.includes('-auto-') ? 'auto' : name.includes('-before-restore-') ? 'before-restore' : name.includes('-upload-') ? 'upload' : 'manual' };
   }).sort((a, b) => b.at.localeCompare(a.at));
@@ -166,5 +166,5 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
   };
   if (hour >= 0) { setTimeout(daily, 60_000).unref(); setInterval(daily, 30 * 60_000).unref(); }
 
-  return { status: () => attempt, list, make, restore, upload, file: (name) => (NAME.test(name) && existsSync(join(dir, name)) ? join(dir, name) : null), stream: (f) => createReadStream(f), keep, hour };
+  return { status: () => attempt, list, make, restore, upload, file: (name) => (list().some(b => b.name === name) ? join(dir, name) : null), stream: (f) => createReadStream(f), keep, hour };
 }

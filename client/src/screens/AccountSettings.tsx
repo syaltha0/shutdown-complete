@@ -10,7 +10,7 @@ import { modeName, PasswordMeter, passwordOk, setPasswordPolicy } from './Auth';
 import { passwordCheck } from '../../../server/src/passwords.mjs';
 import { IconX } from '../components/Icons';
 import { Segmented } from '../components/Segmented';
-import { Backups, Nextcloud, TaskApps } from './TaskSync';
+import { Nextcloud, TaskApps } from './TaskSync';
 
 function ago(iso: string, lang: string, justNow: string) {
   const s = (Date.parse(iso) - Date.now()) / 1000;
@@ -261,7 +261,7 @@ export function ServerSettings() {
     <div className="settings server-settings">
       <ServerStatus embedded />
       <h2 className="server-management-title">{W.management}</h2>
-      <nav className="server-management-nav" aria-label={W.management}><a href="#s-server">{A.signupMode}</a><a href="#s-pw">{A.policyTitle}</a><a href="#s-invites">{A.invitesTitle}</a><a href="#s-note">{A.noteTitle}</a><a href="#s-users">{A.accounts(state.users.length)}</a><a href="#s-backup">{W.backup}</a></nav>
+      <nav className="server-management-nav" aria-label={W.management}><a href="#s-server">{A.signupMode}</a><a href="#s-pw">{A.policyTitle}</a><a href="#s-invites">{A.invitesTitle}</a><a href="#s-note">{A.noteTitle}</a><a href="#s-users">{A.accounts(state.users.length)}</a><a href="#status-backup">{W.backup}</a></nav>
       <Row id="s-server" title={A.admin} about={A.adminAbout}>
         <div className="field">
           <span className="label" id="s-mode">{A.signupMode}</span>
@@ -309,7 +309,7 @@ export function ServerSettings() {
           ))}
         </div>
       </Row>
-      <Backups />
+
     </div>
   );
 }

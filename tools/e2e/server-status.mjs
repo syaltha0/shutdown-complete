@@ -13,12 +13,21 @@ try {
  let r=await admin.call('/api/admin/server-status');assert.equal(r.status,200);assert.ok(r.body.warnings.includes('appUrlMissing'));assert.ok(r.body.warnings.includes('backupOld'));assert.equal(r.body.accounts,2);
  const text=JSON.stringify(r.body);for(const secret of ['@','password','token','endpoint',server.dir])if(secret)assert.ok(!text.includes(secret));
  assert.equal((await admin.call('/api/admin/backups',{})).status,200);r=await admin.call('/api/admin/server-status');assert.equal(r.body.backup.attempt.ok,true);assert.ok(r.body.backup.last.size>0);
+ const copies = (await admin.call('/api/admin/backups')).body.list;
+ assert.ok(copies.length); const copy = copies[0];
+ const download = await fetch(server.url+'/api/admin/backups/'+copy.name,{headers:{cookie:admin.cookie}});
+ assert.equal(download.status,200); assert.match(download.headers.get('content-disposition'),/^attachment;/);
+ assert.equal(download.headers.get('cache-control'),'no-store'); assert.equal((await download.arrayBuffer()).byteLength,copy.size);
+ for (const path of ['/api/admin/backups','/api/admin/backups/'+copy.name]) assert.equal((await normal.call(path)).status,403);
+ for (const name of ['..%2fx','../x','%2e%2e%5cx','%252e%252e%252fx','unknown.db.gz','C:%5cbackup.db.gz']) {
+   const result = await admin.call('/api/admin/backups/'+name); assert.ok([400,404].includes(result.status),name+': '+result.status);
+ }
  browser=await launch();mkdirSync('reports/shots/server-status',{recursive:true});
  for(const lang of ['en','tr'])for(const theme of ['light','dark'])for(const width of [1440,390]){
  const settings=(await admin.get('settings')).value; await admin.put('settings',{...settings,lang});
  const ctx=await browser.newContext({viewport:{width,height:1000},colorScheme:theme});await ctx.addCookies([{name:'sc_session',value:admin.cookie.split('=')[1],url:server.url}]);const page=await ctx.newPage();await page.goto(server.url);await page.evaluate(({lang,theme})=>{localStorage.setItem('sc-lang',lang);localStorage.setItem('sc-theme',theme);},{lang,theme});await page.goto(server.url+'/settings/status');await page.getByText(lang==='tr'?'Sunucu durumu':'Server status',{exact:true}).first().waitFor();await page.goto(server.url+'/settings/server');await page.locator('.status-card').first().waitFor();assert.equal(await page.locator('.status-card').count(),4);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(await page.getByRole('button',{name:lang==='tr'?'Test e-postası gönder':'Send test e-mail',exact:true}).isDisabled(),true);
  if(lang==='en' && theme==='light' && width===1440){await page.getByRole('button',{name:'Send test notification',exact:true}).click();await page.getByRole('status').filter({hasText:'No notification subscriptions on this account'}).waitFor();}
- await page.locator('[aria-labelledby="status-backup"] button').click();await page.locator('[aria-labelledby="status-backup"] button').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('.status-actions button')?.disabled);await page.screenshot({path:'reports/shots/server-status/'+lang+'-'+theme+'-'+width+'.png',fullPage:true});await ctx.close();
+ await page.locator('[aria-labelledby="status-backup"] header button').click();await page.locator('.status-backup-file a').first().waitFor();await page.locator('[aria-labelledby="status-backup"] header button').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('.status-actions button')?.disabled);await page.screenshot({path:'reports/shots/server-status/'+lang+'-'+theme+'-'+width+'.png',fullPage:true});await ctx.close();
  }
  assert.equal((await admin.call('/api/admin/test-email',{})).body.error,'smtp-disabled');
  assert.equal((await admin.call('/api/admin/test-push',{})).body.error,'no-subscriptions');

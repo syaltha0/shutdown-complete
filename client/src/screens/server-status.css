@@ -41,3 +41,9 @@
 .status-test { margin-top: 12px; }
 .status-test p { margin: 4px 0; font-size: var(--fs-small); }
 .status-test a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.status-backup-file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.status-backup-file small { display: block; color: var(--muted); }
+.status-backup-file a { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.status-backups summary { min-height: 44px; cursor: pointer; padding-top: 12px; }
+.status-restore { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 12px; }

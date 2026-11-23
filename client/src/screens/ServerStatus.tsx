@@ -3,13 +3,16 @@ import { useAccount } from '../App';
 import { useT } from '../lib/i18n';
 import './server-status.css';
 import type { ServerStatusData as Status } from '../lib/server-status';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, type BackupState } from '../lib/api';
 import { fmtDateTime } from '../lib/dates';
 export function ServerStatus({ embedded = false }: {
     embedded?: boolean;
 }) {
     const { user } = useAccount(), T = useT(), W = T.serverStatus, useAttention = T.uiux.attention;
     const [data, setData] = useState<Status | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(false);
+    const [backups, setBackups] = useState<BackupState | null>(null);
+    const [copied, setCopied] = useState(false);
+    const restoreCommand = 'node server/src/cli.mjs restore-new /safe/planner-manual-DATE.db.gz /srv/planner-recovered';
     const [testing, setTesting] = useState<'email' | 'push' | null>(null);
     const [results, setResults] = useState<Partial<Record<'email' | 'push', string>>>({});
     async function test(kind: 'email' | 'push') {
@@ -29,7 +32,8 @@ export function ServerStatus({ embedded = false }: {
         try {
             if (backup)
                 await api.backupNow();
-            setData(await api.serverStatus());
+            const [status, copies] = await Promise.all([api.serverStatus(), api.backups()]);
+            setData(status); setBackups(copies);
         }
         catch {
             setError(true);
@@ -66,7 +70,7 @@ export function ServerStatus({ embedded = false }: {
        <h3 id="status-health">{W.health}</h3>
        <div role="status"><p className="status-summary">{data.warnings.length ? useAttention : W.healthy}</p>
          {!!data.warnings.length && <ul className="status-warnings">{data.warnings.map(w => <li className="status-warning" key={w}>
-           {W[w as keyof typeof W] ?? W.unknown}{' '}{remedy(w) && <a href={remedy(w)!}>{W.remedy}</a>}
+           {typeof W[w as keyof typeof W] === 'string' ? W[w as keyof typeof W] as string : W.unknown}{' '}{remedy(w) && <a href={remedy(w)!}>{W.remedy}</a>}
            {w === 'syncFailed' && <span className="status-sync-links">{data.nextcloud.errors > 0 && <a href="/settings/account#a-nc">{W.nextcloud}</a>}{data.calendars.errors > 0 && <a href="/settings#s-cal">{W.calendars}</a>}</span>}
          </li>)}</ul>}
        </div>
@@ -76,6 +80,9 @@ export function ServerStatus({ embedded = false }: {
      <section className="status-card" aria-labelledby="status-backup">
        <header><h3 id="status-backup">{W.backup}</h3><button className="btn" disabled={busy} onClick={() => void load(true)}>{W.now}</button></header>
        <dl>{row(W.last, date(data.backup.last?.at))}{row(W.attempt, data.backup.attempt ? date(data.backup.attempt.at) + ' / ' + (data.backup.attempt.ok ? W.success : W.failed) : W.unknown)}{row(W.size, bytes(data.backup.last?.size))}{row(W.count, data.backup.count)}{row(W.keep, data.backup.keep)}{row(W.next, date(data.backup.next))}</dl>
+       {backups && <div className="status-backups">{!backups.list.length && <p>{T.backup.none}</p>}{backups.list.slice(0, 10).map(b => <div className="status-backup-file" key={b.name}><span>{date(b.at)}<small>{bytes(b.size)} ? {T.backup.kinds[b.kind]}</small></span><a className="btn" href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download>{T.backup.download(date(b.at))}</a></div>)}{backups.list.length > 10 && <details><summary>{W.allBackups(backups.list.length)}</summary>{backups.list.slice(10).map(b => <div className="status-backup-file" key={b.name}><span>{date(b.at)}<small>{bytes(b.size)} ? {T.backup.kinds[b.kind]}</small></span><a className="btn" href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download>{T.backup.download(date(b.at))}</a></div>)}</details>}</div>}
+       <p>{W.restoreHelp}</p><code className="status-restore">{restoreCommand}</code>
+       <button className="btn" onClick={() => { void navigator.clipboard.writeText(restoreCommand).then(() => setCopied(true)).catch(() => setError(true)); }}>{copied ? W.commandCopied : W.copyCommand}</button>
      </section>
      <section className="status-card" aria-labelledby="status-storage">
        <h3 id="status-storage">{W.storage}</h3>
