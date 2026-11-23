@@ -299,7 +299,7 @@ export function Day({ date }: { date: string }) {
   }
 
   return (
-    <div className="swipe-area day-screen" ref={swipe}>
+    <div className={`swipe-area day-screen${settings.metrics.filter(m => !m.archived).length > 8 ? " day-dense" : ""}`} ref={swipe}>
       <PrintHeader date={date} />
       {head}
       {(settings.exceptions ?? []).filter(e => e.from <= date && date <= e.to).map(e => <p className="muted" role="note" key={e.id}>{T.scheduleExceptions.noClasses}: {e.label}</p>)}
@@ -326,7 +326,6 @@ export function Day({ date }: { date: string }) {
       )}
       <div className="spread">
         <div className="page-left">
-          <MetricsBox day={day} date={date} defs={settings.metrics.filter(m => !m.archived)} update={update} />
           <section className="panel capture" data-tour="capture" data-anim>
             <section className="day-tasks" aria-labelledby="tasks-h">
               <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -360,6 +359,7 @@ export function Day({ date }: { date: string }) {
                 onChange={(e) => update((d) => ({ ...d, notes: e.target.value }))} />
             </section>
           </section>
+          <MetricsBox day={day} date={date} defs={settings.metrics.filter(m => !m.archived)} update={update} />
         </div>
 
         <section className="panel plan page-right" aria-labelledby="plan-h" data-tour="grid" data-anim>
@@ -525,6 +525,8 @@ function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: string; de
         <h2 id="metrics-h">{T.dailyMetrics}</h2>
         <a className="card-link" style={{ fontWeight: 400 }} href={`/week/${weekOf(date)}`} onClick={onLinkClick}>{T.weekN(weekNumber(weekOf(date)))}</a>
       </header>
+      <details className={`day-metric-details${defs.length <= 8 ? " day-metrics-small" : ""}`} open={defs.length <= 8 ? true : undefined}>
+        <summary>{T.dailyMetrics} <span className="meta num">{defs.filter(m => m.kind === 'check' && day.metrics[m.id] === true).length} / {defs.length}</span></summary>
       <div className="metric-rows">
         {defs.length === 0 && <div className="empty">{T.noMetricsYet} <a className="card-link" href="/settings" onClick={onLinkClick}>{T.nav.settings}</a></div>}
         {defs.map((m) => {
@@ -555,6 +557,8 @@ function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: string; de
           </div>
         )}
       </div>
+      </details>
+      <a className="card-link day-focus-link" href="/focus" onClick={onLinkClick}>{T.openFocus}</a>
       <FocusLog sessions={day.focus?.sessions} />
       <div className="shutdown-line">
         <a className="card-link" style={{ fontWeight: 400 }} href={`/shutdown/${date}`} onClick={onLinkClick}>{T.shutdownRitual}</a>
