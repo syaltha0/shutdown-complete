@@ -55,6 +55,16 @@ export function Day({ date }: { date: string }) {
   const [pickInbox, setPickInbox] = useState(false);
   const isToday = date === today();
   const now = useNow(isToday);
+  useEffect(() => {
+    // Keep the current time in the hour gutter without obscuring a nearby tick.
+    const labels = document.querySelectorAll<HTMLElement>('.day-screen .hours span');
+    const marker = document.querySelector('.day-screen .now-tag');
+    labels.forEach(label => {
+      const [hour, minute] = (label.textContent ?? '').split(':').map(Number);
+      label.style.visibility = marker && Math.abs(hour * 60 + minute - now) <= 15 ? 'hidden' : '';
+    });
+    return () => labels.forEach(label => { label.style.visibility = ''; });
+  }, [now, day, settings]);
   const [draftDays, setDraftDays] = useState<number[]>([]);
   const [draft, setDraft] = useState<Block | null>(null);
   const [draftNoGap, setDraftNoGap] = useState(false);
@@ -551,13 +561,13 @@ function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: string; de
           );
         })}
         {(dayFocus(day, settings).manual || dayFocus(day, settings).minutes > 0) && (
-          <div className="metric-row">
+          <div className="metric-row metric-focus">
             <span className="name">{T.focusMetric}</span>
             <a className="card-link num" style={{ fontWeight: 400 }} href="/focus" onClick={onLinkClick}>{T.focusRow(focusCount(day), duration(dayFocus(day, settings).minutes))}{dayFocus(day, settings).manual && <small>{T.focusManual}</small>}</a>
           </div>
         )}
       </div>
-      {defs.length > 6 && <button type="button" className="btn ghost metric-more" aria-expanded={allMetrics} onClick={() => setAllMetrics(v => !v)}>{allMetrics ? T.dayMetricsLess : T.dayMetricsMore(defs.length - 6)} <span aria-hidden="true">{allMetrics ? '\u2303' : '\u2304'}</span></button>}
+      {defs.length > 6 && <button type="button" className="metric-more" aria-expanded={allMetrics} onClick={() => setAllMetrics(v => !v)}>{allMetrics ? T.dayMetricsLess : T.dayMetricsMore(defs.length - 6)} <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d={allMetrics ? "m4 10 4-4 4 4" : "m4 6 4 4 4-4"} fill="none" stroke="currentColor" strokeWidth="1.5" /></svg></button>}
       <a className="card-link day-focus-link" href="/focus" onClick={onLinkClick}>{T.openFocus}</a>
       <FocusLog sessions={day.focus?.sessions} />
       <div className="shutdown-line">
