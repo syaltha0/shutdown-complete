@@ -11,6 +11,20 @@ export function ServerStatus({ embedded = false }: {
     const { user } = useAccount(), T = useT(), W = T.serverStatus, useAttention = T.uiux.attention;
     const [data, setData] = useState<Status | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(false);
     const [backups, setBackups] = useState<BackupState | null>(null);
+    const [backupError, setBackupError] = useState<string | null>(null);
+    const [sure, setSure] = useState<string | null>(null), [pw, setPw] = useState('');
+    const [restarting, setRestarting] = useState(false);
+    useEffect(() => {
+        if (!restarting) return;
+        const timer = window.setInterval(() => { fetch('/api/health').then(r => { if (r.ok) location.href = '/'; }).catch(() => {}); }, 2000);
+        return () => window.clearInterval(timer);
+    }, [restarting]);
+    async function upload(file: File) {
+        setBusy(true); setBackupError(null);
+        try { setBackups(await api.backupUpload(file)); setData(await api.serverStatus()); }
+        catch (e) { setBackupError(e instanceof ApiError ? e.code : 'failed'); }
+        finally { setBusy(false); }
+    }
     const [copied, setCopied] = useState(false);
     const restoreCommand = 'node server/src/cli.mjs restore-new /safe/planner-manual-DATE.db.gz /srv/planner-recovered';
     const [testing, setTesting] = useState<'email' | 'push' | null>(null);
@@ -62,6 +76,20 @@ export function ServerStatus({ embedded = false }: {
     const Heading = embedded ? 'h2' : 'h1';
     const yes = (v: boolean) => v ? W.yes : W.no;
     const row = (label: string, value: React.ReactNode) => <div className="status-row" key={label}><dt>{label}</dt><dd>{value}</dd></div>;
+    const renderBackup = (b: BackupState['list'][number]) => <div className="status-backup-file" key={b.name}>
+           <span>{date(b.at)}<small>{bytes(b.size)} / {T.backup.kinds[b.kind]}</small></span>
+           <div className="row-actions"><a className="btn" href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download>{T.backup.download(date(b.at))}</a>
+           <button type="button" className="btn danger" disabled={busy} onClick={() => { setSure(sure === b.name ? null : b.name); setPw(''); setBackupError(null); }}>{T.backup.restore}</button></div>
+           {sure === b.name && <form className="backup-sure" onSubmit={e => {
+             e.preventDefault(); if (!pw || busy) return;
+             setBusy(true); setBackupError(null);
+             api.backupRestore(b.name, pw).then(() => setRestarting(true)).catch(x => setBackupError(x instanceof ApiError ? x.code : 'failed')).finally(() => setBusy(false));
+           }}>
+             <p>{T.backup.sure(date(b.at))}</p>
+             <div className="field"><label htmlFor={`bk-pw-${b.name}`}>{T.backup.password}</label><input id={`bk-pw-${b.name}`} className="input" type="password" required autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} /></div>
+             <div className="row-actions"><button type="submit" className="btn danger" disabled={busy || !pw}>{T.backup.restoreNow}</button><button type="button" className="btn" disabled={busy} onClick={() => setSure(null)}>{T.cancel}</button></div>
+           </form>}
+         </div>;
     return <section className="server-status" aria-label={W.title}>
    <header className="status-heading"><Heading>{W.title}</Heading><div className="status-actions"><button className="btn" disabled={busy} onClick={() => void load()}>{W.refresh}</button></div></header>
    {error && <p role="alert">{W.error}</p>}{busy && <p role="status">{W.loading}</p>}
@@ -80,7 +108,13 @@ export function ServerStatus({ embedded = false }: {
      <section className="status-card" aria-labelledby="status-backup">
        <header><h3 id="status-backup">{W.backup}</h3><button className="btn" disabled={busy} onClick={() => void load(true)}>{W.now}</button></header>
        <dl>{row(W.last, date(data.backup.last?.at))}{row(W.attempt, data.backup.attempt ? date(data.backup.attempt.at) + ' / ' + (data.backup.attempt.ok ? W.success : W.failed) : W.unknown)}{row(W.size, bytes(data.backup.last?.size))}{row(W.count, data.backup.count)}{row(W.keep, data.backup.keep)}{row(W.next, date(data.backup.next))}</dl>
-       {backups && <div className="status-backups">{!backups.list.length && <p>{T.backup.none}</p>}{backups.list.slice(0, 10).map(b => <div className="status-backup-file" key={b.name}><span>{date(b.at)}<small>{bytes(b.size)} ? {T.backup.kinds[b.kind]}</small></span><a className="btn" href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download>{T.backup.download(date(b.at))}</a></div>)}{backups.list.length > 10 && <details><summary>{W.allBackups(backups.list.length)}</summary>{backups.list.slice(10).map(b => <div className="status-backup-file" key={b.name}><span>{date(b.at)}<small>{bytes(b.size)} ? {T.backup.kinds[b.kind]}</small></span><a className="btn" href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download>{T.backup.download(date(b.at))}</a></div>)}</details>}</div>}
+       {restarting ? <p role="status">{T.backup.restarting}</p> : <>
+       <label className="btn status-upload">{T.backup.upload}<input type="file" className="sr-only" accept=".gz,.db" disabled={busy} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} /></label>
+       {backupError && <p className="err-line" role="alert">{T.backup.errors[backupError] ?? T.backup.errors.failed}</p>}
+       {backups && <div className="status-backups">{!backups.list.length && <p>{T.backup.none}</p>}{backups.list.slice(0, 10).map(b => {
+         return renderBackup(b);
+       })}{backups.list.length > 10 && <details><summary>{W.allBackups(backups.list.length)}</summary>{backups.list.slice(10).map(b => renderBackup(b))}</details>}</div>}
+       </> }
        <p>{W.restoreHelp}</p><code className="status-restore">{restoreCommand}</code>
        <button className="btn" onClick={() => { void navigator.clipboard.writeText(restoreCommand).then(() => setCopied(true)).catch(() => setError(true)); }}>{copied ? W.commandCopied : W.copyCommand}</button>
      </section>

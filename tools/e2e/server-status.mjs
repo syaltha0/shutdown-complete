@@ -26,13 +26,14 @@ try {
  for(const lang of ['en','tr'])for(const theme of ['light','dark'])for(const width of [1440,390]){
  const settings=(await admin.get('settings')).value; await admin.put('settings',{...settings,lang});
  const ctx=await browser.newContext({viewport:{width,height:1000},colorScheme:theme});await ctx.addCookies([{name:'sc_session',value:admin.cookie.split('=')[1],url:server.url}]);const page=await ctx.newPage();await page.goto(server.url);await page.evaluate(({lang,theme})=>{localStorage.setItem('sc-lang',lang);localStorage.setItem('sc-theme',theme);},{lang,theme});await page.goto(server.url+'/settings/status');await page.getByText(lang==='tr'?'Sunucu durumu':'Server status',{exact:true}).first().waitFor();await page.goto(server.url+'/settings/server');await page.locator('.status-card').first().waitFor();assert.equal(await page.locator('.status-card').count(),4);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(await page.getByRole('button',{name:lang==='tr'?'Test e-postası gönder':'Send test e-mail',exact:true}).isDisabled(),true);
- if(lang==='en' && theme==='light' && width===1440){await page.getByRole('button',{name:'Send test notification',exact:true}).click();await page.getByRole('status').filter({hasText:'No notification subscriptions on this account'}).waitFor();}
- await page.locator('[aria-labelledby="status-backup"] header button').click();await page.locator('.status-backup-file a').first().waitFor();await page.locator('[aria-labelledby="status-backup"] header button').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('.status-actions button')?.disabled);await page.screenshot({path:'reports/shots/server-status/'+lang+'-'+theme+'-'+width+'.png',fullPage:true});await ctx.close();
- }
+ if(lang==='en' && theme==='light' && width===1440){await page.getByRole('button',{name:'Send test notification',exact:true}).click();await page.getByRole('status').filter({hasText:'No notification subscriptions on this account'}).waitFor();
  assert.equal((await admin.call('/api/admin/test-email',{})).body.error,'smtp-disabled');
  assert.equal((await admin.call('/api/admin/test-push',{})).body.error,'no-subscriptions');
 
  assert.equal((await admin.call('/api/admin/test-email',{})).status,429);
+ }
+ await page.locator('[aria-labelledby="status-backup"] header button').click();await page.locator('.status-backup-file a').first().waitFor();assert.equal(await page.locator('[aria-labelledby="status-backup"] input[type="file"]').count(),1);assert.ok(await page.locator('.status-backup-file button.danger').first().isVisible());assert.ok(await page.locator('.status-backup-file button.danger').first().evaluate(e=>e.getBoundingClientRect().height>=44));await page.locator('[aria-labelledby="status-backup"] header button').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('.status-actions button')?.disabled);await page.screenshot({path:'reports/shots/server-status/'+lang+'-'+theme+'-'+width+'.png',fullPage:true});await ctx.close();
+ }
  console.log('server-status: API authorization, privacy, warnings, backup and screenshots passed');
 }finally{await browser?.close();await server.stop();}
 

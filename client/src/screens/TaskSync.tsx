@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import { IconCopy, IconX } from '../components/Icons';
-import { api, ApiError, type BackupState, type DavInfo, type NextcloudLink } from '../lib/api';
-import { IconDown } from '../components/Icons';
+import { api, ApiError, type DavInfo, type NextcloudLink } from '../lib/api';
 import { getLang, useT } from '../lib/i18n';
-import { clock } from '../lib/dates';
 import { LoadFailed } from '../components/Common';
 
 const ago = (iso: string) => {
@@ -145,80 +143,6 @@ export function Nextcloud() {
           {error && <p className="err-line" role="alert">{said(error)}</p>}
           <div><button className="btn primary" type="submit" disabled={busy || !url.trim() || !user.trim() || !pw.trim()}>{busy ? W.linking : W.link}</button></div>
         </form>
-      )}
-    </Row>
-  );
-}
-
-const size = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} kB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
-
-/**
- * Backups of the whole server (owner only): made every night and on asking, downloaded, brought from a file, and put
- * back in place (with the owner's password; the server stops and starts again on the copy).
- */
-export function Backups() {
-  const T = useT(), W = T.backup;
-  const [st, setSt] = useState<BackupState | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [sure, setSure] = useState<string | null>(null);
-  const [pw, setPw] = useState('');
-  const [restarting, setRestarting] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const load = () => { setFailed(false); api.backups().then(setSt).catch(() => setFailed(true)); };
-  useEffect(load, []);
-  const run = (fn: () => Promise<BackupState | null>) => {
-    setBusy(true); setError(null);
-    fn().then((r) => { if (r) setSt(r); }).catch((e) => setError(e instanceof ApiError ? e.code : 'failed')).finally(() => setBusy(false));
-  };
-  const when = (iso: string) => new Date(iso).toLocaleString(getLang(), { dateStyle: 'medium', timeStyle: 'short' });
-  // after a restore: wait for the server to come back, then start afresh
-  useEffect(() => {
-    if (!restarting) return;
-    const t = window.setInterval(() => { fetch('/api/health').then((r) => { if (r.ok) location.href = '/'; }).catch(() => {}); }, 2000);
-    return () => window.clearInterval(t);
-  }, [restarting]);
-  return (
-    <Row id="s-backup" title={W.title} about={st ? W.about(st.hour >= 0 ? clock(st.hour * 60) : '', st.keep) : W.title}>
-      {restarting ? <p role="status">{W.restarting}</p> : failed ? <LoadFailed retry={load} /> : !st ? <div className="skeleton" style={{ height: 56 }} /> : (
-        <>
-          <div className="row-actions">
-            <button type="button" className="btn primary" disabled={busy} onClick={() => run(() => api.backupNow())}>{busy ? W.making : W.makeNow}</button>
-            <label className="btn ghost">
-              {W.upload}
-              <input type="file" className="sr-only" accept=".gz,.db" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(() => api.backupUpload(f)); }} />
-            </label>
-          </div>
-          {error && <p className="err-line" role="alert">{W.errors[error] ?? W.errors.failed}</p>}
-          {st.list.length === 0 ? <p className="muted">{W.none}</p> : (
-            <div className="session-list">
-              {st.list.map((b) => (
-                <div className="session-row backup-row" key={b.name}>
-                  <span><b>{when(b.at)}</b><small className="num">{W.kinds[b.kind]} · {size(b.size)}</small></span>
-                  <span className="row-actions">
-                    <a className="btn ghost icon" href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download aria-label={W.download(when(b.at))} title={W.download(when(b.at))}><IconDown /></a>
-                    <button type="button" className="btn ghost" onClick={() => { setSure(sure === b.name ? null : b.name); setPw(''); setError(null); }}>{W.restore}</button>
-                  </span>
-                  {sure === b.name && (
-                    <form className="backup-sure" onSubmit={(e) => {
-                      e.preventDefault();
-                      setBusy(true); setError(null);
-                      api.backupRestore(b.name, pw).then(() => setRestarting(true)).catch((x) => setError(x instanceof ApiError ? x.code : 'failed')).finally(() => setBusy(false));
-                    }}>
-                      <p>{W.sure(when(b.at))}</p>
-                      <div className="field"><label htmlFor={`bk-pw-${b.name}`}>{W.password}</label>
-                        <input id={`bk-pw-${b.name}`} className="input" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
-                      <div className="row-actions">
-                        <button type="submit" className="btn danger" disabled={busy || !pw}>{W.restoreNow}</button>
-                        <button type="button" className="btn ghost" onClick={() => setSure(null)}>{T.cancel}</button>
-                      </div>
-                    </form>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </>
       )}
     </Row>
   );

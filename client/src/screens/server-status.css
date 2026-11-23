@@ -47,3 +47,10 @@
 .status-backup-file a { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .status-backups summary { min-height: 44px; cursor: pointer; padding-top: 12px; }
 .status-restore { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 12px; }
+
+.status-backup-file .backup-sure { flex-basis: 100%; min-width: 0; }
+.status-backup-file .input { max-width: 100%; }
+.status-backup-file .row-actions { flex-wrap: wrap; }
+.status-upload { position: relative; min-height: 44px; }
+.status-upload:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.status-backup-file .btn { min-height: 44px; }
