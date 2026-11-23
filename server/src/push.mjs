@@ -144,6 +144,21 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
     } catch { /* keep the claim after an ambiguous delivery to avoid duplicates */ }
   }
 
+  async function test(user) {
+    if (!keys.publicKey || !keys.privateKey) return 'push-disabled';
+    const subscriptions = db.push.forUser(user);
+    if (!subscriptions.length) return 'no-subscriptions';
+    const results = await Promise.all(subscriptions.map(async (sub) => {
+      try {
+        const res = await send(sub.endpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000), headers: { Authorization: authorization(sub.endpoint, keys, subject), TTL: '60', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream' }, body: encryptPush(JSON.stringify({ type: 'test' }), JSON.parse(sub.keys)) });
+        if (res.status === 404 || res.status === 410) db.push.remove(user, sub.endpoint);
+        await res.body?.cancel();
+        return res.ok;
+      } catch { return false; }
+    }));
+    return results.every(Boolean) ? null : 'push-failed';
+  }
+
   const dayDoc = (user, date) => db.docs.get(user, `day:${date}`)?.value;
 
   async function blocks(sub, settings, local, at) {
@@ -233,5 +248,5 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
       for (const u of users) arm(u, now.getTime());
     } finally { running = false; }
   }
-  return { publicKey: keys.publicKey, tick, refresh, pending, start() { const t = setInterval(() => void tick(), 60000); t.unref(); void tick(); return t; } };
+  return { publicKey: keys.publicKey, test, tick, refresh, pending, start() { const t = setInterval(() => void tick(), 60000); t.unref(); void tick(); return t; } };
 }

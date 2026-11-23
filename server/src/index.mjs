@@ -26,7 +26,7 @@ import { davRoutes } from './caldav.mjs';
 import { davSync } from './davsync.mjs';
 import { applyPendingRestore, backups } from './backup.mjs';
 import { review, WEEK, weeklyMails } from './weekly.mjs';
-import { mailEnabled, sendMail, sendApproved, sendInvite, sendPasswordChanged, sendRequest, sendReset, sendVerify, sendWaiting } from './mail.mjs';
+import { mailEnabled, sendTestMail, sendMail, sendApproved, sendInvite, sendPasswordChanged, sendRequest, sendReset, sendVerify, sendWaiting } from './mail.mjs';
 import { b64url, newChallenge, verifyAssertion, verifyRegistration } from './webauthn.mjs';
 import { eventsBetween, feedProblem, forgetFeed, loadFeed, parseFeed, RANGE_DAYS } from './calendar.mjs';
 
@@ -722,6 +722,19 @@ app.get('/api/admin/server-status', async (c) => {
  push:db.push.all().length, config:{vapid:!!push.publicKey,smtp:mailEnabled,appUrl:!!process.env.APP_URL},
  nextcloud:{count:links.length, last:links.map(x=>x.lastSync).filter(Boolean).sort().at(-1)??null,errors:links.filter(x=>x.error).length}, calendars:feedStatus() };
  return c.json({...result,warnings:warnings(result)});
+});
+// Both connection tests share one per-account limit, including unsuccessful attempts.
+app.post('/api/admin/test-email', async (c) => {
+ if (limited(`connection-test:${uid(c)}`, 3, 60000)) return fail(c, 'too-many', 429);
+ if (!mailEnabled) return fail(c, 'smtp-disabled', 409);
+ if (!await sendTestMail(me(c).user)) return fail(c, 'mail-failed', 502);
+ return c.json({ ok: true });
+});
+app.post('/api/admin/test-push', async (c) => {
+ if (limited(`connection-test:${uid(c)}`, 3, 60000)) return fail(c, 'too-many', 429);
+ const error = await push.test(uid(c));
+ if (error) return fail(c, error, error === 'push-failed' ? 502 : 409);
+ return c.json({ ok: true });
 });
 // ---- backups of the whole server (backup.mjs) ----
 app.get('/api/admin/backups', (c) => c.json({ list: bk.list(), keep: bk.keep, hour: bk.hour }));

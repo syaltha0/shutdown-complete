@@ -11,6 +11,7 @@ export const mailEnabled = !!transport;
 
 const T = {
   en: {
+    testSubject: 'Test e-mail', testBody: 'This is a test e-mail from Shutdown Complete',
     verifySubject: 'Confirm your e-mail for Shutdown Complete',
     verifyBody: (name, link) => `Hello ${name},\n\nConfirm this address to finish setting up your planner:\n${link}\n\nThe link works for 24 hours. If you did not sign up, ignore this e-mail.`,
     resetSubject: 'Reset your Shutdown Complete password',
@@ -27,6 +28,7 @@ const T = {
     requestBody: (name, who, note, link) => `Hello ${name},\n\n${who} would like an account on your planner${note ? `:\n\n  "${note}"` : '.'}\n\nSend an invite or decline in Settings > Server:\n${link}`,
   },
   tr: {
+    testSubject: 'Deneme e-postası', testBody: 'Bu, Shutdown Complete tarafından gönderilen bir deneme e-postasıdır.',
     verifySubject: 'Shutdown Complete için e-postanı doğrula',
     verifyBody: (name, link) => `Merhaba ${name},\n\nPlanlayıcının kurulumunu bitirmek için bu adresi doğrula:\n${link}\n\nBağlantı 24 saat geçerli. Kaydı sen yapmadıysan bu e-postayı yok say.`,
     resetSubject: 'Shutdown Complete şifreni sıfırla',
@@ -49,8 +51,8 @@ async function send(to, subject, text) {
   try {
     await transport.sendMail({ from, to, subject, text });
     return true;
-  } catch (e) {
-    console.error('[mail] could not send:', e.message);
+  } catch {
+    console.error('[mail] delivery failed');
     return false;
   }
 }
@@ -65,3 +67,5 @@ export const sendApproved = (u, link) => send(u.email, t(u.lang).approvedSubject
 export const sendInvite = (to, lang, who, link, days) => send(to, t(lang).inviteSubject(who), t(lang).inviteBody(who, link, days));
 export const sendRequest = (admin, who, note, link) => send(admin.email, t(admin.lang).requestSubject(who), t(admin.lang).requestBody(admin.name, who, note, link));
 export const sendWaiting = (admin, who, link) => send(admin.email, t(admin.lang).waitingSubject, t(admin.lang).waitingBody(admin.name, who, link));
+
+export const sendTestMail = (u) => send(u.email, t(u.lang).testSubject, t(u.lang).testBody);

@@ -220,6 +220,7 @@ export const api = {
   passkeyLogin: (credential: unknown) => post<{ ok: true }>('/api/auth/passkey', { credential }),
 
   // the owner's settings
+  testConnection: (kind: 'email' | 'push') => post<{ ok: true }>(`/api/admin/test-${kind}`),
   serverStatus: () => request<ServerStatusData>('/api/admin/server-status'),
   adminState: () => request<AdminState>('/api/admin/state'),
   setSignupMode: (mode: SignupMode) => request<{ signups: boolean; mode: SignupMode; domains: string[] }>('/api/admin/state', { method: 'PUT', body: JSON.stringify({ mode }) }),

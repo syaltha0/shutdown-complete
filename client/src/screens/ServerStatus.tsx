@@ -3,13 +3,26 @@ import { useAccount } from '../App';
 import { useT } from '../lib/i18n';
 import './server-status.css';
 import type { ServerStatusData as Status } from '../lib/server-status';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { fmtDateTime } from '../lib/dates';
 export function ServerStatus({ embedded = false }: {
     embedded?: boolean;
 }) {
     const { user } = useAccount(), T = useT(), W = T.serverStatus, useAttention = T.uiux.attention;
     const [data, setData] = useState<Status | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(false);
+    const [testing, setTesting] = useState<'email' | 'push' | null>(null);
+    const [results, setResults] = useState<Partial<Record<'email' | 'push', string>>>({});
+    async function test(kind: 'email' | 'push') {
+        setTesting(kind);
+        setResults(r => ({ ...r, [kind]: W.testSending }));
+        try {
+            await api.testConnection(kind);
+            setResults(r => ({ ...r, [kind]: W.testSent }));
+        } catch (e) {
+            const messages: Record<string, string> = { 'smtp-disabled': W.smtpDisabled, 'push-disabled': W.pushDisabled, 'no-subscriptions': W.noSubscriptions, 'mail-failed': W.mailFailed, 'push-failed': W.pushFailed, 'too-many': W.testLimited };
+            setResults(r => ({ ...r, [kind]: e instanceof ApiError ? messages[e.code] ?? W.testFailed : W.testFailed }));
+        } finally { setTesting(null); }
+    }
     async function load(backup = false) {
         setBusy(true);
         setError(false);
@@ -72,6 +85,14 @@ export function ServerStatus({ embedded = false }: {
      </section>
      <section className="status-card" aria-labelledby="status-connections">
        <h3 id="status-connections">{W.connections}</h3>
+       {(['email', 'push'] as const).map(kind => {
+         const configured = kind === 'email' ? data.config.smtp : data.config.vapid;
+         return <div className="status-test" key={kind}>
+           <button className="btn" disabled={!configured || testing !== null} onClick={() => void test(kind)}>{kind === 'email' ? W.testEmail : W.testPush}</button>
+           {!configured && <p>{kind === 'email' ? W.smtpDisabled : W.pushDisabled} <a href={guide + (kind === 'email' ? '#e-mail-optional' : '#mobile-reminders-and-offline-edits')}>{W.remedy}</a></p>}
+           <p role="status">{results[kind]}</p>
+         </div>;
+       })}
        <dl>{row(W.smtp, yes(data.config.smtp))}{row(W.vapid, yes(data.config.vapid))}{row(W.appUrl, yes(data.config.appUrl))}{row(W.push, data.push)}{row(W.nextcloud, data.nextcloud.count + ' / ' + W.errors + ': ' + data.nextcloud.errors)}{row(W.lastSync, date(data.nextcloud.last))}{row(W.calendars, data.calendars.checked + ' / ' + W.errors + ': ' + data.calendars.errors)}</dl>
      </section>
    </div>}

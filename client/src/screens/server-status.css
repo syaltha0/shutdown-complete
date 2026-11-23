@@ -37,3 +37,7 @@
   .server-settings > .set-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .server-settings .segmented { flex-wrap: wrap; }
 }
+
+.status-test { margin-top: 12px; }
+.status-test p { margin: 4px 0; font-size: var(--fs-small); }
+.status-test a { display: inline-flex; align-items: center; min-height: 44px; }
