@@ -125,14 +125,18 @@ test('morning and evening follow the device time zone, weekends and a finished s
   await s.svc.tick(at('2026-11-13T14:30:00Z')); assert.equal(s.log.length, 0);
 });
 
-test('a day without blocks gets the plain morning reminder; weekends are opt-in', async () => {
+test('a day without blocks gets the plain morning reminder; work days decide', async () => {
   const s = setup({ settings: { notify: { morning: true } } });
   await s.svc.tick(new Date('2026-11-12T05:30:00Z')); assert.deepEqual(s.log.map((x) => x.payload), [{ type: 'morning' }]);
   s.log.length = 0;
   await s.svc.tick(new Date('2026-11-14T05:30:00Z')); assert.equal(s.log.length, 0);   // Saturday
   await s.svc.tick(new Date('2026-11-15T05:30:00Z')); assert.equal(s.log.length, 0);   // Sunday
-  s.put(s.user.id, 'settings', { notify: { morning: true, weekends: true } });
+  s.put(s.user.id, 'settings', { notify: { morning: true, weekends: true } });   // an account from before work days: weekends=true means every day
   await s.svc.tick(new Date('2026-11-14T05:30:00Z')); assert.equal(s.log.length, 1);
+  s.log.length = 0;
+  s.put(s.user.id, 'settings', { workDays: [0], notify: { morning: true } });    // only Sunday
+  await s.svc.tick(new Date('2026-11-12T05:30:00Z')); assert.equal(s.log.length, 0);
+  await s.svc.tick(new Date('2026-11-15T05:30:00Z')); assert.equal(s.log.length, 1);
 });
 
 test('the evening time is the shutdown hour chosen in Settings, else 17:30, unless set here', () => {
@@ -143,7 +147,9 @@ test('the evening time is the shutdown hour chosen in Settings, else 17:30, unle
   assert.equal(notifyChoices({ setupDone: true, endHour: 19 }).eveningAt, '19:00');
   assert.equal(notifyChoices({ notify: { eveningAt: '21:15' } }).eveningAt, '21:15');
   assert.equal(notifyChoices({ notify: { eveningAt: '25:99', morningAt: 'x' } }).morningAt, '08:30');
-  assert.deepEqual(notifyChoices({}), { focus: true, morning: false, morningAt: '08:30', evening: false, eveningAt: '17:30', weekends: false });
+  assert.deepEqual(notifyChoices({}), { focus: true, morning: false, morningAt: '08:30', evening: false, eveningAt: '17:30', workDays: [1, 2, 3, 4, 5] });
+  assert.deepEqual(notifyChoices({ notify: { weekends: true } }).workDays, [0, 1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(notifyChoices({ workDays: [3, 1, 1, 9], notify: { weekends: true } }).workDays, [1, 3]);
 });
 
 test('the same moment is a different local time in another zone', async () => {

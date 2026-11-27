@@ -291,7 +291,20 @@ export interface NotifyChoices {
   evening?: boolean;
   /** "HH:MM"; missing = the end of the workday set in Settings, else 17:30 */
   eveningAt?: string;
+  /** @deprecated replaced by `Settings.workDays`; read only (true = reminders on all seven days) */
   weekends?: boolean;
+}
+
+/** Weekdays as `Date#getDay` numbers: 0 = Sunday … 6 = Saturday. */
+export const DEFAULT_WORK_DAYS = [1, 2, 3, 4, 5];
+/**
+ * The work days: the chosen ones, else (an account from before the setting) every day when it had asked for weekend
+ * reminders, else Monday to Friday. The server reads the same rule (server/src/push.mjs: workDaysOf).
+ */
+export function workDaysOf(s: Pick<Settings, 'workDays' | 'notify'>): number[] {
+  const own = s.workDays?.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+  if (Array.isArray(s.workDays) && own) return [...new Set(own)].sort((a, b) => a - b);
+  return s.notify?.weekends === true ? [0, 1, 2, 3, 4, 5, 6] : DEFAULT_WORK_DAYS;
 }
 
 export interface ScheduleException { id: string; from: string; to: string; label: string; applies: 'all' | string[] }
@@ -300,6 +313,8 @@ export interface Settings {
   defaultBlockMinutes?: 15 | 30 | 45 | 60 | 90;
   startScreen?: "home" | "day";
   weekStart: 1 | 0 | 6;
+  /** the days of the week that are work days (0 = Sunday … 6); missing = Monday to Friday. Morning and evening reminders go out only on these. */
+  workDays?: number[];
   phoneQuickCapture?: boolean;
   exceptions?: ScheduleException[];
   /** the week in review by e-mail every Sunday (when the server sends e-mail) */

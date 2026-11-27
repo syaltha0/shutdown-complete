@@ -19,7 +19,7 @@ import { useA } from '../lib/i18n-auth';
 import { AccountSettings, ServerSettings } from './AccountSettings';
 import { getLang, setLang, useT, type Lang } from '../lib/i18n';
 import { getMotionPref, getThemePref, setMotionPref, setThemePref, type MotionPref, type ThemePref } from '../lib/theme';
-import { translateDefaults, uid, type Repeat, FEATURES, featureOn } from '../lib/model';
+import { translateDefaults, uid, type Repeat, FEATURES, featureOn, workDaysOf } from '../lib/model';
 import { ScheduleImport } from './ScheduleImport';
 import { Segmented } from '../components/Segmented';
 import { insertAt, offerUndo } from '../lib/undo';
@@ -126,6 +126,17 @@ function PlannerSettings() {
             <Segmented role="group" aria-labelledby="s-week-start">
               {([1, 0, 6] as const).map(day => <button key={day} type="button" aria-pressed={(settings.weekStart ?? 1) === day} onClick={() => update(s => ({ ...s, weekStart: day }))}>{new Intl.DateTimeFormat(T.locale, { weekday: 'long' }).format(new Date(2026, 10, 22 + day))}</button>)}
             </Segmented>
+          </SettingRow>
+          <SettingRow id="s-work-days" title={W.workDaysTitle} about={W.workDaysAbout}>
+            <div className="segmented set-days" role="group" aria-labelledby="s-work-days">
+              {Array.from({ length: 7 }, (_, i) => ((settings.weekStart ?? 1) + i) % 7).map(day => {
+                const on = workDaysOf(settings).includes(day);
+                return <button key={day} type="button" aria-pressed={on} data-day={day}
+                  onClick={() => update(s => { const cur = workDaysOf(s), { notify, ...rest } = s; const next = on ? cur.filter(x => x !== day) : [...cur, day].sort((a, b) => a - b); return { ...rest, ...(notify ? { notify: { ...notify, weekends: undefined } } : {}), workDays: next }; })}>
+                  {new Intl.DateTimeFormat(T.locale, { weekday: 'short' }).format(new Date(2026, 10, 22 + day))}
+                </button>;
+              })}
+            </div>
           </SettingRow>
           <SettingRow id="s-hours" title={T.workday} about={settings.wholeDay ? T.wholeDayAbout : W.hoursAbout} className="set-hours"
             summary={settings.wholeDay ? undefined : W.hoursSummary(settings.endHour - settings.startHour)}>

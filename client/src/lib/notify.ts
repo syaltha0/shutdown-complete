@@ -10,12 +10,12 @@ export function closingTime(s: Pick<Settings, 'endHour' | 'wholeDay' | 'setupDon
   return s.setupDone && !s.wholeDay && Number.isInteger(h) && h >= 12 && h <= 23 ? `${String(h).padStart(2, '0')}:00` : '17:30';
 }
 
-export interface NotifyView { focus: boolean; morning: boolean; morningAt: string; evening: boolean; eveningAt: string; weekends: boolean }
+export interface NotifyView { focus: boolean; morning: boolean; morningAt: string; evening: boolean; eveningAt: string }
 
 export function notifyView(s: Settings): NotifyView {
   const n: NotifyChoices = s.notify ?? {};
   return {
     focus: n.focus !== false, morning: n.morning === true, morningAt: n.morningAt && TIME.test(n.morningAt) ? n.morningAt : '08:30',
-    evening: n.evening === true, eveningAt: n.eveningAt && TIME.test(n.eveningAt) ? n.eveningAt : closingTime(s), weekends: n.weekends === true,
+    evening: n.evening === true, eveningAt: n.eveningAt && TIME.test(n.eveningAt) ? n.eveningAt : closingTime(s),
   };
 }

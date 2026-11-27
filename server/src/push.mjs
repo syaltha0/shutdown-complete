@@ -66,11 +66,17 @@ export function closingTime(settings) {
   return settings?.setupDone && !settings.wholeDay && Number.isInteger(h) && h >= 12 && h <= 23 ? `${String(h).padStart(2, '0')}:00` : '17:30';
 }
 
+/** The work days (0 = Sunday … 6): the chosen ones, else every day for an account that had asked for weekend reminders, else Monday to Friday. */
+export function workDaysOf(settings) {
+  if (Array.isArray(settings?.workDays)) return [...new Set(settings.workDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
+  return settings?.notify?.weekends === true ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
+}
+
 /** The notification choices of an account, with the defaults filled in. */
 export function notifyChoices(settings) {
   const n = settings?.notify && typeof settings.notify === 'object' ? settings.notify : {};
   const time = (t, fallback) => (typeof t === 'string' && TIME.test(t) ? t : fallback);
-  return { focus: n.focus !== false, morning: n.morning === true, morningAt: time(n.morningAt, '08:30'), evening: n.evening === true, eveningAt: time(n.eveningAt, closingTime(settings)), weekends: n.weekends === true };
+  return { focus: n.focus !== false, morning: n.morning === true, morningAt: time(n.morningAt, '08:30'), evening: n.evening === true, eveningAt: time(n.eveningAt, closingTime(settings)), workDays: workDaysOf(settings) };
 }
 
 /** What to send when the running phase ends: the kind, a stable id (a longer phase is a new announcement), and whether to offer the next phase's button. */
@@ -81,19 +87,20 @@ export function focusPlan(active, settings) {
   return { at, id: `focus:${active.startedAt}:${active.plannedMin}`, type: focus ? 'focus-end' : 'break-end', act: focus ? f.autoBreak === false : !f.autoFocus };
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const zones = new Map();
 function localParts(ms, timeZone) {
   let fmt = zones.get(timeZone);
   if (!fmt) { fmt = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }); zones.set(timeZone, fmt); }
   const p = Object.fromEntries(fmt.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, minute: Number(p.hour) * 60 + Number(p.minute), weekend: p.weekday === 'Sat' || p.weekday === 'Sun' };
+  return { date: `${p.year}-${p.month}-${p.day}`, minute: Number(p.hour) * 60 + Number(p.minute), weekday: WEEKDAYS.indexOf(p.weekday) };
 }
 /** The device's local time as the planning day (one that begins after midnight counts the small hours to the day before). */
 function planningLocal(ms, timeZone, settings) {
   const l = localParts(ms, timeZone), p = planningParts(l.date, l.minute, dayStartOf(settings));
   if (p.date === l.date) return l;
   const wd = new Date(`${p.date}T12:00:00Z`).getUTCDay();
-  return { date: p.date, minute: p.minute, weekend: wd === 0 || wd === 6 };
+  return { date: p.date, minute: p.minute, weekday: wd };
 }
 const addDays = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86400_000).toISOString().slice(0, 10);
 
@@ -187,7 +194,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
 
   async function daily(sub, settings, local, at) {
     const n = notifyChoices(settings);
-    if (local.weekend && !n.weekends) return;
+    if (!n.workDays.includes(local.weekday)) return;
     const ds = dayStartOf(settings);
     const due = (t, morning = false) => { const minute = minutes(t); const d = local.minute - (morning ? Math.max(ds, minute) : onPlanningScale(minute, ds)); return d >= 0 && d < DAILY_WINDOW; };
     const day = dayDoc(sub.user_id, local.date);

@@ -48,7 +48,6 @@ export function NotificationSettings() {
       <SwitchRow id="s-notif-focus" title={W.focusEndsTitle} about={N.focusEnds} checked={n.focus} disabled={!on} onChange={(v) => set({ focus: v })} />
       {timed('s-notif-morning', W.morningTitle, N.morning, 'morning', n.morningAt, 'morningAt')}
       {timed('s-notif-evening', W.eveningTitle, N.evening, 'evening', n.eveningAt, 'eveningAt')}
-      <SwitchRow id="s-notif-weekends" title={W.weekendsTitle} about={W.weekendsAbout} checked={n.weekends} disabled={!on || (!n.morning && !n.evening)} onChange={(v) => set({ weekends: v })} />
     </section>
   );
 }
