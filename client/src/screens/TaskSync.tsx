@@ -36,6 +36,7 @@ export function TaskApps() {
   const [fresh, setFresh] = useState<{ name: string; password: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [actionFailed, setActionFailed] = useState(false);
   const load = () => { setFailed(false); api.appPasswords().then(setInfo).catch(() => setFailed(true)); };
   useEffect(load, []);
   return (
@@ -59,7 +60,7 @@ export function TaskApps() {
                 <div className="session-row" key={p.id}>
                   <span><b>{p.name}</b><small className="num">{W.made(ago(p.created))} · {p.lastUsed ? W.lastUsed(ago(p.lastUsed)) : W.neverUsed}</small></span>
                   <button type="button" className="btn ghost icon" aria-label={W.revoke(p.name)} title={W.revoke(p.name)}
-                    onClick={() => api.appPasswordRemove(p.id).then((r) => { setInfo(r); if (fresh?.name === p.name) setFresh(null); })}><IconX /></button>
+                    onClick={() => { setActionFailed(false); api.appPasswordRemove(p.id).then((r) => { setInfo(r); if (fresh?.name === p.name) setFresh(null); }).catch(() => setActionFailed(true)); }}><IconX /></button>
                 </div>
               ))}
             </div>
@@ -68,11 +69,12 @@ export function TaskApps() {
             e.preventDefault();
             const n = name.trim();
             if (!n) return;
-            setBusy(true);
-            api.appPasswordAdd(n).then((r) => { setInfo(r); setFresh({ name: n, password: r.password }); setName(''); }).finally(() => setBusy(false));
+            setBusy(true); setActionFailed(false);
+            api.appPasswordAdd(n).then((r) => { setInfo(r); setFresh({ name: n, password: r.password }); setName(''); }).catch(() => setActionFailed(true)).finally(() => setBusy(false));
           }}>
             <div className="field"><label htmlFor="a-dav-name">{W.deviceName}</label>
               <input id="a-dav-name" className="input" maxLength={80} placeholder={W.devicePh} value={name} onChange={(e) => setName(e.target.value)} /></div>
+            {actionFailed && <p className="err-line" role="alert">{T.somethingWrong}</p>}
             <div><button className="btn primary" type="submit" disabled={busy || !name.trim()}>{W.makePassword}</button></div>
           </form>
         </>
