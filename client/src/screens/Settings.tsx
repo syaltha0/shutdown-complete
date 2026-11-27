@@ -224,8 +224,6 @@ function PlannerSettings() {
               {([null, 0, 5, 10] as (number | null)[]).map((v) => <option key={String(v)} value={v == null ? '' : v}>{v == null ? T.remindOff : v === 0 ? T.remindAt : T.remindBefore(v)}</option>)}
             </select>
           </SettingRow>
-          <SwitchRow id="s-autofocus" title={W.autoFocusTitle} about={T.autoFocusLbl} checked={settings.reminders?.autoFocus ?? false}
-            onChange={v => update((s) => ({ ...s, reminders: { before: s.reminders?.before ?? null, autoFocus: v } }))} />
           <SettingRow id="s-quiet" title={T.quietHours} about={T.settingDescriptions.quietHours} className="quiet" inline
             body={settings.quietHours?.enabled && (
               <span className="set-range">
@@ -249,8 +247,10 @@ function PlannerSettings() {
           <DataRows />
           <section className="set-rows" aria-labelledby="s-tour">
             <h3 id="s-tour" className="sr-only">{T.tourSettings}</h3>
-            <ActionRow id="s-tour-show" title={T.tourSettings} about={T.tourAbout} onClick={() => { update((s) => ({ ...s, setupDone: true, tourDone: false })); navigate(`/day/${today()}`); }} />
-            <ActionRow id="s-setup" title={W.setupTitle} about={W.setupAbout} onClick={() => update((x) => ({ ...x, setupDone: false, tourDone: false, setupAgain: true }))} />
+            <SettingRow id="s-getting-started" title={T.gettingStarted} about={T.tourAbout}><MenuButton label={T.gettingStartedMenu} title={T.gettingStarted} items={[
+              { key: 'tour', label: T.showTour, onSelect: () => { update(s => ({ ...s, setupDone: true, tourDone: false })); navigate(`/day/${today()}`); } },
+              { key: 'setup', label: T.reviewSetup, onSelect: () => update(s => ({ ...s, setupDone: false, tourDone: false, setupAgain: true })) },
+            ]} /></SettingRow>
             <ActionRow id="s-keys" title={W.keysTitle} about={T.keysHint} onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))} />
           </section>
           <ActionRow id="s-about" title={A.source} about={A.sourceAbout} href={source} external />

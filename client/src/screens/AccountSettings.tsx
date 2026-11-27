@@ -272,8 +272,7 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
           </select>
         </Row>
         {state.mode === 'open' && <Domains value={state.domains} onSaved={(domains) => setState({ ...state, domains })} />}
-        {state.mail ? <Row id="s-mail" title={S.mailTitle} about={A.mailOn} summary={S.mailReady} />
-          : <ActionRow id="s-mail" title={S.mailTitle} about={W.mailOff} summary={S.mailMissing} href={guide} external />}
+<ActionRow id="s-mail-guide" title={S.mailTitle} about={W.mailOff} href={guide} external />
         <Policy value={state.policy} onChange={(policy) => { setState({ ...state, policy }); api.adminState().then(setState).catch(() => {}); }} />
         <Requests state={state} onChange={(requests, invites) => { setState({ ...state, requests, invites: invites ?? state.invites }); refresh(); }} />
         {waiting.length > 0 && (
