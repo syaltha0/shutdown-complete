@@ -124,6 +124,8 @@ export const clock = (m: number) => {
   if (timeFormat === '24h') return `${pad(h)}:${pad(r)}`;
   return `${h % 12 || 12}:${pad(r)} ${T().meridiem[h < 12 ? 0 : 1]}`;
 };
+/** The grid's hour labels: 09:00, or the compact 9 AM on the 12-hour clock where a gutter is narrow. */
+export const clockHour = (m: number) => timeFormat === '24h' || m % 60 ? clock(m) : `${Math.floor(m / 60) % 12 || 12} ${T().meridiem[Math.floor(m / 60) % 24 < 12 ? 0 : 1]}`;
 /** A stored "HH:MM" as shown; anything else comes back as it is. */
 export const clockText = (hhmm: string) => {
   const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(hhmm);

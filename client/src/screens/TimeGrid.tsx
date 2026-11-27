@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { dragBlock, type BlockDragMode } from '../lib/blockDrag';
 import { offerUndo } from '../lib/undo';
 import { layoutBlocks } from '../lib/layout';
-import { clock, duration, minutesOf } from '../lib/dates';
+import { clock, clockHour, duration, getTimeFormat, minutesOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { IconRepeat } from '../components/Icons';
 import { lockSwipe } from '../lib/swipe';
@@ -203,8 +203,8 @@ export function TimeGrid({
         <div style={{ position: 'relative', height }}>
           {hourLabels.map((m) => (m === r1
             // the end of the day sits just above the last line, inside the grid (nothing hangs below it, so print keeps one page)
-            ? <span key={m} className="end">{m === 1440 ? '24:00' : clock(m)}</span>
-            : <span key={m} style={{ top: (m - r0) * PPM }}>{clock(m)}</span>))}
+            ? <span key={m} className="end">{m === 1440 && getTimeFormat() === '24h' ? '24:00' : clockHour(m)}</span>
+            : <span key={m} style={{ top: (m - r0) * PPM }}>{clockHour(m)}</span>))}
         </div>
       </div>
       <div className="cols">
