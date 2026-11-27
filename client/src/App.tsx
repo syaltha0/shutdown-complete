@@ -48,6 +48,7 @@ const Year = later(() => import('./screens/Year'), 'Year');
 const Quarter = later(() => import('./screens/Quarter'), 'Quarter');
 const Focus = later(() => import('./screens/Focus'), 'Focus');
 const Habits = later(() => import('./screens/Habits'), 'Habits', 'habits');
+const Templates = later(() => import('./screens/Templates'), 'Templates');
 const Metrics = later(() => import('./screens/Metrics'), 'Metrics', 'metrics');
 const Shutdown = later(() => import('./screens/Shutdown'), 'Shutdown');
 const ServerStatus = later(() => import('./screens/ServerStatus'), 'ServerStatus');
@@ -202,6 +203,7 @@ function route(path: string, startScreen?: string) {
       return { nav: 'habits', el: <Habits id={m} key={m} /> };
     }
     case 'agenda': return { nav: 'agenda', el: <Agenda date={DATE.test(arg) ? arg : today()} key={arg} /> };
+    case 'templates': return { nav: 'day', el: <Templates /> };
     case 'metrics': return { nav: 'metrics', el: <Metrics /> };
     case 'shutdown': {
       const d = DATE.test(arg) ? arg : today();

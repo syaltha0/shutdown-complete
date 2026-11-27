@@ -1,3 +1,5 @@
+import { TemplatesEditor } from '../components/TemplatesEditor';
+import { onLinkClick } from '../lib/router';
 import { useEffect, useRef, useState } from 'react';
 import { fmtDay, weekDays, weekOf, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
@@ -69,7 +71,7 @@ export function TemplatesDialog({
   return (
     <dialog ref={ref} className="sheet" onClose={onClose} aria-labelledby="tp-title">
       <form method="dialog" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onSave(name.trim(), days); }}>
-        <h2 id="tp-title">{T.tplTitle}</h2>
+        <h2 id="tp-title">{T.tplTitle}</h2><a className="btn" href="/templates" onClick={onLinkClick}>{T.editTemplates}</a>
         {templates.length === 0 ? <p className="muted">{T.tplNone}</p> : (
           <div className="tpl-list">
             {templates.map((t) => (
@@ -106,3 +108,5 @@ export function TemplatesDialog({
     </dialog>
   );
 }
+
+export function Templates() { const T=useT(); return <><div className="title-row"><h1>{T.tplTitle}</h1></div><p className="sub">{T.tplSettingsAbout}</p><TemplatesEditor /></>; }
