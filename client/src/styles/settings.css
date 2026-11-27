@@ -73,3 +73,16 @@
 .settings-group { font-size: var(--fs-small); margin: 28px 0 8px; color: var(--muted); }
 .settings-section-links > div { display: grid; gap: 4px; margin-top: 16px; }
 .settings-section-links > div > b { font-size: var(--fs-small); color: var(--muted); }
+
+.settings-section-links { display: contents; }
+.screen-editor { padding: 12px 0; min-width: 0; }
+.screen-editor h2 { margin-bottom: 12px; }
+.screen-editor .set-panel { display: grid; }
+.screen-editor .ritual-row { flex-wrap: wrap; }
+@media (max-width: 700px) { .settings-index { display: flex; } .settings-section-links > div { flex: 1 1 140px; } }
+
+.screen-editor .ritual-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; }
+.screen-editor .ritual-row > .input { grid-column: 2 / -1; width: 100%; }
+.screen-editor .ritual-row > button:nth-of-type(1) { grid-column: 2; justify-self: start; }
+.screen-editor .ritual-row > button:nth-of-type(2) { grid-column: 2; justify-self: start; }
+.screen-editor .ritual-row > button:last-child { grid-column: 3; grid-row: 2 / 4; }

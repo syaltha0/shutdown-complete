@@ -1,12 +1,12 @@
+import { DayChips } from './Templates';
 import { TaskImport } from './TaskImport';
 import { ScheduleExceptions } from './ScheduleExceptions';
-import { FocusConfig } from '../components/FocusConfig';
 import { ExportDownloads } from './Publication';
 import { useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { PushSetting } from '../components/PushSetting';
 import { NotificationSettings } from '../components/NotificationSettings';
-import { IconCalendar, IconPlus, IconX } from '../components/Icons';
+import { IconCalendar, IconX } from '../components/Icons';
 import { api, ApiError } from '../lib/api';
 import { refreshCalendars, useCalendar, viewerZone } from '../lib/calendar';
 import { clock, today } from '../lib/dates';
@@ -14,12 +14,10 @@ import { navigate, onLinkClick, usePath } from '../lib/router';
 import { useAccount } from '../App';
 import { useA } from '../lib/i18n-auth';
 import { AccountSettings, ServerSettings } from './AccountSettings';
-import { settingsFocus } from '../lib/focus';
 import { getLang, setLang, useT, type Lang } from '../lib/i18n';
 import { getMotionPref, getThemePref, setMotionPref, setThemePref, type MotionPref, type ThemePref } from '../lib/theme';
 import { isIOS, useInstall } from '../lib/pwa';
-import { translateDefaults, uid, type DayTemplate, type FocusSettings, type MetricDef, type Repeat, FEATURES, featureOn } from '../lib/model';
-import { DayChips } from './Templates';
+import { translateDefaults, uid, type Repeat, FEATURES, featureOn } from '../lib/model';
 import { ScheduleImport } from './ScheduleImport';
 import { Segmented } from '../components/Segmented';
 import { insertAt, offerUndo } from '../lib/undo';
@@ -28,8 +26,6 @@ export function SettingsScreen() {
   const T = useT();
   const { settings, update } = useSettings();
   const captureWords = useT().quickCapture;
-  const [sectionQuery, setSectionQuery] = useState('');
-  const [sectionId, setSectionId] = useState('');
   const [importing, setImporting] = useState(false);
   const [imported, setImported] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ data: unknown; count: number; dates: string[]; kinds: string[] } | null>(null);
@@ -41,13 +37,6 @@ export function SettingsScreen() {
   const [perm, setPerm] = useState(() => ('Notification' in window ? Notification.permission : 'denied'));
   const file = useRef<HTMLInputElement>(null);
   const hours = Array.from({ length: 25 }, (_, h) => h);
-  const focus = settingsFocus(settings);
-  const numberMetrics = settings.metrics.filter((m) => m.kind === 'number');
-
-  const setMetric = (id: string, patch: Partial<MetricDef>) =>
-    update((s) => ({ ...s, metrics: s.metrics.map((m) => (m.id === id ? { ...m, ...patch } : m)) }));
-  const setFocus = (patch: Partial<FocusSettings>) => update((s) => ({ ...s, focus: { ...settingsFocus(s), ...patch } }));
-
   function switchLang(to: Lang) {
     const from = getLang();
     if (from === to) return;
@@ -82,8 +71,7 @@ export function SettingsScreen() {
   const { user, source } = useAccount();
   const path = usePath();
   const tab = path === '/settings/account' ? 'account' : path === '/settings/server' && user.isAdmin ? 'server' : 'planner';
-  const groups = [{ label: T.plannerGroups.general, sections: [{ id: 's-lang', label: T.language },{ id: 's-theme', label: T.appearance },{ id: 's-features', label: T.featuresTitle },{ id: 's-install', label: T.installTitle },{ id: 's-start-screen', label: T.startScreen }] },{ label: T.plannerGroups.day, sections: [{ id: 's-block-length', label: T.blockLength },{ id: 's-week-start', label: T.firstDayOfWeek },{ id: 's-hours', label: T.workday },{ id: 's-sched', label: T.scheduleTitle },{ id: 's-exceptions', label: T.scheduleExceptions.title },{ id: 's-carry', label: T.carryTitle },{ id: 's-tpl', label: T.tplSettings }] },{ label: T.plannerGroups.focus, sections: [{ id: 's-focus', label: T.focusSettings },{ id: 's-remind', label: T.remindTitle },{ id: 's-quiet', label: T.quietHours },{ id: 's-notif', label: T.notif.title }] },{ label: T.plannerGroups.shutdown, sections: [{ id: 's-metrics', label: T.dailyMetrics },{ id: 's-ritual', label: T.shutdownRitual }] },{ label: T.plannerGroups.calendars, sections: [{ id: 's-cal', label: T.calTitle }] },{ label: T.plannerGroups.data, sections: [{ id: 's-data', label: T.yourData },{ id: 's-tour', label: T.tourSettings },{ id: 's-about', label: A.source }] }];
-  const sections = groups.flatMap(g => g.sections).filter(x => x.label.toLocaleLowerCase(T.locale).includes(sectionQuery.toLocaleLowerCase(T.locale)));
+  const groups = [{ label: T.plannerGroups.general, sections: [{ id: 's-lang', label: T.language },{ id: 's-theme', label: T.appearance },{ id: 's-features', label: T.featuresTitle },{ id: 's-install', label: T.installTitle },{ id: 's-start-screen', label: T.startScreen }] },{ label: T.plannerGroups.day, sections: [{ id: 's-block-length', label: T.blockLength },{ id: 's-week-start', label: T.firstDayOfWeek },{ id: 's-hours', label: T.workday },{ id: 's-sched', label: T.scheduleTitle },{ id: 's-exceptions', label: T.scheduleExceptions.title },{ id: 's-carry', label: T.carryTitle }] },{ label: T.plannerGroups.focus, sections: [{ id: 's-remind', label: T.remindTitle },{ id: 's-quiet', label: T.quietHours },{ id: 's-notif', label: T.notif.title }] },{ label: T.plannerGroups.calendars, sections: [{ id: 's-cal', label: T.calTitle }] },{ label: T.plannerGroups.data, sections: [{ id: 's-data', label: T.yourData },{ id: 's-tour', label: T.tourSettings },{ id: 's-about', label: A.source }] }];
   const tabs = [
     { id: 'planner', href: '/settings', label: A.tabPlanner },
     { id: 'account', href: '/settings/account', label: A.tabAccount },
@@ -104,7 +92,7 @@ export function SettingsScreen() {
       </nav>
 
       {tab === 'account' ? <AccountSettings /> : tab === 'server' ? <ServerSettings /> : (
-      <div className="settings-layout"><nav className="settings-index" id="settings-index" tabIndex={-1} aria-label={T.sectionNav}><b>{T.sectionNav}</b><label className="settings-section-search"><span className="sr-only">{T.settingsSearch}</span><input className="input" type="search" value={sectionQuery} placeholder={T.settingsSearch} onChange={e => { setSectionQuery(e.target.value); setSectionId(''); }} /></label><select className="input settings-section-select" aria-label={T.sectionNav} value={sectionId} onChange={e => { setSectionId(e.target.value); document.getElementById(e.target.value)?.scrollIntoView({ block: 'start' }); document.getElementById(e.target.value)?.focus({ preventScroll: true }); }}><option value="">{T.sectionNav}</option>{sections.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select><div className="settings-section-links">{groups.map(g => <div key={g.label}><b>{g.label}</b>{g.sections.filter(x => sections.some(s => s.id === x.id)).map(x => <a key={x.id} href={'#' + x.id}>{x.label}</a>)}</div>)}</div></nav><div className="settings" onClick={(e) => {
+      <div className="settings-layout"><nav className="settings-index" id="settings-index" tabIndex={-1} aria-label={T.sectionNav}><b>{T.sectionNav}</b><div className="settings-section-links">{groups.map(g => <div key={g.label}><b>{g.label}</b>{g.sections.map(x => <a key={x.id} href={'#' + x.id}>{x.label}</a>)}</div>)}</div></nav><div className="settings" onClick={(e) => {
         const target = e.target as HTMLElement;
         if (target.closest('a[href="#settings-index"]')) document.getElementById('settings-index')?.focus();
 
@@ -279,55 +267,7 @@ export function SettingsScreen() {
             </Segmented>
           </div>
         </section>
-        <section className="set-row" aria-labelledby="s-tpl">
-          <div className="about">
-            <h2 id="s-tpl" tabIndex={-1}>{T.tplSettings}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
-            <p>{T.tplSettingsAbout}</p>
-          </div>
-          <div className="set-panel">
-            {(settings.templates ?? []).length === 0 && <div className="empty">{T.tplNone}</div>}
-            {(settings.templates ?? []).map((t) => {
-              const setTpl = (patch: Partial<DayTemplate>) => update((s) => ({ ...s, templates: (s.templates ?? []).map((x) => (x.id === t.id ? { ...x, ...patch } : x)) }));
-              return (
-                <div className="tpl-set" key={t.id}>
-                  <div className="tpl-set-top">
-                    <input className="input" aria-label={T.tplName} value={t.name} onChange={(e) => setTpl({ name: e.target.value })} />
-                    <span className="muted num">{T.tplBlocks(t.blocks.length)}</span>
-                    <button type="button" className="btn ghost icon" aria-label={T.tplDelete(t.name)}
-                      onClick={() => {
-                        const at = (settings.templates ?? []).findIndex((x) => x.id === t.id);
-                        update((s) => ({ ...s, templates: (s.templates ?? []).filter((x) => x.id !== t.id) }));
-                        offerUndo(T.deleted(t.name), () => update((s) => ({ ...s, templates: insertAt(s.templates ?? [], at, t) })));
-                      }}><IconX /></button>
-                  </div>
-                  <DayChips days={t.days} onChange={(days) => setTpl({ days })} label={T.tplDays} />
-                </div>
-              );
-            })}
-          </div>
-        </section>
-        <h2 className="settings-group">{T.plannerGroups.focus}</h2>
-        <section className="set-row" aria-labelledby="s-focus">
-          <div className="about">
-            <h2 id="s-focus" tabIndex={-1}>{T.focusSettings}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
-            <p>{T.focusAbout}</p>
-          </div>
-          <div className="set-panel">
-            <FocusConfig />
-            <div className="field">
-              <label htmlFor="f-metric">{T.metricFor}</label>
-              <select id="f-metric" className="input" style={{ maxWidth: 320 }} value={focus.metricId ?? ''}
-                onChange={(e) => setFocus({ metricId: e.target.value || null })}>
-                <option value="">{T.noneOpt}</option>
-                {numberMetrics.map((m) => <option key={m.id} value={m.id}>{m.name}{m.unit ? ` (${m.unit})` : ''}</option>)}
-              </select>
-            </div>
-            <label className="switch-row">
-              <input type="checkbox" className="switch" checked={focus.sound} onChange={(e) => setFocus({ sound: e.target.checked })} />
-              {T.soundLabel}
-            </label>
-          </div>
-        </section>
+  <h2 className="settings-group">{T.plannerGroups.focus}</h2>
         <section className="set-row" aria-labelledby="s-remind">
           <div className="about">
             <h2 id="s-remind" tabIndex={-1}>{T.remindTitle}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
@@ -366,75 +306,8 @@ export function SettingsScreen() {
             <NotificationSettings />
           </div>
         </section>
-        <h2 className="settings-group">{T.plannerGroups.shutdown}</h2>
-        <section className="set-row" aria-labelledby="s-metrics">
-          <div className="about">
-            <h2 id="s-metrics" tabIndex={-1}>{T.dailyMetrics}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
-            <p>{T.metricsAbout}</p>
-          </div>
-          <div className="set-panel">
-            {settings.metrics.length === 0 && <div className="empty">{T.noMetricsAddBelow}</div>}
-            {settings.metrics.map((m) => (
-              <div className="def-row" key={m.id}>
-                <div className="field"><label htmlFor={`n-${m.id}`}>{T.nameCol}</label>
-                  <input id={`n-${m.id}`} className="input" value={m.name} onChange={(e) => setMetric(m.id, { name: e.target.value })} /></div>
-                <div className="field"><label htmlFor={`k-${m.id}`}>{T.kind}</label>
-                  <select id={`k-${m.id}`} className="input" value={m.kind}
-                    onChange={(e) => setMetric(m.id, e.target.value === 'check' ? { kind: 'check', unit: '', target: null } : { kind: 'number' })}>
-                    <option value="number">{T.aNumber}</option><option value="check">{T.yesNo}</option>
-                  </select></div>
-                <div className="field"><label htmlFor={`u-${m.id}`}>{T.unitCol}</label>
-                  <input id={`u-${m.id}`} className="input" value={m.unit} disabled={m.kind === 'check'} placeholder={m.kind === 'check' ? '—' : T.unitPh}
-                    onChange={(e) => setMetric(m.id, { unit: e.target.value })} /></div>
-                <div className="field"><label htmlFor={`t-${m.id}`}>{T.dailyTarget}</label>
-                  <input id={`t-${m.id}`} className="input num" type="number" min={0} step="any" disabled={m.kind === 'check'} placeholder="—"
-                    value={m.target ?? ''} onChange={(e) => setMetric(m.id, { target: e.target.value === '' ? null : Number(e.target.value) })} /></div>
-                {m.kind === 'check' && [-1, 1].map(offset => <button key={offset} className="btn" type="button" aria-label={`${m.name} / ${offset < 0 ? T.habitUp : T.habitDown}`} disabled={settings.metrics.indexOf(m) + offset < 0 || settings.metrics.indexOf(m) + offset >= settings.metrics.length} onClick={() => update(s => {
-                  const metrics = [...s.metrics], at = metrics.findIndex(x => x.id === m.id), to = at + offset;
-                  if (to >= 0 && to < metrics.length) [metrics[at], metrics[to]] = [metrics[to], metrics[at]];
-                  return {...s, metrics};
-                })}>{offset < 0 ? T.habitUp : T.habitDown}</button>)}
-                <button type="button" className="btn ghost icon" aria-label={T.remove(m.name)}
-                  onClick={() => {
-                    const at = settings.metrics.findIndex((x) => x.id === m.id);
-                    update((s) => ({ ...s, metrics: s.metrics.filter((x) => x.id !== m.id) }));
-                    offerUndo(T.deleted(m.name || T.metricWord), () => update((s) => ({ ...s, metrics: insertAt(s.metrics, at, m) })));
-                  }}><IconX /></button>
-              </div>
-            ))}
-            <div>
-              <button type="button" className="btn" onClick={() => update((s) => ({ ...s, metrics: [...s.metrics, { id: uid(), name: T.newMetric, kind: 'number', unit: '', target: null }] }))}>
-                <IconPlus />{T.addMetric}
-              </button>
-            </div>
-          </div>
-        </section>
-        <section className="set-row" aria-labelledby="s-ritual">
-          <div className="about">
-            <h2 id="s-ritual" tabIndex={-1}>{T.shutdownRitual}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
-            <p>{T.ritualAbout}</p>
-          </div>
-          <div className="set-panel">
-            {settings.ritual.map((r, i) => (
-              <div className="ritual-row" key={r.id}>
-                <span className="idx">{i + 1}.</span>
-                <input className="input" aria-label={T.stepN(i + 1)} value={r.text}
-                  onChange={(e) => update((s) => ({ ...s, ritual: s.ritual.map((x) => (x.id === r.id ? { ...x, text: e.target.value } : x)) }))} />
-                {[-1, 1].map(delta => <button key={delta} type="button" className="btn ghost" aria-label={(delta < 0 ? T.moveUp : T.moveDown) + ': ' + T.stepN(i + 1)} disabled={i + delta < 0 || i + delta >= settings.ritual.length} onClick={() => update(s => { const ritual = [...s.ritual]; const at = ritual.findIndex(x => x.id === r.id); [ritual[at], ritual[at + delta]] = [ritual[at + delta], ritual[at]]; return { ...s, ritual }; })}>{delta < 0 ? T.moveUp : T.moveDown}</button>)}
-                <button type="button" className="btn ghost icon" aria-label={T.removeStep(i + 1)}
-                  onClick={() => {
-                    update((s) => ({ ...s, ritual: s.ritual.filter((x) => x.id !== r.id) }));
-                    offerUndo(T.deleted(r.text || T.stepN(i + 1)), () => update((s) => ({ ...s, ritual: insertAt(s.ritual, i, r) })));
-                  }}><IconX /></button>
-              </div>
-            ))}
-            <div>
-              <button type="button" className="btn" onClick={() => update((s) => ({ ...s, ritual: [...s.ritual, { id: uid(), text: '' }] }))}>
-                <IconPlus />{T.addStep}
-              </button>
-            </div>
-          </div>
-        </section>
+
+
         <h2 className="settings-group">{T.plannerGroups.calendars}</h2>
         <Calendars />
         <h2 className="settings-group">{T.plannerGroups.data}</h2>

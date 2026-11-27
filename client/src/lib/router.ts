@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { today } from './dates';
 import { reducedMotion } from './theme';
 
 // A small history router: /day/2026-10-21, /week/2026-W43, /quarter/2026-Q4, /metrics, /shutdown/2026-10-21, /settings
@@ -43,14 +44,16 @@ export function onLinkClick(e: React.MouseEvent<HTMLAnchorElement>) {
 
 /** Wait for a destination section to mount, including during view transitions. */
 export function navigateSection(id: string) {
+  const destinations: Record<string,string> = {'s-focus':'/focus','s-metrics':'/metrics','s-ritual':'/shutdown/'+today(),'s-tpl':'/templates'};
+  const path = destinations[id] ?? '/settings';
   const reveal = () => {
     const el = document.getElementById(id);
-    if (!el || location.pathname !== '/settings') return false;
+    if (!el || location.pathname !== path) return false;
     el.scrollIntoView({block:'start'}); el.focus({preventScroll:true}); return true;
   };
   const observer = new MutationObserver(()=>{if(reveal()) observer.disconnect();});
   observer.observe(document.body,{childList:true,subtree:true});
-  navigate('/settings#'+id);
+  navigate(path+'#'+id);
   requestAnimationFrame(()=>{if(reveal()) observer.disconnect();});
   setTimeout(()=>observer.disconnect(),5000);
 }

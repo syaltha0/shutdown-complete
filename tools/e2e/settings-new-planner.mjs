@@ -30,6 +30,8 @@ try {
  await p.locator('[aria-labelledby=s-block-length] select').selectOption('45');
  await p.locator('[aria-labelledby=s-start-screen] select').selectOption('day');
  await p.locator('[aria-labelledby=s-quiet] input[type=checkbox]').check();
+ await p.waitForTimeout(1200);await p.goto(srv.url+'/shutdown/2026-11-27#s-ritual');
+ await p.locator(".ritual-row input").first().waitFor();
  const texts = await p.locator('.ritual-row input').evaluateAll(es => es.map(e => e.value));
  await p.locator('.ritual-row').first().locator('button').nth(1).click();
  await p.waitForTimeout(1200);
@@ -42,7 +44,7 @@ try {
  await p.screenshot({ path: dir + '/planner-1440.png', fullPage: true });
  await p.setViewportSize({ width: 390, height: 844 });
  await p.screenshot({ path: dir + '/planner-390.png', fullPage: true });
- await p.locator('[aria-labelledby=s-cal] button').filter({ hasText: 'Refresh now' }).click();
+ await p.goto(srv.url+'/settings');await p.locator('[aria-labelledby=s-cal] button').filter({ hasText: 'Refresh now' }).click();
  await p.locator('[aria-labelledby=s-cal] [role=status]').waitFor();
  await p.goto(srv.url + '/'); await p.waitForURL('**/day/*');
  const date = '2026-12-01';

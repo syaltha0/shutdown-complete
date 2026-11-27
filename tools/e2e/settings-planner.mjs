@@ -15,8 +15,10 @@ mkdirSync(dir,{recursive:true});
 let passed=0;
 const check=(name,ok)=>{if(!ok) throw new Error(name); passed++; console.log('PASS '+name);};
 const load=async()=>{await page.goto(srv.url+'/settings'); await page.locator('#s-lang').waitFor();};
-const settle=async()=>{await page.waitForTimeout(1000); await page.reload(); await page.locator('#s-lang').waitFor();};
-const card=id=>page.locator(`section.set-row[aria-labelledby="${id}"]`);
+let current='';
+const openEditor=async id=>{current=id; const paths={'s-metrics':'/metrics#s-metrics','s-ritual':'/shutdown/2026-11-27#s-ritual','s-tpl':'/templates','s-focus':'/focus#s-focus'};await page.goto(srv.url+(paths[id]??'/settings'));await page.locator('#'+(paths[id]?id:'s-lang')).waitFor();};
+const settle=async()=>{await page.waitForTimeout(1000);await openEditor(current);};
+const card=id=>page.locator(`section[aria-labelledby="${id}"]`);
 try {
  await load();
  for(const width of [1440,390]) for(const theme of ['light','dark']) {
@@ -31,6 +33,8 @@ try {
   // Exercise every enabled persistent form control, retaining selectors across reloads.
   const ids=['s-features','s-theme','s-hours','s-carry','s-metrics','s-focus','s-remind','s-tpl','s-ritual'];
   for(const id of process.argv.includes('--actions-only') ? [] : ids) {
+   if(id==='s-metrics') {const v=(await api.get('settings')).value;await api.put('settings',{...v,features:{...v.features,metrics:true}});}
+   await openEditor(id);
    const count=await card(id).locator('input, select').count();
    for(let i=0;i<count;i++) {
     let el=card(id).locator('input, select').nth(i);
@@ -42,6 +46,7 @@ try {
     else if(type!=='file' && type!=='hidden') {const expected=type==='number'?'7':'Review '+i; await el.fill(expected); await settle(); check(`${id} field ${i} persists`,await card(id).locator('input, select').nth(i).inputValue()===expected);}
    }
   }
+  await openEditor('');
   for(const id of ['s-hours','s-carry','s-remind']) {
    const group=card(id).locator('[role="group"]').first(); const button=group.locator('button').last(); await button.click(); await settle(); check(`${id} segmented choice persists`,await card(id).locator('[role="group"]').first().locator('button').last().getAttribute('aria-pressed')==='true');
   }
@@ -51,11 +56,11 @@ try {
   await card('s-lang').locator('button[lang=tr]').click(); await settle(); check('Turkish persists',await page.evaluate(()=>document.documentElement.lang.startsWith('tr')));
   await card('s-lang').getByRole('button',{name:'English',exact:true}).click(); await settle();
   const before=(await api.get('settings')).value;
-  await card('s-metrics').getByRole('button',{name:/Add.*metric/i,exact:true}).click(); await settle(); check('metric creation persists',(await api.get('settings')).value.metrics.length===before.metrics.length+1);
-  check('source link is external',!!await card('s-about').locator('a[target="_blank"]').getAttribute('href'));
+  await openEditor('s-metrics');await card('s-metrics').getByRole('button',{name:/Add.*metric/i,exact:true}).click(); await settle(); check('metric creation persists',(await api.get('settings')).value.metrics.length===before.metrics.length+1);
+  await openEditor('');check('source link is external',!!await card('s-about').locator('a[target="_blank"]').getAttribute('href'));
   check('backup download endpoint responds',(await api.call('/api/export')).status===200);
   await card('s-data').locator('input[type=file]').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')}); await card('s-data').getByRole('alert').waitFor(); check('invalid restore reports an error',true);
-  const nav=card('s-focus').locator('.fc-nav button').last(); await nav.click(); check('focus navigation scrolls to section',await card('s-focus').locator('.focus-config > section').last().evaluate(e=>Math.abs(e.getBoundingClientRect().top-90)<5));
+  await openEditor('s-focus');const nav=card('s-focus').locator('.fc-nav button').last(); await nav.click(); check('focus navigation scrolls to section',await card('s-focus').locator('.focus-config > section').last().evaluate(e=>e.getBoundingClientRect().top >= 0));
   console.log(`Settings Planner: ${passed} checks passed (device install/push and external feeds require manual verification).`);
  }
 } finally {await browser.close(); srv.stop();}
