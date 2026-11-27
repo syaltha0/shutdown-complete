@@ -53,6 +53,7 @@ export function openDb(file) {
     pkOf: db.prepare('SELECT id, name, created_at, last_used, transports FROM passkeys WHERE user_id = ? ORDER BY created_at'),
     pkUse: db.prepare('UPDATE passkeys SET sign_count = ?, last_used = ? WHERE id = ?'),
     pkDelete: db.prepare('DELETE FROM passkeys WHERE id = ? AND user_id = ?'),
+    pkRename: db.prepare('UPDATE passkeys SET name = ? WHERE id = ? AND user_id = ?'),
     inviteInsert: db.prepare('INSERT INTO invites (id, token_hash, created_by, created_at, expires_at, max_uses, note, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'),
     inviteByHash: db.prepare('SELECT * FROM invites WHERE token_hash = ?'),
     invites: db.prepare('SELECT id, created_at, expires_at, max_uses, uses, note, email FROM invites ORDER BY created_at DESC'),
@@ -318,6 +319,7 @@ export function openDb(file) {
       of: (userId) => q.pkOf.all(userId).map((p) => ({ ...p, transports: JSON.parse(p.transports) })),
       use: (id, count) => q.pkUse.run(count, now(), id),
       remove: (id, userId) => q.pkDelete.run(id, userId),
+      rename: (id, userId, name) => q.pkRename.run(name, id, userId).changes > 0,
     },
     appPasswords: {
       add(u, name, hash) { const id = randomUUID(); q.apInsert.run(id, u, String(name).slice(0, 80), hash, now()); return id; },

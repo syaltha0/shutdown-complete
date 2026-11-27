@@ -593,6 +593,13 @@ app.post('/api/account/passkeys', async (c) => {
 });
 
 app.delete('/api/account/passkeys/:id', (c) => { db.passkeys.remove(c.req.param('id'), uid(c)); return c.json({ ok: true }); });
+app.patch('/api/account/passkeys/:id', async (c) => {
+  const { name } = await body(c);
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 60) return fail(c, 'name', 400);
+  if (!db.passkeys.rename(c.req.param('id'), uid(c), name.trim())) return fail(c, 'missing', 404);
+  securityEvent(c, 'account.passkey-rename', uid(c));
+  return c.json({ ok: true });
+});
 
 app.post('/api/account/delete', async (c) => {
   const { user } = me(c);

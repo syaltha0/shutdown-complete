@@ -105,6 +105,9 @@ function Passkeys() {
   const A = useA();
   const [list, setList] = useState<{ id: string; name: string; created: string; lastUsed: string | null }[] | null>(null);
   const [name, setName] = useState(displayDevice(deviceName(), T));
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const rename = useAction();
   const act = useAction();
   const load = () => api.passkeys().then(setList).catch(() => setList([]));
   useEffect(() => { load(); }, []);
@@ -116,11 +119,19 @@ function Passkeys() {
           {list.map((p) => (
             <div className="session-row" key={p.id}>
               <span><b>{displayDevice(p.name, T)}</b><small className="num">{A.signedInAt(ago(p.created, lang, A.justNow))} · {p.lastUsed ? A.passkeyLast(ago(p.lastUsed, lang, A.justNow)) : A.passkeyNever}</small></span>
-              <button type="button" className="btn ghost icon" aria-label={A.removePasskey(p.name)} title={A.removePasskey(p.name)} onClick={() => act.run(async () => { await api.passkeyRemove(p.id); await load(); })}><IconX /></button>
+              {editing === p.id ? <form className="row-actions" onSubmit={e => { e.preventDefault(); rename.run(async () => { await api.passkeyRename(p.id, draft.trim()); await load(); setEditing(null); }); }}>
+                <input className="input" autoFocus aria-label={T.accountTools.passkeyName} maxLength={60} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setEditing(null); }} />
+                <button className="btn" disabled={rename.busy || !draft.trim() || draft.trim().length > 60}>{A.saveName}</button>
+                <button className="btn ghost" type="button" disabled={rename.busy} onClick={() => setEditing(null)}>{A.cancel}</button>
+              </form> : <div className="row-actions">
+                <button type="button" className="btn ghost" disabled={rename.busy} onClick={() => { setDraft(p.name); setEditing(p.id); rename.setError(null); }}>{T.accountTools.rename}</button>
+                <button type="button" className="btn ghost icon" aria-label={A.removePasskey(p.name)} title={A.removePasskey(p.name)} onClick={() => act.run(async () => { await api.passkeyRemove(p.id); await load(); })}><IconX /></button>
+              </div>}
             </div>
           ))}
         </div>
       )}
+      {rename.error && <p className="err-line" role="alert">{authError(rename.error)}</p>}
       {passkeysSupported() ? (
         <form className="inline-form" onSubmit={(e) => {
           e.preventDefault();
