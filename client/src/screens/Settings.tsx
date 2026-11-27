@@ -351,7 +351,7 @@ function Calendars() {
       else setState({ refreshed: result.updatedAt });
     } catch { setState({ error: T.calErrors.unreachable }); }
   };
-  const guide = `${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`;
+  const guide = `${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#calendar-subscription-and-readable-exports`;
   const list = <>
     {!!cals.length && <div className="set-list">
       {cals.map((c) => {

@@ -22,13 +22,20 @@ export function Pop({ open, onClose, title, children, align = 'left', className 
     return () => window.removeEventListener('pointerdown', down, true);
   }, [open, onClose]);
   useLayoutEffect(() => {
-    if (!open || !beside) { setPos(null); return; }
+    if (!open) { setPos(null); return; }
     const el = ref.current, a = el?.parentElement;
     if (!el || !a) return;
     // to the right of the tile if there is room, else to its left, else over its lower part (a phone); never past the
     // window's edges, so nothing has to be scrolled to reach it
     const place = () => {
       const r = a.getBoundingClientRect(), vw = document.documentElement.clientWidth, m = 12, gap = 10;
+      if (!beside) {
+        const width = Math.min(el.offsetWidth, vw - 2 * m);
+        const left = Math.max(m, Math.min(align === 'right' ? r.right - width : r.left, vw - m - width));
+        const origin = el.offsetParent?.getBoundingClientRect();
+        setPos({ left: left - (origin?.left ?? 0), right: 'auto', maxWidth: vw - 2 * m });
+        return;
+      }
       // the phone's tab bar covers the foot of the window
       const bar = document.querySelector<HTMLElement>('.tabbar');
       const vh = window.innerHeight - (bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0);
@@ -46,10 +53,10 @@ export function Pop({ open, onClose, title, children, align = 'left', className 
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
     return () => { ro.disconnect(); window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); };
-  }, [open, beside]);
+  }, [open, beside, align]);
   if (!open) return null;
   return (
-    <div ref={ref} className={`kb-pop ${align} ${className}`} role="dialog" aria-label={title} style={beside ? (pos ?? { visibility: 'hidden' }) : undefined}
+    <div ref={ref} className={`kb-pop ${align} ${className}`} role="dialog" aria-label={title} style={pos ?? { visibility: 'hidden' }}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); } }}>
       <div className="kb-pop-head"><b>{title}</b><button type="button" className="btn ghost icon" aria-label={T.close} onClick={onClose}><IconX /></button></div>
       {children}

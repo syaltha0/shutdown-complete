@@ -60,7 +60,7 @@ export function AccountSettings() {
       <SettingsGroup id="account-security" title={T.settingGroups.security}>
         <SettingDisclosure id="a-pw" title={A.changePassword} about={W.passwordAbout} action={W.change}>
           <form className="set-form" onSubmit={(e) => { e.preventDefault(); pwA.run(async () => { await api.changePassword(cur, next); setCur(''); setNext(''); }); }}>
-            <div className="set-fields">
+            <div className="set-fields set-password-fields">
               <div className="field"><label htmlFor="a-cur">{A.currentPassword}</label>
                 <input id="a-cur" className="input" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></div>
               <div className="field"><label htmlFor="a-new">{A.newPassword}</label>

@@ -70,7 +70,7 @@ export function TaskApps() {
       }}>{T.accountTools.revokeAll}</button>}>
       {!info ? <div className="skeleton" style={{ height: 56 }} /> : <>
         <dl className="set-facts one">
-          <div><dt>{W.serverAddress}</dt><dd><code>{info.url}</code><Copy text={info.url} label={W.copyAddress} /></dd></div>
+          <div className="set-address"><dt>{W.serverAddress}</dt><dd><code>{info.url}</code><Copy text={info.url} label={W.copyAddress} /></dd></div>
           <div><dt>{W.userName}</dt><dd><code>{info.user}</code></dd></div>
         </dl>
         <form className="set-fields" onSubmit={(e) => {
