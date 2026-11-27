@@ -22,6 +22,7 @@ export interface User {
 
 export type PasswordPolicy = 'basic' | 'strong';
 
+export interface CalendarFeedState { id: string; fetchedAt: number | null; error: string | null }
 export interface Announcement { text: string; until: string | null }
 export interface AuthState {
   announcement?: Announcement | null;
@@ -163,7 +164,8 @@ export const api = {
   calendar: (from: string, to: string, tz: string) =>
     request<{ days: Record<string, { title: string; start: number; end: number; allDay: boolean; cal: string }[]>; errors: { id: string; error: string }[] }>(
       `/api/calendar?from=${from}&to=${to}&tz=${encodeURIComponent(tz)}`),
-  refreshCalendarFeeds: () => post<{ updatedAt: number; errors: { id: string; error: string }[] }>('/api/calendar/refresh', {}),
+  refreshCalendarFeeds: (id?: string) => post<{ updatedAt: number; errors: { id: string; error: string }[]; feeds: CalendarFeedState[] }>('/api/calendar/refresh', id ? { id } : {}),
+  calendarFeeds: () => request<{ feeds: CalendarFeedState[] }>('/api/calendar/feeds'),
   checkCalendar: (url: string, tz: string) => post<{ ok: true; upcoming: number }>('/api/calendar/check', { url, tz }),
 
   // sign-in and sign-up

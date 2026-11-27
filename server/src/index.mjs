@@ -28,7 +28,7 @@ import { applyPendingRestore, backups } from './backup.mjs';
 import { review, WEEK, weeklyMails } from './weekly.mjs';
 import { mailEnabled, sendTestMail, sendMail, sendApproved, sendInvite, sendPasswordChanged, sendRequest, sendReset, sendVerify, sendWaiting } from './mail.mjs';
 import { b64url, newChallenge, verifyAssertion, verifyRegistration } from './webauthn.mjs';
-import { eventsBetween, feedProblem, forgetFeed, loadFeed, parseFeed, RANGE_DAYS } from './calendar.mjs';
+import { eventsBetween, feedProblem, feedState, forgetFeed, loadFeed, parseFeed, RANGE_DAYS } from './calendar.mjs';
 
 const PROD = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT || 3000);
@@ -861,11 +861,18 @@ const validZone = (tz) => { try { new Intl.DateTimeFormat('en', { timeZone: tz }
 /** The events of the account's calendars from one date to another, in the viewer's zone, by day. */
 app.post('/api/calendar/refresh', async (c) => {
   if (limited(`calrefresh:${uid(c)}`, 20, 15 * 60_000)) return fail(c, 'too-many', 429);
+  const b = await body(c);
   const settings = db.docs.get(uid(c), 'settings')?.value || {};
-  const cals = (Array.isArray(settings.calendars) ? settings.calendars : []).filter(x => x?.url).slice(0, 10);
+  const cals = (Array.isArray(settings.calendars) ? settings.calendars : []).filter(x => x?.url).slice(0, 10).filter(x => !b.id || x.id === b.id);
   const errors = [];
   await Promise.all(cals.map(async cal => { forgetFeed(cal.url); try { await loadFeed(cal.url); } catch (e) { errors.push({ id: cal.id, error: e.code || 'unreachable' }); } }));
-  return c.json({ updatedAt: Date.now(), errors });
+  return c.json({ updatedAt: Date.now(), errors, feeds: cals.map(cal => ({ id: cal.id, ...feedState(cal.url) })) });
+});
+/** Each linked calendar's last successful load, without fetching anything. */
+app.get('/api/calendar/feeds', (c) => {
+  const settings = db.docs.get(uid(c), 'settings')?.value || {};
+  const cals = (Array.isArray(settings.calendars) ? settings.calendars : []).filter(x => x?.url).slice(0, 10);
+  return c.json({ feeds: cals.map(cal => ({ id: cal.id, ...feedState(cal.url) })) });
 });
 app.get('/api/calendar', async (c) => {
   const from = c.req.query('from') || '', to = c.req.query('to') || '', tz = c.req.query('tz') || 'UTC';

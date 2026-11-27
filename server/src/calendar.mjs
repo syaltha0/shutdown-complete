@@ -256,6 +256,7 @@ export function eventsBetween(feed, from, to, viewerTz) {
 
 // ---------------- the feeds of an account, cached ----------------
 const cache = new Map(); // url -> { at, feed?, error? }
+const fetched = new Map(); // url -> when it last loaded successfully
 
 export async function loadFeed(url) {
   const hit = cache.get(url);
@@ -263,7 +264,9 @@ export async function loadFeed(url) {
   try {
     const feed = parseFeed(await fetchFeed(url));
     cache.set(url, { at: Date.now(), feed });
+    fetched.set(url, Date.now());
     if (cache.size > 200) cache.delete(cache.keys().next().value);
+    if (fetched.size > 200) fetched.delete(fetched.keys().next().value);
     return feed;
   } catch (e) {
     const code = e.code || 'unreachable';
@@ -275,5 +278,8 @@ export const forgetFeed = (url) => cache.delete(url);
 export const RANGE_DAYS = MAX_DAYS;
 
 export { zonedToUtc };
+
+/** When a feed last loaded, and why it fails now (if it does); nothing is fetched. */
+export const feedState = (url) => ({ fetchedAt: fetched.get(url) ?? null, error: cache.get(url)?.error ?? null });
 
 export const feedStatus = () => ({ checked: cache.size, errors: [...cache.values()].filter(x => x.error).length });
