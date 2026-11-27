@@ -166,9 +166,9 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     blocked: 'Bu site için bildirimler engellenmiş. Tarayıcının site ayarlarından izin ver, sonra buraya dön.',
     unavailable: 'Bu tarayıcı uygulama kapalıyken bildirim gönderemiyor.',
     ios: 'iPhone ve iPad’de önce uygulamayı ana ekrana ekle (Paylaş, sonra Ana Ekrana Ekle), oradan açıp bildirimlere izin ver.',
-    focusEnds: 'Odak oturumu ya da mola bittiğinde',
-    morning: 'Günü planlamak için sabah hatırlatması',
-    evening: 'Kapanış için akşam hatırlatması',
+    focusEnds: 'Bir odak oturumu ya da mola bittiğinde haber verir.',
+    morning: 'Günü planlaman için sabah bir hatırlatma gönderir.',
+    evening: 'Günü kapatman için akşam bir hatırlatma gönderir.',
     at: 'Saat',
     weekends: 'Hafta sonlarını da kat',
     push: {
