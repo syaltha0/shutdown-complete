@@ -23,6 +23,8 @@ import { translateDefaults, uid, type Repeat, FEATURES, featureOn, workDaysOf, r
 import { ScheduleImport } from './ScheduleImport';
 import { Segmented } from '../components/Segmented';
 import { insertAt, offerUndo } from '../lib/undo';
+import { useDoc } from '../lib/useDoc';
+import { activeColumn, emptyDay, defaultSettings } from '../lib/model';
 
 function plannerGroup(path: string) {
   const group = path.split('/')[2];
@@ -67,6 +69,18 @@ function PlannerSettings() {
   const T = useT(), W = T.settingsUi;
   const A = useA();
   const { settings, update } = useSettings();
+  const { status } = useDoc('settings', defaultSettings);
+  const { value: day } = useDoc('day:' + today(), emptyDay);
+  const plannedHours = day ? activeColumn(day).blocks.filter(b => b.kind !== 'personal').reduce((sum, b) => sum + Math.max(0, b.end - b.start), 0) / 60 : 0;
+  const [workload, setWorkload] = useState(String(settings.dailyWorkloadHours ?? 0));
+  const [workloadError, setWorkloadError] = useState(false);
+  useEffect(() => setWorkload(String(settings.dailyWorkloadHours ?? 0)), [settings.dailyWorkloadHours]);
+  const commitWorkload = () => {
+    const value = Number(workload);
+    const valid = workload.trim() !== '' && Number.isFinite(value) && value >= 0 && value <= 24 && Number.isInteger(value * 2);
+    setWorkloadError(!valid);
+    if (valid) update(s => ({ ...s, dailyWorkloadHours: value }));
+  };
   const { source } = useAccount();
   const captureWords = T.quickCapture;
   const [theme, setTheme] = useState<ThemePref>(getThemePref());
@@ -93,6 +107,7 @@ function PlannerSettings() {
     <div className="settings-layout">
       <SettingsIndex label={T.sectionNav} groups={groups} selected={'group-' + selected} />
       <div className="settings">
+        <p className="ok-line" role="status" aria-live="polite">{T.save[status]}</p>
         {selected === 'general' && <SettingsGroup id="group-general" title={T.plannerGroups.general}>
           <SettingRow id="s-lang" title={T.language} about={T.languageAbout}>
             <Segmented role="group" aria-labelledby="s-lang">
@@ -114,19 +129,20 @@ function PlannerSettings() {
             </SettingRow>
             <SwitchRow id="s-capture" title={captureWords.preference} about={T.captureAbout} checked={settings.phoneQuickCapture !== false} onChange={v => update(s => ({ ...s, phoneQuickCapture: v }))} />
           </section>
-          <SettingRow id="s-features" title={T.featuresTitle} about={W.featuresAbout} summary={W.featuresOn(onCount, FEATURES.length)}
-            body={<div className="set-subs">{FEATURES.map((f) => (
+          <SettingDisclosure id="s-features" title={T.featuresTitle} about={W.featuresAbout} summary={W.featuresOn(onCount, FEATURES.length)}>
+            <div className="set-subs">{FEATURES.map((f) => (
               <label key={f} className="set-sub">
                 <span><b>{T.featureNames[f][0]}</b><small>{T.featureNames[f][1]}</small></span>
                 <Switch checked={featureOn(settings, f)} onChange={(e) => update((s) => ({ ...s, features: { ...s.features, [f]: e.target.checked } }))} />
               </label>
-            ))}</div>} />
+            ))}</div>
+          </SettingDisclosure>
           <SettingRow id="s-start-screen" title={T.startScreen} about={T.settingDescriptions.startScreen}>
             <Segmented role="group" aria-labelledby="s-start-screen">
               {(['home', 'day'] as const).map(v => <button key={v} type="button" aria-pressed={(settings.startScreen ?? 'home') === v} onClick={() => update(s => ({ ...s, startScreen: v }))}>{v === 'home' ? T.nav.home : T.nav.today}</button>)}
             </Segmented>
           </SettingRow>
-          <SettingRow id="s-date-format" title={T.researchSettings.date} about={T.researchSettings.dateAbout}><select className="input" value={settings.dateFormat ?? 'language'} onChange={e => update(s => ({...s,dateFormat:e.target.value as typeof s.dateFormat}))}>{(['language','dmy','mdy','iso'] as const).map((f,i) => <option key={f} value={f}>{[T.researchSettings.language,'DD.MM.YYYY','MM/DD/YYYY','YYYY-MM-DD'][i]}</option>)}</select></SettingRow>
+          <SettingRow id="s-date-format" title={T.researchSettings.date} about={T.researchSettings.dateAbout}><select className="input" aria-labelledby="s-date-format" aria-describedby="s-date-format-about" value={settings.dateFormat ?? 'language'} onChange={e => update(s => ({...s,dateFormat:e.target.value as typeof s.dateFormat}))}>{(['language','dmy','mdy','iso'] as const).map((f,i) => <option key={f} value={f}>{[T.researchSettings.language + ' · ' + new Intl.DateTimeFormat(T.locale).format(new Date(2026,10,27)),'27.11.2026','11/27/2026','2026-11-27'][i]}</option>)}</select></SettingRow>
 <SwitchRow id="s-zone-warning" title={T.researchSettings.zone} about={T.researchSettings.zoneAbout} checked={settings.warnTimeZoneChange !== false} onChange={v => update(s => ({...s,warnTimeZoneChange:v}))}/>
 <SwitchRow id="s-spellcheck" title={T.researchSettings.spell} about={T.researchSettings.spellAbout} checked={settings.spellcheckNotes !== false} onChange={v => update(s => ({...s,spellcheckNotes:v}))}/>
 <SettingRow id="s-time-format" title={T.timeFormatTitle} about={T.timeFormatAbout}>
@@ -137,7 +153,7 @@ function PlannerSettings() {
         </SettingsGroup>}
 
         {selected === 'day' && <SettingsGroup id="group-day" title={T.plannerGroups.day}>
-          <SettingRow id="s-workload" title={T.researchSettings.workload} about={T.researchSettings.workloadAbout}><input className="input" type="number" min="0" max="24" step="0.5" value={settings.dailyWorkloadHours ?? 0} onChange={e => { const hours=Number(e.target.value); if(Number.isFinite(hours) && hours >= 0 && hours <= 24) update(s=>({...s,dailyWorkloadHours:hours})); }}/></SettingRow>
+          <SettingRow id="s-workload" title={T.researchSettings.workload} about={T.researchSettings.workloadAbout} body={<><p className="set-note">{settings.dailyWorkloadHours ? W.workloadPreview(Math.round(plannedHours * 10) / 10, settings.dailyWorkloadHours) : W.off}</p>{workloadError && <p id="s-workload-error" className="err-line" role="alert">{W.workloadError}</p>}</>}><input className="input" type="number" min="0" max="24" step="0.5" aria-labelledby="s-workload" aria-describedby={'s-workload-about' + (workloadError ? ' s-workload-error' : '')} aria-invalid={workloadError || undefined} value={workload} onChange={e => { setWorkload(e.target.value); setWorkloadError(false); }} onBlur={commitWorkload} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}/></SettingRow>
 <SettingRow id="s-block-length" title={T.blockLength} about={T.settingDescriptions.blockLength}>
             <select className="input" aria-labelledby="s-block-length" value={settings.defaultBlockMinutes ?? 30} onChange={e => update(s => ({ ...s, defaultBlockMinutes: Number(e.target.value) as 15 | 30 | 45 | 60 | 90 }))}>
               {[15, 30, 45, 60, 90].map(n => <option key={n} value={n}>{n} {T.serverStatus.minutes}</option>)}

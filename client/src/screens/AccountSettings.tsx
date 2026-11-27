@@ -47,8 +47,7 @@ export function AccountSettings() {
         <SettingDisclosure id="a-account" title={W.nameTitle} about={W.nameAbout} summary={user.name}>
           <form className="set-fields" onSubmit={(e) => { e.preventDefault(); nameA.run(async () => { await api.updateAccount({ name }); refresh(); }); }}>
             <div className="field grow"><label htmlFor="a-name">{A.name}</label>
-              <input id="a-name" className="input" value={name} autoComplete="name" onChange={(e) => setName(e.target.value)} /></div>
-            <button className="btn primary" type="submit" disabled={nameA.busy || !name.trim() || name === user.name}>{A.saveName}</button>
+              <input id="a-name" className="input" value={name} autoComplete="name" disabled={nameA.busy} onBlur={e => { if (name.trim() && name !== user.name) e.currentTarget.form?.requestSubmit(); }} onChange={(e) => setName(e.target.value)} /></div>
           </form>
           {nameA.error && <p className="err-line" role="alert">{authError(nameA.error)}</p>}
           {nameA.done && <p className="ok-line" role="status">{A.saved}</p>}
@@ -267,7 +266,7 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
   return (
     <div className="settings-layout"><SettingsIndex label={W.management} groups={groups} /><div className="settings server-settings">
       <SettingsGroup id="server-signups" title={T.settingGroups.signups}>
-        <Row id="s-server" title={A.signupMode} about={A.modeAbout[state.mode]} body={act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}>
+        <Row id="s-server" title={A.signupMode} about={A.modeAbout[state.mode]} body={<>{act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}<p className="ok-line" role="status" aria-live="polite">{act.busy ? T.save.saving : act.done ? T.save.saved : ''}</p></>}>
           <select id="s-mode" className="input" aria-labelledby="s-server" disabled={act.busy} value={state.mode} onChange={(e) => setMode(e.target.value as SignupMode)}>
             {(['open', 'approve', 'invite', 'closed'] as SignupMode[]).map((m) => <option key={m} value={m}>{modeName(A, m)}</option>)}
           </select>
@@ -389,10 +388,10 @@ function SignupNote({ value, onSaved }: { value: string; onSaved: (n: string) =>
       <form className="set-form" onSubmit={(e) => { e.preventDefault(); act.run(async () => { const r = await api.setSignupNote(text); onSaved(r.note); setText(r.note); setSaved(true); }); }}>
         <div className="field">
           <label htmlFor="s-note-text">{A.noteLabel}</label>
-          <textarea id="s-note-text" className="input" rows={3} maxLength={400} placeholder={A.notePh} value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
+          <textarea id="s-note-text" className="input" rows={3} maxLength={400} disabled={act.busy} placeholder={A.notePh} value={text} onBlur={e => { if (text !== value) e.currentTarget.form?.requestSubmit(); }} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
         </div>
         {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
-        <div className="row-actions"><button type="submit" className="btn primary" disabled={act.busy}>{saved ? A.noteSaved : A.noteSave}</button></div>
+        <p className="ok-line" role="status" aria-live="polite">{saved ? A.noteSaved : ''}</p>
       </form>
     </SettingDisclosure>
   );
@@ -413,9 +412,9 @@ function Domains({ value, onSaved }: { value: string[]; onSaved: (d: string[]) =
       }}>
         <div className="field grow">
           <label htmlFor="s-domains">{A.domainsLabel}</label>
-          <input id="s-domains" className="input" placeholder={A.domainsPh} value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
+          <input id="s-domains" className="input" disabled={act.busy} placeholder={A.domainsPh} value={text} onBlur={e => { if (text !== value.join(', ')) e.currentTarget.form?.requestSubmit(); }} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
         </div>
-        <button type="submit" className="btn primary" disabled={act.busy}>{saved ? A.domainsSaved : A.domainsSave}</button>
+        <p className="ok-line" role="status" aria-live="polite">{saved ? A.domainsSaved : ''}</p>
       </form>
       {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
     </SettingDisclosure>
@@ -588,7 +587,7 @@ function AnnouncementEditor({ value }: { value: import('../lib/api').Announcemen
   const [busy, setBusy] = useState(false);
   return (
     <SettingDisclosure id="s-announcement" title={T.announcement.title} about={T.announcement.about} summary={<span className="set-clip">{current || W.announcementNone}</span>}>
-      <form className="set-form" onSubmit={async (e) => {
+      <form className="set-form" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !busy) e.currentTarget.requestSubmit(); }} onSubmit={async (e) => {
         e.preventDefault(); setBusy(true); setMessage(null);
         try { await api.setAnnouncement(text, until ? new Date(until).toISOString() : null); setMessage({ ok: true, text: T.announcement.saved }); setCurrent(text); refresh(); }
         catch { setMessage({ ok: false, text: T.announcement.error }); } finally { setBusy(false); }
@@ -598,7 +597,7 @@ function AnnouncementEditor({ value }: { value: import('../lib/api').Announcemen
             <input id="announcement-text" className="input" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} /></div>
           <div className="field"><label htmlFor="announcement-until">{T.announcement.until}</label>
             <input id="announcement-until" className="input" type="datetime-local" value={until} onChange={(e) => setUntil(e.target.value)} /></div>
-          <button type="submit" className="btn primary" disabled={busy}>{T.announcement.save}</button>
+          <button type="submit" hidden disabled={busy}>{T.announcement.save}</button>
         </div>
         {message && <p className={message.ok ? 'ok-line' : 'err-line'} role="status">{message.text}</p>}
       </form>

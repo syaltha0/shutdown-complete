@@ -61,7 +61,7 @@ export function navigateSection(id: string) {
 
 /** Legacy row links and command targets resolve to the group that owns the row. */
 export function settingsGroupForSection(id: string) {
-  if (/^s-(workload|block-length|week-start|work-days|review-day|hours|start|end|daystart|carry|unified|sched)/.test(id)) return 'day';
+  if (/^s-(workload|block-length|week-start|work-days|review-day|hours|daystart|carry|unified|sched)/.test(id) || /^s-(start|end)$/.test(id)) return 'day';
   if (/^s-(remind|autofocus|quiet|notif)/.test(id)) return 'focus';
   if (/^s-cal/.test(id)) return 'calendars';
   if (/^s-(data|download|import|tour|setup|keys|about)/.test(id)) return 'data';

@@ -16,6 +16,7 @@
 
 /* each screen's blocks rise in one after another (the index --i is set by the shell) */
 .canvas .title-row, .canvas .panel, .canvas .kpis, .canvas .notice { animation: rise-in 200ms var(--ease-out) both; animation-delay: 0ms; }
+.canvas .settings-frame .title-row, .canvas .settings-frame .panel, .canvas .settings-frame .notice { animation: none; }
 .kpi-value { animation: roll 600ms var(--ease-out) both; animation-delay: 260ms; }
 /* blocks pop in, the dragged one lifts, a revision column slides in and its crossed blocks are struck through */
 .block { animation: pop-in 380ms var(--ease-out) both; }
