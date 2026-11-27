@@ -98,7 +98,7 @@ export function quarterWeeks(id: string): string[] {
   return out;
 }
 
-export const fmtDay = (s: string, o: Intl.DateTimeFormatOptions) => parseISODate(s).toLocaleDateString(T().locale, o);
+export const fmtDay = (s: string, o: Intl.DateTimeFormatOptions) => o.day && (o.month === 'numeric' || o.month === '2-digit') ? numericDate(s) : parseISODate(s).toLocaleDateString(T().locale, o);
 export const longDate = (s: string) => fmtDay(s, { weekday: 'long', day: 'numeric', month: 'long' });
 export const shortDate = (s: string) => fmtDay(s, { day: 'numeric', month: 'short' });
 export const weekdayShort = (s: string) => fmtDay(s, { weekday: 'short' });
@@ -112,6 +112,17 @@ export function rangeLabel(from: string, to: string): string {
   return `${left}–${right}`;
 }
 
+export type DateFormat = 'language' | 'dmy' | 'mdy' | 'iso';
+let dateFormat: DateFormat = 'language';
+export const setDateFormat = (value?: DateFormat) => { dateFormat = value ?? 'language'; };
+/** Display only: document identifiers and input values remain ISO dates. */
+export function numericDate(s: string): string {
+  const [y,m,d] = s.split('-');
+  if (dateFormat === 'dmy') return d+'.'+m+'.'+y;
+  if (dateFormat === 'mdy') return m+'/'+d+'/'+y;
+  if (dateFormat === 'iso') return s;
+  return parseISODate(s).toLocaleDateString(T().locale);
+}
 export type TimeFormat = '24h' | '12h';
 let timeFormat: TimeFormat = '24h';
 /** The clock every time in the app is shown on (Settings → Time format); stored times stay "HH:MM". */

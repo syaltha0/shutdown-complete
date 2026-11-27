@@ -7,7 +7,7 @@ import { OfflineQueue } from './components/OfflineQueue';
 import { ConflictDraft } from './components/ConflictDraft';
 import { defaultSettings, type Settings } from './lib/model';
 import { dict, getLang, setLang, useT } from './lib/i18n';
-import { canonicalDateId, monthOf, quarterOf, setDayStart, setTimeFormat, setWeekStart, today, displayWeekOf as weekOf } from './lib/dates';
+import { canonicalDateId, monthOf, quarterOf, setDateFormat, setDayStart, setTimeFormat, setWeekStart, today, displayWeekOf as weekOf } from './lib/dates';
 import {
   IconSearch, IconPlus, IconBoard, IconDay, IconFocus, IconHome, IconHourglass, IconInbox, IconHabits, IconMetrics, IconMonth, IconMore, IconQuarter, IconYear, IconSettings, IconShutdown, IconWeek, IconX, Mark, IconKeyboard } from './components/Icons';
 import { FocusRunner } from './components/FocusTimer';
@@ -154,6 +154,7 @@ function Planner() {
   setDayStart(value.dayStart ?? 0);
   setWeekStart(value.weekStart);
   setTimeFormat(value.timeFormat);
+  setDateFormat(value.dateFormat);
   setNotificationSettings(value);
   return (
     <SettingsContext.Provider value={{ settings: { ...defaultSettings(), ...value }, update }}>

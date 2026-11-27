@@ -1,3 +1,4 @@
+import { numericDate } from '../lib/dates';
 import { ReviewPrompt } from '../components/ReviewPrompt';
 import { ListedRows } from '../components/overview/Today';
 import { inView } from '../lib/tasks';
@@ -107,7 +108,7 @@ export function Day({ date }: { date: string }) {
   const head = (
     <div className="title-row day-title">
       <div>
-        <h1>{title}</h1>
+        <h1>{title}</h1><time className="meta" dateTime={date}>{numericDate(date)}</time>
         <p className="sub">{day ? <Finding day={day} isToday={isToday} now={now} past={date < t} /> : ' '}</p>
       </div>
       <div className="title-actions"><span className="day-view"><CalendarView view="day" date={date} /></span>

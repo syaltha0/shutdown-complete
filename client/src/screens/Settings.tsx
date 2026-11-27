@@ -114,7 +114,8 @@ function PlannerSettings() {
               {(['home', 'day'] as const).map(v => <button key={v} type="button" aria-pressed={(settings.startScreen ?? 'home') === v} onClick={() => update(s => ({ ...s, startScreen: v }))}>{v === 'home' ? T.nav.home : T.nav.today}</button>)}
             </Segmented>
           </SettingRow>
-          <SettingRow id="s-time-format" title={T.timeFormatTitle} about={T.timeFormatAbout}>
+          <SettingRow id="s-date-format" title={T.researchSettings.date} about={T.researchSettings.dateAbout}><select className="input" value={settings.dateFormat ?? 'language'} onChange={e => update(s => ({...s,dateFormat:e.target.value as typeof s.dateFormat}))}>{(['language','dmy','mdy','iso'] as const).map((f,i) => <option key={f} value={f}>{[T.researchSettings.language,'DD.MM.YYYY','MM/DD/YYYY','YYYY-MM-DD'][i]}</option>)}</select></SettingRow>
+<SettingRow id="s-time-format" title={T.timeFormatTitle} about={T.timeFormatAbout}>
             <Segmented role="group" aria-labelledby="s-time-format">
               {(['24h', '12h'] as const).map(f => <button key={f} type="button" aria-pressed={(settings.timeFormat ?? '24h') === f} onClick={() => update(s => ({ ...s, timeFormat: f }))}>{f === '24h' ? T.timeFormat24 : T.timeFormat12}</button>)}
             </Segmented>
@@ -122,7 +123,7 @@ function PlannerSettings() {
         </SettingsGroup>
 
         <SettingsGroup id="group-day" title={T.plannerGroups.day}>
-          <SettingRow id="s-block-length" title={T.blockLength} about={T.settingDescriptions.blockLength}>
+<SettingRow id="s-block-length" title={T.blockLength} about={T.settingDescriptions.blockLength}>
             <select className="input" aria-labelledby="s-block-length" value={settings.defaultBlockMinutes ?? 30} onChange={e => update(s => ({ ...s, defaultBlockMinutes: Number(e.target.value) as 15 | 30 | 45 | 60 | 90 }))}>
               {[15, 30, 45, 60, 90].map(n => <option key={n} value={n}>{n} {T.serverStatus.minutes}</option>)}
             </select>

@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import { useT } from '../lib/i18n';
-import { addDays, today, fmtDay } from '../lib/dates';
+import { addDays, today, numericDate, fmtDay } from '../lib/dates';
 import { uid, type Settings, type ScheduleException } from '../lib/model';
 import { weekdayOf, onItsWeek } from '../lib/repeat';
 import { Switch } from '../components/SettingRow';
@@ -27,7 +27,7 @@ export function ScheduleExceptions({ settings, update, selection, onClose }: { o
     return W.dayOffPreview(count, days.join(', ') || '—');
   }
   const draft = { id: '', from, to, label, applies };
-  const range = (e: { from: string; to: string }) => e.from === e.to ? fmtDay(e.from, { day: 'numeric', month: 'short', year: 'numeric' }) : `${fmtDay(e.from, { day: 'numeric', month: 'short' })} – ${fmtDay(e.to, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const range = (e: { from: string; to: string }) => e.from === e.to ? numericDate(e.from) : `${numericDate(e.from)} – ${numericDate(e.to)}`;
   return (
     <div id="s-exceptions">
       {!selection && !editing && list.length > 0 && <div className="set-list">{list.map(e => (
