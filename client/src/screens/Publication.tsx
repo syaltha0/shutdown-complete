@@ -25,7 +25,7 @@ export function CalendarPublication() {
         <div className="field"><label htmlFor="pub-zone">{P.zone}</label><input id="pub-zone" className="input" value={zone} onChange={(e) => setZone(e.target.value)} /></div>
         <label className="switch-line"><Switch checked={tasks} onChange={(e) => setTasks(e.target.checked)} />{P.tasks}</label>
       </div>
-      <div className="row-actions"><button type="button" className="btn" disabled={busy || !zone} onClick={() => run()}>{active ? P.renew : P.create}</button>
+      <div className="row-actions"><button type="button" className="btn primary" disabled={busy || !zone} onClick={() => run()}>{active ? P.renew : P.create}</button>
         {active && <button type="button" className="btn" disabled={busy} onClick={() => run(true)}>{P.disable}</button>}</div>
       {url && <input className="input" aria-label={P.title} readOnly value={url} onFocus={(e) => e.target.select()} />}
     </SettingDisclosure>
@@ -33,10 +33,9 @@ export function CalendarPublication() {
 }
 
 /** Markdown and CSV copies made in the browser from the backup file. */
-export function ExportDownloads() {
-  const T = useT(), P = T.publication, W = T.settingsUi;
+export function useExportDownload() {
+  const T = useT();
   const [busy, setBusy] = useState(false), [error, setError] = useState(false);
-  const label = { markdown: W.downloadMarkdown, blocks: W.downloadBlocks, metrics: W.downloadMetrics };
   async function download(format: 'markdown' | 'blocks' | 'metrics') {
     setBusy(true); setError(false);
     try {
@@ -48,5 +47,5 @@ export function ExportDownloads() {
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch { setError(true); } finally { setBusy(false); }
   }
-  return <>{(['markdown', 'blocks', 'metrics'] as const).map((f) => <button type="button" className="btn" key={f} disabled={busy} title={P[f]} onClick={() => download(f)}>{label[f]}</button>)}{error && <span className="err-line" role="alert">{P.error}</span>}</>;
+  return { busy, error, download };
 }

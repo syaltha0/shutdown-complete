@@ -1,4 +1,4 @@
-import { SettingDisclosure, SettingRow as Row } from '../components/SettingRow';
+import { ActionRow, MenuButton, SettingDisclosure, SettingRow as Row } from '../components/SettingRow';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsIndex } from '../components/SettingsIndex';
 import { Pop } from '../components/Pop';
@@ -57,15 +57,14 @@ export function AccountSettings() {
           <form className="set-fields" onSubmit={(e) => { e.preventDefault(); nameA.run(async () => { await api.updateAccount({ name }); refresh(); }); }}>
             <div className="field grow"><label htmlFor="a-name">{A.name}</label>
               <input id="a-name" className="input" value={name} autoComplete="name" onChange={(e) => setName(e.target.value)} /></div>
-            <button className="btn" type="submit" disabled={nameA.busy || !name.trim() || name === user.name}>{A.saveName}</button>
+            <button className="btn primary" type="submit" disabled={nameA.busy || !name.trim() || name === user.name}>{A.saveName}</button>
           </form>
           {nameA.error && <p className="err-line" role="alert">{authError(nameA.error)}</p>}
           {nameA.done && <p className="ok-line" role="status">{A.saved}</p>}
         </SettingDisclosure>
         <Row id="a-email" title={W.emailTitle} about={W.emailAbout} summary={<span className="num">{user.email}</span>} />
-        <Row id="a-signout" title={W.signOutTitle} about={W.signOutAbout} inline body={outA.error && <p className="err-line" role="alert">{authError(outA.error)}</p>}>
-          <button type="button" className="btn" disabled={outA.busy} onClick={() => outA.run(async () => { await api.logout(); location.href = '/login'; })}>{A.signOutHere}</button>
-        </Row>
+        <ActionRow id="a-signout" title={A.signOutHere} about={W.signOutAbout} disabled={outA.busy} body={outA.error && <p className="err-line" role="alert">{authError(outA.error)}</p>}
+          onClick={() => outA.run(async () => { await api.logout(); location.href = '/login'; })} />
       </SettingsGroup>
       <SettingsGroup id="account-security" title={T.settingGroups.security}>
         <SettingDisclosure id="a-pw" title={A.changePassword} about={W.passwordAbout} action={W.change}>
@@ -75,7 +74,7 @@ export function AccountSettings() {
                 <input id="a-cur" className="input" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></div>
               <div className="field"><label htmlFor="a-new">{A.newPassword}</label>
                 <input id="a-new" className="input" type="password" autoComplete="new-password" value={next} aria-describedby="a-new-rules" onChange={(e) => setNext(e.target.value)} /></div>
-              <button className="btn" type="submit" disabled={pwA.busy || !cur || !passwordOk(next, user.email, user.name)}>{A.changePassword}</button>
+              <button className="btn primary" type="submit" disabled={pwA.busy || !cur || !passwordOk(next, user.email, user.name)}>{A.changePassword}</button>
             </div>
             <PasswordMeter id="a-new-rules" value={next} email={user.email} name={user.name} />
             {pwA.error && <p className="err-line" role="alert">{authError(pwA.error)}</p>}
@@ -127,10 +126,10 @@ function Passkeys() {
           <span><b>{displayDevice(p.name, T)}</b><small className="num">{A.signedInAt(ago(p.created, lang, A.justNow))} · {p.lastUsed ? A.passkeyLast(ago(p.lastUsed, lang, A.justNow)) : A.passkeyNever}</small></span>
           {editing === p.id ? <form className="row-actions" onSubmit={e => { e.preventDefault(); rename.run(async () => { await api.passkeyRename(p.id, draft.trim()); await load(); setEditing(null); }); }}>
             <input className="input" autoFocus aria-label={T.accountTools.passkeyName} maxLength={60} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setEditing(null); }} />
-            <button className="btn" disabled={rename.busy || !draft.trim() || draft.trim().length > 60}>{A.saveName}</button>
-            <button className="btn ghost" type="button" disabled={rename.busy} onClick={() => setEditing(null)}>{A.cancel}</button>
+            <button className="btn primary" disabled={rename.busy || !draft.trim() || draft.trim().length > 60}>{A.saveName}</button>
+            <button className="btn" type="button" disabled={rename.busy} onClick={() => setEditing(null)}>{A.cancel}</button>
           </form> : <div className="row-actions">
-            <button type="button" className="btn ghost" disabled={rename.busy} onClick={() => { setDraft(p.name); setEditing(p.id); rename.setError(null); }}>{T.accountTools.rename}</button>
+            <button type="button" className="btn" disabled={rename.busy} onClick={() => { setDraft(p.name); setEditing(p.id); rename.setError(null); }}>{T.accountTools.rename}</button>
             <button type="button" className="btn ghost icon" aria-label={A.removePasskey(p.name)} title={A.removePasskey(p.name)} onClick={() => act.run(async () => { await api.passkeyRemove(p.id); await load(); })}><IconX /></button>
           </div>}
         </div>
@@ -192,7 +191,7 @@ function TwoStep() {
           <div className="field"><label htmlFor="a-code">{A.code}</label>
             <input id="a-code" className="input code-input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} /></div>
           <button className="btn primary" type="submit" disabled={act.busy || code.trim().length < 6}>{A.confirmCode}</button>
-          <button type="button" className="btn ghost" onClick={() => setSetup(null)}>{A.cancel}</button>
+          <button type="button" className="btn" onClick={() => setSetup(null)}>{A.cancel}</button>
         </div>
         {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
       </div>
@@ -209,7 +208,7 @@ function TwoStep() {
         <div className="field"><label htmlFor="a-2pw">{A.passwordToConfirm}</label>
           <input id="a-2pw" className="input" type="password" autoComplete="current-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} /></div>
         <button className={`btn${mode === 'off' ? ' danger' : ' primary'}`} type="submit" disabled={act.busy || !pw}>{mode === 'off' ? A.turnOff : A.newCodes}</button>
-        <button type="button" className="btn ghost" onClick={() => { setMode(null); setPw(''); act.setError(null); }}>{A.cancel}</button>
+        <button type="button" className="btn" onClick={() => { setMode(null); setPw(''); act.setError(null); }}>{A.cancel}</button>
       </div>
       {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
     </form>
@@ -218,10 +217,10 @@ function TwoStep() {
     <Row id="a-2fa" title={A.twoStep} about={W.twoStepAbout} body={body}
       summary={<>{user.totp ? A.twoOn : A.twoOff}{user.totp && !codes ? ` · ${A.recoveryLeft(user.recoveryLeft)}` : ''}</>}>
       {idle && !user.totp && <button type="button" className="btn" disabled={act.busy} onClick={() => act.run(async () => setSetup(await api.totpStart()))}>{A.turnOn}</button>}
-      {idle && user.totp && <>
-        <button type="button" className="btn" onClick={() => setMode('codes')}>{A.newCodes}</button>
-        <button type="button" className="btn danger" onClick={() => setMode('off')}>{A.turnOff}</button>
-      </>}
+      {idle && user.totp && <MenuButton label={W.manage} title={A.twoStep} items={[
+        { key: 'codes', label: A.newCodes, hint: W.newCodesHint, onSelect: () => setMode('codes') },
+        { key: 'off', label: A.turnOff, hint: W.turnOffHint, danger: true, onSelect: () => setMode('off') },
+      ]} />}
     </Row>
   );
 }
@@ -245,7 +244,7 @@ function Sessions() {
                   <b>{displayDevice(s.device, T)}</b>{s.current && <span className="badge">{A.thisDevice}</span>}
                   <small className="num">{A.lastActive(ago(s.lastSeen, lang, A.justNow))} · {A.signedInAt(ago(s.created, lang, A.justNow))} · {s.ip}{s.remember ? ` · ${A.remembered}` : ''}</small>
                 </span>
-                {!s.current && <button type="button" className="btn ghost" onClick={() => act.run(async () => { await api.endSession(s.id); await load(); })}>{A.signOutDevice}</button>}
+                {!s.current && <button type="button" className="btn" onClick={() => act.run(async () => { await api.endSession(s.id); await load(); })}>{A.signOutDevice}</button>}
               </div>
             ))}
           </div>
@@ -283,9 +282,8 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
           </select>
         </Row>
         {state.mode === 'open' && <Domains value={state.domains} onSaved={(domains) => setState({ ...state, domains })} />}
-        <Row id="s-mail" title={S.mailTitle} about={state.mail ? A.mailOn : W.mailOff} summary={state.mail ? S.mailReady : S.mailMissing}>
-          {!state.mail && <a className="btn ghost sm" href={guide} target="_blank" rel="noopener noreferrer">{W.remedy}</a>}
-        </Row>
+        {state.mail ? <Row id="s-mail" title={S.mailTitle} about={A.mailOn} summary={S.mailReady} />
+          : <ActionRow id="s-mail" title={S.mailTitle} about={W.mailOff} summary={S.mailMissing} href={guide} external />}
         <Policy value={state.policy} onChange={(policy) => { setState({ ...state, policy }); api.adminState().then(setState).catch(() => {}); }} />
         <Requests state={state} onChange={(requests, invites) => { setState({ ...state, requests, invites: invites ?? state.invites }); refresh(); }} />
         {waiting.length > 0 && (
@@ -295,7 +293,7 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
                 <div className="set-item session-row" key={u.id}>
                   <div><b>{u.name}</b><small>{u.email}</small></div>
                   <span className="row-actions">
-                    <button type="button" className="btn primary" onClick={() => act.run(async () => { const r = await api.approveUser(u.id); setState({ ...state, users: r.users }); refresh(); })}>{A.approve}</button>
+                    <button type="button" className="btn" onClick={() => act.run(async () => { const r = await api.approveUser(u.id); setState({ ...state, users: r.users }); refresh(); })}>{A.approve}</button>
                     <button type="button" className="btn" onClick={() => { if (window.confirm(A.decline)) act.run(async () => { const r = await api.declineUser(u.id); setState({ ...state, users: r.users }); refresh(); }); }}>{A.decline}</button>
                   </span>
                 </div>
@@ -370,7 +368,7 @@ function Policy({ value, onChange }: { value: PasswordPolicy; onChange: (p: Pass
       {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
       <div className="row-actions">
         <button className="btn primary" type="submit" disabled={act.busy || !cur || (!ownFits && !passwordOk(next, user.email, user.name, 'strong'))}>{A.policyOn}</button>
-        <button className="btn ghost" type="button" onClick={close}>{A.cancel}</button>
+        <button className="btn" type="button" onClick={close}>{A.cancel}</button>
       </div>
     </form>
   ) : <>
@@ -403,7 +401,7 @@ function SignupNote({ value, onSaved }: { value: string; onSaved: (n: string) =>
           <textarea id="s-note-text" className="input" rows={3} maxLength={400} placeholder={A.notePh} value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
         </div>
         {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
-        <div className="row-actions"><button type="submit" className="btn" disabled={act.busy}>{saved ? A.noteSaved : A.noteSave}</button></div>
+        <div className="row-actions"><button type="submit" className="btn primary" disabled={act.busy}>{saved ? A.noteSaved : A.noteSave}</button></div>
       </form>
     </SettingDisclosure>
   );
@@ -426,7 +424,7 @@ function Domains({ value, onSaved }: { value: string[]; onSaved: (d: string[]) =
           <label htmlFor="s-domains">{A.domainsLabel}</label>
           <input id="s-domains" className="input" placeholder={A.domainsPh} value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
         </div>
-        <button type="submit" className="btn" disabled={act.busy}>{saved ? A.domainsSaved : A.domainsSave}</button>
+        <button type="submit" className="btn primary" disabled={act.busy}>{saved ? A.domainsSaved : A.domainsSave}</button>
       </form>
       {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
     </SettingDisclosure>
@@ -452,8 +450,8 @@ function Requests({ state, onChange }: { state: AdminState; onChange: (r: AdminS
             <div className="set-item session-row" key={r.id}>
               <div><b>{r.email}</b><small>{r.note ? `“${r.note}” · ` : ''}{date(r.created)}</small></div>
               <span className="row-actions">
-                <button type="button" className="btn primary" onClick={() => act.run(async () => { const x = await api.inviteRequest(r.id); setMade({ email: x.email, link: x.link, sent: x.sent }); setCopied(false); onChange(x.requests, x.invites); })}>{A.sendInvite}</button>
-                <button type="button" className="btn ghost" onClick={() => act.run(async () => { const x = await api.declineRequest(r.id); onChange(x.requests); })}>{A.decline}</button>
+                <button type="button" className="btn" onClick={() => act.run(async () => { const x = await api.inviteRequest(r.id); setMade({ email: x.email, link: x.link, sent: x.sent }); setCopied(false); onChange(x.requests, x.invites); })}>{A.sendInvite}</button>
+                <button type="button" className="btn" onClick={() => act.run(async () => { const x = await api.declineRequest(r.id); onChange(x.requests); })}>{A.decline}</button>
               </span>
             </div>
           ))}
@@ -503,7 +501,7 @@ function Invites({ state, onChange }: { state: AdminState; onChange: (i: AdminSt
               <b>{i.note || i.email || date(i.created)}</b>
               <small>{i.note && i.email ? `${i.email} · ` : ''}{i.live ? `${A.inviteUsed(i.uses, i.maxUses)} · ${i.expires ? A.inviteUntil(date(i.expires)) : A.inviteNoEnd}` : A.inviteDead}</small>
             </div>
-            <button type="button" className="btn ghost" onClick={() => act.run(async () => { const r = await api.revokeInvite(i.id); onChange(r.invites); })}>{A.revoke}</button>
+            <button type="button" className="btn" onClick={() => act.run(async () => { const r = await api.revokeInvite(i.id); onChange(r.invites); })}>{A.revoke}</button>
           </div>
         ))}
       </div>
@@ -576,8 +574,8 @@ function AccountActions({ u, onChange }: { u: AdminUser; onChange: (users: Admin
   return (
     <div className="user-actions">
       <button type="button" className="btn ghost icon" aria-label={W.actions} aria-expanded={open} onClick={() => setOpen(!open)}><IconMore /></button>
-      <Pop open={open} onClose={close} title={W.actions} align="right">
-        {!kind ? choices.map(([k, label]) => <button key={k} type="button" className="btn ghost pop-choice" disabled={user.id === u.id && ['suspend', 'demote', 'delete'].includes(k)} onClick={() => setKind(k)}>{label}</button>) : <form className="set-form" onSubmit={e => { e.preventDefault(); act.run(async () => { const r = await api.manageUser(u.id, kind, password); onChange(r.users); close(); }); }}>
+      <Pop open={open} onClose={close} title={W.actions} align="right" className="set-menu-pop">
+        {!kind ? choices.map(([k, label]) => <button key={k} type="button" className={'set-menu-item' + (k === 'delete' ? ' danger' : '')} disabled={user.id === u.id && ['suspend', 'demote', 'delete'].includes(k)} onClick={() => setKind(k)}><b>{label}</b></button>) : <form className="set-form" onSubmit={e => { e.preventDefault(); act.run(async () => { const r = await api.manageUser(u.id, kind, password); onChange(r.users); close(); }); }}>
           <p>{choices.find(([k]) => k === kind)?.[1]} → {u.email}</p>
           {needsPassword && <div className="field"><label htmlFor={`ua-pw-${u.id}`}>{W.password}</label><input id={`ua-pw-${u.id}`} className="input" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></div>}
           {kind === 'delete' && <div className="field"><label htmlFor={`ua-em-${u.id}`}>{W.email}</label><input id={`ua-em-${u.id}`} className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>}
@@ -609,7 +607,7 @@ function AnnouncementEditor({ value }: { value: import('../lib/api').Announcemen
             <input id="announcement-text" className="input" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} /></div>
           <div className="field"><label htmlFor="announcement-until">{T.announcement.until}</label>
             <input id="announcement-until" className="input" type="datetime-local" value={until} onChange={(e) => setUntil(e.target.value)} /></div>
-          <button type="submit" className="btn" disabled={busy}>{T.announcement.save}</button>
+          <button type="submit" className="btn primary" disabled={busy}>{T.announcement.save}</button>
         </div>
         {message && <p className={message.ok ? 'ok-line' : 'err-line'} role="status">{message.text}</p>}
       </form>

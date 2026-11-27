@@ -114,12 +114,14 @@ try {
     await card('a-2fa').getByRole('button', { name: 'Download', exact: true }).click();
     check('recovery codes download', (await download).suggestedFilename().endsWith('.txt'));
     await card('a-2fa').getByRole('button', { name: 'Done', exact: true }).click();
+    await card('a-2fa').getByRole('button', { name: 'Manage', exact: true }).click();
     await card('a-2fa').getByRole('button', { name: 'New recovery codes', exact: true }).click();
     await page.locator('#a-2pw').fill('Different-example-password-456');
     await card('a-2fa').getByRole('button', { name: 'New recovery codes', exact: true }).click();
     await card('a-2fa').locator('.codes').waitFor();
     check('recovery codes regenerate', true);
     await card('a-2fa').getByRole('button', { name: 'Done', exact: true }).click();
+    await card('a-2fa').getByRole('button', { name: 'Manage', exact: true }).click();
     await card('a-2fa').getByRole('button', { name: 'Turn off', exact: true }).click();
     await page.locator('#a-2pw').fill('Different-example-password-456');
     await card('a-2fa').getByRole('button', { name: 'Turn off', exact: true }).click();
@@ -263,8 +265,9 @@ try {
     await card('s-invites').locator('.session-row').waitFor({ state: 'detached' });
     check('invitation revoked', true);
     for (const [name, message] of [['Send test e-mail', 'SMTP is not configured.'], ['Send test notification', 'VAPID is not configured.']]) {
+      await card('status-connections').getByRole('button', { name: 'Send a test', exact: true }).click();
       const button = page.getByRole('button', { name, exact: true });
-      if (await button.isDisabled()) check(name + ' disabled without server configuration', true);
+      if (await button.isDisabled()) { check(name + ' disabled without server configuration', true); await page.keyboard.press('Escape'); }
       else { await button.click(); await page.getByText(/^No notification subscriptions on this account;/).waitFor(); check(name + ' reports missing subscription', true); }
     }
 
@@ -286,15 +289,17 @@ try {
     await card('s-pw').getByRole('button', { name: 'Standard', exact: true }).click();
     await page.waitForFunction(() => [...document.querySelectorAll('[aria-labelledby="s-pw"] button')].some(b => b.textContent === 'Standard' && b.getAttribute('aria-pressed') === 'true'));
     check('standard policy restored', true);
+    await card('status-backup').getByRole('button', { name: 'New backup', exact: true }).click();
     await page.getByRole('button', { name: 'Back up now', exact: true }).click();
     await page.locator('.status-backup-file').first().waitFor();
     const file = page.locator('.status-backup-file').first();
     const backupDownload = page.waitForEvent('download');
-    await file.getByRole('link').click();
+    await file.getByRole('button', { name: /^Backup of / }).click();
+    await file.getByRole('link', { name: 'Download', exact: true }).click();
     const backup = await backupDownload;
     check('backup download succeeds', !(await backup.failure()));
     await page.locator('input[type=file]').setInputFiles(await backup.path());
-    await page.getByRole('button', { name: 'Back up now', exact: true }).waitFor({ state: 'visible' });
+    await card('status-backup').getByRole('button', { name: 'New backup', exact: true }).waitFor({ state: 'visible' });
 
     await page.waitForFunction(() => [...document.querySelectorAll('.status-backup-file')].some(e => e.textContent.includes('brought from a file')));
     check('backup uploaded', true);
@@ -356,6 +361,7 @@ try {
     await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: srv.url }]);
     await page.goto(srv.url + '/settings/server');
     const restoreFile = page.locator('.status-backup-file').first();
+    await restoreFile.getByRole('button', { name: /^Backup of / }).click();
     await restoreFile.getByRole('button', { name: 'Restore', exact: true }).click();
     await restoreFile.locator('input[type=password]').fill('incorrect-password');
     await restoreFile.getByRole('button', { name: 'Restore this backup', exact: true }).click();

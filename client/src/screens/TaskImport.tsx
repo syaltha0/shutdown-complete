@@ -46,5 +46,6 @@ export function TaskImport({ onClose }: { onClose: () => void }) {
       <button type="button" className="btn primary" disabled={busy} onClick={() => void apply()}>{T.confirm}</button>
     </div>}
     {(error || (file && !parsed)) && <p className="err-line" role="alert">{T.error}</p>}
+    <div className="row-actions"><button type="button" className="btn" disabled={busy} onClick={onClose}>{T.cancel}</button></div>
   </div>;
 }

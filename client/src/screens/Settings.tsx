@@ -1,10 +1,10 @@
-import { SettingDisclosure, SettingRow, Switch, SwitchRow } from '../components/SettingRow';
+import { ActionRow, MenuButton, SettingDisclosure, SettingRow, Switch, SwitchRow } from '../components/SettingRow';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { DayChips } from './Templates';
 import { SettingsIndex } from '../components/SettingsIndex';
 import { TaskImport } from './TaskImport';
 import { ScheduleExceptions } from './ScheduleExceptions';
-import { ExportDownloads } from './Publication';
+import { useExportDownload } from './Publication';
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { NotificationSettings } from '../components/NotificationSettings';
@@ -196,19 +196,11 @@ function PlannerSettings() {
           <DataRows />
           <section className="set-rows" aria-labelledby="s-tour">
             <h3 id="s-tour" className="sr-only">{T.tourSettings}</h3>
-            <SettingRow id="s-tour-show" title={T.tourSettings} about={T.tourAbout}>
-              <button type="button" className="btn" onClick={() => { update((s) => ({ ...s, setupDone: true, tourDone: false })); navigate(`/day/${today()}`); }}>{T.showTour}</button>
-            </SettingRow>
-            <SettingRow id="s-setup" title={W.setupTitle} about={W.setupAbout}>
-              <button type="button" className="btn" onClick={() => update((x) => ({ ...x, setupDone: false, tourDone: false, setupAgain: true }))}>{T.runSetup}</button>
-            </SettingRow>
-            <SettingRow id="s-keys" title={W.keysTitle} about={T.keysHint} inline>
-              <button type="button" className="btn" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>{W.show}</button>
-            </SettingRow>
+            <ActionRow id="s-tour-show" title={T.tourSettings} about={T.tourAbout} onClick={() => { update((s) => ({ ...s, setupDone: true, tourDone: false })); navigate(`/day/${today()}`); }} />
+            <ActionRow id="s-setup" title={W.setupTitle} about={W.setupAbout} onClick={() => update((x) => ({ ...x, setupDone: false, tourDone: false, setupAgain: true }))} />
+            <ActionRow id="s-keys" title={W.keysTitle} about={T.keysHint} onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))} />
           </section>
-          <SettingRow id="s-about" title={A.source} about={A.sourceAbout} inline>
-            <a className="btn" href={source} target="_blank" rel="noreferrer">{W.sourceOpen}</a>
-          </SettingRow>
+          <ActionRow id="s-about" title={A.source} about={A.sourceAbout} href={source} external />
         </SettingsGroup>
       </div>
     </div>
@@ -261,6 +253,7 @@ function DataRows() {
   const [imported, setImported] = useState<string | null>(null);
   const [tasks, setTasks] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const exporter = useExportDownload();
 
   async function read(f: File) {
     setImported(null); setPreview(null); setError(false);
@@ -299,13 +292,17 @@ function DataRows() {
   return (
     <section className="set-rows" aria-labelledby="s-data">
       <h3 id="s-data" className="sr-only">{T.yourData}</h3>
-      <SettingRow id="s-download" title={W.downloadTitle} about={W.downloadAbout}>
-        <a className="btn" href="/api/export" download>{W.downloadBackup}</a>
-        <ExportDownloads />
+      <SettingRow id="s-download" title={W.downloadTitle} about={W.downloadAbout} inline body={exporter.error && <p className="err-line" role="alert">{T.publication.error}</p>}>
+        <MenuButton label={W.downloadMenu} title={W.downloadTitle} disabled={exporter.busy} items={[
+          { key: 'json', label: W.downloadBackup, hint: W.downloadHints.json, href: '/api/export', download: true },
+          ...(['markdown', 'blocks', 'metrics'] as const).map((f) => ({ key: f, label: { markdown: W.downloadMarkdown, blocks: W.downloadBlocks, metrics: W.downloadMetrics }[f], hint: W.downloadHints[f], onSelect: () => void exporter.download(f) })),
+        ]} />
       </SettingRow>
-      <SettingRow id="s-import" title={W.importTitle} about={W.importAbout} body={body}>
-        <button type="button" className="btn" data-testid="task-import-open" aria-expanded={tasks} onClick={() => setTasks(!tasks)}>{T.taskImport.title}</button>
-        <button type="button" className="btn" disabled={busy} onClick={() => file.current?.click()}>{T.importBackup}</button>
+      <SettingRow id="s-import" title={W.importTitle} about={W.importAbout} inline body={body}>
+        <MenuButton label={W.importMenu} title={W.importTitle} disabled={busy} items={[
+          { key: 'tasks', label: W.importApps, hint: W.importAppsHint, onSelect: () => setTasks(true) },
+          { key: 'backup', label: W.importRestore, hint: W.importRestoreHint, onSelect: () => file.current?.click() },
+        ]} />
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void read(f); e.target.value = ''; }} />
       </SettingRow>
     </section>
@@ -364,7 +361,7 @@ function Calendars() {
             <IconCalendar />
             <div><b>{c.name}</b><small>{failing.has(c.id) ? T.calFailing : hostOf(c.url)} · {f?.fetchedAt ? W.calRefreshed(when(f.fetchedAt)) : W.calNotRefreshed}</small></div>
             <span className="row-actions">
-              <button type="button" className="btn ghost sm" disabled={!!state?.busy} aria-label={W.calRefresh(c.name)} onClick={() => void refresh(c.id)}>{T.refreshNow}</button>
+              <button type="button" className="btn" disabled={!!state?.busy} aria-label={W.calRefresh(c.name)} onClick={() => void refresh(c.id)}>{T.refreshNow}</button>
               <button type="button" className="btn ghost icon" aria-label={T.calRemove(c.name)}
                 onClick={() => {
                   const at = cals.findIndex((x) => x.id === c.id);
@@ -394,7 +391,7 @@ function Calendars() {
           <input id="cal-url" className="input" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
             value={url} onChange={(e) => { setUrl(e.target.value); setState(null); }} />
         </div>
-        <button type="submit" className="btn" disabled={!url.trim() || !!state?.busy}>{state?.busy === 'add' ? T.calChecking : T.calAdd}</button>
+        <button type="submit" className="btn primary" disabled={!url.trim() || !!state?.busy}>{state?.busy === 'add' ? T.calChecking : T.calAdd}</button>
       </form>
     </SettingDisclosure>
   );

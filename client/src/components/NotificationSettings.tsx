@@ -41,7 +41,7 @@ export function NotificationSettings() {
           {blocked && <details className="set-help"><summary>{N.help}</summary><p>{help}</p><button type="button" className="btn" onClick={() => recheck(v => v + 1)}>{N.recheck}</button></details>}
           {error && <p className="err-line" role="alert">{T.pushError}</p>}
         </>}>
-        {on && <button type="button" className="btn ghost sm" onClick={() => void test()}>{W.pushTest}</button>}
+        {on && <button type="button" className="btn" onClick={() => void test()}>{W.pushTest}</button>}
         <Switch aria-labelledby="s-push" checked={on} disabled={!supported || blocked || enabled == null || busy} onChange={(e) => void toggle(e.target.checked)} />
       </SettingRow>
       <SwitchRow id="s-notif-focus" title={W.focusEndsTitle} about={N.focusEnds} checked={n.focus} disabled={!on} onChange={(v) => set({ focus: v })} />

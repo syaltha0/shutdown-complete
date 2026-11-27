@@ -1,11 +1,12 @@
 import { shortDate, toISODate } from '../lib/dates';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAccount } from '../App';
 import { useT } from '../lib/i18n';
 import './server-status.css';
 import type { ServerStatusData as Status } from '../lib/server-status';
 import { api, ApiError, type SecurityEvent, type BackupState } from '../lib/api';
-import { SettingRow } from '../components/SettingRow';
+import { MenuButton, SettingRow } from '../components/SettingRow';
+import { IconMore } from '../components/Icons';
 import { SettingsGroup } from '../components/SettingsGroup';
 
 /** The Server tab's last three groups: the security log, backups, and the server's health, storage and connections. */
@@ -16,6 +17,7 @@ export function ServerStatus() {
     const [backupError, setBackupError] = useState<string | null>(null);
     const [sure, setSure] = useState<string | null>(null), [pw, setPw] = useState('');
     const [restarting, setRestarting] = useState(false);
+    const file = useRef<HTMLInputElement>(null);
     useEffect(() => {
         if (!restarting) return;
         const timer = window.setInterval(() => { fetch('/api/health').then(r => { if (r.ok) location.href = '/'; }).catch(() => {}); }, 2000);
@@ -75,8 +77,10 @@ export function ServerStatus() {
     const facts = (rows: [string, React.ReactNode][]) => <dl className="set-facts">{rows.map(([label, value]) => <div className="status-row" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
     const renderBackup = (b: BackupState['list'][number]) => <div className="set-item status-backup-file" key={b.name}>
            <span><b className="num">{date(b.at)}</b><small>{bytes(b.size)} · {T.backup.kinds[b.kind]}</small></span>
-           <div className="row-actions"><a className="btn ghost sm" href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download aria-label={T.backup.download(date(b.at))}>{W.download}</a>
-           <button type="button" className="btn ghost sm" disabled={busy} aria-expanded={sure === b.name} onClick={() => { setSure(sure === b.name ? null : b.name); setPw(''); setBackupError(null); }}>{T.backup.restore}</button></div>
+           <MenuButton icon={<IconMore />} label={S.backupActions(date(b.at))} title={S.backupActions(date(b.at))} items={[
+             { key: 'download', label: W.download, hint: S.downloadHint, href: `/api/admin/backups/${encodeURIComponent(b.name)}`, download: true },
+             { key: 'restore', label: T.backup.restore, hint: S.restoreAbout, danger: true, disabled: busy, onSelect: () => { setSure(b.name); setPw(''); setBackupError(null); } },
+           ]} />
            {sure === b.name && <form className="set-form backup-sure" onSubmit={e => {
              e.preventDefault(); if (!pw || busy) return;
              setBusy(true); setBackupError(null);
@@ -86,7 +90,7 @@ export function ServerStatus() {
              <div className="set-fields">
                <div className="field"><label htmlFor={`bk-pw-${b.name}`}>{T.backup.password}</label><input id={`bk-pw-${b.name}`} className="input" type="password" required autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} /></div>
                <button type="submit" className="btn danger" disabled={busy || !pw}>{T.backup.restoreNow}</button>
-               <button type="button" className="btn ghost" disabled={busy} onClick={() => setSure(null)}>{T.cancel}</button>
+               <button type="button" className="btn" disabled={busy} onClick={() => setSure(null)}>{T.cancel}</button>
              </div>
            </form>}
          </div>;
@@ -108,8 +112,11 @@ export function ServerStatus() {
               : <p className="set-note">{T.backup.none}</p>)}
           </>}>
           {!restarting && <>
-            <label className="btn status-upload" title={S.uploadAbout}>{T.backup.upload}<input type="file" className="sr-only" accept=".gz,.db" disabled={busy} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} /></label>
-            <button type="button" className="btn" disabled={busy} onClick={() => void load(true)}>{W.now}</button>
+            <MenuButton label={S.backupMenu} title={W.backup} disabled={busy} items={[
+              { key: 'now', label: W.now, hint: S.backupNowHint, onSelect: () => void load(true) },
+              { key: 'upload', label: T.backup.upload, hint: S.uploadAbout, onSelect: () => file.current?.click() },
+            ]} />
+            <input ref={file} type="file" hidden accept=".gz,.db" disabled={busy} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} />
           </>}
         </SettingRow>)}
       </SettingsGroup>
@@ -142,8 +149,10 @@ export function ServerStatus() {
               })}
               {facts([[W.smtp, yes(data.config.smtp)], [W.vapid, yes(data.config.vapid)], [W.appUrl, yes(data.config.appUrl)], [W.push, data.push], [W.nextcloud, data.nextcloud.count + ' · ' + W.errors + ': ' + data.nextcloud.errors], [W.lastSync, date(data.nextcloud.last)], [W.calendars, data.calendars.checked + ' · ' + W.errors + ': ' + data.calendars.errors]])}
             </>}>
-            <button type="button" className="btn" disabled={!data.config.smtp || testing !== null} onClick={() => void test('email')}>{W.testEmail}</button>
-            <button type="button" className="btn" disabled={!data.config.vapid || testing !== null} onClick={() => void test('push')}>{W.testPush}</button>
+            <MenuButton label={S.testMenu} title={W.connections} disabled={testing !== null} items={[
+              { key: 'email', label: W.testEmail, hint: data.config.smtp ? S.testEmailHint : W.smtpDisabled, disabled: !data.config.smtp, onSelect: () => void test('email') },
+              { key: 'push', label: W.testPush, hint: data.config.vapid ? S.testPushHint : W.pushDisabled, disabled: !data.config.vapid, onSelect: () => void test('push') },
+            ]} />
           </SettingRow>
         </>)}
       </SettingsGroup>

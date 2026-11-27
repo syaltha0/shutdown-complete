@@ -16,7 +16,7 @@ function Copy({ text, label }: { text: string; label: string }) {
   const T = useT();
   const [done, setDone] = useState(false);
   return (
-    <button type="button" className="btn ghost sm" aria-label={label} onClick={() => { navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1600); }); }}>
+    <button type="button" className="btn" aria-label={label} onClick={() => { navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1600); }); }}>
       <IconCopy />{done ? T.dav.copied : T.dav.copy}
     </button>
   );
@@ -135,7 +135,7 @@ export function Nextcloud() {
             </details>)}
           </section>}
           {error && <p className="err-line" role="alert">{said(error)} <Guide /></p>}
-          <div className="row-actions"><button type="button" className="btn ghost" disabled={busy} onClick={() => act(() => api.nextcloudUnlink())}>{W.unlink}</button></div>
+          <div className="row-actions"><button type="button" className="btn" disabled={busy} onClick={() => act(() => api.nextcloudUnlink())}>{W.unlink}</button></div>
         </div>
       ) : (
         <form className="set-form" onSubmit={(e) => { e.preventDefault(); act(() => api.nextcloudLink({ url: url.trim(), username: user.trim(), password: pw.trim() })); }}>

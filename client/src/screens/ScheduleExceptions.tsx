@@ -39,7 +39,7 @@ export function ScheduleExceptions({ settings, update }: { settings: Settings; u
         <div className="field"><label htmlFor="ex-to">{T.to}</label><input className="input date" id="ex-to" type="date" min={from} value={to} onChange={e => setTo(e.target.value)} /></div>
         <div className="field grow"><label htmlFor="ex-label">{T.label}</label><input className="input" id="ex-label" value={label} onChange={e => setLabel(e.target.value)} /></div>
         <label className="switch-line"><Switch checked={applies === 'all'} onChange={e => setApplies(e.target.checked ? 'all' : [])} />{T.all}</label>
-        <button className="btn" type="button" disabled={!from || !to || from > to || !label.trim() || (applies !== 'all' && !applies.length)} onClick={() => { update(s => ({ ...s, exceptions: [...(s.exceptions ?? []), { ...draft, id: uid(), label: label.trim() }] })); setLabel(''); }}>{T.add}</button>
+        <button className="btn primary" type="button" disabled={!from || !to || from > to || !label.trim() || (applies !== 'all' && !applies.length)} onClick={() => { update(s => ({ ...s, exceptions: [...(s.exceptions ?? []), { ...draft, id: uid(), label: label.trim() }] })); setLabel(''); }}>{T.add}</button>
       </div>
       {applies !== 'all' && <fieldset className="set-choices"><legend>{T.selected}</legend>{choices.map(c => <label key={c.id} className="switch-line"><Switch checked={applies.includes(c.id)} onChange={e => setApplies(e.target.checked ? [...applies, c.id] : applies.filter(id => id !== c.id))} />{c.name}</label>)}</fieldset>}
       <p className="set-note" data-testid="exception-preview">{from && to && from <= to ? preview(draft) : '—'}</p>
