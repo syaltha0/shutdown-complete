@@ -109,7 +109,7 @@ function PlannerSettings() {
   const { settings, update } = useSettings();
   const { value: day } = useDoc('day:' + today(), emptyDay);
   const plannedHours = day ? activeColumn(day).blocks.filter(b => b.kind !== 'personal').reduce((sum, b) => sum + Math.max(0, b.end - b.start), 0) / 60 : 0;
-  const { source } = useAccount();
+  const { source, mail } = useAccount();
   const captureWords = T.quickCapture;
   const theme = getThemePref(), motion = getMotionPref();
   const hours = Array.from({ length: 25 }, (_, h) => h);
@@ -135,6 +135,7 @@ function PlannerSettings() {
       <SettingsIndex label={T.sectionNav} groups={groups} selected={'group-' + selected} />
       <div className="settings">
         {selected === 'general' && <SettingsGroup id="group-general" title={T.plannerGroups.general}>
+          <ActionRow id="s-task-settings" title={T.settingsSuggestions.tasks} about={T.settingsSuggestions.tasksAbout} href="/tasks#s-task-reminder" />
           <SettingRow id="s-lang" title={T.language} about={T.languageAbout}>
             <Segmented role="group" aria-labelledby="s-lang">
               <button type="button" lang="en" aria-pressed={getLang() === 'en'} onClick={() => switchLang('en')}>English</button>
@@ -211,6 +212,7 @@ function PlannerSettings() {
               {Array.from({ length: 7 }, (_, i) => ((settings.weekStart ?? 1) + i) % 7).map(day => <option key={day} value={day}>{new Intl.DateTimeFormat(T.locale, { weekday: 'long' }).format(new Date(2026, 10, 22 + day))}</option>)}
             </select>
           </SettingRow>
+          {mail && <SwitchRow id="s-weekly-mail" title={T.review.mailMe} about={T.reviewDayAbout} checked={!!settings.weeklyMail} onChange={weeklyMail => update(s => ({ ...s, weeklyMail }))} />}
           <SettingRow id="s-hours" title={T.workday} about={`${W.hoursAbout} · ${W.hoursSummary(settings.wholeDay ? 24 : settings.endHour - settings.startHour)}`} className="set-hours">
             <span className="set-range">
               <select id="s-start" className="input num time" aria-label={T.startsAt} value={settings.startHour}
@@ -242,12 +244,13 @@ function PlannerSettings() {
         </SettingsGroup>}
 
         {selected === 'focus' && <SettingsGroup id="group-focus" title={T.plannerGroups.focus}>
+          <ActionRow id="s-focus-durations" title={T.settingsSuggestions.focus} about={T.settingsSuggestions.focusAbout} href="/focus#s-focus" />
           <SettingRow id="s-remind" title={T.remindTitle} about={W.remindAbout}>
             <select className="input" aria-labelledby="s-remind" value={reminder == null ? '' : String(reminder)} onChange={(e) => {
               const v = e.target.value === '' ? null : Number(e.target.value);
               update((s) => ({ ...s, reminders: { autoFocus: s.reminders?.autoFocus ?? false, before: v } }));
             }}>
-              {([null, 0, 5, 10] as (number | null)[]).map((v) => <option key={String(v)} value={v == null ? '' : v}>{v == null ? T.remindOff : v === 0 ? T.remindAt : T.remindBefore(v)}</option>)}
+              {([null, 0, 5, 10, 15, 30] as (number | null)[]).map((v) => <option key={String(v)} value={v == null ? '' : v}>{v == null ? T.remindOff : v === 0 ? T.remindAt : T.remindBefore(v)}</option>)}
             </select>
           </SettingRow>
           <SettingRow id="s-quiet" title={T.quietHours} about={T.settingDescriptions.quietHours} className="quiet" inline
@@ -270,6 +273,7 @@ function PlannerSettings() {
         </SettingsGroup>}
 
         {selected === 'data' && <SettingsGroup id="group-data" title={T.plannerGroups.data}>
+          <ActionRow id="s-reset-settings" title={T.settingsSuggestions.reset} about={T.settingsSuggestions.resetAbout} onClick={() => { if (window.confirm(T.settingsSuggestions.resetConfirm)) update(s => ({ ...defaultSettings(), lang: s.lang, setupDone: s.setupDone, tourDone: s.tourDone })); }} />
           <DataRows />
           <section className="set-rows" aria-labelledby="s-tour">
             <h3 id="s-tour" className="sr-only">{T.tourSettings}</h3>

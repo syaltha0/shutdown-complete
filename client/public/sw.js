@@ -95,7 +95,7 @@ self.addEventListener('push', (e) => {
     const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const body = msg.n ? (msg.n === 1 ? words.bodyOne : words.bodyMany)?.replace('{n}', msg.n) || words.body : words.body;
     await self.registration.showNotification(words.title || 'Shutdown Complete', {
-      body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: kind.tag, data: { url: kind.url(date), go: kind.go },
+      body: body + (msg.tasks && words.tasks ? ' ' + words.tasks.replace('{n}', msg.tasks) : ''), icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: kind.tag, data: { url: kind.url(date), go: kind.go },
       // the next phase's button, when it does not start by itself; it opens the app where that phase starts
       ...(msg.act && kind.go && words.action ? { actions: [{ action: 'go', title: words.action }] } : {}),
     });

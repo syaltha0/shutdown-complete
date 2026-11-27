@@ -26,7 +26,6 @@ export function BlockReminders() {
   const said = useRef<Set<string>>(new Set(readSaid()));
   const { value: inbox } = useDoc<InboxDoc>('inbox', emptyInbox);
   useEffect(() => {
-    if (!r || r.before == null) return;
     const t = today(), tom = addDays(t, 1);
     for (const x of [...(inbox?.items ?? []), ...(day?.tasks ?? [])]) {
       if (!x.due || x.done || (x.due !== t && x.due !== tom)) continue;

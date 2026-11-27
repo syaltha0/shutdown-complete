@@ -286,6 +286,7 @@ export const featureOn = (s: { features?: Partial<Record<Feature, boolean>> }, f
 export interface NotifyChoices {
   focus?: boolean;
   morning?: boolean;
+  morningTasks?: boolean;
   /** "HH:MM" in the device's time zone; missing = 08:30 */
   morningAt?: string;
   evening?: boolean;

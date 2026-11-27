@@ -9,7 +9,7 @@ export function pushWords(T: Words) {
     block: { title: T.remindTitle, body: T.pushBody },
     'focus-end': { title: p.focusTitle, body: p.focusBody, action: p.focusAction },
     'break-end': { title: p.breakTitle, body: p.breakBody, action: p.breakAction },
-    morning: { title: p.morningTitle, body: p.morningBody, bodyOne: p.morningOne, bodyMany: p.morningMany },
+    morning: { title: p.morningTitle, body: p.morningBody, bodyOne: p.morningOne, bodyMany: p.morningMany, tasks: T.morningTasks.body },
     evening: { title: p.eveningTitle, body: p.eveningBody },
     habit: { title: p.habitTitle, body: p.habitBody, bodyOne: p.habitOne, bodyMany: p.habitMany },
   };

@@ -14,6 +14,7 @@ export function NotificationSettings() {
   const { settings, update } = useSettings();
   const enabled = usePush();
   const [busy, setBusy] = useState(false), [error, setError] = useState(false);
+  const [sent, setSent] = useState(false);
   const n = notifyView(settings);
   const set = (patch: Partial<NotifyChoices>) => update((s) => ({ ...s, notify: { ...s.notify, ...patch } }));
   const supported = pushSupported();
@@ -27,7 +28,7 @@ export function NotificationSettings() {
     setBusy(true); setError(false);
     try { await setPush(v, T); } catch { setError(true); } finally { setBusy(false); }
   };
-  const test = async () => { try { await (await navigator.serviceWorker.ready).showNotification(N.test); } catch { setError(true); } };
+  const test = async () => { setError(false); try { await (await navigator.serviceWorker.ready).showNotification(N.test); setSent(true); window.setTimeout(() => setSent(false), 3000); } catch { setError(true); } };
   const timed = (id: string, title: string, about: string, key: 'morning' | 'evening', at: string, atKey: 'morningAt' | 'eveningAt') => (
     <SettingRow id={id} title={title} about={about} inline>
       <TimeSelect aria-label={`${title}: ${N.at}`} value={at} disabled={!on || !n[key]} onChange={(v) => set({ [atKey]: v || undefined })} />
@@ -42,11 +43,12 @@ export function NotificationSettings() {
           {blocked && <details className="set-help"><summary>{N.help}</summary><p>{help}</p><button type="button" className="btn" onClick={() => recheck(v => v + 1)}>{N.recheck}</button></details>}
           {error && <p className="err-line" role="alert">{T.pushError}</p>}
         </>}>
-        {on && <button type="button" className="btn" onClick={() => void test()}>{W.pushTest}</button>}
+        {on && <><span role="status">{sent ? T.settingsSuggestions.sent : ''}</span><button type="button" className="btn" onClick={() => void test()}>{W.pushTest}</button></>}
         <Switch aria-labelledby="s-push" checked={on} disabled={!supported || blocked || enabled == null || busy} onChange={(e) => void toggle(e.target.checked)} />
       </SettingRow>
       <SwitchRow id="s-notif-focus" title={W.focusEndsTitle} about={N.focusEnds} checked={n.focus} disabled={!on} onChange={(v) => set({ focus: v })} />
       {timed('s-notif-morning', W.morningTitle, N.morning, 'morning', n.morningAt, 'morningAt')}
+      <div className="set-subs"><label className="set-sub"><span>{T.morningTasks.label}</span><Switch checked={settings.notify?.morningTasks !== false} disabled={!on || !n.morning} onChange={e => set({ morningTasks: e.target.checked })} /></label></div>
       {timed('s-notif-evening', W.eveningTitle, N.evening, 'evening', n.eveningAt, 'eveningAt')}
     </section>
   );

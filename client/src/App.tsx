@@ -78,7 +78,7 @@ function Stagger() {
 interface SettingsCtx { settings: Settings; update: (fn: (s: Settings) => Settings) => void }
 export const SettingsContext = createContext<SettingsCtx>({ settings: defaultSettings(), update: () => {} });
 export const useSettings = () => useContext(SettingsContext);
-const AccountContext = createContext<{ user: User; source: string; attention: number; announcement?: AuthState['announcement']; refresh: () => void } | null>(null);
+const AccountContext = createContext<{ user: User; source: string; mail: boolean; attention: number; announcement?: AuthState['announcement']; refresh: () => void } | null>(null);
 export const useAccount = () => useContext(AccountContext)!;
 
 export function App() {
@@ -120,7 +120,7 @@ export function App() {
   if (!state.user) return <Suspense fallback={<div className="loading-screen" />}><Auth state={state} onIn={() => { location.href = sessionStorage.getItem('together') ? '/focus' : '/'; }} /></Suspense>;
   if (state.user.mustChange) return <Suspense fallback={<div className="loading-screen" />}><MustChange user={state.user} source={state.source} /></Suspense>;
   return (
-    <AccountContext.Provider value={{ user: state.user, source: state.source, attention: state.attention ?? 0, announcement: state.announcement, refresh: load }}>
+    <AccountContext.Provider value={{ user: state.user, source: state.source, mail: state.mail, attention: state.attention ?? 0, announcement: state.announcement, refresh: load }}>
       <Planner />
     </AccountContext.Provider>
   );
