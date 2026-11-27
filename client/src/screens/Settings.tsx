@@ -1,3 +1,4 @@
+import { TimeSelect } from '../components/TimeSelect';
 import { ActionRow, MenuButton, SettingDisclosure, SettingRow, Switch, SwitchRow } from '../components/SettingRow';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { DayChips } from './Templates';
@@ -175,14 +176,16 @@ function PlannerSettings() {
           </SettingRow>
           <SwitchRow id="s-autofocus" title={W.autoFocusTitle} about={T.autoFocusLbl} checked={settings.reminders?.autoFocus ?? false}
             onChange={v => update((s) => ({ ...s, reminders: { before: s.reminders?.before ?? null, autoFocus: v } }))} />
-          <SettingRow id="s-quiet" title={T.quietHours} about={T.settingDescriptions.quietHours} className="quiet">
-            <span className="set-range">
-              <input className="input num time" type="time" aria-label={`${T.quietHours}: ${T.startsAt}`} disabled={!settings.quietHours?.enabled}
-                value={settings.quietHours?.from ?? '22:00'} onChange={e => update(s => ({ ...s, quietHours: { enabled: false, to: '07:00', ...s.quietHours, from: e.target.value } }))} />
-              <span aria-hidden="true">–</span>
-              <input className="input num time" type="time" aria-label={`${T.quietHours}: ${T.endsAt}`} disabled={!settings.quietHours?.enabled}
-                value={settings.quietHours?.to ?? '07:00'} onChange={e => update(s => ({ ...s, quietHours: { enabled: false, from: '22:00', ...s.quietHours, to: e.target.value } }))} />
-            </span>
+          <SettingRow id="s-quiet" title={T.quietHours} about={T.settingDescriptions.quietHours} className="quiet" inline
+            body={settings.quietHours?.enabled && (
+              <span className="set-range">
+                <TimeSelect aria-label={`${T.quietHours}: ${T.startsAt}`}
+                  value={settings.quietHours?.from ?? '22:00'} onChange={v => update(s => ({ ...s, quietHours: { enabled: false, to: '07:00', ...s.quietHours, from: v } }))} />
+                <span aria-hidden="true">–</span>
+                <TimeSelect aria-label={`${T.quietHours}: ${T.endsAt}`}
+                  value={settings.quietHours?.to ?? '07:00'} onChange={v => update(s => ({ ...s, quietHours: { enabled: false, from: '22:00', ...s.quietHours, to: v } }))} />
+              </span>
+            )}>
             <Switch aria-labelledby="s-quiet" checked={settings.quietHours?.enabled ?? false} onChange={e => update(s => ({ ...s, quietHours: { from: '22:00', to: '07:00', ...s.quietHours, enabled: e.target.checked } }))} />
           </SettingRow>
           <NotificationSettings />

@@ -30,6 +30,7 @@ try {
  await p.locator('[aria-labelledby=s-block-length] select').selectOption('45');
  await p.locator('[aria-labelledby=s-start-screen]').getByRole('button', { name: 'Today', exact: true }).click();
  await p.locator('[aria-labelledby=s-quiet] input[type=checkbox]').check();
+ await p.getByLabel(/Quiet hours: Starts/).selectOption('23:00');
  await p.waitForTimeout(1200);await p.goto(srv.url+'/shutdown/2026-11-27#s-ritual');
  await p.locator(".ritual-row input").first().waitFor();
  const texts = await p.locator('.ritual-row input').evaluateAll(es => es.map(e => e.value));
@@ -39,6 +40,7 @@ try {
  assert.equal(await p.locator('.ritual-row input').first().inputValue(), texts[1]);
  assert.equal((await api.get('settings')).value.defaultBlockMinutes, 45);
  assert.equal((await api.get('settings')).value.quietHours.enabled, true);
+ assert.equal((await api.get('settings')).value.quietHours.from, '23:00');
  const dir = 'C:/Users/ulasn/AppData/Local/Temp/settings-review/new';
  await mkdir(dir, { recursive: true });
  await p.screenshot({ path: dir + '/planner-1440.png', fullPage: true });

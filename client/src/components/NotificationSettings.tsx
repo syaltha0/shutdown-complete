@@ -1,3 +1,4 @@
+import { TimeSelect } from './TimeSelect';
 import { useState } from 'react';
 import { useSettings } from '../App';
 import { useT } from '../lib/i18n';
@@ -29,7 +30,7 @@ export function NotificationSettings() {
   const test = async () => { try { await (await navigator.serviceWorker.ready).showNotification(N.test); } catch { setError(true); } };
   const timed = (id: string, title: string, about: string, key: 'morning' | 'evening', at: string, atKey: 'morningAt' | 'eveningAt') => (
     <SettingRow id={id} title={title} about={about} inline>
-      <input type="time" className="input num time" aria-label={`${title}: ${N.at}`} value={at} disabled={!on || !n[key]} onChange={(e) => set({ [atKey]: e.target.value || undefined })} />
+      <TimeSelect aria-label={`${title}: ${N.at}`} value={at} disabled={!on || !n[key]} onChange={(v) => set({ [atKey]: v || undefined })} />
       <Switch aria-labelledby={id} checked={n[key]} disabled={!on} onChange={(e) => set({ [key]: e.target.checked })} />
     </SettingRow>
   );
