@@ -331,6 +331,7 @@ function Shell() {
       )}
 
       <main className="canvas" key={r?.nav}>
+        <TimeZoneNotice />
         <AnnouncementBar />
         <OfflineQueue />
         <ConflictDraft path={path} />
@@ -365,4 +366,20 @@ function AnnouncementBar() {
       setDismissed(announcement.text); try { localStorage.setItem(key, announcement.text); } catch { /* Storage can be unavailable. */ }
     }}><IconX /></button>
   </aside>;
+}
+
+function TimeZoneNotice() {
+  const { settings } = useSettings(), T = useT();
+  const [change, setChange] = useState<{old:string; current:string} | null>(() => {
+    const current = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    try {
+      const old = localStorage.getItem('sc-device-time-zone');
+      return old && old !== current ? {old,current} : null;
+    } catch { return null; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('sc-device-time-zone', Intl.DateTimeFormat().resolvedOptions().timeZone); } catch { /* Private mode. */ }
+  }, []);
+  if (!change || settings.warnTimeZoneChange === false) return null;
+  return <aside className="notice" role="status" data-testid="zone-notice"><p>{change.old} → {change.current}</p><p>{T.researchSettings.zoneExplanation}</p><button className="btn ghost" onClick={() => setChange(null)}>{T.close}</button></aside>;
 }
