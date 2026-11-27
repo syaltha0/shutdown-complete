@@ -43,6 +43,7 @@ const Row = ({ id, title, about, children, className }: { id: string; title: str
 
 export function AccountSettings() {
   const A = useA();
+  const T = useT();
   const { user, refresh } = useAccount();
   const [name, setName] = useState(user.name);
   const nameA = useAction();
@@ -89,6 +90,7 @@ export function AccountSettings() {
       <Nextcloud />
 
       <Row id="a-del" title={A.deleteTitle} about={A.deleteAbout} className="danger-zone">
+        <div><a className="btn" href="/api/export" download>{T.accountTools.exportFirst}</a></div>
         <form className="inline-form" onSubmit={(e) => { e.preventDefault(); delA.run(async () => { await api.deleteAccount(delPw); location.href = '/login'; }); }}>
           <div className="field"><label htmlFor="a-del-pw">{A.passwordToConfirm}</label>
             <input id="a-del-pw" className="input" type="password" autoComplete="current-password" value={delPw} onChange={(e) => setDelPw(e.target.value)} /></div>
