@@ -1,3 +1,4 @@
+import { ProseArea } from '../components/ProseArea';
 import { BlockTaskLink } from '../components/TaskBlockLink';
 import { FocusLog } from '../components/FocusLog';
 import { useEffect, useRef, useState } from 'react';
@@ -127,7 +128,7 @@ export function BlockEditor({
         )}
         <div className="field">
           <label htmlFor="be-note">{T.note}</label>
-          <textarea id="be-note" className="input" rows={2} value={block.note}
+          <ProseArea id="be-note" className="input" rows={2} value={block.note}
             placeholder={block.kind === 'overflow' ? T.notePhOverflow : T.notePh}
             onChange={(e) => onChange({ note: e.target.value })} />
         </div>

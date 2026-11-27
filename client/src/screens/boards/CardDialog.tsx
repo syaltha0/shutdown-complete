@@ -1,3 +1,4 @@
+import { ProseArea } from '../../components/ProseArea';
 // A card opened: its window with labels, dates, stopwatch, description and tasks.
 import { useEffect, useRef, useState } from 'react';
 import { Checklist } from '../../components/Checklist';
@@ -180,7 +181,7 @@ export function CardDialog({ board, entry, onClose, setBoard, onRemove, project 
               </div>
               {desc != null ? (
                 <div className="kc-desc-edit">
-                  <textarea id="kc-desc" className="input" rows={6} autoFocus value={desc} placeholder={T.kbDescriptionPh} aria-label={T.kbDescription}
+                  <ProseArea id="kc-desc" className="input" rows={6} autoFocus value={desc} placeholder={T.kbDescriptionPh} aria-label={T.kbDescription}
                     onChange={(e) => setDesc(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); set({ description: desc }); setDesc(null); }

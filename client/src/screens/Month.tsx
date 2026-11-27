@@ -1,3 +1,4 @@
+import { ProseArea } from '../components/ProseArea';
 import { Pop } from '../components/Pop';
 import { ScheduleExceptions } from './ScheduleExceptions';
 import { CalendarView } from '../components/CalendarView';
@@ -165,7 +166,7 @@ export function Month({ id }: { id: string }) {
           <section className="panel fill" aria-labelledby="mn-h" data-anim>
             <div className="field grow">
               <label id="mn-h" htmlFor="m-notes" style={{ fontSize: 16 }}>{T.monthNotes}</label>
-              {month ? <textarea id="m-notes" className="input" rows={3} value={month.notes} placeholder={T.monthNotesPh}
+              {month ? <ProseArea id="m-notes" className="input" rows={3} value={month.notes} placeholder={T.monthNotesPh}
                 onChange={(e) => update((m) => ({ ...m, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
             </div>
           </section>

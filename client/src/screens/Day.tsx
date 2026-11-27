@@ -1,4 +1,5 @@
 import { numericDate } from '../lib/dates';
+import { ProseArea } from '../components/ProseArea';
 import { ReviewPrompt } from '../components/ReviewPrompt';
 import { ListedRows } from '../components/overview/Today';
 import { inView } from '../lib/tasks';
@@ -381,7 +382,7 @@ export function Day({ date }: { date: string }) {
             </section>
             <section className="day-notes" aria-labelledby="notes-h">
               <h2 id="notes-h">{T.notes}</h2>
-              <textarea className="notes-area" aria-labelledby="notes-h" value={day.notes}
+              <ProseArea className="notes-area" aria-labelledby="notes-h" value={day.notes}
                 placeholder={T.notesPh}
                 onChange={(e) => update((d) => ({ ...d, notes: e.target.value }))} />
             </section>

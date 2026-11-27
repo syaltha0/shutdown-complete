@@ -1,3 +1,4 @@
+import { ProseArea } from '../../components/ProseArea';
 // The boards page: projects (personal and team), board templates, cards due soon.
 import { useEffect, useRef, useState } from 'react';
 import { DocNotice, SaveStamp } from '../../components/Common';
@@ -236,7 +237,7 @@ function ProjectDialog({ value, onClose, onSave }: { value: { kind: 'personal' |
           </div>
           <div className="field">
             <label htmlFor="kp-desc">{T.kbProjectDesc} <span className="muted">{T.kbOptional}</span></label>
-            <textarea id="kp-desc" className="input" rows={3} maxLength={2000} value={desc} placeholder={T.kbProjectDescPh} onChange={(e) => setDesc(e.target.value)} />
+            <ProseArea id="kp-desc" className="input" rows={3} maxLength={2000} value={desc} placeholder={T.kbProjectDescPh} onChange={(e) => setDesc(e.target.value)} />
           </div>
           {err && <p className="err-line" role="alert">{err}</p>}
           <div className="foot">

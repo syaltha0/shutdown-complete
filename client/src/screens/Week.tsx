@@ -1,3 +1,4 @@
+import { ProseArea } from '../components/ProseArea';
 import { CalendarView } from '../components/CalendarView';
 import { useState } from 'react';
 import { Segmented } from '../components/Segmented';
@@ -115,7 +116,7 @@ export function Week({ id }: { id: string }) {
           {week && (
             <div className="field grow" style={{ marginTop: 20 }}>
               <label htmlFor="wk-notes">{T.weekNotes}</label>
-              <textarea id="wk-notes" className="input" rows={3} value={week.notes}
+              <ProseArea id="wk-notes" className="input" rows={3} value={week.notes}
                 placeholder={T.weekNotesPh}
                 onChange={(e) => update((w) => ({ ...w, notes: e.target.value }))} />
             </div>

@@ -1,3 +1,4 @@
+import { ProseArea } from '../../components/ProseArea';
 // A project open: its head, members, board tabs and the board picked; old board links.
 import { useEffect, useState } from 'react';
 import { DocNotice, SaveStamp } from '../../components/Common';
@@ -136,7 +137,7 @@ function ProjectEdit({ data, set }: { data: ProjectData; set: (fn: (p: ProjectDa
       <label className="kb-pop-label" htmlFor="kpe-name">{T.kbProjectTitle}</label>
       <input id="kpe-name" className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
       <label className="kb-pop-label" htmlFor="kpe-desc">{T.kbProjectDesc}</label>
-      <textarea id="kpe-desc" className="input" rows={3} maxLength={2000} value={desc} onChange={(e) => setDesc(e.target.value)} />
+      <ProseArea id="kpe-desc" className="input" rows={3} maxLength={2000} value={desc} onChange={(e) => setDesc(e.target.value)} />
       <div><button type="submit" className="btn primary sm" disabled={!name.trim() || (name.trim() === data.name && desc.trim() === (data.description ?? ''))}>{T.kbSave}</button></div>
     </form>
   );

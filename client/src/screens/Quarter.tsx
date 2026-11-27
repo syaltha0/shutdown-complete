@@ -1,3 +1,4 @@
+import { ProseArea } from '../components/ProseArea';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconLeft, IconRight } from '../components/Icons';
@@ -65,7 +66,7 @@ export function Quarter({ id }: { id: string }) {
           {q && (
             <div className="field grow" style={{ marginTop: 20 }}>
               <label htmlFor="q-notes">{T.strategy}</label>
-              <textarea id="q-notes" className="input" rows={5} value={q.notes}
+              <ProseArea id="q-notes" className="input" rows={5} value={q.notes}
                 placeholder={T.strategyPh}
                 onChange={(e) => update((x) => ({ ...x, notes: e.target.value }))} />
             </div>

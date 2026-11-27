@@ -1,3 +1,4 @@
+import { ProseArea } from './ProseArea';
 import { useEffect, useRef, useState } from 'react';
 import { addDays, shortDate, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
@@ -110,7 +111,7 @@ export function InboxTriage({ ids, items, lists, update, onPlan, onRemove, onClo
         <label className="sr-only" htmlFor="triage-text">{W.taskLabel}</label>
         <input id="triage-text" className="input triage-text" value={t.text} onChange={(e) => patch(t.id, { text: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); card.current?.focus(); } }} />
         <label className="sr-only" htmlFor="triage-note">{W.noteLabel}</label>
-        <textarea id="triage-note" className="input triage-note" rows={2} placeholder={W.notePh} value={t.notes ?? ''} onChange={(e) => patch(t.id, { notes: e.target.value || undefined })} />
+        <ProseArea id="triage-note" className="input triage-note" rows={2} placeholder={W.notePh} value={t.notes ?? ''} onChange={(e) => patch(t.id, { notes: e.target.value || undefined })} />
         {step === 'main' && <div className="triage-acts">
           <button type="button" className="btn triage-act" disabled={blank} onClick={() => plan(today())}>{W.today}{key('T')}</button>
           <button type="button" className="btn triage-act" disabled={blank} onClick={() => plan(addDays(today(), 1))}>{W.tomorrow}{key('Y')}</button>

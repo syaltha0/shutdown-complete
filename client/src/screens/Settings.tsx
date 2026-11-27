@@ -116,6 +116,7 @@ function PlannerSettings() {
           </SettingRow>
           <SettingRow id="s-date-format" title={T.researchSettings.date} about={T.researchSettings.dateAbout}><select className="input" value={settings.dateFormat ?? 'language'} onChange={e => update(s => ({...s,dateFormat:e.target.value as typeof s.dateFormat}))}>{(['language','dmy','mdy','iso'] as const).map((f,i) => <option key={f} value={f}>{[T.researchSettings.language,'DD.MM.YYYY','MM/DD/YYYY','YYYY-MM-DD'][i]}</option>)}</select></SettingRow>
 <SwitchRow id="s-zone-warning" title={T.researchSettings.zone} about={T.researchSettings.zoneAbout} checked={settings.warnTimeZoneChange !== false} onChange={v => update(s => ({...s,warnTimeZoneChange:v}))}/>
+<SwitchRow id="s-spellcheck" title={T.researchSettings.spell} about={T.researchSettings.spellAbout} checked={settings.spellcheckNotes !== false} onChange={v => update(s => ({...s,spellcheckNotes:v}))}/>
 <SettingRow id="s-time-format" title={T.timeFormatTitle} about={T.timeFormatAbout}>
             <Segmented role="group" aria-labelledby="s-time-format">
               {(['24h', '12h'] as const).map(f => <button key={f} type="button" aria-pressed={(settings.timeFormat ?? '24h') === f} onClick={() => update(s => ({ ...s, timeFormat: f }))}>{f === '24h' ? T.timeFormat24 : T.timeFormat12}</button>)}

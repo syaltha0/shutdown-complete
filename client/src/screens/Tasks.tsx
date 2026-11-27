@@ -1,3 +1,4 @@
+import { ProseArea } from '../components/ProseArea';
 import { RoundAction } from '../components/overview/RoundAction';
 import { confirmAction } from '../components/ConfirmDialog';
 import { decideMoves, postponed } from '../lib/taskDeferral';
@@ -165,7 +166,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
     const tags = [...new Set([...(t.tags ?? []), ...(parsed.tags ?? [])])];
     const task: Item = { ...t, ...parsed, tags: tags.length ? tags : undefined };
     if (task.list === DEFAULT_LIST) task.list = undefined;
-    update((b) => ({ ...b, lists: newList ? [...(b.lists ?? []), newList] : b.lists, items: insertCaptured(b.items, captureTask(b, task, settings, isList ? view : undefined), settings) }));
+    update((b) => ({ ...b, lists: newList ? [...(b.lists ?? []), newList] : b.lists, items: insertCaptured(b.items, captureTask(newList ? {...b, lists:[...(b.lists ?? []),newList]} : b, task, settings, isList ? view : undefined), settings) }));
   };
   /** The completed tasks on screen come back open (one undo puts them all back as they were). */
   const reopenDone = () => {
@@ -566,7 +567,7 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
           </label>
         </div>
         <label className="field"><span>{T.tkNotes}</span>
-          <textarea className="input tk-notes" rows={4} placeholder={T.tkNotesPh} value={t.notes ?? ''} onChange={(e) => set({ notes: e.target.value || undefined })} />
+          <ProseArea className="input tk-notes" rows={4} placeholder={T.tkNotesPh} value={t.notes ?? ''} onChange={(e) => set({ notes: e.target.value || undefined })} />
         </label>
         <details className="tk-advanced"><summary>{T.uiux.advanced}</summary>
         {/* the hour it is due and a reminder before it */}
