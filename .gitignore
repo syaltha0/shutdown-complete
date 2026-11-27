@@ -30,3 +30,13 @@ BACKLOG_LOG.md
 reports/
 .githooks/
 KARARLAR.md
+proje/
+
+# new-project
+.env-*
+.env_*
+__pycache__/
+*.py[cod]
+.venv/
+desktop.ini
+!.env.example

@@ -1,1 +1,6 @@
 server/test/fixtures/*.ics text eol=lf
+
+# new-project
+.githooks/* text eol=lf
+*.sh text eol=lf
+*.md text eol=lf
