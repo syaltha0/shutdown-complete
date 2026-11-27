@@ -28,7 +28,7 @@ try {
  const p = await ctx.newPage();
  await p.goto(srv.url + '/settings');
  await p.locator('[aria-labelledby=s-block-length] select').selectOption('45');
- await p.locator('[aria-labelledby=s-start-screen] select').selectOption('day');
+ await p.locator('[aria-labelledby=s-start-screen]').getByRole('button', { name: 'Today', exact: true }).click();
  await p.locator('[aria-labelledby=s-quiet] input[type=checkbox]').check();
  await p.waitForTimeout(1200);await p.goto(srv.url+'/shutdown/2026-11-27#s-ritual');
  await p.locator(".ritual-row input").first().waitFor();

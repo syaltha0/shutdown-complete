@@ -5,6 +5,7 @@ import { api, ApiError, type DavInfo, type NextcloudLink } from '../lib/api';
 import { getLang, useT } from '../lib/i18n';
 import { LoadFailed } from '../components/Common';
 import { useAction } from './AccountSettings';
+import { SettingDisclosure, Switch } from '../components/SettingRow';
 
 const ago = (iso: string) => {
   const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
@@ -20,20 +21,18 @@ function Copy({ text, label }: { text: string; label: string }) {
     </button>
   );
 }
-const Row = ({ id, title, about, children }: { id: string; title: string; about: React.ReactNode; children: React.ReactNode }) => (
-  <section className="set-row" aria-labelledby={id}>
-    <div className="about"><h2 id={id}>{title}</h2><p>{about}</p></div>
-    <div className="set-panel">{children}</div>
-  </section>
-);
+const Guide = () => {
+  const T = useT();
+  const { source } = useAccount();
+  return <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a>;
+};
 
 /**
  * Task apps over CalDAV: the address and user name to give a phone or desktop app, and a password per device (shown
  * once, revocable), since an app cannot do two-step sign-in.
  */
 export function TaskApps() {
-  const T = useT(), W = T.dav;
-  const { source } = useAccount();
+  const T = useT(), W = T.dav, S = T.settingsUi;
   const [info, setInfo] = useState<DavInfo | null>(null);
   const [name, setName] = useState('');
   const [fresh, setFresh] = useState<{ name: string; password: string } | null>(null);
@@ -43,58 +42,57 @@ export function TaskApps() {
   const revoke = useAction();
   const load = () => { setFailed(false); api.appPasswords().then(setInfo).catch(() => setFailed(true)); };
   useEffect(load, []);
+  const list = failed ? <LoadFailed retry={load} /> : info && (info.passwords.length > 0 || fresh) ? <>
+    {fresh && (
+      <div className="dav-fresh" role="status">
+        <p>{W.madeFor(fresh.name)}</p>
+        <div className="dav-pw"><code className="num">{fresh.password}</code><Copy text={fresh.password} label={W.copyPassword} /></div>
+        <p className="muted">{W.onlyNow}</p>
+      </div>
+    )}
+    {info.passwords.length > 0 && (
+      <div className="set-list">
+        {info.passwords.map((p) => (
+          <div className="set-item session-row" key={p.id}>
+            <span><b>{p.name}</b><small className="num">{W.made(ago(p.created))} · {p.lastUsed ? W.lastUsed(ago(p.lastUsed)) : W.neverUsed}</small></span>
+            <button type="button" className="btn ghost icon" aria-label={W.revoke(p.name)} title={W.revoke(p.name)}
+              onClick={() => { setActionFailed(false); api.appPasswordRemove(p.id).then((r) => { setInfo(r); if (fresh?.name === p.name) setFresh(null); }).catch(() => setActionFailed(true)); }}><IconX /></button>
+          </div>
+        ))}
+      </div>
+    )}
+    {revoke.error && <p className="err-line" role="alert">{T.somethingWrong}</p>}
+  </> : null;
   return (
-    <Row id="a-dav" title={W.appsTitle} about={<>{W.appsAbout} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></>}>
-      {failed ? <LoadFailed retry={load} /> : !info ? <div className="skeleton" style={{ height: 56 }} /> : (
-        <>
-          <dl className="dav-facts">
-            <div><dt>{W.serverAddress}</dt><dd><code>{info.url}</code><Copy text={info.url} label={W.copyAddress} /></dd></div>
-            <div><dt>{W.userName}</dt><dd><code>{info.user}</code></dd></div>
-          </dl>
-          {fresh && (
-            <div className="dav-fresh" role="status">
-              <p>{W.madeFor(fresh.name)}</p>
-              <div className="dav-pw"><code className="num">{fresh.password}</code><Copy text={fresh.password} label={W.copyPassword} /></div>
-              <p className="muted">{W.onlyNow}</p>
-            </div>
-          )}
-          {info.passwords.length > 0 && (
-            <div className="session-list">
-              {info.passwords.map((p) => (
-                <div className="session-row" key={p.id}>
-                  <span><b>{p.name}</b><small className="num">{W.made(ago(p.created))} · {p.lastUsed ? W.lastUsed(ago(p.lastUsed)) : W.neverUsed}</small></span>
-                  <button type="button" className="btn ghost icon" aria-label={W.revoke(p.name)} title={W.revoke(p.name)}
-                    onClick={() => { setActionFailed(false); api.appPasswordRemove(p.id).then((r) => { setInfo(r); if (fresh?.name === p.name) setFresh(null); }).catch(() => setActionFailed(true)); }}><IconX /></button>
-                </div>
-              ))}
-            </div>
-          )}
-          {info.passwords.length > 0 && <div><button type="button" className="btn" disabled={revoke.busy} onClick={() => {
-            if (window.confirm(T.accountTools.revokeConfirm + '\n\n' + info.passwords.map(p => p.name).join('\n'))) revoke.run(async () => { setInfo(await api.appPasswordsRevoke()); setFresh(null); });
-          }}>{T.accountTools.revokeAll}</button></div>}
-          {revoke.error && <p className="err-line" role="alert">{T.somethingWrong}</p>}
-          <form className="inline-form" onSubmit={(e) => {
-            e.preventDefault();
-            const n = name.trim();
-            if (!n) return;
-            setBusy(true); setActionFailed(false);
-            api.appPasswordAdd(n).then((r) => { setInfo(r); setFresh({ name: n, password: r.password }); setName(''); }).catch(() => setActionFailed(true)).finally(() => setBusy(false));
-          }}>
-            <div className="field"><label htmlFor="a-dav-name">{W.deviceName}</label>
-              <input id="a-dav-name" className="input" maxLength={80} placeholder={W.devicePh} value={name} onChange={(e) => setName(e.target.value)} /></div>
-            {actionFailed && <p className="err-line" role="alert">{T.somethingWrong}</p>}
-            <div><button className="btn primary" type="submit" disabled={busy || !name.trim()}>{W.makePassword}</button></div>
-          </form>
-        </>
-      )}
-    </Row>
+    <SettingDisclosure id="a-dav" title={W.appsTitle} about={<>{S.davAbout} <Guide /></>} summary={info ? S.davSummary(info.passwords.length) : undefined} action={S.setUp} list={list}
+      actions={info && info.passwords.length > 0 && <button type="button" className="btn" disabled={revoke.busy} onClick={() => {
+        if (window.confirm(T.accountTools.revokeConfirm + '\n\n' + info.passwords.map(p => p.name).join('\n'))) revoke.run(async () => { setInfo(await api.appPasswordsRevoke()); setFresh(null); });
+      }}>{T.accountTools.revokeAll}</button>}>
+      {!info ? <div className="skeleton" style={{ height: 56 }} /> : <>
+        <dl className="set-facts one">
+          <div><dt>{W.serverAddress}</dt><dd><code>{info.url}</code><Copy text={info.url} label={W.copyAddress} /></dd></div>
+          <div><dt>{W.userName}</dt><dd><code>{info.user}</code></dd></div>
+        </dl>
+        <form className="set-fields" onSubmit={(e) => {
+          e.preventDefault();
+          const n = name.trim();
+          if (!n) return;
+          setBusy(true); setActionFailed(false);
+          api.appPasswordAdd(n).then((r) => { setInfo(r); setFresh({ name: n, password: r.password }); setName(''); }).catch(() => setActionFailed(true)).finally(() => setBusy(false));
+        }}>
+          <div className="field grow"><label htmlFor="a-dav-name">{W.deviceName}</label>
+            <input id="a-dav-name" className="input" maxLength={80} placeholder={W.devicePh} value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <button className="btn primary" type="submit" disabled={busy || !name.trim()}>{W.makePassword}</button>
+        </form>
+        {actionFailed && <p className="err-line" role="alert">{T.somethingWrong}</p>}
+      </>}
+    </SettingDisclosure>
   );
 }
 
 /** The link to a Nextcloud: made with its address, a user name and an app password from it; synced every few minutes. */
 export function Nextcloud() {
-  const T = useT(), W = T.dav;
-  const { source } = useAccount();
+  const T = useT(), W = T.dav, S = T.settingsUi;
   const [link, setLink] = useState<NextcloudLink | null | undefined>(undefined);
   const [url, setUrl] = useState('');
   const [user, setUser] = useState('');
@@ -109,52 +107,51 @@ export function Nextcloud() {
     setBusy(true); setError(null);
     fn().then(setLink).catch((e) => setError(e instanceof ApiError ? e.code : 'failed')).finally(() => setBusy(false));
   };
+  const host = link ? (() => { try { return new URL(link.url).host; } catch { return link.url; } })() : '';
   return (
-    <Row id="a-nc" title={W.ncTitle} about={<>{W.ncAbout} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></>}>
-      {failed ? <LoadFailed retry={load} /> : link === undefined ? <div className="skeleton" style={{ height: 56 }} /> : link ? (
+    <SettingDisclosure id="a-nc" title={W.ncTitle} about={<>{S.ncAbout} <Guide /></>} summary={link === undefined ? undefined : link ? host : S.ncNotLinked} action={link ? S.edit : S.setUp}
+      list={failed ? <LoadFailed retry={load} /> : link?.error ? <p className="err-line" role="alert">{said(link.error)} <Guide /></p> : null}
+      actions={link && <button type="button" className="btn" disabled={busy} onClick={() => act(() => api.nextcloudSync())}>{busy ? W.syncing : W.syncNow}</button>}>
+      {link === undefined ? <div className="skeleton" style={{ height: 56 }} /> : link ? (
         <div className="dav-linked">
           <p><b>{W.linkedTo(link.url)}</b><small className="num">{W.as(link.username)} · {W.listsN(link.lists)}{link.lastSync ? ` · ${W.synced(ago(link.lastSync))}` : ''}</small></p>
-          {link.error && <p className="err-line" role="alert">{said(link.error)} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></p>}
-          <div className="row-actions">
-            <button type="button" className="btn" disabled={busy} onClick={() => act(() => api.nextcloudSync())}>{busy ? W.syncing : W.syncNow}</button>
-            <button type="button" className="btn ghost" disabled={busy} onClick={() => act(() => api.nextcloudUnlink())}>{W.unlink}</button>
-          </div>
-          {link.history?.length > 0 && <section aria-label={W.syncLog.last}>
+          <p className="set-note">{W.howItSyncs} {W.duplicateWarning}</p>
+          {link.routes.length > 0 && <div className="set-list">{link.routes.map(route => <label className="set-item switch-item" key={route.id}>
+            <span><b>{route.name}</b><small>{W.viaNextcloud} · {W.publishDirect}</small></span>
+            <Switch aria-label={`${route.name}: ${W.publishDirect}`} checked={route.published} disabled={busy} onChange={e => act(() => api.nextcloudPublish(route.id, e.target.checked))} />
+          </label>)}</div>}
+          {link.history?.length > 0 && <section className="set-history" aria-label={W.syncLog.last}>
             {link.history.map((run, index) => <details key={run.at}>
               <summary>{index === 0 ? W.syncLog.last : W.syncLog.previous} · {new Date(run.at).toLocaleString(getLang())} · {run.ok ? W.syncLog.success : W.syncLog.failed}</summary>
               <p className="muted">{W.syncLog.duration}: {run.durationMs}</p>
               <p className="muted">{W.syncLog.counts}</p>
-              <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', fontSize: '0.85rem' }}>
+              <div style={{ overflowX: 'auto' }}><table className="set-table">
                 <thead><tr>{[W.syncLog.list, W.syncLog.received, W.syncLog.sent, W.syncLog.deleted, W.syncLog.skipped].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
                 <tbody>{run.lists.map(l => <tr key={l.id}><th scope="row">{l.name}</th><td>{l.received}</td><td>{l.sent}</td><td>{l.deleted}</td><td>{l.skipped}</td></tr>)}</tbody>
               </table></div>
               {run.errors.map((e, n) => <p className="err-line" key={n}>{run.lists.find(l => l.id === e.listId)?.name} · {e.title || W.syncLog.unknown} · {said(e.reason)}{e.status ? ' (' + e.status + ')' : ''}</p>)}
-              {run.error && !run.errors.length && <p className="err-line">{said(run.error)} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></p>}
+              {run.error && !run.errors.length && <p className="err-line">{said(run.error)} <Guide /></p>}
               {index === 0 && <button type="button" className="btn" disabled={busy} onClick={() => act(() => api.nextcloudSync())}>{W.syncLog.retry}</button>}
             </details>)}
           </section>}
-          {error && <p className="err-line" role="alert">{said(error)} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></p>}
-
-          <p className="muted">{W.howItSyncs}</p>
-          <p className="muted">{W.duplicateWarning}</p>
-          {link.routes.map(route => <label className="session-row" key={route.id}>
-            <span>{route.name}<small>{W.viaNextcloud}</small></span>
-            <span><input type="checkbox" checked={route.published} disabled={busy} onChange={e => act(() => api.nextcloudPublish(route.id, e.target.checked))} />{W.publishDirect}</span>
-          </label>)}
+          {error && <p className="err-line" role="alert">{said(error)} <Guide /></p>}
+          <div className="row-actions"><button type="button" className="btn ghost" disabled={busy} onClick={() => act(() => api.nextcloudUnlink())}>{W.unlink}</button></div>
         </div>
       ) : (
-        <form className="inline-form" onSubmit={(e) => { e.preventDefault(); act(() => api.nextcloudLink({ url: url.trim(), username: user.trim(), password: pw.trim() })); }}>
-          <div className="field"><label htmlFor="a-nc-url">{W.ncAddress}</label>
-            <input id="a-nc-url" className="input" type="url" inputMode="url" autoComplete="url" placeholder="https://cloud.example.org" value={url} onChange={(e) => setUrl(e.target.value)} /></div>
-          <div className="field"><label htmlFor="a-nc-user">{W.ncUser}</label>
-            <input id="a-nc-user" className="input" autoComplete="off" autoCapitalize="off" value={user} onChange={(e) => setUser(e.target.value)} /></div>
-          <div className="field"><label htmlFor="a-nc-pw">{W.ncPassword}</label>
-            <input id="a-nc-pw" className="input" type="password" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} />
-            <span className="hint">{W.ncPasswordHint}</span></div>
-          {error && <p className="err-line" role="alert">{said(error)} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></p>}
-          <div><button className="btn primary" type="submit" disabled={busy || !url.trim() || !user.trim() || !pw.trim()}>{busy ? W.linking : W.link}</button></div>
+        <form className="set-form" onSubmit={(e) => { e.preventDefault(); act(() => api.nextcloudLink({ url: url.trim(), username: user.trim(), password: pw.trim() })); }}>
+          <div className="set-fields">
+            <div className="field grow"><label htmlFor="a-nc-url">{W.ncAddress}</label>
+              <input id="a-nc-url" className="input" type="url" inputMode="url" autoComplete="url" placeholder="https://cloud.example.org" value={url} onChange={(e) => setUrl(e.target.value)} /></div>
+            <div className="field"><label htmlFor="a-nc-user">{W.ncUser}</label>
+              <input id="a-nc-user" className="input" autoComplete="off" autoCapitalize="off" value={user} onChange={(e) => setUser(e.target.value)} /></div>
+            <div className="field"><label htmlFor="a-nc-pw">{W.ncPassword}</label>
+              <input id="a-nc-pw" className="input" type="password" autoComplete="off" value={pw} aria-describedby="a-nc-pw-hint" onChange={(e) => setPw(e.target.value)} /></div>
+          </div>
+          <p className="set-note" id="a-nc-pw-hint">{W.ncPasswordHint}</p>
+          {error && <p className="err-line" role="alert">{said(error)} <Guide /></p>}
+          <div className="row-actions"><button className="btn primary" type="submit" disabled={busy || !url.trim() || !user.trim() || !pw.trim()}>{busy ? W.linking : W.link}</button></div>
         </form>
       )}
-    </Row>
+    </SettingDisclosure>
   );
 }

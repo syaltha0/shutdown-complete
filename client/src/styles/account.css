@@ -2,7 +2,6 @@
 /* ======================= account settings ======================= */
 .badge { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--pill-neutral-bg); color: var(--pill-neutral-ink); }
 .badge.on { background: var(--pill-positive-bg); color: var(--pill-positive-ink); }
-.inline-form { display: grid; gap: 12px; max-width: 420px; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .ok-line { color: var(--positive); font-size: 14px; }
 .err-line { color: var(--negative); font-size: 14px; }
@@ -11,37 +10,10 @@
 .qr-box .qr svg { width: 100%; height: 100%; }
 .secret { font-size: 13px; word-break: break-all; padding: 6px 8px; border-radius: 6px; background: var(--ground); border: 1px solid var(--border); }
 .codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; padding: 12px 14px; border-radius: 8px; background: var(--ground); border: 1px solid var(--border); font-size: 15px; }
-.session-list { display: grid; }
-.session-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
-.session-row b { font-weight: 500; }
-.session-row small { display: block; color: var(--muted); font-size: 12px; }
-.user-list { display: grid; }
-.user-row { display: flex; gap: 8px; align-items: center; min-height: 40px; border-bottom: 1px solid var(--rule); }
-.user-row span.e { color: var(--muted); margin-left: auto; font-size: 13px; }
-.invite-form { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 12px; align-items: end; }
-.invite-form .iv-email { grid-column: 1 / 3; }
-.invite-form .iv-note { grid-column: 3 / 5; }
-.note-form { display: grid; gap: 10px; }
 .note-form textarea { resize: vertical; min-height: 76px; padding-top: 10px; line-height: 21px; }
 .invite-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; padding: 12px; border-radius: var(--radius-card); background: var(--ground); border: 1px solid var(--border); animation: rise-in 300ms var(--ease-out) both; }
 .invite-link .input { font-size: 13px; }
 .invite-link .hint { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: var(--fs-small); }
-@media (max-width: 860px) { .invite-form { grid-template-columns: 1fr 1fr; } .invite-form .iv-email, .invite-form .iv-note, .invite-form .btn { grid-column: 1 / -1; } .invite-form > span { display: none; } }
-.domains-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
-.domains-form .btn { margin-top: 26px; }
-.domains-form .hint { margin: 0; color: var(--muted); font-size: var(--fs-small); }
-.settings .inline-form, .settings .note-form, .settings .announcement-form { display: grid; gap: 20px; width: 100%; max-width: 520px; }
-.settings .user-row { padding: 12px 0; }
-.settings .session-row:last-child, .settings .user-row:last-child { border-bottom: 0; }
-.settings .session-row > span, .settings .session-row > div { min-width: 0; overflow-wrap: anywhere; }
-.settings .ok-line { color: var(--muted); }
-.settings .badge.on, .settings .badge.warn { background: var(--pill-neutral-bg); color: var(--pill-neutral-ink); }
-.settings .domains-form > .err-line { grid-column: 1 / -1; }
-@media (max-width: 700px) {
-  .settings .domains-form, .settings .session-row { grid-template-columns: minmax(0, 1fr); }
-  .settings .domains-form .btn { margin-top: 0; justify-self: start; }
-  .settings .session-row > button { justify-self: start; }
-}
 .badge.warn { background: var(--pill-warning-bg); color: var(--pill-warning-ink); }
 .danger-zone .btn.danger { border-color: var(--error-border); }
 @media (max-width: 860px) {
@@ -64,7 +36,7 @@
 }
 
 @media (max-width: 600px) {
-  .settings .user-row .kb-pop {
+  .settings .user-actions .kb-pop {
     position: fixed;
     top: auto;
     right: 16px;

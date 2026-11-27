@@ -2,8 +2,11 @@
 import { api } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { exportText } from '../lib/export';
+import { SettingDisclosure, Switch } from '../components/SettingRow';
+
+/** A private, read-only calendar address of the account's plans, for other calendar apps. */
 export function CalendarPublication() {
-  const P = useT().publication;
+  const T = useT(), P = T.publication, W = T.settingsUi;
   const [active, setActive] = useState(false), [busy, setBusy] = useState(true), [error, setError] = useState(false);
   const [zone, setZone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone), [tasks, setTasks] = useState(false), [url, setUrl] = useState('');
   useEffect(() => { api.calendarFeed().then((s) => { setActive(!!s); if (s) { setZone(s.timezone); setTasks(!!s.tasks); } }).catch(() => setError(true)).finally(() => setBusy(false)); }, []);
@@ -14,21 +17,26 @@ export function CalendarPublication() {
       else { const r = await api.createCalendarFeed(zone, tasks); setUrl(location.origin + r.path); setActive(true); }
     } catch { setError(true); } finally { setBusy(false); }
   }
-  return <section className="set-row" aria-labelledby="publication-title">
-    <div className="about"><h2 id="publication-title">{P.title}</h2><p>{P.about}</p></div>
-    <div className="set-panel">
-      <label className="field">{P.zone}<input className="input" value={zone} onChange={(e) => setZone(e.target.value)} /></label>
-      <label><input type="checkbox" checked={tasks} onChange={(e) => setTasks(e.target.checked)} /> {P.tasks}</label>
-      <div className="row-actions"><button className="btn" disabled={busy || !zone} onClick={() => run()}>{active ? P.renew : P.create}</button>
-        {active && <button className="btn" disabled={busy} onClick={() => run(true)}>{P.disable}</button>}</div>
+  return (
+    <SettingDisclosure id="publication-title" title={P.title} about={W.publishAbout} summary={active ? W.on : W.off} action={active ? W.edit : W.setUp}
+      list={error && <p role="alert" className="err-line">{P.error}</p>}>
+      <p className="set-note">{P.about}</p>
+      <div className="set-fields">
+        <div className="field"><label htmlFor="pub-zone">{P.zone}</label><input id="pub-zone" className="input" value={zone} onChange={(e) => setZone(e.target.value)} /></div>
+        <label className="switch-line"><Switch checked={tasks} onChange={(e) => setTasks(e.target.checked)} />{P.tasks}</label>
+      </div>
+      <div className="row-actions"><button type="button" className="btn" disabled={busy || !zone} onClick={() => run()}>{active ? P.renew : P.create}</button>
+        {active && <button type="button" className="btn" disabled={busy} onClick={() => run(true)}>{P.disable}</button>}</div>
       {url && <input className="input" aria-label={P.title} readOnly value={url} onFocus={(e) => e.target.select()} />}
-      {error && <p role="alert" className="err-line">{P.error}</p>}
-    </div>
-  </section>;
+    </SettingDisclosure>
+  );
 }
+
+/** Markdown and CSV copies made in the browser from the backup file. */
 export function ExportDownloads() {
-  const T = useT(), P = T.publication;
+  const T = useT(), P = T.publication, W = T.settingsUi;
   const [busy, setBusy] = useState(false), [error, setError] = useState(false);
+  const label = { markdown: W.downloadMarkdown, blocks: W.downloadBlocks, metrics: W.downloadMetrics };
   async function download(format: 'markdown' | 'blocks' | 'metrics') {
     setBusy(true); setError(false);
     try {
@@ -40,5 +48,5 @@ export function ExportDownloads() {
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch { setError(true); } finally { setBusy(false); }
   }
-  return <>{(['markdown', 'blocks', 'metrics'] as const).map((f) => <button type="button" className="btn" key={f} disabled={busy} onClick={() => download(f)}>{P[f]}</button>)}{error && <span role="alert">{P.error}</span>}</>;
+  return <>{(['markdown', 'blocks', 'metrics'] as const).map((f) => <button type="button" className="btn" key={f} disabled={busy} title={P[f]} onClick={() => download(f)}>{label[f]}</button>)}{error && <span className="err-line" role="alert">{P.error}</span>}</>;
 }

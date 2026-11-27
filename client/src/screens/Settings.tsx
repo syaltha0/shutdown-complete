@@ -1,15 +1,15 @@
-import { SettingRow } from '../components/SettingRow';
+import { SettingDisclosure, SettingRow, Switch, SwitchRow } from '../components/SettingRow';
+import { SettingsGroup } from '../components/SettingsGroup';
 import { DayChips } from './Templates';
 import { SettingsIndex } from '../components/SettingsIndex';
 import { TaskImport } from './TaskImport';
 import { ScheduleExceptions } from './ScheduleExceptions';
 import { ExportDownloads } from './Publication';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
-import { PushSetting } from '../components/PushSetting';
 import { NotificationSettings } from '../components/NotificationSettings';
 import { IconCalendar, IconX } from '../components/Icons';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, type CalendarFeedState } from '../lib/api';
 import { refreshCalendars, useCalendar, viewerZone } from '../lib/calendar';
 import { clock, today } from '../lib/dates';
 import { navigate, onLinkClick, usePath } from '../lib/router';
@@ -25,59 +25,15 @@ import { insertAt, offerUndo } from '../lib/undo';
 
 export function SettingsScreen() {
   const T = useT();
-  const { settings, update } = useSettings();
-  const captureWords = useT().quickCapture;
-  const [importing, setImporting] = useState(false);
-  const [imported, setImported] = useState<string | null>(null);
-  const [preview, setPreview] = useState<{ data: unknown; count: number; dates: string[]; kinds: string[] } | null>(null);
-  const [restoreBusy, setRestoreBusy] = useState(false);
-  const [importError, setImportError] = useState(false);
-  const [theme, setTheme] = useState<ThemePref>(getThemePref());
-  const [motion, setMotion] = useState<MotionPref>(getMotionPref());
-  const [perm, setPerm] = useState(() => ('Notification' in window ? Notification.permission : 'denied'));
-  const file = useRef<HTMLInputElement>(null);
-  const hours = Array.from({ length: 25 }, (_, h) => h);
-  function switchLang(to: Lang) {
-    const from = getLang();
-    if (from === to) return;
-    setLang(to);
-    update((s) => translateDefaults(s, from, to));
-  }
-
-  async function doImport(f: File) {
-    setImported(null); setPreview(null); setImportError(false);
-    try {
-      const data = JSON.parse(await f.text());
-      const docs = data?.docs;
-      if (!Array.isArray(docs) || !docs.every((d) => d && typeof d.key === 'string' && /^(day:\d{4}-\d{2}-\d{2}|week:\d{4}-W\d{2}|month:\d{4}-\d{2}|quarter:\d{4}-Q[1-4]|year:\d{4}|settings|inbox|boards)$/.test(d.key) && d.value && typeof d.value === 'object')) throw new Error();
-      setPreview({ data, count: docs.length, dates: docs.filter((d) => d.key.startsWith('day:')).map((d) => d.key.slice(4)).sort(), kinds: [...new Set<string>(docs.map((d) => d.key.split(':')[0]))] });
-    } catch { setImportError(true); }
-  }
-
-  async function confirmImport() {
-    if (!preview || restoreBusy) return;
-    setRestoreBusy(true);
-    try {
-      const res = await api.import(preview.data);
-      setImported(T.imported(res.count)); setPreview(null);
-      setTimeout(() => location.reload(), 900);
-    } catch { setImportError(true); }
-    finally { setRestoreBusy(false); }
-  }
-
-
-
   const A = useA();
-  const { user, source } = useAccount();
+  const { user } = useAccount();
   const path = usePath();
-  const tab = path === '/settings/account' ? 'account' : path === '/settings/server' && user.isAdmin ? 'server' : 'planner';
-  const groups = [{ label: T.plannerGroups.general, sections: [{ id: 's-lang', label: T.language },{ id: 's-theme', label: T.appearance },{ id: 's-features', label: T.featuresTitle },{ id: 's-start-screen', label: T.startScreen }] },{ label: T.plannerGroups.day, sections: [{ id: 's-block-length', label: T.blockLength },{ id: 's-week-start', label: T.firstDayOfWeek },{ id: 's-hours', label: T.workday },{ id: 's-sched', label: T.scheduleTitle },{ id: 's-exceptions', label: T.scheduleExceptions.title },{ id: 's-carry', label: T.carryTitle }] },{ label: T.plannerGroups.focus, sections: [{ id: 's-remind', label: T.remindTitle },{ id: 's-quiet', label: T.quietHours },{ id: 's-notif', label: T.notif.title }] },{ label: T.plannerGroups.calendars, sections: [{ id: 's-cal', label: T.calTitle }] },{ label: T.plannerGroups.data, sections: [{ id: 's-data', label: T.yourData },{ id: 's-tour', label: T.tourSettings },{ id: 's-about', label: A.source }] }];
+  const tab = path === '/settings/account' ? 'account' : (path === '/settings/server' || path === '/settings/status') && user.isAdmin ? 'server' : 'planner';
   const tabs = [
     { id: 'planner', href: '/settings', label: A.tabPlanner },
     { id: 'account', href: '/settings/account', label: A.tabAccount },
     ...(user.isAdmin ? [{ id: 'server', href: '/settings/server', label: A.tabServer }] : []),
   ];
-
   return (
     <>
       <div className="title-row">
@@ -86,317 +42,361 @@ export function SettingsScreen() {
           <p className="sub">{tab === 'planner' ? T.savesAsYouGo : `${user.name} · ${user.email}`}</p>
         </div>
       </div>
-      {user.isAdmin && tab !== 'server' && <p><a href="/settings/status" onClick={onLinkClick}>{T.serverStatus.title}</a></p>}
-      <nav className="tabs" aria-label={T.settingsTitle}>
-        {tabs.map((x) => <a key={x.id} href={x.href} onClick={onLinkClick} aria-current={tab === x.id ? 'page' : undefined} aria-selected={tab === x.id}>{x.label}</a>)}
+      <nav className="tabs settings-tabs" aria-label={T.settingsTitle}>
+        {tabs.map((x) => <a key={x.id} href={x.href} onClick={onLinkClick} aria-current={tab === x.id ? 'page' : undefined}>{x.label}</a>)}
       </nav>
+      {tab === 'account' ? <AccountSettings /> : tab === 'server' ? <ServerSettings focusStatus={path === '/settings/status'} /> : <PlannerSettings />}
+    </>
+  );
+}
 
-      {tab === 'account' ? <AccountSettings /> : tab === 'server' ? <ServerSettings /> : (
-      <div className="settings-layout"><SettingsIndex label={T.sectionNav} groups={groups.map(g => ({ id: 'group-' + g.sections[0].id, label: g.label }))} /><div className="settings">
-        <h2 className="settings-group" id="group-s-lang">{T.plannerGroups.general}</h2><div className="settings-list">
-        <section className="set-row" aria-labelledby="s-lang">
-          <div className="about">
-            <h2 id="s-lang" tabIndex={-1}>{T.language}</h2>
-            <p>{T.languageAbout}</p>
-          </div>
-          <div className="set-panel">
+function PlannerSettings() {
+  const T = useT(), W = T.settingsUi;
+  const A = useA();
+  const { settings, update } = useSettings();
+  const { source } = useAccount();
+  const captureWords = T.quickCapture;
+  const [theme, setTheme] = useState<ThemePref>(getThemePref());
+  const [motion, setMotion] = useState<MotionPref>(getMotionPref());
+  const [perm, setPerm] = useState(() => ('Notification' in window ? Notification.permission : 'denied'));
+  const hours = Array.from({ length: 25 }, (_, h) => h);
+  function switchLang(to: Lang) {
+    const from = getLang();
+    if (from === to) return;
+    setLang(to);
+    update((s) => translateDefaults(s, from, to));
+  }
+  const onCount = FEATURES.filter((f) => featureOn(settings, f)).length;
+  const reminder = settings.reminders?.before ?? null;
+  const groups = [
+    { id: 'group-general', label: T.plannerGroups.general },
+    { id: 'group-day', label: T.plannerGroups.day },
+    { id: 'group-focus', label: T.plannerGroups.focus },
+    { id: 'group-calendars', label: T.plannerGroups.calendars },
+    { id: 'group-data', label: T.plannerGroups.data },
+  ];
+
+  return (
+    <div className="settings-layout">
+      <SettingsIndex label={T.sectionNav} groups={groups} />
+      <div className="settings">
+        <SettingsGroup id="group-general" title={T.plannerGroups.general}>
+          <SettingRow id="s-lang" title={T.language} about={T.languageAbout}>
             <Segmented role="group" aria-labelledby="s-lang">
               <button type="button" lang="en" aria-pressed={getLang() === 'en'} onClick={() => switchLang('en')}>English</button>
               <button type="button" lang="tr" aria-pressed={getLang() === 'tr'} onClick={() => switchLang('tr')}>Türkçe</button>
             </Segmented>
-          </div>
-        </section>
-        <section className="settings-appearance" aria-labelledby="s-theme">
-          <h2 id="s-theme" className="sr-only">{T.appearance}</h2>
-          <SettingRow id="s-colour" title={T.themeLabel} about={T.appearanceAbout}>
-            <Segmented role="group" aria-labelledby="s-colour">
-              {(['light', 'dark', 'system'] as ThemePref[]).map(p => <button key={p} type="button" aria-pressed={theme === p} onClick={() => { setThemePref(p); setTheme(p); }}>{p === 'light' ? T.themeLight : p === 'dark' ? T.themeDark : T.themeSystem}</button>)}
-            </Segmented>
           </SettingRow>
-          <SettingRow id="s-motion" title={T.motionLabel} about={T.motionAbout}>
-            <Segmented role="group" aria-labelledby="s-motion">
-              {(['system', 'full', 'reduce'] as MotionPref[]).map(p => <button key={p} type="button" aria-pressed={motion === p} onClick={() => { setMotionPref(p); setMotion(p); }}>{p === 'full' ? T.motionFull : p === 'reduce' ? T.motionReduce : T.themeSystem}</button>)}
-            </Segmented>
-          </SettingRow>
-          <SettingRow id="s-capture" title={captureWords.preference} about={T.captureAbout}>
-            <input type="checkbox" className="switch" aria-label={captureWords.preference} checked={settings.phoneQuickCapture !== false} onChange={e => update(s => ({ ...s, phoneQuickCapture: e.target.checked }))} />
-          </SettingRow>
-        </section>
-        <section className="set-row" aria-labelledby="s-features">
-          <div className="about">
-            <h2 id="s-features" tabIndex={-1}>{T.featuresTitle}</h2>
-            <p>{T.featuresAbout}</p>
-          </div>
-          <div className="set-panel features">
-            <small className="muted" data-testid="feature-note">{T.featureOffNote}</small>
-            {FEATURES.map((f) => (
-              <label key={f} className="switch-row feature-row">
-                <input type="checkbox" className="switch" checked={featureOn(settings, f)}
-                  onChange={(e) => update((s) => ({ ...s, features: { ...s.features, [f]: e.target.checked } }))} />
-                <span><b>{T.featureNames[f][0]}</b><small className="muted">{T.featureNames[f][1]}</small></span>
+          <section className="set-rows" aria-labelledby="s-theme">
+            <h3 id="s-theme" className="sr-only">{T.appearance}</h3>
+            <SettingRow id="s-colour" title={T.themeLabel} about={T.appearanceAbout}>
+              <Segmented role="group" aria-labelledby="s-colour">
+                {(['light', 'dark', 'system'] as ThemePref[]).map(p => <button key={p} type="button" aria-pressed={theme === p} onClick={() => { setThemePref(p); setTheme(p); }}>{p === 'light' ? T.themeLight : p === 'dark' ? T.themeDark : T.themeSystem}</button>)}
+              </Segmented>
+            </SettingRow>
+            <SettingRow id="s-motion" title={T.motionLabel} about={T.motionAbout}>
+              <Segmented role="group" aria-labelledby="s-motion">
+                {(['system', 'full', 'reduce'] as MotionPref[]).map(p => <button key={p} type="button" aria-pressed={motion === p} onClick={() => { setMotionPref(p); setMotion(p); }}>{p === 'full' ? T.motionFull : p === 'reduce' ? T.motionReduce : T.themeSystem}</button>)}
+              </Segmented>
+            </SettingRow>
+            <SwitchRow id="s-capture" title={captureWords.preference} about={T.captureAbout} checked={settings.phoneQuickCapture !== false} onChange={v => update(s => ({ ...s, phoneQuickCapture: v }))} />
+          </section>
+          <SettingRow id="s-features" title={T.featuresTitle} about={W.featuresAbout} summary={W.featuresOn(onCount, FEATURES.length)}
+            body={<div className="set-subs">{FEATURES.map((f) => (
+              <label key={f} className="set-sub">
+                <span><b>{T.featureNames[f][0]}</b><small>{T.featureNames[f][1]}</small></span>
+                <Switch checked={featureOn(settings, f)} onChange={(e) => update((s) => ({ ...s, features: { ...s.features, [f]: e.target.checked } }))} />
               </label>
-            ))}
-          </div>
-        </section>
-        <section className="set-row" aria-labelledby="s-start-screen"><div className="about"><h2 id="s-start-screen">{T.startScreen}</h2><p>{T.settingDescriptions.startScreen}</p></div><div className="set-panel"><select className="input" aria-label={T.startScreen} value={settings.startScreen ?? 'home'} onChange={e => update(s => ({ ...s, startScreen: e.target.value as 'home' | 'day' }))}><option value="home">{T.nav.home}</option><option value="day">{T.nav.today}</option></select></div></section>
-        </div><h2 className="settings-group" id="group-s-block-length">{T.plannerGroups.day}</h2><div className="settings-list">
-        <section className="set-row" aria-labelledby="s-block-length"><div className="about"><h2 id="s-block-length">{T.blockLength}</h2><p>{T.settingDescriptions.blockLength}</p></div><div className="set-panel"><select className="input" aria-label={T.blockLength} value={settings.defaultBlockMinutes ?? 30} onChange={e => update(s => ({ ...s, defaultBlockMinutes: e.target.value ? Number(e.target.value) as 15 | 30 | 45 | 60 | 90 : undefined }))}>{[15,30,45,60,90].map(n => <option key={n} value={n}>{n} {T.serverStatus.minutes}</option>)}</select></div></section>
-        <section className="set-row" aria-labelledby="s-week-start">
-          <div className="about"><h2 id="s-week-start">{T.firstDayOfWeek}</h2><p>{T.settingDescriptions.weekStart}</p></div>
-          <div className="set-panel"><Segmented role="group" aria-labelledby="s-week-start">
-            {([1, 0, 6] as const).map(day => <button key={day} type="button" aria-pressed={(settings.weekStart ?? 1) === day} onClick={() => update(s => ({ ...s, weekStart: day }))}>{new Intl.DateTimeFormat(T.locale, { weekday: 'long' }).format(new Date(2026, 10, 22 + day))}</button>)}
-          </Segmented></div>
-        </section>
-        <section className="set-row" aria-labelledby="s-hours">
-          <div className="about">
-            <h2 id="s-hours" tabIndex={-1}>{T.workday}</h2>
-            <p>{T.workdayAbout}</p>
-          </div>
-          <div className="set-panel">
+            ))}</div>} />
+          <SettingRow id="s-start-screen" title={T.startScreen} about={T.settingDescriptions.startScreen}>
+            <Segmented role="group" aria-labelledby="s-start-screen">
+              {(['home', 'day'] as const).map(v => <button key={v} type="button" aria-pressed={(settings.startScreen ?? 'home') === v} onClick={() => update(s => ({ ...s, startScreen: v }))}>{v === 'home' ? T.nav.home : T.nav.today}</button>)}
+            </Segmented>
+          </SettingRow>
+        </SettingsGroup>
+
+        <SettingsGroup id="group-day" title={T.plannerGroups.day}>
+          <SettingRow id="s-block-length" title={T.blockLength} about={T.settingDescriptions.blockLength}>
+            <select className="input" aria-labelledby="s-block-length" value={settings.defaultBlockMinutes ?? 30} onChange={e => update(s => ({ ...s, defaultBlockMinutes: Number(e.target.value) as 15 | 30 | 45 | 60 | 90 }))}>
+              {[15, 30, 45, 60, 90].map(n => <option key={n} value={n}>{n} {T.serverStatus.minutes}</option>)}
+            </select>
+          </SettingRow>
+          <SettingRow id="s-week-start" title={T.firstDayOfWeek} about={T.settingDescriptions.weekStart}>
+            <Segmented role="group" aria-labelledby="s-week-start">
+              {([1, 0, 6] as const).map(day => <button key={day} type="button" aria-pressed={(settings.weekStart ?? 1) === day} onClick={() => update(s => ({ ...s, weekStart: day }))}>{new Intl.DateTimeFormat(T.locale, { weekday: 'long' }).format(new Date(2026, 10, 22 + day))}</button>)}
+            </Segmented>
+          </SettingRow>
+          <SettingRow id="s-hours" title={T.workday} about={settings.wholeDay ? T.wholeDayAbout : W.hoursAbout} className="set-hours"
+            summary={settings.wholeDay ? undefined : W.hoursSummary(settings.endHour - settings.startHour)}>
             <Segmented role="group" aria-labelledby="s-hours">
               <button type="button" aria-pressed={!settings.wholeDay} onClick={() => update((s) => ({ ...s, wholeDay: false }))}>{T.setHours}</button>
               <button type="button" aria-pressed={!!settings.wholeDay} onClick={() => update((s) => ({ ...s, wholeDay: true }))}>{T.wholeDay}</button>
             </Segmented>
-            {settings.wholeDay ? <p className="muted">{T.wholeDayAbout}</p> : (
-            <div className="hours-row">
-              <div className="field">
-                <label htmlFor="s-start">{T.startsAt}</label>
-                <select id="s-start" className="input num" value={settings.startHour}
-                  onChange={(e) => update((s) => ({ ...s, startHour: Number(e.target.value), endHour: Math.max(s.endHour, Number(e.target.value) + 1) }))}>
-                  {hours.slice(0, 24).map((h) => <option key={h} value={h}>{clock(h * 60)}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="s-end">{T.endsAt}</label>
-                <select id="s-end" className="input num" value={settings.endHour} onChange={(e) => update((s) => ({ ...s, endHour: Number(e.target.value) }))}>
-                  {hours.filter((h) => h > settings.startHour).map((h) => <option key={h} value={h}>{clock(h * 60)}</option>)}
-                </select>
-              </div>
-              <span className="muted" style={{ paddingBottom: 9 }}>{T.hoursADay(settings.endHour - settings.startHour)}</span>
-            </div>
-            )}
-            <div className="hours-row">
-              <div className="field">
-                <label htmlFor="s-daystart">{T.dayStartsAt}</label>
-                <select id="s-daystart" className="input num" value={settings.dayStart ?? 0}
-                  onChange={(e) => { const m = Number(e.target.value); update((s) => { const { dayStart: _, ...rest } = s; return m ? { ...rest, dayStart: m } : rest; }); }}>
-                  {[0, 1, 2, 3, 4, 5, 6].map((h) => <option key={h} value={h * 60}>{clock(h * 60)}</option>)}
-                </select>
-              </div>
-              <span className="muted" style={{ paddingBottom: 9 }}>{T.dayStartAbout}</span>
-            </div>
-          </div>
-        </section>
-        <section className="set-row" aria-labelledby="s-sched">
-          <div className="about">
-            <h2 id="s-sched" tabIndex={-1}>{T.scheduleTitle}</h2>
-            <p>{T.scheduleAbout}</p>
-          </div>
-          <div className="set-panel">
-            <p className="muted">{T.settingSummary.repeats((settings.schedule ?? []).length)}</p>
-            <div><button type="button" className="btn" onClick={() => setImporting(true)}>{T.schedImport.open}</button></div>
-            <ScheduleImport open={importing} onClose={() => setImporting(false)} onAdd={(add) => {
-              update((s) => ({ ...s, schedule: [...(s.schedule ?? []), ...add] }));
-              offerUndo(T.schedImport.added(add.length), () => update((s) => ({ ...s, schedule: (s.schedule ?? []).filter((x) => !add.some((a) => a.id === x.id)) })));
-            }} />
-            {[...(settings.schedule ?? [])].sort((a, b) => a.start - b.start).map((r) => {
-              const setRep = (patch: Partial<Repeat>) => update((s) => ({ ...s, schedule: (s.schedule ?? []).map((x) => (x.id === r.id ? { ...x, ...patch } : x)) }));
-              return (
-                <div className="tpl-set" key={r.id}>
-                  <div className="tpl-set-top">
-                    <input className="input" aria-label={T.whatFor} value={r.label} placeholder={T.untitledBlock} onChange={(e) => setRep({ label: e.target.value })} />
-                    <span className="muted num">{clock(r.start)}–{clock(r.end)} · {r.subject ? `${r.subject} · ` : ''}{T.kinds[r.kind].name}{(r.every ?? 1) > 1 ? ` · ${T.everyOtherWeek}` : ''}</span>
-                    <button type="button" className="btn ghost icon" aria-label={T.scheduleRemove(r.label || T.untitledBlock)}
-                      onClick={() => {
-                        const at = (settings.schedule ?? []).findIndex((x) => x.id === r.id);
-                        update((s) => ({ ...s, schedule: (s.schedule ?? []).filter((x) => x.id !== r.id) }));
-                        offerUndo(T.deleted(r.label || T.untitledBlock), () => update((s) => ({ ...s, schedule: insertAt(s.schedule ?? [], at, r) })));
-                      }}><IconX /></button>
-                  </div>
-                  <DayChips days={r.days} onChange={(days) => (days.length ? setRep({ days }) : undefined)} label={T.repeatWeekly} />
-                </div>
-              );
-            })}
-          </div>
-        </section>
-        <ScheduleExceptions settings={settings} update={update} />
-        <section className="set-row" aria-labelledby="s-carry">
-          <div className="about">
-            <h2 id="s-carry" tabIndex={-1}>{T.carryTitle}</h2>
-            <p>{T.carryAbout}</p>
-          </div>
-          <div className="set-panel">
-            <label className="switch-row"><input type="checkbox" className="switch" checked={!!settings.unifiedTasks} onChange={e => update(s => ({ ...s, unifiedTasks: e.target.checked }))} />{T.unifiedTasks}</label>
+            {!settings.wholeDay && <span className="set-range">
+              <select id="s-start" className="input num time" aria-label={T.startsAt} value={settings.startHour}
+                onChange={(e) => update((s) => ({ ...s, startHour: Number(e.target.value), endHour: Math.max(s.endHour, Number(e.target.value) + 1) }))}>
+                {hours.slice(0, 24).map((h) => <option key={h} value={h}>{clock(h * 60)}</option>)}
+              </select>
+              <span aria-hidden="true">–</span>
+              <select id="s-end" className="input num time" aria-label={T.endsAt} value={settings.endHour} onChange={(e) => update((s) => ({ ...s, endHour: Number(e.target.value) }))}>
+                {hours.filter((h) => h > settings.startHour).map((h) => <option key={h} value={h}>{clock(h * 60)}</option>)}
+              </select>
+            </span>}
+          </SettingRow>
+          <SettingRow id="s-daystart-title" title={T.dayStartsAt} about={T.dayStartAbout}>
+            <select id="s-daystart" className="input num" aria-labelledby="s-daystart-title" value={settings.dayStart ?? 0}
+              onChange={(e) => { const m = Number(e.target.value); update((s) => { const { dayStart: _, ...rest } = s; return m ? { ...rest, dayStart: m } : rest; }); }}>
+              {[0, 1, 2, 3, 4, 5, 6].map((h) => <option key={h} value={h * 60}>{clock(h * 60)}</option>)}
+            </select>
+          </SettingRow>
+          <WeeklySchedule />
+          <ScheduleExceptions settings={settings} update={update} />
+          <SettingRow id="s-carry" title={T.carryTitle} about={W.carryAbout}>
             <Segmented role="group" aria-labelledby="s-carry">
               <button type="button" aria-pressed={(settings.carryTasks ?? 'ask') === 'ask'} onClick={() => update((s) => ({ ...s, carryTasks: 'ask' }))}>{T.carryAsk}</button>
               <button type="button" aria-pressed={settings.carryTasks === 'auto'} onClick={() => update((s) => ({ ...s, carryTasks: 'auto' }))}>{T.carryAuto}</button>
             </Segmented>
-          </div>
-        </section>
-  </div><h2 className="settings-group" id="group-s-remind">{T.plannerGroups.focus}</h2><div className="settings-list">
-        <section className="set-row" aria-labelledby="s-remind">
-          <div className="about">
-            <h2 id="s-remind" tabIndex={-1}>{T.remindTitle}</h2>
-            <p>{T.remindAbout}</p>
-          </div>
-          <div className="set-panel">
-            <Segmented role="group" aria-labelledby="s-remind">
-              {([null, 0, 5, 10] as (number | null)[]).map((v) => (
-                <button key={String(v)} type="button" aria-pressed={(settings.reminders?.before ?? null) === v}
-                  onClick={() => {
-                    update((s) => ({ ...s, reminders: { autoFocus: s.reminders?.autoFocus ?? false, before: v } }));
-                    if (v != null && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(setPerm);
-                  }}>
-                  {v == null ? T.remindOff : v === 0 ? T.remindAt : T.remindBefore(v)}
-                </button>
-              ))}
-            </Segmented>
-            <PushSetting />
-            <label className="switch-row">
-              <input type="checkbox" className="switch" checked={settings.reminders?.autoFocus ?? false}
-                onChange={(e) => update((s) => ({ ...s, reminders: { before: s.reminders?.before ?? null, autoFocus: e.target.checked } }))} />
-              {T.autoFocusLbl}
-            </label>
-            {settings.reminders?.before != null && 'Notification' in window && perm !== 'granted' && (
-              <p className="muted">{perm === 'denied' ? T.notifyBlocked : <button type="button" className="btn" onClick={() => Notification.requestPermission().then(setPerm)}>{T.notifyBtn}</button>}</p>
-            )}
-          </div>
-        </section>
-        <section className="set-row" aria-labelledby="s-quiet"><div className="about"><h2 id="s-quiet">{T.quietHours}</h2><p>{T.settingDescriptions.quietHours}</p></div><div className="set-panel"><label><input type="checkbox" checked={settings.quietHours?.enabled ?? false} onChange={e => update(s => ({ ...s, quietHours: { from: '22:00', to: '07:00', ...s.quietHours, enabled: e.target.checked } }))} />{T.quietHours}</label>{(['from','to'] as const).map(key => <input key={key} className="input" type="time" aria-label={T.quietHours + ' ' + (key === 'from' ? T.workday : T.quietHours)} value={settings.quietHours?.[key] ?? (key === 'from' ? '22:00' : '07:00')} onChange={e => update(s => ({ ...s, quietHours: { enabled: false, from: '22:00', to: '07:00', ...s.quietHours, [key]: e.target.value } }))} />)}</div></section>
-        <section className="set-row" aria-labelledby="s-notif">
-          <div className="about">
-            <h2 id="s-notif" tabIndex={-1}>{T.notif.title}</h2>
-            <p>{T.notif.about}</p>
-          </div>
-          <div className="set-panel">
-            <NotificationSettings />
-          </div>
-        </section>
+          </SettingRow>
+          <SwitchRow id="s-unified" title={T.unifiedTasks} about={W.unifiedAbout} checked={!!settings.unifiedTasks} onChange={v => update(s => ({ ...s, unifiedTasks: v }))} />
+        </SettingsGroup>
 
+        <SettingsGroup id="group-focus" title={T.plannerGroups.focus}>
+          <SettingRow id="s-remind" title={T.remindTitle} about={W.remindAbout}
+            body={reminder != null && 'Notification' in window && perm !== 'granted' && (
+              <p className="set-note">{perm === 'denied' ? T.notifyBlocked : <button type="button" className="btn" onClick={() => Notification.requestPermission().then(setPerm)}>{T.notifyBtn}</button>}</p>
+            )}>
+            <select className="input" aria-labelledby="s-remind" value={reminder == null ? '' : String(reminder)} onChange={(e) => {
+              const v = e.target.value === '' ? null : Number(e.target.value);
+              update((s) => ({ ...s, reminders: { autoFocus: s.reminders?.autoFocus ?? false, before: v } }));
+              if (v != null && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(setPerm);
+            }}>
+              {([null, 0, 5, 10] as (number | null)[]).map((v) => <option key={String(v)} value={v == null ? '' : v}>{v == null ? T.remindOff : v === 0 ? T.remindAt : T.remindBefore(v)}</option>)}
+            </select>
+          </SettingRow>
+          <SwitchRow id="s-autofocus" title={W.autoFocusTitle} about={T.autoFocusLbl} checked={settings.reminders?.autoFocus ?? false}
+            onChange={v => update((s) => ({ ...s, reminders: { before: s.reminders?.before ?? null, autoFocus: v } }))} />
+          <SettingRow id="s-quiet" title={T.quietHours} about={T.settingDescriptions.quietHours} className="quiet">
+            <span className="set-range">
+              <input className="input num time" type="time" aria-label={`${T.quietHours}: ${T.startsAt}`} disabled={!settings.quietHours?.enabled}
+                value={settings.quietHours?.from ?? '22:00'} onChange={e => update(s => ({ ...s, quietHours: { enabled: false, to: '07:00', ...s.quietHours, from: e.target.value } }))} />
+              <span aria-hidden="true">–</span>
+              <input className="input num time" type="time" aria-label={`${T.quietHours}: ${T.endsAt}`} disabled={!settings.quietHours?.enabled}
+                value={settings.quietHours?.to ?? '07:00'} onChange={e => update(s => ({ ...s, quietHours: { enabled: false, from: '22:00', ...s.quietHours, to: e.target.value } }))} />
+            </span>
+            <Switch aria-labelledby="s-quiet" checked={settings.quietHours?.enabled ?? false} onChange={e => update(s => ({ ...s, quietHours: { from: '22:00', to: '07:00', ...s.quietHours, enabled: e.target.checked } }))} />
+          </SettingRow>
+          <NotificationSettings />
+        </SettingsGroup>
 
-        </div><h2 className="settings-group" id="group-s-cal">{T.plannerGroups.calendars}</h2><div className="settings-list">
-        <Calendars />
-        </div><h2 className="settings-group" id="group-s-data">{T.plannerGroups.data}</h2><div className="settings-list">
-        <section className="set-row" aria-labelledby="s-data">
-          <div className="about">
-            <h2 id="s-data" tabIndex={-1}>{T.yourData}</h2>
-            <p>{T.dataAbout}</p>
-          </div>
-          <div className="set-panel">
-            <div className="data-action"><b>{T.settingSummary.downloads}</b><div className="settings-actions">
-              <a className="btn" href="/api/export" download>{T.download}</a>
-              <ExportDownloads />
-            </div></div>
-            <div className="data-action"><b>{T.settingSummary.imports}</b><div className="settings-actions">
-              <TaskImport />
-              <button type="button" className="btn" disabled={restoreBusy} onClick={() => file.current?.click()}>{T.importBackup}</button>
-              <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) doImport(f); e.target.value = ''; }} />
-            </div></div>
-            {preview && <div className="panel" data-testid="restore-preview" aria-busy={restoreBusy}>
-              <h3>{T.restorePreview}</h3>
-              <p>{T.restoreCount(preview.count)}</p>
-              <p>{T.restoreDates}: {preview.dates.length ? `${preview.dates[0]} ? ${preview.dates[preview.dates.length - 1]}` : T.restoreNoDays}</p>
-              <p>{T.restoreKinds}: {preview.kinds.map((k) => T.restoreKindNames[k]).join(', ') || T.restoreNoDays}</p>
-              <p className="notice">{T.restoreWarning}</p>
-              <button type="button" className="btn primary" disabled={restoreBusy} onClick={() => void confirmImport()}>{T.restoreConfirm}</button>{' '}
-              <button type="button" className="btn" disabled={restoreBusy} onClick={() => { setPreview(null); setImportError(false); }}>{T.cancel}</button>
-            </div>}
-            {importError && <p className="notice" role="alert">{T.restoreError}</p>}
-            {imported && <span className="muted" role="status">{imported}</span>}
-          </div>
-        </section>
-        <section className="set-row" aria-labelledby="s-tour">
-          <div className="about">
-            <h2 id="s-tour" tabIndex={-1}>{T.tourSettings}</h2>
-            <p>{T.tourAbout}</p>
-          </div>
-          <div className="set-panel">
-            <div className="settings-actions"><button type="button" className="btn" onClick={() => { update((s) => ({ ...s, setupDone: true, tourDone: false })); navigate(`/day/${today()}`); }}>{T.showTour}</button>
-              <button type="button" className="btn" onClick={() => update((x) => ({ ...x, setupDone: false, tourDone: false, setupAgain: true }))}>{T.runSetup}</button></div>
-            <p className="hint">{T.keysHint}</p>
-          </div>
-        </section>
-        <section className="set-row" aria-labelledby="s-about">
-          <div className="about">
-            <h2 id="s-about" tabIndex={-1}>{A.source}</h2>
-            <p>{A.sourceAbout}</p>
-          </div>
-          <div className="set-panel">
-            <div><a className="btn" href={source} target="_blank" rel="noreferrer">{A.source}</a></div>
-          </div>
-        </section>
+        <SettingsGroup id="group-calendars" title={T.plannerGroups.calendars}>
+          <Calendars />
+        </SettingsGroup>
 
-      </div></div></div>
-      )}
-    </>
+        <SettingsGroup id="group-data" title={T.plannerGroups.data}>
+          <DataRows />
+          <section className="set-rows" aria-labelledby="s-tour">
+            <h3 id="s-tour" className="sr-only">{T.tourSettings}</h3>
+            <SettingRow id="s-tour-show" title={T.tourSettings} about={T.tourAbout}>
+              <button type="button" className="btn" onClick={() => { update((s) => ({ ...s, setupDone: true, tourDone: false })); navigate(`/day/${today()}`); }}>{T.showTour}</button>
+            </SettingRow>
+            <SettingRow id="s-setup" title={W.setupTitle} about={W.setupAbout}>
+              <button type="button" className="btn" onClick={() => update((x) => ({ ...x, setupDone: false, tourDone: false, setupAgain: true }))}>{T.runSetup}</button>
+            </SettingRow>
+            <SettingRow id="s-keys" title={W.keysTitle} about={T.keysHint} inline>
+              <button type="button" className="btn" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>{W.show}</button>
+            </SettingRow>
+          </section>
+          <SettingRow id="s-about" title={A.source} about={A.sourceAbout} inline>
+            <a className="btn" href={source} target="_blank" rel="noreferrer">{W.sourceOpen}</a>
+          </SettingRow>
+        </SettingsGroup>
+      </div>
+    </div>
+  );
+}
+
+/** Repeating blocks: how many, an import, and the list to adjust days or stop one. */
+function WeeklySchedule() {
+  const T = useT(), W = T.settingsUi;
+  const { settings, update } = useSettings();
+  const [importing, setImporting] = useState(false);
+  const list = [...(settings.schedule ?? [])].sort((a, b) => a.start - b.start);
+  const importer = <ScheduleImport open={importing} onClose={() => setImporting(false)} onAdd={(add) => {
+    update((s) => ({ ...s, schedule: [...(s.schedule ?? []), ...add] }));
+    offerUndo(T.schedImport.added(add.length), () => update((s) => ({ ...s, schedule: (s.schedule ?? []).filter((x) => !add.some((a) => a.id === x.id)) })));
+  }} />;
+  const importButton = <button type="button" className="btn" aria-label={T.schedImport.open} title={T.schedImport.open} onClick={() => setImporting(true)}>{W.importTimetable}</button>;
+  if (!list.length) return <SettingRow id="s-sched" title={T.scheduleTitle} about={W.scheduleAbout} summary={T.settingSummary.repeats(0)}>{importButton}{importer}</SettingRow>;
+  return (
+    <SettingDisclosure id="s-sched" title={T.scheduleTitle} about={W.scheduleAbout} summary={T.settingSummary.repeats(list.length)} actions={<>{importButton}{importer}</>}>
+      <p className="set-note">{W.scheduleHint}</p>
+      <div className="set-list">
+        {list.map((r) => {
+          const setRep = (patch: Partial<Repeat>) => update((s) => ({ ...s, schedule: (s.schedule ?? []).map((x) => (x.id === r.id ? { ...x, ...patch } : x)) }));
+          return (
+            <div className="set-item repeat-item" key={r.id}>
+              <input className="input" aria-label={T.whatFor} value={r.label} placeholder={T.untitledBlock} onChange={(e) => setRep({ label: e.target.value })} />
+              <span className="muted num">{clock(r.start)}–{clock(r.end)} · {r.subject ? `${r.subject} · ` : ''}{T.kinds[r.kind].name}{(r.every ?? 1) > 1 ? ` · ${T.everyOtherWeek}` : ''}</span>
+              <DayChips days={r.days} onChange={(days) => (days.length ? setRep({ days }) : undefined)} label={T.repeatWeekly} />
+              <button type="button" className="btn ghost icon" aria-label={T.scheduleRemove(r.label || T.untitledBlock)}
+                onClick={() => {
+                  const at = (settings.schedule ?? []).findIndex((x) => x.id === r.id);
+                  update((s) => ({ ...s, schedule: (s.schedule ?? []).filter((x) => x.id !== r.id) }));
+                  offerUndo(T.deleted(r.label || T.untitledBlock), () => update((s) => ({ ...s, schedule: insertAt(s.schedule ?? [], at, r) })));
+                }}><IconX /></button>
+            </div>
+          );
+        })}
+      </div>
+    </SettingDisclosure>
+  );
+}
+
+/** Download and import, one row each; the restore preview and the task import open below their row. */
+function DataRows() {
+  const T = useT(), W = T.settingsUi;
+  const [preview, setPreview] = useState<{ data: unknown; count: number; dates: string[]; kinds: string[] } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [imported, setImported] = useState<string | null>(null);
+  const [tasks, setTasks] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+
+  async function read(f: File) {
+    setImported(null); setPreview(null); setError(false);
+    try {
+      const data = JSON.parse(await f.text());
+      const docs = data?.docs;
+      if (!Array.isArray(docs) || !docs.every((d) => d && typeof d.key === 'string' && /^(day:\d{4}-\d{2}-\d{2}|week:\d{4}-W\d{2}|month:\d{4}-\d{2}|quarter:\d{4}-Q[1-4]|year:\d{4}|settings|inbox|boards)$/.test(d.key) && d.value && typeof d.value === 'object')) throw new Error();
+      setPreview({ data, count: docs.length, dates: docs.filter((d) => d.key.startsWith('day:')).map((d) => d.key.slice(4)).sort(), kinds: [...new Set<string>(docs.map((d) => d.key.split(':')[0]))] });
+    } catch { setError(true); }
+  }
+  async function restore() {
+    if (!preview || busy) return;
+    setBusy(true);
+    try {
+      const res = await api.import(preview.data);
+      setImported(T.imported(res.count)); setPreview(null);
+      setTimeout(() => location.reload(), 900);
+    } catch { setError(true); }
+    finally { setBusy(false); }
+  }
+  const body = (tasks || preview || error || imported) && <>
+    {tasks && <TaskImport onClose={() => setTasks(false)} />}
+    {preview && <div className="set-form" data-testid="restore-preview" aria-busy={busy}>
+      <h4>{T.restorePreview}</h4>
+      <p>{T.restoreCount(preview.count)} · {T.restoreDates}: {preview.dates.length ? `${preview.dates[0]} – ${preview.dates[preview.dates.length - 1]}` : T.restoreNoDays}</p>
+      <p>{T.restoreKinds}: {preview.kinds.map((k) => T.restoreKindNames[k]).join(', ') || T.restoreNoDays}</p>
+      <p className="notice">{T.restoreWarning}</p>
+      <div className="row-actions">
+        <button type="button" className="btn primary" disabled={busy} onClick={() => void restore()}>{T.restoreConfirm}</button>
+        <button type="button" className="btn" disabled={busy} onClick={() => { setPreview(null); setError(false); }}>{T.cancel}</button>
+      </div>
+    </div>}
+    {error && <p className="err-line" role="alert">{T.restoreError}</p>}
+    {imported && <p className="set-note" role="status">{imported}</p>}
+  </>;
+  return (
+    <section className="set-rows" aria-labelledby="s-data">
+      <h3 id="s-data" className="sr-only">{T.yourData}</h3>
+      <SettingRow id="s-download" title={W.downloadTitle} about={W.downloadAbout}>
+        <a className="btn" href="/api/export" download>{W.downloadBackup}</a>
+        <ExportDownloads />
+      </SettingRow>
+      <SettingRow id="s-import" title={W.importTitle} about={W.importAbout} body={body}>
+        <button type="button" className="btn" data-testid="task-import-open" aria-expanded={tasks} onClick={() => setTasks(!tasks)}>{T.taskImport.title}</button>
+        <button type="button" className="btn" disabled={busy} onClick={() => file.current?.click()}>{T.importBackup}</button>
+        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void read(f); e.target.value = ''; }} />
+      </SettingRow>
+    </section>
   );
 }
 
 /** Calendars to plan around: read-only feeds, checked before they are kept. */
 function Calendars() {
-  const T = useT();
+  const T = useT(), W = T.settingsUi;
   const { settings, update } = useSettings();
   const cals = settings.calendars ?? [];
   const { source } = useAccount();
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
-  const [state, setState] = useState<{ busy?: boolean; error?: string; added?: number } | null>(null);
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<{ busy?: string; error?: string; added?: number; refreshed?: number } | null>(null);
+  const [feeds, setFeeds] = useState<Record<string, CalendarFeedState>>({});
   const failing = useCalendarErrors();
-  const [refreshed, setRefreshed] = useState<number | null>(null);
+  const ids = cals.map(c => c.id).join(',');
+  const keep = (list: CalendarFeedState[]) => setFeeds(old => ({ ...old, ...Object.fromEntries(list.map(f => [f.id, f])) }));
+  useEffect(() => { if (ids) api.calendarFeeds().then(r => keep(r.feeds)).catch(() => {}); }, [ids]);
+  const when = (ms: number) => {
+    const d = new Date(ms);
+    return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(T.locale, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleString(T.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  };
   const add = async () => {
-    setState({ busy: true });
+    setState({ busy: 'add' });
     try {
       const r = await api.checkCalendar(url.trim(), viewerZone());
       update((s) => ({ ...s, calendars: [...(s.calendars ?? []), { id: uid(), name: name.trim() || new URL(url.trim().replace(/^webcals?:/i, 'https:')).hostname, url: url.trim() }] }));
       refreshCalendars();
-      setName(''); setUrl(''); setState({ added: r.upcoming });
+      setName(''); setUrl(''); setState({ added: r.upcoming }); setOpen(false);
+      setTimeout(() => api.calendarFeeds().then(x => keep(x.feeds)).catch(() => {}), 600);
     } catch (e) {
       const code = e instanceof ApiError ? e.code.replace(/^cal-/, '') : 'unreachable';
       setState({ error: T.calErrors[code] ?? T.calErrors.unreachable });
     }
   };
+  const refresh = async (id: string) => {
+    setState({ busy: id });
+    try {
+      const result = await api.refreshCalendarFeeds(id);
+      keep(result.feeds ?? []);
+      refreshCalendars();
+      if (result.errors.length) setState({ error: result.errors.map(e => (cals.find(c => c.id === e.id)?.name ?? '') + ': ' + (T.calErrors[e.error] ?? T.calErrors.unreachable)).join('; ') });
+      else setState({ refreshed: result.updatedAt });
+    } catch { setState({ error: T.calErrors.unreachable }); }
+  };
+  const guide = `${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`;
+  const list = <>
+    {!!cals.length && <div className="set-list">
+      {cals.map((c) => {
+        const f = feeds[c.id];
+        return (
+          <div className="set-item feed-item" key={c.id}>
+            <IconCalendar />
+            <div><b>{c.name}</b><small>{failing.has(c.id) ? T.calFailing : hostOf(c.url)} · {f?.fetchedAt ? W.calRefreshed(when(f.fetchedAt)) : W.calNotRefreshed}</small></div>
+            <span className="row-actions">
+              <button type="button" className="btn ghost sm" disabled={!!state?.busy} aria-label={W.calRefresh(c.name)} onClick={() => void refresh(c.id)}>{T.refreshNow}</button>
+              <button type="button" className="btn ghost icon" aria-label={T.calRemove(c.name)}
+                onClick={() => {
+                  const at = cals.findIndex((x) => x.id === c.id);
+                  update((s) => ({ ...s, calendars: (s.calendars ?? []).filter((x) => x.id !== c.id) }));
+                  refreshCalendars();
+                  offerUndo(T.deleted(c.name), () => { update((s) => ({ ...s, calendars: insertAt(s.calendars ?? [], at, c) })); refreshCalendars(); });
+                }}><IconX /></button>
+            </span>
+          </div>
+        );
+      })}
+    </div>}
+    {state?.error && <p className="err-line" role="alert">{state.error}</p>}
+    {state?.added != null && <p className="set-note" role="status">{T.calAdded(state.added)}</p>}
+    {state?.refreshed != null && <p className="set-note" role="status">{T.lastUpdated}: {when(state.refreshed)}</p>}
+  </>;
   return (
-    <section className="set-row" aria-labelledby="s-cal">
-      <div className="about">
-        <h2 id="s-cal" tabIndex={-1}>{T.calTitle}</h2>
-        <p>{T.calAbout}</p>
-      </div>
-      <div className="set-panel">
-        {!!cals.length && <div><button className="btn" disabled={state?.busy} onClick={async () => { setState({ busy: true }); try { const result = await api.refreshCalendarFeeds(); refreshCalendars(); if (result.errors.length) setState({ error: result.errors.map(e => (cals.find(c => c.id === e.id)?.name ?? '') + ': ' + (T.calErrors[e.error] ?? T.calErrors.unreachable)).join('; ') }); else { setState(null); setRefreshed(result.updatedAt); } } catch { setState({ error: T.calErrors.unreachable }); } }}>{T.refreshNow}</button>{refreshed && <p role="status">{T.lastUpdated}: {new Date(refreshed).toLocaleString(T.locale)}</p>}</div>}
-        {cals.length === 0 ? <p className="muted">{T.calNone}</p> : (
-          <div className="cal-list">
-            {cals.map((c) => (
-              <div className="cal-row" key={c.id}>
-                <IconCalendar />
-                <div><b>{c.name}</b><small>{failing.has(c.id) ? T.calFailing : hostOf(c.url)}</small></div>
-                <button type="button" className="btn ghost icon" aria-label={T.calRemove(c.name)}
-                  onClick={() => {
-                    const at = cals.findIndex((x) => x.id === c.id);
-                    update((s) => ({ ...s, calendars: (s.calendars ?? []).filter((x) => x.id !== c.id) }));
-                    refreshCalendars();
-                    offerUndo(T.deleted(c.name), () => { update((s) => ({ ...s, calendars: insertAt(s.calendars ?? [], at, c) })); refreshCalendars(); });
-                  }}><IconX /></button>
-              </div>
-            ))}
-          </div>
-        )}
-        <form className="cal-form" onSubmit={(e) => { e.preventDefault(); if (!state?.busy) add(); }}>
-          <div className="field">
-            <label htmlFor="cal-name">{T.calName}</label>
-            <input id="cal-name" className="input" maxLength={40} placeholder={T.calNamePh} value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div className="field grow">
-            <label htmlFor="cal-url">{T.calUrl}</label>
-            <input id="cal-url" className="input" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
-              value={url} onChange={(e) => { setUrl(e.target.value); setState(null); }} />
-          </div>
-          <button type="submit" className="btn" disabled={!url.trim() || state?.busy}>{state?.busy ? T.calChecking : T.calAdd}</button>
-        </form>
-        {state?.error && <p className="err-line" role="alert">{state.error}</p>}
-        {state?.added != null && <p className="ok-line" role="status">{T.calAdded(state.added)}</p>}
-        <p className="hint">{T.calHowTo} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></p>
-      </div>
-    </section>
+    <SettingDisclosure id="s-cal" title={T.calTitle} about={<>{W.calAbout} <a href={guide} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></>}
+      summary={T.settingSummary.feeds(cals.length)} action={W.calAddTitle} open={open} onOpenChange={setOpen} list={list}>
+      <form className="set-fields" onSubmit={(e) => { e.preventDefault(); if (!state?.busy) void add(); }}>
+        <div className="field">
+          <label htmlFor="cal-name">{T.calName}</label>
+          <input id="cal-name" className="input" maxLength={40} placeholder={T.calNamePh} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="field grow">
+          <label htmlFor="cal-url">{T.calUrl}</label>
+          <input id="cal-url" className="input" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
+            value={url} onChange={(e) => { setUrl(e.target.value); setState(null); }} />
+        </div>
+        <button type="submit" className="btn" disabled={!url.trim() || !!state?.busy}>{state?.busy === 'add' ? T.calChecking : T.calAdd}</button>
+      </form>
+    </SettingDisclosure>
   );
 }
 
@@ -408,3 +408,4 @@ function useCalendarErrors() {
   const data = useCalendar(d, d);
   return new Set((data?.errors ?? []).map((e) => e.id));
 }
+

@@ -20,6 +20,8 @@ mkdirSync(dir, { recursive: true });
 let passed = 0;
 const check = (name, ok) => { assert.ok(ok, name); passed++; console.log('PASS ' + name); };
 const card = id => page.locator(`section.set-row[aria-labelledby="${id}"]`);
+// Complex rows open their editor with the row's own toggle; reopen after a reload.
+const open = async id => { const t = card(id).locator(':scope > .set-control > .set-toggle'); if (await t.getAttribute('aria-expanded') === 'false') await t.click(); };
 try {
   for (const tab of ['account', 'server', 'status']) {
     for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
@@ -34,10 +36,12 @@ try {
   }
   if (stage === 'after') {
     await page.goto(srv.url + '/settings/account');
+    await open('a-account');
     await page.locator('#a-name').fill('Account review');
     await card('a-account').getByRole('button', { name: 'Save', exact: true }).click();
     await card('a-account').locator('.ok-line').waitFor();
     await page.reload();
+    await open('a-account');
     check('profile persists', await page.locator('#a-name').inputValue() === 'Account review');
     await page.route('**/api/account', route => route.request().method() === 'PATCH' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"other"}' }) : route.continue());
     await page.locator('#a-name').fill('Rejected name');
@@ -45,6 +49,7 @@ try {
     await card('a-account').getByRole('alert').waitFor();
     check('profile save failure is visible', true);
     await page.unroute('**/api/account');
+    await open('a-pw');
     await page.locator('#a-cur').fill('incorrect-password');
     await page.locator('#a-new').fill('Different-example-password-456');
     await card('a-pw').getByRole('button', { name: 'Change password', exact: true }).click();
@@ -57,6 +62,7 @@ try {
     check('sessions card lists current device', await card('a-sessions').locator('.session-row').count() > 0);
     check('data export works', (await api.call('/api/export')).status === 200);
     const downloading = page.waitForEvent('download');
+    await open('a-del');
     await card('a-del').getByRole('link', { name: 'Download your data first' }).click();
     const downloaded = await downloading;
     const exported = JSON.parse(readFileSync(await downloaded.path(), 'utf8'));
@@ -66,7 +72,6 @@ try {
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('WebAuthn.enable');
     await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
-    await page.locator('#a-pk-name').fill('Review key');
     await card('a-pk').getByRole('button', { name: 'Add a passkey', exact: true }).click();
     await card('a-pk').locator('.session-row').waitFor();
     check('virtual passkey enrollment succeeds', true);
@@ -121,6 +126,7 @@ try {
     await card('a-2fa').getByRole('button', { name: 'Turn on two-step sign-in', exact: true }).waitFor();
     check('TOTP disables', true);
     const pub = card('publication-title');
+    await open('publication-title');
     await pub.locator('.row-actions button').first().click();
     await pub.locator('input[readonly]').waitFor();
     const firstUrl = await pub.locator('input[readonly]').inputValue();
@@ -134,6 +140,7 @@ try {
     await pub.locator('input[readonly]').waitFor({ state: 'detached' });
     check('calendar revoke denies URL', (await fetch(rotated)).status === 404);
 
+    await open('a-dav');
     await page.locator('#a-dav-name').fill('Review DAV');
     await card('a-dav').getByRole('button', { name: 'Make an app password', exact: true }).click();
     await card('a-dav').locator('.dav-pw code').waitFor();
@@ -144,6 +151,7 @@ try {
     await card('a-dav').getByRole('button', { name: 'Revoke all app passwords', exact: true }).click();
     await card('a-dav').locator('.session-row').waitFor({ state: 'detached' });
     check('app password revoked', (await dav()).status === 401);
+    await open('a-nc');
     await page.locator('#a-nc-url').fill('https://unreachable.invalid');
     await page.locator('#a-nc-user').fill('review');
     await page.locator('#a-nc-pw').fill('throwaway-password');
@@ -191,17 +199,21 @@ try {
     // Remove the request invitation before the independent invitation test.
     await card('s-invites').getByRole('button', { name: 'Revoke', exact: true }).click();
     await card('s-invites').locator('.session-row').waitFor({ state: 'detached' });
+    const modes = ['open', 'approve', 'invite', 'closed'];
     for (let i = 0; i < 4; i++) {
-      await card('s-server').locator('.segmented button').nth(i).click();
-      await page.waitForFunction(index => document.querySelectorAll('#s-mode + .segmented button')[index]?.getAttribute('aria-pressed') === 'true', i);
+      await page.locator('#s-mode').selectOption(modes[i]);
+      await page.waitForFunction(mode => { const s = document.querySelector('#s-mode'); return s?.value === mode && !s.disabled; }, modes[i]);
       await page.reload();
-      check('registration mode persists ' + i, await card('s-server').locator('.segmented button').nth(i).getAttribute('aria-pressed') === 'true');
+      await page.locator('#s-mode').waitFor();
+      check('registration mode persists ' + i, await page.locator('#s-mode').inputValue() === modes[i]);
     }
     for (const [id, field, value] of [['s-note', '#s-note-text', 'Review signup note']]) {
+      await open(id);
       await page.locator(field).fill(value);
       await card(id).locator('button[type=submit]').click();
       await page.waitForTimeout(250);
       await page.reload();
+      await open(id);
       check(id + ' persists', await page.locator(field).inputValue() === value);
       await page.route('**/api/admin/state', route => route.request().method() === 'PUT' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"other"}' }) : route.continue());
       await page.locator(field).fill('Rejected');
@@ -211,27 +223,33 @@ try {
       await page.unroute('**/api/admin/state');
     }
 
-    await card('s-server').locator('.segmented button').nth(0).click();
-    await page.locator('#s-domains').waitFor();
+    await page.locator('#s-mode').selectOption('open');
+    await card('s-domains-row').waitFor();
+    await open('s-domains-row');
     await page.locator('#s-domains').fill('example.test');
-    await card('s-server').locator('.domains-form button').click();
+    await card('s-domains-row').locator('.domains-form button').click();
+    await card('s-domains-row').locator('.set-summary').getByText('example.test').waitFor();
     await page.reload();
+    await open('s-domains-row');
     check('allowed domains persist', await page.locator('#s-domains').inputValue() === 'example.test');
     await fail('**/api/admin/state');
-    await card('s-server').locator('.domains-form button').click();
-    await card('s-server').getByRole('alert').waitFor();
+    await card('s-domains-row').locator('.domains-form button').click();
+    await card('s-domains-row').getByRole('alert').waitFor();
     check('domain save failure visible', true);
     await page.unroute('**/api/admin/state');
+    await open('s-announcement');
     await page.locator('#announcement-text').fill('Browser review announcement');
-    await card('s-announcement').locator('button').click();
+    await card('s-announcement').locator('button[type=submit]').click();
     await card('s-announcement').getByRole('status').waitFor();
     await page.reload();
+    await open('s-announcement');
     check('announcement persists', await page.locator('#announcement-text').inputValue() === 'Browser review announcement');
     await fail('**/api/admin/announcement');
-    await card('s-announcement').locator('button').click();
+    await card('s-announcement').locator('button[type=submit]').click();
     await card('s-announcement').getByText('Could not save announcement.', { exact: true }).waitFor();
     check('announcement failure visible', true);
     await page.unroute('**/api/admin/announcement');
+    await open('s-invites');
     await page.locator('#iv-note').fill('Browser invitation');
     await card('s-invites').locator('button[type=submit]').click();
     await card('s-invites').locator('.invite-link input').waitFor();
@@ -286,12 +304,14 @@ try {
 
     await page.goto(srv.url + '/settings/status');
     await page.locator('#status-health').waitFor();
-    await page.locator('.status-heading button').click();
-    await page.locator('.status-heading button').waitFor({ state: 'visible' });
+    const refreshStatus = page.locator('[aria-labelledby="status-health"]').getByRole('button', { name: 'Refresh', exact: true });
+    await refreshStatus.click();
+    await refreshStatus.waitFor({ state: 'visible' });
     check('status refresh keeps health card', await page.locator('#status-health').count() === 1);
-    for (const group of await page.locator('.status-card .segmented button').all()) {
-      await group.click();
-      check('audit filter selects', await group.getAttribute('aria-pressed') === 'true');
+    const auditFilter = page.locator('[aria-labelledby="server-security-log"] select');
+    for (const value of ['login.', 'admin.', 'settings.', '']) {
+      await auditFilter.selectOption(value);
+      check('audit filter selects', await auditFilter.inputValue() === value);
     }
 
     check('recovery guide linked', await page.locator('section[aria-labelledby="status-backup"]').getByRole('link', { name: 'Read the guide', exact: true }).getAttribute('href') === 'https://github.com/syaltha0/shutdown-complete/blob/main/docs/self-hosting.md#backups-and-recovery');
@@ -316,6 +336,7 @@ try {
     await ownCtx.addCookies([{ name: 'sc_session', value: disposable.cookie.split('=')[1], url: srv.url }]);
     const own = await ownCtx.newPage();
     await own.goto(srv.url + '/settings/account');
+    await own.locator('[aria-labelledby="a-del"] .set-toggle').click();
     await own.locator('#a-del-pw').fill('Demo-password-1');
     await own.locator('[aria-labelledby="a-del"] button[type=submit]').click();
     await own.waitForURL('**/login');
@@ -323,11 +344,11 @@ try {
     await ownCtx.close();
     await page.goto(srv.url + '/settings/account');
     await fail('**/api/auth/logout');
-    await card('a-account').getByRole('button', { name: 'Sign out here', exact: true }).click();
-    await card('a-account').getByRole('alert').waitFor();
+    await card('a-signout').getByRole('button', { name: 'Sign out here', exact: true }).click();
+    await card('a-signout').getByRole('alert').waitFor();
     check('sign out failure visible', true);
     await page.unroute('**/api/auth/logout');
-    await card('a-account').getByRole('button', { name: 'Sign out here', exact: true }).click();
+    await card('a-signout').getByRole('button', { name: 'Sign out here', exact: true }).click();
     await page.waitForURL('**/login');
     check('sign out here redirects to login', true);
     // Restore only this suite's throwaway DB, then restart on that same directory.

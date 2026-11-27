@@ -1,64 +1,16 @@
-.server-status { min-width: 0; padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
-.status-heading, .status-card > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.status-heading { margin-bottom: 16px; }
-.status-heading h1, .status-heading h2, .status-card h3 { margin: 0; font-size: var(--fs-section); font-weight: 500; }
-.status-actions { display: flex; gap: 12px; }
-.status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
-.status-card { min-width: 0; padding: 20px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; }
-.status-card h2 { margin: 0 0 20px; font-size: var(--fs-section); font-weight: 500; }
-.server-status > .status-card { margin-bottom: 20px; }
-.server-status .segmented { max-width: 100%; flex-wrap: wrap; }
-.server-settings > .server-status { padding-bottom: 0; }
-.status-card dl { margin: 12px 0 0; }
-.status-row { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: var(--fs-small); }
-.status-row:last-child { border-bottom: 0; }
-.status-row dt { color: var(--muted); }
-.status-row dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.status-summary { margin: 12px 0; font-weight: 500; }
-.status-warnings { list-style: none; padding: 0; margin: 0; font-size: var(--fs-small); }
-.status-warning { color: inherit; border-left: 2px solid var(--border); padding-left: 12px; }
-.status-warning a, .status-sync-links a { display: inline-flex; align-items: center; min-height: 44px; }
-.status-sync-links { display: flex; flex-wrap: wrap; gap: 12px; }
-.status-meter { display: block; width: 100%; height: 6px; margin: 8px 0 16px; appearance: none; border: 0; background: var(--border); border-radius: 3px; }
-.status-meter::-webkit-meter-bar { background: var(--border); border: 0; height: 6px; }
-.status-meter::-webkit-meter-optimum-value { background: var(--muted); }
-.status-meter::-webkit-meter-suboptimum-value { background: var(--negative); }
+/* Server tab: security log, backups and server status, drawn with the shared settings rows (styles/settings.css). */
+.status-warnings { display: grid; gap: 4px; list-style: none; padding: 0; margin: 0; font-size: 13px; }
+.status-warning { padding: 6px 0 6px 12px; border-left: 2px solid var(--control); }
+.status-warning a, .status-sync-links a { color: var(--text); }
+.status-sync-links { display: inline-flex; flex-wrap: wrap; gap: 12px; margin-left: 8px; }
+.status-meter { display: block; width: 100%; height: 6px; margin: 4px 0; appearance: none; border: 0; background: var(--border); border-radius: 3px; }
+.status-meter::-webkit-meter-bar { background: var(--border); border: 0; height: 6px; border-radius: 3px; }
+.status-meter::-webkit-meter-optimum-value { background: var(--muted); border-radius: 3px; }
+.status-meter::-webkit-meter-suboptimum-value { background: var(--negative); border-radius: 3px; }
 .status-meter::-moz-meter-bar { background: var(--muted); }
 .status-meter:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--negative); }
-.server-management-title { margin: 40px 0 8px; font-size: var(--fs-section); font-weight: 500; }
-.server-management-nav { display: flex; gap: 8px 24px; flex-wrap: wrap; padding-bottom: 16px; }
-.server-management-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
-.server-settings > .set-row { grid-template-columns: minmax(180px, 280px) minmax(0, 1fr); gap: 24px; }
-.server-settings .set-row .about h2 { margin-top: 0; }
-.server-settings .set-row .about p { font-size: var(--fs-small); }
-.server-settings .btn, .server-settings .segmented button, .server-status .btn { min-height: 44px; }
-.server-settings .user-row { flex-wrap: wrap; }
-.server-settings .user-row .e { overflow-wrap: anywhere; }
-@media (max-width: 700px) {
-  .status-grid { grid-template-columns: minmax(0, 1fr); }
-  .status-card { padding: 16px 0; }
-  .server-settings > .set-row { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .server-settings .segmented { flex-wrap: wrap; }
-}
-
-.status-test { margin-top: 12px; }
-.status-test p { margin: 4px 0; font-size: var(--fs-small); }
-.status-test a { display: inline-flex; align-items: center; min-height: 44px; }
-
-.status-backup-file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
-.status-backup-file small { display: block; color: var(--muted); }
-.status-backup-file a { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.status-backups summary { min-height: 44px; cursor: pointer; padding-top: 12px; }
-
-.status-backup-file .backup-sure { flex-basis: 100%; min-width: 0; }
-.status-backup-file .input { max-width: 100%; }
-.status-backup-file .row-actions { flex-wrap: wrap; }
-.status-upload { position: relative; min-height: 44px; }
+.status-upload { position: relative; cursor: pointer; }
 .status-upload:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
-.status-backup-file .btn { min-height: 44px; }
-
-.status-backup-file .backup-sure { border: 1px solid var(--border); background: var(--bg); }
-.status-backup-file .backup-sure p { color: inherit; }
-.status-backup-file .row-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-
-/* The embedded section provides the server heading below the tabs. */
+.settings-list .status-backup-file { grid-template-columns: minmax(0, 1fr) auto; }
+.settings-list .status-backup-file .backup-sure { grid-column: 1 / -1; padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--ground); }
+.status-backups details summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; border-top: 1px solid var(--rule); font-size: 13px; }

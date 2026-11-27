@@ -31,14 +31,14 @@ try {
  else {
   await page.setViewportSize({width:1440,height:900});
   // Exercise every enabled persistent form control, retaining selectors across reloads.
-  const ids=['s-features','s-theme','s-hours','s-carry','s-metrics','s-focus','s-remind','s-tpl','s-ritual'];
+  const ids=['s-features','s-theme','s-hours','s-carry','s-unified','s-metrics','s-focus','s-remind','s-autofocus','s-tpl','s-ritual'];
   for(const id of process.argv.includes('--actions-only') ? [] : ids) {
    if(id==='s-metrics') {const v=(await api.get('settings')).value;await api.put('settings',{...v,features:{...v.features,metrics:true}});}
    await openEditor(id);
    const count=await card(id).locator('input, select').count();
    for(let i=0;i<count;i++) {
     let el=card(id).locator('input, select').nth(i);
-    if(!await el.isEnabled() || (id==='s-remind' && i===0)) continue; // Push subscription needs a real device and permission.
+    if(!await el.isEnabled()) continue; // Device push lives in its own row (s-push) and needs a real device and permission.
     const type=await el.getAttribute('type'); const tag=await el.evaluate(e=>e.tagName);
     if(type==='checkbox') {const expected=!await el.isChecked(); await el.setChecked(expected); await settle(); check(`${id} checkbox ${i} persists`,await card(id).locator('input, select').nth(i).isChecked()===expected);}
     else if(type==='range') {await el.press('Home'); await el.press('ArrowRight'); const expected=await el.inputValue(); await settle(); check(`${id} slider ${i} persists`,await card(id).locator('input, select').nth(i).inputValue()===expected);}
@@ -47,7 +47,7 @@ try {
    }
   }
   await openEditor('');
-  for(const id of ['s-hours','s-carry','s-remind']) {
+  for(const id of ['s-hours','s-carry','s-start-screen']) {
    const group=card(id).locator('[role="group"]').first(); const button=group.locator('button').last(); await button.click(); await settle(); check(`${id} segmented choice persists`,await card(id).locator('[role="group"]').first().locator('button').last().getAttribute('aria-pressed')==='true');
   }
   check('install section removed',await card('s-install').count()===0);

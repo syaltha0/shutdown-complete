@@ -1,16 +1,16 @@
 import { shortDate, toISODate } from '../lib/dates';
-import { Segmented } from '../components/Segmented';
 import { useEffect, useState } from 'react';
 import { useAccount } from '../App';
 import { useT } from '../lib/i18n';
 import './server-status.css';
 import type { ServerStatusData as Status } from '../lib/server-status';
 import { api, ApiError, type SecurityEvent, type BackupState } from '../lib/api';
+import { SettingRow } from '../components/SettingRow';
+import { SettingsGroup } from '../components/SettingsGroup';
 
-export function ServerStatus({ embedded = false }: {
-    embedded?: boolean;
-}) {
-    const { user, source } = useAccount(), T = useT(), W = T.serverStatus, useAttention = T.uiux.attention;
+/** The Server tab's last three groups: the security log, backups, and the server's health, storage and connections. */
+export function ServerStatus() {
+    const { user, source } = useAccount(), T = useT(), W = T.serverStatus, S = T.settingsUi, useAttention = T.uiux.attention;
     const [data, setData] = useState<Status | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(false);
     const [backups, setBackups] = useState<BackupState | null>(null);
     const [backupError, setBackupError] = useState<string | null>(null);
@@ -44,22 +44,15 @@ export function ServerStatus({ embedded = false }: {
         setBusy(true);
         setError(false);
         try {
-            if (backup)
-                await api.backupNow();
+            if (backup) await api.backupNow();
             const [status, copies] = await Promise.all([api.serverStatus(), api.backups()]);
             setData(status); setBackups(copies);
         }
-        catch {
-            setError(true);
-        }
-        finally {
-            setBusy(false);
-        }
+        catch { setError(true); }
+        finally { setBusy(false); }
     }
-    useEffect(() => { if (user.isAdmin)
-        void load(); }, [user.isAdmin]);
-    if (!user.isAdmin)
-        return null;
+    useEffect(() => { if (user.isAdmin) void load(); }, [user.isAdmin]);
+    if (!user.isAdmin) return null;
     const date = (v: string | null | undefined) => {
         if (!v) return W.unknown;
         const value = new Date(v);
@@ -68,8 +61,7 @@ export function ServerStatus({ embedded = false }: {
             hour: '2-digit', minute: '2-digit' });
     };
     const bytes = (v: number | null | undefined) => {
-        if (v == null)
-            return W.unknown;
+        if (v == null) return W.unknown;
         const unit = v < 1024 ? 0 : Math.min(3, Math.floor(Math.log(v) / Math.log(1024)));
         return new Intl.NumberFormat(T.locale, { maximumFractionDigits: 1 }).format(v / 1024 ** unit) + ' ' + ['B', 'KB', 'MB', 'GB'][unit];
     };
@@ -79,76 +71,87 @@ export function ServerStatus({ embedded = false }: {
     };
     const guide = `${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md`;
     const remedy = (w: string) => w === 'appUrlMissing' ? guide + '#e-mail-optional' : w.startsWith('backup') || w === 'diskFull' ? guide + '#backups-and-recovery' : /push|vapid/i.test(w) ? guide + '#mobile-reminders-and-offline-edits' : null;
-    const Heading = embedded ? 'h2' : 'h1';
     const yes = (v: boolean) => v ? W.yes : W.no;
-    const row = (label: string, value: React.ReactNode) => <div className="status-row" key={label}><dt>{label}</dt><dd>{value}</dd></div>;
-    const renderBackup = (b: BackupState['list'][number]) => <div className="status-backup-file" key={b.name}>
-           <span>{date(b.at)}<small>{bytes(b.size)} / {T.backup.kinds[b.kind]}</small></span>
-           <div className="row-actions"><a className="btn" href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download aria-label={T.backup.download(date(b.at))}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>{W.download}</a>
-           <button type="button" className="btn" disabled={busy} onClick={() => { setSure(sure === b.name ? null : b.name); setPw(''); setBackupError(null); }}>{T.backup.restore}</button></div>
-           {sure === b.name && <form className="backup-sure" onSubmit={e => {
+    const facts = (rows: [string, React.ReactNode][]) => <dl className="set-facts">{rows.map(([label, value]) => <div className="status-row" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
+    const renderBackup = (b: BackupState['list'][number]) => <div className="set-item status-backup-file" key={b.name}>
+           <span><b className="num">{date(b.at)}</b><small>{bytes(b.size)} · {T.backup.kinds[b.kind]}</small></span>
+           <div className="row-actions"><a className="btn ghost sm" href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download aria-label={T.backup.download(date(b.at))}>{W.download}</a>
+           <button type="button" className="btn ghost sm" disabled={busy} aria-expanded={sure === b.name} onClick={() => { setSure(sure === b.name ? null : b.name); setPw(''); setBackupError(null); }}>{T.backup.restore}</button></div>
+           {sure === b.name && <form className="set-form backup-sure" onSubmit={e => {
              e.preventDefault(); if (!pw || busy) return;
              setBusy(true); setBackupError(null);
              api.backupRestore(b.name, pw).then(() => setRestarting(true)).catch(x => setBackupError(x instanceof ApiError ? x.code : 'failed')).finally(() => setBusy(false));
            }}>
-             <p>{T.backup.sure(date(b.at))}</p>
-             <div className="field"><label htmlFor={`bk-pw-${b.name}`}>{T.backup.password}</label><input id={`bk-pw-${b.name}`} className="input" type="password" required autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} /></div>
-             <div className="row-actions"><button type="submit" className="btn danger" disabled={busy || !pw}>{T.backup.restoreNow}</button><button type="button" className="btn" disabled={busy} onClick={() => setSure(null)}>{T.cancel}</button></div>
+             <p className="set-note">{T.backup.sure(date(b.at))}</p>
+             <div className="set-fields">
+               <div className="field"><label htmlFor={`bk-pw-${b.name}`}>{T.backup.password}</label><input id={`bk-pw-${b.name}`} className="input" type="password" required autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} /></div>
+               <button type="submit" className="btn danger" disabled={busy || !pw}>{T.backup.restoreNow}</button>
+               <button type="button" className="btn ghost" disabled={busy} onClick={() => setSure(null)}>{T.cancel}</button>
+             </div>
            </form>}
          </div>;
-    return <section className="server-status" aria-label={W.title}>
-   <header className="status-heading"><Heading>{W.title}</Heading><div className="status-actions"><button className="btn" disabled={busy} onClick={() => void load()}>{W.refresh}</button></div></header>
-   {user?.isAdmin && <SecurityLog />}
-   {error && <p role="alert">{W.error}</p>}{busy && <p role="status">{W.loading}</p>}
-   {data && <div className="status-grid">
-     <section className="status-card status-health" aria-labelledby="status-health">
-       <h3 id="status-health">{W.health}</h3>
-       <div role="status"><p className="status-summary">{data.warnings.length ? useAttention : W.healthy}</p>
-         {!!data.warnings.length && <ul className="status-warnings">{data.warnings.map(w => <li className="status-warning" key={w}>
-           {typeof W[w as keyof typeof W] === 'string' ? W[w as keyof typeof W] as string : W.unknown}{' '}{remedy(w) && <a href={remedy(w)!} target="_blank" rel="noopener noreferrer">{W.remedy}</a>}
-           {w === 'syncFailed' && <span className="status-sync-links">{data.nextcloud.errors > 0 && <a href="/settings/account#a-nc">{W.nextcloud}</a>}{data.calendars.errors > 0 && <a href="/settings#s-cal">{W.calendars}</a>}</span>}
-         </li>)}</ul>}
-       </div>
-       <dl>{row(W.version, data.version)}{row(W.release, data.release?.version ?? W.unknown)}{row(W.uptime, uptime(data.uptime))}{row(W.accounts, data.accounts)}{row(W.pending, data.pending)}</dl>
-       {data.release?.update && <p>{W.update}</p>}
-     </section>
-     <section className="status-card" aria-labelledby="status-backup">
-       <header><h3 id="status-backup">{W.backup}</h3><button className="btn" disabled={busy} onClick={() => void load(true)}>{W.now}</button></header>
-       <dl>{row(W.last, date(data.backup.last?.at))}{row(W.attempt, data.backup.attempt ? date(data.backup.attempt.at) + ' / ' + (data.backup.attempt.ok ? W.success : W.failed) : W.unknown)}{row(W.size, bytes(data.backup.last?.size))}{row(W.count, data.backup.count)}{row(W.keep, data.backup.keep)}{row(W.next, date(data.backup.next))}</dl>
-       {restarting ? <p role="status">{T.backup.restarting}</p> : <>
-       <label className="btn status-upload">{T.backup.upload}<input type="file" className="sr-only" accept=".gz,.db" disabled={busy} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} /></label>
-       {backupError && <p className="err-line" role="alert">{T.backup.errors[backupError] ?? T.backup.errors.failed}</p>}
-       {backups && <div className="status-backups">{!backups.list.length && <p>{T.backup.none}</p>}{backups.list.slice(0, 10).map(b => {
-         return renderBackup(b);
-       })}{backups.list.length > 10 && <details><summary>{W.allBackups(backups.list.length)}</summary>{backups.list.slice(10).map(b => renderBackup(b))}</details>}</div>}
-       </> }
-       <p>{W.restoreHelp} <a href={guide + '#backups-and-recovery'} target="_blank" rel="noopener noreferrer">{W.remedy}</a></p>
-     </section>
-     <section className="status-card" aria-labelledby="status-storage">
-       <h3 id="status-storage">{W.storage}</h3>
-       <dl>{row(W.used, data.storage.used == null ? W.unknown : Math.round(data.storage.used * 100) + '%')}</dl>
-       {data.storage.used != null && <meter className="status-meter" min={0} max={1} high={0.9} optimum={0} value={data.storage.used} aria-label={W.used}/>}
-       <dl>{row(W.data, bytes(data.storage.data))}{row(W.database, bytes(data.storage.database))}{row(W.free, bytes(data.storage.free))}</dl>
-     </section>
-     <section className="status-card" aria-labelledby="status-connections">
-       <h3 id="status-connections">{W.connections}</h3>
-       {(['email', 'push'] as const).map(kind => {
-         const configured = kind === 'email' ? data.config.smtp : data.config.vapid;
-         return <div className="status-test" key={kind}>
-           <button className="btn" disabled={!configured || testing !== null} onClick={() => void test(kind)}>{kind === 'email' ? W.testEmail : W.testPush}</button>
-           {!configured && <p>{kind === 'email' ? W.smtpDisabled : W.pushDisabled} <a href={guide + (kind === 'email' ? '#e-mail-optional' : '#mobile-reminders-and-offline-edits')} target="_blank" rel="noopener noreferrer">{W.remedy}</a></p>}
-           <p role="status">{results[kind]}</p>
-         </div>;
-       })}
-       <dl>{row(W.smtp, yes(data.config.smtp))}{row(W.vapid, yes(data.config.vapid))}{row(W.appUrl, yes(data.config.appUrl))}{row(W.push, data.push)}{row(W.nextcloud, data.nextcloud.count + ' / ' + W.errors + ': ' + data.nextcloud.errors)}{row(W.lastSync, date(data.nextcloud.last))}{row(W.calendars, data.calendars.checked + ' / ' + W.errors + ': ' + data.calendars.errors)}</dl>
-     </section>
-   </div>}
- </section>;
+    const loading = !data && <div className="set-row"><div className="skeleton" style={{ height: 40 }} /></div>;
+    return <>
+      <SettingsGroup id="server-log" title={T.securityLog.title}>
+        <SecurityLog />
+      </SettingsGroup>
+      <SettingsGroup id="server-backups" title={W.backup}>
+        {loading || (data && <SettingRow id="status-backup" title={S.backupTitle}
+          about={<>{S.backupAbout} <a href={guide + '#backups-and-recovery'} target="_blank" rel="noopener noreferrer">{W.remedy}</a></>}
+          summary={<span className="num">{date(data.backup.last?.at)}</span>}
+          body={<>
+            {facts([[W.last, date(data.backup.last?.at)], [W.attempt, data.backup.attempt ? date(data.backup.attempt.at) + ' · ' + (data.backup.attempt.ok ? W.success : W.failed) : W.unknown], [W.size, bytes(data.backup.last?.size)], [W.count, data.backup.count], [W.keep, data.backup.keep], [W.next, date(data.backup.next)]])}
+            {restarting && <p className="set-note" role="status">{T.backup.restarting}</p>}
+            {backupError && <p className="err-line" role="alert">{T.backup.errors[backupError] ?? T.backup.errors.failed}</p>}
+            {backups && (backups.list.length ? <div className="set-list status-backups">{backups.list.slice(0, 10).map(renderBackup)}
+              {backups.list.length > 10 && <details><summary>{W.allBackups(backups.list.length)}</summary>{backups.list.slice(10).map(renderBackup)}</details>}</div>
+              : <p className="set-note">{T.backup.none}</p>)}
+          </>}>
+          {!restarting && <>
+            <label className="btn status-upload" title={S.uploadAbout}>{T.backup.upload}<input type="file" className="sr-only" accept=".gz,.db" disabled={busy} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} /></label>
+            <button type="button" className="btn" disabled={busy} onClick={() => void load(true)}>{W.now}</button>
+          </>}
+        </SettingRow>)}
+      </SettingsGroup>
+      <SettingsGroup id="server-status" title={S.statusTitle}>
+        {error && <div className="set-row"><p className="err-line" role="alert">{W.error}</p></div>}
+        {loading || (data && <>
+          <SettingRow id="status-health" title={W.health} about={S.healthAbout} summary={<span role="status">{busy ? W.loading : data.warnings.length ? useAttention : W.healthy}</span>}
+            body={<>
+              {!!data.warnings.length && <ul className="status-warnings">{data.warnings.map(w => <li className="status-warning" key={w}>
+                {typeof W[w as keyof typeof W] === 'string' ? W[w as keyof typeof W] as string : W.unknown}{' '}{remedy(w) && <a href={remedy(w)!} target="_blank" rel="noopener noreferrer">{W.remedy}</a>}
+                {w === 'syncFailed' && <span className="status-sync-links">{data.nextcloud.errors > 0 && <a href="/settings/account#a-nc">{W.nextcloud}</a>}{data.calendars.errors > 0 && <a href="/settings#s-cal">{T.calTitle}</a>}</span>}
+              </li>)}</ul>}
+              {facts([[W.version, data.version], [W.release, data.release?.version ?? W.unknown], [W.uptime, uptime(data.uptime)], [W.accounts, data.accounts], [W.pending, data.pending]])}
+              {data.release?.update && <p className="set-note">{W.update}</p>}
+            </>}>
+            <button type="button" className="btn" disabled={busy} onClick={() => void load()}>{W.refresh}</button>
+          </SettingRow>
+          <SettingRow id="status-storage" title={W.storage} about={S.storageAbout} summary={data.storage.used == null ? W.unknown : new Intl.NumberFormat(T.locale, { style: 'percent' }).format(data.storage.used)}
+            body={<>
+              {data.storage.used != null && <meter className="status-meter" min={0} max={1} high={0.9} optimum={0} value={data.storage.used} aria-label={W.used} />}
+              {facts([[W.data, bytes(data.storage.data)], [W.database, bytes(data.storage.database)], [W.free, bytes(data.storage.free)]])}
+            </>} />
+          <SettingRow id="status-connections" title={W.connections} about={S.connectionsAbout}
+            body={<>
+              {(['email', 'push'] as const).map(kind => {
+                const configured = kind === 'email' ? data.config.smtp : data.config.vapid;
+                return (!configured || results[kind]) && <p className="set-note status-test" key={kind} role="status">
+                  {results[kind] ?? <>{kind === 'email' ? W.smtpDisabled : W.pushDisabled} <a href={guide + (kind === 'email' ? '#e-mail-optional' : '#mobile-reminders-and-offline-edits')} target="_blank" rel="noopener noreferrer">{W.remedy}</a></>}
+                </p>;
+              })}
+              {facts([[W.smtp, yes(data.config.smtp)], [W.vapid, yes(data.config.vapid)], [W.appUrl, yes(data.config.appUrl)], [W.push, data.push], [W.nextcloud, data.nextcloud.count + ' · ' + W.errors + ': ' + data.nextcloud.errors], [W.lastSync, date(data.nextcloud.last)], [W.calendars, data.calendars.checked + ' · ' + W.errors + ': ' + data.calendars.errors]])}
+            </>}>
+            <button type="button" className="btn" disabled={!data.config.smtp || testing !== null} onClick={() => void test('email')}>{W.testEmail}</button>
+            <button type="button" className="btn" disabled={!data.config.vapid || testing !== null} onClick={() => void test('push')}>{W.testPush}</button>
+          </SettingRow>
+        </>)}
+      </SettingsGroup>
+    </>;
 }
 
-
 function SecurityLog() {
-  const T = useT(), W = T.securityLog;
+  const T = useT(), W = T.securityLog, S = T.settingsUi;
   const [items, setItems] = useState<SecurityEvent[]>([]), [group, setGroup] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState(false), [more, setMore] = useState(false);
   async function load(before?: number, signal?: AbortSignal) {
@@ -161,15 +164,22 @@ function SecurityLog() {
     finally { if (!signal?.aborted) setBusy(false); }
   }
   useEffect(() => { const c = new AbortController(); setItems([]); void load(undefined, c.signal); return () => c.abort(); }, [group]);
-  return <article className="status-card"><h2 id="server-security-log">{W.title}</h2>
-    <Segmented aria-label={W.title}>{[['', W.all], ['login.', W.login], ['admin.', W.admin], ['settings.', W.settings]].map(([value,label]) => <button type="button" key={value} aria-pressed={group === value} style={{minHeight: 44}} onClick={() => setGroup(value)}>{label}</button>)}</Segmented>
-    {error && <p role="alert">{W.error}</p>}
-    {!busy && !items.length && !error && <p className="empty">{W.empty}</p>}
-    <ul style={{listStyle: 'none', padding: 0}}>{items.map(e => <li key={e.id} style={{minHeight: 44, padding: '8px 0', overflowWrap: 'anywhere'}}>
-      <time dateTime={e.at}>{shortDate(toISODate(new Date(e.at)))} {new Date(e.at).toLocaleTimeString(T.locale, {hour: '2-digit', minute: '2-digit'})}</time>{' · '}{W.kinds[e.kind as keyof typeof W.kinds] || W.title}
-      <div>{e.actor_id && (e.actor_name || W.deleted)}{e.target_id && <> → {e.target_name || W.deleted}</>}</div>
-      <small style={{color: 'var(--muted)'}}>{e.ip} · {e.ua}</small>
-    </li>)}</ul>
-    {more && <button className="btn" disabled={busy} onClick={() => void load(items.at(-1)?.id)}>{W.more}</button>}
-  </article>;
+  return (
+    <SettingRow id="server-security-log" title={S.logTitle} about={S.logAbout}
+      body={<>
+        {error && <p className="err-line" role="alert">{W.error}</p>}
+        {!busy && !items.length && !error && <p className="set-note">{W.empty}</p>}
+        {items.length > 0 && <div className="set-list">{items.map(e => <div className="set-item log-item" key={e.id}>
+          <span>
+            <b><time dateTime={e.at} className="num">{shortDate(toISODate(new Date(e.at)))} {new Date(e.at).toLocaleTimeString(T.locale, { hour: '2-digit', minute: '2-digit' })}</time> · {W.kinds[e.kind as keyof typeof W.kinds] || W.title}</b>
+            <small>{e.actor_id && (e.actor_name || W.deleted)}{e.target_id && <> → {e.target_name || W.deleted}</>}{(e.actor_id || e.target_id) ? ' · ' : ''}<span className="num">{e.ip}</span> · {e.ua}</small>
+          </span>
+        </div>)}</div>}
+        {more && <div className="row-actions"><button type="button" className="btn" disabled={busy} onClick={() => void load(items.at(-1)?.id)}>{W.more}</button></div>}
+      </>}>
+      <select className="input" aria-label={`${W.title}: ${S.logShow}`} value={group} onChange={(e) => setGroup(e.target.value)}>
+        {[['', W.all], ['login.', W.login], ['admin.', W.admin], ['settings.', W.settings]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+    </SettingRow>
+  );
 }
