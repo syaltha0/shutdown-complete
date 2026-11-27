@@ -30,6 +30,18 @@
 .domains-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
 .domains-form .btn { margin-top: 26px; }
 .domains-form .hint { margin: 0; color: var(--muted); font-size: var(--fs-small); }
+.settings .inline-form, .settings .note-form, .settings .announcement-form { display: grid; gap: 20px; width: 100%; max-width: 520px; }
+.settings .user-row { padding: 12px 0; }
+.settings .session-row:last-child, .settings .user-row:last-child { border-bottom: 0; }
+.settings .session-row > span, .settings .session-row > div { min-width: 0; overflow-wrap: anywhere; }
+.settings .ok-line { color: var(--muted); }
+.settings .badge.on, .settings .badge.warn { background: var(--pill-neutral-bg); color: var(--pill-neutral-ink); }
+.settings .domains-form > .err-line { grid-column: 1 / -1; }
+@media (max-width: 700px) {
+  .settings .domains-form, .settings .session-row { grid-template-columns: minmax(0, 1fr); }
+  .settings .domains-form .btn { margin-top: 0; justify-self: start; }
+  .settings .session-row > button { justify-self: start; }
+}
 .badge.warn { background: var(--pill-warning-bg); color: var(--pill-warning-ink); }
 .danger-zone .btn.danger { border-color: var(--error-border); }
 @media (max-width: 860px) {

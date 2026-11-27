@@ -59,9 +59,10 @@ export function AccountSettings() {
           <div className="field"><label htmlFor="a-name">{A.name}</label>
             <input id="a-name" className="input" value={name} autoComplete="name" onChange={(e) => setName(e.target.value)} /></div>
           <div className="field"><span className="label">{A.email}</span><span>{user.email}</span></div>
+          {nameA.error && <p className="err-line" role="alert">{authError(nameA.error)}</p>}
           <div className="row-actions">
             <button className="btn" type="submit" disabled={nameA.busy || !name.trim() || name === user.name}>{A.saveName}</button>
-            {nameA.done && <span className="ok-line">{A.saved}</span>}
+            {nameA.done && <span className="ok-line" role="status">{A.saved}</span>}
             <button type="button" className="btn" onClick={() => api.logout().finally(() => { location.href = '/login'; })}>{A.signOutHere}</button>
           </div>
         </form>
@@ -254,9 +255,10 @@ export function ServerSettings() {
   const W = useT().serverStatus;
   const { refresh } = useAccount();
   const [state, setState] = useState<AdminState | null>(null);
+  const act = useAction();
   useEffect(() => { api.adminState().then(setState).catch(() => setState(null)); }, []);
   if (!state) return <div className="settings"><div className="skeleton" style={{ height: 160 }} /></div>;
-  const setMode = (mode: SignupMode) => api.setSignupMode(mode).then((r) => setState({ ...state, mode: r.mode, signups: r.signups }));
+  const setMode = (mode: SignupMode) => act.run(async () => { const r = await api.setSignupMode(mode); setState({ ...state, mode: r.mode, signups: r.signups }); });
   const waiting = state.users.filter((u) => !u.approved && !u.isAdmin);
   return (
     <div className="settings server-settings">
@@ -268,13 +270,14 @@ export function ServerSettings() {
           <span className="label" id="s-mode">{A.signupMode}</span>
           <Segmented role="group" aria-labelledby="s-mode">
             {(['open', 'approve', 'invite', 'closed'] as SignupMode[]).map((m) => (
-              <button key={m} type="button" aria-pressed={state.mode === m} onClick={() => setMode(m)}>{modeName(A, m)}</button>
+              <button key={m} type="button" disabled={act.busy} aria-pressed={state.mode === m} onClick={() => setMode(m)}>{modeName(A, m)}</button>
             ))}
           </Segmented>
           <p className="hint">{A.modeAbout[state.mode]}</p>
         </div>
         {state.mode === 'open' && <Domains value={state.domains} onSaved={(domains) => setState({ ...state, domains })} />}
         <p className="muted">{state.mail ? A.mailOn : A.mailOff}</p>
+        {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
         {!state.mail && <pre className="cli"><code>docker compose exec planner node server/src/cli.mjs reset-password &lt;email&gt;</code></pre>}
       </Row>
       <Policy value={state.policy} onChange={(policy) => { setState({ ...state, policy }); api.adminState().then(setState).catch(() => {}); }} />
@@ -379,16 +382,18 @@ function Policy({ value, onChange }: { value: PasswordPolicy; onChange: (p: Pass
 /** A few lines from the owner, shown above the sign-up form. */
 function SignupNote({ value, onSaved }: { value: string; onSaved: (n: string) => void }) {
   const A = useA();
+  const act = useAction();
   const [text, setText] = useState(value);
   const [saved, setSaved] = useState(false);
   return (
     <Row id="s-note" title={A.noteTitle} about={A.noteAbout}>
-      <form className="note-form" onSubmit={(e) => { e.preventDefault(); api.setSignupNote(text).then((r) => { onSaved(r.note); setText(r.note); setSaved(true); }); }}>
+      <form className="note-form" onSubmit={(e) => { e.preventDefault(); act.run(async () => { const r = await api.setSignupNote(text); onSaved(r.note); setText(r.note); setSaved(true); }); }}>
         <div className="field">
           <label htmlFor="s-note-text">{A.noteLabel}</label>
           <textarea id="s-note-text" className="input" rows={3} maxLength={400} placeholder={A.notePh} value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
         </div>
-        <div><button type="submit" className="btn">{saved ? A.noteSaved : A.noteSave}</button></div>
+        {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
+        <div><button type="submit" className="btn" disabled={act.busy}>{saved ? A.noteSaved : A.noteSave}</button></div>
       </form>
     </Row>
   );
@@ -397,19 +402,21 @@ function SignupNote({ value, onSaved }: { value: string; onSaved: (n: string) =>
 /** With open sign-ups: the e-mail domains that may sign up by themselves. */
 function Domains({ value, onSaved }: { value: string[]; onSaved: (d: string[]) => void }) {
   const A = useA();
+  const act = useAction();
   const [text, setText] = useState(value.join(', '));
   const [saved, setSaved] = useState(false);
   return (
     <form className="domains-form" onSubmit={(e) => {
       e.preventDefault();
-      api.setDomains(text).then((r) => { onSaved(r.domains); setText(r.domains.join(', ')); setSaved(true); });
+      act.run(async () => { const r = await api.setDomains(text); onSaved(r.domains); setText(r.domains.join(', ')); setSaved(true); });
     }}>
       <div className="field grow">
         <label htmlFor="s-domains">{A.domainsLabel}</label>
         <input id="s-domains" className="input" placeholder={A.domainsPh} value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
         <p className="hint">{A.domainsAbout}</p>
       </div>
-      <button type="submit" className="btn">{saved ? A.domainsSaved : A.domainsSave}</button>
+      <button type="submit" className="btn" disabled={act.busy}>{saved ? A.domainsSaved : A.domainsSave}</button>
+      {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
     </form>
   );
 }

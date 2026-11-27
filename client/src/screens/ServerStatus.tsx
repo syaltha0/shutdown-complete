@@ -99,8 +99,8 @@ export function ServerStatus({ embedded = false }: {
            </form>}
          </div>;
     return <section className="server-status" aria-label={W.title}>
-   {user?.isAdmin && <SecurityLog />}
    <header className="status-heading"><Heading>{W.title}</Heading><div className="status-actions"><button className="btn" disabled={busy} onClick={() => void load()}>{W.refresh}</button></div></header>
+   {user?.isAdmin && <SecurityLog />}
    {error && <p role="alert">{W.error}</p>}{busy && <p role="status">{W.loading}</p>}
    {data && <div className="status-grid">
      <section className="status-card status-health" aria-labelledby="status-health">
@@ -169,9 +169,9 @@ function SecurityLog() {
     {error && <p role="alert">{W.error}</p>}
     {!busy && !items.length && !error && <p className="empty">{W.empty}</p>}
     <ul style={{listStyle: 'none', padding: 0}}>{items.map(e => <li key={e.id} style={{minHeight: 44, padding: '8px 0', overflowWrap: 'anywhere'}}>
-      <time dateTime={e.at}>{shortDate(toISODate(new Date(e.at)))} {new Date(e.at).toLocaleTimeString(T.locale, {hour: '2-digit', minute: '2-digit'})}</time>{' ? '}{W.kinds[e.kind as keyof typeof W.kinds] || W.title}
-      <div>{e.actor_id && (e.actor_name || W.deleted)}{e.target_id && <> ? {e.target_name || W.deleted}</>}</div>
-      <small style={{color: 'var(--muted)'}}>{e.ip} ? {e.ua}</small>
+      <time dateTime={e.at}>{shortDate(toISODate(new Date(e.at)))} {new Date(e.at).toLocaleTimeString(T.locale, {hour: '2-digit', minute: '2-digit'})}</time>{' · '}{W.kinds[e.kind as keyof typeof W.kinds] || W.title}
+      <div>{e.actor_id && (e.actor_name || W.deleted)}{e.target_id && <> → {e.target_name || W.deleted}</>}</div>
+      <small style={{color: 'var(--muted)'}}>{e.ip} · {e.ua}</small>
     </li>)}</ul>
     {more && <button className="btn" disabled={busy} onClick={() => void load(items.at(-1)?.id)}>{W.more}</button>}
   </article>;
