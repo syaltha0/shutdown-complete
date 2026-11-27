@@ -12,7 +12,7 @@ try {
  await ctx.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:srv.url}]);
  await ctx.clock.install({time:new Date('2026-11-29T12:00:00')});
  const p=await ctx.newPage();
- const go=async path=>{await p.goto(srv.url+path);await p.locator(path === '/settings' ? '#s-week-start' : 'h1').first().waitFor();};
+ const go=async path=>{await p.goto(srv.url+(path === '/settings' ? '/settings/day' : path));await p.locator(path === '/settings' ? '#s-week-start' : 'h1').first().waitFor();};
  const choose=async name=>{await go('/settings');await p.locator('[aria-labelledby=s-week-start]').getByRole('button',{name,exact:true}).click();await p.waitForTimeout(900);};
  for(const [name,start,monthFirst,order] of [
   ['Monday','2026-11-30','2026-10-26',['Mon','Tue','Wed','Thu','Fri','Sat','Sun']],

@@ -16,7 +16,7 @@ let passed=0;
 const check=(name,ok)=>{if(!ok) throw new Error(name); passed++; console.log('PASS '+name);};
 const load=async()=>{await page.goto(srv.url+'/settings'); await page.locator('#s-lang').waitFor();};
 let current='';
-const openEditor=async id=>{current=id; const paths={'s-metrics':'/metrics#s-metrics','s-ritual':'/shutdown/2026-11-27#s-ritual','s-tpl':'/templates','s-focus':'/focus#s-focus'};await page.goto(srv.url+(paths[id]??'/settings'));await page.locator('#'+(paths[id]?id:'s-lang')).waitFor();};
+const openEditor=async id=>{current=id; const paths={'s-metrics':'/metrics#s-metrics','s-ritual':'/shutdown/2026-11-27#s-ritual','s-tpl':'/templates','s-focus':'/focus#s-focus'};await page.goto(srv.url+(paths[id]??('/settings#'+id)));await page.locator('#'+(id || 's-lang')).waitFor();if(id==='s-features')await card(id).locator('.set-toggle').click();};
 const settle=async()=>{await page.waitForTimeout(1000);await openEditor(current);};
 const card=id=>page.locator(`section[aria-labelledby="${id}"]`);
 try {
@@ -47,18 +47,18 @@ try {
    }
   }
   await openEditor('');
-  for(const id of ['s-carry','s-start-screen']) {
+  for(const id of ['s-carry','s-start-screen']) {await openEditor(id);
    const group=card(id).locator('[role="group"]').first(); const button=group.locator('button').last(); await button.click(); await settle(); check(`${id} segmented choice persists`,await card(id).locator('[role="group"]').first().locator('button').last().getAttribute('aria-pressed')==='true');
   }
   check('install section removed',await card('s-install').count()===0);
-  for(const id of ['s-sched','s-notif','s-tour','s-about','s-data','s-cal']) check(`${id} card renders`,await card(id).count()===1);
-  await card('s-theme').getByRole('button',{name:'Light',exact:true}).click(); await settle(); check('theme effect persists',await page.evaluate(()=>document.documentElement.dataset.theme==='light'));
-  await card('s-theme').getByRole('button',{name:'Reduced',exact:true}).click(); await settle(); check('reduced motion effect persists',await page.evaluate(()=>document.documentElement.dataset.motion==='reduce'));
+  for(const id of ['s-sched','s-notif','s-tour','s-about','s-data','s-cal']) {await openEditor(id);check(`${id} card renders`,await card(id).count()===1);}
+  await openEditor('s-theme');await card('s-theme').getByRole('button',{name:'Light',exact:true}).click(); await settle(); check('theme effect persists',await page.evaluate(()=>document.documentElement.dataset.theme==='light'));
+  await openEditor('s-theme');await card('s-theme').getByRole('button',{name:'Reduced',exact:true}).click(); await settle(); check('reduced motion effect persists',await page.evaluate(()=>document.documentElement.dataset.motion==='reduce'));
   await card('s-lang').locator('button[lang=tr]').click(); await settle(); check('Turkish persists',await page.evaluate(()=>document.documentElement.lang.startsWith('tr')));
   await card('s-lang').getByRole('button',{name:'English',exact:true}).click(); await settle();
   const before=(await api.get('settings')).value;
   await openEditor('s-metrics');await card('s-metrics').getByRole('button',{name:/Add.*metric/i,exact:true}).click(); await settle(); check('metric creation persists',(await api.get('settings')).value.metrics.length===before.metrics.length+1);
-  await openEditor('');check('source link is external',!!await card('s-about').locator('a[target="_blank"]').getAttribute('href'));
+  await openEditor('s-about');check('source link is external',!!await card('s-about').locator('a[target="_blank"]').getAttribute('href'));
   check('backup download endpoint responds',(await api.call('/api/export')).status===200);
   await card('s-data').locator('input[type=file]').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')}); await card('s-data').getByRole('alert').waitFor(); check('invalid restore reports an error',true);
   await openEditor('s-focus');const nav=card('s-focus').locator('.fc-nav button').last(); await nav.click(); check('focus navigation scrolls to section',await card('s-focus').locator('.focus-config > section').last().evaluate(e=>e.getBoundingClientRect().top >= 0));

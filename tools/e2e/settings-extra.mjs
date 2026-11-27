@@ -25,7 +25,7 @@ try {
 
   // ---- Work days: default Monday to Friday, ordered by the first day of the week, saved, and decisive on the server
   let { ctx, p } = await page('2026-11-29T12:00:00');
-  await p.goto(srv.url + '/settings');
+  await p.goto(srv.url + '/settings/day');
   const days = p.locator('[aria-labelledby=s-work-days] button');
   await days.first().waitFor();
   equal(await days.evaluateAll(es => es.map(e => e.textContent)), ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], 'work days follow the Monday start');
@@ -70,14 +70,17 @@ try {
   await p.locator('.block').first().waitFor();
   let text = await p.locator('main, .canvas').first().innerText();
   ok(/09:00/.test(text) && !/9:00 AM/.test(text), '24-hour: the day shows 09:00');
-  await p.goto(srv.url + '/settings');
+  await p.goto(srv.url + '/settings/focus');
   const morning = p.locator('#s-notif-morning').locator('xpath=ancestor::section[1]').locator('select');
   await morning.first().waitFor({ state: 'attached' });
   equal(await morning.first().locator('option[value="09:00"]').textContent(), '09:00', '24-hour: a time select option reads 09:00');
+  await p.goto(srv.url+'/settings/general');
   await p.locator('[aria-labelledby=s-time-format]').getByRole('button', { name: '12-hour', exact: true }).click();
   await until('time format saved', async () => (await api.get('settings')).value.timeFormat === '12h');
+  await p.goto(srv.url+'/settings/focus');
   equal(await morning.first().locator('option[value="09:00"]').textContent(), '9:00 AM', '12-hour: a time select option reads 9:00 AM');
   equal(await morning.first().inputValue(), '08:30', 'the select still holds HH:MM');
+  await p.goto(srv.url+'/settings/day');
   equal(await p.locator('#s-start option[value="9"]').textContent(), '9:00 AM', '12-hour: the workday hours follow too');
   await p.goto(srv.url + '/day/2026-11-29');
   await p.locator('.block').first().waitFor();
@@ -94,7 +97,7 @@ try {
     await p.waitForTimeout(400);
     equal(await p.getByTestId('review-prompt').count(), 1, `the review prompt shows on the default review day (${path})`);
   }
-  await p.goto(srv.url + '/settings');
+  await p.goto(srv.url + '/settings/day');
   const sel = p.locator('select[aria-labelledby=s-review-day]');
   equal(await sel.inputValue(), '0', 'the default review day is the day before the Monday start');
   equal(await sel.locator('option').allTextContents(), ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], 'review day options follow the first day');

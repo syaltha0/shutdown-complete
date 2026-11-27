@@ -16,7 +16,7 @@ try {
  const settings={...original,defaultCaptureList:'chosen',newTaskPosition:'top',dailyWorkloadHours:1};
  await api.put('settings',settings);
  await api.put('inbox',{items:[{id:'old',text:'Existing',done:false,list:'chosen'}],lists:[{id:'chosen',name:'Chosen'}]});
- const saveShot=async(name)=>{for(const [w,h] of [[1440,900],[390,844]]) {await p.setViewportSize({width:w,height:h});if(name==='general')await p.locator('[aria-labelledby=s-date-format]').evaluate(el=>el.scrollIntoView({block:'start'}));if(name==='day')await p.locator('[aria-labelledby=s-workload]').evaluate(el=>el.scrollIntoView({block:'start'}));await p.waitForTimeout(500);await p.screenshot({path:`${dir}/${name}-${w}.png`});}await p.setViewportSize({width:1440,height:900});};
+ const saveShot=async(name)=>{for(const [w,h] of [[1440,900],[390,844]]) {await p.setViewportSize({width:w,height:h});if(name==='general')await p.locator('#s-date-format').evaluate(el=>el.scrollIntoView({block:'start'}));if(name==='day')await p.locator('#s-workload').evaluate(el=>el.scrollIntoView({block:'start'}));await p.waitForTimeout(500);await p.screenshot({path:`${dir}/${name}-${w}.png`});}await p.setViewportSize({width:1440,height:900});};
  await p.goto(srv.url+'/tasks/all');
  await p.locator('.tk-tools summary').click();
  await saveShot('tasks');
@@ -36,7 +36,7 @@ try {
  await api.put('settings',{...settings,dailyWorkloadHours:2,spellcheckNotes:false});await p.reload();await p.locator('.notes-area').waitFor();
  assert.equal(await p.locator('[data-testid=workload-warning]').count(),0);assert.equal(await p.locator('.notes-area').getAttribute('spellcheck'),'false');
  await p.goto(srv.url+'/settings');await saveShot('general');
- await p.locator('#s-workload').scrollIntoViewIfNeeded();await saveShot('day');
+ await p.goto(srv.url+'/settings/day');await p.locator('#s-workload').scrollIntoViewIfNeeded();await saveShot('day');
  for(const [format,expected] of [['dmy','03.12.2026'],['mdy','12/03/2026'],['iso','2026-12-03'],['language','03.12.2026']]) {
   await api.put('settings',{...settings,dateFormat:format,exceptions:[{id:'test',from:date,to:date,label:'Date test',applies:'all'}]});await p.reload();
   // The selected format is shown in the exceptions summary.

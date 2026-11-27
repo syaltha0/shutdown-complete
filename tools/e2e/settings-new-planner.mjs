@@ -26,9 +26,11 @@ try {
  cal = await api.call('/api/calendar?from=2026-11-27&to=2026-11-27&tz=UTC');
  assert.equal(cal.body.days['2026-11-27'][0].title, title);
  const p = await ctx.newPage();
- await p.goto(srv.url + '/settings');
+ await p.goto(srv.url + '/settings/day');
  await p.locator('[aria-labelledby=s-block-length] select').selectOption('45');
+ await p.goto(srv.url+'/settings/general');
  await p.locator('[aria-labelledby=s-start-screen]').getByRole('button', { name: 'Today', exact: true }).click();
+ await p.goto(srv.url+'/settings/focus');
  await p.locator('[aria-labelledby=s-quiet] input[type=checkbox]').check();
  await p.getByLabel(/Quiet hours: Starts/).selectOption('23:00');
  await p.waitForTimeout(1200);await p.goto(srv.url+'/shutdown/2026-11-27#s-ritual');
@@ -46,7 +48,7 @@ try {
  await p.screenshot({ path: dir + '/planner-1440.png', fullPage: true });
  await p.setViewportSize({ width: 390, height: 844 });
  await p.screenshot({ path: dir + '/planner-390.png', fullPage: true });
- await p.goto(srv.url+'/settings');await p.locator('[aria-labelledby=s-cal] button').filter({ hasText: 'Refresh now' }).click();
+ await p.goto(srv.url+'/settings/calendars');await p.locator('[aria-labelledby=s-cal] button').filter({ hasText: 'Refresh now' }).click();
  await p.locator('[aria-labelledby=s-cal] [role=status]').waitFor();
  await p.goto(srv.url + '/'); await p.waitForURL('**/day/*');
  const date = '2026-12-01';
@@ -63,7 +65,7 @@ try {
  await p.goto(srv.url + '/shutdown/' + date);
  await p.locator('.ritual-step span').first().waitFor();
  assert.equal(await p.locator('.ritual-step span').first().textContent(), texts[1]);
- await p.goto(srv.url + '/settings');
+ await p.goto(srv.url + '/settings/calendars');
  const current = (await api.get('settings')).value;
  await api.put('settings', { ...current, calendars: [{ id: 'dead', name: 'Dead feed', url: 'http://127.0.0.1:1/feed.ics' }] });
  await p.reload();
