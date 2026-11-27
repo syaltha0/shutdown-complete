@@ -36,6 +36,17 @@ export function SettingsScreen() {
   const A = useA();
   const { user } = useAccount();
   const path = usePath();
+  const { status } = useDoc('settings', defaultSettings);
+  const previousStatus = useRef(status);
+  const [showConflict, setShowConflict] = useState(false);
+  useEffect(() => {
+    const changed = previousStatus.current !== status;
+    previousStatus.current = status;
+    if (status !== 'conflict' || !changed) return;
+    setShowConflict(true);
+    const timer = window.setTimeout(() => setShowConflict(false), 5000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
   const tab = path === '/settings/account' ? 'account' : (path === '/settings/server' || path === '/settings/status') && user.isAdmin ? 'server' : 'planner';
   const tabs = [
     { id: 'planner', href: '/settings', label: A.tabPlanner },
@@ -49,6 +60,7 @@ export function SettingsScreen() {
           <h1>{T.settingsTitle}{tab === 'planner' && <span className="sr-only">{' — ' + T.plannerGroups[plannerGroup(path) as keyof typeof T.plannerGroups]}</span>}</h1>
           <p className="sub">{tab === 'planner' ? T.savesAsYouGo : `${user.name} · ${user.email}`}</p>
         </div>
+        {tab === 'planner' && <span className="settings-save" role="status" aria-live="polite">{status === 'conflict' && !showConflict ? '' : T.save[status]}</span>}
       </div>
       <nav className="tabs settings-tabs" aria-label={T.settingsTitle}>
         {tabs.map((x) => <a key={x.id} href={x.href} onClick={onLinkClick} aria-current={tab === x.id ? 'page' : undefined}>{x.label}</a>)}
@@ -69,23 +81,12 @@ function PlannerSettings() {
   const T = useT(), W = T.settingsUi;
   const A = useA();
   const { settings, update } = useSettings();
-  const { status } = useDoc('settings', defaultSettings);
   const { value: day } = useDoc('day:' + today(), emptyDay);
   const plannedHours = day ? activeColumn(day).blocks.filter(b => b.kind !== 'personal').reduce((sum, b) => sum + Math.max(0, b.end - b.start), 0) / 60 : 0;
-  const [workload, setWorkload] = useState(String(settings.dailyWorkloadHours ?? 0));
-  const [workloadError, setWorkloadError] = useState(false);
-  useEffect(() => setWorkload(String(settings.dailyWorkloadHours ?? 0)), [settings.dailyWorkloadHours]);
-  const commitWorkload = () => {
-    const value = Number(workload);
-    const valid = workload.trim() !== '' && Number.isFinite(value) && value >= 0 && value <= 24 && Number.isInteger(value * 2);
-    setWorkloadError(!valid);
-    if (valid) update(s => ({ ...s, dailyWorkloadHours: value }));
-  };
   const { source } = useAccount();
   const captureWords = T.quickCapture;
   const [theme, setTheme] = useState<ThemePref>(getThemePref());
   const [motion, setMotion] = useState<MotionPref>(getMotionPref());
-  const [perm, setPerm] = useState(() => ('Notification' in window ? Notification.permission : 'denied'));
   const hours = Array.from({ length: 25 }, (_, h) => h);
   function switchLang(to: Lang) {
     const from = getLang();
@@ -107,7 +108,6 @@ function PlannerSettings() {
     <div className="settings-layout">
       <SettingsIndex label={T.sectionNav} groups={groups} selected={'group-' + selected} />
       <div className="settings">
-        <p className="ok-line" role="status" aria-live="polite">{T.save[status]}</p>
         {selected === 'general' && <SettingsGroup id="group-general" title={T.plannerGroups.general}>
           <SettingRow id="s-lang" title={T.language} about={T.languageAbout}>
             <Segmented role="group" aria-labelledby="s-lang">
@@ -143,17 +143,22 @@ function PlannerSettings() {
             </Segmented>
           </SettingRow>
           <SettingRow id="s-date-format" title={T.researchSettings.date} about={T.researchSettings.dateAbout}><select className="input" aria-labelledby="s-date-format" aria-describedby="s-date-format-about" value={settings.dateFormat ?? 'language'} onChange={e => update(s => ({...s,dateFormat:e.target.value as typeof s.dateFormat}))}>{(['language','dmy','mdy','iso'] as const).map((f,i) => <option key={f} value={f}>{[T.researchSettings.language + ' · ' + new Intl.DateTimeFormat(T.locale).format(new Date(2026,10,27)),'27.11.2026','11/27/2026','2026-11-27'][i]}</option>)}</select></SettingRow>
-<SwitchRow id="s-zone-warning" title={T.researchSettings.zone} about={T.researchSettings.zoneAbout} checked={settings.warnTimeZoneChange !== false} onChange={v => update(s => ({...s,warnTimeZoneChange:v}))}/>
-<SwitchRow id="s-spellcheck" title={T.researchSettings.spell} about={T.researchSettings.spellAbout} checked={settings.spellcheckNotes !== false} onChange={v => update(s => ({...s,spellcheckNotes:v}))}/>
 <SettingRow id="s-time-format" title={T.timeFormatTitle} about={T.timeFormatAbout}>
             <Segmented role="group" aria-labelledby="s-time-format">
               {(['24h', '12h'] as const).map(f => <button key={f} type="button" aria-pressed={(settings.timeFormat ?? '24h') === f} onClick={() => update(s => ({ ...s, timeFormat: f }))}>{f === '24h' ? T.timeFormat24 : T.timeFormat12}</button>)}
             </Segmented>
           </SettingRow>
+<SwitchRow id="s-zone-warning" title={T.researchSettings.zone} about={T.researchSettings.zoneAbout} checked={settings.warnTimeZoneChange !== false} onChange={v => update(s => ({...s,warnTimeZoneChange:v}))}/>
+<SwitchRow id="s-spellcheck" title={T.researchSettings.spell} about={T.researchSettings.spellAbout} checked={settings.spellcheckNotes !== false} onChange={v => update(s => ({...s,spellcheckNotes:v}))}/>
+
         </SettingsGroup>}
 
         {selected === 'day' && <SettingsGroup id="group-day" title={T.plannerGroups.day}>
-          <SettingRow id="s-workload" title={T.researchSettings.workload} about={T.researchSettings.workloadAbout} body={<><p className="set-note">{settings.dailyWorkloadHours ? W.workloadPreview(Math.round(plannedHours * 10) / 10, settings.dailyWorkloadHours) : W.off}</p>{workloadError && <p id="s-workload-error" className="err-line" role="alert">{W.workloadError}</p>}</>}><input className="input" type="number" min="0" max="24" step="0.5" aria-labelledby="s-workload" aria-describedby={'s-workload-about' + (workloadError ? ' s-workload-error' : '')} aria-invalid={workloadError || undefined} value={workload} onChange={e => { setWorkload(e.target.value); setWorkloadError(false); }} onBlur={commitWorkload} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}/></SettingRow>
+          <SettingRow id="s-workload" title={T.researchSettings.workload} about={T.researchSettings.workloadAbout} summary={settings.dailyWorkloadHours ? W.workloadPreview(Math.round(plannedHours * 10) / 10, settings.dailyWorkloadHours) : undefined}>
+            <select className="input" aria-labelledby="s-workload" value={settings.dailyWorkloadHours ?? 0} onChange={e => { const value = Number(e.target.value); if (Number.isFinite(value) && value >= 0 && value <= 24) update(s => ({...s,dailyWorkloadHours:value})); }}>
+              {[...new Set([0,4,5,6,7,8,9,10,12,settings.dailyWorkloadHours ?? 0])].sort((a,b) => a-b).map(n => <option key={n} value={n}>{n === 0 ? W.off : `${n} ${T.serverStatus.hours}`}</option>)}
+            </select>
+          </SettingRow>
 <SettingRow id="s-block-length" title={T.blockLength} about={T.settingDescriptions.blockLength}>
             <select className="input" aria-labelledby="s-block-length" value={settings.defaultBlockMinutes ?? 30} onChange={e => update(s => ({ ...s, defaultBlockMinutes: Number(e.target.value) as 15 | 30 | 45 | 60 | 90 }))}>
               {[15, 30, 45, 60, 90].map(n => <option key={n} value={n}>{n} {T.serverStatus.minutes}</option>)}
@@ -211,14 +216,10 @@ function PlannerSettings() {
         </SettingsGroup>}
 
         {selected === 'focus' && <SettingsGroup id="group-focus" title={T.plannerGroups.focus}>
-          <SettingRow id="s-remind" title={T.remindTitle} about={W.remindAbout}
-            body={reminder != null && 'Notification' in window && perm !== 'granted' && (
-              <p className="set-note">{perm === 'denied' ? T.notifyBlocked : <button type="button" className="btn" onClick={() => Notification.requestPermission().then(setPerm)}>{T.notifyBtn}</button>}</p>
-            )}>
+          <SettingRow id="s-remind" title={T.remindTitle} about={W.remindAbout}>
             <select className="input" aria-labelledby="s-remind" value={reminder == null ? '' : String(reminder)} onChange={(e) => {
               const v = e.target.value === '' ? null : Number(e.target.value);
               update((s) => ({ ...s, reminders: { autoFocus: s.reminders?.autoFocus ?? false, before: v } }));
-              if (v != null && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(setPerm);
             }}>
               {([null, 0, 5, 10] as (number | null)[]).map((v) => <option key={String(v)} value={v == null ? '' : v}>{v == null ? T.remindOff : v === 0 ? T.remindAt : T.remindBefore(v)}</option>)}
             </select>

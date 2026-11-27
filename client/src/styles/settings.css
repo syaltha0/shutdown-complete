@@ -177,7 +177,7 @@
 .invite-form .field .input { width: 100%; }
 
 /* status lines */
-.settings .ok-line { margin: 0; color: var(--muted); font-size: 13px; }
+.settings-save { margin-left: auto; color: var(--muted); font-size: 13px; }
 .settings .err-line { margin: 0; color: var(--negative); font-size: 13px; }
 .settings .notice { margin: 0; }
 .settings .badge, .settings .badge.on, .settings .badge.warn { background: var(--pill-neutral-bg); color: var(--pill-neutral-ink); }
