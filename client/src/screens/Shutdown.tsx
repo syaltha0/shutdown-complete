@@ -1,3 +1,4 @@
+import { RitualEditor } from '../components/RitualEditor';
 import { handoffTasks } from '../lib/shutdownHandoff';
 import { decideMoves } from '../lib/taskDeferral';
 import { emptyInbox, type InboxDoc } from '../lib/model';
@@ -28,6 +29,8 @@ export function Shutdown({ date }: { date: string }) {
   useEffect(() => {
     if (next && placeRepeats(next, tomorrow, settings.schedule, settings.exceptions)) updateNext((n) => placeRepeats(n, tomorrow, settings.schedule, settings.exceptions) ?? n);
   }, [next != null, tomorrow, settings.schedule, settings.exceptions]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [editing, setEditing] = useState(location.hash === "#s-ritual");
+  useEffect(() => { const reveal=()=>{if(location.hash === '#s-ritual') setEditing(true);};window.addEventListener('hashchange',reveal);window.addEventListener('popstate',reveal);return ()=>{window.removeEventListener('hashchange',reveal);window.removeEventListener('popstate',reveal);}; }, []);
   const [confirmClose, setConfirmClose] = useState(false);
   const confirmRef = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (confirmClose) confirmRef.current?.showModal(); else confirmRef.current?.close(); }, [confirmClose]);
@@ -104,7 +107,8 @@ export function Shutdown({ date }: { date: string }) {
 
       <div className="grid top shutdown-grid">
         <section className="panel span-7 fill" aria-labelledby="rit-h">
-          <header><h2 id="rit-h">{T.theRitual}</h2><a className="card-link" style={{ fontWeight: 400 }} href="/settings" onClick={onLinkClick}>{T.editSteps}</a></header>
+          <header><h2 id="rit-h">{T.theRitual}</h2><button className="btn ghost" type="button" aria-expanded={editing} aria-controls="ritual-editor" onClick={() => setEditing(!editing)}>{T.editSteps}</button></header>
+          {editing && <div id="ritual-editor"><RitualEditor /></div>}
           {!day ? <div className="skeleton" style={{ height: 260 }} /> : (
             <>
               <div className="ritual">
