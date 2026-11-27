@@ -81,3 +81,7 @@
 
 :root[data-motion="reduce"] .chart .grow { animation: none; }
 @media (prefers-reduced-motion: reduce) { .chart .grow { animation: none; } }
+/* Settings tabs remount their content: entrance and tick animations would replay on every tab switch */
+.canvas:has(> nav.tabs) .title-row, .canvas:has(> nav.tabs) .panel, .canvas:has(> nav.tabs) .notice,
+.canvas:has(> nav.tabs) .check:checked, .canvas:has(> nav.tabs) .check:checked::after,
+.canvas:has(> nav.tabs) .invite-link { animation: none; }

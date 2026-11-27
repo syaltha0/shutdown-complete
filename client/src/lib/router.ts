@@ -17,7 +17,7 @@ export function navigate(to: string, replace = false) {
   const reduce = reducedMotion();
   const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
   // the settings tabs (/settings, /settings/account…) switch in place: a whole-page cross-fade reads as a jump
-  const sameScreen = /^\/settings/.test(to) && /^\/settings/.test(location.pathname);
+  const sameScreen = /^\/settings(\/|$)/.test(to) && /^\/settings(\/|$)/.test(location.pathname);
   if (doc.startViewTransition && !reduce && !replace && !sameScreen) doc.startViewTransition(() => go(true));
   else go(false);
 }
