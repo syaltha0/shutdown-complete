@@ -138,7 +138,8 @@ export function Focus() {
   const running = blocks.find((b) => now >= b.start && now < b.end && b.kind !== 'personal');
   const current = running ?? blocks.find((b) => b.start > now && b.kind === 'deep') ?? blocks.find((b) => b.start > now && b.kind !== 'personal') ?? null;
   const [blockId, setBlockId] = useState<string | null | undefined>(undefined);
-  const [config, setConfig] = useState(false);
+  const [config, setConfig] = useState(location.hash === "#s-focus");
+  useEffect(() => { const reveal=()=>{if(location.hash === '#s-focus') setConfig(true);};window.addEventListener('hashchange',reveal);window.addEventListener('popstate',reveal);return ()=>{window.removeEventListener('hashchange',reveal);window.removeEventListener('popstate',reveal);}; }, []);
   const configButton = useRef<HTMLButtonElement>(null);
   const configView = useRef<HTMLDivElement>(null);
   const closeConfig = () => { setConfig(false); configButton.current?.focus(); };
@@ -334,7 +335,7 @@ export function Focus() {
           </div>
           {picking && !a && <BlockSheet blocks={blocks} value={chosen} nowMin={now} focusedMin={byBlock} onChoose={(id) => { setBlockId(id); closePicker(); }} onClose={closePicker} />}
           {skip.asking && a && <SkipChoice a={a} skip={skip} />}
-          {config && <div id="focus-settings-view" ref={configView} className="focus-settings-view" tabIndex={-1} role="region" aria-label={T.focusSettings}><FocusConfig /></div>}
+          {config && <div id="focus-settings-view" ref={configView} className="focus-settings-view" tabIndex={-1} role="region" aria-label={T.focusSettings}><section aria-labelledby="s-focus" id="s-focus" tabIndex={-1}><FocusConfig /></section></div>}
           </div>
         </section>
 
