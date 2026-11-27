@@ -163,6 +163,7 @@ export const api = {
   calendar: (from: string, to: string, tz: string) =>
     request<{ days: Record<string, { title: string; start: number; end: number; allDay: boolean; cal: string }[]>; errors: { id: string; error: string }[] }>(
       `/api/calendar?from=${from}&to=${to}&tz=${encodeURIComponent(tz)}`),
+  refreshCalendarFeeds: () => post<{ updatedAt: number; errors: { id: string; error: string }[] }>('/api/calendar/refresh', {}),
   checkCalendar: (url: string, tz: string) => post<{ ok: true; upcoming: number }>('/api/calendar/check', { url, tz }),
 
   // sign-in and sign-up

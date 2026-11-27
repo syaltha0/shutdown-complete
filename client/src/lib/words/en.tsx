@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const en = {
+  refreshNow: 'Refresh now', lastUpdated: 'Last updated',
   quietHours: 'Quiet hours',
   blockLength: 'Default block length', startScreen: 'Start screen', moveUp: 'Move up', moveDown: 'Move down',
   firstDayOfWeek: "First day of week",

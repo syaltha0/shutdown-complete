@@ -18,6 +18,8 @@ export function useCalendar(from: string, to: string, enabled = true) {
   const { settings } = useSettings();
   const cals = settings.calendars ?? [];
   const dayStart = dayStartOf(settings);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => { const refresh = () => setRevision(n => n + 1); window.addEventListener('sc:calendars', refresh); return () => window.removeEventListener('sc:calendars', refresh); }, []);
   const sig = cals.map((c) => `${c.id}:${c.url}`).join('|');
   const [data, setData] = useState<{ days: Record<string, CalEvent[]>; errors: { id: string; error: string }[] } | null>(null);
   useEffect(() => {
@@ -43,11 +45,11 @@ export function useCalendar(from: string, to: string, enabled = true) {
     hit.p.then((d) => { if (live) setData(d); }, () => { if (live) setData(null); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, sig, enabled, dayStart]);
+  }, [from, to, sig, enabled, dayStart, revision]);
   return data;
 }
 
 /** Forget what was fetched, after a calendar is added or removed. */
-export const refreshCalendars = () => cache.clear();
+export const refreshCalendars = () => { cache.clear(); window.dispatchEvent(new Event('sc:calendars')); };
 
 export const eventUid = (e: CalEvent) => e.uid || JSON.stringify([e.title, e.start, e.end]);

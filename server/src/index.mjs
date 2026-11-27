@@ -847,6 +847,14 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const validZone = (tz) => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } };
 
 /** The events of the account's calendars from one date to another, in the viewer's zone, by day. */
+app.post('/api/calendar/refresh', async (c) => {
+  if (limited(`calrefresh:${uid(c)}`, 20, 15 * 60_000)) return fail(c, 'too-many', 429);
+  const settings = db.docs.get(uid(c), 'settings')?.value || {};
+  const cals = (Array.isArray(settings.calendars) ? settings.calendars : []).filter(x => x?.url).slice(0, 10);
+  const errors = [];
+  await Promise.all(cals.map(async cal => { forgetFeed(cal.url); try { await loadFeed(cal.url); } catch (e) { errors.push({ id: cal.id, error: e.code || 'unreachable' }); } }));
+  return c.json({ updatedAt: Date.now(), errors });
+});
 app.get('/api/calendar', async (c) => {
   const from = c.req.query('from') || '', to = c.req.query('to') || '', tz = c.req.query('tz') || 'UTC';
   if (!ISO_DATE.test(from) || !ISO_DATE.test(to) || to < from) return fail(c, 'range');

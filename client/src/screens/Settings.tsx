@@ -509,6 +509,7 @@ function Calendars() {
   const [url, setUrl] = useState('');
   const [state, setState] = useState<{ busy?: boolean; error?: string; added?: number } | null>(null);
   const failing = useCalendarErrors();
+  const [refreshed, setRefreshed] = useState<number | null>(null);
   const add = async () => {
     setState({ busy: true });
     try {
@@ -528,6 +529,7 @@ function Calendars() {
         <p>{T.calAbout}</p>
       </div>
       <div className="set-panel">
+        {!!cals.length && <div><button className="btn" disabled={state?.busy} onClick={async () => { setState({ busy: true }); try { const result = await api.refreshCalendarFeeds(); refreshCalendars(); if (result.errors.length) setState({ error: result.errors.map(e => (cals.find(c => c.id === e.id)?.name ?? '') + ': ' + (T.calErrors[e.error] ?? T.calErrors.unreachable)).join('; ') }); else { setState(null); setRefreshed(result.updatedAt); } } catch { setState({ error: T.calErrors.unreachable }); } }}>{T.refreshNow}</button>{refreshed && <p role="status">{T.lastUpdated}: {new Date(refreshed).toLocaleString(T.locale)}</p>}</div>}
         {cals.length === 0 ? <p className="muted">{T.calNone}</p> : (
           <div className="cal-list">
             {cals.map((c) => (
