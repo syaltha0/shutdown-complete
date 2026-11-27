@@ -45,13 +45,15 @@ const focused = () => page.evaluate(() => document.activeElement?.id || document
 
 try {
   // ---------- linking a calendar ----------
-  await page.goto(`${srv.url}/settings`);
+  await page.goto(`${srv.url}/settings/calendars`);
+  await page.locator('section[aria-labelledby=s-cal] .set-toggle').click();
   await page.locator('#cal-name').fill('Work');
   await page.locator('#cal-url').fill(feedUrl);
   await page.getByRole('button', { name: 'Add calendar' }).click();
   await page.getByText('Linked.').waitFor({ timeout: 8000 });
   await wait(1200);
   check('a calendar is checked and linked from Settings', (await doc('settings')).calendars?.[0]?.name === 'Work');
+  await page.locator('section[aria-labelledby=s-cal] .set-toggle').click();
   await page.locator('#cal-url').fill('ftp://nowhere/cal.ics');
   await page.getByRole('button', { name: 'Add calendar' }).click();
   check('a wrong address is explained', await page.getByText('not a calendar address').waitFor({ timeout: 5000 }).then(() => true, () => false));
@@ -157,8 +159,9 @@ try {
   check('a planned week offers to plan again', await page.getByRole('link', { name: 'Plan again' }).isVisible());
 
   // ---------- the whole day ----------
-  await page.goto(`${srv.url}/settings`);
-  await page.getByRole('button', { name: 'Whole day' }).click();
+  const chosenEndHour = (await doc('settings')).endHour;
+  await page.goto(`${srv.url}/settings/day`);
+  await page.locator('#s-end').selectOption('whole');
   await wait(900);
   check('Settings can switch the grid to the whole day', (await doc('settings')).wholeDay === true);
   await page.goto(`${srv.url}/day/${D}`);
@@ -169,8 +172,8 @@ try {
   let seen = false;
   for (let i = 0; i < 20 && !seen; i++) { seen = await page.evaluate(() => { const n = document.querySelector('.now-line')?.getBoundingClientRect(); return !!n && n.top >= 0 && n.bottom <= innerHeight; }); if (!seen) await wait(100); }
   check('a whole day opens with the current time in view', seen);
-  await page.goto(`${srv.url}/settings`);
-  await page.getByRole('button', { name: 'Set hours' }).click();
+  await page.goto(`${srv.url}/settings/day`);
+  await page.locator('#s-end').selectOption(String(chosenEndHour));
   await wait(900);
   check('and back to the chosen hours', (await doc('settings')).wholeDay === false);
 
@@ -215,8 +218,8 @@ try {
     check('they move to today and keep the day they were written', moved?.since === y && !(await doc(`day:${y}`)).tasks.some((x) => !x.done && x.text === 'Return the library book'));
     check('a carried task shows how long it has waited', await page.locator('.item-age', { hasText: '1 day' }).isVisible());
 
-    await page.goto(`${srv.url}/settings`);
-    await page.getByRole('button', { name: 'At the start' }).click();
+    await page.goto(`${srv.url}/settings/focus`);
+    await page.locator('select[aria-labelledby=s-remind]').selectOption('0');
     await wait(900);
     check('reminders can be turned on', (await doc('settings')).reminders?.before === 0);
   }
@@ -768,7 +771,8 @@ try {
   // ---------- features turned off ----------
   {
     await page.goto(`${srv.url}/settings`);
-    const sw = page.locator('.feature-row', { hasText: 'Countdown' }).locator('input');
+    await page.locator('section[aria-labelledby=s-features] .set-toggle').click();
+    const sw = page.locator('section[aria-labelledby=s-features] label', { hasText: 'Countdown' }).locator('input');
     await sw.waitFor({ timeout: 8000 });
     await sw.uncheck();
     await wait(900);
@@ -778,7 +782,8 @@ try {
     await page.waitForURL((u) => u.pathname === '/', { timeout: 6000 }).catch(() => {});
     check('its address leads to the overview', new URL(page.url()).pathname === '/');
     await page.goto(`${srv.url}/settings`);
-    await page.locator('.feature-row', { hasText: 'Countdown' }).locator('input').check();
+    await page.locator('section[aria-labelledby=s-features] .set-toggle').click();
+    await page.locator('section[aria-labelledby=s-features] label', { hasText: 'Countdown' }).locator('input').check();
     await wait(900);
     check('and turned on again, it is back', await page.locator('.rail a[href="/countdown"]').isVisible());
   }
