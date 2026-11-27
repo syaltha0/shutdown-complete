@@ -56,7 +56,7 @@ export function AccountSettings() {
           {nameA.error && <p className="err-line" role="alert">{authError(nameA.error)}</p>}
           {nameA.done && <p className="ok-line" role="status">{A.saved}</p>}
         </SettingDisclosure>
-        <Row id="a-email" title={W.emailTitle} about={W.emailAbout} summary={<span className="num">{user.email}</span>} />
+        <Row id="a-email" {...settingMetadata()['a-email']} summary={<span className="num">{user.email}</span>} />
         <ActionRow id="a-signout" {...settingMetadata()['a-signout']} disabled={outA.busy} body={outA.error && <p className="err-line" role="alert">{authError(outA.error)}</p>}
           onClick={() => outA.run(async () => { await api.logout(); location.href = '/login'; })} />
       </SettingsGroup>
@@ -134,7 +134,7 @@ function Passkeys() {
     {act.done && list && list.length > 0 && <p className="ok-line" role="status">{A.passkeyAdded}</p>}
   </>;
   return (
-    <Row id="a-pk" title={A.passkeys} about={A.passkeysAbout} summary={!supported ? W.passkeysUnsupported : list ? W.passkeysSummary(list.length) : undefined} body={body}>
+    <Row id="a-pk" {...settingMetadata()['a-pk']} summary={!supported ? W.passkeysUnsupported : list ? W.passkeysSummary(list.length) : undefined} body={body}>
       {supported && <button className="btn" type="button" disabled={act.busy} onClick={() => act.run(async () => {
         try { await addPasskey(displayDevice(deviceName(), T)); } catch (err) { if (err instanceof DOMException) throw new ApiError(0, 'cancelled', { error: 'cancelled' }); throw err; }
         await load();
@@ -208,7 +208,7 @@ function TwoStep() {
     </form>
   ) : act.error ? <p className="err-line" role="alert">{authError(act.error)}</p> : null;
   return (
-    <Row id="a-2fa" title={A.twoStep} about={W.twoStepAbout} body={body}
+    <Row id="a-2fa" {...settingMetadata()['a-2fa']} body={body}
       summary={<>{user.totp ? A.twoOn : A.twoOff}{user.totp && !codes ? ` · ${A.recoveryLeft(user.recoveryLeft)}` : ''}</>}>
       {idle && !user.totp && <button type="button" className="btn" disabled={act.busy} onClick={() => act.run(async () => setSetup(await api.totpStart()))}>{A.turnOn}</button>}
       {idle && user.totp && <MenuButton label={W.manage} title={A.twoStep} items={[
@@ -228,7 +228,7 @@ function Sessions() {
   useEffect(() => { load(); }, []);
   const lang = getLang();
   return (
-    <Row id="a-sessions" title={A.sessions} about={A.sessionsAbout} summary={list ? W.sessionsSummary(list.length) : undefined}
+    <Row id="a-sessions" {...settingMetadata()['a-sessions']} summary={list ? W.sessionsSummary(list.length) : undefined}
       body={<>
         {!list ? <div className="skeleton" style={{ height: 56 }} /> : (
           <div className="set-list">
@@ -274,7 +274,7 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
   return (
     <div className="settings-layout"><SettingsIndex label={W.management} groups={groups} /><div className="settings server-settings">
       <SettingsGroup id="server-signups" title={T.settingGroups.signups}>
-        <Row id="s-server" title={A.signupMode} about={A.modeAbout[state.mode]} body={<>{act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}<p className="ok-line" role="status" aria-live="polite">{act.busy ? T.save.saving : act.done ? T.save.saved : ''}</p></>}>
+        <Row id="s-server" title={settingMetadata()['s-server'].title} about={A.modeAbout[state.mode]} body={<>{act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}<p className="ok-line" role="status" aria-live="polite">{act.busy ? T.save.saving : act.done ? T.save.saved : ''}</p></>}>
           <select id="s-mode" className="input" aria-labelledby="s-server" disabled={act.busy} value={state.mode} onChange={(e) => setMode(e.target.value as SignupMode)}>
             {(['open', 'approve', 'invite', 'closed'] as SignupMode[]).map((m) => <option key={m} value={m}>{modeName(A, m)}</option>)}
           </select>
@@ -301,7 +301,7 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
         <Invites state={state} onChange={(invites) => setState({ ...state, invites })} />
       </SettingsGroup>
       <SettingsGroup id="server-users" title={T.settingGroups.users}>
-        <Row id="s-users" title={S.usersTitle} about={S.usersAbout} summary={A.accounts(state.users.length)} body={
+        <Row id="s-users" title={settingMetadata()['s-users'].title} about={S.usersAbout} summary={A.accounts(state.users.length)} body={
           <div className="set-list">
             {state.users.map((u) => (
               <div className="set-item user-row" key={u.id}>
@@ -372,7 +372,7 @@ function Policy({ value, onChange }: { value: PasswordPolicy; onChange: (p: Pass
     {act.done && value === 'strong' && <p className="ok-line" role="status">{A.policyDone}</p>}
   </>;
   return (
-    <Row id="s-pw" title={A.policyTitle} about={A.policyNote[shown]} body={(asking || act.error || (act.done && value === 'strong')) && body}>
+    <Row id="s-pw" title={settingMetadata()['s-pw'].title} about={A.policyNote[shown]} body={(asking || act.error || (act.done && value === 'strong')) && body}>
       <Segmented role="group" aria-labelledby="s-pw">
         {(['basic', 'strong'] as PasswordPolicy[]).map((p) => (
           <button key={p} type="button" aria-pressed={shown === p} onClick={() => choose(p)}>{p === 'strong' ? A.policyStrong : A.policyBasic}</button>

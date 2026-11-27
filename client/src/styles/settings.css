@@ -220,6 +220,7 @@
   .settings-index a[aria-current="location"] { border-color: var(--text); }
 }
 @media (max-width: 700px) {
+  .settings-frame > .title-row { flex-wrap: wrap; }
   .set-fields.set-password-fields { grid-template-columns: minmax(0, 1fr); }
   .settings-tabs { margin-bottom: 16px; }
   .settings-group { margin-top: 28px; }
@@ -319,3 +320,24 @@
 
 .day-title:has(.set-menu button[aria-expanded="true"]) { position: relative; z-index: 10; }
 .cal-day .day-off-mark { display: block; font-size: 10px; line-height: 12px; }
+.settings-search { position: relative; width: 300px; order: 1; margin-left: auto; }
+.settings-search-field { position: relative; }
+.settings-search-field .input { width: 100%; padding-right: 32px; height: 40px; }
+.settings-search-field kbd { position: absolute; right: 12px; top: 10px; color: var(--muted); }
+.settings-search-trigger { display: none; }
+.settings-search-results { position: absolute; z-index: 90; top: calc(100% + 8px); right: 0; width: min(420px, 90vw); padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.settings-search-results button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 12px; color: var(--text); font: inherit; cursor: pointer; }
+.settings-search-results button[aria-selected="true"] { background: var(--bg); }
+.settings-search-results span { color: var(--muted); }
+.settings-search-highlight { animation: settings-row-highlight 1.5s ease-out; }
+@keyframes settings-row-highlight { from { background: var(--border); } to { background: transparent; } }
+:root[data-motion="reduce"] .settings-search-highlight { animation: none; outline: 2px solid var(--muted); outline-offset: -2px; }
+@media (max-width: 700px) {
+  .settings-search { width: auto; }
+  .settings-search-trigger { display: flex; align-items: center; justify-content: center; }
+  .settings-search-field { display: none; }
+  .settings-search.is-open { flex-basis: 100%; width: 100%; }
+  .settings-search.is-open .settings-search-trigger { display: none; }
+  .settings-search.is-open .settings-search-field { display: block; }
+  .settings-search-results { width: 100%; }
+}

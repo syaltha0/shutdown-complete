@@ -2,6 +2,7 @@
 import type { Words } from './en';
 
 export const tr: Words = {
+  settingsSearchUi: { placeholder: 'Ayarlarda ara', empty: 'Eşleşen ayar yok' },
   morningTasks: { label: 'Bugün yapılacak görevleri ekle', body: 'Bugün yapılacak {n} görev var.' },
   settingsSuggestions: { tasks: 'Görev ayarları', tasksAbout: 'Görev tercihlerini Görevler ekranında düzenle.', focus: 'Odak süreleri', focusAbout: 'Odak ve mola sürelerini Odak ekranında düzenle.', reset: 'Planlayıcı ayarlarını sıfırla', resetAbout: 'Tercihleri varsayılana döndür. Günlerin, görevlerin, panoların ve cihaz teması korunur.', resetConfirm: 'Planlayıcı tercihleri varsayılana dönsün mü? Uygulamak için Kaydet’e bas.', sent: 'Gönderildi' },
   settingsDraft: { unsaved: 'Kaydedilmemiş değişikliklerin var', reset: 'Sıfırla', save: 'Kaydet', discard: 'Değişiklikler silinsin mi?', about: 'Değişikliklerini gözden geçir, ardından birlikte kaydet.' },

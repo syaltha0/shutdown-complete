@@ -1,4 +1,5 @@
 import { settingMetadata } from '../lib/settingMetadata';
+import { SettingsSearch } from '../components/SettingsSearch';
 import { TimeSelect } from '../components/TimeSelect';
 import { ActionRow, MenuButton, SettingDisclosure, SettingRow, Switch, SwitchRow } from '../components/SettingRow';
 import { SettingsGroup } from '../components/SettingsGroup';
@@ -40,7 +41,10 @@ export function SettingsScreen() {
 function SettingsDraftBody() {
   const saved = useSettings();
   const [draft, setDraft] = useState<typeof saved.settings | null>(null);
-  const [device, setDevice] = useState(() => ({ theme: getThemePref(), motion: getMotionPref(), lang: getLang() }));
+  const [device, setDevice] = useState(() => {
+    if (saved.settings.lang) setLang(saved.settings.lang);
+    return { theme: getThemePref(), motion: getMotionPref(), lang: getLang() };
+  });
   const initialDevice = useRef(device);
   useEffect(() => {
     sessionStorage.setItem('sc-settings-preview', JSON.stringify(initialDevice.current));
@@ -52,7 +56,7 @@ function SettingsDraftBody() {
   };
   useSettingsDraft('planner', dirty, async () => {
     if (draft) { await saved.update(() => draft); await saveKey('settings'); }
-    initialDevice.current = device; sessionStorage.setItem('sc-settings-preview', JSON.stringify(device)); setDraft(null);
+    initialDevice.current = device; sessionStorage.setItem('sc-settings-preview', JSON.stringify(device)); setDraft(null); setDevice({ ...device });
   }, reset);
   useEffect(() => {
     const preview = () => setDevice({ theme: getThemePref(), motion: getMotionPref(), lang: getLang() });
@@ -88,6 +92,7 @@ function SettingsContent() {
   return (
     <div className="settings-frame">
       <div className="title-row">
+        <SettingsSearch />
         <div>
           <h1>{T.settingsTitle}{tab === 'planner' && <span className="sr-only">{' — ' + T.plannerGroups[plannerGroup(path) as keyof typeof T.plannerGroups]}</span>}</h1>
           <p className="sub">{tab === 'planner' ? T.settingsDraft.about : `${user.name} · ${user.email}`}</p>
@@ -217,7 +222,7 @@ function PlannerSettings() {
             </select>
           </SettingRow>
           {mail && <SwitchRow id="s-weekly-mail" {...settingMetadata()['s-weekly-mail']} checked={!!settings.weeklyMail} onChange={weeklyMail => update(s => ({ ...s, weeklyMail }))} />}
-          <SettingRow id="s-hours" title={T.workday} about={`${W.hoursAbout} · ${W.hoursSummary(settings.wholeDay ? 24 : settings.endHour - settings.startHour)}`} className="set-hours">
+          <SettingRow id="s-hours" title={settingMetadata()['s-hours'].title} about={`${W.hoursAbout} · ${W.hoursSummary(settings.wholeDay ? 24 : settings.endHour - settings.startHour)}`} className="set-hours">
             <span className="set-range">
               <select id="s-start" className="input num time" aria-label={T.startsAt} value={settings.startHour}
                 onChange={(e) => update((s) => ({ ...s, startHour: Number(e.target.value), endHour: Math.max(s.endHour, Number(e.target.value) + 1) }))}>
@@ -466,7 +471,7 @@ function Calendars() {
     {state?.refreshed != null && <p className="set-note" role="status">{T.lastUpdated}: {when(state.refreshed)}</p>}
   </>;
   return (
-    <SettingDisclosure id="s-cal" title={T.calTitle} about={<>{W.calAbout} <a href={guide} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></>}
+    <SettingDisclosure id="s-cal" title={settingMetadata()['s-cal'].title} about={<>{W.calAbout} <a href={guide} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></>}
       summary={T.settingSummary.feeds(cals.length)} action={W.calAddTitle} open={open} onOpenChange={setOpen} list={list}>
       <form className="set-fields" onSubmit={(e) => { e.preventDefault(); if (!state?.busy) void add(); }}>
         <div className="field">

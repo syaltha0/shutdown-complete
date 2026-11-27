@@ -39,7 +39,7 @@ export function NotificationSettings() {
   return (
     <section className="set-rows notif-panel" aria-labelledby="s-notif" data-state={!supported ? 'unsupported' : blocked ? 'blocked' : on ? 'on' : 'off'}>
       <h3 id="s-notif" className="sr-only" tabIndex={-1}>{N.title}</h3>
-      <SettingRow id="s-push" title={W.pushTitle} about={about} inline
+      <SettingRow id="s-push" title={settingMetadata()['s-push'].title} about={about} inline
         body={(blocked || error) && <>
           {blocked && <details className="set-help"><summary>{N.help}</summary><p>{help}</p><button type="button" className="btn" onClick={() => recheck(v => v + 1)}>{N.recheck}</button></details>}
           {error && <p className="err-line" role="alert">{T.pushError}</p>}
@@ -48,9 +48,9 @@ export function NotificationSettings() {
         <Switch aria-labelledby="s-push" checked={on} disabled={!supported || blocked || enabled == null || busy} onChange={(e) => void toggle(e.target.checked)} />
       </SettingRow>
       <SwitchRow id="s-notif-focus" {...settingMetadata()['s-notif-focus']} checked={n.focus} disabled={!on} onChange={(v) => set({ focus: v })} />
-      {timed('s-notif-morning', W.morningTitle, N.morning, 'morning', n.morningAt, 'morningAt')}
+      {timed('s-notif-morning', settingMetadata()['s-notif-morning'].title, settingMetadata()['s-notif-morning'].about, 'morning', n.morningAt, 'morningAt')}
       <div className="set-subs"><label className="set-sub"><span>{T.morningTasks.label}</span><Switch checked={settings.notify?.morningTasks !== false} disabled={!on || !n.morning} onChange={e => set({ morningTasks: e.target.checked })} /></label></div>
-      {timed('s-notif-evening', W.eveningTitle, N.evening, 'evening', n.eveningAt, 'eveningAt')}
+      {timed('s-notif-evening', settingMetadata()['s-notif-evening'].title, settingMetadata()['s-notif-evening'].about, 'evening', n.eveningAt, 'eveningAt')}
     </section>
   );
 }

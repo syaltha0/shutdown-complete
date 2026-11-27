@@ -6,6 +6,18 @@ import { settingsGroupForSection } from './router';
 export function settingMetadata() {
   const T = useT(), A = useA(), W = T.settingsUi, N = T.notif, captureWords = T.quickCapture;
   return {
+    's-cal': { title: T.calTitle, about: W.calAbout, path: '/settings/calendars' },
+    's-hours': { title: T.workday, about: W.hoursAbout, path: '/settings/day' },
+    's-server': { title: A.signupMode, about: A.modeAbout.open, path: '/settings/server' },
+    's-pw': { title: A.policyTitle, about: A.policyNote.strong, path: '/settings/server' },
+    's-users': { title: W.usersTitle, about: W.usersAbout, path: '/settings/server' },
+    's-push': { title: W.pushTitle, about: W.pushOff, path: '/settings/focus' },
+    's-notif-morning': { title: W.morningTitle, about: N.morning, path: '/settings/focus' },
+    's-notif-evening': { title: W.eveningTitle, about: N.evening, path: '/settings/focus' },
+    'a-email': { title: W.emailTitle, about: W.emailAbout, path: '/settings/account' },
+    'a-pk': { title: A.passkeys, about: A.passkeysAbout, path: '/settings/account' },
+    'a-2fa': { title: A.twoStep, about: W.twoStepAbout, path: '/settings/account' },
+    'a-sessions': { title: A.sessions, about: A.sessionsAbout, path: '/settings/account' },
     's-task-settings': { title: T.settingsSuggestions.tasks, about: T.settingsSuggestions.tasksAbout, path: '/settings/' + settingsGroupForSection('s-task-settings') },
     's-lang': { title: T.language, about: T.languageAbout, path: '/settings/' + settingsGroupForSection('s-lang') },
     's-colour': { title: T.themeLabel, about: T.appearanceAbout, path: '/settings/' + settingsGroupForSection('s-colour') },
