@@ -1,4 +1,4 @@
-﻿import { duration, shortDate, weekDays, weekdayShort } from '../lib/dates';
+﻿import { duration, shortDate, displayWeekDays as weekDays, weekdayShort } from '../lib/dates';
 import { focusMinutes } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import type { DayDoc, FocusSession } from '../lib/model';

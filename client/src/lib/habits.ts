@@ -37,11 +37,11 @@ export function habitStats(h: MetricDef, dates: string[], get: (date: string) =>
   return { done, total, streak, rate: total ? done / total : 0 };
 }
 
-/** Exactly 52 Monday-first weeks ending in the reference date's week.
+/** Exactly 52 display weeks ending in the reference date's week.
  * Binary completions use full ink; the weekly completion fraction supplies four tones.
  * Skipped and unplanned dates never receive a completion tone. */
-export function habitHeatmap(h: MetricDef, get: (date: string) => DayDoc | null | undefined, end: string) {
-  const start = shift(monday(end), -51 * 7);
+export function habitHeatmap(h: MetricDef, get: (date: string) => DayDoc | null | undefined, end: string, startDay: 1 | 0 | 6 = 1) {
+  const start = shift(end, -(new Date(end + "T12:00:00Z").getUTCDay() - startDay + 7) % 7 - 51 * 7);
   return Array.from({ length: 364 }, (_, i) => {
     const date = shift(start, i), state = h.since && date < h.since ? 'unavailable' : habitState(h, get(date));
     const week = Math.floor(i / 7), day = i % 7;

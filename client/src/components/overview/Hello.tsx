@@ -9,7 +9,7 @@ import { activeColumn } from "../../lib/model";
 import { weekdayOf, onItsWeek, isExcepted } from "../../lib/repeat";
 import { useDoc } from "../../lib/useDoc";
 import { emptyWeek, type WeekDoc } from "../../lib/model";
-import { weekOf } from "../../lib/dates";
+import { displayWeekOf as weekOf } from "../../lib/dates";
 import { addDays } from "../../lib/dates";
 export function Hello({ T, settings, t, now, plan, B, day, docs, docOf, monday }: OverviewData) {
   const { value: week } = useDoc<WeekDoc>(`week:${weekOf(t)}`, emptyWeek);

@@ -21,7 +21,7 @@ export function Year({ id }: { id: string }) {
  const minutes = days.map(d => daily.docs?.get(`day:${d}`)).map(d => d ? dayFocus(d, settings).minutes : 0);
  const topics = new Map<string, number>();
  daily.docs?.forEach(d => d.focus?.sessions.forEach(s => { const name = s.subject || s.label; if(name) topics.set(name,(topics.get(name) ?? 0) + s.minutes); }));
- const offset = (new Date(`${id}-01-01T12:00:00Z`).getUTCDay()+6)%7;
+ const offset = (new Date(`${id}-01-01T12:00:00Z`).getUTCDay()-(settings.weekStart ?? 1)+7)%7;
  const cells = Math.ceil((offset+days.length)/7)*7;
  const monthColumns = new Set(Array.from({length:12}, (_,m) => Math.floor((offset + days.indexOf(`${id}-${String(m+1).padStart(2,'0')}-01`))/7)));
  const dateLabel = (d: string) => new Intl.DateTimeFormat(T.locale,{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));

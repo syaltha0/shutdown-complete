@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { usePush } from '../lib/push';
 import { useSettings } from '../App';
 import { IconLeft, IconPlus, IconRight } from '../components/Icons';
-import { addMonths, fmtDay, longDate, monthDays, monthOf, monthRange, monthTitle, today, weekDays, weekOf } from '../lib/dates';
+import { addMonths, fmtDay, longDate, monthDays, monthOf, monthRange, monthTitle, today, displayWeekDays, displayWeekOf, weekDays, weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { emptyDay, uid, type DayDoc, type MetricDef } from '../lib/model';
 import { onLinkClick } from '../lib/router';
@@ -38,7 +38,7 @@ export function Habits({ id }: { id: string }) {
   // the four figures at the top, in the same strip the Metrics screen uses
   const due = habits.filter(h => planned(h, t) && habitState(h, get(t)) !== 'skipped');
   const doneToday = due.filter(h => habitState(h, get(t)) === 'done').length;
-  const week = weekDays(weekOf(t)).filter(d => d <= t);
+  const week = displayWeekDays(displayWeekOf(t)).filter(d => d <= t);
   const weekStats = habits.map(h => stats(h, week)).reduce((a, s) => ({done: a.done + s.done, total: a.total + s.total}), {done: 0, total: 0});
   const best = habits.map(h => ({h, n: stats(h, history).streak})).sort((a, b) => b.n - a.n)[0];
   const addForm = (hero: boolean) => <form className={`habit-add${hero ? ' hv-add-hero' : ''}`} onSubmit={e => {e.preventDefault();addHabit();}}>
@@ -83,7 +83,7 @@ export function Habits({ id }: { id: string }) {
       {habits.length > 0 && <div className="hrow head"><span>{T.habitCol}</span><div className="hv-days">{recent.map((d,i) => <span key={d} className={[i < 7 ? 'hv-older' : '', d === t ? 'hv-date-today' : ''].join(' ')}>{fmtDay(d,{day:'numeric'})}</span>)}</div><span>{T.streakCol}</span></div>}
       {habits.map((h,index) => {
         const current = stats(h, history).streak, open = opened === h.id;
-        const heatmap = open && docs ? habitHeatmap(h, get, end) : [];
+        const heatmap = open && docs ? habitHeatmap(h, get, end, settings.weekStart) : [];
         return <article className={`hv-habit${fresh === h.id ? ' is-new' : ''}`} key={h.id} id={`habit-${h.id}`}>
           <div className="hrow"><button className="hv-name" aria-expanded={open} aria-controls={`detail-${h.id}`} onClick={() => setOpened(open ? null : h.id)}><span className="hname">{h.name}</span><small>{frequency(h)}</small><IconRight /></button><div className="hv-phone-dates">{recent.slice(-7).map(d => <span key={d} className={d === t ? 'hv-date-today' : undefined}><span>{fmtDay(d,{weekday:'short'}).slice(0,2)}</span><b>{Number(d.slice(8))}</b></span>)}</div><div className="hv-days">{recent.map((d,i) => cell(h,d,i))}</div><span className="hv-streak num">{docs ? units(h,current) : '—'}</span></div>
           {open && <div id={`detail-${h.id}`} className="hv-detail">

@@ -105,7 +105,7 @@ const UNITS: Record<string, Level> = { hafta: 'week', week: 'week', ay: 'month',
 const RELATIVE: Record<string, number> = { bu: 0, this: 0, gelecek: 1, next: 1, haftaya: 1, gecen: -1, last: -1, onceki: -1, previous: -1 };
 
 /** "12 Nov", "yarın", "pazartesi", "gelecek hafta", "hafta 47", "Aralık", "2026", "Q1" … → the screen it names, or null. */
-export function parseGo(input: string, base: string): GoTarget | null {
+export function parseGo(input: string, base: string, start: 1 | 0 | 6 = 1): GoTarget | null {
   let t = tokens(input);
   const lead = t[0]?.f === 'tarihe' && t[1]?.f === 'git' ? 2 : t[0]?.f === 'go' && t[1]?.f === 'to' ? 2 : ['go', 'goto', 'git'].includes(t[0]?.f ?? '') ? 1 : 0;
   t = t.slice(lead);
@@ -120,7 +120,7 @@ export function parseGo(input: string, base: string): GoTarget | null {
   const unit = own(UNITS, f[1] ?? '') ? UNITS[f[1]] : null;
   if (t.length === 2 && own(RELATIVE, f[0]) && unit) {
     const k = RELATIVE[f[0]], d = dateOf(base);
-    if (unit === 'week') { const id = isoWeek(addDays(base, 7 * k)); return { level: 'week', id, path: `/week/${id}` }; }
+    if (unit === 'week') { const id = isoWeek(addDays(base, 7 * k - (dateOf(base).getDay() - start + 7) % 7 + (1 - start + 7) % 7)); return { level: 'week', id, path: `/week/${id}` }; }
     if (unit === 'month') { d.setDate(1); d.setMonth(d.getMonth() + k); return monthTarget(d.getFullYear(), d.getMonth() + 1); }
     if (unit === 'quarter') { const q = by * 4 + Math.floor(d.getMonth() / 3) + k; return quarterTarget(Math.floor(q / 4), (q % 4) + 1); }
     return yearTarget(by + k);
@@ -238,11 +238,11 @@ export function parseTaskCommand(input: string): string | null {
 }
 
 /** The first reading of a palette line: a block, a task, or a place to go. */
-export function parsePalette(input: string, base: string): PaletteIntent | null {
+export function parsePalette(input: string, base: string, start: 1 | 0 | 6 = 1): PaletteIntent | null {
   const draft = parseBlock(input, base);
   if (draft) return { type: 'block', draft };
   const body = parseTaskCommand(input);
   if (body) return { type: 'task', body };
-  const target = parseGo(input, base);
+  const target = parseGo(input, base, start);
   return target ? { type: 'go', target } : null;
 }

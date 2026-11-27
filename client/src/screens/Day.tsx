@@ -11,7 +11,7 @@ import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconCalendar, IconLeft, IconPrint, IconRevise, IconRight, IconTemplate } from '../components/Icons';
-import { addDays, clock, duration, gridHours, longDate, nowMinutes, parseISODate, shortDate, today, weekNumber, weekOf } from '../lib/dates';
+import { addDays, clock, duration, gridHours, longDate, nowMinutes, parseISODate, shortDate, today, weekNumber, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { unionMinutes } from '../lib/intervals';
 import {

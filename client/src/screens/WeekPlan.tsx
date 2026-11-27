@@ -3,7 +3,7 @@ import { Segmented } from '../components/Segmented';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
 import { TaskMeta } from '../components/TaskMeta';
-import { addWeeks, clock, duration, monthOf, nowMinutes, quarterOf, rangeLabel, shortDate, today, weekDays, weekNumber, weekdayShort } from '../lib/dates';
+import { addWeeks, clock, duration, monthOf, nowMinutes, quarterOf, rangeLabel, shortDate, today, displayWeekDays as weekDays, weekNumber, weekdayShort } from '../lib/dates';
 import { useCalendar } from '../lib/calendar';
 import { dayCapacity, type DayCapacity } from '../lib/dayCapacity';
 import { useT } from '../lib/i18n';

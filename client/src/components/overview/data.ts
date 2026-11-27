@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useSettings } from "../../App";
-import { addDays, today } from "../../lib/dates";
+import { addDays, today, displayWeekOf, displayWeekStart } from "../../lib/dates";
 import { useT } from "../../lib/i18n";
 import { activeColumn, emptyDay, type DayDoc } from "../../lib/model";
 import { placeRepeats } from "../../lib/repeat";
@@ -34,7 +34,7 @@ export function useOverviewData() {
       .filter((s) => s.kind === "deep")
       .reduce((n, s) => n + s.minutes, 0);
   const B = T.bento;
-  const monday = addDays(t, -((new Date(t + "T12:00:00").getDay() + 6) % 7));
+  const monday = displayWeekStart(displayWeekOf(t));
   // until today and the range have arrived the cards stay blank, so a reload never flashes "no plan yet"
   const ready = day != null && docs != null;
   return {

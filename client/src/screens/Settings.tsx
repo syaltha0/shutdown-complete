@@ -186,6 +186,12 @@ export function SettingsScreen() {
           </div>
         </section>
 
+        <section className="set-row" aria-labelledby="s-week-start">
+          <div className="about"><h2 id="s-week-start">{T.firstDayOfWeek}</h2></div>
+          <div className="set-panel"><Segmented role="group" aria-labelledby="s-week-start">
+            {([1, 0, 6] as const).map(day => <button key={day} type="button" aria-pressed={(settings.weekStart ?? 1) === day} onClick={() => update(s => ({ ...s, weekStart: day }))}>{new Intl.DateTimeFormat(T.locale, { weekday: 'long' }).format(new Date(2026, 10, 22 + day))}</button>)}
+          </Segmented></div>
+        </section>
         <section className="set-row" aria-labelledby="s-hours">
           <div className="about">
             <h2 id="s-hours" tabIndex={-1}>{T.workday}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>

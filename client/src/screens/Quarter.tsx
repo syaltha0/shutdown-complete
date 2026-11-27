@@ -2,7 +2,7 @@ import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconLeft, IconRight } from '../components/Icons';
 import {
-  addQuarters, monthName, quarterMonths, quarterOf, quarterRange, quarterWeeks, rangeLabel, today, weekDays, weekNumber, weekOf,
+  addQuarters, monthName, quarterMonths, quarterOf, quarterRange, quarterWeeks, rangeLabel, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
 import { emptyQuarter, type DayDoc, type QuarterDoc, type WeekDoc } from '../lib/model';
 import { useT } from '../lib/i18n';

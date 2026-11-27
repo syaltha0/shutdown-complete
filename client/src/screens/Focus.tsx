@@ -346,7 +346,7 @@ export function Focus() {
           {past && (() => {
             // three figures above the chart: a card that stretches with the timer card is not just a tall chart
             const mins = vals.map((v) => v ?? 0);
-            const sinceMon = (new Date(`${today()}T12:00`).getDay() + 6) % 7;
+            const sinceMon = (new Date(`${today()}T12:00`).getDay() - (settings.weekStart ?? 1) + 7) % 7;
             const week = mins.slice(27 - sinceMon).reduce((n, m) => n + m, 0);
             const logged = mins.filter((m) => m > 0);
             // the same days of last week, so Monday is not compared with a whole week

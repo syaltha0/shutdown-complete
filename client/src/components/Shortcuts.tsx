@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { monthOf, quarterOf, today, weekOf } from '../lib/dates';
+import { monthOf, quarterOf, today, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { useSettings } from '../App';

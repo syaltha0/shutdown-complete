@@ -296,6 +296,7 @@ export interface NotifyChoices {
 
 export interface ScheduleException { id: string; from: string; to: string; label: string; applies: 'all' | string[] }
 export interface Settings {
+  weekStart: 1 | 0 | 6;
   phoneQuickCapture?: boolean;
   exceptions?: ScheduleException[];
   /** the week in review by e-mail every Sunday (when the server sends e-mail) */
@@ -362,6 +363,7 @@ export const defaultSettings = (lang: Lang = getLang()): Settings => {
   const d = dict(lang).defaults;
   return {
     lang,
+    weekStart: 1,
     unifiedTasks: false,
     focus: defaultFocus(),
     startHour: 9,

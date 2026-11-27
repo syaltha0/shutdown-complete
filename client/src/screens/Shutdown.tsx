@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { drawDayCard } from '../lib/daycard';
 import { useSettings } from '../App';
 import { DocNotice, SaveStamp } from '../components/Common';
-import { addDays, clock, longDate, today, weekdayLong, weekOf } from '../lib/dates';
+import { addDays, clock, longDate, today, weekdayLong, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { activeColumn, effectivePlan, emptyDay, emptyWeek, minutesOfKind, type Block, type DayDoc, type Settings, type WeekDoc } from '../lib/model';
 import { onLinkClick } from '../lib/router';

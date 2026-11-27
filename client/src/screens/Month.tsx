@@ -5,7 +5,7 @@ import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconLeft, IconPlus, IconRight, IconX } from '../components/Icons';
 import {
-  addMonths, duration, fmtDay, monthDays, monthOf, monthTitle, monthWeeks, quarterOf, shortDate, today, weekDays, weekNumber, weekOf,
+  addMonths, duration, fmtDay, monthDays, monthOf, monthTitle, displayMonthWeeks as monthWeeks, quarterOf, shortDate, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { emptyMonth, featureOn, minutesOfKind, uid, type DayDoc, type MonthDoc } from '../lib/model';

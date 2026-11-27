@@ -6,7 +6,7 @@ import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconLeft, IconRight } from '../components/Icons';
 import {
-  addWeeks, clock, duration, monthName, monthOf, quarterOf, rangeLabel, shortDate, today, weekDays, weekNumber, weekOf, weekdayShort,
+  addWeeks, clock, duration, monthName, monthOf, quarterOf, rangeLabel, shortDate, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf, weekdayShort,
 } from '../lib/dates';
 import { dayFocus } from '../lib/focus';
 import { activeColumn, emptyWeek, minutesOfKind, type DayDoc, type QuarterDoc, type WeekDoc } from '../lib/model';

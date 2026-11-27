@@ -3,7 +3,7 @@
 // put on a day from a board card stays tied to it (Item.card / Card.planned): ticking the task moves the card to its
 // board's last list, and a card moved there ticks the task.
 import { api } from './api';
-import { monthDays, monthOf, monthWeeks, quarterMonths, quarterOf, today, weekDays, weekOf } from './dates';
+import { monthDays, monthOf, displayMonthWeeks as monthWeeks, quarterMonths, quarterOf, today, displayWeekDays as weekDays, displayWeekOf as weekOf } from './dates';
 import {
   emptyBoards, emptyDay, emptyTeam, type Board, type BoardsDoc, type CardLink, type DayDoc, type Item, type ItemLink, type ProjectData, type TeamDoc,
 } from './model';

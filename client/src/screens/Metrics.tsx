@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSettings } from '../App';
 import { Chart, themeColor } from '../components/Chart';
 import {
-  addDays, addWeeks, quarterOf, quarterWeeks, rangeLabel, today, weekDays, weekNumber, weekOf, weekdayLong, weekdayShort, shortDate,
+  addDays, addWeeks, quarterOf, quarterWeeks, rangeLabel, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf, weekdayLong, weekdayShort, shortDate,
 } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { effectivePlan, emptyDay, type DayDoc, type MetricDef } from '../lib/model';

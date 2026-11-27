@@ -1,5 +1,5 @@
 ﻿import { useState } from 'react';
-import { monthOf, weekOf } from '../lib/dates';
+import { monthOf, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { navigate } from '../lib/router';
 export function CalendarView({ view, date }: { view: 'day' | 'week' | 'month' | 'agenda'; date: string }) {

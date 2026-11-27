@@ -29,7 +29,16 @@ export function addDays(s: string, n: number): string {
 }
 
 /** ISO week id, e.g. 2026-W43 */
-export function weekOf(s: string): string {
+export type WeekStart = 1 | 0 | 6;
+let firstWeekday: WeekStart = 1;
+export const setWeekStart = (value: unknown) => { firstWeekday = value === 0 || value === 6 ? value : 1; };
+export const getWeekStart = () => firstWeekday;
+
+export function weekOf(s: string, start: WeekStart = 1): string {
+  if (start !== 1) {
+    const offset = (parseISODate(s).getDay() - start + 7) % 7;
+    return weekOf(addDays(s, -offset + (1 - start + 7) % 7));
+  }
   const d = parseISODate(s);
   const day = (d.getDay() + 6) % 7; // Monday = 0
   d.setDate(d.getDate() - day + 3); // Thursday of this week decides the year
@@ -42,15 +51,15 @@ export function weekOf(s: string): string {
 }
 
 /** The Monday of an ISO week id */
-export function weekStart(id: string): string {
+export function weekStart(id: string, start: WeekStart = 1): string {
   const [y, w] = id.split('-W').map(Number);
   const jan4 = new Date(y, 0, 4);
   const day = (jan4.getDay() + 6) % 7;
-  jan4.setDate(jan4.getDate() - day + (w - 1) * 7);
+  jan4.setDate(jan4.getDate() - day + (w - 1) * 7 - (1 - start + 7) % 7);
   return toISODate(jan4);
 }
 
-export const weekDays = (id: string) => Array.from({ length: 7 }, (_, i) => addDays(weekStart(id), i));
+export const weekDays = (id: string, start: WeekStart = 1) => Array.from({ length: 7 }, (_, i) => addDays(weekStart(id, start), i));
 export const weekNumber = (id: string) => Number(id.split('-W')[1]);
 
 export function addWeeks(id: string, n: number): string {
@@ -178,5 +187,15 @@ export function canonicalDateId(section: string, id: string, now: string): strin
  if (section === 'month' || section === 'habits') return validYear && /^\d{4}-(0[1-9]|1[0-2])$/.test(id) ? id : monthOf(now);
  if (section === 'year') return /^[1-9]\d{3}$/.test(id) ? id : now.slice(0,4);
  if (section === 'quarter') return validYear && /^\d{4}-Q[1-4]$/.test(id) ? id : quarterOf(now);
- return validYear && /^\d{4}-W\d{2}$/.test(id) && weekOf(weekStart(id)) === id ? id : weekOf(now);
+ return validYear && /^\d{4}-W\d{2}$/.test(id) && weekOf(weekStart(id)) === id ? id : displayWeekOf(now);
+}
+
+// Display weeks use the selected first day; document ids remain the ISO week of their Monday.
+export const displayWeekOf = (date: string) => weekOf(date, firstWeekday);
+export const displayWeekStart = (id: string) => weekStart(id, firstWeekday);
+export const displayWeekDays = (id: string) => weekDays(id, firstWeekday);
+export function displayMonthWeeks(id: string): string[] {
+  const [from, to] = monthRange(id), out: string[] = [];
+  for (let w = displayWeekOf(from); displayWeekStart(w) <= to; w = addWeeks(w, 1)) out.push(w);
+  return out;
 }

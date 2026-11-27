@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAccount, useSettings } from '../App';
 import { useT, dict } from '../lib/i18n';
 import { navigate, navigateSection } from '../lib/router';
-import { addDays, today, weekOf, monthOf, quarterOf, weekStart, weekNumber, rangeLabel, monthTitle, weekdayLong, shortDate, clock } from '../lib/dates';
+import { addDays, today, displayWeekOf as weekOf, monthOf, quarterOf, displayWeekStart as weekStart, weekNumber, rangeLabel, monthTitle, weekdayLong, shortDate, clock } from '../lib/dates';
 import { effectivePlan, emptyDay, emptyInbox, featureOn, uid, type Block, type DayDoc, type Feature, type InboxDoc } from '../lib/model';
 import { useDoc, updateKey } from '../lib/useDoc';
 import { parseTaskDraft } from '../lib/taskQuickAdd';
@@ -30,7 +30,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const prefix = fold(query.slice(0,colon).trim()), body = query.slice(colon+1).trim();
   const task = colon >= 0 && P.taskAliases.some(s=>fold(s)===prefix), capture = colon >= 0 && P.captureAliases.some(s=>fold(s)===prefix);
   // a line read as a place to go, a block or a task (lib/paletteParse.ts); the "Task: …" form with a colon is handled below
-  const parsed = task || capture ? null : parsePalette(query, t);
+  const parsed = task || capture ? null : parsePalette(query, t, settings.weekStart);
   // a task line does not wait for the inbox to load: the save reads it (updateKey)
   const natural = parsed && (parsed.type !== 'task' || featureOn(settings,'inbox')) ? parsed : null;
   const adding = !!natural && natural.type !== 'go';
