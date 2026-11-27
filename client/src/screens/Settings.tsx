@@ -19,7 +19,7 @@ import { useA } from '../lib/i18n-auth';
 import { AccountSettings, ServerSettings } from './AccountSettings';
 import { getLang, setLang, useT, type Lang } from '../lib/i18n';
 import { getMotionPref, getThemePref, setMotionPref, setThemePref, type MotionPref, type ThemePref } from '../lib/theme';
-import { translateDefaults, uid, type Repeat, FEATURES, featureOn, workDaysOf } from '../lib/model';
+import { translateDefaults, uid, type Repeat, FEATURES, featureOn, workDaysOf, reviewDayOf } from '../lib/model';
 import { ScheduleImport } from './ScheduleImport';
 import { Segmented } from '../components/Segmented';
 import { insertAt, offerUndo } from '../lib/undo';
@@ -142,6 +142,11 @@ function PlannerSettings() {
                 </button>;
               })}
             </div>
+          </SettingRow>
+          <SettingRow id="s-review-day" title={T.reviewDayTitle} about={T.reviewDayAbout}>
+            <select className="input" aria-labelledby="s-review-day" value={reviewDayOf(settings)} onChange={e => update(s => ({ ...s, reviewDay: Number(e.target.value) }))}>
+              {Array.from({ length: 7 }, (_, i) => ((settings.weekStart ?? 1) + i) % 7).map(day => <option key={day} value={day}>{new Intl.DateTimeFormat(T.locale, { weekday: 'long' }).format(new Date(2026, 10, 22 + day))}</option>)}
+            </select>
           </SettingRow>
           <SettingRow id="s-hours" title={T.workday} about={settings.wholeDay ? T.wholeDayAbout : W.hoursAbout} className="set-hours"
             summary={settings.wholeDay ? undefined : W.hoursSummary(settings.endHour - settings.startHour)}>

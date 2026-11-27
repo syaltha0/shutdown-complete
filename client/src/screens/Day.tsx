@@ -1,3 +1,4 @@
+import { ReviewPrompt } from '../components/ReviewPrompt';
 import { ListedRows } from '../components/overview/Today';
 import { inView } from '../lib/tasks';
 import { confirmAction } from '../components/ConfirmDialog';
@@ -319,6 +320,7 @@ export function Day({ date }: { date: string }) {
       {head}
       {(settings.exceptions ?? []).filter(e => e.from <= date && date <= e.to).map(e => <p className="muted" role="note" key={e.id}>{T.scheduleExceptions.noClasses}: {e.label}</p>)}
       <DocNotice status={status} error={error} retry={retry} />
+      {isToday && <ReviewPrompt />}
       {weekNudge && (
         <div className="week-nudge" role="note">
           <span>{T.weekPlan.nudge}</span>

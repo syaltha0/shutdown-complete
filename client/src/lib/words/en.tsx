@@ -235,6 +235,7 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
   weekN: (n: number) => `Week ${n}`,
   quarterShort: (id: string) => id.replace('-', ' '),
   hUnit: 'h', mUnit: 'm', meridiem: ['AM', 'PM'] as [string, string],
+  reviewDayTitle: 'Weekly review day', reviewDayAbout: 'The day the planner suggests looking back at your week, and the day the weekly e-mail is sent.',
   timeFormatTitle: 'Time format', timeFormatAbout: 'Show times on the 24-hour clock or the 12-hour clock with AM and PM.', timeFormat24: '24-hour', timeFormat12: '12-hour',
 
   // checklist
@@ -718,7 +719,7 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
     weekPlan: 'Weekly plan', noPlan: 'not planned', byDay: 'Day by day', planned: 'planned', focusedShort: 'focused',
     dayLabel: (d: string, p: string, f: string) => `${d}: ${p} planned, ${f} focused`, revisions: (n: number) => `The plan was revised ${n} ${s(n, 'time', 'times')} this week.`,
     where: 'Where the focus went', noFocus: 'No focus sessions this week.', habits: 'Habits',
-    mailMe: 'E-mail me this every Sunday evening', noMail: 'This server sends no e-mail, so the review stays here.',
+    mailMe: 'E-mail me this in the evening of my review day', prompt: 'Your review day: look back at the week before you close it.', noMail: 'This server sends no e-mail, so the review stays here.',
   },
   backup: {
     title: 'Backups',

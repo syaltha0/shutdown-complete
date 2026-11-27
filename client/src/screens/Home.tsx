@@ -2,6 +2,7 @@ import { featureOn } from "../lib/model";
 import { longDate } from "../lib/dates";
 import { useOverviewData } from "../components/overview/data";
 import "./Year.css";
+import { ReviewPrompt } from "../components/ReviewPrompt";
 import { Hello } from "../components/overview/Hello";
 import { FocusToday } from "../components/overview/FocusToday";
 import { Timeline } from "../components/overview/Timeline";
@@ -22,6 +23,7 @@ export function Home() {
         <h1>{data.T.homeTitle}</h1>
         <span className="sub">{longDate(data.t)}</span>
       </div>
+      <ReviewPrompt />
       <div
         className={`home overview bento${featureOn(settings, "habits") ? "" : " no-habits"}${data.ready ? "" : " is-loading"}`}
         aria-busy={data.ready ? undefined : true}

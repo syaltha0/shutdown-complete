@@ -295,6 +295,11 @@ export interface NotifyChoices {
   weekends?: boolean;
 }
 
+/** The weekly review day: the chosen one, else the day before the week starts (Sunday when the week begins on Monday). */
+export function reviewDayOf(s: { reviewDay?: number; weekStart?: number }): number {
+  return Number.isInteger(s.reviewDay) && s.reviewDay! >= 0 && s.reviewDay! <= 6 ? s.reviewDay! : ((s.weekStart ?? 1) + 6) % 7;
+}
+
 /** Weekdays as `Date#getDay` numbers: 0 = Sunday … 6 = Saturday. */
 export const DEFAULT_WORK_DAYS = [1, 2, 3, 4, 5];
 /**
@@ -314,6 +319,8 @@ export interface Settings {
   startScreen?: "home" | "day";
   weekStart: 1 | 0 | 6;
   /** how times are shown: the 24-hour clock (missing) or the 12-hour one with AM/PM; stored times stay "HH:MM" */
+  /** the day of the week the planner suggests reviewing the week and sends the weekly e-mail (0 = Sunday … 6); missing = the day before the first day of the week */
+  reviewDay?: number;
   timeFormat?: '24h' | '12h';
   /** the days of the week that are work days (0 = Sunday … 6); missing = Monday to Friday. Morning and evening reminders go out only on these. */
   workDays?: number[];

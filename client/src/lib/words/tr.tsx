@@ -232,6 +232,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   weekN: (n) => `${n}. hafta`,
   quarterShort: (id) => id.replace('-Q', ' Ç'),
   hUnit: 'sa', mUnit: 'dk', meridiem: ['ÖÖ', 'ÖS'] as [string, string],
+  reviewDayTitle: 'Haftalık değerlendirme günü', reviewDayAbout: 'Planlayıcının haftana geriye bakmayı önerdiği gün; haftalık e-posta da bu gün gönderilir.',
   timeFormatTitle: 'Saat biçimi', timeFormatAbout: 'Saatleri 24 saatlik düzende ya da ÖÖ ve ÖS ile 12 saatlik düzende göster.', timeFormat24: '24 saat', timeFormat12: '12 saat',
 
   doneLabel: (t) => `Tamamlandı: ${t}`,
@@ -703,7 +704,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     weekPlan: 'Haftalık plan', noPlan: 'planlanmadı', byDay: 'Gün gün', planned: 'planlanan', focusedShort: 'odak',
     dayLabel: (d, p, f) => `${d}: ${p} planlandı, ${f} odaklanıldı`, revisions: (n) => `Plan bu hafta ${n} kez yeniden yapıldı.`,
     where: 'Odak nereye gitti', noFocus: 'Bu hafta odak oturumu yok.', habits: 'Alışkanlıklar',
-    mailMe: 'Bunu her pazar akşamı bana e-postayla gönder', noMail: 'Bu sunucu e-posta göndermiyor; özet burada kalır.',
+    mailMe: 'Bunu değerlendirme günümün akşamı bana e-postayla gönder', prompt: 'Değerlendirme günün: haftayı kapatmadan önce geriye bak.', noMail: 'Bu sunucu e-posta göndermiyor; özet burada kalır.',
   },
   backup: {
     title: 'Yedekler',

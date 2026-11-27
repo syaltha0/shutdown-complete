@@ -1,5 +1,5 @@
 // A week in review: what was planned and what got done, figured from the account's documents. The planner shows it
-// (/review/<week>), and with e-mail set up it is sent every Sunday evening to those who ask for it.
+// (/review/<week>), and with e-mail set up it is sent on the account's review day (Sunday unless chosen) in the evening to those who ask for it.
 import { planningDay, planningNow, dayStartOf } from './planday.mjs';
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -98,7 +98,12 @@ export function reviewMail(r, lang, name, link) {
   return { subject: tr ? `${n}. haftanın özeti` : `Your week ${n} in review`, text: lines.join('\n') };
 }
 
-/** Every Sunday from WEEKLY_HOUR (default 18, the server's time): the week's review to those who asked for it, once. */
+/** The review day of an account (0 = Sunday … 6): the chosen one, else the day before its week starts. Same rule as the planner's reviewDayOf. */
+export function reviewDayOf(s) {
+  return Number.isInteger(s?.reviewDay) && s.reviewDay >= 0 && s.reviewDay <= 6 ? s.reviewDay : (([0, 1, 6].includes(s?.weekStart) ? s.weekStart : 1) + 6) % 7;
+}
+
+/** On each account's review day (Sunday unless chosen otherwise) from WEEKLY_HOUR (default 18, the server's time): the week's review to those who asked for it, once. */
 export function weeklyMails({ db, send, baseUrl, hour = Number(process.env.WEEKLY_HOUR ?? 18), log = console.log }) {
   const run = async () => {
     const now = new Date();
@@ -107,7 +112,7 @@ export function weeklyMails({ db, send, baseUrl, hour = Number(process.env.WEEKL
       if (u.suspended) continue;
       const s = db.docs.get(u.id, 'settings')?.value;
       const start = dayStartOf(s), date = planningDay(now, start), week = weekOf(date);
-      if (at(date).getDay() !== 0 || planningNow(now, start) < hour * 60) continue;
+      if (at(date).getDay() !== reviewDayOf(s) || planningNow(now, start) < hour * 60) continue;
       if (!s?.weeklyMail || db.meta.get(`weekly:${u.id}`) === week) continue;
       const user = db.users.byId(u.id);
       const m = reviewMail(review(db, u.id, week), user.lang, user.name, `${baseUrl()}/review/${week}`);
