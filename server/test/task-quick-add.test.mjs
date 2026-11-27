@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseTaskDraft, unknownTaskLists } from '../../client/src/lib/taskQuickAdd.ts';
+import { captureTask, parseTaskDraft, unknownTaskLists } from '../../client/src/lib/taskQuickAdd.ts';
+
+test('timed capture defaults apply only with a due time and preserve explicit reminders', () => {
+  const d = {items: [], lists: []};
+  const s = {defaultTaskReminder: 10};
+  const task = {id:'test', text:'Task', done:false, due:'2026-11-27'};
+  assert.equal(captureTask(d, task, s).remind, undefined);
+  assert.equal(captureTask(d, {...task, dueTime:'10:00'}, s).remind, 10);
+  assert.equal(captureTask(d, {...task, dueTime:'10:00', remind:0}, s).remind, 0);
+  assert.equal(captureTask(d, {...task, dueTime:'10:00'}, {}).remind, undefined);
+});
 import { taskIcs, parseTodo, upsert } from '../src/vtodo.mjs';
 
 const lists = [{ id: 'work', name: 'İş' }, { id: 'en-work', name: 'Work' }];

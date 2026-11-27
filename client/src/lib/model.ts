@@ -360,6 +360,7 @@ export interface Settings {
   /** subjects given to blocks so far, offered when naming the next one */
   subjects?: string[];
   /** a notification as a block begins (`before` minutes ahead; null = none) and a focus session started by itself */
+  defaultTaskReminder?: number | null;
   reminders?: { before: number | null; autoFocus: boolean };
   /** push notifications while the app is closed: the end of a focus or break phase (on unless turned off), a morning "plan your day" and an evening "time to shut down" reminder (off until turned on) */
   notify?: NotifyChoices;
