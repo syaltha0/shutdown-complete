@@ -544,7 +544,7 @@ function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: string; de
         <a className="card-link" style={{ fontWeight: 400 }} href={`/week/${weekOf(date)}`} onClick={onLinkClick}>{T.weekN(weekNumber(weekOf(date)))}</a>
       </header>
       <div className="metric-rows">
-        {defs.length === 0 && <div className="empty">{T.noMetricsYet} <a className="card-link" href="/settings" onClick={onLinkClick}>{T.nav.settings}</a></div>}
+        {defs.length === 0 && <div className="empty">{T.noMetricsYet} <a className="card-link" href="/metrics#s-metrics" onClick={onLinkClick}>{T.editMetrics}</a></div>}
         {(allMetrics ? defs : defs.slice(0, 6)).map((m) => {
           const v = day.metrics[m.id];
           const hint = m.kind === 'number'

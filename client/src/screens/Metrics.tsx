@@ -1,3 +1,4 @@
+import { MetricsEditor } from '../components/MetricsEditor';
 import { useEffect, useState } from 'react';
 import { useSettings } from '../App';
 import { Chart, themeColor } from '../components/Chart';
@@ -19,6 +20,8 @@ const MINUS = '−';
 
 export function Metrics() {
   const T = useT();
+  const [editing, setEditing] = useState(location.hash === "#s-metrics");
+  useEffect(() => { const reveal=()=>{if(location.hash === '#s-metrics') setEditing(true);};window.addEventListener('hashchange',reveal);window.addEventListener('popstate',reveal);return ()=>{window.removeEventListener('hashchange',reveal);window.removeEventListener('popstate',reveal);}; }, []);
   const { settings } = useSettings();
   // completed focus sessions are a metric of their own, counted from the day's sessions
   const focusDef: MetricDef = { id: FOCUS_ID, name: T.focusMetric, kind: 'number', unit: T.mUnit, target: null };
@@ -51,13 +54,13 @@ export function Metrics() {
   const from = weekDays(weeks[0])[0];
 
   const head = (
-    <div className="title-row metric-title">
+    <><div className="title-row metric-title">
       <div>
         <h1>{T.metricsTitle}</h1>
         <p className="sub">{docs ? <Finding m={m} val={val} cur={cur} fmtVal={fmtVal} /> : ' '}</p>
         {docs && m && m.id !== FOCUS_ID && <TodayEntry m={m} doc={docs.get(`day:${t}`)} day={t} nf1={nf1} />}
       </div>
-      <div className="title-actions metric-controls">
+      <div className="title-actions metric-controls"><button className="btn" type="button" aria-expanded={editing} aria-controls="metrics-editor" onClick={() => setEditing(!editing)}>{T.editMetrics}</button>
         <Segmented className={`sm metric-seg${defs.length > 6 ? ' many' : ''}`} role="group" aria-label={T.metric}>
           {defs.map((d) => <button key={d.id} type="button" aria-pressed={d.id === m?.id} onClick={() => setMetricId(d.id)}>{d.name}</button>)}
         </Segmented>
@@ -69,7 +72,7 @@ export function Metrics() {
           <button type="button" aria-pressed={span === 'quarter'} onClick={() => setSpan('quarter')}>{T.thisQuarter}</button>
         </Segmented>
       </div>
-    </div>
+    </div>{editing && <div id="metrics-editor"><MetricsEditor /></div>}</>
   );
 
   if (error) return <>{head}<div className="notice error">{T.couldntLoadDays} <button className="btn ghost" onClick={retry}>{T.retry}</button></div></>;
