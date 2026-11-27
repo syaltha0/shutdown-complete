@@ -202,3 +202,11 @@ export const IconSteps = () => (
 );
 
 export const IconYear = () => <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><rect x="3" y="3.5" width="14" height="13.5" rx="2"/><path d="M3 7.5h14M7 2v3M13 2v3M6.5 10.5h1M10 10.5h1M13.5 10.5h.1M6.5 13.5h1M10 13.5h1M13.5 13.5h.1"/></svg>;
+/** A link that leaves the planner (opens in a new tab). */
+export const IconExternal = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M11.5 4H16v4.5M16 4l-7 7M14 11.5v3a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 4 14.5v-7A1.5 1.5 0 0 1 5.5 6h3" /></svg>
+);
+/** The small chevron of a button that opens a menu. */
+export const IconCaret = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M6 8l4 4 4-4" /></svg>
+);

@@ -1,5 +1,7 @@
-import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { useT } from '../lib/i18n';
+import { IconCaret, IconExternal, IconRight } from './Icons';
+import { Pop } from './Pop';
 
 type RowProps = {
   id: string; title: ReactNode; about: ReactNode; children?: ReactNode; className?: string;
@@ -65,5 +67,84 @@ export function SwitchRow({ id, title, about, checked, onChange, disabled, class
     <SettingRow id={id} title={title} about={about} inline className={className}>
       <Switch aria-labelledby={id} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     </SettingRow>
+  );
+}
+
+/**
+ * A setting whose only content is one action: the whole row is the button (or the link), with a chevron at its right
+ * edge, or an outward arrow for a link that opens another site. Its name is the row's title, its description the text
+ * under it.
+ */
+export function ActionRow({ id, title, about, onClick, href, external, disabled, summary, body, className }: {
+  id: string; title: ReactNode; about: ReactNode; onClick?: () => void; href?: string; external?: boolean; disabled?: boolean;
+  summary?: ReactNode; body?: ReactNode; className?: string;
+}) {
+  const about_ = id + '-about';
+  const target = href != null
+    ? <a className="set-action" href={href} aria-describedby={about_} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{title}</a>
+    : <button type="button" className="set-action" aria-describedby={about_} disabled={disabled} onClick={onClick}>{title}</button>;
+  return (
+    <section className={['set-row', 'inline', 'set-action-row', className].filter(Boolean).join(' ')} aria-labelledby={id}>
+      <div className="about"><h3 id={id} tabIndex={-1}>{target}</h3><p id={about_}>{about}</p></div>
+      <div className="set-control">
+        {summary != null && <span className="set-summary">{summary}</span>}
+        <span className="set-action-mark" aria-hidden="true">{external ? <IconExternal /> : <IconRight />}</span>
+      </div>
+      {body != null && body !== false && <div className="set-body">{body}</div>}
+    </section>
+  );
+}
+
+export type MenuItem = {
+  key: string; label: ReactNode; hint?: ReactNode; onSelect?: () => void; disabled?: boolean; danger?: boolean;
+  /** a link instead of a button, e.g. a file to download */
+  href?: string; download?: boolean;
+};
+
+/**
+ * One button that opens a short menu of peer actions (download formats, ways to import). Each choice has a label and
+ * a one-line hint. The menu is the app's pop-over; arrow keys move between choices, Esc closes it and returns to the
+ * button. `icon` makes the button a square icon button (e.g. ⋯ on a list item) named by `label`.
+ */
+export function MenuButton({ label, title, items, disabled, icon, className }: {
+  label: string; title: string; items: MenuItem[]; disabled?: boolean; icon?: ReactNode; className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const uid = useId();
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const choices = () => [...(wrap.current?.querySelectorAll<HTMLElement>('.set-menu-item:not(:disabled)') ?? [])];
+  useEffect(() => { if (open) choices()[0]?.focus(); }, [open]);
+  const close = () => setOpen(false);
+  const back = () => { setOpen(false); button.current?.focus(); };
+  const keys = (e: KeyboardEvent) => {
+    if (!open) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); back(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const list = choices(), at = list.indexOf(document.activeElement as HTMLElement);
+    list[(at + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]?.focus();
+  };
+  return (
+    <div ref={wrap} className={['kb-pop-wrap', 'set-menu', className].filter(Boolean).join(' ')} onKeyDownCapture={keys}>
+      <button ref={button} type="button" className={icon ? 'btn ghost icon' : 'btn'} aria-haspopup="dialog" aria-expanded={open} disabled={disabled}
+        aria-label={icon ? label : undefined} title={icon ? label : undefined} onClick={() => setOpen(!open)}>
+        {icon ?? <>{label}<IconCaret /></>}
+      </button>
+      <Pop open={open} onClose={close} title={title} align="right" className="set-menu-pop">
+        <div className="set-menu-list">
+          {items.map((it) => {
+            // named by the label alone; the hint is its description
+            const id = `${uid}-${it.key}`;
+            const inner = <><b id={id}>{it.label}</b>{it.hint && <small id={id + '-hint'}>{it.hint}</small>}</>;
+            const a11y = { 'aria-labelledby': id, 'aria-describedby': it.hint ? id + '-hint' : undefined };
+            const cls = ['set-menu-item', it.danger && 'danger'].filter(Boolean).join(' ');
+            return it.href != null
+              ? <a key={it.key} {...a11y} className={cls} href={it.href} download={it.download || undefined} onClick={() => { it.onSelect?.(); setTimeout(back); }}>{inner}</a>
+              : <button key={it.key} {...a11y} type="button" className={cls} disabled={it.disabled} onClick={() => { back(); it.onSelect?.(); }}>{inner}</button>;
+          })}
+        </div>
+      </Pop>
+    </div>
   );
 }
