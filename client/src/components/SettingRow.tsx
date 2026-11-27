@@ -18,9 +18,16 @@ type RowProps = {
  * right edge, and optionally a body below that spans the row.
  */
 export function SettingRow({ id, title, about, children, className, summary, body, inline }: RowProps) {
+  const row = useRef<HTMLElement>(null);
+  useEffect(() => {
+    row.current?.querySelectorAll<HTMLElement>(':scope > .set-control input, :scope > .set-control select, :scope > .set-control textarea, :scope > .set-control [role="group"]').forEach(control => {
+      if (!control.hasAttribute('aria-label') && !control.hasAttribute('aria-labelledby')) control.setAttribute('aria-labelledby', id);
+      if (!control.hasAttribute('aria-describedby')) control.setAttribute('aria-describedby', id + '-about');
+    });
+  });
   return (
-    <section className={['set-row', inline && 'inline', className].filter(Boolean).join(' ')} aria-labelledby={id}>
-      <div className="about"><h3 id={id} tabIndex={-1}>{title}</h3><p>{about}</p></div>
+    <section ref={row} className={['set-row', inline && 'inline', className].filter(Boolean).join(' ')} aria-labelledby={id}>
+      <div className="about"><h3 id={id} tabIndex={-1}>{title}</h3><p id={id + '-about'}>{about}</p></div>
       {(summary != null || children != null) && (
         <div className="set-control">
           {summary != null && <span className="set-summary">{summary}</span>}
@@ -47,7 +54,7 @@ export function SettingDisclosure({ id, title, about, summary, action, actions, 
   return (
     <SettingRow id={id} title={title} about={about} summary={summary} className={className} body={open || list ? body : null}>
       {actions}
-      <button type="button" className="btn set-toggle" aria-expanded={open} aria-controls={open ? id + '-editor' : undefined} onClick={() => set(!open)}>
+      <button type="button" className="btn set-toggle" aria-label={W.contextAction(open ? W.close : action ?? W.edit, typeof title === 'string' ? title : '')} aria-expanded={open} aria-controls={open ? id + '-editor' : undefined} onClick={() => set(!open)}>
         {open ? W.close : action ?? W.edit}
       </button>
     </SettingRow>
@@ -64,8 +71,8 @@ export function SwitchRow({ id, title, about, checked, onChange, disabled, class
   id: string; title: ReactNode; about: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; className?: string;
 }) {
   return (
-    <SettingRow id={id} title={title} about={about} inline className={className}>
-      <Switch aria-labelledby={id} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+    <SettingRow id={id} title={<label htmlFor={id + '-switch'}>{title}</label>} about={about} inline className={className}>
+      <Switch id={id + '-switch'} aria-labelledby={id} aria-describedby={id + '-about'} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     </SettingRow>
   );
 }

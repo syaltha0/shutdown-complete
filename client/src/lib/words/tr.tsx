@@ -10,6 +10,10 @@ export const tr: Words = {
   captureAbout: 'Telefonunda hızlı ekleme düğmesini elinin altında tut.',
   settingSummary: { repeats: (n: number) => n ? `${n} tekrarlayan blok` : 'Tekrarlayan blok yok', exceptions: (n: number) => n ? `${n} istisna` : 'İstisna yok', feeds: (n: number) => n ? `${n} takvim` : 'Takvim yok', downloads: 'İndir', imports: 'İçe aktar' },
   settingsUi: {
+    contextAction: (action: string, title: string) => `${title}: ${action}`,
+    workloadError: '0 ile 24 arasında, yarım saatlik adımlarla bir değer girin.',
+    workloadPreview: (planned: number, limit: number) => `${planned} sa planlandı / ${limit} sa sınır`,
+    taskPreviewNew: 'Yeni görev', taskPreviewExisting: 'Mevcut görev',
     edit: 'Düzenle', close: 'Kapat', add: 'Ekle', open: 'Aç', show: 'Göster', on: 'Açık', off: 'Kapalı', none: 'Yok', change: 'Değiştir', setUp: 'Kur',
     featuresAbout: 'Kullanmadığını menüden, kısayollardan ve genel bakıştan gizle; kapatmak verisini silmez.',
     featuresOn: (on: number, all: number) => `${all} özellikten ${on} açık`,

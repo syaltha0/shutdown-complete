@@ -262,6 +262,15 @@
 
 .day-off-selected { background: var(--raised); }
 .day-off-mark { color: var(--muted); }
+.settings input[role="switch"] { flex-basis: 44px; width: 44px; height: 44px; min-height: 44px; border: 3px solid transparent; border-block-width: 11px; border-radius: 0; background: transparent; }
+.settings input[role="switch"]::before { content: ""; position: absolute; inset: 0; border-radius: 11px; background: var(--control); }
+.settings input[role="switch"]:checked { background: transparent; }
+.settings input[role="switch"]:checked::before { background: var(--text); }
+.settings .about label { cursor: pointer; }
+@media (max-width: 479px) {
+  .settings-list .set-row:not(.inline) > .about { flex-basis: 100%; }
+  .settings-list .set-row:not(.inline) > .set-control { flex-basis: 100%; }
+}
 .exception-anchor { z-index: 30; }
 .exception-pop { padding: 12px; }
 .exception-pop .exception-editor { display: flex; flex-wrap: wrap; gap: 10px; }

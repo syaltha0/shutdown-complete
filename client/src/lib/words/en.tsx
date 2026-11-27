@@ -12,6 +12,10 @@ export const en = {
   captureAbout: 'Keep quick capture within reach on your phone.',
   settingSummary: { repeats: (n: number) => n ? `${n} repeating ${s(n, 'block', 'blocks')}` : 'No repeating blocks', exceptions: (n: number) => n ? `${n} ${s(n, 'exception', 'exceptions')}` : 'No exceptions', feeds: (n: number) => n ? `${n} ${s(n, 'calendar', 'calendars')}` : 'No calendars', downloads: 'Download', imports: 'Import' },
   settingsUi: {
+    contextAction: (action: string, title: string) => `${action} ${title}`,
+    workloadError: 'Enter 0 to 24 hours in half-hour steps.',
+    workloadPreview: (planned: number, limit: number) => `${planned} h planned / ${limit} h limit`,
+    taskPreviewNew: 'New task', taskPreviewExisting: 'Existing task',
     edit: 'Edit', close: 'Close', add: 'Add', open: 'Open', show: 'Show', on: 'On', off: 'Off', none: 'None', change: 'Change', setUp: 'Set up',
     featuresAbout: 'Hide what you do not use from the menu, shortcuts and overview; turning one off keeps its data.',
     featuresOn: (on: number, all: number) => `${on} of ${all} on`,
