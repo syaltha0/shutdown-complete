@@ -1,0 +1,45 @@
+﻿/* Shared settings primitives: .set-row is the card; .about the heading and hint;
+   .set-panel the control stack; .field labels a control; .hint adds supporting text.
+   Account and Server can reuse these without depending on the Planner index. */
+.settings { gap: 20px; min-width: 0; align-content: start; }
+.set-row, .set-row:first-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); min-width: 0; }
+.set-row .about { position: relative; min-width: 0; padding-right: 112px; }
+.set-row .about h2 { margin: 0; line-height: 1.4; }
+.set-row .about p { margin: 6px 0 0; max-width: 65ch; line-height: 1.55; }
+.set-row .settings-back { position: absolute; right: 0; top: 0; padding: 2px 0; }
+.set-panel { min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; gap: 20px; }
+.set-panel > *, .set-panel .field { min-width: 0; }
+.set-panel .hint { margin: 0; line-height: 1.5; }
+.set-panel .field > label, .set-panel .label { font-size: 14px; font-weight: 500; }
+.set-panel .input { min-height: 40px; max-width: 100%; }
+.set-panel .switch-row { min-height: 44px; gap: 12px; }
+.set-panel.features { gap: 0; }
+.set-panel.features > small { margin-bottom: 12px; }
+.set-panel .feature-row { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.set-panel .feature-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.set-panel .feature-row small { line-height: 1.5; }
+.set-panel .def-row { grid-template-columns: minmax(120px, 2fr) minmax(100px, 1fr) minmax(70px, 1fr) minmax(70px, 1fr); padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+.set-panel .def-row .field:first-child { grid-column: auto; }
+.set-panel .def-row + .def-row .field > label { position: static; width: auto; height: auto; clip: auto; }
+.set-panel .def-row > button { justify-self: start; }
+.set-panel .cal-form { flex-wrap: wrap; }
+.set-panel .cal-form .field { flex: 1 1 180px; }
+.set-panel .cal-row > div { min-width: 0; overflow-wrap: anywhere; }
+.settings-index { gap: 4px 12px; }
+.settings-index a { border-radius: var(--radius-control); padding: 4px 8px; }
+.settings-index a:hover { background: var(--raised); }
+@media (max-width: 700px) {
+ .set-row, .set-row:first-child { padding: 18px; gap: 18px; }
+ .set-row .about { padding-right: 0; }
+ .set-row .settings-back { position: static; margin-top: 8px; }
+ .set-panel .def-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ .set-panel .def-row .field:first-child { grid-column: 1 / -1; }
+ .set-panel .hours-row { gap: 12px; }
+ .set-panel .segmented { max-width: 100%; flex-wrap: wrap; }
+ .set-panel .tpl-set-top { flex-wrap: wrap; }
+ .set-panel .cal-form { display: flex; flex-direction: column; align-items: stretch; }
+ .set-panel .cal-form .field { flex: auto; }
+}
+
+.settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.set-panel .focus-config > section { scroll-margin-top: 90px; }

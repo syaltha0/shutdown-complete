@@ -103,7 +103,18 @@ export function SettingsScreen() {
       </nav>
 
       {tab === 'account' ? <AccountSettings /> : tab === 'server' ? <ServerSettings /> : (
-      <div className="settings-layout"><nav className="settings-index" id="settings-index" tabIndex={-1} aria-label={T.sectionNav}><b>{T.sectionNav}</b><label className="settings-section-search"><span className="sr-only">{T.settingsSearch}</span><input className="input" type="search" value={sectionQuery} placeholder={T.settingsSearch} onChange={e => { setSectionQuery(e.target.value); setSectionId(''); }} /></label><select className="input settings-section-select" aria-label={T.sectionNav} value={sectionId} onChange={e => { setSectionId(e.target.value); document.getElementById(e.target.value)?.scrollIntoView({ block: 'start' }); document.getElementById(e.target.value)?.focus({ preventScroll: true }); }}><option value="">{T.sectionNav}</option>{sections.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select><div className="settings-section-links">{sections.map(x => <a key={x.id} href={'#' + x.id}>{x.label}</a>)}</div></nav><div className="settings" onClick={(e) => { const link = (e.target as HTMLElement).closest('a[href="#settings-index"]'); if (link) document.getElementById('settings-index')?.focus(); }}>
+      <div className="settings-layout"><nav className="settings-index" id="settings-index" tabIndex={-1} aria-label={T.sectionNav}><b>{T.sectionNav}</b><label className="settings-section-search"><span className="sr-only">{T.settingsSearch}</span><input className="input" type="search" value={sectionQuery} placeholder={T.settingsSearch} onChange={e => { setSectionQuery(e.target.value); setSectionId(''); }} /></label><select className="input settings-section-select" aria-label={T.sectionNav} value={sectionId} onChange={e => { setSectionId(e.target.value); document.getElementById(e.target.value)?.scrollIntoView({ block: 'start' }); document.getElementById(e.target.value)?.focus({ preventScroll: true }); }}><option value="">{T.sectionNav}</option>{sections.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select><div className="settings-section-links">{sections.map(x => <a key={x.id} href={'#' + x.id}>{x.label}</a>)}</div></nav><div className="settings" onClick={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('a[href="#settings-index"]')) document.getElementById('settings-index')?.focus();
+        // FocusConfig normally scrolls its own viewport; Settings uses the page viewport.
+        const button = target.closest<HTMLButtonElement>('.fc-nav button');
+        if (!button) return;
+        const config = button.closest('.focus-config');
+        const index = Array.from(config?.querySelectorAll('.fc-nav button') ?? []).indexOf(button);
+        config?.querySelectorAll(':scope > section')[index]?.scrollIntoView({
+          block: 'start', behavior: document.documentElement.dataset.motion === 'reduce' ? 'auto' : 'smooth',
+        });
+      }}>
         <section className="set-row" aria-labelledby="s-lang">
           <div className="about">
             <h2 id="s-lang" tabIndex={-1}>{T.language}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
@@ -437,7 +448,7 @@ export function SettingsScreen() {
             <p>{T.tourAbout}</p>
           </div>
           <div className="set-panel">
-            <div><button type="button" className="btn" onClick={() => { update((s) => ({ ...s, tourDone: false })); navigate(`/day/${today()}`); }}>{T.showTour}</button>
+            <div className="settings-actions"><button type="button" className="btn" onClick={() => { update((s) => ({ ...s, tourDone: false })); navigate(`/day/${today()}`); }}>{T.showTour}</button>
               <button type="button" className="btn" onClick={() => update((x) => ({ ...x, setupDone: false, tourDone: false, setupAgain: true }))}>{T.runSetup}</button></div>
             <p className="hint">{T.keysHint}</p>
           </div>
