@@ -62,3 +62,16 @@
   .showcase-tag { margin-top: 0; font-size: 18px; line-height: 26px; color: var(--text); }
   .how-link { display: inline-flex; justify-self: start; margin-bottom: 16px; }
 }
+
+@media (max-width: 600px) {
+  .settings .user-row .kb-pop {
+    position: fixed;
+    top: auto;
+    right: 16px;
+    bottom: 80px;
+    left: auto;
+    width: min(320px, calc(100vw - 32px));
+    max-height: calc(100dvh - 112px);
+    overflow-y: auto;
+  }
+}
