@@ -171,14 +171,14 @@ function DateRedirect({ to }: { to: string }) {
   return null;
 }
 
-function route(path: string) {
+function route(path: string, startScreen?: string) {
   const [, section, arg] = path.split('/');
   if (['day', 'week', 'month', 'year', 'quarter', 'plan', 'review', 'habits', 'agenda', 'shutdown'].includes(section) && (arg || !['habits', 'agenda', 'shutdown'].includes(section))) {
     const canonical = canonicalDateId(section, arg ?? '', today());
     if (canonical !== arg) return { nav: section, el: <DateRedirect to={`/${section}/${canonical}`} /> };
   }
   switch (section) {
-    case '': return { nav: 'home', el: <Home /> };
+    case '': return startScreen === 'day' ? { nav: 'day', el: <DateRedirect to={`/day/${today()}`} /> } : { nav: 'home', el: <Home /> };
     case 'day': if (DATE.test(arg)) return { nav: 'day', el: <Day date={arg} key={arg} /> }; break;
     case 'week': if (/^\d{4}-W\d{2}$/.test(arg)) return { nav: 'week', el: <Week id={arg} key={arg} /> }; break;
     case 'month': if (MONTH.test(arg)) return { nav: 'month', el: <Month id={arg} key={arg} /> }; break;
@@ -227,14 +227,14 @@ function Shell() {
     window.addEventListener('focus', refresh);
     return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, []);
-  const r = route(path);
+  const { settings } = useSettings();
+  const r = route(path, settings.startScreen);
   const T = useT();
   const [palette, setPalette] = useState(false);
   const [capture, setCapture] = useState(false);
   const [captured, setCaptured] = useState(false);
   useEffect(() => { if (captured) { const timer = window.setTimeout(() => setCaptured(false), 2500); return () => window.clearTimeout(timer); } }, [captured]);
   const [more, setMore] = useState(false);
-  const { settings } = useSettings();
   const on = (id: string) => !(FEATURE_OF[id] && !featureOn(settings, FEATURE_OF[id]!));
   // a part turned off has no screen: its address leads to the overview
   useEffect(() => { if (!r || !on(r.nav)) navigate('/', true); }, [r?.nav, settings.features]); // eslint-disable-line react-hooks/exhaustive-deps
