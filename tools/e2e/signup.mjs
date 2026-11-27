@@ -187,8 +187,9 @@ try {
   await ctx.addCookies([{ name: 'sc_session', value: owner.cookie.split('=')[1], url: srv.url }]);
   page = await ctx.newPage();
   await page.goto(`${srv.url}/settings/server`); await page.locator('h1').first().waitFor({ timeout: 8000 }).catch(() => {});
-  await page.getByRole('button', { name: 'Invited', exact: true }).waitFor();
-  check('the server settings show the sign-up mode', (await page.getByRole('button', { name: 'Invited', exact: true }).getAttribute('aria-pressed')) === 'true');
+  await page.locator('#s-mode').waitFor();
+  check('the server settings show the sign-up mode', (await page.locator('#s-mode').inputValue()) === 'invite');
+  await page.locator('section[aria-labelledby="s-invites"] button.set-toggle').click();
   await page.locator('#iv-note').fill('Team');
   await page.getByRole('button', { name: 'Make the link' }).click();
   await page.locator('.invite-link input').waitFor();
@@ -198,16 +199,17 @@ try {
   await page.locator('.session-row', { hasText: 'Team' }).getByRole('button', { name: 'Revoke' }).click();
   await page.waitForTimeout(500);
   check('a link can be revoked', !(await page.locator('.session-row', { hasText: 'Team' }).count()));
-  await page.getByRole('button', { name: 'Nobody' }).click();
+  await page.locator('#s-mode').selectOption('closed');
   await page.waitForTimeout(400);
   check('sign-ups can be closed from the screen', (await owner.call('/api/auth/state')).body.signups === false && (await owner.call('/api/admin/state')).body.mode === 'closed');
-  await page.getByRole('button', { name: 'Anyone' }).click();
+  await page.locator('#s-mode').selectOption('open');
   await page.waitForTimeout(400);
 
   // ---------- keeping sign-ups to some e-mail domains ----------
+  await page.locator('section[aria-labelledby="s-domains-row"] button.set-toggle').click();
   await page.locator('#s-domains').fill('@Kuzey.test, okul.edu.tr');
-  await page.locator('.domains-form').getByRole('button', { name: 'Save' }).click();
-  await page.locator('.domains-form').getByRole('button', { name: 'Saved' }).waitFor({ timeout: 4000 });
+  await page.locator('#s-domains').blur();
+  await page.locator('.domains-form [role=status]').filter({ hasText: /.+/ }).waitFor({ timeout: 4000 });
   check('the owner can keep sign-ups to some domains', (await owner.call('/api/admin/state')).body.domains.join(',') === 'kuzey.test,okul.edu.tr');
   await ctx.close();
   const outsider = client(srv.url), f3 = (await outsider.call('/api/auth/state')).body.form;
@@ -280,9 +282,10 @@ try {
   // ---------- the owner's note on the sign-up page ----------
   await owner.call('/api/admin/state', { mode: 'open', domains: '' }, 'PUT');
   await page.reload();
+  await page.locator('section[aria-labelledby="s-note"] button.set-toggle').click();
   await page.locator('#s-note-text').fill('This planner is for our team.\nPlans stay on our own server.');
-  await page.locator('.note-form').getByRole('button', { name: 'Save' }).click();
-  await page.locator('.note-form').getByRole('button', { name: 'Saved' }).waitFor({ timeout: 4000 });
+  await page.locator('#s-note-text').blur();
+  await page.locator('#s-note-editor [role=status]').filter({ hasText: /.+/ }).waitFor({ timeout: 4000 });
   await ctx.close();
   ctx = await fresh(); page = await ctx.newPage();
   await page.goto(`${srv.url}/register`); await page.locator('h1').first().waitFor({ timeout: 8000 }).catch(() => {});
