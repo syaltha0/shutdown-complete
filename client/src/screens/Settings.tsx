@@ -36,7 +36,7 @@ export function SettingsScreen() {
     ...(user.isAdmin ? [{ id: 'server', href: '/settings/server', label: A.tabServer }] : []),
   ];
   return (
-    <>
+    <div className="settings-frame">
       <div className="title-row">
         <div>
           <h1>{T.settingsTitle}</h1>
@@ -47,7 +47,7 @@ export function SettingsScreen() {
         {tabs.map((x) => <a key={x.id} href={x.href} onClick={onLinkClick} aria-current={tab === x.id ? 'page' : undefined}>{x.label}</a>)}
       </nav>
       {tab === 'account' ? <AccountSettings /> : tab === 'server' ? <ServerSettings focusStatus={path === '/settings/status'} /> : <PlannerSettings />}
-    </>
+    </div>
   );
 }
 
