@@ -1,0 +1,62 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { launch } from '../lib/browser.mjs';
+import { client, startServer } from '../lib/server.mjs';
+import { demoAccount } from '../lib/demo.mjs';
+const srv = await startServer();
+const api = await demoAccount(client(srv.url), {lang:'en'});
+const browser = await launch();
+const ctx = await browser.newContext({viewport:{width:1440,height:900}, reducedMotion:'reduce'});
+await ctx.addCookies([{name:'sc_session', value:api.cookie.split('=')[1], url:srv.url}]);
+const page = await ctx.newPage();
+const stage = process.argv.includes('--before') ? 'before' : 'after';
+const dir = join(process.env.LOCALAPPDATA, 'Temp/settings-review/planner');
+mkdirSync(dir,{recursive:true});
+let passed=0;
+const check=(name,ok)=>{if(!ok) throw new Error(name); passed++; console.log('PASS '+name);};
+const load=async()=>{await page.goto(srv.url+'/settings'); await page.locator('#s-lang').waitFor();};
+const settle=async()=>{await page.waitForTimeout(1000); await page.reload(); await page.locator('#s-lang').waitFor();};
+const card=id=>page.locator(`section.set-row[aria-labelledby="${id}"]`);
+try {
+ await load();
+ for(const width of [1440,390]) for(const theme of ['light','dark']) {
+  await page.setViewportSize({width,height:900});
+  await page.evaluate(t=>localStorage.setItem('sc-theme',t),theme); await page.reload(); await page.locator('#s-lang').waitFor();
+  await page.screenshot({path:join(dir,`${stage}-${width}-${theme}.png`),fullPage:true});
+  if(stage==='after') check(`no page overflow ${width} ${theme}`,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ if(stage==='before') process.exitCode=0;
+ else {
+  await page.setViewportSize({width:1440,height:900});
+  // Exercise every enabled persistent form control, retaining selectors across reloads.
+  const ids=['s-features','s-theme','s-hours','s-carry','s-metrics','s-focus','s-remind','s-tpl','s-ritual'];
+  for(const id of process.argv.includes('--actions-only') ? [] : ids) {
+   const count=await card(id).locator('input, select').count();
+   for(let i=0;i<count;i++) {
+    let el=card(id).locator('input, select').nth(i);
+    if(!await el.isEnabled() || (id==='s-remind' && i===0)) continue; // Push subscription needs a real device and permission.
+    const type=await el.getAttribute('type'); const tag=await el.evaluate(e=>e.tagName);
+    if(type==='checkbox') {const expected=!await el.isChecked(); await el.setChecked(expected); await settle(); check(`${id} checkbox ${i} persists`,await card(id).locator('input, select').nth(i).isChecked()===expected);}
+    else if(type==='range') {await el.press('Home'); await el.press('ArrowRight'); const expected=await el.inputValue(); await settle(); check(`${id} slider ${i} persists`,await card(id).locator('input, select').nth(i).inputValue()===expected);}
+    else if(tag==='SELECT') {const values=await el.locator('option').evaluateAll(es=>es.map(e=>e.value)); const current=await el.inputValue(); const expected=values.find(v=>v!==current); if(expected===undefined)continue; await el.selectOption(expected); await settle(); check(`${id} select ${i} persists`,await card(id).locator('input, select').nth(i).inputValue()===expected);}
+    else if(type!=='file' && type!=='hidden') {const expected=type==='number'?'7':'Review '+i; await el.fill(expected); await settle(); check(`${id} field ${i} persists`,await card(id).locator('input, select').nth(i).inputValue()===expected);}
+   }
+  }
+  for(const id of ['s-hours','s-carry','s-remind']) {
+   const group=card(id).locator('[role="group"]').first(); const button=group.locator('button').last(); await button.click(); await settle(); check(`${id} segmented choice persists`,await card(id).locator('[role="group"]').first().locator('button').last().getAttribute('aria-pressed')==='true');
+  }
+  for(const id of ['s-install','s-sched','s-notif','s-tour','s-about','s-data','s-cal']) check(`${id} card renders`,await card(id).count()===1);
+  await card('s-theme').getByRole('button',{name:'Light',exact:true}).click(); await settle(); check('theme effect persists',await page.evaluate(()=>document.documentElement.dataset.theme==='light'));
+  await card('s-theme').getByRole('button',{name:'Reduced',exact:true}).click(); await settle(); check('reduced motion effect persists',await page.evaluate(()=>document.documentElement.dataset.motion==='reduce'));
+  await card('s-lang').locator('button[lang=tr]').click(); await settle(); check('Turkish persists',await page.evaluate(()=>document.documentElement.lang.startsWith('tr')));
+  await card('s-lang').getByRole('button',{name:'English',exact:true}).click(); await settle();
+  const before=(await api.get('settings')).value;
+  await card('s-metrics').getByRole('button',{name:/Add.*metric/i,exact:true}).click(); await settle(); check('metric creation persists',(await api.get('settings')).value.metrics.length===before.metrics.length+1);
+  check('source link is external',!!await card('s-about').locator('a[target="_blank"]').getAttribute('href'));
+  check('backup download endpoint responds',(await api.call('/api/export')).status===200);
+  await card('s-data').locator('input[type=file]').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')}); await card('s-data').getByRole('alert').waitFor(); check('invalid restore reports an error',true);
+  const nav=card('s-focus').locator('.fc-nav button').last(); await nav.click(); check('focus navigation scrolls to section',await card('s-focus').locator('.focus-config > section').last().evaluate(e=>Math.abs(e.getBoundingClientRect().top-90)<5));
+  console.log(`Settings Planner: ${passed} checks passed (device install/push and external feeds require manual verification).`);
+ }
+} finally {await browser.close(); srv.stop();}
+
