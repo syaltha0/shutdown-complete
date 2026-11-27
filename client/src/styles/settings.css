@@ -4,9 +4,11 @@
 
 /* ---------- page frame ---------- */
 .settings-tabs { margin-bottom: 24px; }
-.settings-frame { width: 100%; }
+/* the frame ends where the cards end (index 220 + gap 40 + cards 1500), so the save status, the tab rule and the
+   cards share one right edge on wide screens */
+.settings-frame { width: 100%; max-width: 1760px; }
 .settings-layout { display: grid; grid-template-columns: 220px minmax(0, 1500px); gap: 0 40px; align-items: start; }
-.settings { --row-hover: color-mix(in srgb, var(--raised) 55%, var(--surface)); display: block; width: 100%; max-width: none; min-width: 0; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.settings { --row-hover: color-mix(in srgb, var(--raised) 55%, var(--surface)); --set-control: 40px; display: block; width: 100%; max-width: none; min-width: 0; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .settings-group { margin: 44px 0 16px; font-size: 20px; line-height: 28px; font-weight: 500; color: var(--text); scroll-margin-top: 24px; }
 .settings > .settings-group:first-child { margin-top: 0; }
 .settings-list { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); overflow: clip; }
@@ -29,31 +31,33 @@
 .set-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .set-summary { margin-right: 4px; color: var(--muted); font-size: 15px; line-height: 20px; white-space: nowrap; }
 .set-summary:last-child { margin-right: 0; }
-.set-clip { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.set-clip { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .set-body { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 
-/* controls at their natural width; selects one width so their right edges and lengths agree. Every control is 34px
-   tall with the card radius: fields, the segmented control and the buttons line up in a row and in a form. */
-.settings .input { min-height: 34px; height: 34px; max-width: 100%; border-radius: var(--radius-card); }
+/* controls at their natural width; selects one width so their right edges and lengths agree. Every control is
+   --set-control tall (40px; 44px on touch screens and phones) with 15px text and the card radius: fields, the
+   segmented control and the buttons line up in a row and in a form. */
+.settings .input { min-height: var(--set-control); height: var(--set-control); max-width: 100%; padding: 0 14px; border-radius: var(--radius-card); font-size: 15px; }
+.settings select.input { padding-right: 10px; }
 .settings .input:disabled { opacity: .5; }
-.settings textarea.input { height: auto; min-height: 76px; padding-top: 10px; line-height: 21px; resize: vertical; }
-.set-control > select.input { width: 220px; }
-.settings .input.time { width: 104px; padding-right: 8px; }
-.settings select.time { width: 96px; }
+.settings textarea.input { height: auto; min-height: 88px; padding-top: 10px; line-height: 22px; resize: vertical; }
+.set-control > select.input { width: 264px; }
+.settings .input.time { width: 116px; padding-right: 8px; }
+.settings select.time { width: 108px; }
 .set-fields.set-password-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.set-password-fields .field .input { width: 100%; }
+.set-fields.set-password-fields .field .input { width: 100%; }
 .set-password-fields > .btn { grid-column: 1 / -1; justify-self: end; }
 .set-facts .set-address { display: grid; grid-template-columns: minmax(0, 1fr); }
 .set-facts .set-address dd { display: grid; gap: 8px; min-width: 0; text-align: start; }
 .set-address code { display: block; width: 100%; overflow-x: auto; white-space: nowrap; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-control); }
 .set-address .btn { justify-self: end; }
-.settings .input.date { width: 160px; }
+.settings .input.date { width: 172px; }
 .set-control .segmented { flex: none; }
 
 /* segmented: one flat bordered box of equal options; the chosen one is filled, no lifted thumb */
 .settings .segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: auto; max-width: 100%; height: auto; min-height: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); overflow: hidden; }
 .settings .segmented .seg-thumb { display: none; }
-.settings .segmented button { height: 32px; min-height: 32px; padding: 0 14px; border-radius: 0; color: var(--muted); font-size: 14px; line-height: 20px; font-weight: 400; transition: color var(--t-hover) ease, background-color var(--t-hover) ease; }
+.settings .segmented button { height: calc(var(--set-control) - 2px); min-height: calc(var(--set-control) - 2px); padding: 0 16px; border-radius: 0; color: var(--muted); font-size: 15px; line-height: 20px; font-weight: 400; transition: color var(--t-hover) ease, background-color var(--t-hover) ease; }
 .settings .segmented button + button { box-shadow: inset 1px 0 0 var(--border); }
 .settings .segmented button:hover { color: var(--text); background-color: var(--row-hover); }
 .settings .segmented button:active { transform: none; }
@@ -61,13 +65,13 @@
 .settings .segmented button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: 0; }
 
 /* buttons: one secondary style, danger for what cannot be undone, primary only to submit an open editor */
-.settings .btn { height: 34px; min-height: 34px; padding: 0 14px; gap: 6px; border-radius: var(--radius-card); font-size: 14px; line-height: 20px; font-weight: 500; }
-.settings .btn svg { width: 16px; height: 16px; }
-.settings .btn.icon { width: 34px; padding: 0; justify-content: center; }
+.settings .btn { height: var(--set-control); min-height: var(--set-control); padding: 0 16px; gap: 6px; border-radius: var(--radius-card); font-size: 15px; line-height: 20px; font-weight: 500; }
+.settings .btn svg { width: 18px; height: 18px; }
+.settings .btn.icon { width: var(--set-control); padding: 0; justify-content: center; }
 .settings .btn.ghost.icon { color: var(--muted); }
 .settings .btn.ghost.icon:hover, .settings .btn.ghost.icon[aria-expanded="true"] { color: var(--text); background: var(--raised); }
 .settings .btn.danger { color: var(--negative); border-color: var(--error-border); }
-.settings .kb-pop-head .btn.icon { width: 26px; height: 26px; min-height: 26px; }
+.settings .kb-pop-head .btn.icon { width: 32px; height: 32px; min-height: 32px; }
 
 /* a row that is one action: the title is the button or link, stretched over the whole row; chevron at the right */
 .settings-list .set-action-row { position: relative; transition: background-color var(--t-hover) ease; }
@@ -79,19 +83,20 @@
 .set-action:disabled { cursor: progress; }
 .settings-list .set-action-row:has(.set-action:disabled) { background: transparent; opacity: .6; }
 .set-action-mark { display: inline-flex; color: var(--muted); }
-.set-action-mark svg { width: 18px; height: 18px; }
+.set-action-mark svg { width: 20px; height: 20px; }
 .settings-list .set-action-row:hover .set-action-mark { color: var(--text); }
 .set-action-row .set-body { position: relative; z-index: 1; }
 :root[data-motion="reduce"] .settings-list .set-action-row, :root[data-motion="reduce"] .settings .segmented button { transition: none; }
 
 /* a button with a menu of peer actions (download formats, ways to import) */
 .set-menu > .btn:not(.icon) > svg { margin-right: -4px; color: var(--muted); }
-.settings .set-menu-pop.kb-pop { width: 288px; gap: 6px; padding: 8px; z-index: 40; }
-.settings .set-menu-pop .kb-pop-head { margin: 0; padding: 0 0 0 10px; }
+.settings .set-menu-pop.kb-pop { width: 320px; gap: 6px; padding: 8px; z-index: 40; }
+.settings .set-menu-pop .kb-pop-head { margin: 0; padding: 0 0 0 12px; }
+.settings .kb-pop-head b { font-size: 14px; }
 .set-menu-list { display: grid; gap: 2px; }
-.set-menu-item { display: grid; gap: 1px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text); font: inherit; text-align: start; text-decoration: none; cursor: pointer; transition: background-color var(--t-hover) ease; }
-.set-menu-item b { font-size: 14px; line-height: 20px; font-weight: 500; }
-.set-menu-item small { font-size: 12px; line-height: 17px; color: var(--muted); }
+.set-menu-item { display: grid; align-content: center; gap: 2px; width: 100%; min-height: 48px; padding: 9px 12px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text); font: inherit; text-align: start; text-decoration: none; cursor: pointer; transition: background-color var(--t-hover) ease; }
+.set-menu-item b { font-size: 15px; line-height: 22px; font-weight: 500; }
+.set-menu-item small { font-size: 13px; line-height: 19px; color: var(--muted); }
 .set-menu-item:hover { background: var(--raised); }
 .set-menu-item:focus-visible { background: var(--raised); outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-control); }
 .set-menu-item:disabled { cursor: not-allowed; opacity: .5; background: transparent; }
@@ -103,32 +108,37 @@
 .set-row.set-hours .set-control { flex-wrap: nowrap; }
 
 /* switch: the one on/off control, achromatic */
-.settings input[role="switch"] { appearance: none; -webkit-appearance: none; position: relative; flex: 0 0 38px; width: 38px; height: 22px; min-height: 22px; margin: 0; padding: 0; border: 0; border-radius: 11px; background: var(--control); cursor: pointer; transition: background-color var(--t-hover) ease; }
-.settings input[role="switch"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: transform 160ms var(--ease-out); }
-.settings input[role="switch"]:checked { background: var(--text); }
-.settings input[role="switch"]:checked::after { transform: translateX(16px); }
+/* a 44 x 26 track inside a 44 x 44 hit area: the transparent top and bottom borders are the extra touch room */
+.settings input[role="switch"] { appearance: none; -webkit-appearance: none; position: relative; flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0 solid transparent; border-block-width: 9px; border-radius: 0; background: transparent; cursor: pointer; }
+.settings input[role="switch"]::before { content: ""; position: absolute; inset: 0; border-radius: 13px; background: var(--control); transition: background-color var(--t-hover) ease; }
+.settings input[role="switch"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); transition: transform 160ms var(--ease-out); }
+.settings input[role="switch"]:checked::before { background: var(--text); }
+.settings input[role="switch"]:checked::after { transform: translateX(18px); }
+/* on a dark ground a surface-coloured knob sinks into the grey track; the off knob takes the muted ink instead */
+:root[data-theme="dark"] .settings input[role="switch"]:not(:checked)::after { background: var(--muted); }
 .settings input[role="switch"]:disabled { opacity: .4; cursor: not-allowed; }
 .settings input[role="switch"]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-:root[data-motion="reduce"] .settings input[role="switch"], :root[data-motion="reduce"] .settings input[role="switch"]::after { transition: none; }
-.switch-line { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; cursor: pointer; }
+:root[data-motion="reduce"] .settings input[role="switch"]::before, :root[data-motion="reduce"] .settings input[role="switch"]::after { transition: none; }
+.switch-line { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; cursor: pointer; }
 
 /* sub-settings inside one row (features): same right edge as the row's own control */
 .set-subs { display: grid; }
-.set-sub { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--rule); cursor: pointer; }
-.set-sub b { display: block; font-size: 14px; line-height: 20px; font-weight: 500; }
-.set-sub small { display: block; font-size: 13px; line-height: 19px; color: var(--muted); }
+.set-sub { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 64px; padding: 10px 0; border-top: 1px solid var(--rule); cursor: pointer; }
+.set-sub b { display: block; font-size: 15px; line-height: 22px; font-weight: 500; }
+.set-sub small { display: block; font-size: 14px; line-height: 20px; color: var(--muted); }
 
 /* lists inside a row (feeds, passkeys, sessions, invites, backups …) */
 .set-list { display: grid; }
-.settings-list .set-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; min-height: 52px; padding: 8px 0; margin: 0; border: 0; border-top: 1px solid var(--rule); min-width: 0; }
+.settings-list .set-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; min-height: 64px; padding: 10px 0; margin: 0; border: 0; border-top: 1px solid var(--rule); min-width: 0; }
 .settings-list .set-item > span, .settings-list .set-item > div { min-width: 0; overflow-wrap: anywhere; }
-.settings-list .set-item b { font-size: 14px; line-height: 20px; font-weight: 500; }
-.settings-list .set-item small { display: block; font-size: 12px; line-height: 18px; color: var(--muted); }
+.settings-list .set-item { font-size: 15px; line-height: 22px; }
+.settings-list .set-item b { font-size: 15px; line-height: 22px; font-weight: 500; }
+.settings-list .set-item small { display: block; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--muted); }
 .settings-list .set-item .badge { margin-left: 8px; vertical-align: 1px; }
 .settings-list .set-item .row-actions { flex-wrap: nowrap; gap: 4px; justify-content: flex-end; }
-.settings-list .feed-item { grid-template-columns: 16px minmax(0, 1fr) auto; color: var(--text); }
-.settings-list .feed-item > svg { width: 16px; height: 16px; color: var(--muted); }
-.settings-list .repeat-item { grid-template-columns: minmax(140px, 1fr) 200px auto 36px; }
+.settings-list .feed-item { grid-template-columns: 18px minmax(0, 1fr) auto; color: var(--text); }
+.settings-list .feed-item > svg { width: 18px; height: 18px; color: var(--muted); }
+.settings-list .repeat-item { grid-template-columns: minmax(140px, 1fr) 220px auto var(--set-control); }
 .settings-list .repeat-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-list .repeat-item .input { width: 100%; }
 .settings-list .exception-item, .settings-list .log-item { grid-template-columns: minmax(0, 1fr) auto; }
@@ -140,45 +150,51 @@
 .user-actions { position: relative; }
 
 /* editors that open under a row */
-.set-editor { display: grid; gap: 12px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--ground); min-width: 0; }
-.set-form { display: grid; gap: 12px; min-width: 0; }
-.set-form h4, .set-preview h4 { margin: 0; font-size: 14px; font-weight: 500; }
-.set-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; min-width: 0; }
+.set-editor { display: grid; gap: 16px; padding: 20px 24px; border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--ground); min-width: 0; }
+/* the editor's own box is the top edge: its first list row or fact needs no rule of its own */
+.set-editor > .set-subs:first-child > .set-sub:first-child, .set-editor > .set-list:first-child > .set-item:first-child,
+.set-editor > .set-facts:first-child > div:first-child, .set-editor > .set-facts:first-child:not(.one) > div:nth-child(2) { border-top: 0; }
+.set-editor:has(> .set-subs:only-child) { padding-block: 4px; }
+.set-form { display: grid; gap: 16px; min-width: 0; }
+.set-form h4, .set-preview h4 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 500; }
+.set-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; min-width: 0; }
 .settings .field { display: grid; gap: 6px; min-width: 0; }
-.settings .field > label { font-size: 13px; line-height: 18px; font-weight: 500; }
-.set-fields .field .input { width: 200px; }
+.settings .field > label { font-size: 14px; line-height: 20px; font-weight: 500; }
+.set-fields .field .input { width: 220px; }
 .set-fields .field.grow { flex: 1 1 220px; }
 .set-fields .field.grow .input { width: 100%; }
-.set-note { margin: 0; font-size: 13px; line-height: 19px; color: var(--muted); }
+.set-note { margin: 0; font-size: 14px; line-height: 21px; color: var(--muted); }
+.settings .pw-meter p { font-size: 14px; line-height: 21px; }
 .set-note a { color: var(--text); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 2px; }
-.set-preview { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
-.set-preview p, .set-preview ul { margin: 0; font-size: 13px; }
+.set-preview { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.set-preview p, .set-preview ul { margin: 0; font-size: 14px; line-height: 21px; }
 .set-preview ul { padding-left: 18px; }
 .set-choices { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; border: 0; }
-.set-choices legend { width: 100%; padding: 0 0 4px; font-size: 13px; font-weight: 500; }
-.set-help summary { cursor: pointer; font-size: 13px; min-height: 32px; display: flex; align-items: center; }
-.set-help p { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
-.set-history details { padding: 6px 0; border-top: 1px solid var(--rule); font-size: 13px; }
-.set-history summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
-.set-table { width: 100%; font-size: 13px; border-collapse: collapse; }
-.set-table th, .set-table td { padding: 4px 8px 4px 0; text-align: start; }
-.exception-editor { display: grid; grid-template-columns: 160px 160px minmax(140px, 1fr) auto auto; align-items: end; gap: 12px; }
+.set-choices { font-size: 15px; }
+.set-choices legend { width: 100%; padding: 0 0 4px; font-size: 14px; font-weight: 500; }
+.set-help summary { cursor: pointer; font-size: 14px; min-height: 44px; display: flex; align-items: center; }
+.set-help p { margin: 4px 0 8px; font-size: 14px; line-height: 21px; color: var(--muted); }
+.set-history details { padding: 6px 0; border-top: 1px solid var(--rule); font-size: 14px; }
+.set-history summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.set-table { width: 100%; font-size: 14px; border-collapse: collapse; }
+.set-table th, .set-table td { padding: 6px 12px 6px 0; text-align: start; }
+.exception-editor { display: grid; grid-template-columns: 172px 172px minmax(140px, 1fr) auto auto; align-items: end; gap: 12px; }
 .exception-editor .input { width: 100%; }
 
 /* facts: read-only label/value pairs (server status, task apps) */
 .set-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 0; }
-.set-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-height: 36px; padding: 6px 0; border-top: 1px solid var(--rule); font-size: 13px; }
+.set-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 14px; line-height: 20px; }
 .set-facts dt { color: var(--muted); }
 .set-facts dd { display: flex; align-items: center; gap: 8px; margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.set-facts code { font-size: 12px; }
+.set-facts code { font-size: 13px; }
 .set-facts.one { grid-template-columns: minmax(0, 1fr); }
 .invite-form.set-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .invite-form > .field:nth-child(2) { grid-column: 2 / 4; }
 .invite-form .field .input { width: 100%; }
 
 /* status lines */
-.settings-save { margin-left: auto; color: var(--muted); font-size: 13px; }
-.settings .err-line { margin: 0; color: var(--negative); font-size: 13px; }
+.settings-save { flex: none; margin-left: auto; color: var(--muted); font-size: 14px; line-height: 22px; }
+.settings .err-line { margin: 0; color: var(--negative); font-size: 14px; line-height: 21px; }
 .settings .notice { margin: 0; }
 .settings .badge, .settings .badge.on, .settings .badge.warn { background: var(--pill-neutral-bg); color: var(--pill-neutral-ink); }
 .settings .codes { max-width: 420px; }
@@ -186,6 +202,10 @@
 .settings .qr-box .set-form { align-content: start; }
 
 /* ---------- narrower screens ---------- */
+/* touch screens and phones: every control is a full 44px target */
+@media (pointer: coarse), (max-width: 700px) {
+  .settings { --set-control: 44px; }
+}
 @media (max-width: 1099px) {
   .settings-layout { grid-template-columns: minmax(0, 880px); gap: 16px; }
   .settings-index { position: static; flex-direction: row; flex-wrap: nowrap; gap: 8px; margin: 0; overflow-x: auto; scrollbar-width: none; }
@@ -262,14 +282,19 @@
 
 .day-off-selected { background: var(--raised); }
 .day-off-mark { color: var(--muted); }
-.settings input[role="switch"] { flex-basis: 44px; width: 44px; height: 44px; min-height: 44px; border: 3px solid transparent; border-block-width: 11px; border-radius: 0; background: transparent; }
-.settings input[role="switch"]::before { content: ""; position: absolute; inset: 0; border-radius: 11px; background: var(--control); }
-.settings input[role="switch"]:checked { background: transparent; }
-.settings input[role="switch"]:checked::before { background: var(--text); }
+
 .settings .about label { cursor: pointer; }
 @media (max-width: 479px) {
   .settings-list .set-row:not(.inline) > .about { flex-basis: 100%; }
   .settings-list .set-row:not(.inline) > .set-control { flex-basis: 100%; }
+  /* a stacked row's select spans the row like a three-way segmented control; a time range shares it */
+  .settings-list .set-row:not(.inline) > .set-control > select.input { flex: 1 1 100%; width: 100%; }
+  .settings-list .set-row.set-hours .set-control > .set-range { flex: 1 1 100%; }
+  .set-range > select.time { flex: 1 1 0; width: auto; }
+}
+@media (max-width: 700px) {
+  /* the save status stays on the subtitle's line instead of a line of its own */
+  .settings-frame > .title-row { flex-direction: row; align-items: flex-end; }
 }
 .exception-anchor { z-index: 30; }
 .exception-pop { padding: 12px; }
