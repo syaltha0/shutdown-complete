@@ -280,7 +280,7 @@ try {
   await configSaved(f => f.breaks?.some(b => b.label === 'Tea' && b.time === '15:45' && b.minutes === 12));
   await p.getByRole('button', {name: 'Remove break', exact: true}).click();
   await configSaved(f => f.breaks.length === 0);
-  await p.locator('.focus-config select').selectOption('soft');
+  await p.locator('.focus-config .focus-bell-pick select').selectOption('soft');
   await p.getByLabel('Volume', {exact: true}).fill('0.4');
   await p.getByRole('switch', {name: 'Spoken notifications', exact: true}).check();
   await configSaved(f => f.bell === 'soft' && f.volume === 0.4 && f.voice === true);
