@@ -249,7 +249,7 @@ function Sessions() {
 export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean }) {
   const A = useA();
   const T = useT(), W = T.serverStatus, S = T.settingsUi;
-  const { refresh, source } = useAccount();
+  const { refresh } = useAccount();
   const [state, setState] = useState<AdminState | null>(null);
   const act = useAction();
   useEffect(() => { api.adminState().then(setState).catch(() => setState(null)); }, []);
@@ -262,7 +262,6 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
   if (!state) return <div className="settings-layout"><SettingsIndex label={W.management} groups={groups} /><div className="settings"><div className="skeleton" style={{ height: 160 }} /></div></div>;
   const setMode = (mode: SignupMode) => act.run(async () => { const r = await api.setSignupMode(mode); setState({ ...state, mode: r.mode, signups: r.signups }); });
   const waiting = state.users.filter((u) => !u.approved && !u.isAdmin);
-  const guide = `${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#command-line`;
   return (
     <div className="settings-layout"><SettingsIndex label={W.management} groups={groups} /><div className="settings server-settings">
       <SettingsGroup id="server-signups" title={T.settingGroups.signups}>
@@ -272,7 +271,6 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
           </select>
         </Row>
         {state.mode === 'open' && <Domains value={state.domains} onSaved={(domains) => setState({ ...state, domains })} />}
-        <ActionRow id="s-mail-guide" title={S.mailTitle} about={T.serverStatus.remedy} href={guide} external />
         <Policy value={state.policy} onChange={(policy) => { setState({ ...state, policy }); api.adminState().then(setState).catch(() => {}); }} />
         <Requests state={state} onChange={(requests, invites) => { setState({ ...state, requests, invites: invites ?? state.invites }); refresh(); }} />
         {waiting.length > 0 && (
