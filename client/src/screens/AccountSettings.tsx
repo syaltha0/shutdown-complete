@@ -63,7 +63,7 @@ export function AccountSettings() {
           <div className="row-actions">
             <button className="btn" type="submit" disabled={nameA.busy || !name.trim() || name === user.name}>{A.saveName}</button>
             {nameA.done && <span className="ok-line" role="status">{A.saved}</span>}
-            <button type="button" className="btn" onClick={() => api.logout().finally(() => { location.href = '/login'; })}>{A.signOutHere}</button>
+            <button type="button" className="btn" onClick={() => nameA.run(async () => { await api.logout(); location.href = '/login'; })}>{A.signOutHere}</button>
           </div>
         </form>
       </Row>
@@ -116,7 +116,7 @@ function Passkeys() {
           {list.map((p) => (
             <div className="session-row" key={p.id}>
               <span><b>{displayDevice(p.name, T)}</b><small className="num">{A.signedInAt(ago(p.created, lang, A.justNow))} · {p.lastUsed ? A.passkeyLast(ago(p.lastUsed, lang, A.justNow)) : A.passkeyNever}</small></span>
-              <button type="button" className="btn ghost icon" aria-label={A.removePasskey(p.name)} title={A.removePasskey(p.name)} onClick={() => api.passkeyRemove(p.id).then(load)}><IconX /></button>
+              <button type="button" className="btn ghost icon" aria-label={A.removePasskey(p.name)} title={A.removePasskey(p.name)} onClick={() => act.run(async () => { await api.passkeyRemove(p.id); await load(); })}><IconX /></button>
             </div>
           ))}
         </div>
@@ -162,6 +162,7 @@ function TwoStep() {
 
   return (
     <Row id="a-2fa" title={A.twoStep} about={A.twoStepAbout}>
+      {!setup && !mode && act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
       <div className="row-actions">
         <span className={`badge${user.totp ? ' on' : ''}`}>{user.totp ? A.twoOn : A.twoOff}</span>
         {user.totp && !codes && <span className="muted num">{A.recoveryLeft(user.recoveryLeft)}</span>}
@@ -227,6 +228,7 @@ function Sessions() {
   const T = useT();
   const A = useA();
   const [list, setList] = useState<SessionInfo[] | null>(null);
+  const act = useAction();
   const load = () => api.sessions().then(setList).catch(() => setList([]));
   useEffect(() => { load(); }, []);
   const lang = getLang();
@@ -240,12 +242,13 @@ function Sessions() {
                 <b>{displayDevice(s.device, T)}</b>{s.current && <span className="badge on" style={{ marginLeft: 8 }}>{A.thisDevice}</span>}
                 <small className="num">{A.lastActive(ago(s.lastSeen, lang, A.justNow))} · {A.signedInAt(ago(s.created, lang, A.justNow))} · {s.ip}{s.remember ? ` · ${A.remembered}` : ''}</small>
               </span>
-              {!s.current && <button type="button" className="btn" onClick={() => api.endSession(s.id).then(load)}>{A.signOutDevice}</button>}
+              {!s.current && <button type="button" className="btn" onClick={() => act.run(async () => { await api.endSession(s.id); await load(); })}>{A.signOutDevice}</button>}
             </div>
           ))}
         </div>
       )}
-      {list && list.length > 1 && <div><button type="button" className="btn" onClick={() => api.endOtherSessions().then(load)}>{A.signOutOthers}</button></div>}
+      {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
+      {list && list.length > 1 && <div><button type="button" className="btn" onClick={() => act.run(async () => { await api.endOtherSessions(); await load(); })}>{A.signOutOthers}</button></div>}
     </Row>
   );
 }
@@ -289,8 +292,8 @@ export function ServerSettings() {
               <div className="session-row" key={u.id}>
                 <div><b>{u.name}</b><small>{u.email}</small></div>
                 <span className="row-actions">
-                  <button type="button" className="btn primary" onClick={() => api.approveUser(u.id).then((r) => { setState({ ...state, users: r.users }); refresh(); })}>{A.approve}</button>
-                  <button type="button" className="btn" style={{ minHeight: 44 }} onClick={() => { if (window.confirm(A.decline)) api.declineUser(u.id).then(r => { setState({ ...state, users: r.users }); refresh(); }); }}>{A.decline}</button>
+                  <button type="button" className="btn primary" onClick={() => act.run(async () => { const r = await api.approveUser(u.id); setState({ ...state, users: r.users }); refresh(); })}>{A.approve}</button>
+                  <button type="button" className="btn" style={{ minHeight: 44 }} onClick={() => { if (window.confirm(A.decline)) act.run(async () => { const r = await api.declineUser(u.id); setState({ ...state, users: r.users }); refresh(); }); }}>{A.decline}</button>
                 </span>
               </div>
             ))}
@@ -374,6 +377,7 @@ function Policy({ value, onChange }: { value: PasswordPolicy; onChange: (p: Pass
           </div>
         </form>
       )}
+      {!asking && act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
       {!asking && act.done && value === 'strong' && <p className="ok-line" role="status">{A.policyDone}</p>}
     </Row>
   );
@@ -428,6 +432,7 @@ function Requests({ state, onChange }: { state: AdminState; onChange: (r: AdminS
   const [made, setMade] = useState<{ email: string; link: string; sent: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
   const date = (iso: string) => new Date(iso).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' });
+  const act = useAction();
   // shown while someone asks, and after the last yes, until its link has been copied away
   if (!state.requests.length && !made) return null;
   return (
@@ -437,12 +442,13 @@ function Requests({ state, onChange }: { state: AdminState; onChange: (r: AdminS
           <div className="session-row" key={r.id}>
             <div><b>{r.email}</b><small>{r.note ? `“${r.note}” · ` : ''}{date(r.created)}</small></div>
             <span className="row-actions">
-              <button type="button" className="btn primary" onClick={() => api.inviteRequest(r.id).then((x) => { setMade({ email: x.email, link: x.link, sent: x.sent }); setCopied(false); onChange(x.requests, x.invites); })}>{A.sendInvite}</button>
-              <button type="button" className="btn ghost" onClick={() => api.declineRequest(r.id).then((x) => onChange(x.requests))}>{A.decline}</button>
+              <button type="button" className="btn primary" onClick={() => act.run(async () => { const x = await api.inviteRequest(r.id); setMade({ email: x.email, link: x.link, sent: x.sent }); setCopied(false); onChange(x.requests, x.invites); })}>{A.sendInvite}</button>
+              <button type="button" className="btn ghost" onClick={() => act.run(async () => { const x = await api.declineRequest(r.id); onChange(x.requests); })}>{A.decline}</button>
             </span>
           </div>
         ))}
       </div>
+      {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
       {made && (
         <div className="invite-link">
           <input className="input num" readOnly value={made.link} aria-label={A.inviteMade(made.email)} onFocus={(e) => e.currentTarget.select()} />
@@ -501,7 +507,7 @@ function Invites({ state, onChange }: { state: AdminState; onChange: (i: AdminSt
         <span />
         <button type="submit" className="btn primary" disabled={act.busy}>{A.makeLink}</button>
       </form>
-      {act.error && <p className="err-line">{authError(act.error)}</p>}
+      {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
       {link && (
         <div className="invite-link">
           <input className="input num" readOnly value={link} aria-label={A.invitesTitle} onFocus={(e) => e.currentTarget.select()} />
@@ -521,7 +527,7 @@ function Invites({ state, onChange }: { state: AdminState; onChange: (i: AdminSt
                   {i.live ? `${A.inviteUsed(i.uses, i.maxUses)} · ${i.expires ? A.inviteUntil(date(i.expires)) : A.inviteNoEnd}` : A.inviteDead}
                 </small>
               </div>
-              <button type="button" className="btn ghost" onClick={() => api.revokeInvite(i.id).then((r) => onChange(r.invites))}>{A.revoke}</button>
+              <button type="button" className="btn ghost" onClick={() => act.run(async () => { const r = await api.revokeInvite(i.id); onChange(r.invites); })}>{A.revoke}</button>
             </div>
           ))}
         </div>
