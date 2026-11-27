@@ -5,9 +5,9 @@
 /* ---------- page frame ---------- */
 .settings-tabs { margin-bottom: 24px; }
 .settings-frame { width: 100%; }
-.settings-layout { display: grid; grid-template-columns: 220px minmax(0, 1020px); gap: 0 40px; align-items: start; }
+.settings-layout { display: grid; grid-template-columns: 220px minmax(0, 1500px); gap: 0 40px; align-items: start; }
 .settings { --row-hover: color-mix(in srgb, var(--raised) 55%, var(--surface)); display: block; width: 100%; max-width: none; min-width: 0; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-.settings-group { margin: 40px 0 14px; font-size: 18px; line-height: 26px; font-weight: 500; color: var(--text); scroll-margin-top: 24px; }
+.settings-group { margin: 44px 0 16px; font-size: 20px; line-height: 28px; font-weight: 500; color: var(--text); scroll-margin-top: 24px; }
 .settings > .settings-group:first-child { margin-top: 0; }
 .settings-list { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); overflow: clip; }
 
@@ -18,13 +18,13 @@
 .settings-index a[aria-current="location"] { color: var(--text); font-weight: 500; }
 
 /* ---------- one setting ---------- */
-.settings-list .set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; align-items: center; min-height: 72px; padding: 18px 24px; margin: 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; min-width: 0; }
+.settings-list .set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; align-items: center; min-height: 84px; padding: 22px 28px; margin: 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; min-width: 0; }
 .settings-list > .set-row:first-child, .settings-list > .set-rows:first-child > .set-row:first-of-type { border-top: 0; }
 .set-rows { display: block; margin: 0; padding: 0; }
 .settings-list .set-row .about { min-width: 0; padding: 0; }
-.settings-list .set-row .about h3 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--text); scroll-margin-top: 80px; }
+.settings-list .set-row .about h3 { margin: 0; font-size: 17px; line-height: 26px; font-weight: 500; color: var(--text); scroll-margin-top: 80px; }
 .settings-list .set-row .about h3:focus { outline: none; }
-.settings-list .set-row .about p { margin: 3px 0 0; max-width: 68ch; font-size: 14px; line-height: 21px; color: var(--muted); }
+.settings-list .set-row .about p { margin: 4px 0 0; max-width: 72ch; font-size: 15px; line-height: 23px; color: var(--muted); }
 .settings-list .set-row .about p a { color: var(--text); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 2px; }
 .set-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .set-summary { margin-right: 4px; color: var(--muted); font-size: 15px; line-height: 20px; white-space: nowrap; }
