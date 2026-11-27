@@ -1,0 +1,60 @@
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useT } from './i18n';
+import { setNavigationGuard } from './router';
+
+type Edit = { save: () => Promise<unknown>; reset: () => void };
+const Context = createContext<(key: string, edit: Edit | null) => void>(() => {});
+
+/** Register only ordinary preferences; explicit security actions keep their own submit. */
+export function useSettingsDraft(key: string, dirty: boolean, save: Edit['save'], reset: Edit['reset']) {
+  const register = useContext(Context);
+  const latest = useRef({ save, reset });
+  latest.current = { save, reset };
+  useEffect(() => {
+    register(key, dirty ? { save: () => latest.current.save(), reset: () => latest.current.reset() } : null);
+    return () => register(key, null);
+  }, [key, dirty, register]);
+}
+
+export function SettingsDrafts({ children }: { children: ReactNode }) {
+  const T = useT(), W = T.settingsDraft;
+  const edits = useRef(new Map<string, Edit>());
+  const [count, setCount] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(false);
+  const [warning, setWarning] = useState(0);
+  const warned = useRef(false);
+  const [register] = useState(() => (key: string, edit: Edit | null) => {
+    if (edit) edits.current.set(key, edit); else edits.current.delete(key);
+    setCount(edits.current.size);
+  });
+  const reset = () => { [...edits.current.values()].forEach(e => e.reset()); warned.current = false; setError(false); };
+  const save = async () => {
+    if (busy) return;
+    setBusy(true); setError(false);
+    try { for (const edit of [...edits.current.values()]) await edit.save(); warned.current = false; }
+    catch { setError(true); }
+    finally { setBusy(false); }
+  };
+  useEffect(() => {
+    if (!count) { warned.current = false; return; }
+    return setNavigationGuard(() => {
+      if (busy) return false;
+      if (!warned.current) { warned.current = true; setWarning(n => n + 1); return false; }
+      if (!window.confirm(W.discard)) return false;
+      reset(); return true;
+    });
+  }, [count, busy, W.discard]);
+  useEffect(() => {
+    if (!count) return;
+    const unload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' || e.key === 'Enter' && !(e.target as HTMLElement).closest('input,textarea,select,button,form,[contenteditable]')) { e.preventDefault(); void save(); }
+      if (e.key === 'Escape' && !busy && window.confirm(W.discard)) { e.preventDefault(); reset(); }
+    };
+    window.addEventListener('beforeunload', unload); window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('beforeunload', unload); window.removeEventListener('keydown', key); };
+  }, [count, busy, W.discard]);
+  return <Context.Provider value={register}>{children}{count > 0 && <div key={warning} className={'settings-draft-bar' + (warning ? ' attention' : '')} role="region" aria-label={W.unsaved}>
+    <span role="status" aria-live="polite">{error ? T.save.error : W.unsaved}</span>
+    <div className="row-actions"><button className="btn" disabled={busy} onClick={reset}>{W.reset}</button><button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? T.save.saving : W.save}</button></div>
+  </div>}</Context.Provider>;
+}

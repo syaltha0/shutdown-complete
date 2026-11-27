@@ -76,7 +76,7 @@ function Stagger() {
 }
 
 interface SettingsCtx { settings: Settings; update: (fn: (s: Settings) => Settings) => void }
-const SettingsContext = createContext<SettingsCtx>({ settings: defaultSettings(), update: () => {} });
+export const SettingsContext = createContext<SettingsCtx>({ settings: defaultSettings(), update: () => {} });
 export const useSettings = () => useContext(SettingsContext);
 const AccountContext = createContext<{ user: User; source: string; attention: number; announcement?: AuthState['announcement']; refresh: () => void } | null>(null);
 export const useAccount = () => useContext(AccountContext)!;
@@ -149,7 +149,7 @@ function Planner() {
   }, [value?.metrics]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!value) return <div className="loading-screen">{useT().loading}</div>;
   // the language stored with the settings wins, so every device shows the same one
-  if (value.lang && value.lang !== getLang()) setLang(value.lang);
+  if (!location.pathname.startsWith('/settings') && value.lang && value.lang !== getLang()) setLang(value.lang);
   // "today" follows the day start chosen in Settings (midnight unless set later)
   setDayStart(value.dayStart ?? 0);
   setWeekStart(value.weekStart);

@@ -16,6 +16,7 @@ import { IconX, IconMore } from '../components/Icons';
 import { Segmented } from '../components/Segmented';
 import { ago, clockOf } from '../lib/dates';
 import { Nextcloud, TaskApps } from './TaskSync';
+import { useSettingsDraft } from '../lib/settingsDraft';
 
 export function useAction() {
   const [busy, setBusy] = useState(false);
@@ -34,6 +35,8 @@ export function AccountSettings() {
   const { user, refresh } = useAccount();
   const [name, setName] = useState(user.name);
   const nameA = useAction();
+  const [savedName, setSavedName] = useState(user.name);
+  useSettingsDraft('account-name', name !== savedName, async () => { await api.updateAccount({ name }); setSavedName(name); refresh(); }, () => setName(savedName));
   const outA = useAction();
   const [cur, setCur] = useState('');
   const [next, setNext] = useState('');
@@ -45,9 +48,9 @@ export function AccountSettings() {
     <div className="settings-layout"><SettingsIndex label={T.sectionNav} groups={(['profile', 'security', 'sessions', 'apps', 'danger'] as const).map(key => ({ id: 'account-' + key, label: T.settingGroups[key] }))} /><div className="settings">
       <SettingsGroup id="account-profile" title={T.settingGroups.profile}>
         <SettingDisclosure id="a-account" title={W.nameTitle} about={W.nameAbout} summary={user.name}>
-          <form className="set-fields" onSubmit={(e) => { e.preventDefault(); nameA.run(async () => { await api.updateAccount({ name }); refresh(); }); }}>
+          <form className="set-fields" onSubmit={(e) => e.preventDefault()}>
             <div className="field grow"><label htmlFor="a-name">{A.name}</label>
-              <input id="a-name" className="input" value={name} autoComplete="name" disabled={nameA.busy} onBlur={e => { if (name.trim() && name !== user.name) e.currentTarget.form?.requestSubmit(); }} onChange={(e) => setName(e.target.value)} /></div>
+              <input id="a-name" className="input" value={name} autoComplete="name" disabled={nameA.busy} onChange={(e) => setName(e.target.value)} /></div>
           </form>
           {nameA.error && <p className="err-line" role="alert">{authError(nameA.error)}</p>}
           {nameA.done && <p className="ok-line" role="status">{A.saved}</p>}
@@ -251,8 +254,13 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
   const T = useT(), W = T.serverStatus, S = T.settingsUi;
   const { refresh } = useAccount();
   const [state, setState] = useState<AdminState | null>(null);
+  const [savedMode, setSavedMode] = useState<SignupMode | null>(null);
+  useSettingsDraft('server-mode', !!state && savedMode !== null && state.mode !== savedMode, async () => {
+    if (!state) return;
+    const r = await api.setSignupMode(state.mode); setSavedMode(r.mode); setState(s => s && ({ ...s, mode: r.mode, signups: r.signups }));
+  }, () => { if (savedMode) setState(s => s && ({ ...s, mode: savedMode })); });
   const act = useAction();
-  useEffect(() => { api.adminState().then(setState).catch(() => setState(null)); }, []);
+  useEffect(() => { api.adminState().then(s => { setState(s); setSavedMode(s.mode); }).catch(() => setState(null)); }, []);
   useEffect(() => {
     if (!focusStatus || !state) return;
     const t = window.setTimeout(() => document.getElementById('server-status')?.scrollIntoView({ block: 'start' }), 200);
@@ -260,7 +268,7 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
   }, [focusStatus, !!state]);
   const groups = [{ id: 'server-signups', label: T.settingGroups.signups }, { id: 'server-users', label: T.settingGroups.users }, { id: 'server-log', label: T.securityLog.title }, { id: 'server-backups', label: W.backup }, { id: 'server-status', label: S.statusTitle }];
   if (!state) return <div className="settings-layout"><SettingsIndex label={W.management} groups={groups} /><div className="settings"><div className="skeleton" style={{ height: 160 }} /></div></div>;
-  const setMode = (mode: SignupMode) => act.run(async () => { const r = await api.setSignupMode(mode); setState({ ...state, mode: r.mode, signups: r.signups }); });
+  const setMode = (mode: SignupMode) => setState({ ...state, mode });
   const waiting = state.users.filter((u) => !u.approved && !u.isAdmin);
   return (
     <div className="settings-layout"><SettingsIndex label={W.management} groups={groups} /><div className="settings server-settings">
@@ -379,13 +387,14 @@ function SignupNote({ value, onSaved }: { value: string; onSaved: (n: string) =>
   const W = useT().settingsUi;
   const act = useAction();
   const [text, setText] = useState(value);
+  useSettingsDraft('server-note', text !== value, async () => { const r = await api.setSignupNote(text); onSaved(r.note); setText(r.note); }, () => setText(value));
   const [saved, setSaved] = useState(false);
   return (
     <SettingDisclosure id="s-note" title={A.noteTitle} about={A.noteAbout} summary={<span className="set-clip">{value || W.noteNone}</span>}>
-      <form className="set-form" onSubmit={(e) => { e.preventDefault(); act.run(async () => { const r = await api.setSignupNote(text); onSaved(r.note); setText(r.note); setSaved(true); }); }}>
+      <form className="set-form" onSubmit={(e) => e.preventDefault()}>
         <div className="field">
           <label htmlFor="s-note-text">{A.noteLabel}</label>
-          <textarea id="s-note-text" className="input" rows={3} maxLength={400} disabled={act.busy} placeholder={A.notePh} value={text} onBlur={e => { if (text !== value) e.currentTarget.form?.requestSubmit(); }} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
+          <textarea id="s-note-text" className="input" rows={3} maxLength={400} disabled={act.busy} placeholder={A.notePh} value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
         </div>
         {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
         <p className="ok-line" role="status" aria-live="polite">{saved ? A.noteSaved : ''}</p>
@@ -400,16 +409,16 @@ function Domains({ value, onSaved }: { value: string[]; onSaved: (d: string[]) =
   const W = useT().settingsUi;
   const act = useAction();
   const [text, setText] = useState(value.join(', '));
+  useSettingsDraft('server-domains', text !== value.join(', '), async () => { const r = await api.setDomains(text); onSaved(r.domains); setText(r.domains.join(', ')); }, () => setText(value.join(', ')));
   const [saved, setSaved] = useState(false);
   return (
     <SettingDisclosure id="s-domains-row" title={W.domainsTitle} about={A.domainsAbout} summary={<span className="set-clip">{value.join(', ') || W.domainsAny}</span>}>
       <form className="set-fields domains-form" onSubmit={(e) => {
         e.preventDefault();
-        act.run(async () => { const r = await api.setDomains(text); onSaved(r.domains); setText(r.domains.join(', ')); setSaved(true); });
       }}>
         <div className="field grow">
           <label htmlFor="s-domains">{A.domainsLabel}</label>
-          <input id="s-domains" className="input" disabled={act.busy} placeholder={A.domainsPh} value={text} onBlur={e => { if (text !== value.join(', ')) e.currentTarget.form?.requestSubmit(); }} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
+          <input id="s-domains" className="input" disabled={act.busy} placeholder={A.domainsPh} value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
         </div>
         <p className="ok-line" role="status" aria-live="polite">{saved ? A.domainsSaved : ''}</p>
       </form>

@@ -4,10 +4,16 @@ import { today } from './dates';
 import { reducedMotion } from './theme';
 
 // A small history router: /day/2026-10-21, /week/2026-W43, /quarter/2026-Q4, /metrics, /shutdown/2026-10-21, /settings
+let navigationGuard: (() => boolean) | null = null;
+export function setNavigationGuard(guard: () => boolean) {
+  navigationGuard = guard;
+  return () => { if (navigationGuard === guard) navigationGuard = null; };
+}
 
 export function navigate(to: string, replace = false) {
   if (to.startsWith('/settings#')) to = '/settings/' + settingsGroupForSection(to.split('#')[1]) + '#' + to.split('#')[1];
   if (to === location.pathname) return;
+  if (!replace && navigationGuard && !navigationGuard()) return;
   const go = (inTransition: boolean) => {
     history[replace ? 'replaceState' : 'pushState'](null, '', to);
     const fire = () => window.dispatchEvent(new PopStateEvent('popstate'));

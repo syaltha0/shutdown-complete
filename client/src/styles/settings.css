@@ -4,6 +4,12 @@
 
 /* ---------- page frame ---------- */
 .settings-tabs { margin-bottom: 24px; }
+.settings-draft-bar { position: fixed; z-index: 80; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(720px, calc(100vw - 32px)); padding: 16px 20px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); box-shadow: 0 4px 24px #0002; animation: settings-bar-in .18s ease-out; }
+.settings-draft-bar.attention { animation: settings-bar-shake .25s ease; outline: 2px solid var(--muted); }
+@keyframes settings-bar-in { from { opacity: 0; translate: 0 12px; } }
+@keyframes settings-bar-shake { 25%, 75% { translate: -4px 0; } 50% { translate: 4px 0; } }
+@media (max-width: 700px) { .settings-draft-bar { bottom: calc(80px + env(safe-area-inset-bottom)); gap: 12px; padding: 12px; flex-wrap: wrap; } .settings-draft-bar .row-actions { margin-left: auto; } }
+:root[data-motion="reduce"] .settings-draft-bar { animation: none; }
 /* the frame ends where the cards end (index 220 + gap 40 + cards 1500), so the save status, the tab rule and the
    cards share one right edge on wide screens */
 .settings-frame { width: 100%; max-width: 1760px; }

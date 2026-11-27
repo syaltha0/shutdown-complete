@@ -7,7 +7,8 @@ import { TaskImport } from './TaskImport';
 
 import { useExportDownload } from './Publication';
 import { useEffect, useRef, useState } from 'react';
-import { useSettings } from '../App';
+import { SettingsContext, useSettings } from '../App';
+import { SettingsDrafts, useSettingsDraft } from '../lib/settingsDraft';
 import { NotificationSettings } from '../components/NotificationSettings';
 import { IconCalendar, IconX } from '../components/Icons';
 import { api, ApiError, type CalendarFeedState } from '../lib/api';
@@ -23,7 +24,7 @@ import { translateDefaults, uid, type Repeat, FEATURES, featureOn, workDaysOf, r
 import { ScheduleImport } from './ScheduleImport';
 import { Segmented } from '../components/Segmented';
 import { insertAt, offerUndo } from '../lib/undo';
-import { useDoc } from '../lib/useDoc';
+import { saveKey, useDoc } from '../lib/useDoc';
 import { activeColumn, emptyDay, defaultSettings } from '../lib/model';
 
 function plannerGroup(path: string) {
@@ -32,6 +33,31 @@ function plannerGroup(path: string) {
 }
 
 export function SettingsScreen() {
+  return <SettingsDrafts><SettingsDraftBody /></SettingsDrafts>;
+}
+
+function SettingsDraftBody() {
+  const saved = useSettings();
+  const [draft, setDraft] = useState<typeof saved.settings | null>(null);
+  const [device, setDevice] = useState(() => ({ theme: getThemePref(), motion: getMotionPref(), lang: getLang() }));
+  const initialDevice = useRef(device);
+  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved.settings) || JSON.stringify(device) !== JSON.stringify(initialDevice.current);
+  const reset = () => {
+    setDraft(null); setThemePref(initialDevice.current.theme); setMotionPref(initialDevice.current.motion); setLang(initialDevice.current.lang); setDevice(initialDevice.current);
+  };
+  useSettingsDraft('planner', dirty, async () => {
+    if (draft) { await saved.update(() => draft); await saveKey('settings'); }
+    initialDevice.current = device; setDraft(null);
+  }, reset);
+  useEffect(() => {
+    const preview = () => setDevice({ theme: getThemePref(), motion: getMotionPref(), lang: getLang() });
+    window.addEventListener('settings-preview', preview);
+    return () => window.removeEventListener('settings-preview', preview);
+  }, []);
+  return <SettingsContext.Provider value={{ settings: draft ?? saved.settings, update: fn => setDraft(s => fn(s ?? saved.settings)) }}><SettingsContent /></SettingsContext.Provider>;
+}
+
+function SettingsContent() {
   const T = useT();
   const A = useA();
   const { user } = useAccount();
@@ -58,7 +84,7 @@ export function SettingsScreen() {
       <div className="title-row">
         <div>
           <h1>{T.settingsTitle}{tab === 'planner' && <span className="sr-only">{' — ' + T.plannerGroups[plannerGroup(path) as keyof typeof T.plannerGroups]}</span>}</h1>
-          <p className="sub">{tab === 'planner' ? T.savesAsYouGo : `${user.name} · ${user.email}`}</p>
+          <p className="sub">{tab === 'planner' ? T.settingsDraft.about : `${user.name} · ${user.email}`}</p>
         </div>
         {tab === 'planner' && <span className="settings-save" role="status" aria-live="polite">{status === 'conflict' && !showConflict ? '' : T.save[status]}</span>}
       </div>
@@ -85,13 +111,13 @@ function PlannerSettings() {
   const plannedHours = day ? activeColumn(day).blocks.filter(b => b.kind !== 'personal').reduce((sum, b) => sum + Math.max(0, b.end - b.start), 0) / 60 : 0;
   const { source } = useAccount();
   const captureWords = T.quickCapture;
-  const [theme, setTheme] = useState<ThemePref>(getThemePref());
-  const [motion, setMotion] = useState<MotionPref>(getMotionPref());
+  const theme = getThemePref(), motion = getMotionPref();
   const hours = Array.from({ length: 25 }, (_, h) => h);
   function switchLang(to: Lang) {
     const from = getLang();
     if (from === to) return;
     setLang(to);
+    window.dispatchEvent(new Event('settings-preview'));
     update((s) => translateDefaults(s, from, to));
   }
   const onCount = FEATURES.filter((f) => featureOn(settings, f)).length;
@@ -118,13 +144,13 @@ function PlannerSettings() {
           <section className="set-rows" aria-labelledby="s-theme">
             <h3 id="s-theme" className="sr-only">{T.appearance}</h3>
             <SettingRow id="s-colour" title={T.themeLabel} about={T.appearanceAbout}>
-              <Segmented role="group" aria-labelledby="s-colour">
-                {(['light', 'dark', 'system'] as ThemePref[]).map(p => <button key={p} type="button" aria-pressed={theme === p} onClick={() => { setThemePref(p); setTheme(p); }}>{p === 'light' ? T.themeLight : p === 'dark' ? T.themeDark : T.themeSystem}</button>)}
+                  <Segmented role="group" aria-labelledby="s-colour">
+                {(['light', 'dark', 'system'] as ThemePref[]).map(p => <button key={p} type="button" aria-pressed={theme === p} onClick={() => { setThemePref(p); window.dispatchEvent(new Event('settings-preview')); }}>{p === 'light' ? T.themeLight : p === 'dark' ? T.themeDark : T.themeSystem}</button>)}
               </Segmented>
             </SettingRow>
             <SettingRow id="s-motion" title={T.motionLabel} about={T.motionAbout}>
               <Segmented role="group" aria-labelledby="s-motion">
-                {(['system', 'full', 'reduce'] as MotionPref[]).map(p => <button key={p} type="button" aria-pressed={motion === p} onClick={() => { setMotionPref(p); setMotion(p); }}>{p === 'full' ? T.motionFull : p === 'reduce' ? T.motionReduce : T.themeSystem}</button>)}
+                {(['system', 'full', 'reduce'] as MotionPref[]).map(p => <button key={p} type="button" aria-pressed={motion === p} onClick={() => { setMotionPref(p); window.dispatchEvent(new Event('settings-preview')); }}>{p === 'full' ? T.motionFull : p === 'reduce' ? T.motionReduce : T.themeSystem}</button>)}
               </Segmented>
             </SettingRow>
             <SwitchRow id="s-capture" title={captureWords.preference} about={T.captureAbout} checked={settings.phoneQuickCapture !== false} onChange={v => update(s => ({ ...s, phoneQuickCapture: v }))} />

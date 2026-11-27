@@ -178,6 +178,11 @@ async function flush(key: string, keepalive = false) {
 }
 
 /** Change a document from anywhere (the habit grid writes days it never opened). */
+export async function saveKey(key: string) {
+  await flush(key);
+  if (entry(key).status !== 'saved') throw new Error('Document was not saved');
+}
+
 export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) => T) {
   const e = entry(key);
   if (!e.loaded) await load(key);
