@@ -10,7 +10,7 @@ import { api, ApiError, type SecurityEvent, type BackupState } from '../lib/api'
 export function ServerStatus({ embedded = false }: {
     embedded?: boolean;
 }) {
-    const { user } = useAccount(), T = useT(), W = T.serverStatus, useAttention = T.uiux.attention;
+    const { user, source } = useAccount(), T = useT(), W = T.serverStatus, useAttention = T.uiux.attention;
     const [data, setData] = useState<Status | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(false);
     const [backups, setBackups] = useState<BackupState | null>(null);
     const [backupError, setBackupError] = useState<string | null>(null);
@@ -27,8 +27,6 @@ export function ServerStatus({ embedded = false }: {
         catch (e) { setBackupError(e instanceof ApiError ? e.code : 'failed'); }
         finally { setBusy(false); }
     }
-    const [copied, setCopied] = useState(false);
-    const restoreCommand = 'node server/src/cli.mjs restore-new /safe/planner-manual-DATE.db.gz /srv/planner-recovered';
     const [testing, setTesting] = useState<'email' | 'push' | null>(null);
     const [results, setResults] = useState<Partial<Record<'email' | 'push', string>>>({});
     async function test(kind: 'email' | 'push') {
@@ -79,7 +77,7 @@ export function ServerStatus({ embedded = false }: {
         const m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
         return d ? `${d} ${W.days} ${h % 24} ${W.hours}` : h ? `${h} ${W.hours} ${m % 60} ${W.minutes}` : `${m} ${W.minutes}`;
     };
-    const guide = 'https://github.com/syaltha0/shutdown-complete/blob/main/docs/self-hosting.md';
+    const guide = `${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md`;
     const remedy = (w: string) => w === 'appUrlMissing' ? guide + '#e-mail-optional' : w.startsWith('backup') || w === 'diskFull' ? guide + '#backups-and-recovery' : /push|vapid/i.test(w) ? guide + '#mobile-reminders-and-offline-edits' : null;
     const Heading = embedded ? 'h2' : 'h1';
     const yes = (v: boolean) => v ? W.yes : W.no;
@@ -107,7 +105,7 @@ export function ServerStatus({ embedded = false }: {
        <h3 id="status-health">{W.health}</h3>
        <div role="status"><p className="status-summary">{data.warnings.length ? useAttention : W.healthy}</p>
          {!!data.warnings.length && <ul className="status-warnings">{data.warnings.map(w => <li className="status-warning" key={w}>
-           {typeof W[w as keyof typeof W] === 'string' ? W[w as keyof typeof W] as string : W.unknown}{' '}{remedy(w) && <a href={remedy(w)!}>{W.remedy}</a>}
+           {typeof W[w as keyof typeof W] === 'string' ? W[w as keyof typeof W] as string : W.unknown}{' '}{remedy(w) && <a href={remedy(w)!} target="_blank" rel="noopener noreferrer">{W.remedy}</a>}
            {w === 'syncFailed' && <span className="status-sync-links">{data.nextcloud.errors > 0 && <a href="/settings/account#a-nc">{W.nextcloud}</a>}{data.calendars.errors > 0 && <a href="/settings#s-cal">{W.calendars}</a>}</span>}
          </li>)}</ul>}
        </div>
@@ -124,8 +122,7 @@ export function ServerStatus({ embedded = false }: {
          return renderBackup(b);
        })}{backups.list.length > 10 && <details><summary>{W.allBackups(backups.list.length)}</summary>{backups.list.slice(10).map(b => renderBackup(b))}</details>}</div>}
        </> }
-       <p>{W.restoreHelp}</p><code className="status-restore">{restoreCommand}</code>
-       <button className="btn" onClick={() => { void navigator.clipboard.writeText(restoreCommand).then(() => setCopied(true)).catch(() => setError(true)); }}>{copied ? W.commandCopied : W.copyCommand}</button>
+       <p>{W.restoreHelp} <a href={guide + '#backups-and-recovery'} target="_blank" rel="noopener noreferrer">{W.remedy}</a></p>
      </section>
      <section className="status-card" aria-labelledby="status-storage">
        <h3 id="status-storage">{W.storage}</h3>
@@ -139,7 +136,7 @@ export function ServerStatus({ embedded = false }: {
          const configured = kind === 'email' ? data.config.smtp : data.config.vapid;
          return <div className="status-test" key={kind}>
            <button className="btn" disabled={!configured || testing !== null} onClick={() => void test(kind)}>{kind === 'email' ? W.testEmail : W.testPush}</button>
-           {!configured && <p>{kind === 'email' ? W.smtpDisabled : W.pushDisabled} <a href={guide + (kind === 'email' ? '#e-mail-optional' : '#mobile-reminders-and-offline-edits')}>{W.remedy}</a></p>}
+           {!configured && <p>{kind === 'email' ? W.smtpDisabled : W.pushDisabled} <a href={guide + (kind === 'email' ? '#e-mail-optional' : '#mobile-reminders-and-offline-edits')} target="_blank" rel="noopener noreferrer">{W.remedy}</a></p>}
            <p role="status">{results[kind]}</p>
          </div>;
        })}

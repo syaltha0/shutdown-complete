@@ -1,3 +1,4 @@
+import { useAccount } from '../App';
 import { useEffect, useState } from 'react';
 import { IconCopy, IconX } from '../components/Icons';
 import { api, ApiError, type DavInfo, type NextcloudLink } from '../lib/api';
@@ -32,6 +33,7 @@ const Row = ({ id, title, about, children }: { id: string; title: string; about:
  */
 export function TaskApps() {
   const T = useT(), W = T.dav;
+  const { source } = useAccount();
   const [info, setInfo] = useState<DavInfo | null>(null);
   const [name, setName] = useState('');
   const [fresh, setFresh] = useState<{ name: string; password: string } | null>(null);
@@ -42,7 +44,7 @@ export function TaskApps() {
   const load = () => { setFailed(false); api.appPasswords().then(setInfo).catch(() => setFailed(true)); };
   useEffect(load, []);
   return (
-    <Row id="a-dav" title={W.appsTitle} about={W.appsAbout}>
+    <Row id="a-dav" title={W.appsTitle} about={<>{W.appsAbout} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></>}>
       {failed ? <LoadFailed retry={load} /> : !info ? <div className="skeleton" style={{ height: 56 }} /> : (
         <>
           <dl className="dav-facts">
@@ -92,6 +94,7 @@ export function TaskApps() {
 /** The link to a Nextcloud: made with its address, a user name and an app password from it; synced every few minutes. */
 export function Nextcloud() {
   const T = useT(), W = T.dav;
+  const { source } = useAccount();
   const [link, setLink] = useState<NextcloudLink | null | undefined>(undefined);
   const [url, setUrl] = useState('');
   const [user, setUser] = useState('');
@@ -107,11 +110,11 @@ export function Nextcloud() {
     fn().then(setLink).catch((e) => setError(e instanceof ApiError ? e.code : 'failed')).finally(() => setBusy(false));
   };
   return (
-    <Row id="a-nc" title={W.ncTitle} about={W.ncAbout}>
+    <Row id="a-nc" title={W.ncTitle} about={<>{W.ncAbout} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></>}>
       {failed ? <LoadFailed retry={load} /> : link === undefined ? <div className="skeleton" style={{ height: 56 }} /> : link ? (
         <div className="dav-linked">
           <p><b>{W.linkedTo(link.url)}</b><small className="num">{W.as(link.username)} · {W.listsN(link.lists)}{link.lastSync ? ` · ${W.synced(ago(link.lastSync))}` : ''}</small></p>
-          {link.error && <p className="err-line" role="alert">{said(link.error)}</p>}
+          {link.error && <p className="err-line" role="alert">{said(link.error)} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></p>}
           <div className="row-actions">
             <button type="button" className="btn" disabled={busy} onClick={() => act(() => api.nextcloudSync())}>{busy ? W.syncing : W.syncNow}</button>
             <button type="button" className="btn ghost" disabled={busy} onClick={() => act(() => api.nextcloudUnlink())}>{W.unlink}</button>
@@ -126,11 +129,11 @@ export function Nextcloud() {
                 <tbody>{run.lists.map(l => <tr key={l.id}><th scope="row">{l.name}</th><td>{l.received}</td><td>{l.sent}</td><td>{l.deleted}</td><td>{l.skipped}</td></tr>)}</tbody>
               </table></div>
               {run.errors.map((e, n) => <p className="err-line" key={n}>{run.lists.find(l => l.id === e.listId)?.name} · {e.title || W.syncLog.unknown} · {said(e.reason)}{e.status ? ' (' + e.status + ')' : ''}</p>)}
-              {run.error && !run.errors.length && <p className="err-line">{said(run.error)}</p>}
+              {run.error && !run.errors.length && <p className="err-line">{said(run.error)} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></p>}
               {index === 0 && <button type="button" className="btn" disabled={busy} onClick={() => act(() => api.nextcloudSync())}>{W.syncLog.retry}</button>}
             </details>)}
           </section>}
-          {error && <p className="err-line" role="alert">{said(error)}</p>}
+          {error && <p className="err-line" role="alert">{said(error)} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></p>}
 
           <p className="muted">{W.howItSyncs}</p>
           <p className="muted">{W.duplicateWarning}</p>
@@ -148,7 +151,7 @@ export function Nextcloud() {
           <div className="field"><label htmlFor="a-nc-pw">{W.ncPassword}</label>
             <input id="a-nc-pw" className="input" type="password" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} />
             <span className="hint">{W.ncPasswordHint}</span></div>
-          {error && <p className="err-line" role="alert">{said(error)}</p>}
+          {error && <p className="err-line" role="alert">{said(error)} <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#task-apps-and-nextcloud`} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></p>}
           <div><button className="btn primary" type="submit" disabled={busy || !url.trim() || !user.trim() || !pw.trim()}>{busy ? W.linking : W.link}</button></div>
         </form>
       )}

@@ -294,9 +294,7 @@ try {
       check('audit filter selects', await group.getAttribute('aria-pressed') === 'true');
     }
 
-    await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.getByRole('button', { name: 'Copy recovery command', exact: true }).click();
-    check('recovery command copied', (await page.evaluate(() => navigator.clipboard.readText())).includes('restore-new'));
+    check('recovery guide linked', await page.locator('section[aria-labelledby="status-backup"]').getByRole('link', { name: 'Read the guide', exact: true }).getAttribute('href') === 'https://github.com/syaltha0/shutdown-complete/blob/main/docs/self-hosting.md#backups-and-recovery');
     // A regular account made through registration is managed and deleted through UI confirmations.
     await api.call('/api/admin/state', { domains: '', mode: 'open' }, 'PUT');
     const target = await demoAccount(client(srv.url), { email: 'target@example.test', lang: 'en' });

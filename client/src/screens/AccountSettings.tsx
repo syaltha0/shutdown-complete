@@ -269,7 +269,7 @@ function Sessions() {
 export function ServerSettings() {
   const A = useA();
   const W = useT().serverStatus;
-  const { refresh } = useAccount();
+  const { refresh, source } = useAccount();
   const [state, setState] = useState<AdminState | null>(null);
   const act = useAction();
   useEffect(() => { api.adminState().then(setState).catch(() => setState(null)); }, []);
@@ -292,9 +292,9 @@ export function ServerSettings() {
           <p className="hint">{A.modeAbout[state.mode]}</p>
         </div>
         {state.mode === 'open' && <Domains value={state.domains} onSaved={(domains) => setState({ ...state, domains })} />}
-        <p className="muted">{state.mail ? A.mailOn : A.mailOff}</p>
+        <p className="muted">{state.mail ? A.mailOn : W.mailOff}</p>
         {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
-        {!state.mail && <pre className="cli"><code>docker compose exec planner node server/src/cli.mjs reset-password &lt;email&gt;</code></pre>}
+        {!state.mail && <a href={`${source.replace(/\/$/, '')}/blob/main/docs/self-hosting.md#command-line`} target="_blank" rel="noopener noreferrer">{W.remedy}</a>}
       </Row>
       <Policy value={state.policy} onChange={(policy) => { setState({ ...state, policy }); api.adminState().then(setState).catch(() => {}); }} />
       <Requests state={state} onChange={(requests, invites) => { setState({ ...state, requests, invites: invites ?? state.invites }); refresh(); }} />

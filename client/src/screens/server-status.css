@@ -34,7 +34,6 @@
 .server-settings .btn, .server-settings .segmented button, .server-status .btn { min-height: 44px; }
 .server-settings .user-row { flex-wrap: wrap; }
 .server-settings .user-row .e { overflow-wrap: anywhere; }
-.server-settings .cli { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 700px) {
   .status-grid { grid-template-columns: minmax(0, 1fr); }
   .status-card { padding: 16px 0; }
@@ -50,7 +49,6 @@
 .status-backup-file small { display: block; color: var(--muted); }
 .status-backup-file a { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .status-backups summary { min-height: 44px; cursor: pointer; padding-top: 12px; }
-.status-restore { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 12px; }
 
 .status-backup-file .backup-sure { flex-basis: 100%; min-width: 0; }
 .status-backup-file .input { max-width: 100%; }

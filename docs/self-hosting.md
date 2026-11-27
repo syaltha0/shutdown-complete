@@ -58,6 +58,8 @@ confirmed and a forgotten password is reset by the server's owner from the comma
 
 ### Task apps and Nextcloud
 
+In your task app, add a CalDAV account using the server address, user name and per-device app password shown in Settings.
+
 The task lists are served over CalDAV at `https://planner.example.com/dav/` (`/.well-known/caldav` leads there), so
 DAVx⁵ with Tasks.org or OpenTasks, Thunderbird and Apple Reminders can keep them. Apps sign in with the account's
 e-mail and an **app password** made in Settings → Account → Task apps, one per device. The nginx example above passes
@@ -68,6 +70,8 @@ Nextcloud): each list becomes a task calendar there, and changes go both ways ev
 Only the server's owner may link a Nextcloud on the server's own network.
 
 ### Command line
+
+When e-mail is disabled, use `reset-password` below to help someone recover access.
 
 ```bash
 docker compose exec planner node server/src/cli.mjs users
@@ -200,6 +204,8 @@ or the new-task input.
 
 
 ### Calendar subscription and readable exports
+
+To link an external calendar, use its secret iCal address: Google Calendar > Settings > calendar > Secret address in iCal format; Outlook > Settings > Shared calendars > Publish; iCloud > share the calendar as Public.
 
 Settings > Account > Calendar subscription creates a private, read-only ICS address for calendar apps.
 Copy it when shown: only its SHA-256 hash is stored. Renewing the address immediately revokes the old one;
