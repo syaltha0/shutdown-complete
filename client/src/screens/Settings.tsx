@@ -428,6 +428,7 @@ export function SettingsScreen() {
                 <span className="idx">{i + 1}.</span>
                 <input className="input" aria-label={T.stepN(i + 1)} value={r.text}
                   onChange={(e) => update((s) => ({ ...s, ritual: s.ritual.map((x) => (x.id === r.id ? { ...x, text: e.target.value } : x)) }))} />
+                {[-1, 1].map(delta => <button key={delta} type="button" className="btn ghost" aria-label={(delta < 0 ? T.moveUp : T.moveDown) + ': ' + T.stepN(i + 1)} disabled={i + delta < 0 || i + delta >= settings.ritual.length} onClick={() => update(s => { const ritual = [...s.ritual]; const at = ritual.findIndex(x => x.id === r.id); [ritual[at], ritual[at + delta]] = [ritual[at + delta], ritual[at]]; return { ...s, ritual }; })}>{delta < 0 ? T.moveUp : T.moveDown}</button>)}
                 <button type="button" className="btn ghost icon" aria-label={T.removeStep(i + 1)}
                   onClick={() => {
                     update((s) => ({ ...s, ritual: s.ritual.filter((x) => x.id !== r.id) }));
