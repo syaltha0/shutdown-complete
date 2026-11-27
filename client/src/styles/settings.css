@@ -259,8 +259,22 @@
   .set-row.set-hours .set-summary { order: 3; }
 }
 
-.day-off-selected { background: var(--ground); outline: 1px solid var(--ink); outline-offset: -2px; }
-.day-off-mark { border-bottom: 1px solid currentColor; opacity: .7; }
+.day-off-selected { background: var(--raised); }
+.day-off-mark { color: var(--muted); }
+.exception-anchor { z-index: 30; }
+.exception-pop { padding: 12px; }
+.exception-pop .exception-editor { display: flex; flex-wrap: wrap; gap: 10px; }
+.exception-pop .exception-editor .field { width: calc(50% - 5px); flex: auto; }
+.exception-pop .exception-editor .field.grow { width: 100%; }
+.exception-pop .exception-editor .input { width: 100%; }
+.exception-pop .exception-editor .btn { width: 100%; order: 4; }
+.exception-pop .set-note { margin: 10px 0 0; }
+.exception-existing { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.exception-pop .set-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.exception-pop .set-item small { display: block; }
+.exception-pop .exception-edit::after { content: none; }
+.exception-pop input[type="checkbox"] { accent-color: var(--text); }
+@media (max-width: 599px) { .exception-pop { border-radius: 14px; } }
 
 .day-title:has(.set-menu button[aria-expanded="true"]) { position: relative; z-index: 10; }
 .cal-day .day-off-mark { display: block; font-size: 10px; line-height: 12px; }
