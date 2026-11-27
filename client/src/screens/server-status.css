@@ -1,9 +1,45 @@
 /* Server tab: security log, backups and server status, drawn with the shared settings rows (styles/settings.css). */
-.status-warnings { display: grid; gap: 4px; list-style: none; padding: 0; margin: 0; font-size: 13px; }
-.status-warning { padding: 6px 0 6px 12px; border-left: 2px solid var(--control); }
-.status-warning a, .status-sync-links a { color: var(--text); }
-.status-sync-links { display: inline-flex; flex-wrap: wrap; gap: 12px; margin-left: 8px; }
-.status-meter { display: block; width: 100%; height: 6px; margin: 4px 0; appearance: none; border: 0; background: var(--border); border-radius: 3px; }
+/* Server status: a headline with a state mark and an icon refresh, issues as rows, then facts and a checklist. Marks
+   are told apart by shape (check, triangle, dash), never by colour; the guide links carry an outward arrow. */
+.settings-list .status-head .about h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.settings-list .status-head .about p { padding-left: 26px; }
+.status-mark { display: inline-flex; flex: none; color: var(--muted); }
+.status-mark svg { width: 18px; height: 18px; }
+.status-mark[data-state="ok"], .status-mark[data-state="warn"] { color: var(--text); }
+.status-mark[data-state="warn"] svg { stroke-width: 1.9; }
+.settings .status-refresh svg { width: 18px; height: 18px; }
+.status-refresh[aria-busy="true"] svg { animation: status-turn .9s linear infinite; }
+@keyframes status-turn { to { transform: rotate(360deg); } }
+:root[data-motion="reduce"] .status-refresh svg { animation: none; }
+
+.status-link { display: inline-flex; align-items: center; gap: 4px; color: var(--text); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; white-space: nowrap; }
+.status-link:hover { text-decoration-color: currentColor; }
+.status-link svg { width: 14px; height: 14px; flex: none; color: var(--muted); }
+.status-quiet { color: var(--muted); }
+.status-value-line { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; }
+
+.status-issues, .status-checks { display: grid; list-style: none; margin: 0; padding: 0; }
+.status-issue { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: start; gap: 4px 10px; padding: 10px 0; border-top: 1px solid var(--rule); font-size: 13px; line-height: 19px; }
+.status-issue > .status-mark { margin-top: 1px; }
+.status-issue-text { display: grid; gap: 1px; min-width: 0; }
+.status-issue-text b { font-weight: 500; color: var(--text); }
+.status-issue-text small { font-size: 13px; color: var(--muted); }
+.status-issue-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; }
+
+.status-check { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--rule); font-size: 13px; line-height: 19px; }
+.status-check-label { color: var(--muted); }
+.status-value { display: grid; justify-items: end; text-align: right; }
+.status-value small { font-size: 12px; line-height: 17px; color: var(--muted); }
+.status-value small:empty { display: none; }
+
+.status-disk { display: grid; gap: 8px; }
+.status-disk-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; line-height: 19px; }
+.status-disk-line > span:first-child { color: var(--muted); }
+@media (max-width: 700px) {
+  .status-issue { grid-template-columns: 18px minmax(0, 1fr); }
+  .status-issue-links { grid-column: 2; justify-content: flex-start; }
+}
+.status-meter { display: block; width: 100%; height: 6px; margin: 0; appearance: none; border: 0; background: var(--border); border-radius: 3px; }
 .status-meter::-webkit-meter-bar { background: var(--border); border: 0; height: 6px; border-radius: 3px; }
 .status-meter::-webkit-meter-optimum-value { background: var(--muted); border-radius: 3px; }
 .status-meter::-webkit-meter-suboptimum-value { background: var(--negative); border-radius: 3px; }
@@ -12,3 +48,4 @@
 .settings-list .status-backup-file { grid-template-columns: minmax(0, 1fr) auto; }
 .settings-list .status-backup-file .backup-sure { grid-column: 1 / -1; padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--ground); }
 .status-backups details summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; border-top: 1px solid var(--rule); font-size: 13px; }
+.set-facts .status-value-line { gap: 4px 6px; }

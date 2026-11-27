@@ -199,3 +199,14 @@ export function displayMonthWeeks(id: string): string[] {
   for (let w = displayWeekOf(from); displayWeekStart(w) <= to; w = addWeeks(w, 1)) out.push(w);
   return out;
 }
+
+/** "5 minutes ago", "yesterday", "in 2 hours"; `justNow` within a minute and a half. `lang` "tr…" or English. */
+export function ago(at: string | number, lang: string, justNow: string) {
+  const s = ((typeof at === 'number' ? at : Date.parse(at)) - Date.now()) / 1000;
+  if (Math.abs(s) < 90) return justNow;
+  const rtf = new Intl.RelativeTimeFormat(lang.startsWith('tr') ? 'tr' : 'en', { numeric: 'auto' });
+  const steps: [Intl.RelativeTimeFormatUnit, number][] = [['minute', 60], ['hour', 3600], ['day', 86400], ['week', 604800]];
+  let unit: Intl.RelativeTimeFormatUnit = 'minute', n = s / 60;
+  for (const [u, sec] of steps) if (Math.abs(s) >= sec) { unit = u; n = s / sec; }
+  return rtf.format(Math.round(n), unit);
+}

@@ -313,6 +313,33 @@ try {
     await refreshStatus.click();
     await refreshStatus.waitFor({ state: 'visible' });
     check('status refresh keeps health card', await page.locator('#status-health').count() === 1);
+    // Health widget: the headline counts the issues, each issue links its fix, facts read as words, not raw numbers.
+    await page.waitForFunction(() => !document.querySelector('.status-refresh')?.disabled);
+    const fact = label => card('status-health').locator('.set-facts > div').filter({ has: page.locator('dt', { hasText: new RegExp('^' + label + '$') }) }).locator('dd');
+    const issues = await page.locator('.status-issue').evaluateAll(els => els.map(e => [e.dataset.issue, e.querySelector('a')?.getAttribute('href') ?? '']));
+    check('status headline counts issues', (await page.locator('#status-health').textContent()) === (issues.length === 1 ? '1 issue needs attention' : `${issues.length} issues need attention`));
+    check('status checked time shown', (await card('status-health').locator('.about p').textContent()) === 'Checked just now');
+    check('server address issue links its guide', issues.some(([k, href]) => k === 'appUrlMissing' && href.endsWith('/docs/self-hosting.md#settings')));
+    check('uptime is human readable', /^(Started just now|\d+ min|\d+ h \d+ min|\d+ d \d+ h)$/.test(await fact('Uptime').textContent()));
+    check('version has a verdict', /^\d+\.\d+\.\d+·(Up to date|Couldn’t check for updates|\d+\.\d+\.\d+ available)$/.test(await fact('Version').textContent()));
+    check('database size includes its log', !/^0 B$|^\d+ B$/.test(await card('status-storage').locator('dd').last().textContent()));
+    check('disk bar is explained', /^\d+% full · .+ free of .+$/.test(await card('status-storage').locator('.status-disk-line span').last().textContent()));
+    // The same widget with every check passing, an update out, pending sign-ups and a failing calendar feed.
+    const shape = async (patch) => {
+      await page.route('**/api/admin/server-status', async route => { const r = await route.fetch(); const body = await r.json(); await route.fulfill({ response: r, json: patch(body) }); });
+      await page.reload(); await page.locator('#status-health').waitFor(); await page.waitForFunction(() => !document.querySelector('.status-refresh')?.disabled);
+      await page.unroute('**/api/admin/server-status');
+    };
+    await shape(b => ({ ...b, warnings: [], uptime: 3 * 3600 + 12 * 60, pending: 2, release: { version: 'v9.9.9', update: true }, nextcloud: { count: 2, errors: 0, last: new Date(Date.now() - 5 * 60000).toISOString() } }));
+    check('all clear headline', (await page.locator('#status-health').textContent()) === 'Everything is working' && await page.locator('.status-issues').count() === 0);
+    check('uptime in hours and minutes', (await fact('Uptime').textContent()) === '3 h 12 min');
+    const release = fact('Version').getByRole('link');
+    check('newer release links its notes', (await release.textContent()) === '9.9.9 available' && (await release.getAttribute('href')).endsWith('/releases/tag/v9.9.9'));
+    check('pending sign-ups link the sign-ups group', (await fact('Pending requests').getByRole('link').getAttribute('href')) === '#server-signups' && (await fact('Pending requests').textContent()) === '2 · Review');
+    check('nextcloud row states links and last sync', (await page.locator('[data-check="nextcloud"] .status-value').textContent()) === '2 connections · no errorsLast sync 5 minutes ago');
+    await shape(b => ({ ...b, warnings: ['syncFailed'], calendars: { checked: 3, errors: 1 } }));
+    check('failing feed issue links the calendar setting', (await page.locator('[data-issue="syncFailed"] a').getAttribute('href')) === '/settings#s-cal' && (await page.locator('[data-check="calendars"] .status-value').textContent()) === '3 subscriptions · 1 failing');
+    check('failing feed is marked for attention', (await page.locator('[data-check="calendars"] .status-mark').getAttribute('data-state')) === 'warn');
     const auditFilter = page.locator('[aria-labelledby="server-security-log"] select');
     for (const value of ['login.', 'admin.', 'settings.', '']) {
       await auditFilter.selectOption(value);

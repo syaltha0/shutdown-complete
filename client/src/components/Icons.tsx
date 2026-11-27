@@ -210,3 +210,16 @@ export const IconExternal = () => (
 export const IconCaret = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M6 8l4 4 4-4" /></svg>
 );
+/** Status marks: a check in a circle (working), a triangle with a bang (needs attention), a dash (not in use). */
+export const IconOk = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><circle cx="10" cy="10" r="7" /><path d="M7 10.2l2.1 2.1L13.2 8" /></svg>
+);
+export const IconAlert = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M8.7 3.8a1.5 1.5 0 0 1 2.6 0l5.6 10a1.5 1.5 0 0 1-1.3 2.2H4.4a1.5 1.5 0 0 1-1.3-2.2z" /><path d="M10 8v3.2M10 13.6v.1" /></svg>
+);
+export const IconDash = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M7 10h6" /></svg>
+);
+export const IconRefresh = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9M16 3.5V7h-3.5" /></svg>
+);

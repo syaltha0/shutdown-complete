@@ -14,17 +14,8 @@ import { modeName, PasswordMeter, passwordOk, setPasswordPolicy } from './Auth';
 import { passwordCheck } from '../../../server/src/passwords.mjs';
 import { IconX, IconMore } from '../components/Icons';
 import { Segmented } from '../components/Segmented';
+import { ago } from '../lib/dates';
 import { Nextcloud, TaskApps } from './TaskSync';
-
-function ago(iso: string, lang: string, justNow: string) {
-  const s = (Date.parse(iso) - Date.now()) / 1000;
-  if (Math.abs(s) < 90) return justNow;
-  const rtf = new Intl.RelativeTimeFormat(lang === 'tr' ? 'tr' : 'en', { numeric: 'auto' });
-  const steps: [Intl.RelativeTimeFormatUnit, number][] = [['minute', 60], ['hour', 3600], ['day', 86400], ['week', 604800]];
-  let unit: Intl.RelativeTimeFormatUnit = 'minute', n = s / 60;
-  for (const [u, sec] of steps) if (Math.abs(s) >= sec) { unit = u; n = s / sec; }
-  return rtf.format(Math.round(n), unit);
-}
 
 export function useAction() {
   const [busy, setBusy] = useState(false);
