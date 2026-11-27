@@ -12,6 +12,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Shutdown" />
     <script>
+      try { var saved = JSON.parse(sessionStorage.getItem('sc-settings-preview') || 'null'); if (saved) { localStorage.setItem('sc-theme', saved.theme); localStorage.setItem('sc-motion', saved.motion); sessionStorage.removeItem('sc-settings-preview'); } } catch (e) {}
       // the theme and the motion setting before the first paint, so a dark device never flashes white
       try { var p = localStorage.getItem('sc-theme') || 'system'; var d = p === 'dark' || (p === 'system' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; } catch (e) {}
       try { var m = localStorage.getItem('sc-motion') || 'system'; document.documentElement.dataset.motion = m === 'system' ? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'full') : m; } catch (e) {}

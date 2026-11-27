@@ -1,3 +1,4 @@
+import { settingMetadata } from '../lib/settingMetadata';
 import { ActionRow, MenuButton, SettingDisclosure, SettingRow as Row } from '../components/SettingRow';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsIndex } from '../components/SettingsIndex';
@@ -47,7 +48,7 @@ export function AccountSettings() {
   return (
     <div className="settings-layout"><SettingsIndex label={T.sectionNav} groups={(['profile', 'security', 'sessions', 'apps', 'danger'] as const).map(key => ({ id: 'account-' + key, label: T.settingGroups[key] }))} /><div className="settings">
       <SettingsGroup id="account-profile" title={T.settingGroups.profile}>
-        <SettingDisclosure id="a-account" title={W.nameTitle} about={W.nameAbout} summary={user.name}>
+        <SettingDisclosure id="a-account" {...settingMetadata()['a-account']} summary={user.name}>
           <form className="set-fields" onSubmit={(e) => e.preventDefault()}>
             <div className="field grow"><label htmlFor="a-name">{A.name}</label>
               <input id="a-name" className="input" value={name} autoComplete="name" disabled={nameA.busy} onChange={(e) => setName(e.target.value)} /></div>
@@ -56,11 +57,11 @@ export function AccountSettings() {
           {nameA.done && <p className="ok-line" role="status">{A.saved}</p>}
         </SettingDisclosure>
         <Row id="a-email" title={W.emailTitle} about={W.emailAbout} summary={<span className="num">{user.email}</span>} />
-        <ActionRow id="a-signout" title={A.signOutHere} about={W.signOutAbout} disabled={outA.busy} body={outA.error && <p className="err-line" role="alert">{authError(outA.error)}</p>}
+        <ActionRow id="a-signout" {...settingMetadata()['a-signout']} disabled={outA.busy} body={outA.error && <p className="err-line" role="alert">{authError(outA.error)}</p>}
           onClick={() => outA.run(async () => { await api.logout(); location.href = '/login'; })} />
       </SettingsGroup>
       <SettingsGroup id="account-security" title={T.settingGroups.security}>
-        <SettingDisclosure id="a-pw" title={A.changePassword} about={W.passwordAbout} action={W.change}>
+        <SettingDisclosure id="a-pw" {...settingMetadata()['a-pw']} action={W.change}>
           <form className="set-form" onSubmit={(e) => { e.preventDefault(); pwA.run(async () => { await api.changePassword(cur, next); setCur(''); setNext(''); }); }}>
             <div className="set-fields set-password-fields">
               <div className="field"><label htmlFor="a-cur">{A.currentPassword}</label>
@@ -86,7 +87,7 @@ export function AccountSettings() {
         <Nextcloud />
       </SettingsGroup>
       <SettingsGroup id="account-danger" title={T.settingGroups.danger}>
-        <SettingDisclosure id="a-del" title={A.deleteTitle} about={W.deleteAbout} action={W.deleteOpen} className="danger-zone">
+        <SettingDisclosure id="a-del" {...settingMetadata()['a-del']} action={W.deleteOpen} className="danger-zone">
           <p className="set-note">{A.deleteAbout} <a href="/api/export" download>{T.accountTools.exportFirst}</a></p>
           <form className="set-fields" onSubmit={(e) => { e.preventDefault(); delA.run(async () => { await api.deleteAccount(delPw); location.href = '/login'; }); }}>
             <div className="field"><label htmlFor="a-del-pw">{A.passwordToConfirm}</label>
@@ -390,7 +391,7 @@ function SignupNote({ value, onSaved }: { value: string; onSaved: (n: string) =>
   useSettingsDraft('server-note', text !== value, async () => { const r = await api.setSignupNote(text); onSaved(r.note); setText(r.note); }, () => setText(value));
   const [saved, setSaved] = useState(false);
   return (
-    <SettingDisclosure id="s-note" title={A.noteTitle} about={A.noteAbout} summary={<span className="set-clip">{value || W.noteNone}</span>}>
+    <SettingDisclosure id="s-note" {...settingMetadata()['s-note']} summary={<span className="set-clip">{value || W.noteNone}</span>}>
       <form className="set-form" onSubmit={(e) => e.preventDefault()}>
         <div className="field">
           <label htmlFor="s-note-text">{A.noteLabel}</label>
@@ -412,7 +413,7 @@ function Domains({ value, onSaved }: { value: string[]; onSaved: (d: string[]) =
   useSettingsDraft('server-domains', text !== value.join(', '), async () => { const r = await api.setDomains(text); onSaved(r.domains); setText(r.domains.join(', ')); }, () => setText(value.join(', ')));
   const [saved, setSaved] = useState(false);
   return (
-    <SettingDisclosure id="s-domains-row" title={W.domainsTitle} about={A.domainsAbout} summary={<span className="set-clip">{value.join(', ') || W.domainsAny}</span>}>
+    <SettingDisclosure id="s-domains-row" {...settingMetadata()['s-domains-row']} summary={<span className="set-clip">{value.join(', ') || W.domainsAny}</span>}>
       <form className="set-fields domains-form" onSubmit={(e) => {
         e.preventDefault();
       }}>
@@ -504,7 +505,7 @@ function Invites({ state, onChange }: { state: AdminState; onChange: (i: AdminSt
     )}
   </>;
   return (
-    <SettingDisclosure id="s-invites" title={A.invitesTitle} about={A.invitesAbout} summary={W.invitesSummary(state.invites.filter(i => i.live).length)} action={W.newLink} list={list}>
+    <SettingDisclosure id="s-invites" {...settingMetadata()['s-invites']} summary={W.invitesSummary(state.invites.filter(i => i.live).length)} action={W.newLink} list={list}>
       <form className="set-fields invite-form" onSubmit={(e) => {
         e.preventDefault();
         act.run(async () => {
@@ -589,23 +590,21 @@ function AnnouncementEditor({ value }: { value: import('../lib/api').Announcemen
   const [current, setCurrent] = useState(value?.text ?? '');
   const [text, setText] = useState(value?.text ?? '');
   const [until, setUntil] = useState(() => value?.until ? new Date(Date.parse(value.until) - new Date(value.until).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [savedUntil, setSavedUntil] = useState(until);
+  useSettingsDraft('server-announcement', text !== current || until !== savedUntil, async () => {
+    await api.setAnnouncement(text, until ? new Date(until).toISOString() : null);
+    setCurrent(text); setSavedUntil(until); refresh();
+  }, () => { setText(current); setUntil(savedUntil); });
   return (
-    <SettingDisclosure id="s-announcement" title={T.announcement.title} about={T.announcement.about} summary={<span className="set-clip">{current || W.announcementNone}</span>}>
-      <form className="set-form" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !busy) e.currentTarget.requestSubmit(); }} onSubmit={async (e) => {
-        e.preventDefault(); setBusy(true); setMessage(null);
-        try { await api.setAnnouncement(text, until ? new Date(until).toISOString() : null); setMessage({ ok: true, text: T.announcement.saved }); setCurrent(text); refresh(); }
-        catch { setMessage({ ok: false, text: T.announcement.error }); } finally { setBusy(false); }
-      }}>
+    <SettingDisclosure id="s-announcement" {...settingMetadata()['s-announcement']} summary={<span className="set-clip">{current || W.announcementNone}</span>}>
+      <form className="set-form" onSubmit={e => e.preventDefault()}>
         <div className="set-fields">
           <div className="field grow"><label htmlFor="announcement-text">{T.announcement.title}</label>
             <input id="announcement-text" className="input" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} /></div>
           <div className="field"><label htmlFor="announcement-until">{T.announcement.until}</label>
             <input id="announcement-until" className="input" type="datetime-local" value={until} onChange={(e) => setUntil(e.target.value)} /></div>
-          <button type="submit" hidden disabled={busy}>{T.announcement.save}</button>
+
         </div>
-        {message && <p className={message.ok ? 'ok-line' : 'err-line'} role="status">{message.text}</p>}
       </form>
     </SettingDisclosure>
   );

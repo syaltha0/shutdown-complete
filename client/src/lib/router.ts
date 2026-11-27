@@ -5,6 +5,20 @@ import { reducedMotion } from './theme';
 
 // A small history router: /day/2026-10-21, /week/2026-W43, /quarter/2026-Q4, /metrics, /shutdown/2026-10-21, /settings
 let navigationGuard: (() => boolean) | null = null;
+let acceptedURL = location.href;
+let routedEvent = false;
+window.addEventListener('popstate', e => {
+  if (routedEvent) { acceptedURL = location.href; return; }
+  if (navigationGuard && !navigationGuard()) {
+    history.pushState(null, '', acceptedURL);
+    e.stopImmediatePropagation();
+  } else acceptedURL = location.href;
+});
+document.addEventListener('click', e => {
+  const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
+  if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || link.target === '_blank' || link.hasAttribute('download')) return;
+  if (navigationGuard && !navigationGuard()) { e.preventDefault(); e.stopImmediatePropagation(); }
+});
 export function setNavigationGuard(guard: () => boolean) {
   navigationGuard = guard;
   return () => { if (navigationGuard === guard) navigationGuard = null; };
@@ -16,7 +30,7 @@ export function navigate(to: string, replace = false) {
   if (!replace && navigationGuard && !navigationGuard()) return;
   const go = (inTransition: boolean) => {
     history[replace ? 'replaceState' : 'pushState'](null, '', to);
-    const fire = () => window.dispatchEvent(new PopStateEvent('popstate'));
+    const fire = () => { routedEvent = true; window.dispatchEvent(new PopStateEvent('popstate')); routedEvent = false; };
     // inside a view transition the new screen must render now, so the browser can cross-fade old and new;
     // a redirect (often from an effect, where React cannot render synchronously) just announces the change
     if (inTransition) flushSync(fire); else fire();

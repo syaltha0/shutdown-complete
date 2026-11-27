@@ -1,3 +1,4 @@
+import { settingMetadata } from '../lib/settingMetadata';
 import { TimeSelect } from '../components/TimeSelect';
 import { ActionRow, MenuButton, SettingDisclosure, SettingRow, Switch, SwitchRow } from '../components/SettingRow';
 import { SettingsGroup } from '../components/SettingsGroup';
@@ -8,7 +9,7 @@ import { TaskImport } from './TaskImport';
 import { useExportDownload } from './Publication';
 import { useEffect, useRef, useState } from 'react';
 import { SettingsContext, useSettings } from '../App';
-import { SettingsDrafts, useSettingsDraft } from '../lib/settingsDraft';
+import { SettingsDrafts, useSettingsDraft, useSettingsDraftStatus } from '../lib/settingsDraft';
 import { NotificationSettings } from '../components/NotificationSettings';
 import { IconCalendar, IconX } from '../components/Icons';
 import { api, ApiError, type CalendarFeedState } from '../lib/api';
@@ -41,24 +42,29 @@ function SettingsDraftBody() {
   const [draft, setDraft] = useState<typeof saved.settings | null>(null);
   const [device, setDevice] = useState(() => ({ theme: getThemePref(), motion: getMotionPref(), lang: getLang() }));
   const initialDevice = useRef(device);
+  useEffect(() => {
+    sessionStorage.setItem('sc-settings-preview', JSON.stringify(initialDevice.current));
+    return () => { sessionStorage.removeItem('sc-settings-preview'); };
+  }, []);
   const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved.settings) || JSON.stringify(device) !== JSON.stringify(initialDevice.current);
   const reset = () => {
     setDraft(null); setThemePref(initialDevice.current.theme); setMotionPref(initialDevice.current.motion); setLang(initialDevice.current.lang); setDevice(initialDevice.current);
   };
   useSettingsDraft('planner', dirty, async () => {
     if (draft) { await saved.update(() => draft); await saveKey('settings'); }
-    initialDevice.current = device; setDraft(null);
+    initialDevice.current = device; sessionStorage.setItem('sc-settings-preview', JSON.stringify(device)); setDraft(null);
   }, reset);
   useEffect(() => {
     const preview = () => setDevice({ theme: getThemePref(), motion: getMotionPref(), lang: getLang() });
     window.addEventListener('settings-preview', preview);
     return () => window.removeEventListener('settings-preview', preview);
   }, []);
-  return <SettingsContext.Provider value={{ settings: draft ?? saved.settings, update: fn => setDraft(s => fn(s ?? saved.settings)) }}><SettingsContent /></SettingsContext.Provider>;
+  return <SettingsContext.Provider value={{ settings: draft ?? saved.settings, update: fn => { const next = fn(draft ?? saved.settings); if (next.setupDone !== saved.settings.setupDone || next.tourDone !== saved.settings.tourDone || next.setupAgain !== saved.settings.setupAgain) { saved.update(s => ({ ...s, setupDone: next.setupDone, tourDone: next.tourDone, setupAgain: next.setupAgain })); } else setDraft(next); } }}><SettingsContent /></SettingsContext.Provider>;
 }
 
 function SettingsContent() {
   const T = useT();
+  const draftStatus = useSettingsDraftStatus();
   const A = useA();
   const { user } = useAccount();
   const path = usePath();
@@ -86,7 +92,7 @@ function SettingsContent() {
           <h1>{T.settingsTitle}{tab === 'planner' && <span className="sr-only">{' — ' + T.plannerGroups[plannerGroup(path) as keyof typeof T.plannerGroups]}</span>}</h1>
           <p className="sub">{tab === 'planner' ? T.settingsDraft.about : `${user.name} · ${user.email}`}</p>
         </div>
-        {tab === 'planner' && <span className="settings-save" role="status" aria-live="polite">{status === 'conflict' && !showConflict ? '' : T.save[status]}</span>}
+        {<span className="settings-save" role="status" aria-live="polite">{draftStatus.dirty ? (draftStatus.busy ? T.save.saving : '') : status === 'conflict' && !showConflict ? '' : T.save[status]}</span>}
       </div>
       <nav className="tabs settings-tabs" aria-label={T.settingsTitle}>
         {tabs.map((x) => <a key={x.id} href={x.href} onClick={onLinkClick} aria-current={tab === x.id ? 'page' : undefined}>{x.label}</a>)}
@@ -105,12 +111,10 @@ function PlannerSettings() {
     if (id) requestAnimationFrame(() => { const row = document.getElementById(id); row?.scrollIntoView(); row?.focus({ preventScroll: true }); });
   }, [path]);
   const T = useT(), W = T.settingsUi;
-  const A = useA();
   const { settings, update } = useSettings();
   const { value: day } = useDoc('day:' + today(), emptyDay);
   const plannedHours = day ? activeColumn(day).blocks.filter(b => b.kind !== 'personal').reduce((sum, b) => sum + Math.max(0, b.end - b.start), 0) / 60 : 0;
   const { source, mail } = useAccount();
-  const captureWords = T.quickCapture;
   const theme = getThemePref(), motion = getMotionPref();
   const hours = Array.from({ length: 25 }, (_, h) => h);
   function switchLang(to: Lang) {
@@ -135,8 +139,8 @@ function PlannerSettings() {
       <SettingsIndex label={T.sectionNav} groups={groups} selected={'group-' + selected} />
       <div className="settings">
         {selected === 'general' && <SettingsGroup id="group-general" title={T.plannerGroups.general}>
-          <ActionRow id="s-task-settings" title={T.settingsSuggestions.tasks} about={T.settingsSuggestions.tasksAbout} href="/tasks#s-task-reminder" />
-          <SettingRow id="s-lang" title={T.language} about={T.languageAbout}>
+          <ActionRow id="s-task-settings" {...settingMetadata()['s-task-settings']} href="/tasks#s-task-reminder" />
+          <SettingRow id="s-lang" {...settingMetadata()['s-lang']}>
             <Segmented role="group" aria-labelledby="s-lang">
               <button type="button" lang="en" aria-pressed={getLang() === 'en'} onClick={() => switchLang('en')}>English</button>
               <button type="button" lang="tr" aria-pressed={getLang() === 'tr'} onClick={() => switchLang('tr')}>Türkçe</button>
@@ -144,19 +148,19 @@ function PlannerSettings() {
           </SettingRow>
           <section className="set-rows" aria-labelledby="s-theme">
             <h3 id="s-theme" className="sr-only">{T.appearance}</h3>
-            <SettingRow id="s-colour" title={T.themeLabel} about={T.appearanceAbout}>
+            <SettingRow id="s-colour" {...settingMetadata()['s-colour']}>
                   <Segmented role="group" aria-labelledby="s-colour">
                 {(['light', 'dark', 'system'] as ThemePref[]).map(p => <button key={p} type="button" aria-pressed={theme === p} onClick={() => { setThemePref(p); window.dispatchEvent(new Event('settings-preview')); }}>{p === 'light' ? T.themeLight : p === 'dark' ? T.themeDark : T.themeSystem}</button>)}
               </Segmented>
             </SettingRow>
-            <SettingRow id="s-motion" title={T.motionLabel} about={T.motionAbout}>
+            <SettingRow id="s-motion" {...settingMetadata()['s-motion']}>
               <Segmented role="group" aria-labelledby="s-motion">
                 {(['system', 'full', 'reduce'] as MotionPref[]).map(p => <button key={p} type="button" aria-pressed={motion === p} onClick={() => { setMotionPref(p); window.dispatchEvent(new Event('settings-preview')); }}>{p === 'full' ? T.motionFull : p === 'reduce' ? T.motionReduce : T.themeSystem}</button>)}
               </Segmented>
             </SettingRow>
-            <SwitchRow id="s-capture" title={captureWords.preference} about={T.captureAbout} checked={settings.phoneQuickCapture !== false} onChange={v => update(s => ({ ...s, phoneQuickCapture: v }))} />
+            <SwitchRow id="s-capture" {...settingMetadata()['s-capture']} checked={settings.phoneQuickCapture !== false} onChange={v => update(s => ({ ...s, phoneQuickCapture: v }))} />
           </section>
-          <SettingDisclosure id="s-features" title={T.featuresTitle} about={W.featuresAbout} summary={W.featuresOn(onCount, FEATURES.length)}>
+          <SettingDisclosure id="s-features" {...settingMetadata()['s-features']} summary={W.featuresOn(onCount, FEATURES.length)}>
             <div className="set-subs">{FEATURES.map((f) => (
               <label key={f} className="set-sub">
                 <span><b>{T.featureNames[f][0]}</b><small>{T.featureNames[f][1]}</small></span>
@@ -164,39 +168,39 @@ function PlannerSettings() {
               </label>
             ))}</div>
           </SettingDisclosure>
-          <SettingRow id="s-start-screen" title={T.startScreen} about={T.settingDescriptions.startScreen}>
+          <SettingRow id="s-start-screen" {...settingMetadata()['s-start-screen']}>
             <Segmented role="group" aria-labelledby="s-start-screen">
               {(['home', 'day'] as const).map(v => <button key={v} type="button" aria-pressed={(settings.startScreen ?? 'home') === v} onClick={() => update(s => ({ ...s, startScreen: v }))}>{v === 'home' ? T.nav.home : T.nav.today}</button>)}
             </Segmented>
           </SettingRow>
-          <SettingRow id="s-date-format" title={T.researchSettings.date} about={T.researchSettings.dateAbout}><select className="input" aria-labelledby="s-date-format" aria-describedby="s-date-format-about" value={settings.dateFormat ?? 'language'} onChange={e => update(s => ({...s,dateFormat:e.target.value as typeof s.dateFormat}))}>{(['language','dmy','mdy','iso'] as const).map((f,i) => <option key={f} value={f}>{[T.researchSettings.language + ' · ' + new Intl.DateTimeFormat(T.locale).format(new Date(2026,10,27)),'27.11.2026','11/27/2026','2026-11-27'][i]}</option>)}</select></SettingRow>
-<SettingRow id="s-time-format" title={T.timeFormatTitle} about={T.timeFormatAbout}>
+          <SettingRow id="s-date-format" {...settingMetadata()['s-date-format']}><select className="input" aria-labelledby="s-date-format" aria-describedby="s-date-format-about" value={settings.dateFormat ?? 'language'} onChange={e => update(s => ({...s,dateFormat:e.target.value as typeof s.dateFormat}))}>{(['language','dmy','mdy','iso'] as const).map((f,i) => <option key={f} value={f}>{[T.researchSettings.language + ' · ' + new Intl.DateTimeFormat(T.locale).format(new Date(2026,10,27)),'27.11.2026','11/27/2026','2026-11-27'][i]}</option>)}</select></SettingRow>
+<SettingRow id="s-time-format" {...settingMetadata()['s-time-format']}>
             <Segmented role="group" aria-labelledby="s-time-format">
               {(['24h', '12h'] as const).map(f => <button key={f} type="button" aria-pressed={(settings.timeFormat ?? '24h') === f} onClick={() => update(s => ({ ...s, timeFormat: f }))}>{f === '24h' ? T.timeFormat24 : T.timeFormat12}</button>)}
             </Segmented>
           </SettingRow>
-<SwitchRow id="s-zone-warning" title={T.researchSettings.zone} about={T.researchSettings.zoneAbout} checked={settings.warnTimeZoneChange !== false} onChange={v => update(s => ({...s,warnTimeZoneChange:v}))}/>
-<SwitchRow id="s-spellcheck" title={T.researchSettings.spell} about={T.researchSettings.spellAbout} checked={settings.spellcheckNotes !== false} onChange={v => update(s => ({...s,spellcheckNotes:v}))}/>
+<SwitchRow id="s-zone-warning" {...settingMetadata()['s-zone-warning']} checked={settings.warnTimeZoneChange !== false} onChange={v => update(s => ({...s,warnTimeZoneChange:v}))}/>
+<SwitchRow id="s-spellcheck" {...settingMetadata()['s-spellcheck']} checked={settings.spellcheckNotes !== false} onChange={v => update(s => ({...s,spellcheckNotes:v}))}/>
 
         </SettingsGroup>}
 
         {selected === 'day' && <SettingsGroup id="group-day" title={T.plannerGroups.day}>
-          <SettingRow id="s-workload" title={T.researchSettings.workload} about={T.researchSettings.workloadAbout} summary={settings.dailyWorkloadHours ? W.workloadPreview(Math.round(plannedHours * 10) / 10, settings.dailyWorkloadHours) : undefined}>
+          <SettingRow id="s-workload" {...settingMetadata()['s-workload']} summary={settings.dailyWorkloadHours ? W.workloadPreview(Math.round(plannedHours * 10) / 10, settings.dailyWorkloadHours) : undefined}>
             <select className="input" aria-labelledby="s-workload" value={settings.dailyWorkloadHours ?? 0} onChange={e => { const value = Number(e.target.value); if (Number.isFinite(value) && value >= 0 && value <= 24) update(s => ({...s,dailyWorkloadHours:value})); }}>
               {[...new Set([0,4,5,6,7,8,9,10,12,settings.dailyWorkloadHours ?? 0])].sort((a,b) => a-b).map(n => <option key={n} value={n}>{n === 0 ? W.off : `${n} ${T.serverStatus.hours}`}</option>)}
             </select>
           </SettingRow>
-<SettingRow id="s-block-length" title={T.blockLength} about={T.settingDescriptions.blockLength}>
+<SettingRow id="s-block-length" {...settingMetadata()['s-block-length']}>
             <select className="input" aria-labelledby="s-block-length" value={settings.defaultBlockMinutes ?? 30} onChange={e => update(s => ({ ...s, defaultBlockMinutes: Number(e.target.value) as 15 | 30 | 45 | 60 | 90 }))}>
               {[15, 30, 45, 60, 90].map(n => <option key={n} value={n}>{n} {T.serverStatus.minutes}</option>)}
             </select>
           </SettingRow>
-          <SettingRow id="s-week-start" title={T.firstDayOfWeek} about={T.settingDescriptions.weekStart}>
+          <SettingRow id="s-week-start" {...settingMetadata()['s-week-start']}>
             <Segmented role="group" aria-labelledby="s-week-start">
               {([1, 0, 6] as const).map(day => <button key={day} type="button" aria-pressed={(settings.weekStart ?? 1) === day} onClick={() => update(s => ({ ...s, weekStart: day }))}>{new Intl.DateTimeFormat(T.locale, { weekday: 'long' }).format(new Date(2026, 10, 22 + day))}</button>)}
             </Segmented>
           </SettingRow>
-          <SettingRow id="s-work-days" title={W.workDaysTitle} about={W.workDaysAbout}>
+          <SettingRow id="s-work-days" {...settingMetadata()['s-work-days']}>
             <div className="segmented set-days" role="group" aria-labelledby="s-work-days">
               {Array.from({ length: 7 }, (_, i) => ((settings.weekStart ?? 1) + i) % 7).map(day => {
                 const on = workDaysOf(settings).includes(day);
@@ -207,12 +211,12 @@ function PlannerSettings() {
               })}
             </div>
           </SettingRow>
-          <SettingRow id="s-review-day" title={T.reviewDayTitle} about={T.reviewDayAbout}>
+          <SettingRow id="s-review-day" {...settingMetadata()['s-review-day']}>
             <select className="input" aria-labelledby="s-review-day" value={reviewDayOf(settings)} onChange={e => update(s => ({ ...s, reviewDay: Number(e.target.value) }))}>
               {Array.from({ length: 7 }, (_, i) => ((settings.weekStart ?? 1) + i) % 7).map(day => <option key={day} value={day}>{new Intl.DateTimeFormat(T.locale, { weekday: 'long' }).format(new Date(2026, 10, 22 + day))}</option>)}
             </select>
           </SettingRow>
-          {mail && <SwitchRow id="s-weekly-mail" title={T.review.mailMe} about={T.reviewDayAbout} checked={!!settings.weeklyMail} onChange={weeklyMail => update(s => ({ ...s, weeklyMail }))} />}
+          {mail && <SwitchRow id="s-weekly-mail" {...settingMetadata()['s-weekly-mail']} checked={!!settings.weeklyMail} onChange={weeklyMail => update(s => ({ ...s, weeklyMail }))} />}
           <SettingRow id="s-hours" title={T.workday} about={`${W.hoursAbout} · ${W.hoursSummary(settings.wholeDay ? 24 : settings.endHour - settings.startHour)}`} className="set-hours">
             <span className="set-range">
               <select id="s-start" className="input num time" aria-label={T.startsAt} value={settings.startHour}
@@ -226,7 +230,7 @@ function PlannerSettings() {
               </select>
             </span>
           </SettingRow>
-          <SettingRow id="s-daystart-title" title={T.dayStartsAt} about={T.dayStartAbout}>
+          <SettingRow id="s-daystart-title" {...settingMetadata()['s-daystart-title']}>
             <select id="s-daystart" className="input num" aria-labelledby="s-daystart-title" value={settings.dayStart ?? 0}
               onChange={(e) => { const m = Number(e.target.value); update((s) => { const { dayStart: _, ...rest } = s; return m ? { ...rest, dayStart: m } : rest; }); }}>
               {[0, 1, 2, 3, 4, 5, 6].map((h) => <option key={h} value={h * 60}>{clock(h * 60)}</option>)}
@@ -234,18 +238,18 @@ function PlannerSettings() {
           </SettingRow>
           <WeeklySchedule />
 
-          <SettingRow id="s-carry" title={T.carryTitle} about={W.carryAbout}>
+          <SettingRow id="s-carry" {...settingMetadata()['s-carry']}>
             <Segmented role="group" aria-labelledby="s-carry">
               <button type="button" aria-pressed={(settings.carryTasks ?? 'ask') === 'ask'} onClick={() => update((s) => ({ ...s, carryTasks: 'ask' }))}>{T.carryAsk}</button>
               <button type="button" aria-pressed={settings.carryTasks === 'auto'} onClick={() => update((s) => ({ ...s, carryTasks: 'auto' }))}>{T.carryAuto}</button>
             </Segmented>
           </SettingRow>
-          <SwitchRow id="s-unified" title={T.unifiedTasks} about={W.unifiedAbout} checked={!!settings.unifiedTasks} onChange={v => update(s => ({ ...s, unifiedTasks: v }))} />
+          <SwitchRow id="s-unified" {...settingMetadata()['s-unified']} checked={!!settings.unifiedTasks} onChange={v => update(s => ({ ...s, unifiedTasks: v }))} />
         </SettingsGroup>}
 
         {selected === 'focus' && <SettingsGroup id="group-focus" title={T.plannerGroups.focus}>
-          <ActionRow id="s-focus-durations" title={T.settingsSuggestions.focus} about={T.settingsSuggestions.focusAbout} href="/focus#s-focus" />
-          <SettingRow id="s-remind" title={T.remindTitle} about={W.remindAbout}>
+          <ActionRow id="s-focus-durations" {...settingMetadata()['s-focus-durations']} href="/focus#s-focus" />
+          <SettingRow id="s-remind" {...settingMetadata()['s-remind']}>
             <select className="input" aria-labelledby="s-remind" value={reminder == null ? '' : String(reminder)} onChange={(e) => {
               const v = e.target.value === '' ? null : Number(e.target.value);
               update((s) => ({ ...s, reminders: { autoFocus: s.reminders?.autoFocus ?? false, before: v } }));
@@ -253,7 +257,7 @@ function PlannerSettings() {
               {([null, 0, 5, 10, 15, 30] as (number | null)[]).map((v) => <option key={String(v)} value={v == null ? '' : v}>{v == null ? T.remindOff : v === 0 ? T.remindAt : T.remindBefore(v)}</option>)}
             </select>
           </SettingRow>
-          <SettingRow id="s-quiet" title={T.quietHours} about={T.settingDescriptions.quietHours} className="quiet" inline
+          <SettingRow id="s-quiet" {...settingMetadata()['s-quiet']} className="quiet" inline
             body={settings.quietHours?.enabled && (
               <span className="set-range">
                 <TimeSelect aria-label={`${T.quietHours}: ${T.startsAt}`}
@@ -273,17 +277,17 @@ function PlannerSettings() {
         </SettingsGroup>}
 
         {selected === 'data' && <SettingsGroup id="group-data" title={T.plannerGroups.data}>
-          <ActionRow id="s-reset-settings" title={T.settingsSuggestions.reset} about={T.settingsSuggestions.resetAbout} onClick={() => { if (window.confirm(T.settingsSuggestions.resetConfirm)) update(s => ({ ...defaultSettings(), lang: s.lang, setupDone: s.setupDone, tourDone: s.tourDone })); }} />
+          <ActionRow id="s-reset-settings" {...settingMetadata()['s-reset-settings']} onClick={() => { if (window.confirm(T.settingsSuggestions.resetConfirm)) update(s => resetPreferences(s)); }} />
           <DataRows />
           <section className="set-rows" aria-labelledby="s-tour">
             <h3 id="s-tour" className="sr-only">{T.tourSettings}</h3>
-            <SettingRow id="s-getting-started" title={T.gettingStarted} about={T.tourAbout}><MenuButton label={T.gettingStartedMenu} title={T.gettingStarted} items={[
+            <SettingRow id="s-getting-started" {...settingMetadata()['s-getting-started']}><MenuButton label={T.gettingStartedMenu} title={T.gettingStarted} items={[
               { key: 'tour', label: T.showTour, onSelect: () => { update(s => ({ ...s, setupDone: true, tourDone: false })); navigate(`/day/${today()}`); } },
               { key: 'setup', label: T.reviewSetup, onSelect: () => update(s => ({ ...s, setupDone: false, tourDone: false, setupAgain: true })) },
             ]} /></SettingRow>
-            <ActionRow id="s-keys" title={W.keysTitle} about={T.keysHint} onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))} />
+            <ActionRow id="s-keys" {...settingMetadata()['s-keys']} onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))} />
           </section>
-          <ActionRow id="s-about" title={A.source} about={A.sourceAbout} href={source} external />
+          <ActionRow id="s-about" {...settingMetadata()['s-about']} href={source} external />
         </SettingsGroup>}
       </div>
     </div>
@@ -301,9 +305,9 @@ function WeeklySchedule() {
     offerUndo(T.schedImport.added(add.length), () => update((s) => ({ ...s, schedule: (s.schedule ?? []).filter((x) => !add.some((a) => a.id === x.id)) })));
   }} />;
   const importButton = <button type="button" className="btn" aria-label={T.schedImport.open} title={T.schedImport.open} onClick={() => setImporting(true)}>{W.importTimetable}</button>;
-  if (!list.length) return <SettingRow id="s-sched" title={T.scheduleTitle} about={W.scheduleAbout} summary={T.settingSummary.repeats(0)}>{importButton}{importer}</SettingRow>;
+  if (!list.length) return <SettingRow id="s-sched" {...settingMetadata()['s-sched']} summary={T.settingSummary.repeats(0)}>{importButton}{importer}</SettingRow>;
   return (
-    <SettingDisclosure id="s-sched" title={T.scheduleTitle} about={W.scheduleAbout} summary={T.settingSummary.repeats(list.length)} actions={<>{importButton}{importer}</>}>
+    <SettingDisclosure id="s-sched" {...settingMetadata()['s-sched']} summary={T.settingSummary.repeats(list.length)} actions={<>{importButton}{importer}</>}>
       <p className="set-note">{W.scheduleHint}</p>
       <div className="set-list">
         {list.map((r) => {
@@ -375,13 +379,13 @@ function DataRows() {
   return (
     <section className="set-rows" aria-labelledby="s-data">
       <h3 id="s-data" className="sr-only">{T.yourData}</h3>
-      <SettingRow id="s-download" title={W.downloadTitle} about={W.downloadAbout} inline body={exporter.error && <p className="err-line" role="alert">{T.publication.error}</p>}>
+      <SettingRow id="s-download" {...settingMetadata()['s-download']} inline body={exporter.error && <p className="err-line" role="alert">{T.publication.error}</p>}>
         <MenuButton label={W.downloadMenu} title={W.downloadTitle} disabled={exporter.busy} items={[
           { key: 'json', label: W.downloadBackup, hint: W.downloadHints.json, href: '/api/export', download: true },
           ...(['markdown', 'blocks', 'metrics'] as const).map((f) => ({ key: f, label: { markdown: W.downloadMarkdown, blocks: W.downloadBlocks, metrics: W.downloadMetrics }[f], hint: W.downloadHints[f], onSelect: () => void exporter.download(f) })),
         ]} />
       </SettingRow>
-      <SettingRow id="s-import" title={W.importTitle} about={W.importAbout} inline body={body}>
+      <SettingRow id="s-import" {...settingMetadata()['s-import']} inline body={body}>
         <MenuButton label={W.importMenu} title={W.importTitle} disabled={busy} items={[
           { key: 'tasks', label: W.importApps, hint: W.importAppsHint, onSelect: () => setTasks(true) },
           { key: 'backup', label: W.importRestore, hint: W.importRestoreHint, onSelect: () => file.current?.click() },
@@ -489,3 +493,11 @@ function useCalendarErrors() {
   return new Set((data?.errors ?? []).map((e) => e.id));
 }
 
+
+/** Reset preferences through an allowlist so new content fields are preserved by default. */
+function resetPreferences(s: ReturnType<typeof defaultSettings>) {
+  const next = { ...s }, defaults = defaultSettings(s.lang);
+  const keys = ['smartTaskSyntax', 'newTaskPosition', 'dateFormat', 'dailyWorkloadHours', 'warnTimeZoneChange', 'spellcheckNotes', 'quietHours', 'defaultBlockMinutes', 'startScreen', 'weekStart', 'reviewDay', 'timeFormat', 'workDays', 'phoneQuickCapture', 'weeklyMail', 'features', 'startHour', 'endHour', 'wholeDay', 'defaultTaskReminder', 'reminders', 'notify', 'unifiedTasks', 'carryTasks', 'dayStart'] as const;
+  for (const key of keys) { delete next[key]; Object.assign(next, key in defaults ? { [key]: defaults[key] } : {}); }
+  return next;
+}

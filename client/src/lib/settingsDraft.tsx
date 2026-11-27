@@ -4,6 +4,8 @@ import { setNavigationGuard } from './router';
 
 type Edit = { save: () => Promise<unknown>; reset: () => void };
 const Context = createContext<(key: string, edit: Edit | null) => void>(() => {});
+const StatusContext = createContext({ dirty: false, busy: false });
+export const useSettingsDraftStatus = () => useContext(StatusContext);
 
 /** Register only ordinary preferences; explicit security actions keep their own submit. */
 export function useSettingsDraft(key: string, dirty: boolean, save: Edit['save'], reset: Edit['reset']) {
@@ -22,6 +24,11 @@ export function SettingsDrafts({ children }: { children: ReactNode }) {
   const [count, setCount] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(false);
   const [warning, setWarning] = useState(0);
   const warned = useRef(false);
+  useEffect(() => {
+    if (!warning) return;
+    const timer = window.setTimeout(() => setWarning(0), 1500);
+    return () => window.clearTimeout(timer);
+  }, [warning]);
   const [register] = useState(() => (key: string, edit: Edit | null) => {
     if (edit) edits.current.set(key, edit); else edits.current.delete(key);
     setCount(edits.current.size);
@@ -53,7 +60,7 @@ export function SettingsDrafts({ children }: { children: ReactNode }) {
     window.addEventListener('beforeunload', unload); window.addEventListener('keydown', key);
     return () => { window.removeEventListener('beforeunload', unload); window.removeEventListener('keydown', key); };
   }, [count, busy, W.discard]);
-  return <Context.Provider value={register}>{children}{count > 0 && <div key={warning} className={'settings-draft-bar' + (warning ? ' attention' : '')} role="region" aria-label={W.unsaved}>
+  return <Context.Provider value={register}><StatusContext.Provider value={{ dirty: count > 0, busy }}>{children}</StatusContext.Provider>{count > 0 && <div key={warning} className={'settings-draft-bar' + (warning ? ' attention' : '')} role="region" aria-label={W.unsaved}>
     <span role="status" aria-live="polite">{error ? T.save.error : W.unsaved}</span>
     <div className="row-actions"><button className="btn" disabled={busy} onClick={reset}>{W.reset}</button><button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? T.save.saving : W.save}</button></div>
   </div>}</Context.Provider>;

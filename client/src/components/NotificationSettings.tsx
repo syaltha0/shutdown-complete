@@ -1,3 +1,4 @@
+import { settingMetadata } from '../lib/settingMetadata';
 import { TimeSelect } from './TimeSelect';
 import { useState } from 'react';
 import { useSettings } from '../App';
@@ -46,7 +47,7 @@ export function NotificationSettings() {
         {on && <><span role="status">{sent ? T.settingsSuggestions.sent : ''}</span><button type="button" className="btn" onClick={() => void test()}>{W.pushTest}</button></>}
         <Switch aria-labelledby="s-push" checked={on} disabled={!supported || blocked || enabled == null || busy} onChange={(e) => void toggle(e.target.checked)} />
       </SettingRow>
-      <SwitchRow id="s-notif-focus" title={W.focusEndsTitle} about={N.focusEnds} checked={n.focus} disabled={!on} onChange={(v) => set({ focus: v })} />
+      <SwitchRow id="s-notif-focus" {...settingMetadata()['s-notif-focus']} checked={n.focus} disabled={!on} onChange={(v) => set({ focus: v })} />
       {timed('s-notif-morning', W.morningTitle, N.morning, 'morning', n.morningAt, 'morningAt')}
       <div className="set-subs"><label className="set-sub"><span>{T.morningTasks.label}</span><Switch checked={settings.notify?.morningTasks !== false} disabled={!on || !n.morning} onChange={e => set({ morningTasks: e.target.checked })} /></label></div>
       {timed('s-notif-evening', W.eveningTitle, N.evening, 'evening', n.eveningAt, 'eveningAt')}
