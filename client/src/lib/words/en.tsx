@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const en = {
+  researchSettings: {"capture":"Default capture list","captureAbout":"Tasks captured without a destination go to this list.","position":"New task position","positionAbout":"Place new tasks at the top or bottom when using manual order.","top":"Top","bottom":"Bottom","date":"Date format","dateAbout":"Choose how numeric dates are displayed.","language":"Language default","workload":"Daily workload limit","workloadAbout":"Warn when planned work exceeds this many hours; zero turns it off.","warning":"Planned work exceeds your daily workload limit.","zone":"Time-zone change warning","zoneAbout":"Show a notice when this device changes time zone.","zoneExplanation":"Planning blocks keep their local clock times; calendar events follow the device time zone.","spell":"Spellcheck in notes","spellAbout":"Use browser spellcheck in notes and descriptions."},
   plannerGroups: {'general': 'General', 'day': 'Day', 'focus': 'Focus & reminders', 'shutdown': 'Shutdown', 'calendars': 'Calendars', 'data': 'Data & help'},
   refreshNow: 'Refresh now', lastUpdated: 'Last updated',
   quietHours: 'Quiet hours',

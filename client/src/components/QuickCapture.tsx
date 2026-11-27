@@ -3,11 +3,13 @@ import { useT } from '../lib/i18n';
 import { clockText, today } from '../lib/dates';
 import { emptyInbox, uid, type InboxDoc } from '../lib/model';
 import { useDoc, updateKey } from '../lib/useDoc';
-import { parseTaskDraft, unknownTaskLists } from '../lib/taskQuickAdd';
+import { useSettings } from '../App';
+import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '../lib/taskQuickAdd';
 import { IconX } from './Icons';
 
 export function QuickCapture({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const T = useT();
+  const { settings } = useSettings();
   const { value: inbox } = useDoc<InboxDoc>('inbox', emptyInbox);
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null);
@@ -25,7 +27,7 @@ export function QuickCapture({ onClose, onSaved }: { onClose: () => void; onSave
     if (saving.current || !inbox || !draft.text) return;
     saving.current = true; setBusy(true); setError(false);
     try {
-      await updateKey<InboxDoc>('inbox', emptyInbox, d => ({ ...d, items: [...d.items, { ...draft, id: uid(), done: false, created: new Date().toISOString() }] }));
+      await updateKey<InboxDoc>('inbox', emptyInbox, d => ({ ...d, items: insertCaptured(d.items, captureTask(d, { ...draft, id: uid(), done: false, created: new Date().toISOString() }, settings), settings) }));
       onSaved();
     } catch { saving.current = false; setBusy(false); setError(true); }
   };

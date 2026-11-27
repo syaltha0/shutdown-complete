@@ -23,7 +23,8 @@ import { insertAt, offerUndo } from '../lib/undo';
 import { InboxTriage } from '../components/InboxTriage';
 import { DayChips } from './Templates';
 import { updateKey, useDoc } from '../lib/useDoc';
-import { parseTaskDraft, unknownTaskLists } from '../lib/taskQuickAdd';
+import { SettingRow } from '../components/SettingRow';
+import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '../lib/taskQuickAdd';
 import { cleanTrash, trashTasks, restoreTasks } from '../lib/taskTrash';
 import { taskMatches } from '../lib/taskSearch';
 
@@ -69,6 +70,7 @@ const takeOut = (b: InboxDoc, ids: string[]): InboxDoc => ({
  * rule to come back by (every day, every 2 days, on chosen weekdays, every month...). Click a task for its details.
  */
 function InboxTasks({ view: asked }: { view?: string }) {
+  const { settings, update: updateSettings } = useSettings();
   const T = useT();
   const { value: doc, update, status, error, retry } = useDoc<InboxDoc>('inbox', emptyInbox);
   useEffect(() => { if (doc?.trash?.some((x) => Date.parse(x.deletedAt) <= Date.now() - 30 * 86400000)) update((b) => cleanTrash(b)); }, [doc, update]);
@@ -163,7 +165,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
     const tags = [...new Set([...(t.tags ?? []), ...(parsed.tags ?? [])])];
     const task: Item = { ...t, ...parsed, tags: tags.length ? tags : undefined };
     if (task.list === DEFAULT_LIST) task.list = undefined;
-    update((b) => ({ ...b, lists: newList ? [...(b.lists ?? []), newList] : b.lists, items: [...b.items, task] }));
+    update((b) => ({ ...b, lists: newList ? [...(b.lists ?? []), newList] : b.lists, items: insertCaptured(b.items, captureTask(b, task, settings, isList ? view : undefined), settings) }));
   };
   /** The completed tasks on screen come back open (one undo puts them all back as they were). */
   const reopenDone = () => {
@@ -372,7 +374,9 @@ function InboxTasks({ view: asked }: { view?: string }) {
             </label>
             {view === DEFAULT_LIST && waitingInInbox.length > 0 && <button type="button" className="btn" onClick={() => { setOpenId(null); setSel(null); setTriage(waitingInInbox.map((t) => t.id)); }}>{T.triage.start(waitingInInbox.length)}</button>}
             <button type="button" className={`btn${sel ? ' primary' : ' ghost'}`} aria-pressed={!!sel} onClick={() => { setSel(sel ? null : new Set()); setOpenId(null); }}>{sel ? T.tkSelectDone : T.tkSelect}</button>
-            <details className="tk-tools"><summary className="btn ghost">{T.tkTools}</summary><div className="tk-tools-body"><button type="button" className="btn ghost" onClick={() => setEditingFilter({ id: uid(), name: '' })}>{T.tkFilterNew}</button><label className="tk-sort">
+            <details className="tk-tools"><summary className="btn ghost">{T.tkTools}</summary><div className="tk-tools-body"><div className="settings-list">
+<SettingRow id="s-capture-list" title={T.researchSettings.capture} about={T.researchSettings.captureAbout}><select className="input" value={lists.some(l => l.id === settings.defaultCaptureList) ? settings.defaultCaptureList : DEFAULT_LIST} onChange={e => updateSettings(s => ({...s, defaultCaptureList:e.target.value}))}>{lists.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></SettingRow>
+</div><button type="button" className="btn ghost" onClick={() => setEditingFilter({ id: uid(), name: '' })}>{T.tkFilterNew}</button><label className="tk-sort">
               <span className="sr-only">{T.tkSortLabel}</span>
               <select className="input" value={sort} onChange={(e) => { setSort(e.target.value as Sort); store.set('sc-tasks-sort', e.target.value); }}>
                 {SORTS.map((s) => <option key={s} value={s}>{T.tkSorts[s]}</option>)}

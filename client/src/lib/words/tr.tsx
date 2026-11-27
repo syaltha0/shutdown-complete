@@ -2,6 +2,7 @@
 import type { Words } from './en';
 
 export const tr: Words = {
+ researchSettings: {capture:'Varsayılan yakalama listesi',captureAbout:'Hedefi belirtilmeyen görevler bu listeye eklenir.',position:'Yeni görevin konumu',positionAbout:'Elle sıralamada yeni görevleri listenin başına veya sonuna ekler.',top:'Başına',bottom:'Sonuna',date:'Tarih biçimi',dateAbout:'Sayısal tarihlerin nasıl gösterileceğini seçin.',language:'Dilin varsayılanı',workload:'Günlük iş yükü sınırı',workloadAbout:'Planlanan çalışma bu saati aşarsa uyarır; sıfır sınırı kapatır.',warning:'Planlanan çalışma günlük iş yükü sınırınızı aşıyor.',zone:'Saat dilimi değişikliği uyarısı',zoneAbout:'Bu cihazın saat dilimi değiştiğinde bildirim gösterir.',zoneExplanation:'Plan blokları yerel saatlerini korur; takvim etkinlikleri cihazın saat dilimini izler.',spell:'Notlarda yazım denetimi',spellAbout:'Notlarda ve açıklamalarda tarayıcının yazım denetimini kullanır.'},
   plannerGroups: {'general': 'Genel', 'day': 'Gün', 'focus': 'Odak ve hatırlatmalar', 'shutdown': 'Kapanış', 'calendars': 'Takvimler', 'data': 'Veri ve yardım'},
   refreshNow: 'Şimdi yenile', lastUpdated: 'Son güncelleme',
   quietHours: 'Sessiz saatler',

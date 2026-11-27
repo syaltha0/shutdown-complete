@@ -1,3 +1,4 @@
+import type { InboxDoc, Settings } from './model';
 import type { Item, TaskList } from './model';
 
 const weekdays = [
@@ -61,4 +62,13 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string): 
 /** Unknown list references are previewed, never persisted as task metadata. */
 export function unknownTaskLists(input: string, lists: TaskList[]): string[] {
  return [...input.matchAll(/(?:^|\s)#([^\s#@]+)/gu)].map(m => m[1]).filter(name => !lists.some(l => fold(l.name) === fold(name)));
+}
+
+/** Resolve capture defaults at save time, including deleted lists. */
+export function captureTask(d: InboxDoc, task: Item, settings: Settings, explicitList?: string): Item {
+  const chosen = task.list ?? explicitList ?? settings.defaultCaptureList;
+  return { ...task, list: chosen && chosen !== 'inbox' && d.lists?.some(l => l.id === chosen) ? chosen : undefined };
+}
+export function insertCaptured(items: Item[], task: Item, settings: Settings): Item[] {
+  return settings.newTaskPosition === 'top' ? [task, ...items] : [...items, task];
 }

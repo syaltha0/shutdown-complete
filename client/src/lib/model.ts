@@ -314,6 +314,12 @@ export function workDaysOf(s: Pick<Settings, 'workDays' | 'notify'>): number[] {
 
 export interface ScheduleException { id: string; from: string; to: string; label: string; applies: 'all' | string[] }
 export interface Settings {
+  defaultCaptureList?: string;
+  newTaskPosition?: 'top' | 'bottom';
+  dateFormat?: 'language' | 'dmy' | 'mdy' | 'iso';
+  dailyWorkloadHours?: number;
+  warnTimeZoneChange?: boolean;
+  spellcheckNotes?: boolean;
   quietHours?: { enabled: boolean; from: string; to: string };
   defaultBlockMinutes?: 15 | 30 | 45 | 60 | 90;
   startScreen?: "home" | "day";

@@ -8,7 +8,7 @@ import { navigate, navigateSection } from '../lib/router';
 import { addDays, today, displayWeekOf as weekOf, monthOf, quarterOf, displayWeekStart as weekStart, weekNumber, rangeLabel, monthTitle, weekdayLong, shortDate, clock, clockText } from '../lib/dates';
 import { effectivePlan, emptyDay, emptyInbox, featureOn, uid, type Block, type DayDoc, type Feature, type InboxDoc } from '../lib/model';
 import { useDoc, updateKey } from '../lib/useDoc';
-import { parseTaskDraft } from '../lib/taskQuickAdd';
+import { captureTask, insertCaptured, parseTaskDraft } from '../lib/taskQuickAdd';
 import { parsePalette, type BlockDraft, type GoTarget } from '../lib/paletteParse';
 import { offerUndo } from '../lib/undo';
 import { useFocusDay, startFocus, pauseFocus, resumeFocus, finishPhase, resetCycle, settingsFocus } from '../lib/focus';
@@ -76,7 +76,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   };
   const addTask = async (body: string) => {
     const item = { ...parseTaskDraft(body, inbox?.lists ?? [], t), id: uid(), done: false, created: new Date().toISOString() };
-    await updateKey<InboxDoc>('inbox', emptyInbox, d => ({ ...d, items: [...d.items, item] }));
+    await updateKey<InboxDoc>('inbox', emptyInbox, d => ({ ...d, items: insertCaptured(d.items, captureTask(d, item, settings), settings) }));
     offerUndo(P.added(`${P.taskWord} · ${item.text}`), () => { void updateKey<InboxDoc>('inbox', emptyInbox, d => ({ ...d, items: d.items.filter(x => x.id !== item.id) })); });
   };
   let filtered = commands.filter(c=>matches(`${c.label} ${c.keywords ?? ''}`,query));
@@ -91,7 +91,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     const text = natural.body;
     filtered.unshift({id:'task-add',label:`${P.add}: ${P.taskWord} · ${[d.text, ...meta].join(' · ')}`,run:()=>addTask(text)});
   }
-  if ((task || capture) && body && featureOn(settings,'inbox')) filtered = [{id:task?'task':'capture',label:`${task?P.task:P.capture}: ${draft.text}`,run:()=>updateKey<InboxDoc>('inbox',emptyInbox,d=>({...d,items:[...d.items,{...draft,id:uid(),done:false,created:new Date().toISOString()}]}))}];
+  if ((task || capture) && body && featureOn(settings,'inbox')) filtered = [{id:task?'task':'capture',label:`${task?P.task:P.capture}: ${draft.text}`,run:()=>updateKey<InboxDoc>('inbox',emptyInbox,d=>({...d,items:insertCaptured(d.items,captureTask(d,{...draft,id:uid(),done:false,created:new Date().toISOString()},settings),settings)}))}];
   if (!query) filtered.sort((a,b)=>(history.indexOf(a.id)<0?99:history.indexOf(a.id))-(history.indexOf(b.id)<0?99:history.indexOf(b.id)));
   const commandCount = filtered.length;
   if (searchOn && query.trim().length >= 2 && searchResults.length) filtered.push(...searchResults.map((r,i)=>({id:'history-'+i,label:r.title,result:r,run:()=>navigate(r.href)})), {id:'search-all',label:T.historySearch.more,run:()=>navigate('/search?q='+encodeURIComponent(query))});
