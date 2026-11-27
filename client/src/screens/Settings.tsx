@@ -108,6 +108,8 @@ export function SettingsScreen() {
         if (target.closest('a[href="#settings-index"]')) document.getElementById('settings-index')?.focus();
 
       }}>
+        <section className="set-row" aria-labelledby="s-block-length"><div className="about"><h2 id="s-block-length">{T.blockLength}</h2></div><div className="set-panel"><select className="input" aria-label={T.blockLength} value={settings.defaultBlockMinutes ?? ''} onChange={e => update(s => ({ ...s, defaultBlockMinutes: e.target.value ? Number(e.target.value) as 15 | 30 | 45 | 60 | 90 : undefined }))}><option value="">{T.blockLength}</option>{[15,30,45,60,90].map(n => <option key={n} value={n}>{n}</option>)}</select></div></section>
+        <section className="set-row" aria-labelledby="s-start-screen"><div className="about"><h2 id="s-start-screen">{T.startScreen}</h2></div><div className="set-panel"><select className="input" aria-label={T.startScreen} value={settings.startScreen ?? 'home'} onChange={e => update(s => ({ ...s, startScreen: e.target.value as 'home' | 'day' }))}><option value="home">{T.nav.home}</option><option value="day">{T.nav.today}</option></select></div></section>
         <section className="set-row" aria-labelledby="s-lang">
           <div className="about">
             <h2 id="s-lang" tabIndex={-1}>{T.language}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>

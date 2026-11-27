@@ -23,18 +23,18 @@ export function layoutBlocks(blocks: readonly (Interval & { id: string })[]) {
 }
 
 /** Find a usable gap, shortening the default hour rather than crossing its end. */
-export function suggestBlockStart(blocks: readonly Interval[], start: number, end: number, now?: number): Interval & { noGap?: true } {
+export function suggestBlockStart(blocks: readonly Interval[], start: number, end: number, now?: number, length = 60): Interval & { noGap?: true } {
   const sorted = [...blocks].sort((a, b) => a.start - b.start);
   let cursor = Math.max(start, now == null ? start : Math.ceil(now / 15) * 15);
   for (const b of sorted) {
     if (b.end <= cursor) continue;
     const gapEnd = Math.min(end, b.start);
-    if (gapEnd - cursor >= 30) return { start: cursor, end: Math.min(cursor + 60, gapEnd) };
+    if (gapEnd - cursor >= Math.min(30, length)) return { start: cursor, end: Math.min(cursor + length, gapEnd) };
     cursor = Math.max(cursor, b.end);
   }
-  if (end - cursor >= 30) return { start: cursor, end: Math.min(cursor + 60, end) };
+  if (end - cursor >= Math.min(30, length)) return { start: cursor, end: Math.min(cursor + length, end) };
   // No usable gap: keep a valid half hour inside the day; the editor warns on overlap.
   const lastEnd = Math.max(start, ...blocks.map(b => b.end));
   const fallback = Math.max(start, Math.min(end - 30, lastEnd));
-  return { start: fallback, end: Math.min(end, fallback + 60), noGap: true };
+  return { start: fallback, end: Math.min(end, fallback + length), noGap: true };
 }

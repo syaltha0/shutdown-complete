@@ -42,6 +42,7 @@ export function TimeGrid({
   shownCol: number;
 }) {
   const T = useT();
+  const { settings } = useSettings();
   const [r0, r1] = range;
   const height = (r1 - r0) * PPM;
   const last = day.columns.length - 1;
@@ -99,7 +100,7 @@ export function TimeGrid({
       if (Math.abs(e.clientY - t.y) < 8 && Math.abs(e.clientX - t.x) < 8 && !(e.target as HTMLElement).closest('.block')) {
         // a tap makes a half-hour block on the slot it landed in
         const start = clamp(Math.floor(minuteAt(e.clientY) / 30) * 30);
-        if (start < r1) createAt(start, Math.min(r1, start + 30));
+        if (start < r1) createAt(start, Math.min(r1, start + (settings.defaultBlockMinutes ?? 30)));
       }
     }
   }
@@ -175,7 +176,7 @@ export function TimeGrid({
   function onUp(e: React.PointerEvent) {
     if (!drag || e.pointerId !== drag.pointerId || e.pointerType === 'touch') return;
     const d = drag; setDrag(null);
-    if (d.mode === 'create') createAt(d.start, d.end - d.start < 30 ? Math.min(r1, d.start + 30) : d.end);
+    if (d.mode === 'create') createAt(d.start, d.end - d.start < 30 ? Math.min(r1, d.start + (settings.defaultBlockMinutes ?? 30)) : d.end);
     else if (d.moved) { suppressTap.current = true; commit(d); }
   }
   function onBlockKey(e: React.KeyboardEvent, b: Block) {

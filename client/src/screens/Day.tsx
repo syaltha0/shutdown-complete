@@ -220,7 +220,7 @@ export function Day({ date }: { date: string }) {
   }
 
   function addBlock() {
-    const { noGap, ...slot } = suggestBlockStart(col.blocks, isToday ? floor : Math.max(floor, settings.startHour * 60), r1, isToday ? nowMinutes() : undefined);
+    const { noGap, ...slot } = suggestBlockStart(col.blocks, isToday ? floor : Math.max(floor, settings.startHour * 60), r1, isToday ? nowMinutes() : undefined, settings.defaultBlockMinutes);
     setDraftNoGap(!!noGap);
     const b: Block = { id: uid(), ...slot, label: '', note: '', kind: 'deep' };
     setDraftDays([]);
@@ -290,7 +290,7 @@ export function Day({ date }: { date: string }) {
 
   // a task dragged onto the hours; one from the lists (`from`) also joins the day's tasks (a repeating one rolls on)
   function grabTask(item: Item, e: React.PointerEvent, from?: Item) {
-    dragLen.current = item.estimate ?? 30;
+    dragLen.current = item.estimate ?? settings.defaultBlockMinutes ?? 30;
     setDrag({ item, x: e.clientX, y: e.clientY, slot: null });
     const move = (ev: PointerEvent) => setDrag((d) => (d ? { ...d, x: ev.clientX, y: ev.clientY, slot: slotAt(ev.clientX, ev.clientY) } : d));
     const up = async (ev: PointerEvent) => {

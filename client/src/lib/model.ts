@@ -296,6 +296,8 @@ export interface NotifyChoices {
 
 export interface ScheduleException { id: string; from: string; to: string; label: string; applies: 'all' | string[] }
 export interface Settings {
+  defaultBlockMinutes?: 15 | 30 | 45 | 60 | 90;
+  startScreen?: "home" | "day";
   weekStart: 1 | 0 | 6;
   phoneQuickCapture?: boolean;
   exceptions?: ScheduleException[];
