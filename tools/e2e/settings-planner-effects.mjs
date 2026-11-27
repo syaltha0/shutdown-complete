@@ -44,7 +44,7 @@ try {
  check('timetable text import persists',(await saved()).schedule.some(r=>r.label==='E2E lesson'));
  await card('s-sched').getByRole('button',{name:'Import a timetable',exact:true}).click();await dialog.getByRole('button',{name:'Calendar file',exact:true}).click();await dialog.locator('input[type=file]').setInputFiles({name:'timetable.ics',mimeType:'text/calendar',buffer:Buffer.from(ics.replace('Local feed meeting','E2E file lesson'))});await dialog.getByRole('button',{name:'Add 1 to the weekly schedule',exact:true}).click();check('ICS timetable import persists',(await saved()).schedule.some(r=>r.label==='E2E file lesson'));
  await go('/day/'+next);await page.getByText('E2E lesson',{exact:true}).first().waitFor();check('imported timetable appears on day',true);
- await settings();await page.locator('#ex-from').fill(next);await page.locator('#ex-to').fill(next);await page.locator('#ex-label').fill('E2E holiday');
+ await settings();await page.locator('.exception-details summary').click();await page.locator('#ex-from').fill(next);await page.locator('#ex-to').fill(next);await page.locator('#ex-label').fill('E2E holiday');
  await card('s-exceptions').getByRole('button',{name:/Add/}).click();await saved();
  await go('/day/'+next);await page.locator('.day-screen').waitFor();check('exception suppresses timetable on day',await page.getByText('E2E lesson',{exact:true}).count()===0);
  await settings();await card('s-exceptions').getByRole('button',{name:/E2E holiday/}).click();await saved();

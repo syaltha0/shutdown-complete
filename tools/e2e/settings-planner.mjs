@@ -50,7 +50,8 @@ try {
   for(const id of ['s-hours','s-carry','s-remind']) {
    const group=card(id).locator('[role="group"]').first(); const button=group.locator('button').last(); await button.click(); await settle(); check(`${id} segmented choice persists`,await card(id).locator('[role="group"]').first().locator('button').last().getAttribute('aria-pressed')==='true');
   }
-  for(const id of ['s-install','s-sched','s-notif','s-tour','s-about','s-data','s-cal']) check(`${id} card renders`,await card(id).count()===1);
+  check('install section removed',await card('s-install').count()===0);
+  for(const id of ['s-sched','s-notif','s-tour','s-about','s-data','s-cal']) check(`${id} card renders`,await card(id).count()===1);
   await card('s-theme').getByRole('button',{name:'Light',exact:true}).click(); await settle(); check('theme effect persists',await page.evaluate(()=>document.documentElement.dataset.theme==='light'));
   await card('s-theme').getByRole('button',{name:'Reduced',exact:true}).click(); await settle(); check('reduced motion effect persists',await page.evaluate(()=>document.documentElement.dataset.motion==='reduce'));
   await card('s-lang').locator('button[lang=tr]').click(); await settle(); check('Turkish persists',await page.evaluate(()=>document.documentElement.lang.startsWith('tr')));

@@ -149,7 +149,6 @@ td a { font-weight: 500; }
 .settings-index b { flex-basis: 100%; }
 .settings-index a { min-height: 36px; display: flex; align-items: center; }
 .settings h2 { scroll-margin-top: 90px; }
-.settings-back { display: inline-block; padding: 8px 0; color: var(--muted); font-size: var(--fs-small); }
 @media (min-width: 1100px) { .settings-layout { grid-template-columns: 180px minmax(0,1fr); } .settings-index { position: sticky; top: 80px; max-height: calc(100dvh - 100px); overflow: auto; } .settings-index a { flex-basis: 100%; } }
 
 /* Exam preparation scrolls once, with its actions always within reach. */
@@ -161,15 +160,10 @@ td a { font-weight: 500; }
 
 .palette-help { margin: 0; padding: 10px 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
 
-.settings-section-search, .settings-section-search .input { width: 100%; min-width: 0; }
-.settings-section-links { display: contents; }
-.settings-section-select { display: none; }
 @media (max-width: 1099px) {
  .settings-index { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
  .settings-index > b { grid-column: 1 / -1; }
- .settings-section-links { display: none; }
- .settings-section-select { display: block; min-width: 0; }
-}
+  }
 
 .announcement-bar { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); margin-bottom: 16px; min-width: 0; font-size: var(--fs-small); }
 .announcement-bar span { flex: 1; min-width: 0; overflow-wrap: anywhere; }

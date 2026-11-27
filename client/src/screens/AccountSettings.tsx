@@ -1,3 +1,6 @@
+import { SettingRow as Row } from '../components/SettingRow';
+import { SettingsGroup } from '../components/SettingsGroup';
+import { SettingsIndex } from '../components/SettingsIndex';
 import { Pop } from '../components/Pop';
 import { ServerStatus } from './ServerStatus';
 import { CalendarPublication } from './Publication';
@@ -34,12 +37,6 @@ export function useAction() {
   return { busy, error, done, run, setError };
 }
 
-const Row = ({ id, title, about, children, className }: { id: string; title: string; about: string; children: React.ReactNode; className?: string }) => (
-  <section className={`set-row${className ? ` ${className}` : ''}`} aria-labelledby={id}>
-    <div className="about"><h2 id={id}>{title}</h2><p>{about}</p></div>
-    <div className="set-panel">{children}</div>
-  </section>
-);
 
 export function AccountSettings() {
   const A = useA();
@@ -54,7 +51,8 @@ export function AccountSettings() {
   const delA = useAction();
 
   return (
-    <div className="settings">
+    <div className="settings-layout"><SettingsIndex label={T.sectionNav} groups={(['profile', 'security', 'sessions', 'apps', 'danger'] as const).map(key => ({id: 'account-' + key, label: T.settingGroups[key]}))} /><div className="settings">
+      <SettingsGroup id="account-profile" title={T.settingGroups.profile}>
       <Row id="a-account" title={A.account} about={A.accountAbout}>
         <form className="inline-form" onSubmit={(e) => { e.preventDefault(); nameA.run(async () => { await api.updateAccount({ name }); refresh(); }); }}>
           <div className="field"><label htmlFor="a-name">{A.name}</label>
@@ -69,6 +67,8 @@ export function AccountSettings() {
         </form>
       </Row>
 
+      </SettingsGroup>
+      <SettingsGroup id="account-security" title={T.settingGroups.security}>
       <Row id="a-pw" title={A.changePassword} about={A.changePasswordAbout}>
         <form className="inline-form" onSubmit={(e) => { e.preventDefault(); pwA.run(async () => { await api.changePassword(cur, next); setCur(''); setNext(''); }); }}>
           <div className="field"><label htmlFor="a-cur">{A.currentPassword}</label>
@@ -82,13 +82,18 @@ export function AccountSettings() {
         </form>
       </Row>
 
-      <CalendarPublication />
       <Passkeys />
       <TwoStep />
+      </SettingsGroup>
+      <SettingsGroup id="account-sessions" title={T.settingGroups.sessions}>
       <Sessions />
+      </SettingsGroup>
+      <SettingsGroup id="account-apps" title={T.settingGroups.apps}>
+      <CalendarPublication />
       <TaskApps />
       <Nextcloud />
-
+      </SettingsGroup>
+      <SettingsGroup id="account-danger" title={T.settingGroups.danger}>
       <Row id="a-del" title={A.deleteTitle} about={A.deleteAbout} className="danger-zone">
         <div><a className="btn" href="/api/export" download>{T.accountTools.exportFirst}</a></div>
         <form className="inline-form" onSubmit={(e) => { e.preventDefault(); delA.run(async () => { await api.deleteAccount(delPw); location.href = '/login'; }); }}>
@@ -98,7 +103,8 @@ export function AccountSettings() {
           <div><button className="btn danger" type="submit" disabled={delA.busy || !delPw}>{A.deleteConfirm}</button></div>
         </form>
       </Row>
-    </div>
+      </SettingsGroup>
+    </div></div>
   );
 }
 
@@ -269,6 +275,7 @@ function Sessions() {
 export function ServerSettings() {
   const A = useA();
   const W = useT().serverStatus;
+  const T = useT();
   const { refresh, source } = useAccount();
   const [state, setState] = useState<AdminState | null>(null);
   const act = useAction();
@@ -277,10 +284,8 @@ export function ServerSettings() {
   const setMode = (mode: SignupMode) => act.run(async () => { const r = await api.setSignupMode(mode); setState({ ...state, mode: r.mode, signups: r.signups }); });
   const waiting = state.users.filter((u) => !u.approved && !u.isAdmin);
   return (
-    <div className="settings server-settings">
-      <ServerStatus embedded />
-      <h2 className="server-management-title">{W.management}</h2>
-      <nav className="server-management-nav" aria-label={W.management}><a href="#s-server">{A.signupMode}</a><a href="#s-pw">{A.policyTitle}</a><a href="#s-invites">{A.invitesTitle}</a><a href="#s-note">{A.noteTitle}</a><a href="#s-users">{A.accounts(state.users.length)}</a><a href="#status-backup">{W.backup}</a></nav>
+    <div className="settings-layout"><SettingsIndex label={W.management} groups={[{id:'s-server',label:T.settingGroups.signups},{id:'s-users',label:T.settingGroups.users},{id:'server-security-log',label:T.securityLog.title},{id:'status-backup',label:W.backup},{id:'status-health',label:W.title}]} /><div className="settings server-settings">
+      <SettingsGroup id="server-signups" title={T.settingGroups.signups}>
       <Row id="s-server" title={A.admin} about={A.adminAbout}>
         <div className="field">
           <span className="label" id="s-mode">{A.signupMode}</span>
@@ -316,6 +321,8 @@ export function ServerSettings() {
       <AnnouncementEditor value={state.announcement} />
       <SignupNote value={state.note} onSaved={(note) => setState({ ...state, note })} />
       <Invites state={state} onChange={(invites) => setState({ ...state, invites })} />
+      </SettingsGroup>
+      <SettingsGroup id="server-users" title={T.settingGroups.users}>
       <Row id="s-users" title={A.accounts(state.users.length)} about={A.adminAbout}>
         <div className="user-list">
           {state.users.map((u) => (
@@ -331,8 +338,9 @@ export function ServerSettings() {
           ))}
         </div>
       </Row>
-
-    </div>
+      </SettingsGroup>
+      <ServerStatus embedded />
+    </div></div>
   );
 }
 

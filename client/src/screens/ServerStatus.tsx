@@ -161,7 +161,7 @@ function SecurityLog() {
     finally { if (!signal?.aborted) setBusy(false); }
   }
   useEffect(() => { const c = new AbortController(); setItems([]); void load(undefined, c.signal); return () => c.abort(); }, [group]);
-  return <article className="status-card"><h2>{W.title}</h2>
+  return <article className="status-card"><h2 id="server-security-log">{W.title}</h2>
     <Segmented aria-label={W.title}>{[['', W.all], ['login.', W.login], ['admin.', W.admin], ['settings.', W.settings]].map(([value,label]) => <button type="button" key={value} aria-pressed={group === value} style={{minHeight: 44}} onClick={() => setGroup(value)}>{label}</button>)}</Segmented>
     {error && <p role="alert">{W.error}</p>}
     {!busy && !items.length && !error && <p className="empty">{W.empty}</p>}
