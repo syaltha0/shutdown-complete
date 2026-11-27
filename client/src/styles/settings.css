@@ -5,7 +5,7 @@
 /* ---------- page frame ---------- */
 .settings-tabs { margin-bottom: 24px; }
 .settings-layout { display: grid; grid-template-columns: 172px minmax(0, 880px); gap: 0 40px; max-width: 1092px; align-items: start; }
-.settings { display: block; width: 100%; max-width: 880px; min-width: 0; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.settings { --row-hover: color-mix(in srgb, var(--raised) 55%, var(--surface)); display: block; width: 100%; max-width: 880px; min-width: 0; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .settings-group { margin: 36px 0 12px; font-size: var(--fs-section); line-height: 22px; font-weight: 500; color: var(--text); scroll-margin-top: 24px; }
 .settings > .settings-group:first-child { margin-top: 0; }
 .settings-list { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); overflow: clip; }
@@ -30,18 +30,65 @@
 .set-clip { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .set-body { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 
-/* controls at their natural width; selects one width so their right edges and lengths agree */
-.settings .input { min-height: 36px; height: 36px; max-width: 100%; }
+/* controls at their natural width; selects one width so their right edges and lengths agree. Every control is 34px
+   tall with the card radius: fields, the segmented control and the buttons line up in a row and in a form. */
+.settings .input { min-height: 34px; height: 34px; max-width: 100%; border-radius: var(--radius-card); }
 .settings .input:disabled { opacity: .5; }
 .settings textarea.input { height: auto; min-height: 76px; padding-top: 10px; line-height: 21px; resize: vertical; }
 .set-control > select.input { width: 220px; }
 .settings .input.time { width: 104px; padding-right: 8px; }
 .settings .input.date { width: 160px; }
-.set-control .segmented { flex: none; height: auto; min-height: 0; }
-.set-control .segmented button { min-height: 32px; }
-.settings .btn { min-height: 36px; }
-.settings .btn.sm { height: 32px; min-height: 32px; }
-.settings .btn.icon { width: 36px; padding: 0; justify-content: center; }
+.set-control .segmented { flex: none; }
+
+/* segmented: one flat bordered box of equal options; the chosen one is filled, no lifted thumb */
+.settings .segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: auto; max-width: 100%; height: auto; min-height: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); overflow: hidden; }
+.settings .segmented .seg-thumb { display: none; }
+.settings .segmented button { height: 32px; min-height: 32px; padding: 0 14px; border-radius: 0; color: var(--muted); font-size: 14px; line-height: 20px; font-weight: 400; transition: color var(--t-hover) ease, background-color var(--t-hover) ease; }
+.settings .segmented button + button { box-shadow: inset 1px 0 0 var(--border); }
+.settings .segmented button:hover { color: var(--text); background-color: var(--row-hover); }
+.settings .segmented button:active { transform: none; }
+.settings .segmented button[aria-pressed="true"] { color: var(--text); background-color: var(--raised); font-weight: 500; }
+.settings .segmented button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: 0; }
+
+/* buttons: one secondary style, danger for what cannot be undone, primary only to submit an open editor */
+.settings .btn { height: 34px; min-height: 34px; padding: 0 14px; gap: 6px; border-radius: var(--radius-card); font-size: 14px; line-height: 20px; font-weight: 500; }
+.settings .btn svg { width: 16px; height: 16px; }
+.settings .btn.icon { width: 34px; padding: 0; justify-content: center; }
+.settings .btn.ghost.icon { color: var(--muted); }
+.settings .btn.ghost.icon:hover, .settings .btn.ghost.icon[aria-expanded="true"] { color: var(--text); background: var(--raised); }
+.settings .btn.danger { color: var(--negative); border-color: var(--error-border); }
+.settings .kb-pop-head .btn.icon { width: 26px; height: 26px; min-height: 26px; }
+
+/* a row that is one action: the title is the button or link, stretched over the whole row; chevron at the right */
+.settings-list .set-action-row { position: relative; transition: background-color var(--t-hover) ease; }
+.settings-list .set-action-row:hover { background: var(--row-hover); }
+.set-action { display: inline; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; appearance: none; }
+.set-action::after { content: ""; position: absolute; inset: 0; }
+.set-action:focus-visible { outline: none; }
+.settings-list .set-action-row:has(.set-action:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.set-action:disabled { cursor: progress; }
+.settings-list .set-action-row:has(.set-action:disabled) { background: transparent; opacity: .6; }
+.set-action-mark { display: inline-flex; color: var(--muted); }
+.set-action-mark svg { width: 18px; height: 18px; }
+.settings-list .set-action-row:hover .set-action-mark { color: var(--text); }
+.set-action-row .set-body { position: relative; z-index: 1; }
+:root[data-motion="reduce"] .settings-list .set-action-row, :root[data-motion="reduce"] .settings .segmented button { transition: none; }
+
+/* a button with a menu of peer actions (download formats, ways to import) */
+.set-menu > .btn:not(.icon) > svg { margin-right: -4px; color: var(--muted); }
+.settings .set-menu-pop.kb-pop { width: 288px; gap: 6px; padding: 8px; z-index: 40; }
+.settings .set-menu-pop .kb-pop-head { margin: 0; padding: 0 0 0 10px; }
+.set-menu-list { display: grid; gap: 2px; }
+.set-menu-item { display: grid; gap: 1px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text); font: inherit; text-align: start; text-decoration: none; cursor: pointer; transition: background-color var(--t-hover) ease; }
+.set-menu-item b { font-size: 14px; line-height: 20px; font-weight: 500; }
+.set-menu-item small { font-size: 12px; line-height: 17px; color: var(--muted); }
+.set-menu-item:hover { background: var(--raised); }
+.set-menu-item:focus-visible { background: var(--raised); outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-control); }
+.set-menu-item:disabled { cursor: not-allowed; opacity: .5; background: transparent; }
+.set-menu-item.danger b { color: var(--negative); }
+:root[data-motion="reduce"] .set-menu-item { transition: none; }
+/* the list clips its rounded corners; an open menu may reach past the list's edge */
+.settings-list:has(.kb-pop) { overflow: visible; }
 .set-range { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .set-row.set-hours .set-control { flex-wrap: nowrap; }
 
@@ -81,7 +128,6 @@
 .user-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .settings-list .user-row .user-name .badge { margin-left: 0; }
 .user-actions { position: relative; }
-.pop-choice { width: 100%; min-height: 40px; justify-content: flex-start; white-space: normal; text-align: start; }
 
 /* editors that open under a row */
 .set-editor { display: grid; gap: 12px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--ground); min-width: 0; }
@@ -145,7 +191,10 @@
   .set-control { justify-content: flex-start; }
   .set-row.inline .set-control { justify-content: flex-end; }
   .set-row.set-hours .set-control { flex-wrap: wrap; }
-  .set-control .segmented { max-width: 100%; }
+  .set-control .segmented { width: 100%; }
+  .settings .segmented button { padding: 0 8px; }
+  /* under a left-aligned button the menu opens rightwards, inside the window */
+  .settings-list .set-row:not(.inline) > .set-control .set-menu-pop.kb-pop { left: 0; right: auto; }
   .set-fields .field { flex: 1 1 140px; }
   .set-fields .field .input { width: 100%; }
   .set-facts { grid-template-columns: minmax(0, 1fr); }

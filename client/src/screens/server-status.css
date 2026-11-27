@@ -9,8 +9,6 @@
 .status-meter::-webkit-meter-suboptimum-value { background: var(--negative); border-radius: 3px; }
 .status-meter::-moz-meter-bar { background: var(--muted); }
 .status-meter:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--negative); }
-.status-upload { position: relative; cursor: pointer; }
-.status-upload:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
 .settings-list .status-backup-file { grid-template-columns: minmax(0, 1fr) auto; }
 .settings-list .status-backup-file .backup-sure { grid-column: 1 / -1; padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--ground); }
 .status-backups details summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; border-top: 1px solid var(--rule); font-size: 13px; }
