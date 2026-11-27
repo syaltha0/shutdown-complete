@@ -6,6 +6,7 @@ import { reducedMotion } from './theme';
 // A small history router: /day/2026-10-21, /week/2026-W43, /quarter/2026-Q4, /metrics, /shutdown/2026-10-21, /settings
 
 export function navigate(to: string, replace = false) {
+  if (to.startsWith('/settings#')) to = '/settings/' + settingsGroupForSection(to.split('#')[1]) + '#' + to.split('#')[1];
   if (to === location.pathname) return;
   const go = (inTransition: boolean) => {
     history[replace ? 'replaceState' : 'pushState'](null, '', to);
@@ -45,7 +46,7 @@ export function onLinkClick(e: React.MouseEvent<HTMLAnchorElement>) {
 /** Wait for a destination section to mount, including during view transitions. */
 export function navigateSection(id: string) {
   const destinations: Record<string,string> = {'s-focus':'/focus','s-metrics':'/metrics','s-ritual':'/shutdown/'+today(),'s-tpl':'/templates'};
-  const path = destinations[id] ?? '/settings';
+  const path = destinations[id] ?? '/settings/' + settingsGroupForSection(id);
   const reveal = () => {
     const el = document.getElementById(id);
     if (!el || location.pathname !== path) return false;
@@ -56,4 +57,13 @@ export function navigateSection(id: string) {
   navigate(path+'#'+id);
   requestAnimationFrame(()=>{if(reveal()) observer.disconnect();});
   setTimeout(()=>observer.disconnect(),5000);
+}
+
+/** Legacy row links and command targets resolve to the group that owns the row. */
+export function settingsGroupForSection(id: string) {
+  if (/^s-(workload|block-length|week-start|work-days|review-day|hours|start|end|daystart|carry|unified|sched)/.test(id)) return 'day';
+  if (/^s-(remind|autofocus|quiet|notif)/.test(id)) return 'focus';
+  if (/^s-cal/.test(id)) return 'calendars';
+  if (/^s-(data|download|import|tour|setup|keys|about)/.test(id)) return 'data';
+  return 'general';
 }

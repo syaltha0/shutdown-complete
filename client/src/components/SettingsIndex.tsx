@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { onLinkClick } from '../lib/router';
 
 /** The settings groups as an index: sticky beside the groups, chips above them on a phone; the group in view is bold. */
-export function SettingsIndex({ label, groups }: { label: string; groups: { id: string; label: string }[] }) {
+export function SettingsIndex({ label, groups, selected }: { label: string; groups: { id: string; label: string }[]; selected?: string }) {
   const [active, setActive] = useState(groups[0]?.id);
   const ids = groups.map(g => g.id).join(',');
   useEffect(() => {
@@ -16,5 +17,5 @@ export function SettingsIndex({ label, groups }: { label: string; groups: { id: 
     update();
     return () => window.removeEventListener('scroll', update);
   }, [ids]);
-  return <nav className="settings-index" aria-label={label}>{groups.map(g => <a key={g.id} href={'#' + g.id} aria-current={active === g.id ? 'location' : undefined}>{g.label}</a>)}</nav>;
+  return <nav className="settings-index" aria-label={label}>{groups.map(g => <a key={g.id} href={selected ? '/settings/' + g.id.replace('group-', '') : '#' + g.id} onClick={selected ? onLinkClick : undefined} aria-current={(selected ?? active) === g.id ? 'location' : undefined}>{g.label}</a>)}</nav>;
 }

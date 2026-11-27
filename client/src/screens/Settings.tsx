@@ -13,7 +13,7 @@ import { IconCalendar, IconX } from '../components/Icons';
 import { api, ApiError, type CalendarFeedState } from '../lib/api';
 import { refreshCalendars, useCalendar, viewerZone } from '../lib/calendar';
 import { clock, clockOf, today } from '../lib/dates';
-import { navigate, onLinkClick, usePath } from '../lib/router';
+import { navigate, onLinkClick, settingsGroupForSection, usePath } from '../lib/router';
 import { useAccount } from '../App';
 import { useA } from '../lib/i18n-auth';
 import { AccountSettings, ServerSettings } from './AccountSettings';
@@ -23,6 +23,11 @@ import { translateDefaults, uid, type Repeat, FEATURES, featureOn, workDaysOf, r
 import { ScheduleImport } from './ScheduleImport';
 import { Segmented } from '../components/Segmented';
 import { insertAt, offerUndo } from '../lib/undo';
+
+function plannerGroup(path: string) {
+  const group = path.split('/')[2];
+  return ['general', 'day', 'focus', 'calendars', 'data'].includes(group) ? group : settingsGroupForSection(location.hash.slice(1));
+}
 
 export function SettingsScreen() {
   const T = useT();
@@ -39,7 +44,7 @@ export function SettingsScreen() {
     <div className="settings-frame">
       <div className="title-row">
         <div>
-          <h1>{T.settingsTitle}</h1>
+          <h1>{T.settingsTitle}{tab === 'planner' && <span className="sr-only">{' — ' + T.plannerGroups[plannerGroup(path) as keyof typeof T.plannerGroups]}</span>}</h1>
           <p className="sub">{tab === 'planner' ? T.savesAsYouGo : `${user.name} · ${user.email}`}</p>
         </div>
       </div>
@@ -52,6 +57,13 @@ export function SettingsScreen() {
 }
 
 function PlannerSettings() {
+  const path = usePath();
+  const selected = plannerGroup(path);
+  useEffect(() => {
+    if (path === '/settings') navigate('/settings/' + settingsGroupForSection(location.hash.slice(1)) + location.hash, true);
+    const id = location.hash.slice(1);
+    if (id) requestAnimationFrame(() => { const row = document.getElementById(id); row?.scrollIntoView(); row?.focus({ preventScroll: true }); });
+  }, [path]);
   const T = useT(), W = T.settingsUi;
   const A = useA();
   const { settings, update } = useSettings();
@@ -79,9 +91,9 @@ function PlannerSettings() {
 
   return (
     <div className="settings-layout">
-      <SettingsIndex label={T.sectionNav} groups={groups} />
+      <SettingsIndex label={T.sectionNav} groups={groups} selected={'group-' + selected} />
       <div className="settings">
-        <SettingsGroup id="group-general" title={T.plannerGroups.general}>
+        {selected === 'general' && <SettingsGroup id="group-general" title={T.plannerGroups.general}>
           <SettingRow id="s-lang" title={T.language} about={T.languageAbout}>
             <Segmented role="group" aria-labelledby="s-lang">
               <button type="button" lang="en" aria-pressed={getLang() === 'en'} onClick={() => switchLang('en')}>English</button>
@@ -122,9 +134,9 @@ function PlannerSettings() {
               {(['24h', '12h'] as const).map(f => <button key={f} type="button" aria-pressed={(settings.timeFormat ?? '24h') === f} onClick={() => update(s => ({ ...s, timeFormat: f }))}>{f === '24h' ? T.timeFormat24 : T.timeFormat12}</button>)}
             </Segmented>
           </SettingRow>
-        </SettingsGroup>
+        </SettingsGroup>}
 
-        <SettingsGroup id="group-day" title={T.plannerGroups.day}>
+        {selected === 'day' && <SettingsGroup id="group-day" title={T.plannerGroups.day}>
           <SettingRow id="s-workload" title={T.researchSettings.workload} about={T.researchSettings.workloadAbout}><input className="input" type="number" min="0" max="24" step="0.5" value={settings.dailyWorkloadHours ?? 0} onChange={e => { const hours=Number(e.target.value); if(Number.isFinite(hours) && hours >= 0 && hours <= 24) update(s=>({...s,dailyWorkloadHours:hours})); }}/></SettingRow>
 <SettingRow id="s-block-length" title={T.blockLength} about={T.settingDescriptions.blockLength}>
             <select className="input" aria-labelledby="s-block-length" value={settings.defaultBlockMinutes ?? 30} onChange={e => update(s => ({ ...s, defaultBlockMinutes: Number(e.target.value) as 15 | 30 | 45 | 60 | 90 }))}>
@@ -180,9 +192,9 @@ function PlannerSettings() {
             </Segmented>
           </SettingRow>
           <SwitchRow id="s-unified" title={T.unifiedTasks} about={W.unifiedAbout} checked={!!settings.unifiedTasks} onChange={v => update(s => ({ ...s, unifiedTasks: v }))} />
-        </SettingsGroup>
+        </SettingsGroup>}
 
-        <SettingsGroup id="group-focus" title={T.plannerGroups.focus}>
+        {selected === 'focus' && <SettingsGroup id="group-focus" title={T.plannerGroups.focus}>
           <SettingRow id="s-remind" title={T.remindTitle} about={W.remindAbout}
             body={reminder != null && 'Notification' in window && perm !== 'granted' && (
               <p className="set-note">{perm === 'denied' ? T.notifyBlocked : <button type="button" className="btn" onClick={() => Notification.requestPermission().then(setPerm)}>{T.notifyBtn}</button>}</p>
@@ -210,13 +222,13 @@ function PlannerSettings() {
             <Switch aria-labelledby="s-quiet" checked={settings.quietHours?.enabled ?? false} onChange={e => update(s => ({ ...s, quietHours: { from: '22:00', to: '07:00', ...s.quietHours, enabled: e.target.checked } }))} />
           </SettingRow>
           <NotificationSettings />
-        </SettingsGroup>
+        </SettingsGroup>}
 
-        <SettingsGroup id="group-calendars" title={T.plannerGroups.calendars}>
+        {selected === 'calendars' && <SettingsGroup id="group-calendars" title={T.plannerGroups.calendars}>
           <Calendars />
-        </SettingsGroup>
+        </SettingsGroup>}
 
-        <SettingsGroup id="group-data" title={T.plannerGroups.data}>
+        {selected === 'data' && <SettingsGroup id="group-data" title={T.plannerGroups.data}>
           <DataRows />
           <section className="set-rows" aria-labelledby="s-tour">
             <h3 id="s-tour" className="sr-only">{T.tourSettings}</h3>
@@ -225,7 +237,7 @@ function PlannerSettings() {
             <ActionRow id="s-keys" title={W.keysTitle} about={T.keysHint} onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))} />
           </section>
           <ActionRow id="s-about" title={A.source} about={A.sourceAbout} href={source} external />
-        </SettingsGroup>
+        </SettingsGroup>}
       </div>
     </div>
   );
