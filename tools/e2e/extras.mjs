@@ -145,7 +145,7 @@ try {
 
   // ---------- 11: a timetable ----------
   const before = ((await api.get('settings')).value.schedule ?? []).length;
-  await page.goto(`${srv.url}/settings`);
+  await page.goto(`${srv.url}/settings/day`);
   await page.getByRole('button', { name: 'Import a timetable' }).click();
   const dlg = page.locator('dialog.sched-import');
   await dlg.getByRole('button', { name: 'Paste a table' }).click();
@@ -193,10 +193,12 @@ try {
   await card.locator('input[type="file"]').setInputFiles({name:'backup.db.gz',mimeType:'application/gzip',buffer:gz});
   const up = await uploaded, uploadName = (await up.json()).name;
   check('a downloaded backup can be brought back', up.status() === 200 && !!uploadName);
-  const uploadedRow = card.locator('.status-backup-file').filter({has:page.locator(`a[href$="/${uploadName}"]`)});
+  const backupList = (await api.call('/api/admin/backups')).body.list;
+  const uploadedRow = card.locator('.status-backup-file').nth(backupList.findIndex(b => b.name === uploadName));
   await uploadedRow.waitFor();
   check('the uploaded backup appears in the new card', await uploadedRow.isVisible());
-  await uploadedRow.getByRole('button',{name:'Restore',exact:true}).click();
+  await uploadedRow.getByRole('button').click();
+  await page.getByRole('button',{name:'Restore',exact:true}).click();
   check('restore requires a password in the new card', await uploadedRow.getByRole('button',{name:'Restore this backup',exact:true}).isDisabled());
   await page.screenshot({path:'reports/2026-11-23-backups-restore.png'});
   const junk = await fetch(`${srv.url}/api/admin/backups/upload`, { method: 'POST', body: Buffer.from('not a database'), headers: { cookie: api.cookie, 'content-type': 'application/octet-stream' } });
