@@ -441,7 +441,7 @@ export function SettingsScreen() {
             <p>{T.tourAbout}</p>
           </div>
           <div className="set-panel">
-            <div className="settings-actions"><button type="button" className="btn" onClick={() => { update((s) => ({ ...s, tourDone: false })); navigate(`/day/${today()}`); }}>{T.showTour}</button>
+            <div className="settings-actions"><button type="button" className="btn" onClick={() => { update((s) => ({ ...s, setupDone: true, tourDone: false })); navigate(`/day/${today()}`); }}>{T.showTour}</button>
               <button type="button" className="btn" onClick={() => update((x) => ({ ...x, setupDone: false, tourDone: false, setupAgain: true }))}>{T.runSetup}</button></div>
             <p className="hint">{T.keysHint}</p>
           </div>
