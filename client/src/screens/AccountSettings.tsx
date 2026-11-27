@@ -23,7 +23,7 @@ function ago(iso: string, lang: string, justNow: string) {
   return rtf.format(Math.round(n), unit);
 }
 
-function useAction() {
+export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);

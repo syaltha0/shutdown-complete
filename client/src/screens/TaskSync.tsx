@@ -3,6 +3,7 @@ import { IconCopy, IconX } from '../components/Icons';
 import { api, ApiError, type DavInfo, type NextcloudLink } from '../lib/api';
 import { getLang, useT } from '../lib/i18n';
 import { LoadFailed } from '../components/Common';
+import { useAction } from './AccountSettings';
 
 const ago = (iso: string) => {
   const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
@@ -37,6 +38,7 @@ export function TaskApps() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [actionFailed, setActionFailed] = useState(false);
+  const revoke = useAction();
   const load = () => { setFailed(false); api.appPasswords().then(setInfo).catch(() => setFailed(true)); };
   useEffect(load, []);
   return (
@@ -65,6 +67,10 @@ export function TaskApps() {
               ))}
             </div>
           )}
+          {info.passwords.length > 0 && <div><button type="button" className="btn" disabled={revoke.busy} onClick={() => {
+            if (window.confirm(T.accountTools.revokeConfirm + '\n\n' + info.passwords.map(p => p.name).join('\n'))) revoke.run(async () => { setInfo(await api.appPasswordsRevoke()); setFresh(null); });
+          }}>{T.accountTools.revokeAll}</button></div>}
+          {revoke.error && <p className="err-line" role="alert">{T.somethingWrong}</p>}
           <form className="inline-form" onSubmit={(e) => {
             e.preventDefault();
             const n = name.trim();

@@ -620,6 +620,11 @@ socialRoutes(app, { db, me, uid, fail, body, limited });
 // app passwords for CalDAV apps: listed, made (shown once), revoked
 const davInfo = (c) => ({ passwords: dav.list(uid(c)), url: `${originOf(c)}/dav/`, user: me(c).user.email });
 app.get('/api/account/app-passwords', (c) => c.json(davInfo(c)));
+app.delete('/api/account/app-passwords', (c) => {
+  db.appPasswords.revokeAll(uid(c));
+  securityEvent(c, 'account.app-passwords-revoke', uid(c));
+  return c.json(davInfo(c));
+});
 app.post('/api/account/app-passwords', async (c) => {
   if (limited(`app-pw:${uid(c)}`, 20, 3600_000)) return fail(c, 'too-many', 429);
   const name = String((await body(c)).name || '').trim().slice(0, 80);

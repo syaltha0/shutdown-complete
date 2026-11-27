@@ -54,6 +54,7 @@ export function openDb(file) {
     pkUse: db.prepare('UPDATE passkeys SET sign_count = ?, last_used = ? WHERE id = ?'),
     pkDelete: db.prepare('DELETE FROM passkeys WHERE id = ? AND user_id = ?'),
     pkRename: db.prepare('UPDATE passkeys SET name = ? WHERE id = ? AND user_id = ?'),
+    apRevokeAll: db.prepare('DELETE FROM app_passwords WHERE user_id = ?'),
     inviteInsert: db.prepare('INSERT INTO invites (id, token_hash, created_by, created_at, expires_at, max_uses, note, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'),
     inviteByHash: db.prepare('SELECT * FROM invites WHERE token_hash = ?'),
     invites: db.prepare('SELECT id, created_at, expires_at, max_uses, uses, note, email FROM invites ORDER BY created_at DESC'),
@@ -322,6 +323,7 @@ export function openDb(file) {
       rename: (id, userId, name) => q.pkRename.run(name, id, userId).changes > 0,
     },
     appPasswords: {
+      revokeAll: (u) => q.apRevokeAll.run(u),
       add(u, name, hash) { const id = randomUUID(); q.apInsert.run(id, u, String(name).slice(0, 80), hash, now()); return id; },
       of: (u) => q.apOf.all(u),
       byHash: (hash) => q.apByHash.get(hash) ?? null,

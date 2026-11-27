@@ -207,6 +207,7 @@ export const api = {
   scheduleFromIcs: (ics: string, tz: string) => post<{ slots: { title: string; days: number[]; start: number; end: number }[] }>('/api/schedule/ics', { ics, tz }),
   // task apps over CalDAV, and the link to a Nextcloud
   appPasswords: () => request<DavInfo>('/api/account/app-passwords'),
+  appPasswordsRevoke: () => request<DavInfo>('/api/account/app-passwords', { method: 'DELETE' }),
   appPasswordAdd: (name: string) => post<DavInfo & { password: string }>('/api/account/app-passwords', { name }),
   appPasswordRemove: (id: string) => request<DavInfo>(`/api/account/app-passwords/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   nextcloud: () => request<NextcloudLink | null>('/api/account/nextcloud'),
