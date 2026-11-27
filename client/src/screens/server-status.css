@@ -3,8 +3,8 @@
 .status-heading { margin-bottom: 16px; }
 .status-heading h1, .status-heading h2, .status-card h3 { margin: 0; font-size: var(--fs-section); font-weight: 500; }
 .status-actions { display: flex; gap: 12px; }
-.status-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
-.status-card { min-width: 0; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
+.status-card { min-width: 0; padding: 20px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; }
 .status-card h2 { margin: 0 0 20px; font-size: var(--fs-section); font-weight: 500; }
 .server-status > .status-card { margin-bottom: 20px; }
 .server-status .segmented { max-width: 100%; flex-wrap: wrap; }
@@ -28,7 +28,7 @@
 .server-management-title { margin: 40px 0 8px; font-size: var(--fs-section); font-weight: 500; }
 .server-management-nav { display: flex; gap: 8px 24px; flex-wrap: wrap; padding-bottom: 16px; }
 .server-management-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
-.server-settings > .set-row { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.server-settings > .set-row { grid-template-columns: minmax(180px, 280px) minmax(0, 1fr); gap: 24px; }
 .server-settings .set-row .about h2 { margin-top: 0; }
 .server-settings .set-row .about p { font-size: var(--fs-small); }
 .server-settings .btn, .server-settings .segmented button, .server-status .btn { min-height: 44px; }
@@ -37,7 +37,7 @@
 .server-settings .cli { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 700px) {
   .status-grid { grid-template-columns: minmax(0, 1fr); }
-  .status-card { padding: 18px; }
+  .status-card { padding: 16px 0; }
   .server-settings > .set-row { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .server-settings .segmented { flex-wrap: wrap; }
 }

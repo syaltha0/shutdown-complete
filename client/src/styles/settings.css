@@ -1,24 +1,32 @@
 ﻿/* Shared settings primitives: .set-row is the card; .about the heading and hint;
    .set-panel the control stack; .field labels a control; .hint adds supporting text.
-   Account and Server can reuse these without depending on the Planner index. */
-.settings { gap: 20px; min-width: 0; align-content: start; }
-.set-row, .set-row:first-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); min-width: 0; }
-.set-row .about { position: relative; min-width: 0; padding-right: 112px; }
+   Account and Server reuse the same divided layout. Simple controls keep their natural height. */
+.settings { gap: 0; min-width: 0; align-content: start; }
+.set-row, .set-row:first-child { display: grid; grid-template-columns: minmax(180px, 280px) minmax(0, 1fr); gap: 24px; padding: 20px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; min-width: 0; align-items: start; }
+.set-row:first-child { border-top: 0; }
+.set-row .about { position: relative; min-width: 0; padding-right: 0; }
 .set-row .about h2 { margin: 0; line-height: 1.4; }
-.set-row .about p { margin: 6px 0 0; max-width: 65ch; line-height: 1.55; }
-.set-row .settings-back { position: absolute; right: 0; top: 0; padding: 2px 0; }
-.set-panel { min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; gap: 20px; }
+.set-row .about p { margin: 4px 0 0; max-width: 38ch; line-height: 1.45; font-size: var(--fs-small); }
+.set-row .settings-back { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.set-row .settings-back:focus { width: auto; height: auto; clip-path: none; overflow: visible; z-index: 2; background: var(--surface); padding: 4px; }
+.set-panel { min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; gap: 12px; align-content: start; }
+.set-panel > p { margin: 0; }
+.set-panel .segmented { align-self: start; justify-self: start; height: auto; min-height: 0; }
+.set-panel .segmented button { min-height: 36px; }
+.set-panel .field { gap: 6px; }
+.set-panel .empty { padding: 12px 0; }
+.settings .inline-form, .settings .note-form, .settings .announcement-form { gap: 12px; }
 .set-panel > *, .set-panel .field { min-width: 0; }
 .set-panel .hint { margin: 0; line-height: 1.5; }
 .set-panel .field > label, .set-panel .label { font-size: 14px; font-weight: 500; }
 .set-panel .input { min-height: 40px; max-width: 100%; }
 .set-panel .switch-row { min-height: 44px; gap: 12px; }
-.set-panel.features { gap: 0; }
-.set-panel.features > small { margin-bottom: 12px; }
-.set-panel .feature-row { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.set-panel.features { gap: 0 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.set-panel.features > small { margin-bottom: 8px; grid-column: 1 / -1; }
+.set-panel .feature-row { padding: 8px 0; border-bottom: 1px solid var(--rule); flex-direction: row-reverse; justify-content: space-between; }
 .set-panel .feature-row:last-child { border-bottom: 0; padding-bottom: 0; }
 .set-panel .feature-row small { line-height: 1.5; }
-.set-panel .def-row { grid-template-columns: minmax(120px, 2fr) minmax(100px, 1fr) minmax(70px, 1fr) minmax(70px, 1fr); padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+.set-panel .def-row { grid-template-columns: minmax(100px, 2fr) minmax(90px, 1fr) minmax(50px, 1fr) minmax(50px, 1fr) repeat(3, auto); gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
 .set-panel .def-row .field:first-child { grid-column: auto; }
 .set-panel .def-row + .def-row .field > label { position: static; width: auto; height: auto; clip: auto; }
 .set-panel .def-row > button { justify-self: start; }
@@ -29,9 +37,9 @@
 .settings-index a { border-radius: var(--radius-control); padding: 4px 8px; }
 .settings-index a:hover { background: var(--raised); }
 @media (max-width: 700px) {
- .set-row, .set-row:first-child { padding: 18px; gap: 18px; }
+ .set-row, .set-row:first-child { grid-template-columns: minmax(0, 1fr); padding: 16px 0; gap: 12px; }
  .set-row .about { padding-right: 0; }
- .set-row .settings-back { position: static; margin-top: 8px; }
+ .set-panel.features { grid-template-columns: minmax(0, 1fr); }
  .set-panel .def-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
  .set-panel .def-row .field:first-child { grid-column: 1 / -1; }
  .set-panel .hours-row { gap: 12px; }
@@ -43,3 +51,21 @@
 
 .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .set-panel .focus-config > section { scroll-margin-top: 90px; }
+.set-panel .focus-config { gap: 16px; }
+.set-panel .focus-config section { gap: 8px; }
+.set-panel .focus-config section + section { padding-top: 12px; }
+.set-panel .focus-config .focus-switch-row { border-bottom: 1px solid var(--rule); }
+.set-panel .notif-choices { gap: 0; }
+.set-panel .notif-choices > * { border-bottom: 1px solid var(--rule); }
+@media (min-width: 1000px) {
+ .set-row:has(#s-exceptions) .set-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ .set-row:has(#s-exceptions) .set-panel > :is(button, .tpl-row, p) { grid-column: 1 / -1; justify-self: start; }
+ .set-panel .focus-config { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+ .set-panel .focus-config > .fc-nav, .set-panel .focus-config > .focus-config-hint, .set-panel .focus-config > section:first-of-type { grid-column: 1 / -1; }
+ .set-panel .focus-config > section:first-of-type { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ .set-panel .focus-config > section:first-of-type > h3, .set-panel .fc-cycle { grid-column: 1 / -1; }
+ .set-panel .focus-config > section { align-content: start; }
+ .set-panel .focus-config .fc-nav { position: static; margin: 0; padding: 0 0 8px; }
+ .set-row:has(#s-theme) .field { display: grid; grid-template-columns: minmax(100px, 1fr) auto; align-items: center; }
+ .set-row:has(#s-theme) .field > label, .set-row:has(#s-theme) .field > .hint { grid-column: 1 / -1; }
+}
