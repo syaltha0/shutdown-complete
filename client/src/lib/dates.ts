@@ -112,8 +112,25 @@ export function rangeLabel(from: string, to: string): string {
   return `${left}–${right}`;
 }
 
-/** Minutes since midnight -> 09:30 */
-export const clock = (m: number) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+export type TimeFormat = '24h' | '12h';
+let timeFormat: TimeFormat = '24h';
+/** The clock every time in the app is shown on (Settings → Time format); stored times stay "HH:MM". */
+export const setTimeFormat = (f: TimeFormat | undefined) => { timeFormat = f === '12h' ? '12h' : '24h'; };
+export const getTimeFormat = () => timeFormat;
+
+/** Minutes since midnight -> 09:30, or 9:30 AM on the 12-hour clock. The one place a time is turned into text. */
+export const clock = (m: number) => {
+  const h = Math.floor(m / 60) % 24, r = m % 60;
+  if (timeFormat === '24h') return `${pad(h)}:${pad(r)}`;
+  return `${h % 12 || 12}:${pad(r)} ${T().meridiem[h < 12 ? 0 : 1]}`;
+};
+/** A stored "HH:MM" as shown; anything else comes back as it is. */
+export const clockText = (hhmm: string) => {
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(hhmm);
+  return m ? clock(Number(m[1]) * 60 + Number(m[2])) : hhmm;
+};
+/** The time of day of a moment, as shown. */
+export const clockOf = (d: Date) => clock(d.getHours() * 60 + d.getMinutes());
 
 /** A duration in minutes -> "3 h 30 m", "45 m", "0 m" (or "3 sa 30 dk" in Turkish) */
 export function duration(m: number): string {

@@ -12,7 +12,7 @@ import { NotificationSettings } from '../components/NotificationSettings';
 import { IconCalendar, IconX } from '../components/Icons';
 import { api, ApiError, type CalendarFeedState } from '../lib/api';
 import { refreshCalendars, useCalendar, viewerZone } from '../lib/calendar';
-import { clock, today } from '../lib/dates';
+import { clock, clockOf, today } from '../lib/dates';
 import { navigate, onLinkClick, usePath } from '../lib/router';
 import { useAccount } from '../App';
 import { useA } from '../lib/i18n-auth';
@@ -112,6 +112,11 @@ function PlannerSettings() {
           <SettingRow id="s-start-screen" title={T.startScreen} about={T.settingDescriptions.startScreen}>
             <Segmented role="group" aria-labelledby="s-start-screen">
               {(['home', 'day'] as const).map(v => <button key={v} type="button" aria-pressed={(settings.startScreen ?? 'home') === v} onClick={() => update(s => ({ ...s, startScreen: v }))}>{v === 'home' ? T.nav.home : T.nav.today}</button>)}
+            </Segmented>
+          </SettingRow>
+          <SettingRow id="s-time-format" title={T.timeFormatTitle} about={T.timeFormatAbout}>
+            <Segmented role="group" aria-labelledby="s-time-format">
+              {(['24h', '12h'] as const).map(f => <button key={f} type="button" aria-pressed={(settings.timeFormat ?? '24h') === f} onClick={() => update(s => ({ ...s, timeFormat: f }))}>{f === '24h' ? T.timeFormat24 : T.timeFormat12}</button>)}
             </Segmented>
           </SettingRow>
         </SettingsGroup>
@@ -340,7 +345,7 @@ function Calendars() {
   useEffect(() => { if (ids) api.calendarFeeds().then(r => keep(r.feeds)).catch(() => {}); }, [ids]);
   const when = (ms: number) => {
     const d = new Date(ms);
-    return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(T.locale, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleString(T.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === new Date().toDateString() ? clockOf(d) : `${d.toLocaleDateString(T.locale, { day: 'numeric', month: 'short' })} ${clockOf(d)}`;
   };
   const add = async () => {
     setState({ busy: 'add' });

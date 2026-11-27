@@ -1,7 +1,7 @@
 import { CardHead } from "./CardHead";
 import { useState } from "react";
 import { useAccount } from "../../App";
-import { clock, duration } from "../../lib/dates";
+import { clock, clockOf, duration } from "../../lib/dates";
 import { dayFocus, settingsFocus, startFocus, useFocusDay } from "../../lib/focus";
 import { navigate, onLinkClick } from "../../lib/router";
 import type { OverviewData } from "./data";
@@ -55,7 +55,7 @@ export function Hello({ T, settings, t, now, plan, B, day, docs, docOf, monday }
       {closed ? T.shutdownComplete : cur ? label : ended ? B.ended : next ? T.helloReady : T.helloNoPlan}
     </div>
     <div className="b-hello-detail muted">
-      {closed ? <span>{at && Number.isFinite(at.getTime()) ? `${T.helloClosedAt(at.toLocaleTimeString(T.locale, { hour: '2-digit', minute: '2-digit', hour12: false }))} · ` : ''}{summary}</span>
+      {closed ? <span>{at && Number.isFinite(at.getTime()) ? `${T.helloClosedAt(clockOf(at))} · ` : ''}{summary}</span>
         : cur ? <><div className="b-hello-time"><span>{clock(cur.start)}–{clock(cur.end)}</span><span>{B.left(duration(Math.ceil(cur.end - now)))}</span></div><div className="b-hello-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><span style={{ width: `${progress}%` }} /></div></>
         : <span>{next ? T.helloFirst(clock(next.start)) : ended ? T.helloClose : T.helloMakeRoom}</span>}
       {!closed && next && !side && <span className="b-hello-next" title={next.label || T.untitledBlock}>{T.helloNext(next.label || T.untitledBlock, clock(next.start))}</span>}

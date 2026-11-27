@@ -10,7 +10,7 @@ import { IconBell, IconGrip, IconMore, IconPlus, IconNotes, IconRepeat, IconSear
 import { Pop } from '../components/Pop';
 import { Segmented } from '../components/Segmented';
 import { ESTIMATES, dueWords } from '../components/TaskMeta';
-import { addDays, duration, longDate, shortDate, today } from '../lib/dates';
+import { addDays, clockText, duration, longDate, shortDate, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { emptyDay, emptyInbox, uid, type DayDoc, type InboxDoc, type Item, type LabelColor, type Recur, type TaskList } from '../lib/model';
 import { navigate, onLinkClick } from '../lib/router';
@@ -278,7 +278,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
           <span className="tk-line num">
             {!isList && list && <span className="tk-in"><i className={`tk-dot c-${list.color ?? 'none'}`} />{list.name}</span>}
             {t.start && !t.done && t.start > today() && <span>{T.tkStarts(shortDate(t.start))}</span>}
-            {t.due && <span className={late ? 'late' : t.due === today() ? 'today' : ''}>{dueWords(T, t.due)}{t.dueTime ? ` ${t.dueTime}` : ''}</span>}
+            {t.due && <span className={late ? 'late' : t.due === today() ? 'today' : ''}>{dueWords(T, t.due)}{t.dueTime ? ` ${clockText(t.dueTime)}` : ''}</span>}
             {t.remind != null && t.dueTime && !t.done && <span className="tk-has" aria-label={T.tkRemindSet}><IconBell /></span>}
             {t.repeat && <span className="tk-rep"><IconRepeat />{recurWords(T, t.repeat)}</span>}
             {steps && <span>{T.tkStepsN(steps)}</span>}

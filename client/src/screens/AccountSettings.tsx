@@ -14,7 +14,7 @@ import { modeName, PasswordMeter, passwordOk, setPasswordPolicy } from './Auth';
 import { passwordCheck } from '../../../server/src/passwords.mjs';
 import { IconX, IconMore } from '../components/Icons';
 import { Segmented } from '../components/Segmented';
-import { ago } from '../lib/dates';
+import { ago, clockOf } from '../lib/dates';
 import { Nextcloud, TaskApps } from './TaskSync';
 
 export function useAction() {
@@ -546,7 +546,7 @@ function AccountMeta({ u }: { u: AdminUser }) {
   const W = T.accountManagement;
   const unit = Math.min(3, Math.floor(Math.log(Math.max(1, u.bytes)) / Math.log(1024)));
   const space = new Intl.NumberFormat(T.locale, { maximumFractionDigits: 1 }).format(u.bytes / 1024 ** unit) + ' ' + ['B', 'KB', 'MB', 'GB'][unit];
-  const seen = u.lastSeen ? new Date(u.lastSeen).toLocaleString(T.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : W.never;
+  const seen = u.lastSeen ? `${new Date(u.lastSeen).toLocaleDateString(T.locale, { day: 'numeric', month: 'short' })} ${clockOf(new Date(u.lastSeen))}` : W.never;
   return <small className="num"><span className="e">{u.email}</span>{u.suspended ? ` · ${W.suspended}` : ''} · {W.seen}: {seen} · {W.space}: {space}</small>;
 }
 

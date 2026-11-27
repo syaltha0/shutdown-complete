@@ -1,4 +1,4 @@
-import { ago, shortDate, toISODate } from '../lib/dates';
+import { ago, clockOf, shortDate, toISODate } from '../lib/dates';
 import { useEffect, useRef, useState } from 'react';
 import { useAccount } from '../App';
 import { useT } from '../lib/i18n';
@@ -69,9 +69,8 @@ export function ServerStatus() {
     const date = (v: string | null | undefined) => {
         if (!v) return W.unknown;
         const value = new Date(v);
-        return value.toLocaleString(T.locale, { day: 'numeric', month: 'short',
-            ...(value.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } as const : {}),
-            hour: '2-digit', minute: '2-digit' });
+        return `${value.toLocaleDateString(T.locale, { day: 'numeric', month: 'short',
+            ...(value.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } as const : {}) })} ${clockOf(value)}`;
     };
     const bytes = (v: number | null | undefined) => {
         if (v == null) return W.unknown;
@@ -225,7 +224,7 @@ function SecurityLog() {
         {!busy && !items.length && !error && <p className="set-note">{W.empty}</p>}
         {items.length > 0 && <div className="set-list">{items.map(e => <div className="set-item log-item" key={e.id}>
           <span>
-            <b><time dateTime={e.at} className="num">{shortDate(toISODate(new Date(e.at)))} {new Date(e.at).toLocaleTimeString(T.locale, { hour: '2-digit', minute: '2-digit' })}</time> · {W.kinds[e.kind as keyof typeof W.kinds] || W.title}</b>
+            <b><time dateTime={e.at} className="num">{shortDate(toISODate(new Date(e.at)))} {clockOf(new Date(e.at))}</time> · {W.kinds[e.kind as keyof typeof W.kinds] || W.title}</b>
             <small>{e.actor_id && (e.actor_name || W.deleted)}{e.target_id && <> → {e.target_name || W.deleted}</>}{(e.actor_id || e.target_id) ? ' · ' : ''}<span className="num">{e.ip}</span> · {e.ua}</small>
           </span>
         </div>)}</div>}

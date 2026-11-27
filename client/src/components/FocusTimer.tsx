@@ -2,7 +2,7 @@ import { FocusRoom } from './FocusRoom';
 import { showNotification } from '../lib/pwa';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
-import { clock, nowMinutes, today } from '../lib/dates';
+import { clock, clockOf, nowMinutes, today } from '../lib/dates';
 import { chime, cycleDone, extendFocus, resetCycle, MAX_PLANNED, finishPhase, mmss, notify, pauseFocus, refreshFocus, resumeFocus, secondsLeft, settingsFocus, startFocus, useFocusDay } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import { type Block, type FocusActive, activeColumn, featureOn } from '../lib/model';
@@ -239,7 +239,7 @@ function FocusMiniPanel({ a, docKey, count, blocks }: { a: FocusActive; docKey: 
   const session = (count % cycle + (a.phase === 'focus' ? 1 : 0)) || cycle;
   const next = a.phase !== 'focus' ? 'focus' : (count + 1) % cycle === 0 ? 'long' : 'short';
   const nextMin = next === 'focus' ? f.focusMin : next === 'long' ? f.longMin : a.breakMin ?? f.shortMin;
-  const end = new Date(Date.now() + left * 1000).toLocaleTimeString(T.locale, { hour: '2-digit', minute: '2-digit' });
+  const end = clockOf(new Date(Date.now() + left * 1000));
   // the block the next focus belongs to (same pick as the Focus screen): the one running now, else the next deep, else the next that is not personal
   const nowMin = nowMinutes();
   const running = blocks.find((b) => nowMin >= b.start && nowMin < b.end && b.kind !== 'personal');

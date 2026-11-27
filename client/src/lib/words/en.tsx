@@ -234,7 +234,8 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
   of: (a: number, b: number) => `${a} of ${b}`,
   weekN: (n: number) => `Week ${n}`,
   quarterShort: (id: string) => id.replace('-', ' '),
-  hUnit: 'h', mUnit: 'm',
+  hUnit: 'h', mUnit: 'm', meridiem: ['AM', 'PM'] as [string, string],
+  timeFormatTitle: 'Time format', timeFormatAbout: 'Show times on the 24-hour clock or the 12-hour clock with AM and PM.', timeFormat24: '24-hour', timeFormat12: '12-hour',
 
   // checklist
   doneLabel: (t: string) => `Done: ${t}`,

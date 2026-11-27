@@ -313,6 +313,8 @@ export interface Settings {
   defaultBlockMinutes?: 15 | 30 | 45 | 60 | 90;
   startScreen?: "home" | "day";
   weekStart: 1 | 0 | 6;
+  /** how times are shown: the 24-hour clock (missing) or the 12-hour one with AM/PM; stored times stay "HH:MM" */
+  timeFormat?: '24h' | '12h';
   /** the days of the week that are work days (0 = Sunday … 6); missing = Monday to Friday. Morning and evening reminders go out only on these. */
   workDays?: number[];
   phoneQuickCapture?: boolean;

@@ -1,5 +1,5 @@
 import { CardHead } from "./CardHead";
-import { addDays, longDate } from "../../lib/dates";
+import { addDays, clockOf, longDate } from "../../lib/dates";
 import { onLinkClick } from "../../lib/router";
 import type { OverviewData } from "./data";
 export function Streak({ T, day, t, docOf, B, now, plan }: OverviewData) {
@@ -35,7 +35,7 @@ export function Streak({ T, day, t, docOf, B, now, plan }: OverviewData) {
         <div><dt>{B.streakMonthLabel}</dt><dd className="num">{count}<small>/{elapsed}</small></dd></div>
         <div title={B.streakWindow}><dt>{B.streakBestLabel}</dt><dd className="num">{best}</dd></div>
       </dl>
-    {closed ? <span className="b-streak-status">{at && Number.isFinite(at.getTime()) ? B.streakDoneAt(at.toLocaleTimeString(T.locale, { hour: "2-digit", minute: "2-digit", hour12: false })) : B.streakClosed}</span>
+    {closed ? <span className="b-streak-status">{at && Number.isFinite(at.getTime()) ? B.streakDoneAt(clockOf(at)) : B.streakClosed}</span>
       : <a className="b-act" href={`/shutdown/${t}`} onClick={onLinkClick}><span>{!streak ? B.streakStart : nearEnd ? B.streakRun : B.streakTonight}</span><span aria-hidden="true">›</span></a>}
   </section>;
 }

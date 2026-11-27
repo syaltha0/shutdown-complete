@@ -231,7 +231,8 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   of: (a, b) => `${a}/${b}`,
   weekN: (n) => `${n}. hafta`,
   quarterShort: (id) => id.replace('-Q', ' Ç'),
-  hUnit: 'sa', mUnit: 'dk',
+  hUnit: 'sa', mUnit: 'dk', meridiem: ['ÖÖ', 'ÖS'] as [string, string],
+  timeFormatTitle: 'Saat biçimi', timeFormatAbout: 'Saatleri 24 saatlik düzende ya da ÖÖ ve ÖS ile 12 saatlik düzende göster.', timeFormat24: '24 saat', timeFormat12: '12 saat',
 
   doneLabel: (t) => `Tamamlandı: ${t}`,
   itemLabel: (label, n) => `${label}, ${n}. madde`,

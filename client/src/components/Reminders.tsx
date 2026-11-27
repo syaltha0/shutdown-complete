@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useSettings } from '../App';
-import { clock, duration, nowMinutes, today } from '../lib/dates';
+import { clock, clockText, duration, nowMinutes, today } from '../lib/dates';
 import { chime, settingsFocus, startFocus } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import { activeColumn, emptyDay, emptyInbox, type DayDoc, type InboxDoc } from '../lib/model';
@@ -50,7 +50,7 @@ export function BlockReminders() {
         if (now < at - x.remind! * 60000 || now > at + 3600_000 || said.current.has(key)) continue;
         said.current.add(key);
         const left = Math.round((at - now) / 60000);
-        showNotification(x.text, left > 0 ? T.tkDueIn(duration(left), x.dueTime!) : T.tkDueNow(x.dueTime!), '/tasks/today', 'due');
+        showNotification(x.text, left > 0 ? T.tkDueIn(duration(left), clockText(x.dueTime!)) : T.tkDueNow(clockText(x.dueTime!)), '/tasks/today', 'due');
         if (settingsFocus(settings).sound) chime();
       }
       writeSaid([...said.current]);

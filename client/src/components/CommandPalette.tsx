@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAccount, useSettings } from '../App';
 import { useT, dict } from '../lib/i18n';
 import { navigate, navigateSection } from '../lib/router';
-import { addDays, today, displayWeekOf as weekOf, monthOf, quarterOf, displayWeekStart as weekStart, weekNumber, rangeLabel, monthTitle, weekdayLong, shortDate, clock } from '../lib/dates';
+import { addDays, today, displayWeekOf as weekOf, monthOf, quarterOf, displayWeekStart as weekStart, weekNumber, rangeLabel, monthTitle, weekdayLong, shortDate, clock, clockText } from '../lib/dates';
 import { effectivePlan, emptyDay, emptyInbox, featureOn, uid, type Block, type DayDoc, type Feature, type InboxDoc } from '../lib/model';
 import { useDoc, updateKey } from '../lib/useDoc';
 import { parseTaskDraft } from '../lib/taskQuickAdd';
@@ -87,7 +87,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   }
   if (natural?.type === 'task') {
     const d = parseTaskDraft(natural.body, inbox?.lists ?? [], t), list = d.list && inbox?.lists?.find(l=>l.id===d.list)?.name;
-    const meta = [d.due && shortDate(d.due), d.dueTime, d.priority && `!${d.priority}`, list, ...(d.tags ?? []).map(x=>`@${x}`)].filter(Boolean);
+    const meta = [d.due && shortDate(d.due), d.dueTime && clockText(d.dueTime), d.priority && `!${d.priority}`, list, ...(d.tags ?? []).map(x=>`@${x}`)].filter(Boolean);
     const text = natural.body;
     filtered.unshift({id:'task-add',label:`${P.add}: ${P.taskWord} · ${[d.text, ...meta].join(' · ')}`,run:()=>addTask(text)});
   }
@@ -101,7 +101,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   return <dialog ref={dialog} className="command-palette" aria-label={P.title} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===dialog.current)onClose();}}>
     <div className="palette-body" onKeyDown={e=>{if(e.key==='Tab'){e.preventDefault();input.current?.focus();} if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setSelected((index+(e.key==='ArrowDown'?1:-1)+filtered.length)%Math.max(1,filtered.length));} if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();if(filtered[index])void execute(filtered[index]);}}}>
       <input ref={input} role="combobox" aria-label={P.title} aria-expanded="true" aria-controls="palette-results" aria-autocomplete="list" aria-activedescendant={filtered[index]?`palette-option-${index}`:undefined} placeholder={P.placeholder} value={query} onChange={e=>{setQuery(e.target.value);setSelected(0);}} />
-      {task && body && <p className="palette-preview">{P.preview}: {draft.text} {draft.due} {draft.dueTime} {draft.tags?.map(x=>`@${x}`).join(' ')} {draft.priority && `!${draft.priority}`} {draft.list && inbox?.lists?.find(l=>l.id===draft.list)?.name}</p>}
+      {task && body && <p className="palette-preview">{P.preview}: {draft.text} {draft.due} {draft.dueTime && clockText(draft.dueTime)} {draft.tags?.map(x=>`@${x}`).join(' ')} {draft.priority && `!${draft.priority}`} {draft.list && inbox?.lists?.find(l=>l.id===draft.list)?.name}</p>}
       <div id="palette-results" role="listbox" aria-label={P.title} aria-busy={busy}>{filtered.map((c,i)=><div key={c.id} id={`palette-option-${i}`} role="option" aria-selected={i===index} onMouseMove={()=>setSelected(i)} onClick={()=>void execute(c)}><span>{i===commandCount && query.trim().length>=2 && searchOn && <small className="palette-history-heading">{T.historySearch.history}</small>}{c.result?<SearchResult result={c.result} query={query}/>:c.label}{c.note&&<small className="palette-note">{c.note}</small>}</span>{c.shortcut&&<kbd>{c.shortcut}</kbd>}</div>)}{!filtered.length&&<p role="status">{P.none}</p>}</div>
       {searchOn && query.trim().length >= 2 && !searchResults.length && <p role={searchError?'alert':'status'}>{T.historySearch.history}: {searching?T.historySearch.loading:searchError?T.historySearch.error:T.historySearch.none}</p>}
       <p className="palette-help">{P.syntax}</p>
