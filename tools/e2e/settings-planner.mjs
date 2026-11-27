@@ -16,7 +16,7 @@ let passed=0;
 const check=(name,ok)=>{if(!ok) throw new Error(name); passed++; console.log('PASS '+name);};
 const load=async()=>{await page.goto(srv.url+'/settings'); await page.locator('#s-lang').waitFor();};
 let current='';
-const openEditor=async id=>{current=id; const paths={'s-metrics':'/metrics#s-metrics','s-ritual':'/shutdown/2026-11-27#s-ritual','s-tpl':'/templates','s-focus':'/focus#s-focus'};await page.goto(srv.url+(paths[id]??('/settings#'+id)));await page.locator('#'+(id || 's-lang')).waitFor();if(id==='s-features')await card(id).locator('.set-toggle').click();};
+const openEditor=async id=>{current=id; const paths={'s-autofocus':'/focus#s-focus','s-metrics':'/metrics#s-metrics','s-ritual':'/shutdown/2026-11-27#s-ritual','s-tpl':'/templates','s-focus':'/focus#s-focus'};await page.goto(srv.url+(paths[id]??('/settings#'+id)));await page.locator('#'+(id || 's-lang')).waitFor();if(id==='s-features')await card(id).locator('.set-toggle').click();};
 const settle=async()=>{await page.waitForTimeout(1000);await openEditor(current);};
 const card=id=>page.locator(`section[aria-labelledby="${id}"]`);
 try {
