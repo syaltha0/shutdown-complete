@@ -57,7 +57,7 @@ try {
     check(await p.locator('.draft-cols').textContent().then(t=>t.includes('Remote period notes')&&t.includes('My period notes')),key+' readable comparison');
     await p.getByRole('button',{name:'Ignore',exact:true}).click();
   }
-  await p.goto(s.url+'/settings'); await p.locator('#s-end').waitFor();
+  await p.goto(s.url+'/settings/day'); await p.locator('#s-end').waitFor();
   const before=await api.get('settings'); await api.put('settings',{...before.value,startHour:6});
   await p.locator('#s-end').selectOption('22'); await p.locator('#s-end').blur();
   await p.locator('.draft').waitFor(); await p.getByRole('button',{name:'Show my changes'}).click();

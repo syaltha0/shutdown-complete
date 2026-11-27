@@ -12,7 +12,7 @@ try {
     const page = await ctx.newPage();
     await page.goto(srv.url + '/settings');
     await page.locator('#s-theme').waitFor();
-    await page.locator('#s-colour + * button').nth(theme === 'light' ? 0 : 1).click();
+    await page.locator('[role=group][aria-labelledby=s-colour] button').nth(theme === 'light' ? 0 : 1).click();
     const original = page.url();
     const bar = page.locator('.tabbar');
     assert.equal(await bar.locator(':scope > *').count(), 5);
@@ -36,7 +36,7 @@ try {
     await page.locator('.more-card a[href^="/week/"]').waitFor();
     await page.keyboard.press('Escape');
     await page.locator('.more-head button').click();
-    const preference = page.getByLabel(lang === 'tr' ? 'Alt çubukta Hafta yerine Ekle' : 'Show Add instead of Week in the bottom bar');
+    const preference = page.getByRole('switch', { name: lang === 'tr' ? 'Alt çubukta Hafta yerine Ekle' : 'Show Add instead of Week in the bottom bar' });
     await preference.uncheck();
     await bar.locator('a[href^="/week/"]').waitFor();
     assert.equal(await bar.locator(':scope > *').count(), 5);

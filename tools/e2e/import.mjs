@@ -8,8 +8,8 @@ try {
   const api=await demoAccount(client(s.url),{lang});
   await api.put('inbox',{items:[],lists:[]});
   const c=await b.newContext();await c.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:s.url}]);const p=await c.newPage();
-  await p.goto(s.url+'/settings');const panel=p.getByTestId('task-import');
-  const choose=async(source='todoist')=>{await panel.getByRole('button',{name:lang==='tr'?'Başka uygulamadan al':'Import from another app',exact:true}).click();await panel.locator('select').selectOption(source);await panel.locator('input[type=file]').setInputFiles(`tools/fixtures/import/${source}.csv`);await panel.getByTestId('task-import-preview').waitFor();};
+  await p.goto(s.url+'/settings/data');const panel=p.getByTestId('task-import');
+  const choose=async(source='todoist')=>{await p.locator('section[aria-labelledby=s-import]').getByRole('button',{name:lang==='tr'?'İçe aktar':'Import',exact:true}).click();await p.getByRole('button',{name:lang==='tr'?'Başka bir uygulamadan':'From another app',exact:true}).click();await panel.locator('select').selectOption(source);await panel.locator('input[type=file]').setInputFiles(`tools/fixtures/import/${source}.csv`);await panel.getByTestId('task-import-preview').waitFor();};
   const cancel=()=>panel.getByRole('button',{name:lang==='tr'?'Vazgeç':'Cancel',exact:true}).click();
   const apply=()=>panel.getByRole('button',{name:lang==='tr'?'İçe aktar':'Import tasks',exact:true}).click();
   // Poll the server directly: browser fetches may observe the service worker's local document.

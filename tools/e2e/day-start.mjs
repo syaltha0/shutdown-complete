@@ -33,7 +33,7 @@ try {
   await p.goto(s.url);
   const todayLink = () => p.locator('.rail a.rail-item').filter({ has: p.locator('.label', { hasText: /^Today$/ }) });
   await p.locator('.rail').waitFor();
-  await p.goto(s.url + '/settings');
+  await p.goto(s.url + '/settings/day');
   await p.locator('#s-daystart').waitFor();
   check(await p.locator('#s-daystart').inputValue() === '240', 'Settings shows the saved day start');
   await p.locator('#s-daystart').selectOption('0');
