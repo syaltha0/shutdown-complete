@@ -54,9 +54,10 @@ try {
   await page.locator('.focus-grid').waitFor();
   assert.equal(await page.locator('.friends').count(),0);
   await page.goto(srv.url+'/settings');
+  await page.locator('section.set-row').filter({ has: page.locator('#s-features') }).locator('button.set-toggle').click();
   const featureOrder = ['inbox','boards','countdown','habits','metrics','friends','exams','longTerm'];
   for (const feature of ['boards','friends','longTerm']) {
-    await page.locator('.feature-row input').nth(featureOrder.indexOf(feature)).check();
+    await page.locator('#s-features-editor input').nth(featureOrder.indexOf(feature)).check();
     await page.waitForTimeout(1200);
     assert.equal((await api.get('settings')).value.features[feature],true);
   }
