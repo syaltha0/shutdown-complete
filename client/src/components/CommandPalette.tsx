@@ -30,7 +30,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const prefix = fold(query.slice(0,colon).trim()), body = query.slice(colon+1).trim();
   const task = colon >= 0 && P.taskAliases.some(s=>fold(s)===prefix), capture = colon >= 0 && P.captureAliases.some(s=>fold(s)===prefix);
   // a line read as a place to go, a block or a task (lib/paletteParse.ts); the "Task: …" form with a colon is handled below
-  const parsed = task || capture ? null : parsePalette(query, t, settings.weekStart);
+  const parsed = task || capture ? null : parsePalette(query, t, settings.weekStart, settings.defaultBlockMinutes);
   // a task line does not wait for the inbox to load: the save reads it (updateKey)
   const natural = parsed && (parsed.type !== 'task' || featureOn(settings,'inbox')) ? parsed : null;
   const adding = !!natural && natural.type !== 'go';

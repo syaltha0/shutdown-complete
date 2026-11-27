@@ -190,7 +190,7 @@ function durationAt(t: Tok[], i: number): { min: number; n: number } | null {
 }
 
 /** "block 15:00 1h deep Chapter draft" → a block draft: the first words are the keyword, the rest in any order. */
-export function parseBlock(input: string, base: string): BlockDraft | null {
+export function parseBlock(input: string, base: string, defaultMinutes = 60): BlockDraft | null {
   const t = tokens(input);
   let i = 0;
   if (t[i]?.f === 'add') i++;
@@ -223,7 +223,7 @@ export function parseBlock(input: string, base: string): BlockDraft | null {
     name.push(t[i].raw); nameStarted = true; i++;
   }
   if (start < 0) return null;
-  if (end < 0) end = start + (dur || 60);
+  if (end < 0) end = start + (dur || defaultMinutes);
   end = Math.min(end, 1440);
   if (end <= start) return null;
   return { date: date ?? base, dateGiven: !!date, start, end, kind: kind ?? 'deep', label: name.join(' ').trim() };
@@ -238,8 +238,8 @@ export function parseTaskCommand(input: string): string | null {
 }
 
 /** The first reading of a palette line: a block, a task, or a place to go. */
-export function parsePalette(input: string, base: string, start: 1 | 0 | 6 = 1): PaletteIntent | null {
-  const draft = parseBlock(input, base);
+export function parsePalette(input: string, base: string, start: 1 | 0 | 6 = 1, defaultMinutes = 60): PaletteIntent | null {
+  const draft = parseBlock(input, base, defaultMinutes);
   if (draft) return { type: 'block', draft };
   const body = parseTaskCommand(input);
   if (body) return { type: 'task', body };
