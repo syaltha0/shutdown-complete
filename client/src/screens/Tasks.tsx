@@ -24,7 +24,7 @@ import { insertAt, offerUndo } from '../lib/undo';
 import { InboxTriage } from '../components/InboxTriage';
 import { DayChips } from './Templates';
 import { updateKey, useDoc } from '../lib/useDoc';
-import { SettingRow } from '../components/SettingRow';
+import { SettingRow, SwitchRow } from '../components/SettingRow';
 import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '../lib/taskQuickAdd';
 import { cleanTrash, trashTasks, restoreTasks } from '../lib/taskTrash';
 import { taskMatches } from '../lib/taskSearch';
@@ -93,7 +93,9 @@ function InboxTasks({ view: asked }: { view?: string }) {
   // going through the inbox one task at a time: the tasks waiting when it opened
   const [triage, setTriage] = useState<string[] | null>(null);
   const [draft, setDraft] = useState('');
-  const [smartAdd, setSmartAdd] = useState(true);
+  const [literalEntry, setLiteralEntry] = useState(false);
+  const smartAdd = settings.smartTaskSyntax !== false && !literalEntry;
+  const setSmartAdd = (enabled: boolean) => setLiteralEntry(!enabled);
   const parsedDraft = smartAdd ? parseTaskDraft(draft, lists, today()) : { text: draft.trim() };
   const addInput = useRef<HTMLInputElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -376,6 +378,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             {view === DEFAULT_LIST && waitingInInbox.length > 0 && <button type="button" className="btn" onClick={() => { setOpenId(null); setSel(null); setTriage(waitingInInbox.map((t) => t.id)); }}>{T.triage.start(waitingInInbox.length)}</button>}
             <button type="button" className={`btn${sel ? ' primary' : ' ghost'}`} aria-pressed={!!sel} onClick={() => { setSel(sel ? null : new Set()); setOpenId(null); }}>{sel ? T.tkSelectDone : T.tkSelect}</button>
             <details className="tk-tools"><summary className="btn ghost">{T.tkTools}</summary><div className="tk-tools-body"><div className="settings-list">
+<SwitchRow id="s-smart-syntax" title={T.smartTaskSyntax} about={T.smartTaskSyntaxAbout} checked={settings.smartTaskSyntax !== false} onChange={v => updateSettings(s => ({...s, smartTaskSyntax:v}))}/>
 <SettingRow id="s-capture-list" title={T.researchSettings.capture} about={T.researchSettings.captureAbout}><select className="input" value={lists.some(l => l.id === settings.defaultCaptureList) ? settings.defaultCaptureList : DEFAULT_LIST} onChange={e => updateSettings(s => ({...s, defaultCaptureList:e.target.value}))}>{lists.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></SettingRow>
 <SettingRow id="s-task-position" title={T.researchSettings.position} about={T.researchSettings.positionAbout} body={<ol className="set-note">{[1, 2, 3].map(n => <li key={n}>{n === ((settings.newTaskPosition ?? 'bottom') === 'top' ? 1 : 3) ? T.settingsUi.taskPreviewNew : T.settingsUi.taskPreviewExisting}</li>)}</ol>}><div className="segmented" role="group" aria-labelledby="s-task-position">{(['top','bottom'] as const).map(p => <button type="button" key={p} aria-pressed={(settings.newTaskPosition ?? 'bottom') === p} onClick={() => updateSettings(s => ({...s,newTaskPosition:p}))}>{T.researchSettings[p]}</button>)}</div></SettingRow></div><button type="button" className="btn ghost" onClick={() => setEditingFilter({ id: uid(), name: '' })}>{T.tkFilterNew}</button><label className="tk-sort">
               <span className="sr-only">{T.tkSortLabel}</span>

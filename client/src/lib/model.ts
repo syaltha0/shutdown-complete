@@ -315,6 +315,7 @@ export function workDaysOf(s: Pick<Settings, 'workDays' | 'notify'>): number[] {
 export interface ScheduleException { id: string; from: string; to: string; label: string; applies: 'all' | string[] }
 export interface Settings {
   defaultCaptureList?: string;
+  smartTaskSyntax?: boolean;
   newTaskPosition?: 'top' | 'bottom';
   dateFormat?: 'language' | 'dmy' | 'mdy' | 'iso';
   dailyWorkloadHours?: number;

@@ -4,6 +4,11 @@ import { parseTaskDraft, unknownTaskLists } from '../../client/src/lib/taskQuick
 import { taskIcs, parseTodo, upsert } from '../src/vtodo.mjs';
 
 const lists = [{ id: 'work', name: 'İş' }, { id: 'en-work', name: 'Work' }];
+test('disabled smart syntax preserves every token as literal text', () => {
+  const text = 'Read tomorrow 10:00 #Work @review !1';
+  assert.deepEqual(parseTaskDraft(text, lists, '2026-11-27', false), {text});
+  assert.equal(parseTaskDraft(text, lists, '2026-11-27').dueTime, '10:00');
+});
 for (const input of ['Rapor yarın 9 #iş !1 @inceleme', 'Rapor tomorrow at 9 #İş !1 @inceleme']) {
   test(`quick add and VTODO round trip: ${input}`, () => {
     const parsed = parseTaskDraft(input, lists, '2026-11-13');

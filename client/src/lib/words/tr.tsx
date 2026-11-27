@@ -778,6 +778,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   },
   tkNoMatch: 'Aramaya uyan görev yok.',
   tkDetected: 'Algılanan', tkLiteral: 'Düz metin olarak tut',
+  smartTaskSyntax: 'Akıllı görev sözdizimi', smartTaskSyntaxAbout: 'Tüm görev girişlerinde tarih, saat, liste ve etiketleri algıla.',
   tkTools: 'Filtre ve sırala', tkFilterEmptyHint: 'Sık kullandığın görünümü burada sakla.', tkQuickExamples: ['yarın 9', '#İş', '!1'],
   tkQuickHelp: 'Örnek: Yaz yarın 9 #İş !1 @inceleme · her pazartesi',
   tkSearch: 'Görevlerde ara', tkSortLabel: 'Sıralama',

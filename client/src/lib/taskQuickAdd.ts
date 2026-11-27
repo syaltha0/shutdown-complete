@@ -9,7 +9,8 @@ const fold = (s: string) => s.toLocaleLowerCase('tr-TR');
 const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Deliberately bounded grammar; unsupported text stays in the title. Never creates lists. */
-export function parseTaskDraft(input: string, lists: TaskList[], base: string): Partial<Item> & { text: string } {
+export function parseTaskDraft(input: string, lists: TaskList[], base: string, enabled = true): Partial<Item> & { text: string } {
+  if (!enabled) return { text: input.trim() };
   const result: Partial<Item> & { text: string } = { text: input.trim() };
   let text = result.text;
   const take = (pattern: RegExp, apply: (match: RegExpMatchArray) => boolean | void) => {

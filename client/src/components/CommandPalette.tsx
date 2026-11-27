@@ -65,7 +65,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   add('theme',()=>setThemePref(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
   add('motion',()=>setMotionPref(document.documentElement.dataset.motion === 'reduce' ? 'full' : 'reduce'));
   commands.push({id:'help',label:T.keys.help,shortcut:'?',keywords:`${dict('en').keys.help} ${dict('tr').keys.help}`,run:()=>setTimeout(()=>window.dispatchEvent(new Event('sc:help')),0)});
-  const draft = task ? parseTaskDraft(body,inbox?.lists ?? [],t) : {text:body};
+  const draft = task ? parseTaskDraft(body,inbox?.lists ?? [],t,settings.smartTaskSyntax !== false) : {text:body};
   const dayName = (d: string) => `${weekdayLong(d)} ${shortDate(d)}${d.slice(0,4) === t.slice(0,4) ? '' : ' ' + d.slice(0,4)}`;
   const goName = (g: GoTarget) => g.level === 'day' ? dayName(g.id) : g.level === 'week' ? `${T.nav.week} ${weekNumber(g.id)} · ${rangeLabel(weekStart(g.id), addDays(weekStart(g.id), 6))}` : g.level === 'month' ? monthTitle(g.id) : g.level === 'quarter' ? `Q${g.id.slice(-1)} ${g.id.slice(0,4)}` : g.id;
   const blockName = (d: BlockDraft) => `${P.blockWord} · ${dayName(d.date)} ${clock(d.start)}–${clock(d.end)} · ${T.kinds[d.kind].name} · ${d.label || T.untitledBlock}`;
@@ -75,7 +75,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     offerUndo(P.added(blockName(d)), () => { void updateKey<DayDoc>(key, emptyDay, doc => ({ ...doc, columns: doc.columns.map(c => ({ ...c, blocks: c.blocks.filter(b => b.id !== block.id) })) })); });
   };
   const addTask = async (body: string) => {
-    const item = { ...parseTaskDraft(body, inbox?.lists ?? [], t), id: uid(), done: false, created: new Date().toISOString() };
+    const item = { ...parseTaskDraft(body, inbox?.lists ?? [], t, settings.smartTaskSyntax !== false), id: uid(), done: false, created: new Date().toISOString() };
     await updateKey<InboxDoc>('inbox', emptyInbox, d => ({ ...d, items: insertCaptured(d.items, captureTask(d, item, settings), settings) }));
     offerUndo(P.added(`${P.taskWord} · ${item.text}`), () => { void updateKey<InboxDoc>('inbox', emptyInbox, d => ({ ...d, items: d.items.filter(x => x.id !== item.id) })); });
   };
@@ -86,7 +86,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     filtered.unshift({id:'block-add',label:`${P.add}: ${blockName(d)}`,note:clash.length ? T.blockOverlap([...new Set(clash)].slice(0,2).join(', ')) : undefined,run:()=>addBlock(d)});
   }
   if (natural?.type === 'task') {
-    const d = parseTaskDraft(natural.body, inbox?.lists ?? [], t), list = d.list && inbox?.lists?.find(l=>l.id===d.list)?.name;
+    const d = parseTaskDraft(natural.body, inbox?.lists ?? [], t, settings.smartTaskSyntax !== false), list = d.list && inbox?.lists?.find(l=>l.id===d.list)?.name;
     const meta = [d.due && shortDate(d.due), d.dueTime && clockText(d.dueTime), d.priority && `!${d.priority}`, list, ...(d.tags ?? []).map(x=>`@${x}`)].filter(Boolean);
     const text = natural.body;
     filtered.unshift({id:'task-add',label:`${P.add}: ${P.taskWord} · ${[d.text, ...meta].join(' · ')}`,run:()=>addTask(text)});
