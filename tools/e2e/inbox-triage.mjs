@@ -29,7 +29,7 @@ try {
     const page = await ctx.newPage();
     const tag = `${lang} ${theme} ${width}`;
     await page.goto(srv.url + '/settings'); await page.locator('#s-theme').waitFor();
-    await page.locator('#s-colour + * button').nth(theme === 'light' ? 0 : 1).click();
+    await page.locator('[role=group][aria-labelledby=s-colour] button').nth(theme === 'light' ? 0 : 1).click();
     await api.put('inbox', fresh());
     const inbox = async () => (await api.get('inbox')).value;
     const dayDoc = async (d) => (await api.get('day:' + d)).value ?? { tasks: [] };
