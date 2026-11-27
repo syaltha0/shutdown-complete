@@ -60,23 +60,26 @@ export function FocusConfig() {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const view = root.current?.closest<HTMLElement>('.focus-settings-view');
-    if (!view) return;
+    const scroller = view ?? window;
     const spy = () => {
       const nav = root.current?.querySelector<HTMLElement>('.fc-nav');
-      const line = view.getBoundingClientRect().top + (nav?.offsetHeight ?? 0) + view.clientHeight / 3;
+      const line = view ? view.getBoundingClientRect().top + (nav?.offsetHeight ?? 0) + view.clientHeight / 3 : 110;
       let on = 'durations';
       for (const [key] of sections) { const el = document.getElementById(`${id}-${key}`); if (el && el.getBoundingClientRect().top <= line) on = key; }
       // at the very end the last section counts as in view even when it is short
-      if (view.scrollTop + view.clientHeight >= view.scrollHeight - 2) on = sections.at(-1)![0];
+      if (view && view.scrollTop + view.clientHeight >= view.scrollHeight - 2) on = sections.at(-1)![0];
       setCurrent(on);
     };
-    view.addEventListener('scroll', spy, { passive: true });
-    return () => view.removeEventListener('scroll', spy);
+    scroller.addEventListener('scroll', spy, { passive: true });
+    spy();
+    return () => scroller.removeEventListener('scroll', spy);
   }, [id]);
   const go = (key: string) => {
     const view = root.current?.closest<HTMLElement>('.focus-settings-view'), el = document.getElementById(`${id}-${key}`), nav = root.current?.querySelector<HTMLElement>('.fc-nav');
-    if (!view || !el) return;
-    view.scrollTo({ top: el.offsetTop - (nav?.offsetHeight ?? 0) - 16, behavior: document.documentElement.dataset.motion === 'reduce' ? 'auto' : 'smooth' });
+    if (!el) return;
+    const behavior = document.documentElement.dataset.motion === 'reduce' ? 'auto' : 'smooth';
+    if (view) view.scrollTo({ top: el.offsetTop - (nav?.offsetHeight ?? 0) - 16, behavior });
+    else window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 90, behavior });
     setCurrent(key);
   };
   // one cycle of rounds, drawn to scale: focus, short breaks between, the long break at the end
