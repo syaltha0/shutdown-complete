@@ -23,6 +23,7 @@ export type ServerStatusData = {
         data: number | null;
         database: number | null;
         free: number | null;
+        total: number | null;
         used: number | null;
     };
     accounts: number;

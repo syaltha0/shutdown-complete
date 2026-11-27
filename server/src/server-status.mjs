@@ -30,4 +30,14 @@ export function warnings(s, now=Date.now()) {
  return out;
 }
 async function size(dir) { let n=0; for(const f of await readdir(dir)){const p=join(dir,f),s=await lstat(p); if(s.isSymbolicLink()) continue; n+=s.isDirectory()?await size(p):s.size;} return n; }
-export async function storage(dir) { try { const d=await statfs(dir); return {data:await size(dir),database:(await stat(join(dir,'planner.db'))).size,free:d.bavail*d.bsize,used:1-d.bavail/d.blocks}; }catch{return {data:null,database:null,free:null,used:null};} }
+// The database's disk use includes its write-ahead log (-wal) and index (-shm): with WAL most recent writes live in
+// the log until a checkpoint, so planner.db alone can read a few KB. `used` is the disk's fill level the way df
+// reports it: blocks in use over blocks in use plus those this process may still write (root's reserve excluded).
+export async function storage(dir) {
+ try {
+ const d=await statfs(dir), db=join(dir,'planner.db'); let database=0;
+ for(const f of [db,db+'-wal',db+'-shm']) { try { database+=(await stat(f)).size; } catch {} }
+ const taken=d.blocks-d.bfree;
+ return {data:await size(dir),database,free:d.bavail*d.bsize,total:d.blocks*d.bsize,used:taken+d.bavail>0?taken/(taken+d.bavail):null};
+ }catch{return {data:null,database:null,free:null,total:null,used:null};}
+}
