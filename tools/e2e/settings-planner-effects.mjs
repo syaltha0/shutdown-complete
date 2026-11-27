@@ -50,7 +50,7 @@ try {
  await go('/day/'+next);await page.getByText('E2E lesson',{exact:true}).first().waitFor();check('deleting exception restores timetable',true);
  await settings();await card('s-ritual').getByRole('button',{name:/Add.*step/i}).click();await card('s-ritual').locator('input').last().fill('E2E shutdown step');await saved();
  await go('/shutdown/'+date);await page.getByText('E2E shutdown step',{exact:true}).waitFor();check('added ritual step appears in shutdown',true);
- await settings();await card('s-ritual').locator('.ritual-row').last().locator('button').click();await saved();await go('/shutdown/'+date);check('deleted ritual step disappears',await page.getByText('E2E shutdown step',{exact:true}).count()===0);
+ await settings();await card('s-ritual').locator('.ritual-row').last().locator('button[aria-label^="Remove"]').click();await saved();await go('/shutdown/'+date);check('deleted ritual step disappears',await page.getByText('E2E shutdown step',{exact:true}).count()===0);
  await settings();await page.locator('#cal-name').fill('E2E local');await page.locator('#cal-url').fill(`http://127.0.0.1:${feed.address().port}/feed.ics`);await card('s-cal').locator('button[type=submit]').click();await card('s-cal').locator('.cal-row').waitFor();check('local calendar feed added',(await saved()).calendars.some(c=>c.name==='E2E local'));
  await go('/day/'+next);await page.getByText('Local feed meeting',{exact:true}).first().waitFor();check('calendar event appears on day',true);
  await settings();await card('s-cal').locator('.cal-row button').click();check('calendar removal persists',(await saved()).calendars.length===0);await go('/day/'+next);check('removed calendar event disappears',await page.getByText('Local feed meeting',{exact:true}).count()===0);

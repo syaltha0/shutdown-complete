@@ -45,5 +45,26 @@ try {
  await p.locator('[aria-labelledby=s-cal] button').filter({ hasText: 'Refresh now' }).click();
  await p.locator('[aria-labelledby=s-cal] [role=status]').waitFor();
  await p.goto(srv.url + '/'); await p.waitForURL('**/day/*');
- console.log('New planner: quiet-hours decision boundaries, settings persistence, ritual reorder after reload, root routing passed; two screenshots saved.');
+ const date = '2026-12-01';
+ await p.setViewportSize({ width: 1440, height: 1000 });
+ await p.goto(srv.url + '/day/' + date);
+ await p.locator('button:visible').filter({ hasText: /^Add a block$/ }).first().click();
+ await p.locator('#be-label').fill('Default duration check');
+ const start = Number(await p.locator('#be-start').inputValue()), end = Number(await p.locator('#be-end').inputValue());
+ assert.equal(end - start, 45);
+ await p.locator('dialog[open] button[type=submit]').click();
+ await p.waitForTimeout(1000);
+ const created = (await api.get('day:' + date)).value.columns.at(-1).blocks.find(b => b.label === 'Default duration check');
+ assert.equal(created.end - created.start, 45);
+ await p.goto(srv.url + '/shutdown/' + date);
+ await p.locator('.ritual-step span').first().waitFor();
+ assert.equal(await p.locator('.ritual-step span').first().textContent(), texts[1]);
+ await p.goto(srv.url + '/settings');
+ const current = (await api.get('settings')).value;
+ await api.put('settings', { ...current, calendars: [{ id: 'dead', name: 'Dead feed', url: 'http://127.0.0.1:1/feed.ics' }] });
+ await p.reload();
+ await p.locator('[aria-labelledby=s-cal] button').filter({ hasText: 'Refresh now' }).click();
+ await p.locator('[aria-labelledby=s-cal] [role=alert]').waitFor();
+ assert((await p.locator('[aria-labelledby=s-cal] [role=alert]').textContent()).includes('Dead feed'));
+ console.log('New planner: quiet-hour decision boundaries, persisted defaults, 45-minute block creation, root routing, shutdown ritual order, changed ICS refresh and dead-feed error passed; two screenshots saved.');
 } finally { await browser.close(); srv.stop(); feed.close(); }
