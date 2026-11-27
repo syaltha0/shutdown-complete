@@ -1,3 +1,4 @@
+import { ScheduleExceptions } from './ScheduleExceptions';
 import { CalendarView } from '../components/CalendarView';
 import { useState } from 'react';
 import { useSettings } from '../App';
@@ -27,6 +28,9 @@ export function Month({ id }: { id: string }) {
   const weeks = monthWeeks(id);
   const first = weekDays(weeks[0])[0], last = weekDays(weeks[weeks.length - 1])[6];
   const { docs } = useRange<DayDoc>(`day:${first}`, `day:${last}`);
+  const [selecting, setSelecting] = useState(false);
+  const [selection, setSelection] = useState<{ from: string; to: string }>();
+  const [anchor, setAnchor] = useState<string>();
   const [newDate, setNewDate] = useState(`${id}-01`);
   const [newText, setNewText] = useState('');
   const [datesExpanded, setDatesExpanded] = useState(() => {
@@ -168,6 +172,7 @@ export function Month({ id }: { id: string }) {
         <section className="panel flush span-7 month-cal" aria-labelledby="cal-h" data-anim>
           <header>
             <h2 id="cal-h">{T.monthCalendar}</h2>
+            <button type="button" className="btn" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setAnchor(undefined); }}>{T.dayOff.select}</button>
             <div className="legend">
               <span><i className="lg-shut" />{T.legendShutdown}</span>
               {habits.length > 0 && <span><i className="lg-habit" />{T.legendHabits}</span>}
@@ -189,9 +194,10 @@ export function Month({ id }: { id: string }) {
                   const done = doc ? habits.filter((h) => doc.metrics[h.id] === true).length : 0;
                   const remember = dates.filter((x) => x.date === d);
                   return (
-                    <a key={d} href={`/day/${d}`} onClick={onLinkClick}
-                      className={`cal-day${inMonth ? '' : ' out'}${d === t ? ' is-today' : ''}`}>
+                    <a key={d} href={`/day/${d}`} onClick={e => { if (!selecting) { onLinkClick(e); return; } e.preventDefault(); if (!anchor) { setAnchor(d); setSelection({ from: d, to: d }); } else { setSelection({ from: anchor < d ? anchor : d, to: anchor > d ? anchor : d }); setAnchor(undefined); } }}
+                      className={`cal-day${inMonth ? '' : ' out'}${d === t ? ' is-today' : ''}${selecting && selection && selection.from <= d && d <= selection.to ? ' day-off-selected' : ''}`}>
                       <span className="dn num">{Number(d.slice(8))}</span>
+                      {(settings.exceptions ?? []).filter(e => e.from <= d && d <= e.to).map(e => <span className="rem day-off-mark" key={e.id} title={e.label || T.dayOff.title}>{e.label || T.dayOff.title}</span>)}
                       {doc?.shutdown.done && <span className="shut" title={T.legendShutdown} />}
                       {typeof deep === 'number' && <span className="dv num">{deep} {settings.metrics.find((m) => m.id === 'deep')?.unit ?? ''}</span>}
                       {remember.slice(0, 2).map((r) => <span key={r.id} className="rem" title={r.text}>{r.text}</span>)}
@@ -209,6 +215,7 @@ export function Month({ id }: { id: string }) {
           </div>
         </section>
       </div>
+      <section className="panel" id="month-days-off"><ScheduleExceptions settings={settings} update={updateSettings} selection={selection} /></section>
       <ExamPlanner open={!!examOpen} exam={examOpen?.exam ?? null} onClose={() => setExamOpen(null)} />
     </div>
   );

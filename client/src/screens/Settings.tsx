@@ -4,7 +4,7 @@ import { SettingsGroup } from '../components/SettingsGroup';
 import { DayChips } from './Templates';
 import { SettingsIndex } from '../components/SettingsIndex';
 import { TaskImport } from './TaskImport';
-import { ScheduleExceptions } from './ScheduleExceptions';
+
 import { useExportDownload } from './Publication';
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
@@ -148,22 +148,18 @@ function PlannerSettings() {
               {Array.from({ length: 7 }, (_, i) => ((settings.weekStart ?? 1) + i) % 7).map(day => <option key={day} value={day}>{new Intl.DateTimeFormat(T.locale, { weekday: 'long' }).format(new Date(2026, 10, 22 + day))}</option>)}
             </select>
           </SettingRow>
-          <SettingRow id="s-hours" title={T.workday} about={settings.wholeDay ? T.wholeDayAbout : W.hoursAbout} className="set-hours"
-            summary={settings.wholeDay ? undefined : W.hoursSummary(settings.endHour - settings.startHour)}>
-            <Segmented role="group" aria-labelledby="s-hours">
-              <button type="button" aria-pressed={!settings.wholeDay} onClick={() => update((s) => ({ ...s, wholeDay: false }))}>{T.setHours}</button>
-              <button type="button" aria-pressed={!!settings.wholeDay} onClick={() => update((s) => ({ ...s, wholeDay: true }))}>{T.wholeDay}</button>
-            </Segmented>
-            {!settings.wholeDay && <span className="set-range">
+          <SettingRow id="s-hours" title={T.workday} about={`${W.hoursAbout} · ${W.hoursSummary(settings.wholeDay ? 24 : settings.endHour - settings.startHour)}`} className="set-hours">
+            <span className="set-range">
               <select id="s-start" className="input num time" aria-label={T.startsAt} value={settings.startHour}
                 onChange={(e) => update((s) => ({ ...s, startHour: Number(e.target.value), endHour: Math.max(s.endHour, Number(e.target.value) + 1) }))}>
                 {hours.slice(0, 24).map((h) => <option key={h} value={h}>{clock(h * 60)}</option>)}
               </select>
               <span aria-hidden="true">–</span>
-              <select id="s-end" className="input num time" aria-label={T.endsAt} value={settings.endHour} onChange={(e) => update((s) => ({ ...s, endHour: Number(e.target.value) }))}>
+              <select id="s-end" className="input num time" aria-label={T.endsAt} value={settings.wholeDay ? "whole" : settings.endHour} onChange={(e) => update((s) => e.target.value === "whole" ? ({ ...s, wholeDay: true }) : ({ ...s, wholeDay: false, endHour: Number(e.target.value) }))}>
                 {hours.filter((h) => h > settings.startHour).map((h) => <option key={h} value={h}>{clock(h * 60)}</option>)}
+                <option value="whole">{T.dayOff.end}</option>
               </select>
-            </span>}
+            </span>
           </SettingRow>
           <SettingRow id="s-daystart-title" title={T.dayStartsAt} about={T.dayStartAbout}>
             <select id="s-daystart" className="input num" aria-labelledby="s-daystart-title" value={settings.dayStart ?? 0}
@@ -172,7 +168,7 @@ function PlannerSettings() {
             </select>
           </SettingRow>
           <WeeklySchedule />
-          <ScheduleExceptions settings={settings} update={update} />
+
           <SettingRow id="s-carry" title={T.carryTitle} about={W.carryAbout}>
             <Segmented role="group" aria-labelledby="s-carry">
               <button type="button" aria-pressed={(settings.carryTasks ?? 'ask') === 'ask'} onClick={() => update((s) => ({ ...s, carryTasks: 'ask' }))}>{T.carryAsk}</button>

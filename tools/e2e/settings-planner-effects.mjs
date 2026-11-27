@@ -31,7 +31,8 @@ try {
  await card('s-focus').locator('.focus-config > section').first().evaluate(e=>e.scrollIntoView());
  await page.waitForTimeout(100);
  check('focus indicator follows manual page scroll',await card('s-focus').locator('.fc-nav button').first().getAttribute('aria-current')==='true');
- await settings();await card('s-hours').locator('[role=group]').first().locator('button').first().click();
+ await settings();
+ await page.locator('#s-end').selectOption('whole');check('end of day persists',(await saved()).wholeDay===true);await go('/day/'+next);await page.locator('.hours').first().waitFor();check('end of day shows full grid',(await page.locator('.hours').first().innerText()).includes('00:00')&&(await page.locator('.hours').first().innerText()).includes('23:00'));await settings();
  await page.locator('#s-start').selectOption('6'); await page.locator('#s-end').selectOption('22'); await saved();
  await go('/day/'+next); await page.locator('.hours').first().waitFor();
  check('work hours change day timeline', (await page.locator('.hours').first().innerText()).includes('06:00')&&(await page.locator('.hours').first().innerText()).includes('21:00'));
@@ -44,10 +45,10 @@ try {
  check('timetable text import persists',(await saved()).schedule.some(r=>r.label==='E2E lesson'));
  await card('s-sched').getByRole('button',{name:'Import a timetable',exact:true}).click();await dialog.getByRole('button',{name:'Calendar file',exact:true}).click();await dialog.locator('input[type=file]').setInputFiles({name:'timetable.ics',mimeType:'text/calendar',buffer:Buffer.from(ics.replace('Local feed meeting','E2E file lesson'))});await dialog.getByRole('button',{name:'Add 1 to the weekly schedule',exact:true}).click();check('ICS timetable import persists',(await saved()).schedule.some(r=>r.label==='E2E file lesson'));
  await go('/day/'+next);await page.getByText('E2E lesson',{exact:true}).first().waitFor();check('imported timetable appears on day',true);
- await settings();await card('s-exceptions').locator('.set-toggle').click();await page.locator('#ex-from').fill(next);await page.locator('#ex-to').fill(next);await page.locator('#ex-label').fill('E2E holiday');
+ await go('/month/'+next.slice(0,7));await page.getByRole('button',{name:'Select days',exact:true}).click();await page.locator(`a.cal-day[href="/day/${next}"]`).click();await page.locator('#ex-label').fill('E2E holiday');
  await card('s-exceptions').getByRole('button',{name:/Add/}).click();await saved();
  await go('/day/'+next);await page.locator('.day-screen').waitFor();check('exception suppresses timetable on day',await page.getByText('E2E lesson',{exact:true}).count()===0);
- await settings();await card('s-exceptions').getByRole('button',{name:/E2E holiday/}).click();await saved();
+ await page.getByRole('button',{name:'Holiday / day off',exact:true}).click();await page.getByRole('button',{name:'Remove day off',exact:true}).click();await saved();
  await go('/day/'+next);await page.getByText('E2E lesson',{exact:true}).first().waitFor();check('deleting exception restores timetable',true);
  await moved('s-ritual');await card('s-ritual').getByRole('button',{name:/Add.*step/i}).click();await card('s-ritual').locator('input').last().fill('E2E shutdown step');await saved();
  await go('/shutdown/'+date);await page.getByText('E2E shutdown step',{exact:true}).waitFor();check('added ritual step appears in shutdown',true);

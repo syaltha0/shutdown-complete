@@ -258,3 +258,9 @@
 @media (max-width: 700px) {
   .set-row.set-hours .set-summary { order: 3; }
 }
+
+.day-off-selected { background: var(--ground); outline: 1px solid var(--ink); outline-offset: -2px; }
+.day-off-mark { border-bottom: 1px solid currentColor; opacity: .7; }
+
+.day-title:has(.set-menu button[aria-expanded="true"]) { position: relative; z-index: 10; }
+.cal-day .day-off-mark { display: block; font-size: 10px; line-height: 12px; }

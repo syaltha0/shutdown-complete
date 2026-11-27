@@ -47,7 +47,7 @@ try {
    }
   }
   await openEditor('');
-  for(const id of ['s-hours','s-carry','s-start-screen']) {
+  for(const id of ['s-carry','s-start-screen']) {
    const group=card(id).locator('[role="group"]').first(); const button=group.locator('button').last(); await button.click(); await settle(); check(`${id} segmented choice persists`,await card(id).locator('[role="group"]').first().locator('button').last().getAttribute('aria-pressed')==='true');
   }
   check('install section removed',await card('s-install').count()===0);

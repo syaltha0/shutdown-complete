@@ -8,6 +8,7 @@ import { decideMoves } from '../lib/taskDeferral';
 import { FocusLog } from '../components/FocusLog';
 import { CalendarView } from '../components/CalendarView';
 import { useEffect, useRef, useState } from 'react';
+import { MenuButton } from '../components/SettingRow';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
@@ -111,6 +112,10 @@ export function Day({ date }: { date: string }) {
       </div>
       <div className="title-actions"><span className="day-view"><CalendarView view="day" date={date} /></span>
         <SaveStamp status={status} />
+        <MenuButton label={T.dayOff.title} title={T.dayOff.title} items={[{ key: 'day-off', label: (settings.exceptions ?? []).some(e => e.from <= date && date <= e.to) ? T.dayOff.remove : T.dayOff.make, onSelect: () => updateSettings(s => {
+          const matches = (s.exceptions ?? []).filter(e => e.from <= date && date <= e.to);
+          return { ...s, exceptions: matches.length ? (s.exceptions ?? []).flatMap(e => !matches.includes(e) ? [e] : [...(e.from < date ? [{ ...e, to: addDays(date, -1) }] : []), ...(date < e.to ? [{ ...e, id: uid(), from: addDays(date, 1) }] : [])]) : [...(s.exceptions ?? []), { id: uid(), from: date, to: date, label: '', applies: 'all' }] };
+        }) }]} />
         <div className="stepper">
           <a className="btn icon" href={`/day/${addDays(date, -1)}`} onClick={onLinkClick} aria-label={T.prevDay}><IconLeft /></a>
           <a className="btn" href={`/day/${t}`} onClick={onLinkClick} aria-disabled={isToday}>{T.todayBtn}</a>
