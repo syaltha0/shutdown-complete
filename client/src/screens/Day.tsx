@@ -132,6 +132,7 @@ export function Day({ date }: { date: string }) {
     return (
       <div className="swipe-area" ref={swipe}>
         {head}
+      
 
         {status === 'error' ? <DocNotice status={status} error={error} retry={retry} /> : <DaySkeleton />}
       </div>
@@ -244,6 +245,7 @@ export function Day({ date }: { date: string }) {
   const reviseDefault = Math.min(r1 - 15, Math.max(floor + 15, isToday ? Math.floor(now / 15) * 15 : floor + 60));
   const totals = plannedByKind(col);
   const span = r1 - floor;
+  const workMinutes = col.blocks.filter(b => b.kind !== 'personal').reduce((sum,b) => sum + Math.max(0,b.end-b.start),0);
   const planned = col.blocks.reduce((s, b) => s + b.end - b.start, 0);
   const nowBlock = isToday ? col.blocks.find((b) => now >= b.start && now < b.end && b.kind !== 'personal') ?? null : null;
   const kindsOnScreen = KIND_IDS.filter((k) => blocks.some((b) => b.kind === k));
@@ -322,7 +324,7 @@ export function Day({ date }: { date: string }) {
 
   return (
     <div className={`swipe-area day-screen${settings.metrics.filter(m => !m.archived).length > 8 ? " day-dense" : ""}`} ref={swipe}>
-      <PrintHeader date={date} />
+      <PrintHeader date={date} />{settings.dailyWorkloadHours && workMinutes > settings.dailyWorkloadHours * 60 ? <p className="meta" role="status" data-testid="workload-warning">{T.researchSettings.warning}</p> : null}
       {head}
       {(settings.exceptions ?? []).filter(e => e.from <= date && date <= e.to).map(e => <p className="muted" role="note" key={e.id}>{T.scheduleExceptions.noClasses}: {e.label}</p>)}
       <DocNotice status={status} error={error} retry={retry} />

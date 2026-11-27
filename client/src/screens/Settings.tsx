@@ -123,6 +123,7 @@ function PlannerSettings() {
         </SettingsGroup>
 
         <SettingsGroup id="group-day" title={T.plannerGroups.day}>
+          <SettingRow id="s-workload" title={T.researchSettings.workload} about={T.researchSettings.workloadAbout}><input className="input" type="number" min="0" max="24" step="0.5" value={settings.dailyWorkloadHours ?? 0} onChange={e => { const hours=Number(e.target.value); if(Number.isFinite(hours) && hours >= 0 && hours <= 24) update(s=>({...s,dailyWorkloadHours:hours})); }}/></SettingRow>
 <SettingRow id="s-block-length" title={T.blockLength} about={T.settingDescriptions.blockLength}>
             <select className="input" aria-labelledby="s-block-length" value={settings.defaultBlockMinutes ?? 30} onChange={e => update(s => ({ ...s, defaultBlockMinutes: Number(e.target.value) as 15 | 30 | 45 | 60 | 90 }))}>
               {[15, 30, 45, 60, 90].map(n => <option key={n} value={n}>{n} {T.serverStatus.minutes}</option>)}
