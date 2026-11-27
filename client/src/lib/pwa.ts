@@ -1,3 +1,7 @@
+import { inQuietHours } from '../../../server/src/quiet.mjs';
+import type { Settings } from './model';
+let notificationSettings: Settings | undefined;
+export const setNotificationSettings = (s: Settings) => { notificationSettings = s; };
 import { useEffect, useState } from 'react';
 
 // Installing the planner as an app, and its service worker (public/sw.js).
@@ -48,6 +52,7 @@ export async function clearOfflineData() {
 
 /** A notification through the service worker when there is one (needed on phones), otherwise from the page. */
 export async function showNotification(title: string, body: string, url = '/focus', tag = 'focus') {
+  if (inQuietHours(notificationSettings, Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone)) return;
   try {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const reg = await navigator.serviceWorker?.getRegistration();

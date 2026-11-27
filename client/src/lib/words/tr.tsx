@@ -2,6 +2,7 @@
 import type { Words } from './en';
 
 export const tr: Words = {
+  quietHours: 'Sessiz saatler',
   blockLength: 'Varsayılan blok süresi', startScreen: 'Açılış ekranı', moveUp: 'Yukarı taşı', moveDown: 'Aşağı taşı',
   firstDayOfWeek: "Haftanın ilk günü",
   securityLog: {"title": "Güvenlik günlüğü", "all": "Tümü", "login": "Girişler", "admin": "Yönetici", "settings": "Ayarlar", "deleted": "Silinmiş hesap", "more": "Daha fazla", "empty": "Olay yok", "error": "Olaylar yüklenemedi", "kinds": {"admin.operation": "Yönetici işlemi", "login.success": "Oturum açıldı", "login.failed": "Giriş başarısız", "account.password": "Şifre değiştirildi", "account.password-reset": "Şifre sıfırlandı", "account.totp-enable": "İki adımlı doğrulama açıldı", "account.totp-disable": "İki adımlı doğrulama kapatıldı", "account.recovery": "Kurtarma kodları değiştirildi", "account.passkey-add": "Geçiş anahtarı eklendi", "account.passkey-remove": "Geçiş anahtarı kaldırıldı", "admin.approve": "Hesap onaylandı", "admin.suspend": "Hesap askıya alındı", "admin.resume": "Hesap yeniden açıldı", "admin.logout": "Oturumlar kapatıldı", "admin.reset-password": "Şifre yenileme istendi", "admin.promote": "Yönetici eklendi", "admin.demote": "Yönetici kaldırıldı", "admin.delete": "Hesap silindi", "settings.registration": "Kayıt ayarı değiştirildi", "settings.password-policy": "Şifre kuralı değiştirildi", "settings.announcement": "Duyuru değiştirildi"}},

@@ -377,6 +377,7 @@ export function SettingsScreen() {
           </div>
         </section>
 
+        <section className="set-row" aria-labelledby="s-quiet"><div className="about"><h2 id="s-quiet">{T.quietHours}</h2></div><div className="set-panel"><label><input type="checkbox" checked={settings.quietHours?.enabled ?? false} onChange={e => update(s => ({ ...s, quietHours: { from: '22:00', to: '07:00', ...s.quietHours, enabled: e.target.checked } }))} />{T.quietHours}</label>{(['from','to'] as const).map(key => <input key={key} className="input" type="time" aria-label={T.quietHours + ' ' + (key === 'from' ? T.workday : T.quietHours)} value={settings.quietHours?.[key] ?? (key === 'from' ? '22:00' : '07:00')} onChange={e => update(s => ({ ...s, quietHours: { enabled: false, from: '22:00', to: '07:00', ...s.quietHours, [key]: e.target.value } }))} />)}</div></section>
         <section className="set-row" aria-labelledby="s-notif">
           <div className="about">
             <h2 id="s-notif" tabIndex={-1}>{T.notif.title}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>

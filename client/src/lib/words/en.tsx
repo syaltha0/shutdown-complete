@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const en = {
+  quietHours: 'Quiet hours',
   blockLength: 'Default block length', startScreen: 'Start screen', moveUp: 'Move up', moveDown: 'Move down',
   firstDayOfWeek: "First day of week",
   securityLog: {"title": "Security log", "all": "All", "login": "Sign-ins", "admin": "Administration", "settings": "Settings", "deleted": "Deleted account", "more": "More", "empty": "No events", "error": "Could not load events", "kinds": {"admin.operation": "Administrator operation", "login.success": "Signed in", "login.failed": "Failed sign-in", "account.password": "Password changed", "account.password-reset": "Password reset", "account.totp-enable": "Two-factor enabled", "account.totp-disable": "Two-factor disabled", "account.recovery": "Recovery codes changed", "account.passkey-add": "Passkey added", "account.passkey-remove": "Passkey removed", "admin.approve": "Account approved", "admin.suspend": "Account suspended", "admin.resume": "Account reactivated", "admin.logout": "Sessions signed out", "admin.reset-password": "Password reset required", "admin.promote": "Administrator added", "admin.demote": "Administrator removed", "admin.delete": "Account deleted", "settings.registration": "Registration changed", "settings.password-policy": "Password rules changed", "settings.announcement": "Announcement changed"}},

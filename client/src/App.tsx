@@ -1,3 +1,4 @@
+import { setNotificationSettings } from './lib/pwa';
 import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useState, type ComponentType } from 'react';
 import { api, signedOut, type AuthState, type User } from './lib/api';
 import { navigate, onLinkClick, usePath } from './lib/router';
@@ -152,6 +153,7 @@ function Planner() {
   // "today" follows the day start chosen in Settings (midnight unless set later)
   setDayStart(value.dayStart ?? 0);
   setWeekStart(value.weekStart);
+  setNotificationSettings(value);
   return (
     <SettingsContext.Provider value={{ settings: { ...defaultSettings(), ...value }, update }}>
       {/* a new account sets up its workday first; accounts that already took the tour never see this */}

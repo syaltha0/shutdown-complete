@@ -1,3 +1,4 @@
+import { inQuietHours } from './quiet.mjs';
 import { dayStartOf, onPlanningScale, planningParts } from './planday.mjs';
 import { createECDH, createCipheriv, hkdfSync, createPrivateKey, sign, randomBytes } from 'node:crypto';
 
@@ -207,6 +208,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
   async function check(sub, at) {
     try {
       const settings = db.docs.get(sub.user_id, 'settings')?.value;
+      if (inQuietHours(settings, at, sub.timezone)) return;
       const local = planningLocal(at, sub.timezone, settings);
       await blocks(sub, settings, local, at);
       await focus(sub, settings, local, at);

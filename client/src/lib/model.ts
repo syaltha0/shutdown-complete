@@ -296,6 +296,7 @@ export interface NotifyChoices {
 
 export interface ScheduleException { id: string; from: string; to: string; label: string; applies: 'all' | string[] }
 export interface Settings {
+  quietHours?: { enabled: boolean; from: string; to: string };
   defaultBlockMinutes?: 15 | 30 | 45 | 60 | 90;
   startScreen?: "home" | "day";
   weekStart: 1 | 0 | 6;
