@@ -2,6 +2,7 @@
 import type { Words } from './en';
 
 export const tr: Words = {
+  plannerGroups: {'general': 'Genel', 'day': 'Gün', 'focus': 'Odak ve hatırlatmalar', 'shutdown': 'Kapanış', 'calendars': 'Takvimler', 'data': 'Veri ve yardım'},
   refreshNow: 'Şimdi yenile', lastUpdated: 'Son güncelleme',
   quietHours: 'Sessiz saatler',
   blockLength: 'Varsayılan blok süresi', startScreen: 'Açılış ekranı', moveUp: 'Yukarı taşı', moveDown: 'Aşağı taşı',

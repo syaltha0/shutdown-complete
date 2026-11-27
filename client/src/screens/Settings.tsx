@@ -82,7 +82,8 @@ export function SettingsScreen() {
   const { user, source } = useAccount();
   const path = usePath();
   const tab = path === '/settings/account' ? 'account' : path === '/settings/server' && user.isAdmin ? 'server' : 'planner';
-  const sections = [{ id: 's-lang', label: T.language }, { id: 's-features', label: T.featuresTitle }, { id: 's-theme', label: T.appearance }, { id: 's-install', label: T.installTitle }, { id: 's-hours', label: T.workday }, { id: 's-sched', label: T.scheduleTitle }, { id: 's-carry', label: T.carryTitle }, { id: 's-metrics', label: T.dailyMetrics }, { id: 's-focus', label: T.focusSettings }, { id: 's-remind', label: T.remindTitle }, { id: 's-notif', label: T.notif.title }, { id: 's-tpl', label: T.tplSettings }, { id: 's-ritual', label: T.shutdownRitual }, { id: 's-tour', label: T.tourSettings }, { id: 's-about', label: A.source }, { id: 's-data', label: T.yourData }, { id: 's-cal', label: T.calTitle }].filter(x => x.label.toLocaleLowerCase(T.locale).includes(sectionQuery.toLocaleLowerCase(T.locale)));
+  const groups = [{ label: T.plannerGroups.general, sections: [{ id: 's-lang', label: T.language },{ id: 's-theme', label: T.appearance },{ id: 's-features', label: T.featuresTitle },{ id: 's-install', label: T.installTitle },{ id: 's-start-screen', label: T.startScreen }] },{ label: T.plannerGroups.day, sections: [{ id: 's-block-length', label: T.blockLength },{ id: 's-week-start', label: T.firstDayOfWeek },{ id: 's-hours', label: T.workday },{ id: 's-sched', label: T.scheduleTitle },{ id: 's-carry', label: T.carryTitle },{ id: 's-tpl', label: T.tplSettings }] },{ label: T.plannerGroups.focus, sections: [{ id: 's-focus', label: T.focusSettings },{ id: 's-remind', label: T.remindTitle },{ id: 's-quiet', label: T.quietHours },{ id: 's-notif', label: T.notif.title }] },{ label: T.plannerGroups.shutdown, sections: [{ id: 's-metrics', label: T.dailyMetrics },{ id: 's-ritual', label: T.shutdownRitual }] },{ label: T.plannerGroups.calendars, sections: [{ id: 's-cal', label: T.calTitle }] },{ label: T.plannerGroups.data, sections: [{ id: 's-data', label: T.yourData },{ id: 's-tour', label: T.tourSettings },{ id: 's-about', label: A.source }] }];
+  const sections = groups.flatMap(g => g.sections).filter(x => x.label.toLocaleLowerCase(T.locale).includes(sectionQuery.toLocaleLowerCase(T.locale)));
   const tabs = [
     { id: 'planner', href: '/settings', label: A.tabPlanner },
     { id: 'account', href: '/settings/account', label: A.tabAccount },
@@ -103,13 +104,12 @@ export function SettingsScreen() {
       </nav>
 
       {tab === 'account' ? <AccountSettings /> : tab === 'server' ? <ServerSettings /> : (
-      <div className="settings-layout"><nav className="settings-index" id="settings-index" tabIndex={-1} aria-label={T.sectionNav}><b>{T.sectionNav}</b><label className="settings-section-search"><span className="sr-only">{T.settingsSearch}</span><input className="input" type="search" value={sectionQuery} placeholder={T.settingsSearch} onChange={e => { setSectionQuery(e.target.value); setSectionId(''); }} /></label><select className="input settings-section-select" aria-label={T.sectionNav} value={sectionId} onChange={e => { setSectionId(e.target.value); document.getElementById(e.target.value)?.scrollIntoView({ block: 'start' }); document.getElementById(e.target.value)?.focus({ preventScroll: true }); }}><option value="">{T.sectionNav}</option>{sections.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select><div className="settings-section-links">{sections.map(x => <a key={x.id} href={'#' + x.id}>{x.label}</a>)}</div></nav><div className="settings" onClick={(e) => {
+      <div className="settings-layout"><nav className="settings-index" id="settings-index" tabIndex={-1} aria-label={T.sectionNav}><b>{T.sectionNav}</b><label className="settings-section-search"><span className="sr-only">{T.settingsSearch}</span><input className="input" type="search" value={sectionQuery} placeholder={T.settingsSearch} onChange={e => { setSectionQuery(e.target.value); setSectionId(''); }} /></label><select className="input settings-section-select" aria-label={T.sectionNav} value={sectionId} onChange={e => { setSectionId(e.target.value); document.getElementById(e.target.value)?.scrollIntoView({ block: 'start' }); document.getElementById(e.target.value)?.focus({ preventScroll: true }); }}><option value="">{T.sectionNav}</option>{sections.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select><div className="settings-section-links">{groups.map(g => <div key={g.label}><b>{g.label}</b>{g.sections.filter(x => sections.some(s => s.id === x.id)).map(x => <a key={x.id} href={'#' + x.id}>{x.label}</a>)}</div>)}</div></nav><div className="settings" onClick={(e) => {
         const target = e.target as HTMLElement;
         if (target.closest('a[href="#settings-index"]')) document.getElementById('settings-index')?.focus();
 
       }}>
-        <section className="set-row" aria-labelledby="s-block-length"><div className="about"><h2 id="s-block-length">{T.blockLength}</h2></div><div className="set-panel"><select className="input" aria-label={T.blockLength} value={settings.defaultBlockMinutes ?? ''} onChange={e => update(s => ({ ...s, defaultBlockMinutes: e.target.value ? Number(e.target.value) as 15 | 30 | 45 | 60 | 90 : undefined }))}><option value="">{T.blockLength}</option>{[15,30,45,60,90].map(n => <option key={n} value={n}>{n}</option>)}</select></div></section>
-        <section className="set-row" aria-labelledby="s-start-screen"><div className="about"><h2 id="s-start-screen">{T.startScreen}</h2></div><div className="set-panel"><select className="input" aria-label={T.startScreen} value={settings.startScreen ?? 'home'} onChange={e => update(s => ({ ...s, startScreen: e.target.value as 'home' | 'day' }))}><option value="home">{T.nav.home}</option><option value="day">{T.nav.today}</option></select></div></section>
+        <h2 className="settings-group">{T.plannerGroups.general}</h2>
         <section className="set-row" aria-labelledby="s-lang">
           <div className="about">
             <h2 id="s-lang" tabIndex={-1}>{T.language}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
@@ -122,24 +122,6 @@ export function SettingsScreen() {
             </Segmented>
           </div>
         </section>
-
-        <section className="set-row" aria-labelledby="s-features">
-          <div className="about">
-            <h2 id="s-features" tabIndex={-1}>{T.featuresTitle}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
-            <p>{T.featuresAbout}</p>
-          </div>
-          <div className="set-panel features">
-            <small className="muted" data-testid="feature-note">{T.featureOffNote}</small>
-            {FEATURES.map((f) => (
-              <label key={f} className="switch-row feature-row">
-                <input type="checkbox" className="switch" checked={featureOn(settings, f)}
-                  onChange={(e) => update((s) => ({ ...s, features: { ...s.features, [f]: e.target.checked } }))} />
-                <span><b>{T.featureNames[f][0]}</b><small className="muted">{T.featureNames[f][1]}</small></span>
-              </label>
-            ))}
-          </div>
-        </section>
-
         <section className="set-row" aria-labelledby="s-theme">
           <div className="about">
             <h2 id="s-theme" tabIndex={-1}>{T.appearance}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
@@ -170,7 +152,22 @@ export function SettingsScreen() {
             </div>
           </div>
         </section>
-
+        <section className="set-row" aria-labelledby="s-features">
+          <div className="about">
+            <h2 id="s-features" tabIndex={-1}>{T.featuresTitle}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
+            <p>{T.featuresAbout}</p>
+          </div>
+          <div className="set-panel features">
+            <small className="muted" data-testid="feature-note">{T.featureOffNote}</small>
+            {FEATURES.map((f) => (
+              <label key={f} className="switch-row feature-row">
+                <input type="checkbox" className="switch" checked={featureOn(settings, f)}
+                  onChange={(e) => update((s) => ({ ...s, features: { ...s.features, [f]: e.target.checked } }))} />
+                <span><b>{T.featureNames[f][0]}</b><small className="muted">{T.featureNames[f][1]}</small></span>
+              </label>
+            ))}
+          </div>
+        </section>
         <section className="set-row" aria-labelledby="s-install">
           <div className="about">
             <h2 id="s-install" tabIndex={-1}>{T.installTitle}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
@@ -187,7 +184,9 @@ export function SettingsScreen() {
             )}
           </div>
         </section>
-
+        <section className="set-row" aria-labelledby="s-start-screen"><div className="about"><h2 id="s-start-screen">{T.startScreen}</h2></div><div className="set-panel"><select className="input" aria-label={T.startScreen} value={settings.startScreen ?? 'home'} onChange={e => update(s => ({ ...s, startScreen: e.target.value as 'home' | 'day' }))}><option value="home">{T.nav.home}</option><option value="day">{T.nav.today}</option></select></div></section>
+        <h2 className="settings-group">{T.plannerGroups.day}</h2>
+        <section className="set-row" aria-labelledby="s-block-length"><div className="about"><h2 id="s-block-length">{T.blockLength}</h2></div><div className="set-panel"><select className="input" aria-label={T.blockLength} value={settings.defaultBlockMinutes ?? ''} onChange={e => update(s => ({ ...s, defaultBlockMinutes: e.target.value ? Number(e.target.value) as 15 | 30 | 45 | 60 | 90 : undefined }))}><option value="">{T.blockLength}</option>{[15,30,45,60,90].map(n => <option key={n} value={n}>{n}</option>)}</select></div></section>
         <section className="set-row" aria-labelledby="s-week-start">
           <div className="about"><h2 id="s-week-start">{T.firstDayOfWeek}</h2></div>
           <div className="set-panel"><Segmented role="group" aria-labelledby="s-week-start">
@@ -234,7 +233,6 @@ export function SettingsScreen() {
             </div>
           </div>
         </section>
-
         <section className="set-row" aria-labelledby="s-sched">
           <div className="about">
             <h2 id="s-sched" tabIndex={-1}>{T.scheduleTitle}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
@@ -267,7 +265,6 @@ export function SettingsScreen() {
             })}
           </div>
         </section>
-
         <ScheduleExceptions settings={settings} update={update} />
         <section className="set-row" aria-labelledby="s-carry">
           <div className="about">
@@ -282,7 +279,94 @@ export function SettingsScreen() {
             </Segmented>
           </div>
         </section>
-
+        <section className="set-row" aria-labelledby="s-tpl">
+          <div className="about">
+            <h2 id="s-tpl" tabIndex={-1}>{T.tplSettings}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
+            <p>{T.tplSettingsAbout}</p>
+          </div>
+          <div className="set-panel">
+            {(settings.templates ?? []).length === 0 && <div className="empty">{T.tplNone}</div>}
+            {(settings.templates ?? []).map((t) => {
+              const setTpl = (patch: Partial<DayTemplate>) => update((s) => ({ ...s, templates: (s.templates ?? []).map((x) => (x.id === t.id ? { ...x, ...patch } : x)) }));
+              return (
+                <div className="tpl-set" key={t.id}>
+                  <div className="tpl-set-top">
+                    <input className="input" aria-label={T.tplName} value={t.name} onChange={(e) => setTpl({ name: e.target.value })} />
+                    <span className="muted num">{T.tplBlocks(t.blocks.length)}</span>
+                    <button type="button" className="btn ghost icon" aria-label={T.tplDelete(t.name)}
+                      onClick={() => {
+                        const at = (settings.templates ?? []).findIndex((x) => x.id === t.id);
+                        update((s) => ({ ...s, templates: (s.templates ?? []).filter((x) => x.id !== t.id) }));
+                        offerUndo(T.deleted(t.name), () => update((s) => ({ ...s, templates: insertAt(s.templates ?? [], at, t) })));
+                      }}><IconX /></button>
+                  </div>
+                  <DayChips days={t.days} onChange={(days) => setTpl({ days })} label={T.tplDays} />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+        <h2 className="settings-group">{T.plannerGroups.focus}</h2>
+        <section className="set-row" aria-labelledby="s-focus">
+          <div className="about">
+            <h2 id="s-focus" tabIndex={-1}>{T.focusSettings}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
+            <p>{T.focusAbout}</p>
+          </div>
+          <div className="set-panel">
+            <FocusConfig />
+            <div className="field">
+              <label htmlFor="f-metric">{T.metricFor}</label>
+              <select id="f-metric" className="input" style={{ maxWidth: 320 }} value={focus.metricId ?? ''}
+                onChange={(e) => setFocus({ metricId: e.target.value || null })}>
+                <option value="">{T.noneOpt}</option>
+                {numberMetrics.map((m) => <option key={m.id} value={m.id}>{m.name}{m.unit ? ` (${m.unit})` : ''}</option>)}
+              </select>
+            </div>
+            <label className="switch-row">
+              <input type="checkbox" className="switch" checked={focus.sound} onChange={(e) => setFocus({ sound: e.target.checked })} />
+              {T.soundLabel}
+            </label>
+          </div>
+        </section>
+        <section className="set-row" aria-labelledby="s-remind">
+          <div className="about">
+            <h2 id="s-remind" tabIndex={-1}>{T.remindTitle}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
+            <p>{T.remindAbout}</p>
+          </div>
+          <div className="set-panel">
+            <Segmented role="group" aria-labelledby="s-remind">
+              {([null, 0, 5, 10] as (number | null)[]).map((v) => (
+                <button key={String(v)} type="button" aria-pressed={(settings.reminders?.before ?? null) === v}
+                  onClick={() => {
+                    update((s) => ({ ...s, reminders: { autoFocus: s.reminders?.autoFocus ?? false, before: v } }));
+                    if (v != null && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(setPerm);
+                  }}>
+                  {v == null ? T.remindOff : v === 0 ? T.remindAt : T.remindBefore(v)}
+                </button>
+              ))}
+            </Segmented>
+            <PushSetting />
+            <label className="switch-row">
+              <input type="checkbox" className="switch" checked={settings.reminders?.autoFocus ?? false}
+                onChange={(e) => update((s) => ({ ...s, reminders: { before: s.reminders?.before ?? null, autoFocus: e.target.checked } }))} />
+              {T.autoFocusLbl}
+            </label>
+            {settings.reminders?.before != null && 'Notification' in window && perm !== 'granted' && (
+              <p className="muted">{perm === 'denied' ? T.notifyBlocked : <button type="button" className="btn" onClick={() => Notification.requestPermission().then(setPerm)}>{T.notifyBtn}</button>}</p>
+            )}
+          </div>
+        </section>
+        <section className="set-row" aria-labelledby="s-quiet"><div className="about"><h2 id="s-quiet">{T.quietHours}</h2></div><div className="set-panel"><label><input type="checkbox" checked={settings.quietHours?.enabled ?? false} onChange={e => update(s => ({ ...s, quietHours: { from: '22:00', to: '07:00', ...s.quietHours, enabled: e.target.checked } }))} />{T.quietHours}</label>{(['from','to'] as const).map(key => <input key={key} className="input" type="time" aria-label={T.quietHours + ' ' + (key === 'from' ? T.workday : T.quietHours)} value={settings.quietHours?.[key] ?? (key === 'from' ? '22:00' : '07:00')} onChange={e => update(s => ({ ...s, quietHours: { enabled: false, from: '22:00', to: '07:00', ...s.quietHours, [key]: e.target.value } }))} />)}</div></section>
+        <section className="set-row" aria-labelledby="s-notif">
+          <div className="about">
+            <h2 id="s-notif" tabIndex={-1}>{T.notif.title}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
+            <p>{T.notif.about}</p>
+          </div>
+          <div className="set-panel">
+            <NotificationSettings />
+          </div>
+        </section>
+        <h2 className="settings-group">{T.plannerGroups.shutdown}</h2>
         <section className="set-row" aria-labelledby="s-metrics">
           <div className="about">
             <h2 id="s-metrics" tabIndex={-1}>{T.dailyMetrics}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
@@ -325,99 +409,6 @@ export function SettingsScreen() {
             </div>
           </div>
         </section>
-
-        <section className="set-row" aria-labelledby="s-focus">
-          <div className="about">
-            <h2 id="s-focus" tabIndex={-1}>{T.focusSettings}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
-            <p>{T.focusAbout}</p>
-          </div>
-          <div className="set-panel">
-            <FocusConfig />
-            <div className="field">
-              <label htmlFor="f-metric">{T.metricFor}</label>
-              <select id="f-metric" className="input" style={{ maxWidth: 320 }} value={focus.metricId ?? ''}
-                onChange={(e) => setFocus({ metricId: e.target.value || null })}>
-                <option value="">{T.noneOpt}</option>
-                {numberMetrics.map((m) => <option key={m.id} value={m.id}>{m.name}{m.unit ? ` (${m.unit})` : ''}</option>)}
-              </select>
-            </div>
-            <label className="switch-row">
-              <input type="checkbox" className="switch" checked={focus.sound} onChange={(e) => setFocus({ sound: e.target.checked })} />
-              {T.soundLabel}
-            </label>
-          </div>
-        </section>
-
-        <section className="set-row" aria-labelledby="s-remind">
-          <div className="about">
-            <h2 id="s-remind" tabIndex={-1}>{T.remindTitle}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
-            <p>{T.remindAbout}</p>
-          </div>
-          <div className="set-panel">
-            <Segmented role="group" aria-labelledby="s-remind">
-              {([null, 0, 5, 10] as (number | null)[]).map((v) => (
-                <button key={String(v)} type="button" aria-pressed={(settings.reminders?.before ?? null) === v}
-                  onClick={() => {
-                    update((s) => ({ ...s, reminders: { autoFocus: s.reminders?.autoFocus ?? false, before: v } }));
-                    if (v != null && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(setPerm);
-                  }}>
-                  {v == null ? T.remindOff : v === 0 ? T.remindAt : T.remindBefore(v)}
-                </button>
-              ))}
-            </Segmented>
-            <PushSetting />
-            <label className="switch-row">
-              <input type="checkbox" className="switch" checked={settings.reminders?.autoFocus ?? false}
-                onChange={(e) => update((s) => ({ ...s, reminders: { before: s.reminders?.before ?? null, autoFocus: e.target.checked } }))} />
-              {T.autoFocusLbl}
-            </label>
-            {settings.reminders?.before != null && 'Notification' in window && perm !== 'granted' && (
-              <p className="muted">{perm === 'denied' ? T.notifyBlocked : <button type="button" className="btn" onClick={() => Notification.requestPermission().then(setPerm)}>{T.notifyBtn}</button>}</p>
-            )}
-          </div>
-        </section>
-
-        <section className="set-row" aria-labelledby="s-quiet"><div className="about"><h2 id="s-quiet">{T.quietHours}</h2></div><div className="set-panel"><label><input type="checkbox" checked={settings.quietHours?.enabled ?? false} onChange={e => update(s => ({ ...s, quietHours: { from: '22:00', to: '07:00', ...s.quietHours, enabled: e.target.checked } }))} />{T.quietHours}</label>{(['from','to'] as const).map(key => <input key={key} className="input" type="time" aria-label={T.quietHours + ' ' + (key === 'from' ? T.workday : T.quietHours)} value={settings.quietHours?.[key] ?? (key === 'from' ? '22:00' : '07:00')} onChange={e => update(s => ({ ...s, quietHours: { enabled: false, from: '22:00', to: '07:00', ...s.quietHours, [key]: e.target.value } }))} />)}</div></section>
-        <section className="set-row" aria-labelledby="s-notif">
-          <div className="about">
-            <h2 id="s-notif" tabIndex={-1}>{T.notif.title}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
-            <p>{T.notif.about}</p>
-          </div>
-          <div className="set-panel">
-            <NotificationSettings />
-          </div>
-        </section>
-
-        <section className="set-row" aria-labelledby="s-tpl">
-          <div className="about">
-            <h2 id="s-tpl" tabIndex={-1}>{T.tplSettings}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
-            <p>{T.tplSettingsAbout}</p>
-          </div>
-          <div className="set-panel">
-            {(settings.templates ?? []).length === 0 && <div className="empty">{T.tplNone}</div>}
-            {(settings.templates ?? []).map((t) => {
-              const setTpl = (patch: Partial<DayTemplate>) => update((s) => ({ ...s, templates: (s.templates ?? []).map((x) => (x.id === t.id ? { ...x, ...patch } : x)) }));
-              return (
-                <div className="tpl-set" key={t.id}>
-                  <div className="tpl-set-top">
-                    <input className="input" aria-label={T.tplName} value={t.name} onChange={(e) => setTpl({ name: e.target.value })} />
-                    <span className="muted num">{T.tplBlocks(t.blocks.length)}</span>
-                    <button type="button" className="btn ghost icon" aria-label={T.tplDelete(t.name)}
-                      onClick={() => {
-                        const at = (settings.templates ?? []).findIndex((x) => x.id === t.id);
-                        update((s) => ({ ...s, templates: (s.templates ?? []).filter((x) => x.id !== t.id) }));
-                        offerUndo(T.deleted(t.name), () => update((s) => ({ ...s, templates: insertAt(s.templates ?? [], at, t) })));
-                      }}><IconX /></button>
-                  </div>
-                  <DayChips days={t.days} onChange={(days) => setTpl({ days })} label={T.tplDays} />
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        <Calendars />
-
         <section className="set-row" aria-labelledby="s-ritual">
           <div className="about">
             <h2 id="s-ritual" tabIndex={-1}>{T.shutdownRitual}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
@@ -444,29 +435,9 @@ export function SettingsScreen() {
             </div>
           </div>
         </section>
-
-        <section className="set-row" aria-labelledby="s-tour">
-          <div className="about">
-            <h2 id="s-tour" tabIndex={-1}>{T.tourSettings}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
-            <p>{T.tourAbout}</p>
-          </div>
-          <div className="set-panel">
-            <div className="settings-actions"><button type="button" className="btn" onClick={() => { update((s) => ({ ...s, setupDone: true, tourDone: false })); navigate(`/day/${today()}`); }}>{T.showTour}</button>
-              <button type="button" className="btn" onClick={() => update((x) => ({ ...x, setupDone: false, tourDone: false, setupAgain: true }))}>{T.runSetup}</button></div>
-            <p className="hint">{T.keysHint}</p>
-          </div>
-        </section>
-
-        <section className="set-row" aria-labelledby="s-about">
-          <div className="about">
-            <h2 id="s-about" tabIndex={-1}>{A.source}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
-            <p>{A.sourceAbout}</p>
-          </div>
-          <div className="set-panel">
-            <div><a className="btn" href={source} target="_blank" rel="noreferrer">{A.source}</a></div>
-          </div>
-        </section>
-
+        <h2 className="settings-group">{T.plannerGroups.calendars}</h2>
+        <Calendars />
+        <h2 className="settings-group">{T.plannerGroups.data}</h2>
         <section className="set-row" aria-labelledby="s-data">
           <div className="about">
             <h2 id="s-data" tabIndex={-1}>{T.yourData}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
@@ -491,6 +462,26 @@ export function SettingsScreen() {
             </div>}
             {importError && <p className="notice" role="alert">{T.restoreError}</p>}
             {imported && <span className="muted" role="status">{imported}</span>}
+          </div>
+        </section>
+        <section className="set-row" aria-labelledby="s-tour">
+          <div className="about">
+            <h2 id="s-tour" tabIndex={-1}>{T.tourSettings}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
+            <p>{T.tourAbout}</p>
+          </div>
+          <div className="set-panel">
+            <div className="settings-actions"><button type="button" className="btn" onClick={() => { update((s) => ({ ...s, setupDone: true, tourDone: false })); navigate(`/day/${today()}`); }}>{T.showTour}</button>
+              <button type="button" className="btn" onClick={() => update((x) => ({ ...x, setupDone: false, tourDone: false, setupAgain: true }))}>{T.runSetup}</button></div>
+            <p className="hint">{T.keysHint}</p>
+          </div>
+        </section>
+        <section className="set-row" aria-labelledby="s-about">
+          <div className="about">
+            <h2 id="s-about" tabIndex={-1}>{A.source}</h2><a className="settings-back" href="#settings-index">{T.backSections}</a>
+            <p>{A.sourceAbout}</p>
+          </div>
+          <div className="set-panel">
+            <div><a className="btn" href={source} target="_blank" rel="noreferrer">{A.source}</a></div>
           </div>
         </section>
 

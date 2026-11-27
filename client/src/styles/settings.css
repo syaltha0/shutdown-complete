@@ -69,3 +69,7 @@
  .set-row:has(#s-theme) .field { display: grid; grid-template-columns: minmax(100px, 1fr) auto; align-items: center; }
  .set-row:has(#s-theme) .field > label, .set-row:has(#s-theme) .field > .hint { grid-column: 1 / -1; }
 }
+
+.settings-group { font-size: var(--fs-small); margin: 28px 0 8px; color: var(--muted); }
+.settings-section-links > div { display: grid; gap: 4px; margin-top: 16px; }
+.settings-section-links > div > b { font-size: var(--fs-small); color: var(--muted); }
