@@ -1,3 +1,4 @@
+import { saveSettings } from '../lib/settings.mjs';
 // Real UI actions against a disposable account; API reads verify saved effects.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -18,11 +19,11 @@ await ctx.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:srv.
 const page=await ctx.newPage(); page.setDefaultTimeout(10000);
 let passed=0;
 const check=(name,ok)=>{assert.ok(ok,name);console.log('PASS '+name);passed++;};
-const go=async path=>{await page.goto(srv.url+path);await page.locator('h1').first().waitFor();};
+const go=async path=>{await saveSettings(page);await page.goto(srv.url+path);await page.locator('h1').first().waitFor();};
 const settings=async(group='day')=>{await go('/settings/'+group);await page.locator('.settings-list').first().waitFor();};
 const card=id=>page.locator(`section[aria-labelledby="${id}"]`);
 const moved=async id=>{await go(({'s-metrics':'/metrics#s-metrics','s-ritual':'/shutdown/'+date+'#s-ritual','s-tpl':'/templates','s-focus':'/focus#s-focus'})[id]);await page.locator('#'+id).waitFor();};
-const saved=async()=>{await page.waitForTimeout(900);return (await api.get('settings')).value;};
+const saved=async()=>{await saveSettings(page);await page.waitForTimeout(900);return (await api.get('settings')).value;};
 try {
  await moved('s-focus');
  await card('s-focus').locator('.fc-nav button').last().click();

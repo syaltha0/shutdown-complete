@@ -1,3 +1,4 @@
+import { saveSettings } from '../lib/settings.mjs';
 // Settings: Work days, Time format and Weekly review day, end to end (real server, real browser).
 import assert from 'node:assert/strict';
 import { launch } from '../lib/browser.mjs';
@@ -13,19 +14,20 @@ const equal = (a, b, m) => { assert.deepEqual(a, b, m); checks++; };
 const srv = await startServer(), browser = await launch();
 try {
   const api = await demoAccount(client(srv.url), { lang: 'en', history: 0 });
-  const until = async (label, fn) => { for (let i = 0; i < 60; i++) { if (await fn()) return; await new Promise(r => setTimeout(r, 150)); } throw new Error('timeout: ' + label); };
+  let activePage;
+  const until = async (label, fn) => { await saveSettings(activePage); for (let i = 0; i < 60; i++) { if (await fn()) return; await new Promise(r => setTimeout(r, 150)); } throw new Error('timeout: ' + label); };
   const page = async (time, viewport = { width: 1440, height: 1000 }) => {
     const ctx = await browser.newContext({ viewport });
     await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: srv.url }]);
     await ctx.clock.install({ time: new Date(time) });
-    return { ctx, p: await ctx.newPage() };
+    activePage = await ctx.newPage(); return { ctx, p: activePage };
   };
   // a day with one 09:00 block
   await api.put('day:2026-11-29', { columns: [{ from: null, closedAt: null, blocks: [{ id: 'b1', start: 540, end: 600, label: 'Write', note: '', kind: 'deep' }] }], tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} } });
 
   // ---- Work days: default Monday to Friday, ordered by the first day of the week, saved, and decisive on the server
   let { ctx, p } = await page('2026-11-29T12:00:00');
-  await p.goto(srv.url + '/settings/day');
+  await saveSettings(p);await p.goto(srv.url + '/settings/day');
   const days = p.locator('[aria-labelledby=s-work-days] button');
   await days.first().waitFor();
   equal(await days.evaluateAll(es => es.map(e => e.textContent)), ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], 'work days follow the Monday start');
@@ -35,7 +37,7 @@ try {
   await days.nth(6).click();   // Sunday on
   await until('work days saved', async () => JSON.stringify((await api.get('settings')).value.workDays) === JSON.stringify([0, 2, 3, 4, 5]));
   equal((await api.get('settings')).value.workDays, [0, 2, 3, 4, 5], 'work days persist (0 = Sunday)');
-  await p.reload();
+  await saveSettings(p);await p.reload();
   await days.first().waitFor();
   equal(await days.evaluateAll(es => es.map(e => e.getAttribute('aria-pressed'))), ['false', 'true', 'true', 'true', 'true', 'false', 'true'], 'work days survive a reload');
   // the week now starts on Sunday: the toggles reorder
@@ -66,23 +68,23 @@ try {
 
   // ---- Time format: 24-hour by default, 12-hour on request; stored values stay HH:MM
   ({ ctx, p } = await page('2026-11-29T12:00:00'));
-  await p.goto(srv.url + '/day/2026-11-29');
+  await saveSettings(p);await p.goto(srv.url + '/day/2026-11-29');
   await p.locator('.block').first().waitFor();
   let text = await p.locator('main, .canvas').first().innerText();
   ok(/09:00/.test(text) && !/9:00 AM/.test(text), '24-hour: the day shows 09:00');
-  await p.goto(srv.url + '/settings/focus');
+  await saveSettings(p);await p.goto(srv.url + '/settings/focus');
   const morning = p.locator('#s-notif-morning').locator('xpath=ancestor::section[1]').locator('select');
   await morning.first().waitFor({ state: 'attached' });
   equal(await morning.first().locator('option[value="09:00"]').textContent(), '09:00', '24-hour: a time select option reads 09:00');
-  await p.goto(srv.url+'/settings/general');
+  await saveSettings(p);await p.goto(srv.url+'/settings/general');
   await p.locator('[aria-labelledby=s-time-format]').getByRole('button', { name: '12-hour', exact: true }).click();
   await until('time format saved', async () => (await api.get('settings')).value.timeFormat === '12h');
-  await p.goto(srv.url+'/settings/focus');
+  await saveSettings(p);await p.goto(srv.url+'/settings/focus');
   equal(await morning.first().locator('option[value="09:00"]').textContent(), '9:00 AM', '12-hour: a time select option reads 9:00 AM');
   equal(await morning.first().inputValue(), '08:30', 'the select still holds HH:MM');
-  await p.goto(srv.url+'/settings/day');
+  await saveSettings(p);await p.goto(srv.url+'/settings/day');
   equal(await p.locator('#s-start option[value="9"]').textContent(), '9:00 AM', '12-hour: the workday hours follow too');
-  await p.goto(srv.url + '/day/2026-11-29');
+  await saveSettings(p);await p.goto(srv.url + '/day/2026-11-29');
   await p.locator('.block').first().waitFor();
   text = await p.locator('main, .canvas').first().innerText();
   ok(/9:00 AM/.test(text) && !/\b09:00\b/.test(text), '12-hour: the day shows 9:00 AM');
@@ -92,24 +94,24 @@ try {
   // ---- Weekly review day: Sunday by default (Monday start), the prompt shows there and moves with the setting
   ({ ctx, p } = await page('2026-11-29T12:00:00'));   // a Sunday
   for (const path of ['/', '/day/2026-11-29']) {
-    await p.goto(srv.url + path);
+    await saveSettings(p);await p.goto(srv.url + path);
     await p.locator('h1, .day-screen').first().waitFor();
     await p.waitForTimeout(400);
     equal(await p.getByTestId('review-prompt').count(), 1, `the review prompt shows on the default review day (${path})`);
   }
-  await p.goto(srv.url + '/settings/day');
+  await saveSettings(p);await p.goto(srv.url + '/settings/day');
   const sel = p.locator('select[aria-labelledby=s-review-day]');
   equal(await sel.inputValue(), '0', 'the default review day is the day before the Monday start');
   equal(await sel.locator('option').allTextContents(), ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], 'review day options follow the first day');
   await sel.selectOption('3');
   await until('review day saved', async () => (await api.get('settings')).value.reviewDay === 3);
   equal((await api.get('settings')).value.reviewDay, 3, 'the review day persists');
-  await p.goto(srv.url + '/');
+  await saveSettings(p);await p.goto(srv.url + '/');
   await p.locator('h1').first().waitFor(); await p.waitForTimeout(400);
   equal(await p.getByTestId('review-prompt').count(), 0, 'no review prompt on Sunday once the review day is Wednesday');
   await ctx.close();
   ({ ctx, p } = await page('2026-12-02T12:00:00'));   // a Wednesday
-  await p.goto(srv.url + '/');
+  await saveSettings(p);await p.goto(srv.url + '/');
   await p.locator('h1').first().waitFor(); await p.waitForTimeout(400);
   equal(await p.getByTestId('review-prompt').count(), 1, 'the review prompt shows on Wednesday');
   await p.getByTestId('review-prompt').getByRole('link').click();

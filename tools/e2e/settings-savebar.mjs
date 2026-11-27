@@ -59,6 +59,12 @@ try {
   await page.waitForTimeout(200);
   check('history navigation blocked', new URL(page.url()).pathname === '/settings/general');
   await bar.locator('button').first().click();
+  await row.setChecked(original); await bar.waitFor();
+  await page.evaluate(() => { const a = document.createElement('a'); a.id = 'plain-settings-link'; a.href = '/settings/day'; a.textContent = 'Plain link'; document.body.append(a); });
+  await page.locator('#plain-settings-link').click();
+  check('plain link navigation blocked', new URL(page.url()).pathname === '/settings/general');
+  await bar.locator('button').first().click();
+  await page.evaluate(() => document.getElementById('plain-settings-link').remove());
   await page.goto(srv.url + '/settings/server');
   const announcement = page.locator('section[aria-labelledby="s-announcement"]');
   await announcement.locator('.set-toggle').click();

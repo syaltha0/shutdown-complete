@@ -1,3 +1,4 @@
+import { saveSettings } from '../lib/settings.mjs';
 import assert from 'node:assert/strict';
 import { launch } from '../lib/browser.mjs';
 import { client, startServer } from '../lib/server.mjs';
@@ -8,12 +9,12 @@ try {
   const ctx = await browser.newContext({viewport:{width:390,height:844}});
   await ctx.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:srv.url}]);
   const p = await ctx.newPage();
-  await p.goto(srv.url+'/tasks/all');
+  await saveSettings(p);await p.goto(srv.url+'/tasks/all');
   await p.locator('.tk-tools summary').click();
   await p.locator('[aria-labelledby="s-smart-syntax"]').getByRole('switch').click();
   await p.waitForTimeout(1200);
   assert.equal((await api.get('settings')).value.smartTaskSyntax,false);
-  await p.reload();
+  await saveSettings(p);await p.reload();
   const save = async (text, kind) => {
     if (kind === 'tasks') { await p.locator('#tk-new').fill(text); await p.locator('#tk-new').press('Enter'); }
     else if (kind === 'quick') {
@@ -33,7 +34,7 @@ try {
   for (const kind of ['tasks','quick','palette']) await save(kind+' tomorrow 10:00 @review !1',kind);
   await p.locator('.tk-tools summary').click();
   await p.locator('[aria-labelledby="s-smart-syntax"]').getByRole('switch').click();
-  await p.waitForTimeout(1200); await p.reload();
+  await p.waitForTimeout(1200); await saveSettings(p);await p.reload();
   assert.equal((await api.get('settings')).value.smartTaskSyntax,true);
   await p.locator('#tk-new').fill('Parsed tomorrow 10:00'); await p.locator('#tk-new').press('Enter');
   await p.waitForTimeout(1200);

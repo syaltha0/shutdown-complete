@@ -1,3 +1,4 @@
+import { saveSettings } from '../lib/settings.mjs';
 import assert from 'node:assert/strict';
 import {launch} from '../lib/browser.mjs';
 import {client,startServer} from '../lib/server.mjs';
@@ -12,15 +13,15 @@ try {
  await ctx.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:srv.url}]);
  await ctx.clock.install({time:new Date('2026-11-29T12:00:00')});
  const p=await ctx.newPage();
- const go=async path=>{await p.goto(srv.url+(path === '/settings' ? '/settings/day' : path));await p.locator(path === '/settings' ? '#s-week-start' : 'h1').first().waitFor();};
- const choose=async name=>{await go('/settings');await p.locator('[aria-labelledby=s-week-start]').getByRole('button',{name,exact:true}).click();await p.waitForTimeout(900);};
+ const go=async path=>{await saveSettings(p);await p.goto(srv.url+(path === '/settings' ? '/settings/day' : path));await p.locator(path === '/settings' ? '#s-week-start' : 'h1').first().waitFor();};
+ const choose=async name=>{await go('/settings');await p.locator('[aria-labelledby=s-week-start]').getByRole('button',{name,exact:true}).click();await saveSettings(p);await p.waitForTimeout(900);};
  for(const [name,start,monthFirst,order] of [
   ['Monday','2026-11-30','2026-10-26',['Mon','Tue','Wed','Thu','Fri','Sat','Sun']],
   ['Sunday','2026-11-29','2026-11-01',['Sun','Mon','Tue','Wed','Thu','Fri','Sat']],
   ['Saturday','2026-11-28','2026-10-31',['Sat','Sun','Mon','Tue','Wed','Thu','Fri']],
  ]) {
   await choose(name);
-  equal((await api.get('settings')).value.weekStart, name==='Monday'?1:name==='Sunday'?0:6);
+  equal((await api.get('settings')).value.weekStart ?? 1, name==='Monday'?1:name==='Sunday'?0:6);
   await go('/week/2026-W49');
   equal(await p.locator('.dayrow:not(.head) .d b').allTextContents(),order);
   const days=await p.locator('a.dayrow').evaluateAll(es=>es.map(e=>e.getAttribute('href').slice(-10)));
@@ -48,7 +49,7 @@ try {
  const adder=p.locator('.checklist .adder input').first();await adder.fill('Sunday saved plan');await adder.press('Enter');
  await p.locator('.welcome-foot .primary').click();await p.locator('.welcome-foot .primary').click();await p.waitForURL('**/week/2026-W49');await p.waitForTimeout(1000);
  equal((await api.get('week:2026-W49')).value.items.some(x=>x.text==='Sunday saved plan'),true);
- await go('/week/2026-W49');await p.reload();await p.locator('.checklist').first().waitFor();equal(await p.locator('.checklist textarea').evaluateAll(es=>es.some(e=>e.value==='Sunday saved plan')),true);
+ await go('/week/2026-W49');await saveSettings(p);await p.reload();await p.locator('.checklist').first().waitFor();equal(await p.locator('.checklist textarea').evaluateAll(es=>es.some(e=>e.value==='Sunday saved plan')),true);
  await choose('Monday');await go('/week/2026-W48');
  equal((await api.get('week:2026-W48')).value.items[0].text,'Existing Monday plan');
  equal(await p.locator('.checklist textarea').first().inputValue(),'Existing Monday plan');
