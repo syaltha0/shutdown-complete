@@ -138,7 +138,7 @@ export function MenuButton({ label, title, items, disabled, icon, className }: {
         aria-label={icon ? label : undefined} title={icon ? label : undefined} onClick={() => setOpen(!open)}>
         {icon ?? <>{label}<IconCaret /></>}
       </button>
-      <Pop open={open} onClose={close} title={title} align="right" className="set-menu-pop">
+      <Pop open={open} onClose={close} title={title} align="right" className="set-menu-pop" floating>
         <div className="set-menu-list">
           {items.map((it) => {
             // named by the label alone; the hint is its description
