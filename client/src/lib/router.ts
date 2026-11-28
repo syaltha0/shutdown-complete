@@ -4,7 +4,7 @@ import { today } from './dates';
 import { reducedMotion } from './theme';
 
 // A small history router: /day/2026-10-21, /week/2026-W43, /quarter/2026-Q4, /metrics, /shutdown/2026-10-21, /settings
-let navigationGuard: (() => boolean) | null = null;
+let navigationGuard: ((retry: () => void) => boolean) | null = null;
 const historyIndexKey = 'scRouteIndex';
 let acceptedIndex = Number(history.state?.[historyIndexKey] ?? 0);
 history.replaceState({ ...history.state, [historyIndexKey]: acceptedIndex }, '');
@@ -14,7 +14,7 @@ window.addEventListener('popstate', e => {
   const index = Number(history.state?.[historyIndexKey] ?? acceptedIndex);
   if (routedEvent) { acceptedIndex = index; return; }
   if (restoring) { restoring = false; e.stopImmediatePropagation(); return; }
-  if (navigationGuard && !navigationGuard()) {
+  if (navigationGuard && !navigationGuard(() => history.go(index - acceptedIndex))) {
     const distance = acceptedIndex - index;
     if (distance) { restoring = true; history.go(distance); }
     e.stopImmediatePropagation();
@@ -23,9 +23,9 @@ window.addEventListener('popstate', e => {
 document.addEventListener('click', e => {
   const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
   if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || link.target === '_blank' || link.hasAttribute('download')) return;
-  if (navigationGuard && !navigationGuard()) { e.preventDefault(); e.stopImmediatePropagation(); }
+  if (navigationGuard && !navigationGuard(() => location.assign(link.href))) { e.preventDefault(); e.stopImmediatePropagation(); }
 });
-export function setNavigationGuard(guard: () => boolean) {
+export function setNavigationGuard(guard: (retry: () => void) => boolean) {
   navigationGuard = guard;
   return () => { if (navigationGuard === guard) navigationGuard = null; };
 }
@@ -33,7 +33,7 @@ export function setNavigationGuard(guard: () => boolean) {
 export function navigate(to: string, replace = false) {
   if (to.startsWith('/settings#')) to = '/settings/' + settingsGroupForSection(to.split('#')[1]) + '#' + to.split('#')[1];
   if (to === location.pathname) return;
-  if (!replace && navigationGuard && !navigationGuard()) return;
+  if (!replace && navigationGuard && !navigationGuard(() => navigate(to, replace))) return;
   const go = (inTransition: boolean) => {
     const index = replace ? acceptedIndex : acceptedIndex + 1;
     history[replace ? 'replaceState' : 'pushState']({ ...history.state, [historyIndexKey]: index }, '', to);

@@ -24,8 +24,10 @@ try {
   await p.waitForTimeout(1700); assert.equal(await p.locator('.settings-search-highlight').count(),0); passed++;
   await p.goto(srv.url+'/settings/focus'); await p.locator('#s-remind').waitFor(); await p.screenshot({path:`${dir}/${width}-notifications.png`});
   await p.goto(srv.url+'/settings/data'); await p.locator('#s-reset-settings').waitFor();
-  p.once('dialog',async d=>{assert.equal(d.type(),'confirm');await d.dismiss();});
-  await p.locator('#s-reset-settings').click(); await p.screenshot({path:`${dir}/${width}-reset.png`});
+  await p.locator('#s-reset-settings').click();
+  await p.getByRole('dialog').waitFor();
+  await p.screenshot({path:`${dir}/${width}-reset.png`});
+  await p.getByRole('dialog').locator('button').first().click();
  }
  console.log(`settings-search: ${passed}/${passed} passed`);
 } finally {await browser.close();await srv.stop();}

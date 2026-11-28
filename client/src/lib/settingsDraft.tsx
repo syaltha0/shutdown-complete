@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from './i18n';
 import { setNavigationGuard } from './router';
+import { confirmAction } from '../components/ConfirmDialog';
 
 type Edit = { save: () => Promise<unknown>; reset: () => void };
 const Context = createContext<(key: string, edit: Edit | null) => void>(() => {});
@@ -24,6 +25,17 @@ export function SettingsDrafts({ children }: { children: ReactNode }) {
   const [count, setCount] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(false);
   const [warning, setWarning] = useState(0);
   const warned = useRef(false);
+  const confirming = useRef(false);
+  const discard = async (retry?: () => void) => {
+    if (confirming.current) return;
+    confirming.current = true;
+    try {
+      if (await confirmAction(W.discard, W.unsaved, W.reset, T.cancel)) {
+        reset();
+        if (retry) window.setTimeout(retry, 0);
+      }
+    } finally { confirming.current = false; }
+  };
   useEffect(() => {
     if (!warning) return;
     const timer = window.setTimeout(() => setWarning(0), 1500);
@@ -43,11 +55,10 @@ export function SettingsDrafts({ children }: { children: ReactNode }) {
   };
   useEffect(() => {
     if (!count) { warned.current = false; return; }
-    return setNavigationGuard(() => {
+    return setNavigationGuard(retry => {
       if (busy) return false;
       if (!warned.current) { warned.current = true; setWarning(n => n + 1); return false; }
-      if (!window.confirm(W.discard)) return false;
-      reset(); return true;
+      void discard(retry); return false;
     });
   }, [count, busy, W.discard]);
   useEffect(() => {
@@ -55,7 +66,7 @@ export function SettingsDrafts({ children }: { children: ReactNode }) {
     const unload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' || e.key === 'Enter' && !(e.target as HTMLElement).closest('input,textarea,select,button,form,[contenteditable]')) { e.preventDefault(); void save(); }
-      if (e.key === 'Escape' && !busy && window.confirm(W.discard)) { e.preventDefault(); reset(); }
+      if (e.key === 'Escape' && !busy && !(e.target as HTMLElement).closest('dialog')) { e.preventDefault(); void discard(); }
     };
     window.addEventListener('beforeunload', unload); window.addEventListener('keydown', key);
     return () => { window.removeEventListener('beforeunload', unload); window.removeEventListener('keydown', key); };

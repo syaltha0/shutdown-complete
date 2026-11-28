@@ -39,8 +39,8 @@ try {
     await page.locator('.settings-index a[href="/settings/day"]').click();
     check(`first navigation blocked ${width}`, new URL(page.url()).pathname === '/settings/general');
     await page.screenshot({ path: join(dir, `${width}-blocked.png`) });
-    page.once('dialog', d => d.dismiss());
     await page.locator('.settings-index a[href="/settings/day"]').click();
+    await page.getByRole('dialog').locator('button').first().click();
     check(`confirm cancellation keeps draft ${width}`, await bar.isVisible());
     await bar.getByRole('button', { name: 'Sıfırla', exact: true }).click();
   }
@@ -77,7 +77,8 @@ try {
   const seeded = {...before, schedule:[{id:'keep-schedule',label:'Keep'}], calendars:[{id:'keep-calendar',name:'Keep',url:'https://example.com/calendar.ics'}], templates:[{id:'keep-template',name:'Keep'}], phoneQuickCapture:false};
   await api.put('settings', seeded);
   await page.goto(srv.url + '/settings/data');
-  page.once('dialog', d => d.accept()); await page.locator('#s-reset-settings').click();
+  await page.locator('#s-reset-settings').click();
+  await page.getByRole('dialog').locator('button').last().click();
   await bar.waitFor(); check('defaults reset is drafted', (await api.get('settings')).value.phoneQuickCapture === false);
   await bar.locator('button').last().click(); await bar.waitFor({state:'hidden'});
   const after = (await api.get('settings')).value;

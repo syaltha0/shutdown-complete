@@ -1,5 +1,6 @@
 import { settingMetadata } from '../lib/settingMetadata';
 import { SettingsSearch } from '../components/SettingsSearch';
+import { confirmAction } from '../components/ConfirmDialog';
 import { TimeSelect } from '../components/TimeSelect';
 import { ActionRow, MenuButton, SettingDisclosure, SettingRow, Switch, SwitchRow } from '../components/SettingRow';
 import { SettingsGroup } from '../components/SettingsGroup';
@@ -282,7 +283,7 @@ function PlannerSettings() {
         </SettingsGroup>}
 
         {selected === 'data' && <SettingsGroup id="group-data" title={T.plannerGroups.data}>
-          <ActionRow id="s-reset-settings" {...settingMetadata()['s-reset-settings']} onClick={() => { if (window.confirm(T.settingsSuggestions.resetConfirm)) update(s => resetPreferences(s)); }} />
+          <ActionRow id="s-reset-settings" {...settingMetadata()['s-reset-settings']} onClick={() => { void confirmAction(T.settingsSuggestions.reset, T.settingsSuggestions.resetConfirm, T.settingsDraft.reset, T.cancel, true).then(accepted => { if (accepted) update(s => resetPreferences(s)); }); }} />
           <DataRows />
           <section className="set-rows" aria-labelledby="s-tour">
             <h3 id="s-tour" className="sr-only">{T.tourSettings}</h3>
