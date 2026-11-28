@@ -7,6 +7,7 @@ import { launch } from '../lib/browser.mjs';
 import { client, startServer } from '../lib/server.mjs';
 import { demoAccount, iso, weekOf } from '../lib/demo.mjs';
 import { feedProblem } from '../../server/src/calendar.mjs';
+import { saveSettings } from '../lib/settings.mjs';
 
 const shotsAt = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 if (shotsAt) mkdirSync(shotsAt, { recursive: true });
@@ -51,6 +52,7 @@ try {
   await page.locator('#cal-url').fill(feedUrl);
   await page.getByRole('button', { name: 'Add calendar' }).click();
   await page.getByText('Linked.').waitFor({ timeout: 8000 });
+  await saveSettings(page);
   await wait(1200);
   check('a calendar is checked and linked from Settings', (await doc('settings')).calendars?.[0]?.name === 'Work');
   await page.locator('section[aria-labelledby=s-cal] .set-toggle').click();
@@ -162,6 +164,7 @@ try {
   const chosenEndHour = (await doc('settings')).endHour;
   await page.goto(`${srv.url}/settings/day`);
   await page.locator('#s-end').selectOption('whole');
+  await saveSettings(page);
   await wait(900);
   check('Settings can switch the grid to the whole day', (await doc('settings')).wholeDay === true);
   await page.goto(`${srv.url}/day/${D}`);
@@ -174,6 +177,7 @@ try {
   check('a whole day opens with the current time in view', seen);
   await page.goto(`${srv.url}/settings/day`);
   await page.locator('#s-end').selectOption(String(chosenEndHour));
+  await saveSettings(page);
   await wait(900);
   check('and back to the chosen hours', (await doc('settings')).wholeDay === false);
 
@@ -220,6 +224,7 @@ try {
 
     await page.goto(`${srv.url}/settings/focus`);
     await page.locator('select[aria-labelledby=s-remind]').selectOption('0');
+    await saveSettings(page);
     await wait(900);
     check('reminders can be turned on', (await doc('settings')).reminders?.before === 0);
   }
@@ -775,6 +780,7 @@ try {
     const sw = page.locator('section[aria-labelledby=s-features] label', { hasText: 'Countdown' }).locator('input');
     await sw.waitFor({ timeout: 8000 });
     await sw.uncheck();
+    await saveSettings(page);
     await wait(900);
     check('a feature can be turned off in Settings', (await doc('settings')).features?.countdown === false);
     check('and leaves the menu', !(await page.locator('.rail a[href="/countdown"]').count()));
@@ -784,6 +790,7 @@ try {
     await page.goto(`${srv.url}/settings`);
     await page.locator('section[aria-labelledby=s-features] .set-toggle').click();
     await page.locator('section[aria-labelledby=s-features] label', { hasText: 'Countdown' }).locator('input').check();
+    await saveSettings(page);
     await wait(900);
     check('and turned on again, it is back', await page.locator('.rail a[href="/countdown"]').isVisible());
   }
