@@ -49,7 +49,7 @@ export function NotificationSettings() {
       </SettingRow>
       <SwitchRow id="s-notif-focus" {...settingMetadata()['s-notif-focus']} checked={n.focus} disabled={!on} onChange={(v) => set({ focus: v })} />
       {timed('s-notif-morning', settingMetadata()['s-notif-morning'].title, settingMetadata()['s-notif-morning'].about, 'morning', n.morningAt, 'morningAt')}
-      <div className="set-subs"><label className="set-sub"><span>{T.morningTasks.label}</span><Switch checked={settings.notify?.morningTasks !== false} disabled={!on || !n.morning} onChange={e => set({ morningTasks: e.target.checked })} /></label></div>
+      <SwitchRow id="s-notif-morning-tasks" title={T.morningTasks.label} about={T.morningTasks.about} className="notif-child" checked={settings.notify?.morningTasks !== false} disabled={!on || !n.morning} onChange={v => set({ morningTasks: v })} />
       {timed('s-notif-evening', settingMetadata()['s-notif-evening'].title, settingMetadata()['s-notif-evening'].about, 'evening', n.eveningAt, 'eveningAt')}
     </section>
   );

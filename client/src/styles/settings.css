@@ -47,7 +47,7 @@
 .settings select.input { padding-right: 10px; }
 .settings .input:disabled { opacity: .5; }
 .settings textarea.input { height: auto; min-height: 88px; padding-top: 10px; line-height: 22px; resize: vertical; }
-.set-control > select.input { width: 264px; }
+.set-control > select.input { width: 220px; }
 .settings .input.time { width: 116px; padding-right: 8px; }
 .settings select.time { width: 108px; }
 .set-fields.set-password-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -179,6 +179,21 @@
 .set-choices { font-size: 15px; }
 .set-choices legend { width: 100%; padding: 0 0 4px; font-size: 14px; font-weight: 500; }
 .set-help summary { cursor: pointer; font-size: 14px; min-height: 44px; display: flex; align-items: center; }
+.settings-list .set-row.notif-child { padding-left: 52px; }
+.notif-child:has(input:disabled) > .about { opacity: .5; }
+.settings-list .set-row:has(.set-help) { row-gap: 8px; }
+.set-help summary { min-height: 0; text-decoration: underline; text-underline-offset: 3px; }
+
+dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padding: 24px; }
+.confirm-dialog h2 { margin: 0; font-size: 22px; line-height: 30px; }
+.confirm-dialog > p { margin: 8px 0 24px; max-width: 52ch; color: var(--muted); font-size: 15px; line-height: 23px; }
+.confirm-dialog .title-actions { justify-content: flex-end; gap: 8px; }
+.confirm-dialog .btn { min-height: 40px; }
+.confirm-dialog .btn.danger { background: #a51c22; border-color: #a51c22; color: #fff; }
+.confirm-dialog .btn:focus:not(:focus-visible) { outline: none; }
+@media (max-width: 700px) {
+  .settings-list .set-row.notif-child { padding-left: 40px; }
+}
 .set-help p { margin: 4px 0 8px; font-size: 14px; line-height: 21px; color: var(--muted); }
 .set-history details { padding: 6px 0; border-top: 1px solid var(--rule); font-size: 14px; }
 .set-history summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
@@ -199,7 +214,7 @@
 .invite-form .field .input { width: 100%; }
 
 /* status lines */
-.settings-save { display: block; min-height: 22px; color: var(--muted); font-size: 14px; line-height: 22px; }
+.settings-save { position: absolute; color: var(--muted); font-size: 14px; line-height: 22px; }
 .settings .err-line { margin: 0; color: var(--negative); font-size: 14px; line-height: 21px; }
 .settings .notice { margin: 0; }
 .settings .badge, .settings .badge.on, .settings .badge.warn { background: var(--pill-neutral-bg); color: var(--pill-neutral-ink); }
