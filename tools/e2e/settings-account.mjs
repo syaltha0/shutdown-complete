@@ -10,6 +10,8 @@ import { demoAccount } from '../lib/demo.mjs';
 
 const srv = await startServer();
 const api = await demoAccount(client(srv.url), { lang: 'en' });
+const statusFixture = await api.call('/api/admin/server-status');
+assert.equal(statusFixture.status, 200);
 const browser = await launch();
 let restored;
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
@@ -332,7 +334,8 @@ try {
     check('disk bar is explained', /^\d+% full · .+ free of .+$/.test(await card('status-storage').locator('.status-disk-line span').last().textContent()));
     // The same widget with every check passing, an update out, pending sign-ups and a failing calendar feed.
     const shape = async (patch) => {
-      await page.route('**/api/admin/server-status', async route => { const r = await route.fetch(); const body = await r.json(); await route.fulfill({ response: r, json: patch(body) }); });
+      // Shape fixtures are independent of the live endpoint's per-minute rate limit.
+      await page.route('**/api/admin/server-status', route => route.fulfill({ json: patch(statusFixture.body) }));
       await saveSettings(page);await page.reload(); await page.locator('#status-health').waitFor(); await page.waitForFunction(() => !document.querySelector('.status-refresh')?.disabled);
       await page.unroute('**/api/admin/server-status');
     };
