@@ -11,6 +11,9 @@ try {
   await other.put('day:2026-11-20',{notes:'PrivateSearchSecret',tasks:[],columns:[]});
   for (const lang of ['en','tr']) {
     const api = await demoAccount(client(s.url), {lang, history:730});
+    for (const key of ['week:2026-W48', 'month:2026-11', 'quarter:2026-Q4', 'year:2026']) {
+      await api.put(key, { goals: [{ id: 'period', text: 'SearchPeriodNeedle', done: false }] });
+    }
     await api.put('day:2026-11-19',{notes:'ŞİŞLİ çalışma SearchNeedle',tasks:[],columns:[]});
     const samples=[];
     for(let i=0;i<8;i++) { const start=performance.now(); const r=await api.call('/api/search?q=chapter'); assert.equal(r.status,200); samples.push(performance.now()-start); }
@@ -41,6 +44,12 @@ try {
       assert.equal(await p.locator('.history-search').getByText('PrivateSearchSecret').count(),0);
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       await p.screenshot({path:`reports/search/${lang}-${theme}-${width}.png`,fullPage:true});
+      await p.goto(s.url+'/search?q=SearchPeriodNeedle');
+      await p.locator('.history-link').first().waitFor();
+      const headings = await p.locator('.history-search section h2').allTextContents();
+      assert.equal(headings.length, 4);
+      assert.ok(headings.every(title => !title.includes('Invalid Date')), headings.join(' | '));
+      assert.ok(headings.includes(lang === 'tr' ? '48. hafta, 2026' : 'Week 48, 2026'), headings.join(' | '));
       await p.locator('.history-filters button').last().click(); assert.equal(await p.locator('.history-link').count(),0);
       await context.close(); console.log(`PASS search ${lang} ${theme} ${width}`);
     }
