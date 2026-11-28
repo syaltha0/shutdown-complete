@@ -4,6 +4,7 @@
 //   npm run build && node tools/e2e/extras.mjs
 import { rmSync } from 'node:fs';
 import { launch } from '../lib/browser.mjs';
+import { saveSettings } from '../lib/settings.mjs';
 import { client, startServer } from '../lib/server.mjs';
 import { demoAccount, iso, weekOf } from '../lib/demo.mjs';
 import { reviewMail } from '../../server/src/weekly.mjs';
@@ -163,6 +164,7 @@ try {
   check('a calendar file’s weekly classes, with their days', (await dlg.locator('.sched-slots li').count()) === 2 && chem.includes('09:00–10:30') && /Mon.*Wed/.test(chem), chem);
   await dlg.locator('.sched-slots li', { hasText: 'History' }).locator('input').uncheck();
   await dlg.getByRole('button', { name: 'Add 1 to the weekly schedule' }).click();
+  await saveSettings(page);
   await wait(1200);
   const sched = (await api.get('settings')).value.schedule ?? [];
   check('the chosen class joins the weekly schedule', sched.length === before + 1 && sched.some((r) => r.label === 'Chemistry' && r.days.join() === '0,2' && r.start === 540 && r.end === 630));
