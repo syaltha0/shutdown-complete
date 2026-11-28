@@ -84,6 +84,14 @@ try {
   await until('settings saved', async () => { const n = (await api.get('settings')).value.notify; return n?.eveningAt === '18:15' && n?.focus === false; });
   const n1 = (await api.get('settings')).value.notify;
   check('choices saved', n1.morning === true && n1.morningAt === '07:45' && n1.evening === true && n1.eveningAt === '18:15' && n1.focus === false);
+  await p.goto(`${s.url}/settings/day`);
+  const workDays = p.locator('[role=group][aria-labelledby=s-work-days] button');
+  for (const index of [5, 6]) {
+    if (await workDays.nth(index).getAttribute('aria-pressed') !== 'true') await workDays.nth(index).click();
+  }
+  await saveSettings(p);
+  const savedDays = (await api.get('settings')).value.workDays;
+  check('weekend reminders follow the saved work days', savedDays.includes(5) && savedDays.includes(6));
   // leave the settings screen first, so its copy of the choices cannot be saved back over the reset below
   await p.goto('about:blank');
   await api.put('settings', { ...(await api.get('settings')).value, notify: undefined });
