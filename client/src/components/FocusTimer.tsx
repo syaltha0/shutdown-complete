@@ -260,8 +260,10 @@ function FocusMiniPanel({ a, docKey, count, blocks }: { a: FocusActive; docKey: 
   const onRowDown = (e: React.PointerEvent) => {
     const el = root.current, row = e.currentTarget;
     if (e.button !== 0 || !el || press.current || (e.target as Element).closest('.mt-pause')) return;
+    e.preventDefault();
     const start = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
     press.current = start;
+    row.setPointerCapture(start.id);
     const move = (m: PointerEvent) => {
       if (m.pointerId !== start.id) return;
       const dx = m.clientX - start.x, dy = m.clientY - start.y;
