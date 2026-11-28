@@ -1,5 +1,6 @@
 ﻿import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
+import { saveSettings } from '../lib/settings.mjs';
 import { launch } from '../lib/browser.mjs';
 import { client, startServer } from '../lib/server.mjs';
 import { demoAccount, iso } from '../lib/demo.mjs';
@@ -12,7 +13,7 @@ const page = await ctx.newPage();
 mkdirSync('reports/qa-restore-month', { recursive: true });
 const upload = async data => page.locator('input[type=file][accept="application/json,.json"]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(data) });
 try {
-  await page.goto(srv.url + '/settings');
+  await page.goto(srv.url + '/settings/data');
   const before = (await api.call('/api/export')).body.docs;
   const backup = { docs: [{ key: 'day:2026-11-01', value: { ...before.find(d => d.key.startsWith('day:')).value, note: 'restored' } }, { key: 'day:2026-11-30', value: before.find(d => d.key.startsWith('day:')).value }, { key: 'month:2026-11', value: before.find(d => d.key.startsWith('month:')).value }] };
   await upload(JSON.stringify(backup));
@@ -35,11 +36,15 @@ try {
     await page.goto(srv.url + '/settings');
     await page.locator(`button[lang=${lang}]`).click();
     await page.waitForFunction(l => document.documentElement.lang.startsWith(l), lang);
+    await saveSettings(page);
+    await page.goto(srv.url + '/settings/data');
     await upload('{broken');
     await page.getByRole('alert').filter({ hasText: lang === 'en' ? 'Choose a valid JSON backup' : 'Geçerli bir JSON yedeği' }).waitFor();
     await page.screenshot({ path: `reports/qa-restore-month/error-${lang}.png`, fullPage: true });
   }
+  await page.goto(srv.url + '/settings');
   await page.locator('button[lang=en]').click();
+  await saveSettings(page);
   const d = iso(new Date());
   await page.evaluate(() => localStorage.setItem('sc-lang', 'en'));
   await page.goto(srv.url + '/month/' + d.slice(0, 7));
@@ -57,6 +62,7 @@ try {
   for (const lang of ['en', 'tr']) {
     await page.goto(srv.url + '/settings');
     await page.locator(`button[lang=${lang}]`).click();
+    await saveSettings(page);
     await page.goto(srv.url + '/month/' + d.slice(0, 7));
     await page.locator('.exam-row').waitFor();
     for (const width of [360, 390, 1024]) {
@@ -66,7 +72,8 @@ try {
     }
   }
   await page.goto(srv.url + '/settings#s-features');
-  await page.locator('[data-testid="feature-note"]').waitFor();
+  await page.locator('section[aria-labelledby=s-features] .set-toggle').click();
+  await page.locator('#s-features-editor').waitFor();
   await page.screenshot({ path: 'reports/qa-restore-month/features.png' });
   console.log('PASS preview, cancellation, restore, EN/TR errors, exam overflow and feature note');
 } catch (e) { console.log((await page.locator('body').innerText()).slice(0, 1600)); await page.screenshot({path:'reports/qa-restore-month/failure.png'}); throw e; } finally { await browser.close(); srv.stop(); await srv.exited; }
