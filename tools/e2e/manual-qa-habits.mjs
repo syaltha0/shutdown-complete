@@ -20,6 +20,9 @@ try {
  await p.goto(s.url+'/habits'); await p.locator('.hv-name').first().click();
  const cell = p.locator('.hcell').first(); assert.match(await cell.getAttribute('aria-label'), /: (done|skipped|not yet)$/);
  assert.ok(!(await cell.getAttribute('aria-label')).includes('/'));
+ await cell.press('F2');await p.getByRole('dialog',{name:'Day details',exact:true}).waitFor();
+ await p.locator('.hv-entry textarea').fill('Historical check-in');await p.locator('.hv-entry button[type=submit]').click();
+ assert.equal(await cell.locator('.hv-note-dot').count(),1);
  await p.locator('.hv-actions button').click();
  await p.getByRole('button',{name:'Archive',exact:true}).click();
  await p.getByRole('button',{name:'Undo',exact:true}).click();

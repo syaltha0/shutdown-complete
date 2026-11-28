@@ -206,6 +206,7 @@ export interface DayDoc {
   tasks: Item[];
   notes: string;
   skippedHabits?: string[];
+  habitNotes?: Record<string, string>;
   metrics: Record<string, number | boolean | null>;
   shutdown: { done: boolean; at: string | null; steps: Record<string, boolean> };
   /** `cycleFrom`: how many of the day's sessions were logged before the current cycle of rounds began ("Reset cycle"); the dots, "Session n/N" and the long break count from there */
@@ -237,7 +238,10 @@ export interface QuarterDoc {
 
 export interface MetricDef {
   since?: string; // First eligible planning day, YYYY-MM-DD.
-  frequency?: { mode: "daily" | "days" | "weekly"; days?: number[]; count?: number };
+  frequency?: { mode: "daily" | "days" | "weekly" | "monthly" | "interval"; days?: number[]; count?: number; anchor?: string };
+  trackAsHabit?: boolean;
+  pauseRanges?: {from: string; to?: string}[];
+  ruleHistory?: {from: string; target: number | null; frequency?: MetricDef['frequency']}[];
   archived?: boolean;
   /** a habit's own reminder, "HH:MM" local time: a push when it is due that day and not yet done or skipped */
   remindAt?: string;

@@ -2,6 +2,8 @@
 import type { Words } from './en';
 
 export const tr: Words = {
+  habitWeekdays: ['Pt','Sa','Ça','Pe','Cu','Ct','Pz'],
+  habitA: {check:'İşaretle',amount:'Miktar',target:'Günlük hedef',unit:'Birim',note:'Not',entry:'Gün ayrıntıları',pause:'Duraklat',resume:'Devam et',paused:'Duraklatıldı',from:'Başlangıç',to:'Bitiş (dahil)',start:'Başlangıç tarihi',monthly:'Ayda N kez',interval:'Her N günde bir',next:'Sıradaki',value:'Değer',consistency:'Son 30 günde tamamlanan planlı günler',weeks:'12 hafta'},
   settingsSearchUi: { placeholder: 'Ayarlarda ara', empty: 'Eşleşen ayar yok' },
   morningTasks: { label: 'Bugün yapılacak görevleri ekle', about: 'Sabah bildirimine bugün teslimi olan görevlerin sayısını ekler.', body: 'Bugün yapılacak {n} görev var.' },
   settingsSuggestions: { tasks: 'Görev ayarları', tasksAbout: 'Görev tercihlerini Görevler ekranında düzenle.', focus: 'Odak süreleri', focusAbout: 'Odak ve mola sürelerini Odak ekranında düzenle.', reset: 'Planlayıcı ayarlarını sıfırla', resetAbout: 'Tercihleri varsayılana döndür. Günlerin, görevlerin, panoların ve cihaz teması korunur.', resetConfirm: "Tercihler varsayılana döner; değişiklik kaydet çubuğuyla onaylanana kadar uygulanmaz. Günlerin, görevlerin ve takvimlerin etkilenmez.", sent: 'Gönderildi' },
@@ -1049,7 +1051,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   habitRemindHint: 'Almak için Ayarlar’dan bildirimleri aç.',
   habitCellHelp: 'Bir güne tıkla: yapıldı, sonra atlandı, sonra yeniden boş.',
   habitTodaySummary: (done: number, total: number, rate: number, streak: string, name: string) => `Bugün ${done}/${total} tamam · bu hafta %${rate} · en uzun seri ${streak}${name ? ' (' + name + ')' : ''}`,
-  habitRecent: 'Son günler', habitMonthView: 'Ay', habitDetails: 'Ayrıntılar', habitEdit: 'Düzenle', habitSkipToday: 'Bugünü atla', habitNotDue: 'Bugün planlı değil', habitRemindEnable: 'Hatırlatıcı ekle',
+  habitRecent: 'Bu hafta', habitMonthView: 'Ay', habitDetails: 'Ayrıntılar', habitEdit: 'Düzenle', habitSkipToday: 'Bugünü atla', habitNotDue: 'Bugün planlı değil', habitRemindEnable: 'Hatırlatıcı ekle',
   habitStreakSummary: (units: string) => `${units} seri`, habitWeekProgress: (done: number, total: number) => `bu hafta ${done}/${total}`, habitActions: (name: string) => `${name} / İşlemler`,
   habitEmptyDay: 'Henüz değil',
   habitKpiToday: 'Bugün', habitKpiWeek: 'Bu hafta', habitKpiBest: 'En iyi seri', habitKpiMonth: 'Bu ay',

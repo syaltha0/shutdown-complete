@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const en = {
+  habitWeekdays: ['Mo','Tu','We','Th','Fr','Sa','Su'],
+  habitA: {"check":"Check","amount":"Amount","target":"Daily target","unit":"Unit","note":"Note","entry":"Day details","pause":"Pause","resume":"Resume","paused":"Paused","from":"From","to":"Through","start":"Start date","monthly":"Times per month","interval":"Every N days","next":"Next","value":"Value","consistency":"Scheduled days completed in the last 30 days","weeks":"12 weeks"},
   morningTasks: { label: 'Include tasks due today', about: 'Add the number of tasks due today to the morning notification.', body: '{n} tasks are due today.' },
   settingsSuggestions: { tasks: 'Task settings', tasksAbout: 'Choose your task preferences in Tasks.', focus: 'Focus durations', focusAbout: 'Adjust focus and break lengths on the Focus screen.', reset: 'Reset planner settings', resetAbout: 'Restore preferences. Your days, tasks, boards and device theme stay as they are.', resetConfirm: "Preferences return to their defaults and remain a draft until confirmed with the save bar. Your days, tasks and calendars are unaffected.", sent: 'Sent' },
   settingsSearchUi: { placeholder: 'Search settings', empty: 'No matching settings' },
@@ -1065,7 +1067,7 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
   habitRemindHint: 'Turn on notifications in Settings to receive it.',
   habitCellHelp: 'Click a day: done, then skipped, then empty again.',
   habitTodaySummary: (done: number, total: number, rate: number, streak: string, name: string) => `Today ${done}/${total} done · this week ${rate}% · longest streak ${streak}${name ? ' (' + name + ')' : ''}`,
-  habitRecent: 'Recent days', habitMonthView: 'Month', habitDetails: 'Details', habitEdit: 'Edit', habitSkipToday: 'Skip today', habitNotDue: 'Not due today', habitRemindEnable: 'Add reminder',
+  habitRecent: 'This week', habitMonthView: 'Month', habitDetails: 'Details', habitEdit: 'Edit', habitSkipToday: 'Skip today', habitNotDue: 'Not due today', habitRemindEnable: 'Add reminder',
   habitStreakSummary: (units: string) => `${units} streak`, habitWeekProgress: (done: number, total: number) => `this week ${done}/${total}`, habitActions: (name: string) => `${name} / Actions`,
   habitEmptyDay: 'Not yet',
   habitKpiToday: 'Today', habitKpiWeek: 'This week', habitKpiBest: 'Best streak now', habitKpiMonth: 'This month',

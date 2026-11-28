@@ -20,6 +20,7 @@
 .hv-today { width: 44px; height: 44px; border: 1px solid var(--control); border-radius: 50%; background: transparent; color: var(--text); font: inherit; font-size: 22px; cursor: pointer; transition: background-color .15s; }
 .hv-today.on { background: #1d5fbf; border-color: #1d5fbf; color: #fff; }
 .hv-today:disabled { opacity: .3; cursor: default; }
+.hv-today.on:disabled { background: var(--raised); border-color: var(--control); color: var(--muted); }
 .hv-streak { text-align: right; color: var(--muted); font-size: 13px; }
 .hv-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
 .hv-toolbar .segmented { display: flex; gap: 2px; }
@@ -123,7 +124,9 @@
 
 /* Each habit owns a compact week and a quiet twelve-week overview. */
 .hv-ledger { background: none; border: 0; }
-.habits-v2 .hgrid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,360px),1fr)); gap: 18px; }
+.habits-v2 .hgrid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+@container (max-width: 1450px) { .habits-v2 .hgrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@container (max-width: 900px) { .habits-v2 .hgrid { grid-template-columns: minmax(0,1fr); } }
 .habits-v2 .hrow.head { display: none; }
 .hv-habit { min-width: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .hv-habit + .hv-habit { border-top: 1px solid var(--border); }
@@ -140,10 +143,27 @@
 .hv-card-footer { grid-column: 1 / -1; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--muted); }
 .hv-card-footer .hv-streak { max-width: none; text-align: left; font-size: inherit; }
 .hv-mini { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7,1fr); grid-template-columns: repeat(12,minmax(0,1fr)); gap: 3px; max-width: 520px; }
-.hv-mini .hv-map-cell { aspect-ratio: auto; height: 5px; border-radius: 1px; }
+.hv-mini .hv-map-cell { aspect-ratio: 1; width: 5px; height: 5px; justify-self: center; border-radius: 1px; }
+.habits-v2 .hrow { border-bottom: 0; }
+.habits-v2 .hcell.not-due > span { background: var(--raised); border-color: var(--control); }
 .hv-add-row, .habits-v2 .habit-add { border: 1px dashed var(--control); border-radius: 10px; min-height: 250px; padding: 24px; align-content: center; justify-content: center; }
 .habits-v2 .habit-add { display: grid; }
 .hv-empty { grid-column: 1 / -1; }
+.hv-amount { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; gap: 6px; }
+.hv-habit:has(.hv-amount) .hv-name { grid-column: 1 / 3; }
+.hv-habit:has(.hv-amount) .hv-history { grid-row: 3; }
+.hv-amount .btn { min-width: 44px; min-height: 44px; }
+.habits-v2 .hcell.partial > span { background: rgb(29 95 191 / 25%); border-color: #1d5fbf; }
+.habits-v2 .hcell > span { position: relative; }
+.hv-note-dot { position: absolute; bottom: 2px; right: 2px; width: 3px; height: 3px; border-radius: 50%; background: var(--text); }
+.hcell.on .hv-note-dot { background: white; }
+.hv-pop-anchor { position: fixed; top: 28%; left: 50%; z-index: 30; }
+.hv-entry, .hv-entry label { display: grid; gap: 10px; }
+.hv-entry { padding: 12px; }
+.hv-entry .input { width: 100%; }
+.hv-notes { display: grid; gap: 4px; margin-top: 16px; }
+.hv-notes .btn { white-space: normal; text-align: left; justify-content: start; }
+.hv-card-footer > span { color: var(--text); }
 @media (pointer: coarse), (max-width: 600px) {
   .habits-v2 .hrow { padding: 14px; }
   .hv-week-labels, .hv-days, .hv-calendar { gap: 0; }

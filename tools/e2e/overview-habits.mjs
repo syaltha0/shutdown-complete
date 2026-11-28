@@ -34,6 +34,11 @@ try {
   if(count){const button=p.locator('.b-habits button').first();await button.click();await p.waitForTimeout(700);assert.equal((await api.get('day:'+dates[6])).value.metrics['habit-0'],false);await button.click();await p.waitForTimeout(700);assert.equal((await api.get('day:'+dates[6])).value.metrics['habit-0'],true);await p.reload();await p.locator('.b-habits button[aria-pressed=true]').first().waitFor();}
   await p.locator('.b-habits .b-round-action, .b-habits .b-habits-count').first().click();await p.waitForURL('**/habits');
  }
- console.log('PASS habits: 16 screenshots, fit, real seven-day history, persisted toggle both ways, habits route');
+ await api.put('settings',{...settings,metrics:[{id:'amount',name:'Water',kind:'number',trackAsHabit:true,target:3,unit:'glasses'},{id:'paused',name:'Paused',kind:'check',target:null,unit:'',pauseRanges:[{from:dates[6]}]},{id:'metric',name:'Not a habit',kind:'number',target:8,unit:'hours'}]});
+ await api.put('day:'+dates[6],{...base,metrics:{amount:2}});await p.goto(s.url+'/');
+ const amount=p.locator('.b-habits').getByRole('button',{name:'Water',exact:true});await amount.waitFor();assert.equal(await amount.getAttribute('aria-pressed'),'false');await amount.click();await p.waitForTimeout(700);
+ assert.equal((await api.get('day:'+dates[6])).value.metrics.amount,3);assert.equal(await amount.getAttribute('aria-pressed'),'true');
+ assert.ok(await p.locator('.b-habits').getByRole('button',{name:'Paused',exact:true}).isDisabled());assert.equal(await p.locator('.b-habits').getByText('Not a habit',{exact:true}).count(),0);
+ console.log('PASS habits: 16 screenshots, fit, real seven-day history, persisted toggle both ways, habits route, numeric increment/target, pause eligibility and metric membership');
 } finally {await b.close();await s.stop();}
 

@@ -41,7 +41,7 @@ try {
   const currentUrl=p.url();await p.locator('.hv-toolbar .stepper a').first().click();
   await p.waitForURL(url=>url.href!==currentUrl);await p.locator('.hv-calendar .hcell').first().waitFor();
   await p.locator('.hv-toolbar .stepper a').nth(1).click();
-  await p.getByRole('button',{name:lang==='en'?'Recent days':'Son günler',exact:true}).click();
+  await p.getByRole('button',{name:lang==='en'?'This week':'Bu hafta',exact:true}).click();
   await p.locator('.hv-name').first().click();
   const word=lang==='en'?{archive:'Archive',restore:'Restore',down:'Move down'}:{archive:'Arşivle',restore:'Geri al',down:'Aşağı taşı'};
   await p.locator('.hv-actions button').click();

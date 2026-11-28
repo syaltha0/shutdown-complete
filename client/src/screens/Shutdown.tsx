@@ -1,3 +1,4 @@
+import { isHabit, planned, habitState } from '../lib/habits';
 import { RitualEditor } from '../components/RitualEditor';
 import { handoffTasks } from '../lib/shutdownHandoff';
 import { decideMoves } from '../lib/taskDeferral';
@@ -225,7 +226,7 @@ function DayCard({ date, day, settings }: { date: string; day: DayDoc; settings:
     let live = true;
     const c = canvas.current;
     if (!c) return;
-    const checks = settings.metrics.filter((m) => m.kind === 'check');
+    const checks = settings.metrics.filter((m) => isHabit(m) && !m.archived && planned(m,date));
     drawDayCard(c, {
       title: longDate(date), brand: 'Shutdown Complete', clock,
       blocks: effectivePlan(day).map((b) => ({ start: b.start, end: b.end, label: b.label || T.untitledBlock, kind: b.kind })),
@@ -234,7 +235,7 @@ function DayCard({ date, day, settings }: { date: string; day: DayDoc; settings:
         { label: T.kinds.deep.name, value: duration(minutesOfKind(day, 'deep')) },
         { label: T.tasks, value: T.of(day.tasks.filter((x) => x.done).length, day.tasks.length) },
       ],
-      habits: checks.map((m) => ({ name: m.name, done: day.metrics[m.id] === true })),
+      habits: checks.map((m) => ({ name: m.name, done: habitState(m,day,date) === 'done' })),
       shutdown: `${T.shutdownComplete}${at ? ` · ${clock(at.getHours() * 60 + at.getMinutes())}` : ''}`,
     }).then(() => c.toBlob((b) => {
       if (!live || !b) return;

@@ -1,3 +1,4 @@
+import { habitDue } from './habit-rules.mjs';
 import { inQuietHours } from './quiet.mjs';
 import { dayStartOf, onPlanningScale, planningParts } from './planday.mjs';
 import { createECDH, createCipheriv, hkdfSync, createPrivateKey, sign, randomBytes } from 'node:crypto';
@@ -107,21 +108,10 @@ const addDays = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 8640
 /** Habits to remind of now: a check habit with its own time, due on this day, not yet done or skipped (pure; unit tested).
  *  Weekday 0 is Monday. A "days" habit is due on its days; a weekly quota is due every day until the week's count is met. */
 export function habitsDue(settings, date, minute, dayOf) {
-  const wd = (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7, day = dayOf(date);
-  const done = (doc, id) => doc?.metrics?.[id] === true;
   return (settings?.metrics ?? []).filter((h) => {
-    if ((h?.since && date < h.since) || h?.kind !== 'check' || h.archived || typeof h.remindAt !== 'string' || !TIME.test(h.remindAt)) return false;
+    if (typeof h?.remindAt !== 'string' || !TIME.test(h.remindAt)) return false;
     const d = minute - minutes(h.remindAt);
-    if (d < 0 || d >= DAILY_WINDOW || done(day, h.id) || day?.skippedHabits?.includes?.(h.id)) return false;
-    const f = h.frequency ?? {};
-    if (f.mode === 'days') return Array.isArray(f.days) && f.days.includes(wd);
-    if (f.mode === 'weekly') {
-      const count = Math.max(1, Math.min(7, Number(f.count) || 1));
-      let n = 0;
-      for (let i = 1; i <= wd; i++) if ((!h.since || addDays(date, -i) >= h.since) && done(dayOf(addDays(date, -i)), h.id)) n++;
-      return n < count;
-    }
-    return true;
+    return d >= 0 && d < DAILY_WINDOW && habitDue(h,date,dayOf);
   });
 }
 

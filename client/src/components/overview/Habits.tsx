@@ -1,6 +1,6 @@
 import { CardHead } from "./CardHead";
 import { useLayoutEffect, useRef, useState } from "react";
-import { habitStats, planned, habitState } from '../../lib/habits';
+import { habitStats, planned, habitState, isHabit } from '../../lib/habits';
 import { featureOn } from "../../lib/model";
 import { addDays, fmtDay, longDate } from "../../lib/dates";
 import { onLinkClick } from "../../lib/router";
@@ -13,9 +13,9 @@ import type { OverviewData } from "./data";
  * right; the weekday letters sit once above the squares. More habits than fit scroll inside the tile.
  */
 export function Habits({ T, settings, day, update, B, recent, docOf, t }: OverviewData) {
-  const habits = settings.metrics.filter((m) => m.kind === "check" && !m.archived && featureOn(settings, "habits"));
+  const habits = settings.metrics.filter((m) => isHabit(m) && !m.archived && featureOn(settings, "habits"));
   const due = habits.filter(m => planned(m, t) && habitState(m, day) !== "skipped");
-  const done = due.filter(m => day?.metrics[m.id] === true).length;
+  const done = due.filter(m => habitState(m,day,t) === "done").length;
   const week = [...recent].reverse();
   const history = Array.from({ length: 60 }, (_, i) => addDays(t, i - 59));
   const runs = habits.map(h => habitStats(h, history, docOf, t).streak);
@@ -52,12 +52,12 @@ export function Habits({ T, settings, day, update, B, recent, docOf, t }: Overvi
             return <div className={`b-habit-row${checked ? " is-done" : ""}`} key={m.id}>
               <button type="button" className={`b-chip${checked ? " on" : ""}${state === "skipped" ? " skipped" : ""}`} disabled={!due} aria-label={m.name} aria-pressed={checked}
                 title={!due ? B.habitsOff : state === "skipped" ? B.habitsSkipped : undefined}
-                onClick={() => update((d) => ({ ...d, metrics: { ...d.metrics, [m.id]: d.metrics[m.id] !== true }, skippedHabits: (d.skippedHabits ?? []).filter(id => id !== m.id) }))}>
+                onClick={() => update((d) => ({ ...d, metrics: { ...d.metrics, [m.id]: m.kind === "number" ? Number(d.metrics[m.id] ?? 0) + 1 : d.metrics[m.id] !== true }, skippedHabits: (d.skippedHabits ?? []).filter(id => id !== m.id) }))}>
                 <i aria-hidden="true">{checked ? <svg viewBox="0 0 16 16"><path d="m4 8 3 3 5-6" /></svg> : state === "skipped" ? <svg viewBox="0 0 16 16"><path d="m5 11 6-6" /></svg> : null}</i><span title={m.name}>{m.name}</span>
               </button>
               <div className="b-habit-week" aria-label={B.habitsWeek}>
                 {week.map((date) => {
-                  const doc = docOf(date), s = habitState(m, doc), value = s === "done";
+                  const doc = docOf(date), s = habitState(m, doc,date), value = s === "done";
                   const label = s === "skipped" ? `${longDate(date)} · ${B.habitsSkipped}` : B.habitsDay(longDate(date), value);
                   return <span key={date} className={[value ? "done" : "", s === "skipped" ? "skipped" : "", !planned(m, date) ? "off" : "", date === t ? "today" : ""].filter(Boolean).join(" ")} data-date={date} data-done={value} role="img" aria-label={label} title={label} />;
                 })}
