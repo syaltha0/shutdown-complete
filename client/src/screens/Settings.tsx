@@ -96,8 +96,8 @@ function SettingsContent() {
         <div>
           <h1>{T.settingsTitle}{tab === 'planner' && <span className="sr-only">{' — ' + T.plannerGroups[plannerGroup(path) as keyof typeof T.plannerGroups]}</span>}</h1>
           <p className="sub">{tab === 'planner' ? T.settingsDraft.about : `${user.name} · ${user.email}`}</p>
+          <span className="settings-save" role="status" aria-live="polite">{draftStatus.dirty ? '' : status === 'conflict' && !showConflict ? '' : T.save[status]}</span>
         </div>
-        {<span className="settings-save" role="status" aria-live="polite">{draftStatus.dirty ? (draftStatus.busy ? T.save.saving : '') : status === 'conflict' && !showConflict ? '' : T.save[status]}</span>}
       </div>
       <nav className="tabs settings-tabs" aria-label={T.settingsTitle}>
         {tabs.map((x) => <a key={x.id} href={x.href} onClick={onLinkClick} aria-current={tab === x.id ? 'page' : undefined}>{x.label}</a>)}
