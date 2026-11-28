@@ -238,7 +238,7 @@ for (const lang of ['en', 'tr']) {
   await again.page.waitForURL(/\/settings/, { timeout: 8000 }).catch(() => {});
   await new Promise((r) => setTimeout(r, 1200));
   st = (await api.get('settings')).value;
-  check('run again, Cancel: back to Settings, nothing changed', again.page.url().endsWith('/settings/general') && st.setupDone && st.tourDone && !st.setupAgain && st.profile.uses.join(',') === 'work' && st.startHour === 9, JSON.stringify([again.page.url(), st.profile, st.startHour]));
+  check('run again, Cancel: back to Settings, nothing changed', again.page.url().endsWith('/settings') && st.setupDone && st.tourDone && !st.setupAgain && st.profile.uses.join(',') === 'work' && st.startHour === 9, JSON.stringify([again.page.url(), st.profile, st.startHour]));
   check('run again: no page errors', !again.errors.length, again.errors.join('; '));
   await again.ctx.close();
 }
