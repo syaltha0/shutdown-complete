@@ -37,10 +37,12 @@ try {
   await p.locator('#s-daystart').waitFor();
   check(await p.locator('#s-daystart').inputValue() === '240', 'Settings shows the saved day start');
   await p.locator('#s-daystart').selectOption('0');
+  await p.locator('.settings-draft-bar button').last().click();
   await p.clock.runFor(2000);
   await until(async () => !(await doc('settings')).dayStart);
   check(await todayLink().getAttribute('href') === '/day/' + next, 'midnight setting immediately restores calendar Today');
   await p.locator('#s-daystart').selectOption('240');
+  await p.locator('.settings-draft-bar button').last().click();
   await p.clock.runFor(2000);
   await until(async () => (await doc('settings')).dayStart === 240);
   check(await todayLink().getAttribute('href') === '/day/' + prev, '02:00 Today links to the previous planning day');

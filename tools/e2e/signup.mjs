@@ -2,6 +2,7 @@
 // and the owner's sign-up settings, in a real browser against a throwaway server.
 //   npm run build && node tools/e2e/signup.mjs [--shots <dir>]
 import { mkdirSync } from 'node:fs';
+import { saveSettings } from '../lib/settings.mjs';
 import { launch } from '../lib/browser.mjs';
 import { client, startServer } from '../lib/server.mjs';
 
@@ -200,16 +201,18 @@ try {
   await page.waitForTimeout(500);
   check('a link can be revoked', !(await page.locator('.session-row', { hasText: 'Team' }).count()));
   await page.locator('#s-mode').selectOption('closed');
+  await saveSettings(page);
   await page.waitForTimeout(400);
   check('sign-ups can be closed from the screen', (await owner.call('/api/auth/state')).body.signups === false && (await owner.call('/api/admin/state')).body.mode === 'closed');
   await page.locator('#s-mode').selectOption('open');
+  await saveSettings(page);
   await page.waitForTimeout(400);
 
   // ---------- keeping sign-ups to some e-mail domains ----------
   await page.locator('section[aria-labelledby="s-domains-row"] button.set-toggle').click();
   await page.locator('#s-domains').fill('@Kuzey.test, okul.edu.tr');
   await page.locator('#s-domains').blur();
-  await page.locator('.domains-form [role=status]').filter({ hasText: /.+/ }).waitFor({ timeout: 4000 });
+  await saveSettings(page);
   check('the owner can keep sign-ups to some domains', (await owner.call('/api/admin/state')).body.domains.join(',') === 'kuzey.test,okul.edu.tr');
   await ctx.close();
   const outsider = client(srv.url), f3 = (await outsider.call('/api/auth/state')).body.form;
@@ -285,7 +288,7 @@ try {
   await page.locator('section[aria-labelledby="s-note"] button.set-toggle').click();
   await page.locator('#s-note-text').fill('This planner is for our team.\nPlans stay on our own server.');
   await page.locator('#s-note-text').blur();
-  await page.locator('#s-note-editor [role=status]').filter({ hasText: /.+/ }).waitFor({ timeout: 4000 });
+  await saveSettings(page);
   await ctx.close();
   ctx = await fresh(); page = await ctx.newPage();
   await page.goto(`${srv.url}/register`); await page.locator('h1').first().waitFor({ timeout: 8000 }).catch(() => {});

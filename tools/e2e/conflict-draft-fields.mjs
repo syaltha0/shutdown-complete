@@ -132,6 +132,7 @@ try {
     const was = (await api.get('settings')).value;
     await api.put('settings', { ...was, startHour: 6, endHour: 20 });
     await Y.locator('#s-end').selectOption('22');
+    await Y.locator('.settings-draft-bar button').last().click();
     const n = Y.locator('.draft');
     check(await poll(async () => await n.count() === 1), 'settings: the notice appears');
     await n.getByRole('button', { name: T.show }).click();
