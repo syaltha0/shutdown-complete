@@ -205,13 +205,15 @@ try {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${srv.url}/settings/account`);
     await page.locator('#a-dav').waitFor({ timeout: 8000 });
-    check('Settings shows the address and the user name for task apps', (await page.locator('.dav-facts').textContent()).includes('/dav/') && (await page.locator('.dav-facts').textContent()).includes(email));
+    await page.locator('section[aria-labelledby=a-dav] .set-toggle').click();
+    check('Settings shows the address and the user name for task apps', (await page.locator('section[aria-labelledby=a-dav] .set-facts').textContent()).includes('/dav/') && (await page.locator('section[aria-labelledby=a-dav] .set-facts').textContent()).includes(email));
     await page.locator('#a-dav-name').fill('Tablet');
     await page.getByRole('button', { name: 'Make an app password' }).click();
     const shownPw = (await page.locator('.dav-pw code').textContent({ timeout: 5000 })).trim();
     const works = await fetch(`${srv.url}/dav/`, { method: 'PROPFIND', headers: { depth: '0', authorization: auth(shownPw) } });
     check('an app password made there is shown once and works', /^[a-z2-9-]{23}$/.test(shownPw) && works.status === 207);
-    check('the Nextcloud link shows where it is linked', (await page.locator('section[aria-labelledby="a-nc"]').textContent()).includes('Linked to'));
+    check('the Nextcloud link shows where it is linked', (await page.locator('section[aria-labelledby="a-nc"]').textContent()).includes(new URL(proxyUrl).host));
+    await page.locator('section[aria-labelledby=a-nc] .set-toggle').click();
     await page.getByRole('button', { name: 'Sync now' }).click();
     await page.getByRole('button', { name: 'Sync now' }).waitFor({ timeout: 8000 });
     check('Sync now runs from Settings', !(await page.locator('section[aria-labelledby="a-nc"]').locator('.err-line').count()));
@@ -237,6 +239,7 @@ try {
       await api.put('settings', { ...settings, lang });
       await page.goto(srv.url + '/settings/account');
       const panel = page.locator('section[aria-labelledby="a-nc"]');
+      await panel.locator('.set-toggle').click();
       await panel.locator('details').first().waitFor();
       await panel.locator('details').first().evaluate(el => el.open = true);
       check('failed task is visible in diagnostics ' + lang, (await panel.textContent()).includes('Retry this task'));
