@@ -295,3 +295,4 @@ label.btn { cursor: pointer; }
 .triage-done p { margin: 0; }
 @media (max-width: 600px) { .triage-act kbd, .triage-keys { display: none; }
   .quick-capture button.triage-act { flex: 1 1 calc(50% - 8px); justify-content: center; } }
+.tk-row.tk-trash-row { grid-template-columns: minmax(0, 1fr) auto auto; }
