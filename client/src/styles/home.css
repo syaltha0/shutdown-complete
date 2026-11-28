@@ -1,6 +1,7 @@
 /* The overview, task estimates and due dates, the inbox, countdowns. */
 /* ======================= the overview (Home) ======================= */
 .home-today { display: grid; gap: 14px; grid-template-rows: auto auto 1fr; }
+.title-row > .week-nudge { margin: 0 0 0 auto; padding: 0; border: 0; background: none; }
 .day-scale { display: grid; gap: 6px; }
 .day-line { position: relative; height: 52px; border-radius: 8px; background: var(--ground); overflow: hidden; }
 .day-line button { position: absolute; top: 6px; bottom: 6px; display: flex; align-items: center; padding: 0; min-width: 0; overflow: hidden; border-radius: 5px; background: var(--control); color: var(--text); font-style: normal; font-size: 12px; }
@@ -143,7 +144,7 @@ dialog.sheet .kb-dlg form { padding: 0; }
 .timeline-detail { overflow-wrap: anywhere; padding: 8px 0; }
 
 /* A compact visual dashboard, with an uninterrupted daily timeline. */
-.home.overview.bento { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:1fr 80px .8fr .8fr 1fr; gap:12px; height:calc(100dvh - 124px); min-height:580px; font-size:13px; }
+.home.overview.bento { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:1fr 80px .8fr .8fr 1fr; gap:12px; height:calc(100dvh - var(--overview-offset, 124px)); min-height:580px; font-size:13px; }
 .bento .panel { min-width:0; min-height:0; padding:14px 18px; display:flex; flex-direction:column; gap:8px; }
 .bento h2 { font-size:13px; font-weight:500; margin:0; color:var(--muted); }
 .bento p { margin:0; color:var(--muted); font-size:12px; }

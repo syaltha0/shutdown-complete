@@ -1,4 +1,5 @@
 import { featureOn } from "../lib/model";
+import { useLayoutEffect, useRef } from "react";
 import { longDate } from "../lib/dates";
 import { useOverviewData } from "../components/overview/data";
 import "./Year.css";
@@ -17,14 +18,26 @@ const LOADING = ["b-hello", "b-habits", "b-timeline", "b-today", "b-focus", "b-s
 export function Home() {
   const data = useOverviewData();
   const { settings } = data;
+  const grid = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = grid.current;
+    if (!el?.parentElement) return;
+    const fit = () => el.style.setProperty('--overview-offset', `${el.getBoundingClientRect().top + window.scrollY + 32}px`);
+    const observer = new ResizeObserver(fit);
+    observer.observe(el.parentElement);
+    fit();
+    window.addEventListener('resize', fit);
+    return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
+  }, []);
   return (
     <>
       <div className="title-row">
         <h1>{data.T.homeTitle}</h1>
         <span className="sub">{longDate(data.t)}</span>
+        <ReviewPrompt />
       </div>
-      <ReviewPrompt />
       <div
+        ref={grid}
         className={`home overview bento${featureOn(settings, "habits") ? "" : " no-habits"}${data.ready ? "" : " is-loading"}`}
         aria-busy={data.ready ? undefined : true}
       >
