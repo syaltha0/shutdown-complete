@@ -120,3 +120,32 @@
 .hrow.head .hv-days > span { position: relative; }
 .hv-month-boundary { position: absolute; bottom: 100%; left: 0; font-size: 12px; white-space: nowrap; }
 .habits-v2 .hrow.head { padding-top: 28px; }
+
+/* Each habit owns a compact week and a quiet twelve-week overview. */
+.hv-ledger { background: none; border: 0; }
+.habits-v2 .hgrid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,360px),1fr)); gap: 18px; }
+.habits-v2 .hrow.head { display: none; }
+.hv-habit { min-width: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.hv-habit + .hv-habit { border-top: 1px solid var(--border); }
+.hv-habit.is-open { grid-column: 1 / -1; }
+.habits-v2 .hrow { grid-template-columns: 44px minmax(0,1fr) 40px; gap: 16px 12px; padding: 20px; }
+.hv-today { grid-column: 1; grid-row: 1; }
+.hv-name { grid-column: 2; grid-row: 1; }
+.hv-row-menu { grid-column: 3; grid-row: 1; }
+.hv-history { grid-column: 1 / -1; grid-row: 2; width: 100%; max-width: 520px; }
+.hv-week-labels, .hv-days, .hv-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); grid-auto-flow: row; text-align: center; gap: 4px; }
+.hv-week-labels { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+.habits-v2 .hcell { width: 100%; min-width: 24px; height: 32px; min-height: 24px; }
+.habits-v2 .hcell > span { width: 28px; height: 28px; border-radius: 4px; }
+.hv-card-footer { grid-column: 1 / -1; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--muted); }
+.hv-card-footer .hv-streak { max-width: none; text-align: left; font-size: inherit; }
+.hv-mini { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7,1fr); grid-template-columns: repeat(12,minmax(0,1fr)); gap: 3px; max-width: 520px; }
+.hv-mini .hv-map-cell { aspect-ratio: auto; height: 5px; border-radius: 1px; }
+.hv-add-row, .habits-v2 .habit-add { border: 1px dashed var(--control); border-radius: 10px; min-height: 250px; padding: 24px; align-content: center; justify-content: center; }
+.habits-v2 .habit-add { display: grid; }
+.hv-empty { grid-column: 1 / -1; }
+@media (pointer: coarse), (max-width: 600px) {
+  .habits-v2 .hrow { padding: 14px; }
+  .hv-week-labels, .hv-days, .hv-calendar { gap: 0; }
+  .habits-v2 .hcell { height: 44px; min-width: 44px; }
+}

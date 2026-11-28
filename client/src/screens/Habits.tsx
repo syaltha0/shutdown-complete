@@ -27,15 +27,6 @@ export function Habits({ id }: { id: string }) {
   const [addFreq, setAddFreq] = useState<Frequency>(undefined);
   const [fresh, setFresh] = useState<string | null>(null);
   const page = useRef<HTMLDivElement>(null);
-  const [dayCount, setDayCount] = useState(7);
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => {
-      const width = entry.contentRect.width;
-      setDayCount(width <= 870 ? 7 : Math.max(7, Math.min(90, Math.floor((width - 575) / 24))));
-    });
-    if (page.current) observer.observe(page.current);
-    return () => observer.disconnect();
-  }, []);
   const pushOn = usePush();
   // a habit just added opens and comes into view, so its frequency and reminder can be set straight away
   useEffect(() => {
@@ -46,7 +37,7 @@ export function Habits({ id }: { id: string }) {
   }, [fresh]);
   const get = (d: string) => docs?.get(`day:${d}`);
   const stats = (h: MetricDef, dates: string[]) => habitStats(h, dates, get, end);
-  const recent = Array.from({length: dayCount}, (_, i) => shift(t, i - dayCount + 1));
+  const recent = displayWeekDays(displayWeekOf(t));
   const due = habits.filter(h => planned(h, t) && habitState(h, get(t)) !== 'skipped');
   const doneToday = due.filter(h => habitState(h, get(t)) === 'done').length;
   const week = displayWeekDays(displayWeekOf(t)).filter(d => d <= t);
@@ -90,12 +81,14 @@ export function Habits({ id }: { id: string }) {
       {habits.map((h,index) => {
         const current = stats(h, history).streak, open = opened === h.id;
         const heatmap = open && docs ? habitHeatmap(h, get, end, settings.weekStart) : [];
-        return <article className={`hv-habit${fresh === h.id ? ' is-new' : ''}`} key={h.id} id={`habit-${h.id}`}>
+        const consistency = stats(h, history.slice(-30));
+        return <article className={`hv-habit${open ? ' is-open' : ''}${fresh === h.id ? ' is-new' : ''}`} key={h.id} id={`habit-${h.id}`}>
           <div className="hrow">
             <button className={`hv-today${habitState(h,get(t)) === 'done' ? ' on' : ''}`} aria-pressed={habitState(h,get(t)) === 'done'} aria-label={T.habitCellLabel(h.name,longDate(t),habitState(h,get(t)))} disabled={!docs || !planned(h,t)} onClick={() => updateKey<DayDoc>(`day:${t}`,emptyDay,x => ({...x,metrics:{...x.metrics,[h.id]:habitState(h,x) !== 'done'},skippedHabits:(x.skippedHabits ?? []).filter(id => id !== h.id)}))}>{habitState(h,get(t)) === 'done' ? '✓' : habitState(h,get(t)) === 'skipped' ? '/' : ''}</button>
             <button className="hv-name" aria-expanded={open} aria-controls={`detail-${h.id}`} onClick={() => setOpened(open ? null : h.id)}><span className="hname">{h.name}</span><small>{frequency(h)} · {h.frequency?.mode === 'weekly' ? T.habitWeekProgress(habitStats(h,weekDays(weekOf(t)),get,t).done,h.frequency.count ?? 1) : !planned(h,t) ? T.habitNotDue : habitState(h,get(t)) === 'done' ? T.habitCompleted : habitState(h,get(t)) === 'skipped' ? T.habitSkipped : T.habitEmptyDay}</small></button>
-            <div className={view === 'month' ? 'hv-calendar' : 'hv-days'}>{view === 'month' ? <>{Array.from({length:(new Date(id+'-01T12:00:00').getDay() - settings.weekStart + 7) % 7},(_,i) => <span key={i} />)}{monthDays(id).map((d,i) => d <= t ? cell(h,d) : <span key={i} />)}</> : recent.map(d => cell(h,d))}</div>
-            <span className="hv-streak num">{docs ? T.habitStreakSummary(units(h,current)) : '—'}</span>
+            <div className="hv-history"><div className="hv-week-labels" aria-hidden="true">{recent.map(d => <span key={d}>{fmtDay(d,{weekday:'short'}).slice(0,2)}</span>)}</div><div className={view === 'month' ? 'hv-calendar' : 'hv-days'}>{view === 'month' ? <>{Array.from({length:(new Date(id+'-01T12:00:00').getDay() - settings.weekStart + 7) % 7},(_,i) => <span key={i} />)}{monthDays(id).map(d => cell(h,d))}</> : recent.map(d => cell(h,d))}</div></div>
+            <div className="hv-card-footer"><span className="hv-streak num">{docs ? T.habitStreakSummary(units(h,current)) : '—'}</span><span title={T.of(consistency.done,consistency.total)}>{T.habitWindow(30)} · {consistency.total ? Math.round(consistency.rate*100)+'%' : '—'}</span></div>
+            <div className="hv-mini" aria-label={T.habitWindow(84)}>{habitHeatmap(h,get,end,settings.weekStart).slice(-84).map(c => <span key={c.date} className="hv-map-cell" data-level={c.level} data-future={c.date > t || !planned(h,c.date)} title={longDate(c.date)} />)}</div>
             <MenuButton className="hv-row-menu" label={T.habitActions(h.name)} title={h.name} icon={<span aria-hidden="true">…</span>} items={[
               {key:'skip',label:T.habitSkipToday,disabled:!docs || !planned(h,t),onSelect:() => updateKey<DayDoc>(`day:${t}`,emptyDay,x => ({...x,metrics:{...x.metrics,[h.id]:false},skippedHabits:[...(x.skippedHabits ?? []).filter(id => id !== h.id),h.id]}))},
               {key:'detail',label:T.habitDetails,onSelect:() => setOpened(open ? null : h.id)},
@@ -123,8 +116,8 @@ export function Habits({ id }: { id: string }) {
           </div>}
         </article>;
       })}
-    </div>
     {adding || !habits.length ? addForm() : <button className="hv-add-row" onClick={() => setAdding(true)}><IconPlus />{T.addHabit}</button>}
+    </div>
     </section>
       {settings.metrics.some(m => m.kind === 'check' && m.archived) && <details className="panel"><summary>{T.habitArchived} ({settings.metrics.filter(m => m.kind === 'check' && m.archived).length})</summary>
         {settings.metrics.filter(m => m.kind === 'check' && m.archived).map(h => <div className="hv-archived" key={h.id}><span>{h.name}</span> <button className="btn" aria-label={`${h.name} / ${T.habitRestore}`} onClick={() => patch(h, {archived: false})}>{T.habitRestore}</button><button className="btn ghost" aria-label={`${h.name} / ${T.habitDelete}`} onClick={() => remove(h)}>{T.habitDelete}</button></div>)}
