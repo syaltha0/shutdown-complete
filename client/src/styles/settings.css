@@ -355,6 +355,7 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
 .tk-tools-body { max-height: min(720px, calc(100dvh - 120px)); overflow-y: auto; overscroll-behavior: contain; }
 .settings.tk-tools-body { width: min(600px, calc(100vw - 40px)); padding: 12px; }
 .tk-tools-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.canvas .tk-main:has(.tk-tools[open]) { animation: none; }
 @media (max-width: 700px) {
   .settings.tk-tools-body { position: fixed; inset: 80px 20px calc(80px + env(safe-area-inset-bottom)); width: auto; max-height: none; }
 }
