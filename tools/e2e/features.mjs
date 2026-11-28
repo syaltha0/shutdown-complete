@@ -2,6 +2,7 @@
 //   npm run build && node tools/e2e/features.mjs [--shots <dir>]
 // Each check prints PASS or FAIL; the process exits with 1 when any check fails.
 import { mkdirSync } from 'node:fs';
+import { saveSettings } from '../lib/settings.mjs';
 import { launch } from '../lib/browser.mjs';
 import { client, startServer } from '../lib/server.mjs';
 import { demoAccount, iso } from '../lib/demo.mjs';
@@ -33,7 +34,7 @@ try {
   const pks = (await api.call('/api/account/passkeys')).body;
   check('a passkey is added from Settings', pks.length === 1, pks[0]?.name);
   await page.getByRole('button', { name: 'Sign out here' }).click();
-  await page.waitForURL('**/login');
+  await page.waitForURL('**/login', {waitUntil:'commit'});
   await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
   await page.getByRole('heading', { name: 'Overview', level: 1 }).waitFor({ timeout: 8000 }).catch(() => {});
   check('signing in with the passkey opens the overview', new URL(page.url()).pathname === '/');
@@ -42,8 +43,8 @@ try {
   const used = (await api.call('/api/account/passkeys')).body[0];
   check('the passkey shows when it was last used', !!used?.lastUsed);
   await page.goto(`${srv.url}/settings/account`);
-  await page.getByRole('button', { name: /^Remove / }).click();
-  await page.getByText('No passkeys yet.').waitFor();
+  await page.locator('section[aria-labelledby=a-pk] .session-row button.icon').click();
+  await page.locator('section[aria-labelledby=a-pk] .session-row').waitFor({state:'detached'});
   check('a passkey can be removed', (await api.call('/api/account/passkeys')).body.length === 0);
 
   // ---------- day templates ----------
@@ -97,6 +98,7 @@ try {
   // ---------- dark theme ----------
   await page.goto(`${srv.url}/settings`);
   await page.getByRole('button', { name: 'Dark' }).click();
+  await saveSettings(page);
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
   await page.waitForTimeout(300);
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -110,6 +112,7 @@ try {
   await shot(page, 'dark-metrics');
   await page.goto(`${srv.url}/settings`);
   await page.getByRole('button', { name: 'Light' }).click();
+  await saveSettings(page);
 
   // ---------- the sign-in tutorial ----------
   const guest = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-GB' })).newPage();

@@ -36,7 +36,7 @@ body:has(.drag-chip) { cursor: grabbing; user-select: none; }
   }
   * { animation: none !important; transition: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { background: #fff !important; }
-  .rail, .tabbar, .mini-timer, .tour, .phone-brand, .title-row, .notice, dialog, .drag-chip, .more-sheet,
+  .rail, .tabbar, .mini-timer, .tour, .phone-brand, .title-row, .week-nudge, .notice, dialog, .drag-chip, .more-sheet,
   .plan-head .btn, .plan-head .card-link, .plan-head .segmented, .stamp, .check-row .grip, .check-row.adder, .check-row .remove,
   .now-line, .now-tag, .actual, .capacity-note, .focus-plan, .col-empty, .shutdown-line .card-link, .metrics-box .card-link { display: none !important; }
   .app { display: block; padding: 0 !important; }
