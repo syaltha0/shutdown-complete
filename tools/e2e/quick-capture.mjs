@@ -1,5 +1,6 @@
 ﻿import assert from 'node:assert/strict';
 import { launch } from '../lib/browser.mjs';
+import { saveSettings } from '../lib/settings.mjs';
 import { client, startServer } from '../lib/server.mjs';
 import { demoAccount, iso } from '../lib/demo.mjs';
 const srv = await startServer();
@@ -13,6 +14,7 @@ try {
     await page.goto(srv.url + '/settings');
     await page.locator('#s-theme').waitFor();
     await page.locator('[role=group][aria-labelledby=s-colour] button').nth(theme === 'light' ? 0 : 1).click();
+    await saveSettings(page);
     const original = page.url();
     const bar = page.locator('.tabbar');
     assert.equal(await bar.locator(':scope > *').count(), 5);
@@ -38,6 +40,7 @@ try {
     await page.locator('.more-head button').click();
     const preference = page.getByRole('switch', { name: lang === 'tr' ? 'Alt çubukta Hafta yerine Ekle' : 'Show Add instead of Week in the bottom bar' });
     await preference.uncheck();
+    await saveSettings(page);
     await bar.locator('a[href^="/week/"]').waitFor();
     assert.equal(await bar.locator(':scope > *').count(), 5);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -46,6 +49,7 @@ try {
     assert.equal(await bar.isVisible(), false);
     const count = await page.locator('.rail a').count();
     await preference.check();
+    await saveSettings(page);
     assert.equal(await page.locator('.rail a').count(), count);
     assert.equal(await page.locator('.rail button:not(.rail-keys)').count(), 0);
     console.log(`PASS quick capture ${lang} ${theme} ${width}; desktop rail unchanged`);
