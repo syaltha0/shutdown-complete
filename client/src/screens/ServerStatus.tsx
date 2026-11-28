@@ -142,7 +142,7 @@ export function ServerStatus() {
         </SettingRow>)}
       </SettingsGroup>
       <SettingsGroup id="server-status" title={S.statusTitle}>
-        {error && <div className="set-row"><p className="err-line" role="alert">{W.error}</p></div>}
+        {error && <div className="set-row"><p className="err-line" role="alert">{W.error}</p>{!data && <button type="button" className="btn" disabled={busy} onClick={() => void load()}>{W.refresh}</button>}</div>}
         {loading || (data && <>
           <SettingRow id="status-health" className="status-head" inline
             title={<><Mark state={data.warnings.length ? 'warn' : 'ok'} />{data.warnings.length ? W.attentionCount(data.warnings.length) : W.allGood}</>}

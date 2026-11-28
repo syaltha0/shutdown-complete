@@ -38,18 +38,22 @@ try {
     await apps.locator('[role=alert]').waitFor(); await nc.locator('[role=alert]').waitFor();
     check(await apps.locator('.dav-facts').count() === 0 && await nc.locator('#a-nc-url').count() === 0, `${mode}: task apps and Nextcloud show the error, not an empty list or the link form`);
     fail.apps = fail.nextcloud = false;
-    await apps.getByRole('button', { name: 'Retry' }).click(); await apps.locator('.dav-facts').waitFor();
-    await nc.getByRole('button', { name: 'Retry' }).click(); await nc.locator('#a-nc-url').waitFor();
+    await apps.getByRole('button', { name: 'Retry' }).click();
+    await apps.locator('.set-toggle').click();
+    await apps.locator('.set-facts').waitFor();
+    await nc.getByRole('button', { name: 'Retry' }).click();
+    await nc.locator('.set-toggle').click();
+    await nc.locator('#a-nc-url').waitFor();
     check(await apps.locator('[role=alert]').count() === 0 && await nc.locator('[role=alert]').count() === 0, `${mode}: both load after Retry`);
 
     // ---- backups (server tab, owner)
     await p.goto(`${s.url}/settings/server`);
-    const bk = p.locator('section[aria-labelledby="s-backup"]');
-    await bk.locator('[role=alert]').waitFor();
-    check(await bk.getByRole('button', { name: 'Make a backup now' }).count() === 0 && await bk.locator('.muted').count() === 0, `${mode}: backups show the error, not "no backups yet"`);
+    const bk = p.locator('section[aria-labelledby="status-backup"]');
+    await p.locator('[role=alert]').filter({hasText: 'Could not load'}).waitFor();
+    check(await bk.count() === 0, `${mode}: backups show the error, not "no backups yet"`);
     fail.backups = false;
-    await bk.getByRole('button', { name: 'Retry' }).click();
-    await bk.locator('.row-actions').waitFor();
-    check(await bk.locator('[role=alert]').count() === 0, `${mode}: backups load after Retry`);
+    await p.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await bk.locator('.set-menu').waitFor();
+    check(await p.locator('[role=alert]').count() === 0, `${mode}: backups load after Refresh`);
   }
 } finally { await b.close(); s.stop(); }
