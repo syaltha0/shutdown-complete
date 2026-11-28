@@ -11,12 +11,14 @@ const c = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMo
 await c.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: s.url }]);
 const p = await c.newPage();
 const D = iso(new Date());
+const fixtureNow = new Date(`${D}T12:00:00`).getTime();
+await p.clock.setFixedTime(fixtureNow);
 let passed = 0;
 const check = (name, ok) => { if (!ok) throw Error(name); passed++; console.log('PASS ' + name); };
 const doc = async () => (await api.get('day:' + D)).value;
 const until = async (fn, ms = 5000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await fn(); if (v) return v; await p.waitForTimeout(150); } return false; };
 const settings0 = (await api.get('settings')).value;
-const run = (min, ago, extra = {}) => ({ phase: 'focus', startedAt: new Date(Date.now() - ago * 60000).toISOString(), plannedMin: min, pausedLeft: null, blockId: null, label: 'Edge', ...extra });
+const run = (min, ago, extra = {}) => ({ phase: 'focus', startedAt: new Date(fixtureNow - ago * 60000).toISOString(), plannedMin: min, pausedLeft: null, blockId: null, label: 'Edge', ...extra });
 const setActive = async (active, sessions, more = {}) => { const x = (await api.get('day:' + D)).value ?? {}; await api.put('day:' + D, { ...x, focus: { ...(x.focus ?? {}), active, sessions: sessions ?? x.focus?.sessions ?? [], ...(sessions ? { skippedRounds: 0 } : {}), ...more } }); };
 const btn = (name) => p.getByRole('button', { name, exact: true });
 const choiceBtn = (re) => p.getByRole('button', { name: re });
@@ -128,9 +130,8 @@ try {
   await api.put('settings', settings0);
 
   // ---------- 2. the block picker ----------
-  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-  // blocks around the real time: "now" must contain the clock and the later ones must fit before midnight, so late in
-  // the evening the spacing tightens (k scales the offsets; at 23:10 the last block still ends before 24:00)
+  const nowMin = new Date(fixtureNow).getHours() * 60 + new Date(fixtureNow).getMinutes();
+  // Browser time and Node fixtures share local noon, so every block group exists even before 03:00.
   const at = Math.max(200, nowMin), k = Math.min(1, (1439 - at) / 180);
   const mk = (id, label, kind, start, end) => ({ id, label, kind, start, end, note: '' });
   const planDay = async (blocks, sessions = []) => {
@@ -276,6 +277,7 @@ try {
     const phoneCtx = await b.newContext({ viewport: { width: pw, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     await phoneCtx.addCookies([{ name: 'sc_session', value: phoneApi.cookie.split('=')[1], url: s.url }]);
     const q = await phoneCtx.newPage();
+    await q.clock.setFixedTime(fixtureNow);
     const pk = 'day:' + D, pd = (await phoneApi.get(pk)).value;
     await phoneApi.put(pk, { ...pd, focus: { sessions: [], active: run(25, 8) } });
     await q.goto(s.url + '/focus');
