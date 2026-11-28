@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { saveSettings } from '../lib/settings.mjs';
 import { launch } from '../lib/browser.mjs';
 import { client, startServer } from '../lib/server.mjs';
 import { demoAccount, iso } from '../lib/demo.mjs';
@@ -58,6 +59,7 @@ try {
   const featureOrder = ['inbox','boards','countdown','habits','metrics','friends','exams','longTerm'];
   for (const feature of ['boards','friends','longTerm']) {
     await page.locator('#s-features-editor input').nth(featureOrder.indexOf(feature)).check();
+    await saveSettings(page);
     await page.waitForTimeout(1200);
     assert.equal((await api.get('settings')).value.features[feature],true);
   }
