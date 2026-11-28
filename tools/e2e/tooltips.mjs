@@ -16,6 +16,10 @@ try {
     const cell = page.locator('.b-heatmap a').last(); await cell.waitFor();
     const title = await cell.getAttribute('title');
     assert.ok(title, 'the cell carries its note');
+    await page.evaluate(() => document.fonts.ready);
+    await page.mouse.move(5, 5);
+    await cell.scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await cell.hover(); const tip = page.locator('.app-tip.on'); await tip.waitFor();
     assert.equal(await cell.getAttribute('title'), null, 'the browser note is held back while ours shows');
     assert.equal((await tip.textContent()).replace(/\s+/g, ''), title.replace(/ · /, '').replace(/\s+/g, ''), 'the same words');
