@@ -58,9 +58,9 @@ try {
   await p.locator('#s-quiet').waitFor();
   await p.locator('a[href="/settings/day"]').click();
   await p.locator('#s-workload').waitFor();
-  await p.goBack();
+  await p.locator('a[href="/settings/focus"]').click();
   await p.locator('#s-quiet').waitFor();
-  assert.equal(await p.locator('#s-workload').count(), 0);
+  assert.equal(await p.locator('#s-workload').count(), 1);
   await p.goto(srv.url + '/settings/day');
   const workload = p.locator('[aria-labelledby=s-workload] input');
   for (const value of ['', '0.3', '-1']) {

@@ -23,6 +23,7 @@ window.addEventListener('popstate', e => {
 document.addEventListener('click', e => {
   const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
   if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || link.target === '_blank' || link.hasAttribute('download')) return;
+  if (isPlannerPath(location.pathname) && link.origin === location.origin && isPlannerPath(link.pathname)) { e.preventDefault(); navigate(link.pathname + link.hash); return; }
   if (navigationGuard && !navigationGuard(() => location.assign(link.href))) { e.preventDefault(); e.stopImmediatePropagation(); }
 });
 export function setNavigationGuard(guard: (retry: () => void) => boolean) {
@@ -30,8 +31,16 @@ export function setNavigationGuard(guard: (retry: () => void) => boolean) {
   return () => { if (navigationGuard === guard) navigationGuard = null; };
 }
 
+const isPlannerPath = (path: string) => /^\/settings(?:\/(?:general|day|focus|calendars|data))?$/.test(path);
+
 export function navigate(to: string, replace = false) {
   if (to.startsWith('/settings#')) to = '/settings/' + settingsGroupForSection(to.split('#')[1]) + '#' + to.split('#')[1];
+  if (isPlannerPath(location.pathname) && isPlannerPath(to.split('#')[0])) {
+    history.replaceState(history.state, '', to);
+    const id = to.split('#')[1] || 'group-' + (to.split('/')[2] || 'general');
+    document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
+    return;
+  }
   if (to === location.pathname) return;
   if (!replace && navigationGuard && !navigationGuard(() => navigate(to, replace))) return;
   const go = (inTransition: boolean) => {

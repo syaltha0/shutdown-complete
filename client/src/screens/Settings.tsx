@@ -95,7 +95,7 @@ function SettingsContent() {
       <div className="title-row">
         <SettingsSearch />
         <div>
-          <h1>{T.settingsTitle}{tab === 'planner' && <span className="sr-only">{' — ' + T.plannerGroups[plannerGroup(path) as keyof typeof T.plannerGroups]}</span>}</h1>
+          <h1>{T.settingsTitle}</h1>
           <p className="sub">{tab === 'planner' ? T.settingsDraft.about : `${user.name} · ${user.email}`}</p>
           <span className="settings-save" role="status" aria-live="polite">{draftStatus.dirty ? '' : status === 'conflict' && !showConflict ? '' : T.save[status]}</span>
         </div>
@@ -110,11 +110,17 @@ function SettingsContent() {
 
 function PlannerSettings() {
   const path = usePath();
-  const selected = plannerGroup(path);
   useEffect(() => {
-    if (path === '/settings') navigate('/settings/' + settingsGroupForSection(location.hash.slice(1)) + location.hash, true);
-    const id = location.hash.slice(1);
-    if (id) requestAnimationFrame(() => { const row = document.getElementById(id); row?.scrollIntoView(); row?.focus({ preventScroll: true }); });
+    const reveal = () => {
+      if (location.pathname === '/settings' && !location.hash) return;
+      const id = location.hash.slice(1) || 'group-' + plannerGroup(location.pathname);
+      if (location.pathname === '/settings' && location.hash) history.replaceState(history.state, '', '/settings/' + settingsGroupForSection(id) + location.hash);
+      const row = document.getElementById(id);
+      row?.scrollIntoView({ block: 'start' });
+      if (location.hash) row?.focus({ preventScroll: true });
+    };
+    const frame = requestAnimationFrame(reveal);
+    return () => cancelAnimationFrame(frame);
   }, [path]);
   const T = useT(), W = T.settingsUi;
   const { settings, update } = useSettings();
@@ -142,9 +148,9 @@ function PlannerSettings() {
 
   return (
     <div className="settings-layout">
-      <SettingsIndex label={T.sectionNav} groups={groups} selected={'group-' + selected} />
+      <SettingsIndex label={T.sectionNav} groups={groups} planner />
       <div className="settings">
-        {selected === 'general' && <SettingsGroup id="group-general" title={T.plannerGroups.general}>
+        <SettingsGroup id="group-general" title={T.plannerGroups.general}>
           <ActionRow id="s-task-settings" {...settingMetadata()['s-task-settings']} href="/tasks#s-task-reminder" />
           <SettingRow id="s-lang" {...settingMetadata()['s-lang']}>
             <Segmented role="group" aria-labelledby="s-lang">
@@ -188,9 +194,9 @@ function PlannerSettings() {
 <SwitchRow id="s-zone-warning" {...settingMetadata()['s-zone-warning']} checked={settings.warnTimeZoneChange !== false} onChange={v => update(s => ({...s,warnTimeZoneChange:v}))}/>
 <SwitchRow id="s-spellcheck" {...settingMetadata()['s-spellcheck']} checked={settings.spellcheckNotes !== false} onChange={v => update(s => ({...s,spellcheckNotes:v}))}/>
 
-        </SettingsGroup>}
+        </SettingsGroup>
 
-        {selected === 'day' && <SettingsGroup id="group-day" title={T.plannerGroups.day}>
+        <SettingsGroup id="group-day" title={T.plannerGroups.day}>
           <SettingRow id="s-workload" {...settingMetadata()['s-workload']} summary={settings.dailyWorkloadHours ? W.workloadPreview(Math.round(plannedHours * 10) / 10, settings.dailyWorkloadHours) : undefined}>
             <select className="input" aria-labelledby="s-workload" value={settings.dailyWorkloadHours ?? 0} onChange={e => { const value = Number(e.target.value); if (Number.isFinite(value) && value >= 0 && value <= 24) update(s => ({...s,dailyWorkloadHours:value})); }}>
               {[...new Set([0,4,5,6,7,8,9,10,12,settings.dailyWorkloadHours ?? 0])].sort((a,b) => a-b).map(n => <option key={n} value={n}>{n === 0 ? W.off : `${n} ${T.serverStatus.hours}`}</option>)}
@@ -251,9 +257,9 @@ function PlannerSettings() {
             </Segmented>
           </SettingRow>
           <SwitchRow id="s-unified" {...settingMetadata()['s-unified']} checked={!!settings.unifiedTasks} onChange={v => update(s => ({ ...s, unifiedTasks: v }))} />
-        </SettingsGroup>}
+        </SettingsGroup>
 
-        {selected === 'focus' && <SettingsGroup id="group-focus" title={T.plannerGroups.focus}>
+        <SettingsGroup id="group-focus" title={T.plannerGroups.focus}>
           <ActionRow id="s-focus-durations" {...settingMetadata()['s-focus-durations']} href="/focus#s-focus" />
           <SettingRow id="s-remind" {...settingMetadata()['s-remind']}>
             <select className="input" aria-labelledby="s-remind" value={reminder == null ? '' : String(reminder)} onChange={(e) => {
@@ -276,13 +282,13 @@ function PlannerSettings() {
             <Switch aria-labelledby="s-quiet" checked={settings.quietHours?.enabled ?? false} onChange={e => update(s => ({ ...s, quietHours: { from: '22:00', to: '07:00', ...s.quietHours, enabled: e.target.checked } }))} />
           </SettingRow>
           <NotificationSettings />
-        </SettingsGroup>}
+        </SettingsGroup>
 
-        {selected === 'calendars' && <SettingsGroup id="group-calendars" title={T.plannerGroups.calendars}>
+        <SettingsGroup id="group-calendars" title={T.plannerGroups.calendars}>
           <Calendars />
-        </SettingsGroup>}
+        </SettingsGroup>
 
-        {selected === 'data' && <SettingsGroup id="group-data" title={T.plannerGroups.data}>
+        <SettingsGroup id="group-data" title={T.plannerGroups.data}>
           <ActionRow id="s-reset-settings" {...settingMetadata()['s-reset-settings']} onClick={() => { void confirmAction(T.settingsSuggestions.reset, T.settingsSuggestions.resetConfirm, T.settingsDraft.reset, T.cancel, true).then(accepted => { if (accepted) update(s => resetPreferences(s)); }); }} />
           <DataRows />
           <section className="set-rows" aria-labelledby="s-tour">
@@ -294,7 +300,7 @@ function PlannerSettings() {
             <ActionRow id="s-keys" {...settingMetadata()['s-keys']} onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))} />
           </section>
           <ActionRow id="s-about" {...settingMetadata()['s-about']} href={source} external />
-        </SettingsGroup>}
+        </SettingsGroup>
       </div>
     </div>
   );
