@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { launch } from '../lib/browser.mjs';
 import { client, startServer } from '../lib/server.mjs';
@@ -24,15 +24,15 @@ try {
   const ctx = await browser.newContext({ acceptDownloads: true });
   await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: srv.url }]);
   const page = await ctx.newPage();
-  await page.goto(srv.url + '/settings');
-  for (const [name, expected] of [['Download Markdown', ['Export study', 'Export notes', 'Weekly goal']], ['Download blocks CSV', ['Export study', 'Maths', '09:00']], ['Download metrics CSV', [d, '2']]]) {
-    const waiting = page.waitForEvent('download');
-    await page.getByRole('button', { name, exact: true }).click();
-    const download = await waiting;
+  await page.goto(srv.url + '/settings/data');
+  for (const [name, expected] of [['Days (Markdown)', ['Export study', 'Export notes', 'Weekly goal']], ['Blocks (CSV)', ['Export study', 'Maths', '09:00']], ['Metrics (CSV)', [d, '2']]]) {
+    await page.locator('section[aria-labelledby=s-download]').getByRole('button', { name: 'Download', exact: true }).click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name, exact: true }).click()]);
     const content = await readFile(await download.path(), 'utf8');
     check(name, expected.every((s) => content.includes(s)));
   }
   await page.goto(srv.url + '/settings/account');
+  await page.locator('section[aria-labelledby=publication-title] .set-toggle').click();
   await page.getByRole('button', { name: 'Renew address', exact: true }).click();
   const address = page.getByRole('textbox', { name: 'Calendar subscription', exact: true });
   await address.waitFor();
@@ -42,3 +42,4 @@ try {
   check('disable revokes subscription', (await api.call('/api/account/calendar-feed')).body === null);
   console.log(`all ${count} checks passed`);
 } finally { await browser?.close(); srv.stop(); }
+
