@@ -3,7 +3,7 @@ import { TimeSelect } from '../components/TimeSelect';
 import { offerUndo } from '../lib/undo';
 import { confirmAction } from '../components/ConfirmDialog';
 import { cycleHabit, habitState, habitStats, habitHeatmap, habitLongest, planned, shift } from '../lib/habits';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePush } from '../lib/push';
 import { useSettings } from '../App';
 import { IconLeft, IconPlus, IconRight } from '../components/Icons';
@@ -26,6 +26,16 @@ export function Habits({ id }: { id: string }) {
   const [opened, setOpened] = useState<string | null>(null);
   const [addFreq, setAddFreq] = useState<Frequency>(undefined);
   const [fresh, setFresh] = useState<string | null>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const [dayCount, setDayCount] = useState(7);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      setDayCount(width <= 870 ? 7 : Math.max(7, Math.min(90, Math.floor((width - 575) / 24))));
+    });
+    if (page.current) observer.observe(page.current);
+    return () => observer.disconnect();
+  }, []);
   const pushOn = usePush();
   // a habit just added opens and comes into view, so its frequency and reminder can be set straight away
   useEffect(() => {
@@ -36,7 +46,7 @@ export function Habits({ id }: { id: string }) {
   }, [fresh]);
   const get = (d: string) => docs?.get(`day:${d}`);
   const stats = (h: MetricDef, dates: string[]) => habitStats(h, dates, get, end);
-  const recent = Array.from({length: 28}, (_, i) => shift(t, i - 27));
+  const recent = Array.from({length: dayCount}, (_, i) => shift(t, i - dayCount + 1));
   const due = habits.filter(h => planned(h, t) && habitState(h, get(t)) !== 'skipped');
   const doneToday = due.filter(h => habitState(h, get(t)) === 'done').length;
   const week = displayWeekDays(displayWeekOf(t)).filter(d => d <= t);
@@ -63,11 +73,11 @@ export function Habits({ id }: { id: string }) {
   });
   const frequency = (h: MetricDef) => h.frequency?.mode === 'weekly' ? T.habitWeeklySummary(h.frequency.count ?? 1) : h.frequency?.mode === 'days' ? weekDays(weekOf(t)).filter((_, i) => h.frequency?.days?.includes(i)).map(d => fmtDay(d, {weekday: 'short'})).join(' · ') || T.habitSelected : T.habitDaily;
   const units = (h: MetricDef, n: number) => h.frequency?.mode === 'weekly' ? T.habitWeeks(n) : T.daysN(n);
-  const cell = (h: MetricDef, d: string, i: number) => {
+  const cell = (h: MetricDef, d: string) => {
     const state = habitState(h, get(d)), done = state === 'done';
-    return <button key={d} className={`hcell${done ? ' on' : ''}${d === t ? ' is-today' : ''}${!planned(h,d) ? ' not-due' : ''}${i < 14 ? ' hv-wide' : i < 21 ? ' hv-older' : ''}`} disabled={d > t || !docs || !planned(h, d)} aria-pressed={done} aria-label={T.habitCellLabel(h.name, longDate(d), state)} title={T.habitCellLabel(h.name, longDate(d), state)} onClick={() => updateKey<DayDoc>(`day:${d}`, emptyDay, x => cycleHabit(h, x))}><span>{state === 'skipped' ? '/' : ''}</span></button>;
+    return <button key={d} className={`hcell${done ? ' on' : ''}${d === t ? ' is-today' : ''}${!planned(h,d) ? ' not-due' : ''}`} disabled={d > t || !docs || !planned(h, d)} aria-pressed={done} aria-label={T.habitCellLabel(h.name, longDate(d), state)} title={T.habitCellLabel(h.name, longDate(d), state)} onClick={() => updateKey<DayDoc>(`day:${d}`, emptyDay, x => cycleHabit(h, x))}><span>{state === 'skipped' ? '/' : ''}</span></button>;
   };
-  return <div className={`habits-v2 hv-view-${view}`}>
+  return <div ref={page} className={`habits-v2 hv-view-${view}`}>
     <div className="title-row"><div><h1>{T.habitsTitle}</h1><p className="sub">{!docs ? T.habitLoading : habits.length ? T.habitTodaySummary(doneToday, due.length, weekStats.total ? Math.round(weekStats.done / weekStats.total * 100) : 0, best ? units(best.h,best.n) : '0', best?.h.name ?? '') : T.habitIntro}</p></div></div>
     <div className="hv-toolbar"><div className="segmented"><button className="btn ghost" aria-pressed={view === 'recent'} onClick={() => setView('recent')}>{T.habitRecent}</button><button className="btn ghost" aria-pressed={view === 'month'} onClick={() => setView('month')}>{T.habitMonthView}</button></div>
       {view === 'month' && <div className="stepper"><a className="btn icon" href={`/habits/${addMonths(id,-1)}?view=month`} onClick={onLinkClick} aria-label={T.prevMonth}><IconLeft /></a><a className="btn" href={`/habits/${monthOf(t)}?view=month`} onClick={onLinkClick}>{monthTitle(id)}</a><a className="btn icon" href={`/habits/${addMonths(id,1)}?view=month`} onClick={onLinkClick} aria-label={T.nextMonth}><IconRight /></a></div>}
@@ -76,7 +86,7 @@ export function Habits({ id }: { id: string }) {
     <section className="hv-ledger" aria-label={T.habitsTitle} aria-busy={!docs}>
     {!habits.length && <div className="hv-empty"><p>{T.habitBegin}</p><div className="hv-suggestions">{T.habitSuggestions.map(n => <button key={n} className="btn ghost" onClick={() => addHabit(n)}>{n}</button>)}</div></div>}
     <div className="hgrid">
-      {habits.length > 0 && view === 'recent' && <div className="hrow head"><span /><span>{T.habitCol}</span><div className="hv-days">{recent.map((d,i) => <span key={d} className={i < 14 ? 'hv-wide' : i < 21 ? 'hv-older' : ''} title={longDate(d)}>{fmtDay(d,{weekday:'narrow'})}<br />{Number(d.slice(8))}</span>)}</div><span>{T.streakCol}</span><span /></div>}
+      {habits.length > 0 && view === 'recent' && <div className="hrow head"><span /><span /><div className="hv-days">{recent.map(d => <span key={d} title={longDate(d)}>{d.endsWith('-01') && <small className="hv-month-boundary">{fmtDay(d,{month:'short'})}</small>}{Number(d.slice(8))}</span>)}</div><span className="hv-streak">{T.streakCol}</span><span /></div>}
       {habits.map((h,index) => {
         const current = stats(h, history).streak, open = opened === h.id;
         const heatmap = open && docs ? habitHeatmap(h, get, end, settings.weekStart) : [];
@@ -84,7 +94,7 @@ export function Habits({ id }: { id: string }) {
           <div className="hrow">
             <button className={`hv-today${habitState(h,get(t)) === 'done' ? ' on' : ''}`} aria-pressed={habitState(h,get(t)) === 'done'} aria-label={T.habitCellLabel(h.name,longDate(t),habitState(h,get(t)))} disabled={!docs || !planned(h,t)} onClick={() => updateKey<DayDoc>(`day:${t}`,emptyDay,x => ({...x,metrics:{...x.metrics,[h.id]:habitState(h,x) !== 'done'},skippedHabits:(x.skippedHabits ?? []).filter(id => id !== h.id)}))}>{habitState(h,get(t)) === 'done' ? '✓' : habitState(h,get(t)) === 'skipped' ? '/' : ''}</button>
             <button className="hv-name" aria-expanded={open} aria-controls={`detail-${h.id}`} onClick={() => setOpened(open ? null : h.id)}><span className="hname">{h.name}</span><small>{frequency(h)} · {h.frequency?.mode === 'weekly' ? T.habitWeekProgress(habitStats(h,weekDays(weekOf(t)),get,t).done,h.frequency.count ?? 1) : !planned(h,t) ? T.habitNotDue : habitState(h,get(t)) === 'done' ? T.habitCompleted : habitState(h,get(t)) === 'skipped' ? T.habitSkipped : T.habitEmptyDay}</small></button>
-            <div className={view === 'month' ? 'hv-calendar' : 'hv-days'}>{view === 'month' ? <>{Array.from({length:(new Date(id+'-01T12:00:00').getDay() - settings.weekStart + 7) % 7},(_,i) => <span key={i} />)}{monthDays(id).map((d,i) => d <= t ? cell(h,d,28) : <span key={i} />)}</> : recent.map((d,i) => cell(h,d,i))}</div>
+            <div className={view === 'month' ? 'hv-calendar' : 'hv-days'}>{view === 'month' ? <>{Array.from({length:(new Date(id+'-01T12:00:00').getDay() - settings.weekStart + 7) % 7},(_,i) => <span key={i} />)}{monthDays(id).map((d,i) => d <= t ? cell(h,d) : <span key={i} />)}</> : recent.map(d => cell(h,d))}</div>
             <span className="hv-streak num">{docs ? T.habitStreakSummary(units(h,current)) : '—'}</span>
             <MenuButton className="hv-row-menu" label={T.habitActions(h.name)} title={h.name} icon={<span aria-hidden="true">…</span>} items={[
               {key:'skip',label:T.habitSkipToday,disabled:!docs || !planned(h,t),onSelect:() => updateKey<DayDoc>(`day:${t}`,emptyDay,x => ({...x,metrics:{...x.metrics,[h.id]:false},skippedHabits:[...(x.skippedHabits ?? []).filter(id => id !== h.id),h.id]}))},
@@ -102,7 +112,7 @@ export function Habits({ id }: { id: string }) {
             <section className="hv-controls" aria-label={T.habitFrequency}>
           <label className="hv-field"><span>{T.habitName}</span><input className="input" defaultValue={h.name} aria-label={`${h.name} / ${T.habitName}`} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} onBlur={e => { const v = e.currentTarget.value.trim(); if (v && v !== h.name) patch(h, {name: v}); else e.currentTarget.value = h.name; }} /></label>
           <div className="hv-field"><span>{T.habitFrequency}</span><FrequencyPicker value={h.frequency} onChange={f => patch(h, {frequency: f})} label={`${h.name} / ${T.habitFrequency}`} /></div>
-          <div className="hv-field"><span>{T.habitRemind}</span><div className="hv-remind">{h.remindAt ? <><TimeSelect aria-label={`${h.name} / ${T.habitRemind}`} value={h.remindAt} onChange={value => patch(h,{remindAt:value})} /><button type="button" className="btn ghost" onClick={() => patch(h,{remindAt:undefined})}>{T.habitRemindOff}</button></> : <button className="btn ghost" onClick={() => patch(h,{remindAt:'09:00'})}>{T.habitRemindEnable}</button>}</div>{h.remindAt && pushOn === false && <small className="meta">{T.habitRemindHint}</small>}</div>
+          <div className="hv-field"><span>{T.habitRemind}</span><div className="hv-remind">{h.remindAt ? <><TimeSelect aria-label={`${h.name} / ${T.habitRemind}`} value={h.remindAt} onChange={value => patch(h,{remindAt:value})} /><button type="button" className="btn ghost" onClick={() => patch(h,{remindAt:undefined})}>{T.habitRemindOff}</button></> : <button className="btn" onClick={() => patch(h,{remindAt:'09:00'})}>{T.habitRemindEnable}</button>}</div>{h.remindAt && pushOn === false && <small className="meta">{T.habitRemindHint}</small>}</div>
           <div className="hv-actions"><MenuButton label={T.habitEdit} title={h.name} items={[
             {key:'up',label:T.habitUp,disabled:index === 0,onSelect:() => move(h,-1)},
             {key:'down',label:T.habitDown,disabled:index === habits.length-1,onSelect:() => move(h,1)},

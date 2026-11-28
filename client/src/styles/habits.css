@@ -1,14 +1,14 @@
-.habits-v2 { max-width: 1100px; min-width: 0; container-type: inline-size; }
+.habits-v2 { width: 100%; max-width: none; min-width: 0; container-type: inline-size; }
 .hv-ledger { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .habits-v2 .hgrid { display: block; padding: 0; overflow: visible; }
-.habits-v2 .hrow { display: grid; grid-template-columns: 44px minmax(150px,1fr) 336px 105px 40px; gap: 12px; align-items: center; padding: 14px 20px; }
-.habits-v2 .hrow.head { padding-block: 12px 6px; font-size: 11px; line-height: 1.5; color: var(--muted); }
+.habits-v2 .hrow { display: grid; grid-template-columns: 44px 280px minmax(0,1fr) 105px 40px; gap: 16px; align-items: center; padding: 14px 20px; }
+.habits-v2 .hrow.head { padding-block: 12px 6px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .hv-habit + .hv-habit { border-top: 1px solid var(--border); }
 .hv-name { min-width: 0; padding: 0; border: 0; background: none; text-align: left; color: var(--text); cursor: pointer; font: inherit; }
 .habits-v2 .hv-name .hname { display: block; font-size: 17px; white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
 .hv-name small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
 .hv-name:hover .hname { text-decoration: underline; text-underline-offset: 4px; }
-.hv-days { display: grid; grid-template-columns: repeat(14,24px); text-align: center; font-variant-numeric: tabular-nums; }
+.hv-days { display: grid; grid-auto-flow: column; grid-auto-columns: 24px; justify-content: end; text-align: center; font-variant-numeric: tabular-nums; }
 .habits-v2 .hv-days .hv-wide { display: none; }
 .habits-v2 .hcell { display: grid; place-items: center; width: 24px; min-width: 24px; height: 28px; padding: 0; margin: 0; border: 0; background: none; border-radius: 0; color: var(--muted); font: inherit; cursor: pointer; }
 .habits-v2 .hcell::after { display: none; }
@@ -54,10 +54,10 @@
 .hv-monthly { padding: 24px 0; max-width: 600px; }
 .hv-monthly h3 { font-size: 15px; font-weight: 450; margin: 0 0 16px; }
 .hv-month-bars { display: grid; grid-template-columns: repeat(6,1fr); gap: 16px; }
-.hv-month { display: grid; gap: 6px; text-align: center; font-size: 12px; color: var(--muted); }
+.hv-month { display: grid; gap: 6px; text-align: center; font-size: 14px; color: var(--muted); }
 .hv-bar-track { height: 64px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--control); }
 .hv-bar-track i { background: var(--text); width: 100%; max-width: 40px; margin: 0 auto; }
-.hv-controls { border-top: 1px solid var(--border); padding-top: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, max-content)); align-items: start; gap: 16px 28px; }
+.hv-controls { border-top: 1px solid var(--border); padding-top: 20px; display: grid; grid-template-columns: minmax(160px,1fr) minmax(180px,1fr) minmax(200px,1fr) auto; align-items: start; gap: 16px 28px; }
 .hv-controls .input { width: auto; max-width: 100%; }
 .hv-controls input[type="number"] { width: 70px; }
 .hv-controls label { display: inline-flex; gap: 5px; align-items: center; padding: 8px; font-size: 13px; }
@@ -73,12 +73,14 @@
 .hv-field > span { color: var(--muted); font-size: 13px; }
 .hv-controls label.hv-field { display: grid; padding: 0; }
 .hv-remind, .hv-freq { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.hv-controls .input, .hv-controls .btn { min-height: 40px; }
+.hv-controls .input, .hv-controls .btn { height: 40px; min-height: 40px; }
+.hv-row-menu > .btn { width: 40px; height: 40px; padding: 0; }
+.hv-bar-track i { min-height: 0; }
 .hv-weekdays { display: flex; flex-wrap: wrap; gap: 4px; }
 .hv-wd { min-width: 40px; min-height: 40px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
 .hv-wd[aria-pressed="true"] { color: var(--text); border-color: var(--text); }
 .hv-wd:disabled { cursor: default; }
-.hv-actions { grid-column: 1 / -1; }
+.hv-actions { justify-self: end; padding-top: 25px; }
 .hv-archived { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
 .hv-archived > span { flex: 1; min-width: 0; }
 .hv-stats dd { font-size: 22px; }
@@ -87,22 +89,17 @@
 .hv-bar-track i.is-current { background: #1d5fbf; opacity: 1; }
 .hv-heatmap { margin-bottom: 24px; }
 .hv-habit.is-new { background: var(--raised); }
-@media (min-width: 1800px) { .habits-v2 { max-width: 1260px; } }
-@container (min-width: 1240px) {
-  .habits-v2 .hrow { grid-template-columns: 44px minmax(150px,1fr) 672px 105px 40px; gap: 10px; }
-  .hv-days { grid-template-columns: repeat(28,24px); }
-  .habits-v2 .hv-days .hv-wide { display: grid; }
-  .habits-v2 .hcell { width: 24px; }
-}
+
+
 @container (max-width: 870px) {
-  .habits-v2 .hrow { grid-template-columns: 44px minmax(0,1fr) auto 36px; gap: 8px 12px; padding: 16px; }
+  .habits-v2 .hrow { grid-template-columns: 44px minmax(0,1fr) 70px 40px; gap: 8px 16px; padding: 16px; }
   .habits-v2 .hrow.head { display: none; }
   .hv-today { grid-column: 1; grid-row: 1; }
   .hv-name { grid-column: 2; grid-row: 1; }
   .hv-streak { grid-column: 3; grid-row: 1; font-size: 12px; max-width: 70px; }
   .hv-row-menu { grid-column: 4; grid-row: 1; }
   .hv-days, .hv-calendar { grid-column: 2 / -1; grid-row: 2; }
-  .hv-days { grid-template-columns: repeat(7,28px); }
+  .hv-days { grid-auto-columns: 28px; justify-content: start; }
   .habits-v2 .hv-older, .habits-v2 .hv-wide { display: none; }
   .habits-v2 .hcell { width: 28px; height: 32px; }
   .hv-detail { padding: 12px 16px 20px; }
@@ -110,6 +107,7 @@
   .hv-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .hv-detail-head { flex-wrap: wrap; }
   .hv-controls { grid-template-columns: minmax(0,1fr); }
+  .hv-actions { padding-top: 0; }
   .habits-v2 .habit-add { padding: 16px; }
   .habits-v2 .habit-add > .input { flex-basis: 100%; }
   .habit-add .hv-freq { order: 1; width: 100%; }
@@ -118,3 +116,7 @@
 }
 @container (max-width: 480px) { .hv-heatmap { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 12px; } .hv-map-grid { gap: 2px; } .hv-map-cell { font-size: 8px; } .hv-empty { padding: 24px 16px; } }
 :root[data-motion="reduce"] .hv-today { transition: none; }
+
+.hrow.head .hv-days > span { position: relative; }
+.hv-month-boundary { position: absolute; bottom: 100%; left: 0; font-size: 12px; white-space: nowrap; }
+.habits-v2 .hrow.head { padding-top: 28px; }
