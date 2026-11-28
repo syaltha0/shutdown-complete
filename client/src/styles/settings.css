@@ -354,6 +354,10 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
 .exception-pop input[type="checkbox"] { accent-color: var(--text); }
 .tk-tools-body { max-height: min(720px, calc(100dvh - 120px)); overflow-y: auto; overscroll-behavior: contain; }
 .settings.tk-tools-body { width: min(600px, calc(100vw - 40px)); padding: 12px; }
+.tk-tools-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@media (max-width: 700px) {
+  .settings.tk-tools-body { position: fixed; inset: 80px 20px calc(80px + env(safe-area-inset-bottom)); width: auto; max-height: none; }
+}
 .tk-tools-body .settings-list .set-row { padding: 16px; gap: 12px; }
 .tk-tools-body .input, .exception-pop .input { min-height: 40px; height: 40px; font-size: 15px; border-radius: var(--radius-card); }
 .tk-tools-body .btn, .exception-pop .btn { min-height: 40px; font-size: 15px; }
