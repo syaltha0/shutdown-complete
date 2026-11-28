@@ -60,6 +60,7 @@ try {
   await p.goto(s.url+'/settings/day'); await p.locator('#s-end').waitFor();
   const before=await api.get('settings'); await api.put('settings',{...before.value,startHour:6});
   await p.locator('#s-end').selectOption('22'); await p.locator('#s-end').blur();
+  await p.locator('.settings-draft-bar button').last().click();
   await p.locator('.draft').waitFor(); await p.getByRole('button',{name:'Show my changes'}).click();
   check(await p.locator('.draft-cols').textContent().then(t=>t.includes('06:00')&&t.includes('22:00')), 'settings readable workday comparison');
   await p.getByRole('button',{name:'Ignore',exact:true}).click();
