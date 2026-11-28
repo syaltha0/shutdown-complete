@@ -26,11 +26,13 @@ export function SettingsDrafts({ children }: { children: ReactNode }) {
   const [warning, setWarning] = useState(0);
   const warned = useRef(false);
   const confirming = useRef(false);
+  const discardApproved = useRef(false);
   const discard = async (retry?: () => void) => {
     if (confirming.current) return;
     confirming.current = true;
     try {
       if (await confirmAction(W.discard, W.unsaved, W.reset, T.cancel)) {
+        discardApproved.current = true;
         reset();
         if (retry) window.setTimeout(retry, 0);
       }
@@ -54,8 +56,9 @@ export function SettingsDrafts({ children }: { children: ReactNode }) {
     finally { setBusy(false); }
   };
   useEffect(() => {
-    if (!count) { warned.current = false; return; }
+    if (!count) { warned.current = false; discardApproved.current = false; return; }
     return setNavigationGuard(retry => {
+      if (discardApproved.current) return true;
       if (busy) return false;
       if (!warned.current) { warned.current = true; setWarning(n => n + 1); return false; }
       void discard(retry); return false;

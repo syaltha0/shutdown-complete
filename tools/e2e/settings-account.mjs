@@ -334,10 +334,10 @@ try {
     check('disk bar is explained', /^\d+% full · .+ free of .+$/.test(await card('status-storage').locator('.status-disk-line span').last().textContent()));
     // The same widget with every check passing, an update out, pending sign-ups and a failing calendar feed.
     const shape = async (patch) => {
+      await page.unroute('**/api/admin/server-status');
       // Shape fixtures are independent of the live endpoint's per-minute rate limit.
       await page.route('**/api/admin/server-status', route => route.fulfill({ json: patch(statusFixture.body) }));
       await saveSettings(page);await page.reload(); await page.locator('#status-health').waitFor(); await page.waitForFunction(() => !document.querySelector('.status-refresh')?.disabled);
-      await page.unroute('**/api/admin/server-status');
     };
     await shape(b => ({ ...b, warnings: [], uptime: 3 * 3600 + 12 * 60, pending: 2, release: { version: 'v9.9.9', update: true }, nextcloud: { count: 2, errors: 0, last: new Date(Date.now() - 5 * 60000).toISOString() } }));
     check('all clear headline', (await page.locator('#status-health').textContent()) === 'Everything is working' && await page.locator('.status-issues').count() === 0);
@@ -373,6 +373,7 @@ try {
     }
     check('admin deleted account loses access', (await target.call('/api/account')).status === 401);
     const disposable = await demoAccount(client(srv.url), { email: 'delete@example.test', lang: 'en' });
+    check('disposable account authenticated', (await disposable.call('/api/account')).status === 200);
     const ownCtx = await browser.newContext();
     await ownCtx.addCookies([{ name: 'sc_session', value: disposable.cookie.split('=')[1], url: srv.url }]);
     const own = await ownCtx.newPage();
@@ -393,7 +394,7 @@ try {
     await page.waitForURL('**/login');
     check('sign out here redirects to login', true);
     // Restore only this suite's throwaway DB, then restart on that same directory.
-    await api.call('/api/auth/login', { email: 'robin@hale.test', password: 'Different-example-password-456' });
+    check('restore session login', (await api.call('/api/auth/login', { email: 'robin@hale.test', password: 'Different-example-password-456' })).status === 200);
     await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: srv.url }]);
     await saveSettings(page);await page.goto(srv.url + '/settings/server');
     const restoreFile = page.locator('.status-backup-file').first();
