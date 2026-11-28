@@ -1,4 +1,4 @@
-// Notifications while the app is closed: the server's push for a focus or break ending and the morning and evening
+﻿// Notifications while the app is closed: the server's push for a focus or break ending and the morning and evening
 // reminders (caught by a fake push service and decrypted the way a browser would), the service worker's words and
 // its refusal to double what an open page already says, the Settings section, and the notification buttons.
 import { mkdirSync } from 'node:fs';
@@ -9,6 +9,7 @@ import { launch } from '../lib/browser.mjs';
 import { startServer, client } from '../lib/server.mjs';
 import { demoAccount, iso } from '../lib/demo.mjs';
 import { fakeSubscription } from '../lib/push-receive.mjs';
+import { saveSettings } from '../lib/settings.mjs';
 
 const dir = 'reports/shots/notifications';
 mkdirSync(dir, { recursive: true });
@@ -51,11 +52,11 @@ async function shell(lang, { stubbed = true } = {}) {
   return { api, sub, c, p, lang };
 }
 const allow = async ({ p }) => {
-  await p.goto(`${s.url}/settings`);
+  await p.goto(`${s.url}/settings/focus`);
   const panel = p.locator('.notif-panel');
   await panel.waitFor();
   await p.locator('.notif-panel[data-state="off"]').waitFor();
-  await panel.getByRole('button').click();
+  await panel.locator('input[aria-labelledby=s-push]').click();
   await p.locator('.notif-panel[data-state="on"]').waitFor();
 };
 
@@ -63,26 +64,26 @@ try {
   // ---- Settings: status, "Allow", the choices ----
   const A = await shell('en');
   const { api, sub, p, c } = A;
-  await p.goto(`${s.url}/settings`);
+  await p.goto(`${s.url}/settings/focus`);
   await p.locator('.notif-panel[data-state="off"]').waitFor();
-  check('off: choices are unavailable until allowed', await p.locator('.notif-choices').evaluate((e) => e.disabled));
-  check('off: allow button and status', (await p.locator('.notif-panel').innerText()).includes('Off for this device.') && await p.getByRole('button', { name: 'Allow notifications' }).count() === 1);
+  check('off: choices are unavailable until allowed', await p.locator('input[aria-labelledby=s-notif-focus]').isDisabled());
+  check('off: device switch is available', await p.locator('input[aria-labelledby=s-push]').isEnabled());
   await allow(A);
   check('subscription stored for this account', (await api.call(`/api/push?endpoint=${encodeURIComponent(sub.endpoint)}`)).body.subscribed === true);
-  check('on: choices enabled', !(await p.locator('.notif-choices').evaluate((e) => e.disabled)));
-  const sw0 = p.locator('.notif-choices input.switch'), tm = p.locator('.notif-choices input[type=time]');
+  check('on: choices enabled', await p.locator('input[aria-labelledby=s-notif-focus]').isEnabled());
+  const sw0 = p.locator('input[aria-labelledby=s-notif-focus], input[aria-labelledby=s-notif-morning], input[aria-labelledby=s-notif-evening]'), tm = p.locator('.notif-panel select.time');
   check('defaults: focus on, plans off', await sw0.nth(0).isChecked() && !(await sw0.nth(1).isChecked()) && !(await sw0.nth(2).isChecked()));
   check('defaults: 08:30 and, with no workday chosen, 17:30', (await tm.nth(0).inputValue()) === '08:30' && (await tm.nth(1).inputValue()) === '17:30');
-  check('time and weekends are locked while no plan reminder is on', await tm.first().isDisabled() && await sw0.nth(3).isDisabled());
+  check('times are locked while no plan reminder is on', await tm.first().isDisabled() && await tm.last().isDisabled());
   await sw0.nth(1).check();
-  await tm.nth(0).fill('07:45');
+  await tm.nth(0).selectOption('07:45');
   await sw0.nth(2).check();
-  await tm.nth(1).fill('18:20');
-  await sw0.nth(3).check();
+  await tm.nth(1).selectOption('18:15');
   await sw0.nth(0).uncheck();
-  await until('settings saved', async () => { const n = (await api.get('settings')).value.notify; return n?.eveningAt === '18:20' && n?.focus === false && n?.weekends === true; });
+  await saveSettings(p);
+  await until('settings saved', async () => { const n = (await api.get('settings')).value.notify; return n?.eveningAt === '18:15' && n?.focus === false; });
   const n1 = (await api.get('settings')).value.notify;
-  check('choices saved', n1.morning === true && n1.morningAt === '07:45' && n1.evening === true && n1.weekends === true && n1.focus === false);
+  check('choices saved', n1.morning === true && n1.morningAt === '07:45' && n1.evening === true && n1.eveningAt === '18:15' && n1.focus === false);
   // leave the settings screen first, so its copy of the choices cannot be saved back over the reset below
   await p.goto('about:blank');
   await api.put('settings', { ...(await api.get('settings')).value, notify: undefined });
@@ -134,7 +135,7 @@ try {
   await api.put('settings', { ...(await api.get('settings')).value, notify: undefined });
 
   // ---- the service worker: words, and no second notification for a page that is open ----
-  await p.goto(`${s.url}/settings`);
+  await p.goto(`${s.url}/settings/focus`);
   await p.locator('.notif-panel[data-state="on"]').waitFor();
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   const sw = c.serviceWorkers()[0] ?? await c.waitForEvent('serviceworker');
@@ -204,13 +205,13 @@ try {
     await B.c.close();
   }
   const O = await shell('en');
-  await O.p.goto(`${s.url}/settings`); await O.p.locator('.notif-panel[data-state="off"]').waitFor();
+  await O.p.goto(`${s.url}/settings/focus`); await O.p.locator('.notif-panel[data-state="off"]').waitFor();
   for (const width of [1440, 390]) { await O.p.setViewportSize({ width, height: 900 }); await O.p.locator('section[aria-labelledby="s-notif"]').screenshot({ path: `${dir}/en-${width}-light-off.png` }); }
   await O.c.close();
   // an iPhone's browser tab cannot subscribe: the note says to add the app to the Home Screen first
   const I = await shell('en', { stubbed: false });
   await I.c.addInitScript(() => { Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15' }); delete window.PushManager; });
-  await I.p.goto(`${s.url}/settings`); await I.p.locator('.notif-panel[data-state="unsupported"]').waitFor();
+  await I.p.goto(`${s.url}/settings/focus`); await I.p.locator('.notif-panel[data-state="unsupported"]').waitFor();
   check('iPhone: home screen note', (await I.p.locator('.notif-panel').innerText()).includes('Home Screen'));
   await I.p.locator('section[aria-labelledby="s-notif"]').screenshot({ path: `${dir}/en-1440-light-ios.png` });
   await I.c.close();
@@ -222,3 +223,4 @@ try {
 } finally {
   await b.close(); s.stop(); sink.close();
 }
+
