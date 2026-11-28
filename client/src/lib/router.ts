@@ -5,14 +5,20 @@ import { reducedMotion } from './theme';
 
 // A small history router: /day/2026-10-21, /week/2026-W43, /quarter/2026-Q4, /metrics, /shutdown/2026-10-21, /settings
 let navigationGuard: (() => boolean) | null = null;
-let acceptedURL = location.href;
+const historyIndexKey = 'scRouteIndex';
+let acceptedIndex = Number(history.state?.[historyIndexKey] ?? 0);
+history.replaceState({ ...history.state, [historyIndexKey]: acceptedIndex }, '');
+let restoring = false;
 let routedEvent = false;
 window.addEventListener('popstate', e => {
-  if (routedEvent) { acceptedURL = location.href; return; }
+  const index = Number(history.state?.[historyIndexKey] ?? acceptedIndex);
+  if (routedEvent) { acceptedIndex = index; return; }
+  if (restoring) { restoring = false; e.stopImmediatePropagation(); return; }
   if (navigationGuard && !navigationGuard()) {
-    history.pushState(null, '', acceptedURL);
+    const distance = acceptedIndex - index;
+    if (distance) { restoring = true; history.go(distance); }
     e.stopImmediatePropagation();
-  } else acceptedURL = location.href;
+  } else acceptedIndex = index;
 });
 document.addEventListener('click', e => {
   const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
@@ -29,7 +35,8 @@ export function navigate(to: string, replace = false) {
   if (to === location.pathname) return;
   if (!replace && navigationGuard && !navigationGuard()) return;
   const go = (inTransition: boolean) => {
-    history[replace ? 'replaceState' : 'pushState'](null, '', to);
+    const index = replace ? acceptedIndex : acceptedIndex + 1;
+    history[replace ? 'replaceState' : 'pushState']({ ...history.state, [historyIndexKey]: index }, '', to);
     const fire = () => { routedEvent = true; window.dispatchEvent(new PopStateEvent('popstate')); routedEvent = false; };
     // inside a view transition the new screen must render now, so the browser can cross-fade old and new;
     // a redirect (often from an effect, where React cannot render synchronously) just announces the change
