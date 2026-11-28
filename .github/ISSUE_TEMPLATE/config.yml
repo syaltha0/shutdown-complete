@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Self-hosting guide
+    url: https://github.com/syaltha0/shutdown-complete/blob/main/docs/self-hosting.md
+    about: Installation, backups, e-mail, push notifications and the command line.
+  - name: Report a security issue privately
+    url: https://github.com/syaltha0/shutdown-complete/security/advisories/new
+    about: Please do not open a public issue for security problems.
