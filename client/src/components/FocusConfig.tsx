@@ -86,7 +86,7 @@ export function FocusConfig() {
   // one cycle of rounds, drawn to scale: focus, short breaks between, the long break at the end
   const cycle = Array.from({ length: f.longEvery }, (_, i) => [['focus', f.focusMin], [i === f.longEvery - 1 ? 'long' : 'short', i === f.longEvery - 1 ? f.longMin : f.shortMin]] as const).flat();
   const cycleMin = cycle.reduce((n, [, m]) => n + m, 0);
-  return <div className="focus-config" ref={root}>
+  return <div className="settings focus-config" ref={root}>
     <nav className="fc-nav" aria-label={T.focusSettings}>{sections.map(([key, label]) => <button key={key} type="button" className={current === key ? 'on' : undefined} aria-current={current === key ? 'true' : undefined} onClick={() => go(key)}>{label}</button>)}</nav>
     {active && <p id={`${id}-hint`} className="muted focus-config-hint">{T.focusSettingsHint}</p>}
     <section id={`${id}-durations`}><h3>{T.focusGroups.durations}</h3>

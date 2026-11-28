@@ -6,7 +6,7 @@ import { insertAt, offerUndo } from '../lib/undo';
 import { type MetricDef } from '../lib/model';
 export function MetricsEditor() {
 const T=useT(); const {settings,update}=useSettings(); const setMetric = (id: string, patch: Partial<MetricDef>) => update(s => ({...s, metrics:s.metrics.map(m => m.id === id ? {...m,...patch} : m)}));
-return (<section className="screen-editor" aria-labelledby="s-metrics"><h2 id="s-metrics" tabIndex={-1}>{T.dailyMetrics}</h2>          <div className="set-panel">
+return (<section className="settings screen-editor" aria-labelledby="s-metrics"><h2 id="s-metrics" tabIndex={-1}>{T.dailyMetrics}</h2>          <div className="set-panel">
             {settings.metrics.length === 0 && <div className="empty">{T.noMetricsAddBelow}</div>}
             {settings.metrics.map((m) => (
               <div className="def-row" key={m.id}>
@@ -23,7 +23,7 @@ return (<section className="screen-editor" aria-labelledby="s-metrics"><h2 id="s
                 <div className="field"><label htmlFor={`t-${m.id}`}>{T.dailyTarget}</label>
                   <input id={`t-${m.id}`} className="input num" type="number" min={0} step="any" disabled={m.kind === 'check'} placeholder="—"
                     value={m.target ?? ''} onChange={(e) => setMetric(m.id, { target: e.target.value === '' ? null : Number(e.target.value) })} /></div>
-                {[-1, 1].map(offset => <button key={offset} className="btn" type="button" aria-label={`${m.name} / ${offset < 0 ? T.habitUp : T.habitDown}`} disabled={settings.metrics.indexOf(m) + offset < 0 || settings.metrics.indexOf(m) + offset >= settings.metrics.length} onClick={() => update(s => {
+                <div className="metric-editor-actions">{[-1, 1].map(offset => <button key={offset} className="btn" type="button" aria-label={`${m.name} / ${offset < 0 ? T.habitUp : T.habitDown}`} disabled={settings.metrics.indexOf(m) + offset < 0 || settings.metrics.indexOf(m) + offset >= settings.metrics.length} onClick={() => update(s => {
                   const metrics = [...s.metrics], at = metrics.findIndex(x => x.id === m.id), to = at + offset;
                   if (to >= 0 && to < metrics.length) [metrics[at], metrics[to]] = [metrics[to], metrics[at]];
                   return {...s, metrics};
@@ -33,7 +33,7 @@ return (<section className="screen-editor" aria-labelledby="s-metrics"><h2 id="s
                     const at = settings.metrics.findIndex((x) => x.id === m.id);
                     update((s) => ({ ...s, metrics: s.metrics.filter((x) => x.id !== m.id) }));
                     offerUndo(T.deleted(m.name || T.metricWord), () => update((s) => ({ ...s, metrics: insertAt(s.metrics, at, m) })));
-                  }}><IconX /></button>
+                  }}><IconX /></button></div>
               </div>
             ))}
             <div>

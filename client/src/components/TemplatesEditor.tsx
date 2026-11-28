@@ -6,7 +6,7 @@ import { type DayTemplate } from '../lib/model';
 import { DayChips } from '../screens/Templates';
 export function TemplatesEditor() {
 const T=useT(); const {settings,update}=useSettings(); 
-return (<section className="screen-editor" aria-labelledby="s-tpl"><h2 id="s-tpl" tabIndex={-1}>{T.tplSettings}</h2>          <div className="set-panel">
+return (<section className="settings screen-editor" aria-labelledby="s-tpl"><h2 id="s-tpl" tabIndex={-1}>{T.tplSettings}</h2>          <div className="set-panel">
             {(settings.templates ?? []).length === 0 && <div className="empty">{T.tplNone}</div>}
             {(settings.templates ?? []).map((t) => {
               const setTpl = (patch: Partial<DayTemplate>) => update((s) => ({ ...s, templates: (s.templates ?? []).map((x) => (x.id === t.id ? { ...x, ...patch } : x)) }));

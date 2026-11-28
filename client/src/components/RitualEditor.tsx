@@ -6,7 +6,7 @@ import { insertAt, offerUndo } from '../lib/undo';
 
 export function RitualEditor() {
 const T=useT(); const {settings,update}=useSettings(); 
-return (<section className="screen-editor" aria-labelledby="s-ritual"><h2 id="s-ritual" tabIndex={-1}>{T.shutdownRitual}</h2><div className="set-panel">
+return (<section className="settings screen-editor" aria-labelledby="s-ritual"><h2 id="s-ritual" tabIndex={-1}>{T.shutdownRitual}</h2><div className="set-panel">
             {settings.ritual.map((r, i) => (
               <div className="ritual-row" key={r.id}>
                 <span className="idx">{i + 1}.</span>

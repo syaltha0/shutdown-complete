@@ -269,12 +269,31 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
 /* ---------- screen editors (Metrics, Shutdown ritual, Templates) ---------- */
 .screen-editor { padding: 12px 0; min-width: 0; }
 .screen-editor h2 { margin-bottom: 12px; }
-.screen-editor .set-panel { display: grid; }
-.screen-editor .ritual-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; }
+.screen-editor .set-panel { display: grid; justify-items: stretch; }
+.settings.screen-editor, .settings.focus-config { padding-bottom: 12px; }
+.settings.focus-config { display: grid; }
+.settings.focus-config input[role="switch"] { background: transparent; border-color: transparent; border-radius: 0; }
+.settings.focus-config input[role="switch"]::after { left: 3px; }
+.settings.focus-config .focus-switch-row { font-size: 17px; line-height: 24px; padding-block: 8px; }
+.settings.focus-config .focus-switch-row small { font-size: 15px; line-height: 23px; }
+.settings.focus-config .field > label, .settings.focus-config .focus-bell-row > label { font-size: 17px; line-height: 24px; }
+.settings.focus-config .fc-nav button { min-height: var(--set-control); font-size: 15px; }
+.settings.focus-config #s-autofocus { font-size: 17px; margin: 0; }
+.settings.focus-config .set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+.settings.focus-config .set-row .about p { margin: 4px 0 0; color: var(--muted); font-size: 15px; line-height: 23px; }
+.settings.focus-config .set-row .about label { font-size: 17px; }
+.settings.focus-config .set-row .about label, .settings.focus-config .set-row h3 { margin: 0; }
+.screen-editor .set-panel > div:last-child:not(.def-row):not(.ritual-row):not(.tpl-set) { justify-self: end; }
+.screen-editor .def-row { width: 100%; }
+@media (max-width: 700px) {
+  .screen-editor .ritual-row > button:nth-of-type(1) { justify-self: end; }
+  .screen-editor .ritual-row > button:not(.icon) { padding-inline: 8px; }
+}
+.screen-editor .ritual-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 8px; padding-block: 12px; border-bottom: 1px solid var(--rule); }
 .screen-editor .ritual-row > .input { grid-column: 2 / -1; width: 100%; }
-.screen-editor .ritual-row > button:nth-of-type(1) { grid-column: 2; justify-self: start; }
-.screen-editor .ritual-row > button:nth-of-type(2) { grid-column: 2; justify-self: start; }
-.screen-editor .ritual-row > button:last-child { grid-column: 3; grid-row: 2 / 4; }
+.screen-editor .ritual-row > button:nth-of-type(1) { grid-column: 2; justify-self: end; }
+.screen-editor .ritual-row > button:nth-of-type(2) { grid-column: 3; }
+.screen-editor .ritual-row > button:last-child { grid-column: 4; }
 .set-panel { min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; gap: 12px; align-content: start; justify-items: end; }
 .set-panel > p { margin: 0; }
 .set-panel .segmented { align-self: start; justify-self: start; height: auto; min-height: 0; }
@@ -287,13 +306,15 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
 .set-panel .switch-row { min-height: 44px; gap: 12px; }
 .set-panel > :is(form, .tpl-set, .tpl-row) { width: 100%; }
 .set-panel .empty { display: block; min-height: 0; margin: 0; border: 0; background: transparent; text-align: start; padding: 0; color: var(--muted); }
-.set-panel .def-row { grid-template-columns: minmax(100px, 2fr) minmax(90px, 1fr) minmax(50px, 1fr) minmax(50px, 1fr) repeat(3, auto); gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.set-panel .def-row { grid-template-columns: minmax(100px, 2fr) minmax(90px, 1fr) minmax(50px, 1fr) minmax(50px, 1fr) auto; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.metric-editor-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .set-panel .def-row .field:first-child { grid-column: auto; }
 .set-panel .def-row + .def-row .field > label { position: static; width: auto; height: auto; clip: auto; }
 .set-panel .def-row > button { justify-self: start; }
 @media (max-width: 700px) {
   .set-panel .def-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .set-panel .def-row .field:first-child { grid-column: 1 / -1; }
+  .set-panel .def-row .metric-editor-actions { grid-column: 1 / -1; }
   .set-panel { justify-items: start; }
   .set-panel .segmented { max-width: 100%; flex-wrap: wrap; }
   .set-panel .tpl-set-top { flex-wrap: wrap; }
@@ -331,9 +352,22 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
 .exception-pop .set-item small { display: block; }
 .exception-pop .exception-edit::after { content: none; }
 .exception-pop input[type="checkbox"] { accent-color: var(--text); }
+.tk-tools-body { max-height: min(720px, calc(100dvh - 120px)); overflow-y: auto; overscroll-behavior: contain; }
+.settings.tk-tools-body { width: min(600px, calc(100vw - 40px)); padding: 12px; }
+.tk-tools-body .settings-list .set-row { padding: 16px; gap: 12px; }
+.tk-tools-body .input, .exception-pop .input { min-height: 40px; height: 40px; font-size: 15px; border-radius: var(--radius-card); }
+.tk-tools-body .btn, .exception-pop .btn { min-height: 40px; font-size: 15px; }
+@media (max-width: 700px), (pointer: coarse) {
+  .tk-tools-body .input, .exception-pop .input, .tk-tools-body .btn, .exception-pop .btn { min-height: 44px; height: 44px; }
+}
 @media (max-width: 599px) { .exception-pop { border-radius: 14px; } }
 
 .day-title:has(.set-menu button[aria-expanded="true"]) { position: relative; z-index: 10; }
+[data-testid="zone-notice"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 16px; font-size: 15px; line-height: 23px; }
+[data-testid="zone-notice"] p { margin: 0; overflow-wrap: anywhere; }
+[data-testid="zone-notice"] p:first-child { font-size: 17px; }
+[data-testid="zone-notice"] .btn { grid-column: 2; grid-row: 1 / 3; min-height: 44px; }
+[data-testid="workload-warning"] { padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--raised); color: var(--text); font-size: 15px; line-height: 23px; }
 .cal-day .day-off-mark { display: block; font-size: 10px; line-height: 12px; }
 .settings-search { position: relative; width: 300px; order: 1; margin-left: auto; }
 .settings-search-field { position: relative; }
