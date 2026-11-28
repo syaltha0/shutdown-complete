@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { launch } from '../lib/browser.mjs';
 import { startServer, client } from '../lib/server.mjs';
 import { demoAccount, iso } from '../lib/demo.mjs';
-const s=await startServer(), b=await launch();
+const s=await startServer({env:process.env.HABITS_TEST_DIST ? {STATIC_DIR:process.env.HABITS_TEST_DIST} : {}}), b=await launch();
 mkdirSync('reports/shots/overview-habits',{recursive:true});
 try {
  const api=await demoAccount(client(s.url)), settings=(await api.get('settings')).value;

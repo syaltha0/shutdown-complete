@@ -1,25 +1,36 @@
-﻿/* Habit ledger: identity + fourteen 32px days + run; phone uses seven days.
-   The annual grid is 4 x 13 weeks; phone stacks these blocks, retaining all 364 days. */
-.habits-v2 { min-width: 0; }
-.hv-ledger { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.habits-v2 { max-width: 1100px; min-width: 0; container-type: inline-size; }
+.hv-ledger { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .habits-v2 .hgrid { display: block; padding: 0; overflow: visible; }
-.habits-v2 .hrow { display: grid; grid-template-columns: minmax(160px, 240px) minmax(0, 1fr) 88px; gap: 24px; padding: 20px 24px; align-items: center; }
-.habits-v2 .hrow.head { padding-top: 16px; padding-bottom: 12px; font-size: 12px; color: var(--muted); }
-.hv-days { display: grid; grid-template-columns: repeat(14,minmax(32px,1fr)); gap: 6px; text-align: center; font-variant-numeric: tabular-nums; }
-.hv-habit { border-top: 1px solid var(--border); }
+.habits-v2 .hrow { display: grid; grid-template-columns: 44px minmax(150px,1fr) 336px 105px 40px; gap: 12px; align-items: center; padding: 14px 20px; }
+.habits-v2 .hrow.head { padding-block: 12px 6px; font-size: 11px; line-height: 1.5; color: var(--muted); }
+.hv-habit + .hv-habit { border-top: 1px solid var(--border); }
 .hv-name { min-width: 0; padding: 0; border: 0; background: none; text-align: left; color: var(--text); cursor: pointer; font: inherit; }
-.hv-name .hname { display: block; white-space: normal; overflow-wrap: anywhere; font-size: 18px; padding: 0; }
-.hv-name small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+.habits-v2 .hv-name .hname { display: block; font-size: 17px; white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
+.hv-name small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
 .hv-name:hover .hname { text-decoration: underline; text-underline-offset: 4px; }
-.hv-name[aria-expanded="true"] .hname { text-decoration: underline; text-underline-offset: 4px; }
-.habits-v2 .hcell { display: grid; place-items: center; width: 100%; height: 34px; min-width: 32px; border: 1px solid var(--control); border-radius: 4px; margin: 0; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+.hv-days { display: grid; grid-template-columns: repeat(14,24px); text-align: center; font-variant-numeric: tabular-nums; }
+.habits-v2 .hv-days .hv-wide { display: none; }
+.habits-v2 .hcell { display: grid; place-items: center; width: 24px; min-width: 24px; height: 28px; padding: 0; margin: 0; border: 0; background: none; border-radius: 0; color: var(--muted); font: inherit; cursor: pointer; }
 .habits-v2 .hcell::after { display: none; }
-.habits-v2 .hcell.on { background: var(--text); border-color: var(--text); }
-.habits-v2 .hcell.is-today { outline: 1px solid var(--today-ring); outline-offset: 3px; }
-.habits-v2 .hcell:disabled { opacity: .3; }
-.habits-v2 .hcell:not(:disabled):hover { border-color: var(--text); transform: translateY(-1px); }
+.habits-v2 .hcell > span { display: grid; place-items: center; width: 10px; height: 10px; border: 1px solid var(--control); border-radius: 50%; font-size: 11px; line-height: 1; }
+.habits-v2 .hcell.on > span { background: #1d5fbf; border-color: #1d5fbf; }
+.habits-v2 .hcell.is-today > span { outline: 1px solid var(--text); outline-offset: 3px; }
+.habits-v2 .hcell.not-due > span { opacity: .3; }
+.habits-v2 .hcell:not(:disabled):hover > span { outline: 1px solid var(--text); outline-offset: 2px; }
+.hv-today { width: 44px; height: 44px; border: 1px solid var(--control); border-radius: 50%; background: transparent; color: var(--text); font: inherit; font-size: 22px; cursor: pointer; transition: background-color .15s; }
+.hv-today.on { background: #1d5fbf; border-color: #1d5fbf; color: #fff; }
+.hv-today:disabled { opacity: .3; cursor: default; }
+.hv-streak { text-align: right; color: var(--muted); font-size: 13px; }
+.hv-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.hv-toolbar .segmented { display: flex; gap: 2px; }
+.hv-toolbar button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
+.hv-add-row { display: flex; gap: 10px; align-items: center; width: 100%; padding: 20px 24px; border: 0; border-top: 1px solid var(--border); background: none; color: var(--muted); font: inherit; cursor: pointer; text-align: left; border-radius: 0 0 10px 10px; }
+.hv-add-row:hover { background: var(--raised); color: var(--text); }
+.hv-add-row svg { width: 18px; height: 18px; }
+.hv-calendar { display: grid; grid-template-columns: repeat(7,24px); padding-block: 6px; }
+.hv-view-month .hrow { align-items: start; }
 .habits-v2 button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-.hv-streak { text-align: right; font-size: 16px; }
+
 .hv-detail { padding: 8px 24px 24px; }
 .hv-detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 8px 0 20px; }
 .hv-detail h2 { font-size: 18px; font-weight: 450; margin: 0; }
@@ -58,103 +69,52 @@
 .hv-start { min-height: 48px; background: var(--text); color: var(--surface); padding: 12px 20px; }
 .hv-suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .habits-v2 > details { margin-top: 20px; }
-@media (max-width: 1100px) and (min-width: 861px) { .habits-v2 .hrow { grid-template-columns: minmax(140px,1fr) 526px 85px; gap: 16px; padding-inline: 16px; } }
-@media (max-width: 860px) {
-  .habits-v2 .title-row { align-items: flex-start; flex-wrap: wrap; }
-  .habits-v2 .hrow { grid-template-columns: minmax(0,1fr) auto; gap: 16px; padding: 20px 16px; }
-  .habits-v2 .hrow.head { display: none; }
-  .hv-name { grid-column: 1; grid-row: 1; }
-  .hv-streak { grid-column: 2; grid-row: 1; font-size: 14px; }
-  .hv-days { grid-column: 1 / -1; grid-template-columns: repeat(7,minmax(32px,1fr)); gap: 6px; }
-  .habits-v2 .hv-older { display: none; }
-  .habits-v2 .hcell { height: 36px; }
-  .hv-detail { padding: 0 16px 20px; }
-  .hv-detail-head { flex-wrap: wrap; margin-bottom: 16px; }
-  .hv-heatmap { grid-template-columns: 1fr; gap: 16px; }
-  .hv-map-grid { gap: 4px; }
-  .hv-map-cell { max-height: 24px; }
-  .hv-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px 12px; }
-  .hv-stats dd { font-size: 24px; }
-  .hv-legend { line-height: 1.6; }
-  .habits-v2 .habit-add { padding: 16px; flex-wrap: wrap; }
-  .habits-v2 .habit-add .input { flex-basis: 100%; }
-  .hv-empty { padding: 32px 20px; }
-  .hv-controls .btn { min-height: 36px; }
-}
-:root[data-motion="reduce"] .habits-v2 .hcell { transition: none; transform: none; }
-@media (max-width: 1100px) and (min-width: 861px) {
- .habits-v2 .hrow { grid-template-columns: minmax(140px,1fr) 260px 85px; }
- .hv-days { grid-template-columns: repeat(7,minmax(32px,1fr)); }
- .habits-v2 .hv-older { display: none; }
-}
-.hv-name { position: relative; padding-right: 24px; }
-.hv-name > svg { position: absolute; right: 0; top: 4px; width: 16px; height: 16px; color: var(--muted); }
-.hv-name[aria-expanded="true"] > svg { transform: rotate(90deg); }
-.hv-phone-dates { display: none; }
-@media (max-width: 860px) {
- .hv-phone-dates { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(7,minmax(32px,1fr)); gap: 6px; text-align: center; font-size: 11px; color: var(--muted); margin-bottom: -8px; }
-}
-/* the empty screen carries the only add field: a larger one in the intro */
-.habits-v2 .habit-add.hv-add-hero { padding: 0; border-top: 0; max-width: 560px; }
-.habits-v2 .hv-add-hero .input { min-height: 48px; font-size: 15px; }
-
-/* the detail's settings: name, frequency and reminder as labelled fields, the row actions after them */
-.hv-field { display: grid; gap: 6px; min-width: 0; font-size: 13px; }
-.hv-field > span { color: var(--muted); font-size: 12px; }
-.hv-field .input { min-height: 36px; }
-.hv-remind { display: flex; gap: 6px; align-items: center; }
-.hv-remind .input { width: 130px; }
-.hv-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
-.hv-freq { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.habits-v2 .habit-add .hv-freq { flex-basis: 100%; }
-.habits-v2 .habit-add .hv-freq .input { flex: 0 0 auto; width: auto; }
-.hv-count { width: 70px; }
+.hv-field { display: grid; gap: 6px; min-width: 0; font-size: 15px; }
+.hv-field > span { color: var(--muted); font-size: 13px; }
+.hv-controls label.hv-field { display: grid; padding: 0; }
+.hv-remind, .hv-freq { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hv-controls .input, .hv-controls .btn { min-height: 40px; }
 .hv-weekdays { display: flex; flex-wrap: wrap; gap: 4px; }
-.hv-wd { min-width: 44px; min-height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
-.hv-wd[aria-pressed="true"] { border-color: var(--text); color: var(--text); background: var(--raised); }
-.hv-wd:disabled { cursor: not-allowed; }
-.hv-wd:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-
-/* how a day cell reads, under the list */
-.hv-help { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0; padding: 14px 24px 0; font-size: 12px; color: var(--muted); }
-.hv-help > span { display: inline-flex; align-items: center; gap: 6px; }
-.habits-v2 .hv-help .hcell { display: inline-grid; width: 14px; min-width: 14px; height: 14px; font-size: 9px; border-radius: 3px; }
-
-/* a habit just added: a quiet highlight that fades */
-.hv-habit.is-new { background: var(--raised); transition: background-color 1.6s ease .6s; }
-:root[data-motion="reduce"] .hv-habit.is-new { transition: none; }
-
-/* the archive: one row per habit with its two actions */
+.hv-wd { min-width: 40px; min-height: 40px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.hv-wd[aria-pressed="true"] { color: var(--text); border-color: var(--text); }
+.hv-wd:disabled { cursor: default; }
+.hv-actions { grid-column: 1 / -1; }
 .hv-archived { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
 .hv-archived > span { flex: 1; min-width: 0; }
-.hv-controls label.hv-field { display: grid; padding: 0; font-size: 13px; }
-
-/* one look with the rest of the app (user, 2026-11-17): the Metrics figure strip on top, blue done days, no heavy black */
-.hv-kpis { margin-bottom: 16px; }
-.hv-kpis .delta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.habits-v2 .hv-days { grid-template-columns: repeat(14, minmax(32px, 1fr)); justify-content: stretch; gap: 6px; }
-.habits-v2 .hcell { width: 100%; height: 32px; min-width: 32px; border: 1px solid var(--line-soft); border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; }
-.habits-v2 .hcell.on { background: var(--hue); border-color: var(--hue); }
-.habits-v2 .hcell:not(:disabled):hover { border-color: var(--line-strong); transform: none; }
-.habits-v2 .hcell.on:not(:disabled):hover { border-color: var(--hue); filter: brightness(1.08); }
-.habits-v2 .hcell:disabled { opacity: .35; }
-.hv-bar-track i { background: color-mix(in srgb, var(--text) 68%, var(--surface)); border-radius: 3px 3px 0 0; }
-.hv-bar-track i.is-current { background: var(--hue); }
-@media (max-width: 860px) {
-  .habits-v2 .hv-days { grid-template-columns: repeat(7, minmax(32px, 1fr)); justify-content: stretch; }
-  .habits-v2 .hcell { width: 100%; height: 36px; }
-  .hv-kpis { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
-  .hv-kpis .kpi:nth-child(3) { border-left: 0; }
-  .hv-kpis .kpi:nth-child(n+3) { border-top: 1px solid var(--border); }
+.hv-stats dd { font-size: 22px; }
+.hv-detail h2 { font-size: 16px; }
+.hv-bar-track i { background: var(--text); opacity: .65; border-radius: 2px 2px 0 0; }
+.hv-bar-track i.is-current { background: #1d5fbf; opacity: 1; }
+.hv-heatmap { margin-bottom: 24px; }
+.hv-habit.is-new { background: var(--raised); }
+@media (min-width: 1800px) { .habits-v2 { max-width: 1260px; } }
+@container (min-width: 1240px) {
+  .habits-v2 .hrow { grid-template-columns: 44px minmax(150px,1fr) 672px 105px 40px; gap: 10px; }
+  .hv-days { grid-template-columns: repeat(28,24px); }
+  .habits-v2 .hv-days .hv-wide { display: grid; }
+  .habits-v2 .hcell { width: 24px; }
 }
-@media (max-width: 1100px) and (min-width: 861px) { .habits-v2 .hv-days { grid-template-columns: repeat(7, 32px); } }
-.habits-v2 .hrow:not(.head) { padding-block: 14px; }
-/* touch targets on the phone: at least 44px (tools/e2e/uiux-pass.mjs) */
-@media (max-width: 860px) { .habits-v2 .hcell { height: 44px; } .habits-v2 .hv-days { gap: 2px; } .habits-v2 .hrow:not(.head) { padding-inline: 12px; } }
-
-.habits-v2 .hcell.is-today { border-color: var(--line-soft); outline: 1px solid var(--today-ring); outline-offset: 2px; }
-.habits-v2 .hcell.on.is-today { border-color: var(--hue); }
-.habits-v2 .head .hv-date-today, .hv-phone-dates .hv-date-today { color: var(--text); font-weight: 600; }
-.hv-phone-dates > span { display: grid; gap: 2px; font-size: 12px; }
-.hv-phone-dates b { font-size: 14px; font-weight: 450; }
-.hv-phone-dates .hv-date-today b { font-weight: 600; }
+@container (max-width: 870px) {
+  .habits-v2 .hrow { grid-template-columns: 44px minmax(0,1fr) auto 36px; gap: 8px 12px; padding: 16px; }
+  .habits-v2 .hrow.head { display: none; }
+  .hv-today { grid-column: 1; grid-row: 1; }
+  .hv-name { grid-column: 2; grid-row: 1; }
+  .hv-streak { grid-column: 3; grid-row: 1; font-size: 12px; max-width: 70px; }
+  .hv-row-menu { grid-column: 4; grid-row: 1; }
+  .hv-days, .hv-calendar { grid-column: 2 / -1; grid-row: 2; }
+  .hv-days { grid-template-columns: repeat(7,28px); }
+  .habits-v2 .hv-older, .habits-v2 .hv-wide { display: none; }
+  .habits-v2 .hcell { width: 28px; height: 32px; }
+  .hv-detail { padding: 12px 16px 20px; }
+  .hv-heatmap { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+  .hv-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .hv-detail-head { flex-wrap: wrap; }
+  .hv-controls { grid-template-columns: minmax(0,1fr); }
+  .habits-v2 .habit-add { padding: 16px; }
+  .habits-v2 .habit-add > .input { flex-basis: 100%; }
+  .habit-add .hv-freq { order: 1; width: 100%; }
+  .habit-add button[type="submit"] { order: 2; }
+  .hv-toolbar .stepper { width: 100%; }
+}
+@container (max-width: 480px) { .hv-heatmap { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 12px; } .hv-map-grid { gap: 2px; } .hv-map-cell { font-size: 8px; } .hv-empty { padding: 24px 16px; } }
+:root[data-motion="reduce"] .hv-today { transition: none; }

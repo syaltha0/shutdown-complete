@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { launch } from '../lib/browser.mjs';
 import { startServer, client } from '../lib/server.mjs';
 import { demoAccount, iso } from '../lib/demo.mjs';
-const s=await startServer(), b=await launch();
+const s=await startServer({env:process.env.HABITS_TEST_DIST ? {STATIC_DIR:process.env.HABITS_TEST_DIST} : {}}), b=await launch();
 mkdirSync('reports/habits-v2',{recursive:true});
 try {
  const api=await demoAccount(client(s.url),{history:90}),settings=(await api.get('settings')).value;
@@ -23,7 +23,8 @@ try {
    const fits=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
    assert.ok(await fits(),state+' page overflow '+width);
    assert.equal(await p.locator('.hv-habit').count(),count);
-   for(const cell of await p.locator('.hv-days .hcell:visible').all()) {const r=await cell.boundingBox();assert.ok(r.width>=32&&r.height>=32,'touch cell '+JSON.stringify(r));}
+   if(count) assert.equal(await p.locator('.hv-habit').first().locator('.hv-days .hcell:visible').count(),width<=860?7:width>=1800?28:14,'responsive history length');
+   for(const cell of await p.locator('.hv-days .hcell:visible').all()) {const r=await cell.boundingBox();assert.ok(r.width>=24&&r.height>=24,'touch cell '+JSON.stringify(r));}
    await p.screenshot({path:`reports/habits-v2/${state}-${width}-${theme}.png`,fullPage:true});
    if(count) {
     await p.locator('.hv-name').first().click();await p.locator('.hv-map-cell').first().waitFor();
@@ -40,5 +41,5 @@ try {
   }
  }
  assert.deepEqual(errors,[]);await ctx.close();
- console.log('PASS habits visual: 21 screenshots, 364 heatmap positions, empty suggestions, four statistics, 32px touch cells, phone overflow and console');
+ console.log('PASS habits visual: 21 screenshots, 364 heatmap positions, empty suggestions, four statistics, 24px history targets, phone overflow and console');
 }finally{await b.close();await s.stop();}

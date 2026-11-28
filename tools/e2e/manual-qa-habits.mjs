@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { launch } from '../lib/browser.mjs';
 import { startServer, client } from '../lib/server.mjs';
 import { demoAccount } from '../lib/demo.mjs';
-const s = await startServer(), b = await launch();
+const s = await startServer({env:process.env.HABITS_TEST_DIST ? {STATIC_DIR:process.env.HABITS_TEST_DIST} : {}}), b = await launch();
 try {
  const api = await demoAccount(client(s.url), {lang:'en'});
  const settings = (await api.get('settings')).value;
@@ -20,7 +20,8 @@ try {
  await p.goto(s.url+'/habits'); await p.locator('.hv-name').first().click();
  const cell = p.locator('.hcell').first(); assert.match(await cell.getAttribute('aria-label'), /: (done|skipped|not yet)$/);
  assert.ok(!(await cell.getAttribute('aria-label')).includes('/'));
- await p.locator('.hv-detail button').filter({hasText:/^Archive$/}).click();
+ await p.locator('.hv-actions button').click();
+ await p.getByRole('button',{name:'Archive',exact:true}).click();
  await p.getByRole('button',{name:'Undo',exact:true}).click();
  assert.ok(await p.locator('.hv-name').count());
  await p.locator('details').last().locator('summary').click();
