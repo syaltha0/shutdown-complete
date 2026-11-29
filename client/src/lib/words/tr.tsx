@@ -2,6 +2,7 @@
 import type { Words } from './en';
 
 export const tr: Words = {
+  habitDesign: {subtitle:'Küçük tekrarlar, kalıcı değişimler.',completedToday:'bugün tamamlandı',nextStep:'Bir sonraki küçük adım',week:(n:number) => n+'. hafta',count:(n:number,p:number) => n+' alışkanlık'+(p ? ' · '+p+' duraklatıldı' : '')},
   habitLayout: {grid:'Izgara',list:'Liste'},
   habitDay: 'Gün',
   habitPercent: (n: number) => '%'+n,

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const en = {
+  habitDesign: {subtitle:'Small repetitions, lasting changes.',completedToday:'completed today',nextStep:'Your next small step',week:(n:number) => 'Week '+n,count:(n:number,p:number) => n+' habits'+(p ? ' · '+p+' paused' : '')},
   habitLayout: {grid:'Grid',list:'List'},
   habitDay: 'Day',
   habitPercent: (n: number) => n+'%',

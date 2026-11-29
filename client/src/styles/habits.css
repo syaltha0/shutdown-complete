@@ -1,4 +1,14 @@
 .habits-v2 { width: 100%; max-width: none; min-width: 0; container-type: inline-size; }
+.hv-primary-add { background: var(--text); color: var(--surface); border-color: var(--text); }
+.hv-summary { display: flex; align-items: center; gap: 34px; margin: 20px 0 18px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.hv-summary strong { font-size: 30px; font-weight: 400; margin-right: 8px; }
+.hv-summary span, .hv-date { color: var(--muted); font-size: 14px; }
+.hv-summary-line { width: 200px; height: 4px; margin-top: 8px; background: var(--raised); }
+.hv-summary-line i { display: block; height: 100%; background: #1d5fbf; }
+.hv-next p { margin: 4px 0 0; font-size: 15px; }
+.hv-date { margin-left: auto; text-align: right; }
+.hv-page-footer { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 28px; color: var(--muted); font-size: 13px; }
+@container (max-width: 600px) { .hv-next { display: none; } .hv-summary { gap: 18px; } .hv-summary strong { font-size: 27px; } .hv-summary-line { width: 135px; } .hv-primary-add { font-size: 0; width: 44px; padding: 0; } .hv-primary-add svg { width: 22px; } }
 .hv-ledger { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .habits-v2 .hgrid { display: block; padding: 0; overflow: visible; }
 .habits-v2 .hrow { display: grid; grid-template-columns: 44px 280px minmax(0,1fr) 105px 40px; gap: 16px; align-items: center; padding: 14px 20px; }
@@ -322,6 +332,15 @@
 .hv-layout-list .hv-name small { line-height: 16px; margin-top: 0; }
 .hv-layout-list .hv-name .hname { line-height: 22px; }
 .hv-page-menu { align-self: center; }
+.hv-page-menu > .btn { width: auto; padding: 7px 12px; font-size: 14px; }
+.hv-toolbar { gap: 16px; margin-bottom: 20px; }
+.hv-toolbar .segmented { padding: 3px; background: var(--raised); border-radius: 7px; }
+.hv-toolbar .segmented .btn { border: 0; min-height: 30px; padding: 4px 13px; font-size: 14px; }
+.hv-toolbar .segmented button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
+.hv-toolbar .hv-search { margin-left: auto; width: 190px; }
+.hv-toolbar .hv-page-menu { margin-left: 0; }
+.hv-toolbar .hv-slots { order: 5; flex-basis: 100%; width: fit-content; }
+.hv-page-legend { margin-top: 22px; }
 @media (max-width: 600px), (pointer: coarse) {
   .habits-v2 .btn, .hv-wd, .hv-controls .input, .hv-search { min-height: 44px; }
   .hv-row-menu > .btn, .hv-page-menu > .btn { width: 44px; height: 44px; }
