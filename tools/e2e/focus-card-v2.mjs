@@ -147,10 +147,13 @@ try {
   const hh = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   check('starting straight away is unplanned: the chip offers to link a block and names the one running now', /Link to a block/.test(chipText) && /now: Alpha now/.test(chipText) && await chip.locator('.bp-time.num').count() === 0);
   check('the old Now / Change row and the hidden select are gone', await p.locator('.focus-block-row, #fc-block').count() === 0 && await p.locator('#fc-task, #fc-intent').count() === 0);
-  const h0 = await p.locator('.focus-panel').evaluate((e) => e.getBoundingClientRect().height);
+  // Measure once fonts and late content have settled; under load the first read can predate the final layout.
+  const panelH = () => p.locator('.focus-panel').evaluate(async (e) => { await document.fonts.ready; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return e.getBoundingClientRect().height; });
+  let h0 = await panelH();
+  for (let i = 0, prev = -1; i < 20 && Math.abs(prev - h0) >= 1; i++) { prev = h0; await p.waitForTimeout(50); h0 = await panelH(); }
   await chip.click();
   await p.locator('.bp-sheet').waitFor();
-  check('pressing the chip opens a list over the card, and the card does not change height', Math.abs(h0 - await p.locator('.focus-panel').evaluate((e) => e.getBoundingClientRect().height)) < 1);
+  check('pressing the chip opens a list over the card, and the card does not change height', Math.abs(h0 - await panelH()) < 1);
   const combo = p.locator('.bp-sheet').getByRole('combobox');
   check('the search field is a combobox with focus', await combo.count() === 1 && await p.evaluate(() => document.activeElement?.getAttribute('role') === 'combobox'));
   const names = () => p.locator('.bp-sheet').getByRole('option').evaluateAll((els) => els.map((e) => e.querySelector('.bp-name').textContent));
