@@ -2,6 +2,10 @@
 import type { Words } from './en';
 
 export const tr: Words = {
+  habitLayout: {grid:'Izgara',list:'Liste'},
+  habitDay: 'Gün',
+  habitPercent: (n: number) => '%'+n,
+  habitReturns: (date: string) => date+"'da döner",
   habitWeekdays: ['Pt','Sa','Ça','Pe','Cu','Ct','Pz'],
   habitA: {check:'İşaretle',amount:'Miktar',target:'Günlük hedef',unit:'Birim',note:'Not',entry:'Gün ayrıntıları',pause:'Duraklat',resume:'Devam et',paused:'Duraklatıldı',from:'Başlangıç',to:'Bitiş (dahil)',start:'Başlangıç tarihi',monthly:'Ayda N kez',interval:'Her N günde bir',next:'Sıradaki',value:'Değer',consistency:'Son 30 günde tamamlanan planlı günler',weeks:'12 hafta'},
   settingsSearchUi: { placeholder: 'Ayarlarda ara', empty: 'Eşleşen ayar yok' },

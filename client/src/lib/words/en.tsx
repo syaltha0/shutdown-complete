@@ -4,6 +4,10 @@ import type { ReactNode } from 'react';
 const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const en = {
+  habitLayout: {grid:'Grid',list:'List'},
+  habitDay: 'Day',
+  habitPercent: (n: number) => n+'%',
+  habitReturns: (date: string) => 'Returns '+date,
   habitWeekdays: ['Mo','Tu','We','Th','Fr','Sa','Su'],
   habitA: {"check":"Check","amount":"Amount","target":"Daily target","unit":"Unit","note":"Note","entry":"Day details","pause":"Pause","resume":"Resume","paused":"Paused","from":"From","to":"Through","start":"Start date","monthly":"Times per month","interval":"Every N days","next":"Next","value":"Value","consistency":"Scheduled days completed in the last 30 days","weeks":"12 weeks"},
   morningTasks: { label: 'Include tasks due today', about: 'Add the number of tasks due today to the morning notification.', body: '{n} tasks are due today.' },
