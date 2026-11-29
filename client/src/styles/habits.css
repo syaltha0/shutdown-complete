@@ -195,6 +195,7 @@
 .hv-layout-list .hv-card-footer { display: contents; }
 .hv-layout-list .hv-card-footer > span { grid-column: 4; grid-row: 1; font-size: 13px; }
 .hv-layout-list .hv-card-footer > span + span { grid-column: 5; }
+.hv-layout-list .is-paused .hv-card-footer > span { opacity: .6; }
 .hv-layout-list .hv-mini { grid-column: 6; grid-row: 1; }
 .hv-layout-list .hv-row-menu { grid-column: 7; }
 .hv-layout-list .hv-amount { grid-column: 2; grid-row: 2; }

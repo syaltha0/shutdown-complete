@@ -69,5 +69,5 @@ try {
  }
  await api.put('settings',{...settings,metrics:[]});
  for(const [width,height] of [[1920,1080],[1440,900],[390,844]])for(const theme of ['light','dark']) {await p.setViewportSize({width,height});await p.emulateMedia({colorScheme:theme});await p.goto(s.url+'/habits');await p.locator('#habit-name').waitFor();await p.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);await p.screenshot({path:`${shots}/empty-${width}-${theme}.png`,fullPage:true});}
- assert.deepEqual(errors,[]);await c.close();console.log('PASS phase A visual matrix: 36 screenshots, TR 1920/1440/390 light/dark, grid/amount/paused/detail/add/note/month/empty');
+ assert.deepEqual(errors,[]);await c.close();console.log('PASS phase A visual matrix: 42 screenshots, TR 1920/1440/390 light/dark, grid/list/amount/paused/detail/add/note/month/empty');
 }finally{await b.close();await s.stop();}
