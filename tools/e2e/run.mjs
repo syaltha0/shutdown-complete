@@ -67,7 +67,13 @@ async function worker() {
     console.log((result.code === 0 ? 'PASS ' : 'FAIL ') + name + ' ' + (result.ms/1000).toFixed(1) + 's (' + result.passes + ' PASS lines)');
   }
 }
+// Heavy whole-app suites saturate the machine and starve parallel page loads: run them last, one at a time.
+const solo = ['allpages-visual'];
+const later = selected.filter(n => solo.includes(n));
+for (const n of later) selected.splice(selected.indexOf(n), 1);
 await Promise.all(Array.from({length:Math.min(jobs,selected.length)},worker));
+selected.push(...later);
+await worker();
 writeFileSync(timingPath,JSON.stringify(timings,null,2));
 const failed = results.filter(r => r.code !== 0);
 for (const r of failed) console.error('\n--- ' + r.name + ' ---\n' + r.output);

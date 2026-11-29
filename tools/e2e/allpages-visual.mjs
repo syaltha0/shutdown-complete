@@ -124,7 +124,8 @@ try {
                 return red === green && green === blue;
               };
               const palette = getComputedStyle(document.documentElement);
-              if (palette.getPropertyValue('--hue').trim() !== '#1d5fbf') problems.push('data accent differs from #1d5fbf');
+              // dark theme uses a lighter tint of the same blue for contrast
+              if (document.documentElement.dataset.theme !== 'dark' && palette.getPropertyValue('--hue').trim() !== '#1d5fbf') problems.push('data accent differs from #1d5fbf');
               if (content?.matches('.confirm-dialog')) {
                 const button = content.querySelector('.btn.danger');
                 const [red, green, blue] = button ? getComputedStyle(button).backgroundColor.match(/\d+/g).map(Number) : [0, 0, 0];
