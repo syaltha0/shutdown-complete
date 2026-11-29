@@ -146,7 +146,7 @@
 .hv-mini .hv-map-cell { aspect-ratio: 1; width: 5px; height: 5px; justify-self: center; border-radius: 1px; }
 .habits-v2 .hrow { border-bottom: 0; }
 .habits-v2 .hcell.not-due > span { background: var(--raised); border-color: var(--control); }
-.hv-add-row, .habits-v2 .habit-add { border: 1px dashed var(--control); border-radius: 10px; min-height: 250px; padding: 24px; align-content: center; justify-content: center; }
+.hv-add-row, .habits-v2 .habit-add { border: 1px dashed var(--control); border-radius: 10px; min-height: 120px; align-self: start; padding: 24px; align-content: center; justify-content: center; }
 .habits-v2 .habit-add { display: grid; }
 .hv-empty { grid-column: 1 / -1; }
 .hv-amount { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; gap: 6px; }
@@ -174,10 +174,10 @@
 .hv-toolbar .stepper { margin-left: auto; }
 .hv-week-labels { font-size: 13px; }
 .habits-v2 .hcell > span { width: 30px; height: 30px; }
-.hv-mini { grid-template-rows: 32px; grid-auto-flow: row; gap: 4px; align-items: end; }
-.hv-week-bar { display: flex; align-items: end; height: 32px; min-width: 0; border-bottom: 1px solid var(--control); }
-.hv-week-bar i { display: block; width: 100%; max-height: 100%; background: #1d5fbf; border-radius: 2px 2px 0 0; }
-.hv-week-bar.is-current i { outline: 1px solid #1d5fbf; outline-offset: 1px; }
+.hv-mini { grid-template-rows: 24px; grid-auto-flow: row; gap: 4px; align-items: end; }
+.hv-week-bar { display: flex; align-items: end; justify-content: center; height: 24px; min-width: 0; border-bottom: 1px solid var(--control); }
+.hv-week-bar i { display: block; width: 6px; max-height: 100%; background: #1d5fbf; opacity: .45; border-radius: 3px 3px 0 0; }
+.hv-week-bar.is-current i { opacity: 1; }
 .hv-ring { position: relative; border: 0; display: grid; place-items: center; font-size: 16px; padding: 0; }
 .hv-ring svg { position: absolute; inset: 0; width: 44px; height: 44px; transform: rotate(-90deg); fill: none; stroke-width: 2; }
 .hv-ring-track { stroke: var(--control); }
