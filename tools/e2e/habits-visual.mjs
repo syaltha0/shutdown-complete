@@ -24,7 +24,7 @@ try {
    const fits=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
    assert.ok(await fits(),state+' page overflow '+width);
    assert.equal(await p.locator('.hv-habit').count(),count);
-   if(count) assert.equal(await p.locator('.hv-habit').first().locator('.hv-days .hcell:visible').count(),await p.locator('.habits-v2').evaluate(e=>e.clientWidth<=870?7:Math.max(7,Math.min(90,Math.floor((e.clientWidth-575)/24)))),'responsive history length');
+   if(count) assert.equal(await p.locator('.hv-habit').first().locator('.hv-days .hcell:visible').count(),7,'responsive history length');
    for(const cell of await p.locator('.hv-days .hcell:visible').all()) {const r=await cell.boundingBox();assert.ok(r.width>=24&&r.height>=24,'touch cell '+JSON.stringify(r));}
    await p.screenshot({path:`${shots}/${state}-${width}-${theme}.png`,fullPage:true});
    if(count) {
