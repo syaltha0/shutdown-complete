@@ -581,3 +581,10 @@ button.hv-progress:disabled { cursor: default; }
  .hv-toolbar .hv-tool-end { grid-column: 1 / -1; width: 100%; margin-left: 0; }
  .hv-toolbar .hv-tool-end .hv-search { flex: 1 1 auto; width: auto; min-width: 0; }
 }
+
+/* Phone list footer: streak reads as one line ("4 gün"), level with the 30-day rate. */
+@container (max-width: 600px) {
+ .hv-layout-list .hv-t-list b, .hv-layout-list .hv-t-list small { display: inline; }
+ .hv-layout-list .hv-t-list small { margin-inline-start: 4px; }
+ .hv-layout-list .hv-card-footer { align-items: baseline; }
+}
