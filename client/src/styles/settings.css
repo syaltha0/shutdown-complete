@@ -108,6 +108,15 @@
 .set-menu-item:disabled { cursor: not-allowed; opacity: .5; background: transparent; }
 .set-menu-item.danger b { color: var(--text); font-weight: 600; }
 :root[data-motion="reduce"] .set-menu-item { transition: none; }
+.set-menu-pop.kb-pop, .settings .set-menu-pop.kb-pop { width: 240px; padding: 5px; gap: 0; border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 16px rgb(0 0 0 / 8%); }
+.set-menu-pop .set-menu-item { min-height: 36px; padding: 6px 9px; font-size: 15px; }
+.set-menu-pop .set-menu-item b, .set-menu-pop .set-menu-item.danger b { font-weight: 400; font-size: 15px; }
+.set-menu-pop .set-menu-item.has-icon { grid-template-columns: 18px minmax(0,1fr); column-gap: 9px; align-items: center; }
+.set-menu-icon { display: flex; color: var(--muted); grid-column: 1; grid-row: 1 / 3; }
+.set-menu-icon svg { width: 16px; height: 16px; }
+.set-menu-item.has-icon small { grid-column: 2; }
+.set-menu-pop .set-menu-item.has-separator { border-top: 1px solid var(--border); border-radius: 0; margin-top: 5px; padding-top: 11px; }
+@media (pointer: coarse) { .set-menu-pop .set-menu-item { min-height: 44px; } }
 /* the list clips its rounded corners; an open menu may reach past the list's edge */
 .settings-list:has(.kb-pop) { overflow: visible; }
 .set-range { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }

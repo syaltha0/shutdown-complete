@@ -223,3 +223,6 @@ export const IconDash = () => (
 export const IconRefresh = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9M16 3.5V7h-3.5" /></svg>
 );
+export const IconPause = () => <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M7 4v12M13 4v12"/></svg>;
+export const IconSkip = () => <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="m5 4 8 6-8 6zM15 4v12"/></svg>;
+export const IconInfo = () => <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6v.2"/></svg>;

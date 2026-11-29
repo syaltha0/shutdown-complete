@@ -320,9 +320,10 @@ dialog.keys-sheet { width: min(820px, calc(100% - 32px)); max-height: calc(100dv
 kbd { white-space: nowrap; flex-shrink: 0; display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 6px; border: 1px solid var(--control); border-bottom-width: 2px; border-radius: 5px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; font-weight: 500; }
 .undo-note { position: fixed; left: 50%; bottom: 24px; z-index: 60; translate: -50% 0; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 6px 6px 6px 16px; border-radius: 10px; background: var(--primary); color: var(--primary-ink); font-size: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); animation: rise-in 260ms var(--ease-out) both; } /* taste-skill-ignore: a passing note floats over the screen */
 .undo-note span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.undo-note .btn { height: 32px; background: transparent; border-color: rgba(255, 255, 255, 0.35); color: inherit; }
+.undo-note { background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 6px; box-shadow: none; font-size: 15px; }
+.undo-note .btn { height: 32px; background: transparent; border-color: var(--control); color: inherit; font-size: 14px; }
 .undo-note .btn.ghost { border-color: transparent; }
-:root[data-theme="dark"] .undo-note .btn { border-color: rgba(0, 0, 0, 0.25); }
+:root[data-theme="dark"] .undo-note .btn:not(.ghost) { border-color: var(--control); }
 @media (max-width: 860px) { .undo-note { bottom: calc(76px + env(safe-area-inset-bottom)); } }
 
 /* ======================= weekly planning ======================= */

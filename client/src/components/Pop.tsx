@@ -7,11 +7,13 @@ import { IconX } from './Icons';
  * A small panel that opens under its button (a menu, a label picker), Planka's pop-overs. It sits in the page's flow
  * (absolute to its wrapper), so it also works inside a modal dialog; a click outside or Esc closes it.
  */
-export function Pop({ open, onClose, title, children, align = 'left', className = '', beside = false, floating = false }: {
+export function Pop({ open, onClose, title, children, align = 'left', className = '', beside = false, floating = false, compact = false }: {
   open: boolean; onClose: () => void; title: string; children: React.ReactNode; align?: 'left' | 'right'; className?: string;
   /** set beside the element it belongs to (a tile), as wide as it and kept inside the window, instead of under its button */
   beside?: boolean;
   floating?: boolean;
+  /** Peer-action menus keep their surface beside the trigger and omit the title bar. */
+  compact?: boolean;
 }) {
   const T = useT();
   const ref = useRef<HTMLDivElement>(null);
@@ -31,9 +33,9 @@ export function Pop({ open, onClose, title, children, align = 'left', className 
     const place = () => {
       const r = a.getBoundingClientRect(), vw = document.documentElement.clientWidth, m = 12, gap = 10;
       if (floating) {
-        const width = vw < 600 ? vw - 2 * m : 320, vh = window.innerHeight;
+        const width = compact ? Math.min(240,vw - 2 * m) : vw < 600 ? vw - 2 * m : 320, vh = window.innerHeight;
         const height = Math.min(el.scrollHeight, vh - 96);
-        setPos({ position: 'fixed', width, left: Math.max(m, Math.min(r.left, vw - width - m)), top: vw < 600 ? vh - height - 76 : Math.max(m, Math.min(r.bottom + gap, vh - height - m)), maxHeight: vh - 96, overflowY: 'auto', right: 'auto' });
+        setPos({ position: 'fixed', width, left: Math.max(m, Math.min(compact && align === 'right' ? r.right-width : r.left, vw - width - m)), top: vw < 600 && !compact ? vh - height - 76 : Math.max(m, Math.min(r.bottom + gap, vh - height - m)), maxHeight: vh - 96, overflowY: 'auto', right: 'auto' });
         return;
       }
       if (!beside) {
@@ -60,12 +62,12 @@ export function Pop({ open, onClose, title, children, align = 'left', className 
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
     return () => { ro.disconnect(); window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); };
-  }, [open, beside, align, floating]);
+  }, [open, beside, align, floating, compact]);
   if (!open) return null;
   return (
     <div ref={ref} className={`kb-pop ${align} ${className}`} role="dialog" aria-label={title} style={pos ?? { visibility: 'hidden' }}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); } }}>
-      <div className="kb-pop-head"><b>{title}</b><button type="button" className="btn ghost icon" aria-label={T.close} onClick={onClose}><IconX /></button></div>
+      {!compact && <div className="kb-pop-head"><b>{title}</b><button type="button" className="btn ghost icon" aria-label={T.close} onClick={onClose}><IconX /></button></div>}
       {children}
     </div>
   );

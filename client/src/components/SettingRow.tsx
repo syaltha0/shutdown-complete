@@ -103,7 +103,7 @@ export function ActionRow({ id, title, about, onClick, href, external, disabled,
 }
 
 export type MenuItem = {
-  key: string; label: ReactNode; hint?: ReactNode; onSelect?: () => void; disabled?: boolean; danger?: boolean;
+  key: string; label: ReactNode; hint?: ReactNode; onSelect?: () => void; disabled?: boolean; danger?: boolean; icon?: ReactNode; separator?: boolean;
   /** a link instead of a button, e.g. a file to download */
   href?: string; download?: boolean;
 };
@@ -138,14 +138,14 @@ export function MenuButton({ label, title, items, disabled, icon, className }: {
         aria-label={icon ? label : undefined} title={icon ? label : undefined} onClick={() => setOpen(!open)}>
         {icon ?? <>{label}<IconCaret /></>}
       </button>
-      <Pop open={open} onClose={close} title={title} align="right" className="set-menu-pop" floating>
+      <Pop open={open} onClose={close} title={title} align="right" className="set-menu-pop" floating compact>
         <div className="set-menu-list">
           {items.map((it) => {
             // named by the label alone; the hint is its description
             const id = `${uid}-${it.key}`;
-            const inner = <><b id={id}>{it.label}</b>{it.hint && <small id={id + '-hint'}>{it.hint}</small>}</>;
+            const inner = <>{it.icon && <span className="set-menu-icon" aria-hidden="true">{it.icon}</span>}<b id={id}>{it.label}</b>{it.hint && <small id={id + '-hint'}>{it.hint}</small>}</>;
             const a11y = { 'aria-labelledby': id, 'aria-describedby': it.hint ? id + '-hint' : undefined };
-            const cls = ['set-menu-item', it.danger && 'danger'].filter(Boolean).join(' ');
+            const cls = ['set-menu-item', it.danger && 'danger', it.separator && 'has-separator', it.icon && 'has-icon'].filter(Boolean).join(' ');
             return it.href != null
               ? <a key={it.key} {...a11y} className={cls} href={it.href} download={it.download || undefined} onClick={() => { it.onSelect?.(); setTimeout(back); }}>{inner}</a>
               : <button key={it.key} {...a11y} type="button" className={cls} disabled={it.disabled} onClick={() => { back(); it.onSelect?.(); }}>{inner}</button>;
