@@ -1,3 +1,4 @@
+import { saveSettings } from '../lib/settings.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { launch } from '../lib/browser.mjs';
@@ -41,13 +42,10 @@ try {
         await p.screenshot({ path: `${dir}/features-${theme}-${width}.png` });
       }
       if (group === 'day') {
-        const before = (await api.get('settings')).value.dailyWorkloadHours;
-        await p.locator('[aria-labelledby=s-workload] input').fill('25');
-        await p.locator('[aria-labelledby=s-workload] input').press('Tab');
-        await p.locator('#s-workload-error').waitFor();
-        await p.waitForTimeout(800);
-        assert.equal((await api.get('settings')).value.dailyWorkloadHours, before);
-        await p.screenshot({ path: `${dir}/workload-error-${theme}-${width}.png` });
+        const workload = p.locator('select[aria-labelledby=s-workload]');
+        assert.equal(await workload.evaluate(e => e.tagName), 'SELECT');
+        assert.equal(await p.locator('#s-workload-error').count(), 0);
+        await p.screenshot({ path: `${dir}/workload-${theme}-${width}.png` });
       }
       const unlabelled = await p.locator('.set-control input,.set-control select').evaluateAll(es => es.filter(e => !e.hasAttribute('aria-label') && !e.hasAttribute('aria-labelledby') && !e.labels?.length).map(e => e.outerHTML));
       assert.deepEqual(unlabelled, []);
@@ -62,17 +60,11 @@ try {
   await p.locator('#s-quiet').waitFor();
   assert.equal(await p.locator('#s-workload').count(), 1);
   await p.goto(srv.url + '/settings/day');
-  const workload = p.locator('[aria-labelledby=s-workload] input');
-  for (const value of ['', '0.3', '-1']) {
-    await workload.fill(value);
-    await workload.blur();
-    await p.locator('#s-workload-error').waitFor();
-  }
-  await workload.fill('8.5');
-  await workload.press('Enter');
+  const workload = p.locator('select[aria-labelledby=s-workload]');
+  await workload.selectOption('8'); await saveSettings(p);
   await p.waitForTimeout(1000);
-  assert.equal((await api.get('settings')).value.dailyWorkloadHours, 8.5);
+  assert.equal((await api.get('settings')).value.dailyWorkloadHours, 8);
   assert.equal(await p.locator('#s-workload-error').count(), 0);
   await writeFile(dir + '/measurements.json', JSON.stringify(measurements, null, 2));
-  console.log('PASS Settings frame: 54 captures, equal outer gaps, group history, legacy deep link, 44px switches, label toggle, workload validation and control labels.');
+  console.log('PASS Settings frame: 54 captures, equal outer gaps, group history, legacy deep link, 44px switches, label toggle, workload select and control labels.');
 } finally { await browser.close(); srv.stop(); }

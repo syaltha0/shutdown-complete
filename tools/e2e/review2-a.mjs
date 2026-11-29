@@ -7,7 +7,7 @@ const s=await startServer(), b=await launch(), api=await demoAccount(client(s.ur
 const dir='reports/shots/review2-a'; mkdirSync(dir,{recursive:true});
 const c=await b.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Istanbul',reducedMotion:'reduce'});
 await c.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:s.url}]);
-const p=await c.newPage(); const date=iso(new Date());
+const p=await c.newPage(); const date=iso(new Date(Date.now()-240*60000)); // dayStart 04:00: before 04:00 the planner's today is yesterday
 try {
  const settings=(await api.get('settings')).value;
  await api.put('settings',{...settings,wholeDay:true,dayStart:240,startHour:9,endHour:17,focus:{...settings.focus,fullscreenBreak:false}});
