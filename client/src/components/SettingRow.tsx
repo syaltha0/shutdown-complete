@@ -43,18 +43,18 @@ export function SettingRow({ id, title, about, children, className, summary, bod
  * A setting that is edited in place: the row shows its current value and an action; the editor opens below it, inside
  * the same list item. `list` stays visible while the editor is closed (e.g. existing exceptions).
  */
-export function SettingDisclosure({ id, title, about, summary, action, actions, list, children, className, open: controlled, onOpenChange }: Omit<RowProps, 'body' | 'inline'> & {
-  action?: string; actions?: ReactNode; list?: ReactNode; open?: boolean; onOpenChange?: (open: boolean) => void;
+export function SettingDisclosure({ id, title, about, summary, action, actions, list, children, className, disabled, open: controlled, onOpenChange }: Omit<RowProps, 'body' | 'inline'> & {
+  action?: string; actions?: ReactNode; list?: ReactNode; disabled?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void;
 }) {
   const W = useT().settingsUi;
   const [own, setOwn] = useState(false);
-  const open = controlled ?? own;
+  const open = !disabled && (controlled ?? own);
   const set = (v: boolean) => { setOwn(v); onOpenChange?.(v); };
   const body = <>{list}{open && <div className="set-editor" id={id + '-editor'}>{children}</div>}</>;
   return (
     <SettingRow id={id} title={title} about={about} summary={summary} className={className} body={open || list ? body : null}>
       {actions}
-      <button type="button" className="btn set-toggle" aria-label={W.contextAction(open ? W.close : action ?? W.edit, typeof title === 'string' ? title : '')} aria-expanded={open} aria-controls={open ? id + '-editor' : undefined} onClick={() => set(!open)}>
+      <button type="button" className="btn set-toggle" aria-label={W.contextAction(open ? W.close : action ?? W.edit, typeof title === 'string' ? title : '')} aria-expanded={open} aria-controls={open ? id + '-editor' : undefined} aria-describedby={disabled ? id + '-about' : undefined} disabled={disabled} onClick={() => set(!open)}>
         {open ? W.close : action ?? W.edit}
       </button>
     </SettingRow>

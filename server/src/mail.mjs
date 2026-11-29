@@ -17,6 +17,10 @@ const T = {
     resetSubject: 'Reset your Shutdown Complete password',
     resetBody: (name, link) => `Hello ${name},\n\nSomeone asked to reset the password of this account. To choose a new one, open:\n${link}\n\nThe link works for one hour and only once. If it was not you, ignore this e-mail; your password stays as it is.`,
     changedSubject: 'Your Shutdown Complete password was changed',
+    emailChangeSubject: 'Confirm your new Shutdown Complete e-mail',
+    emailChangeBody: (name, link) => `Hello ${name},\n\nOpen this link to confirm your new sign-in address:\n${link}\n\nThe link works once and expires in one hour. If you did not request this change, ignore this e-mail.`,
+    emailChangedSubject: 'Your Shutdown Complete e-mail was changed',
+    emailChangedBody: (name) => `Hello ${name},\n\nThe sign-in address for your planner account was changed. If you did not request this change, contact your server administrator.`,
     changedBody: (name) => `Hello ${name},\n\nThe password of your planner account was just changed, and every other device was signed out.\nIf this was not you, reset your password now and turn on two-step sign-in.`,
     approvedSubject: 'Your Shutdown Complete account is ready',
     approvedBody: (name, link) => `Hello ${name},\n\nThe owner of this planner approved your account. Sign in here:\n${link}`,
@@ -34,6 +38,10 @@ const T = {
     resetSubject: 'Shutdown Complete şifreni sıfırla',
     resetBody: (name, link) => `Merhaba ${name},\n\nBu hesabın şifresini sıfırlama isteği geldi. Yeni şifre belirlemek için:\n${link}\n\nBağlantı bir saat ve tek kullanımlık geçerli. İstek senden gelmediyse bu e-postayı yok say; şifren değişmez.`,
     changedSubject: 'Shutdown Complete şifren değiştirildi',
+    emailChangeSubject: 'Shutdown Complete için yeni e-posta adresini doğrula',
+    emailChangeBody: (name, link) => `Merhaba ${name},\n\nYeni giriş adresini doğrulamak için bu bağlantıyı aç:\n${link}\n\nBağlantı tek kullanımlıktır ve bir saat geçerlidir. Bu değişikliği sen istemediysen e-postayı yok say.`,
+    emailChangedSubject: 'Shutdown Complete e-posta adresin değiştirildi',
+    emailChangedBody: (name) => `Merhaba ${name},\n\nPlanlayıcı hesabına giriş yaptığın adres değiştirildi. Bu değişikliği sen istemediysen sunucu yöneticinle iletişime geç.`,
     changedBody: (name) => `Merhaba ${name},\n\nPlanlayıcı hesabının şifresi az önce değiştirildi ve diğer bütün cihazlardan çıkış yapıldı.\nBunu sen yapmadıysan hemen şifreni sıfırla ve iki adımlı girişi aç.`,
     approvedSubject: 'Shutdown Complete hesabın hazır',
     approvedBody: (name, link) => `Merhaba ${name},\n\nBu planlayıcının sahibi hesabını onayladı. Buradan giriş yapabilirsin:\n${link}`,
@@ -62,6 +70,8 @@ const t = (lang) => T[lang] || T.en;
 export const sendMail = (to, subject, text) => send(to, subject, text);
 export const sendVerify = (u, link) => send(u.email, t(u.lang).verifySubject, t(u.lang).verifyBody(u.name, link));
 export const sendReset = (u, link) => send(u.email, t(u.lang).resetSubject, t(u.lang).resetBody(u.name, link));
+export const sendEmailChange = (u, address, link) => send({ address, name: '' }, t(u.lang).emailChangeSubject, t(u.lang).emailChangeBody(u.name, link));
+export const sendEmailChanged = (u) => send({ address: u.email, name: '' }, t(u.lang).emailChangedSubject, t(u.lang).emailChangedBody(u.name));
 export const sendPasswordChanged = (u) => send(u.email, t(u.lang).changedSubject, t(u.lang).changedBody(u.name));
 export const sendApproved = (u, link) => send(u.email, t(u.lang).approvedSubject, t(u.lang).approvedBody(u.name, link));
 export const sendInvite = (to, lang, who, link, days) => send(to, t(lang).inviteSubject(who), t(lang).inviteBody(who, link, days));

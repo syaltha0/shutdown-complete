@@ -8,6 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { openDb } from '../../server/src/db.mjs';
 import { hashPassword } from '../../server/src/password.mjs';
 import { startServer, client } from '../lib/server.mjs';
+import { startSmtpSink } from './smtp-sink.mjs';
 const srv = await startServer();
 const owner = client(srv.url), other = client(srv.url);
 const password = 'Example-password-123';
@@ -149,29 +150,10 @@ try {
 } finally { sql.close(); db.close(); srv.stop(); await srv.exited; }
 
 // Verify suspended reset requests with SMTP enabled and a working delivery control.
-const { createServer } = await import('node:net');
-let envelope = '', message = '';
-const sockets = new Set();
-const smtp = createServer(socket => {
- sockets.add(socket); socket.on('close',()=>sockets.delete(socket));
- socket.write('220 localhost test\r\n');
- let buffer = '', data = false;
- socket.on('data', chunk => {
-  buffer += chunk;
-  while(buffer.includes('\r\n')) {
-   const pos = buffer.indexOf('\r\n'), line = buffer.slice(0,pos); buffer = buffer.slice(pos+2);
-   if(data) { if(line === '.') { data = false; socket.write('250 accepted\r\n'); } else message += line+'\n'; }
-   else if(line.startsWith('EHLO')) socket.write('250 localhost\r\n');
-   else if(line === 'DATA') { data = true; socket.write('354 continue\r\n'); }
-   else if(line === 'QUIT') socket.end('221 bye\r\n');
-   else { if(line.startsWith('RCPT TO:')) envelope += line; socket.write('250 ok\r\n'); }
-  }
- });
-});
-await new Promise(resolve=>smtp.listen(0,'127.0.0.1',resolve));
+const smtp = await startSmtpSink();
 let mailServer;
 try {
- mailServer = await startServer({env:{SMTP_URL:'smtp://127.0.0.1:'+smtp.address().port}});
+ mailServer = await startServer({env:{SMTP_URL:smtp.url}});
  const owner = client(mailServer.url);
  assert.equal((await owner.call('/api/auth/setup',{email:'mailowner@example.test',password})).status,200);
  const mailDb = openDb(join(mailServer.dir,'planner.db'));
@@ -180,13 +162,11 @@ try {
   const suspended=mailDb.users.create({email:'suspended@example.test',name:'Suspended',password:hashPassword(password),verified:true});
   mailDb.users.set(suspended.id,{suspended:1});
   const activeReply=await owner.call('/api/auth/forgot',{email:active.email});
-  await new Promise(r=>setTimeout(r,500));
-  assert.ok(envelope.includes(active.email));
-  envelope=''; message='';
+  assert.equal(smtp.messages.length, 1);
+  assert.ok(smtp.messages[0].to.includes(active.email));
   const suspendedReply=await owner.call('/api/auth/forgot',{email:suspended.email});
   assert.equal(suspendedReply.status,activeReply.status); assert.deepEqual(suspendedReply.body,activeReply.body);
-  await new Promise(r=>setTimeout(r,500));
-  assert.equal(envelope,''); assert.equal(message,'');
+  assert.equal(smtp.messages.length, 1);
   console.log('PASS SMTP-enabled suspended forgot sends no mail and keeps identical response');
  } finally {mailDb.close();}
-} finally {await mailServer?.stop(); for(const socket of sockets)socket.destroy(); await new Promise(r=>smtp.close(r));}
+} finally {await mailServer?.stop(); await smtp.stop();}

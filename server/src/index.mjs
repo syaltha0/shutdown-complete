@@ -26,7 +26,7 @@ import { davRoutes } from './caldav.mjs';
 import { davSync } from './davsync.mjs';
 import { applyPendingRestore, backups } from './backup.mjs';
 import { review, WEEK, weeklyMails } from './weekly.mjs';
-import { mailEnabled, sendTestMail, sendMail, sendApproved, sendInvite, sendPasswordChanged, sendRequest, sendReset, sendVerify, sendWaiting } from './mail.mjs';
+import { mailEnabled, sendTestMail, sendMail, sendApproved, sendEmailChange, sendEmailChanged, sendInvite, sendPasswordChanged, sendRequest, sendReset, sendVerify, sendWaiting } from './mail.mjs';
 import { b64url, newChallenge, verifyAssertion, verifyRegistration } from './webauthn.mjs';
 import { eventsBetween, feedProblem, feedState, forgetFeed, loadFeed, parseFeed, RANGE_DAYS } from './calendar.mjs';
 
@@ -404,14 +404,17 @@ app.post('/api/auth/logout', (c) => {
   return c.json({ ok: true });
 });
 
+const recoveryWindow = 3600_000;
+const recoveryExpiry = () => new Date(Date.now() + recoveryWindow).toISOString();
+
 app.post('/api/auth/forgot', async (c) => {
-  if (limited(`forgot:${clientIp(c)}`, 5, 3600_000)) return fail(c, 'too-many', 429);
+  if (limited(`forgot:${clientIp(c)}`, 5, recoveryWindow)) return fail(c, 'too-many', 429);
   const b = await body(c);
   const u = db.users.byEmail(b.email || '');
   if (mailEnabled && u && !u.suspended) {
     db.tokens.clear(u.id, 'reset');
     const token = randomToken();
-    db.tokens.create(sha256(token), 'reset', u.id, new Date(Date.now() + 3600_000).toISOString());
+    db.tokens.create(sha256(token), 'reset', u.id, recoveryExpiry());
     await sendReset({ ...u, lang: lang(b.lang || u.lang) }, `${baseUrl(c)}/reset?token=${token}`);
   }
   // the same answer whether or not the address has an account
@@ -433,6 +436,33 @@ app.post('/api/auth/reset', async (c) => {
   sendPasswordChanged(u);
   securityEvent(c, 'account.password-reset', u.id, u.id);
   return c.json({ ok: true });
+});
+
+app.get('/api/auth/email-change', async (c) => {
+  c.header('Cache-Control', 'no-store');
+  c.header('Referrer-Policy', 'no-referrer');
+  if (c.req.method !== 'GET') return fail(c, 'expired', 410);
+  const token = c.req.query('token') || '';
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return fail(c, 'expired', 410);
+  const result = db.transaction(() => {
+    const pending = db.tokens.take(sha256(token), 'email-change');
+    if (!pending) return { error: 'expired', status: 410 };
+    const user = db.users.byId(pending.user_id);
+    const { email, from, password } = pending.data;
+    if (!user || user.suspended || user.must_change || user.email !== from || sha256(user.password) !== password) {
+      return { error: 'expired', status: 410 };
+    }
+    if (db.users.byEmail(email)) return { error: 'taken', status: 409 };
+    db.users.set(user.id, { email, email_verified: 1 });
+    // Links delivered to the previous address must no longer grant access.
+    db.tokens.clear(user.id, 'reset');
+    db.tokens.clear(user.id, 'verify');
+    securityEvent(c, 'account.email-change', user.id, user.id);
+    return { user };
+  });
+  if (result.error) return fail(c, result.error, result.status);
+  await sendEmailChanged(result.user);
+  return c.redirect(current(c)?.user.id === result.user.id ? '/settings/account' : '/login', 303);
 });
 
 app.get('/ics/:file', (c) => {
@@ -493,6 +523,34 @@ app.patch('/api/account', async (c) => {
   if (LANGS.has(b.lang)) fields.lang = b.lang;
   db.users.set(uid(c), fields);
   return c.json(publicUser(db.users.byId(uid(c))));
+});
+
+app.post('/api/account/email', async (c) => {
+  if (!mailEnabled) return fail(c, 'smtp-disabled', 409);
+  const b = await body(c);
+  const user = db.users.byId(uid(c));
+  if (!user || user.suspended || user.must_change) return fail(c, 'signed-out', 401);
+  if (limited(`email-change:${user.id}`, 5, recoveryWindow)) return fail(c, 'too-many', 429);
+  if (typeof b?.current !== 'string' || !verifyPassword(b.current, user.password)) return fail(c, 'wrong', 401);
+  if (typeof b.email !== 'string' || !validEmail(b.email) || /[<>,;:"()\x00-\x1f\x7f]/.test(b.email)) return fail(c, 'invalid-email');
+  const email = b.email.trim();
+  const existing = db.users.byEmail(email);
+  if (existing?.id === user.id) return fail(c, 'email-same');
+  if (existing) return fail(c, 'taken', 409);
+
+  const token = randomToken();
+  const hash = sha256(token);
+  db.transaction(() => {
+    db.tokens.clear(user.id, 'email-change');
+    db.tokens.create(hash, 'email-change', user.id, recoveryExpiry(), {
+      email, from: user.email, password: sha256(user.password),
+    });
+  });
+  if (!await sendEmailChange(user, email, `${baseUrl(c)}/api/auth/email-change?token=${token}`)) {
+    db.tokens.remove(hash);
+    return fail(c, 'email-send-failed', 502);
+  }
+  return c.json({ ok: true });
 });
 
 app.post('/api/account/password', async (c) => {

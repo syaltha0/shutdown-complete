@@ -191,6 +191,7 @@ export const api = {
   // the account
   account: () => request<User & { mail: boolean }>('/api/account'),
   updateAccount: (d: { name?: string; lang?: string }) => request<User>('/api/account', { method: 'PATCH', body: JSON.stringify(d) }),
+  changeEmail: (email: string, current: string) => post<{ ok: true }>('/api/account/email', { email, current }),
   changePassword: (current: string, password: string) => post<{ ok: true }>('/api/account/password', { current, password }),
   sessions: () => request<SessionInfo[]>('/api/account/sessions'),
   endSession: (id: string) => request<{ ok: true }>(`/api/account/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),

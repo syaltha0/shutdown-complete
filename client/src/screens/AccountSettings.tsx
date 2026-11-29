@@ -56,7 +56,7 @@ export function AccountSettings() {
           {nameA.error && <p className="err-line" role="alert">{authError(nameA.error)}</p>}
           {nameA.done && <p className="ok-line" role="status">{A.saved}</p>}
         </SettingDisclosure>
-        <Row id="a-email" {...settingMetadata()['a-email']} summary={<span className="num">{user.email}</span>} />
+        <EmailChange />
         <ActionRow id="a-signout" {...settingMetadata()['a-signout']} disabled={outA.busy} body={outA.error && <p className="err-line" role="alert">{authError(outA.error)}</p>}
           onClick={() => outA.run(async () => { await api.logout(); location.href = '/login'; })} />
       </SettingsGroup>
@@ -98,6 +98,47 @@ export function AccountSettings() {
         </SettingDisclosure>
       </SettingsGroup>
     </div></div>
+  );
+}
+
+function EmailChange() {
+  const { mail, user } = useAccount();
+  const T = useT(), W = T.settingsUi, E = T.emailChange;
+  const A = useA();
+  const row = settingMetadata()['a-email'];
+  const [email, setEmail] = useState('');
+  const [current, setCurrent] = useState('');
+  const change = useAction();
+
+  return (
+    <SettingDisclosure id="a-email" {...row} className="set-email-change" about={mail ? row.about : E.mailRequired}
+      summary={<span className="num">{user.email}</span>} action={W.change} disabled={!mail}>
+      <form className="set-form" onSubmit={(event) => {
+        event.preventDefault();
+        if (change.busy) return;
+        change.run(async () => {
+          await api.changeEmail(email.trim(), current);
+          setEmail('');
+        });
+        setCurrent('');
+      }}>
+        <div className="set-fields set-password-fields">
+          <div className="field">
+            <label htmlFor="a-email-new">{E.newAddress}</label>
+            <input id="a-email-new" className="input" type="email" autoComplete="email" maxLength={254} required
+              value={email} disabled={change.busy} onChange={(event) => setEmail(event.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="a-email-password">{A.currentPassword}</label>
+            <input id="a-email-password" className="input" type="password" autoComplete="current-password" required
+              value={current} disabled={change.busy} onChange={(event) => setCurrent(event.target.value)} />
+          </div>
+          <button className="btn primary" type="submit" disabled={change.busy || !email.trim() || !current}>{E.send}</button>
+        </div>
+        {change.error && <p className="err-line" role="alert">{E.errors[change.error as keyof typeof E.errors] ?? authError(change.error)}</p>}
+        {change.done && <p className="ok-line" role="status">{E.sent}</p>}
+      </form>
+    </SettingDisclosure>
   );
 }
 

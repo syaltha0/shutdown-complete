@@ -37,6 +37,7 @@
 .set-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .set-summary { margin-right: 4px; color: var(--muted); font-size: 15px; line-height: 20px; white-space: nowrap; }
 .set-summary:last-child { margin-right: 0; }
+.set-email-change .set-summary { max-width: min(100%, 20rem); white-space: normal; overflow-wrap: anywhere; }
 .set-clip { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .set-body { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 

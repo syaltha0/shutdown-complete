@@ -119,6 +119,7 @@ export function openDb(file) {
   const tx = (fn) => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
 
   return {
+    transaction: tx,
     securityLog: {
       add({kind, actor = null, target = null, ip = '', ua = ''}) {
         const at = now();
@@ -313,6 +314,7 @@ export function openDb(file) {
         return t && t.expires_at > now() ? { ...t, data: JSON.parse(t.data) } : null;
       },
       clear: (userId, kind) => q.tokenDeleteKind.run(userId, kind),
+      remove: (hash) => q.tokenDelete.run(hash),
     },
     passkeys: {
       add: (userId, p, name) => q.pkInsert.run(p.id, userId, p.publicKey, p.alg, p.signCount, JSON.stringify(p.transports), String(name).slice(0, 80), now()),
