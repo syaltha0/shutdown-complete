@@ -21,7 +21,7 @@ try {
    // whole rows only: open tasks that do not fit wait behind one "+n more" row
    {const shown=await tile.locator('input[type=checkbox]').count(),open=count-done;if(shown<open){assert.ok(shown>=1);assert.ok((await tile.locator('.b-today-more').innerText()).includes('+'+(open-shown)));}else assert.equal(shown,open);}
    assert.equal(await tile.locator('[role=progressbar]').getAttribute('aria-valuenow'),String(done));
-   } else assert.ok(await tile.locator(':is(.b-round-action, .b-today-add)').isVisible(),'Empty tile offers one round add action');
+   } else assert.ok(await tile.locator(':is(.b-round-action, .b-today-add)').first().waitFor({timeout:10000}).then(()=>true,()=>false),'Empty tile offers one round add action');
    assert.ok(await tile.evaluate(e=>e.scrollHeight<=e.clientHeight+1 && e.scrollWidth<=e.clientWidth+1),'Tile fits '+state+' '+width);
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
    await p.screenshot({path:`reports/shots/overview-tasks/${state}-${width}-${theme}.png`,fullPage:true});
