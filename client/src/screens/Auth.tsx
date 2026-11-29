@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { passwordPolicy } from '../lib/authRules';
 import { api, ApiError, type AuthState, type PasswordPolicy, type SignupMode, type User } from '../lib/api';
-import { getLang } from '../lib/i18n';
+import { getLang, useT } from '../lib/i18n';
 import { reducedMotion } from '../lib/theme';
 import { authError, useA } from '../lib/i18n-auth';
 import { navigate, onLinkClick, usePath } from '../lib/router';
@@ -361,6 +361,7 @@ const ErrorLine = ({ code }: { code: string | null }) => (code ? <p className="a
 
 function SignIn({ state, onIn }: { state: AuthState; onIn: () => void }) {
   const A = useA();
+  const T = useT();
   const [email, setEmail] = useState(takePrefill);
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
@@ -422,7 +423,7 @@ function SignIn({ state, onIn }: { state: AuthState; onIn: () => void }) {
             onClick={() => s.run(async () => {
               try { await signInWithPasskey(); } catch (e) { if (e instanceof DOMException) throw new ApiError(0, 'cancelled', { error: 'cancelled' }); throw e; }
               onIn();
-            })}>{A.passkeyBtn}</button>
+            })}>{T.signInWithPasskey}</button>
         </>
       )}
       {state.signups && <p className="auth-alt">{A.noAccount} <a className="card-link" href="/register" onClick={onLinkClick}>{A.createOne}</a></p>}
