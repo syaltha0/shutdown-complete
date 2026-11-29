@@ -81,6 +81,12 @@ export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClos
     if (!open && d.open) d.close();
   }, [open]);
   const show = (s: Slot[]) => { setSlots(s); setOff(new Set()); setError(s.length ? null : W.nothing); };
+  const changeMode = (next: typeof mode) => {
+    if (next === mode) return;
+    setMode(next);
+    if (next === 'text' && text.trim()) show(parseTimetable(text));
+    else { setSlots(null); setError(null); }
+  };
   const readFile = async (f: File) => {
     setBusy(true); setError(null);
     try { show((await api.scheduleFromIcs(await f.text(), viewerZone())).slots); } catch (e) { setError(e instanceof ApiError && e.code === 'not-a-calendar' ? W.notCalendar : W.failed); } finally { setBusy(false); }
@@ -95,8 +101,8 @@ export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClos
       }}>
         <h2 id="si-title">{W.title}</h2>
         <Segmented role="group" aria-label={W.title}>
-          <button type="button" aria-pressed={mode === 'file'} onClick={() => { setMode('file'); setSlots(null); }}>{W.fromFile}</button>
-          <button type="button" aria-pressed={mode === 'text'} onClick={() => { setMode('text'); setSlots(null); }}>{W.fromText}</button>
+          <button type="button" aria-pressed={mode === 'file'} disabled={busy} onClick={() => changeMode('file')}>{W.fromFile}</button>
+          <button type="button" aria-pressed={mode === 'text'} disabled={busy} onClick={() => changeMode('text')}>{W.fromText}</button>
         </Segmented>
         {mode === 'file' ? (
           <label className="field"><span>{W.fileLabel}</span>
