@@ -461,7 +461,7 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
   checkFinding: (name: string, n: number, d: number): ReactNode => <><strong>{name}</strong> on {n} of {d} days this week</>,
   sumFinding: (val: string, name: string): ReactNode => <><strong>{val}</strong> of {name.toLowerCase()} this week</>,
   gapFinding: (val: string, name: string, gap: number, gapVal: string, due: string): ReactNode => (
-    <><strong>{val}</strong> of {name.toLowerCase()} this week, {gap >= 0 ? `${gapVal} ahead of` : <span style={{ color: 'var(--negative)' }}>{gapVal} behind</span>} the {due} due by today</>
+    <><strong>{val}</strong> of {name.toLowerCase()} this week, {gap >= 0 ? `${gapVal} ahead of` : `${gapVal} behind`} the {due} due by today</>
   ),
 
   // shutdown

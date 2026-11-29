@@ -449,7 +449,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   checkFinding: (name, n, d) => <><strong>{name}</strong>: bu hafta {n}/{d} gün</>,
   sumFinding: (val, name) => <>Bu hafta <strong>{val}</strong> {name.toLocaleLowerCase('tr')}</>,
   gapFinding: (val, name, gap, gapVal, due) => (
-    <>Bu hafta <strong>{val}</strong> {name.toLocaleLowerCase('tr')}; bugüne kadar beklenen {due}, {gap >= 0 ? `${gapVal} öndesin` : <span style={{ color: 'var(--negative)' }}>{gapVal} geridesin</span>}</>
+    <>Bu hafta <strong>{val}</strong> {name.toLocaleLowerCase('tr')}; bugüne kadar beklenen {due}, {gap >= 0 ? `${gapVal} öndesin` : `${gapVal} geridesin`}</>
   ),
 
   shutdownTitle: (d) => (d ? `Kapanış, ${d}` : 'Kapanış'),
