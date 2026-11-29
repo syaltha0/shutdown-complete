@@ -30,8 +30,8 @@ try {
  assert.equal(await p.evaluate(()=>document.activeElement?.id),'habit-name','draft name is focused');
  await p.waitForTimeout(700);assert.equal((await saved()).length,0,'nothing saved by a chip');
  await p.screenshot({path:`${shots}/draft-1440-light.png`});
- await p.getByRole('button',{name:'Taslağı bırak',exact:true}).click();
- assert.equal(await p.locator('.hv-draft-note').count(),0);assert.equal(await p.locator('#habit-name').inputValue(),'');
+ await p.locator('.hv-add-actions button[type=button]').click();
+ assert.equal(await p.locator('.hv-draft-note').count(),0);assert.equal(await p.locator('#habit-name').count(),0);
  await p.locator('.hv-suggestions button').last().click();
  assert.equal(await p.locator('#habit-name').inputValue(),'Su iç');
  assert.equal(await p.locator('.habit-add input[type=number]').inputValue(),'8');

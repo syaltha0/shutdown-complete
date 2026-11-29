@@ -5,7 +5,7 @@ import {launch} from '../lib/browser.mjs';
 import {startServer,client} from '../lib/server.mjs';
 import {demoAccount,iso} from '../lib/demo.mjs';
 import {shift} from '../../client/src/lib/habits.ts';
-const out=`${process.env.TEMP}/habits-impl`;mkdirSync(out,{recursive:true});
+const out=`${process.env.TEMP}/habits-impl2`;mkdirSync(out,{recursive:true});
 const s=await startServer(),b=await launch();
 try {
  const api=await demoAccount(client(s.url),{lang:'tr'}),settings=(await api.get('settings')).value;
@@ -25,6 +25,13 @@ try {
   assert.equal(await p.locator('#habit-design0 .hv-texture-dot').count(),84);
   if(width===390)assert((await p.locator('.hv-search').boundingBox()).width>=150,'phone search keeps a readable width');
   await p.mouse.move(0,0);await p.waitForTimeout(150);await p.screenshot({path:`${out}/${layout}-${width}-${theme}.png`,fullPage:true});
+  assert.equal(await p.locator('.habit-add').count(),0);
+  assert.equal(await p.locator('#habit-design0 .hv-today').count(),1);
+  await p.locator('.hv-primary-add').click();
+  await p.locator('#habit-name').scrollIntoViewIfNeeded();
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'add form overflow');
+  await p.screenshot({path:`${out}/${layout}-add-${width}-${theme}.png`,fullPage:true});
+  await p.locator('.hv-add-actions button[type=button]').click();
  }
  await p.setViewportSize({width:1440,height:900});await p.evaluate(()=>document.documentElement.dataset.theme='light');
  await p.locator('.hv-name').first().click();await p.screenshot({path:`${out}/detail.png`,fullPage:true});await p.locator('.hv-name').first().click();

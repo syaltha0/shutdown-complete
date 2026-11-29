@@ -68,7 +68,7 @@ try {
  const coffee=p.locator('#habit-coffee');
  assert.match(await coffee.locator('.hv-name small').first().innerText(),/en fazla 2 kahve/);
  assert.equal(await coffee.locator('.hv-today').getAttribute('class').then(x=>x.includes(' on')),false,'unlogged is not success');
- assert.equal((await coffee.locator('.hv-progress > span').innerText()).trim(),'–','unlogged avoidance remains explicit in the progress display');
+ assert.equal((await coffee.locator('.hv-progress > span').innerText()).trim(),'','unlogged avoidance has an empty ring');
  await p.waitForTimeout(500);assert.equal((await day(t)).metrics.coffee,undefined,'nothing written by viewing');
  await coffee.getByRole('button',{name:'Sınırda kaldım',exact:true}).click();await p.waitForTimeout(700);
  assert.equal((await day(t)).metrics.coffee,0);
