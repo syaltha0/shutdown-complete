@@ -312,7 +312,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
       <div className="title-row">
         <div>
           <h1>{viewName}</h1>
-          <p className="sub num">{doc ? T.tkSummary(count('all'), count('today')) : ' '}</p>
+          {view !== 'trash' && <p className="sub num">{doc ? T.tkSummary(count('all'), count('today')) : ' '}</p>}
         </div>
         <div className="title-actions"><SaveStamp status={status} /></div>
       </div>
@@ -371,6 +371,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
           </div>}
           <header className="tk-head">
             <h2 id="tk-h">{viewName}</h2>
+            {view !== 'trash' && <>
             <label className="tk-search">
               <IconSearch />
               <span className="sr-only">{T.tkSearch}</span>
@@ -388,6 +389,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
                 {SORTS.map((s) => <option key={s} value={s}>{T.tkSorts[s]}</option>)}
               </select>
             </label></div></details>
+            </>}
           </header>
           {filter && <div className="tk-done-bar"><button className="btn ghost" onClick={() => setEditingFilter(filter)}>{T.tkFilterEdit}</button><button className="btn ghost" onClick={() => { update((b) => ({ ...b, filters: b.filters?.filter((f) => f.id !== filter.id) })); go('all'); }}>{T.tkDeleteAll}</button>{[-1, 1].map((delta) => <button key={delta} className="btn ghost" onClick={() => update((b) => { const filters = [...(b.filters ?? [])]; const i = filters.findIndex((f) => f.id === filter.id), j = i + delta; if (j >= 0 && j < filters.length) [filters[i], filters[j]] = [filters[j], filters[i]]; return { ...b, filters }; })}>{delta < 0 ? T.tkFilterUp : T.tkFilterDown}</button>)}</div>}
           {editingFilter && <form className="panel tk-filter-form" onSubmit={(e) => { e.preventDefault(); const f = { ...editingFilter, name: editingFilter.name.trim() }; if (!f.name) return; update((b) => ({ ...b, filters: b.filters?.some((x) => x.id === f.id) ? b.filters.map((x) => x.id === f.id ? f : x) : [...(b.filters ?? []), f] })); setEditingFilter(null); go(f.id); }}>
@@ -398,7 +400,19 @@ function InboxTasks({ view: asked }: { view?: string }) {
             {editingFilter.date === 'range' && <>{(['from','to'] as const).map((key) => <label key={key}>{T.tkFilterRange}<input type="date" className="input" value={editingFilter[key] ?? ''} onChange={(e) => setEditingFilter({ ...editingFilter, [key]: e.target.value })} /></label>)}</>}
             <button className="btn" type="submit">{T.tkFilterSave}</button><button className="btn ghost" type="button" onClick={() => setEditingFilter(null)}>{T.tkClose}</button>
           </form>}
-          {view === 'trash' && <><p className="muted">{T.tkTrashHelp}</p><button className="btn ghost" onClick={async () => { if (await confirmAction(T.tkPurge, T.tkPurgeConfirm, T.tkPurge, T.cancel)) update((b) => ({ ...b, trash: [] })); }}>{T.tkEmptyTrash}</button><ul className="tk-list">{doc?.trash?.map(({ item: t }) => <li key={t.id} className="tk-row tk-trash-row"><span className="tk-title">{t.text}</span><button className="btn ghost" onClick={() => update((b) => restoreTasks(b, [t.id]))}>{T.tkRestore}</button><button className="btn ghost" onClick={async () => { if (await confirmAction(T.tkPurge, T.tkPurgeConfirm, T.tkPurge, T.cancel)) update((b) => ({ ...b, trash: b.trash?.filter((x) => x.item.id !== t.id) })); }}>{T.tkPurge}</button></li>)}</ul></>}
+          {view === 'trash' && doc && (doc.trash?.length ? <>
+            <div className="tk-trash-actions">
+              <p className="muted">{T.tkTrashHelp}</p>
+              <button className="btn" onClick={async () => { if (await confirmAction(T.tkPurge, T.tkPurgeConfirm, T.tkPurge, T.cancel)) update((b) => ({ ...b, trash: [] })); }}>{T.tkEmptyTrash}</button>
+            </div>
+            <ul className="tk-list">{doc.trash.map(({ item: t }) => (
+              <li key={t.id} className="tk-row tk-trash-row">
+                <span className="tk-title">{t.text}</span>
+                <button className="btn ghost" onClick={() => update((b) => restoreTasks(b, [t.id]))}>{T.tkRestore}</button>
+                <button className="btn ghost" onClick={async () => { if (await confirmAction(T.tkPurge, T.tkPurgeConfirm, T.tkPurge, T.cancel)) update((b) => ({ ...b, trash: b.trash?.filter((x) => x.item.id !== t.id) })); }}>{T.tkPurge}</button>
+              </li>
+            ))}</ul>
+          </> : <p className="empty tk-empty">{T.tkTrashEmpty}</p>)}
           {shown.length > 0 && <ul className="tk-list">{shown.map(row)}</ul>}
           {view !== 'trash' && doc && shown.length === 0 && <p className="muted tk-empty">{q.trim() ? T.tkNoMatch : T.tkEmpty[view as keyof typeof T.tkEmpty] ?? T.tkEmpty.list}</p>}
           {(doneHere.length > 0 || (view === 'completed' && shown.length > 0)) && (

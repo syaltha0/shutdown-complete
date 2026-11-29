@@ -784,7 +784,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   tkSummary: (open, now) => (open ? `${open} açık görev${now ? `, ${now} tanesi bugüne kadar teslim ya da başlıyor` : ''}` : 'Açık görev yok'),
   tkFilterStatus: 'Durum', tkFilterWeek: 'Bu hafta',
   tkPlanToday: 'Bugüne planla', tkPlanTomorrow: 'Yarına planla', tkPlanDate: 'Tarihe planla', tkPlanError: 'Planlama tamamlanamadı. Yeniden denemeden önce günü kontrol edin.',
-  tkTrash: 'Çöp kutusu', tkRestore: 'Geri al', tkPurge: 'Kalıcı sil', tkEmptyTrash: 'Çöpü boşalt', tkPurgeConfirm: 'Bu görevler kalıcı olarak silinsin mi?', tkTrashHelp: 'Silinen görevler 30 gün saklanır.',
+  tkTrash: 'Çöp kutusu', tkRestore: 'Geri al', tkPurge: 'Kalıcı sil', tkEmptyTrash: 'Çöpü boşalt', tkPurgeConfirm: 'Bu görevler kalıcı olarak silinsin mi?', tkTrashHelp: 'Silinen görevler 30 gün saklanır.', tkTrashEmpty: 'Çöp kutusu boş.',
   tkFilters: 'Kayıtlı filtreler', tkFilterNew: 'Yeni filtre', tkFilterEdit: 'Filtreyi düzenle', tkFilterSave: 'Filtreyi kaydet', tkFilterAny: 'Tümü', tkFilterRange: 'Tarih aralığı', tkFilterLate: 'Gecikmiş', tkFilterUp: 'Yukarı taşı', tkFilterDown: 'Aşağı taşı', tkFilterOpen: 'Açık',
   tkDeferred: 'Bu görev 3 kez ertelendi:', tkSplit: 'Böl', tkChooseDay: 'Belirli bir güne koy', tkBackList: 'Listeye geri bırak (tarihsiz)', tkDecisionApply: 'Kararları uygula',
   nextDayTime: (time) => `${time} +1 gün`,
