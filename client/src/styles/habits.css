@@ -564,3 +564,11 @@ button.hv-progress:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
  .habits-v2 *, body:has(.habits-v2) .undo-note { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Native disclosures use the same chevron as the cards, not the browser triangle. */
+.hv-edit > summary, .hv-cue-fields > summary, .hv-archive > summary { list-style: none; display: flex; align-items: center; gap: 8px; }
+.hv-edit > summary::-webkit-details-marker, .hv-cue-fields > summary::-webkit-details-marker, .hv-archive > summary::-webkit-details-marker { display: none; }
+.hv-edit > summary::before, .hv-cue-fields > summary::before, .hv-archive > summary::before { content: ''; width: 7px; height: 7px; margin: 0 3px 0 1px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); color: var(--muted); transition: transform 200ms var(--hv-ease, ease); flex: none; }
+.hv-edit[open] > summary::before, .hv-cue-fields[open] > summary::before, .hv-archive[open] > summary::before { transform: rotate(45deg); }
+:root[data-motion="reduce"] .hv-edit > summary::before, :root[data-motion="reduce"] .hv-cue-fields > summary::before, :root[data-motion="reduce"] .hv-archive > summary::before { transition: none; }
+@media (prefers-reduced-motion: reduce) { .hv-edit > summary::before, .hv-cue-fields > summary::before, .hv-archive > summary::before { transition: none; } }
