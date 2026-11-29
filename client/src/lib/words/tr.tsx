@@ -1098,7 +1098,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     f2: 'F2: kaydı düzenle'
   },
   habitB: {
-    draftNote: 'Başlangıç taslağı: adı, sıklığı ya da miktarı değiştirip Ekle’ye bas. Henüz bir şey kaydedilmedi. Bugün düğmesi bugünü işaretler; geçmiş günleri sonra düzenleyebilirsin.',
+    byWeekday: 'Haftanın günlerine göre · son 12 hafta', draftNote: 'Başlangıç taslağı: adı, sıklığı ya da miktarı değiştirip Ekle’ye bas. Henüz bir şey kaydedilmedi. Bugün düğmesi bugünü işaretler; geçmiş günleri sonra düzenleyebilirsin.',
     draftCancel: 'Taslağı bırak', starterAmount: { name: 'Su iç', target: 8, unit: 'bardak' },
     keysHint: 'Boşluk ya da Enter günü işaretler · F2 kaydı düzenler · ok tuşları günler arasında gezer · Esc kapatır',
     bestRun: 'En iyi seri', statHelp: 'Tamamlanma yüzdesi nasıl hesaplanır?', fullYear: '1 yıl', delete: 'Sil',

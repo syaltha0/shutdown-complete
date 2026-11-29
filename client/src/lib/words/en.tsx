@@ -1114,7 +1114,7 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
     f2: 'F2: edit entry'
   },
   habitB: {
-    draftNote: 'A starter draft: change the name, schedule or amount, then press Add. Nothing is saved yet. Today’s button marks today; past days can be edited later.',
+    byWeekday: 'By weekday · last 12 weeks', draftNote: 'A starter draft: change the name, schedule or amount, then press Add. Nothing is saved yet. Today’s button marks today; past days can be edited later.',
     draftCancel: 'Cancel draft', starterAmount: { name: 'Drink water', target: 8, unit: 'glasses' },
     keysHint: 'Space or Enter marks the day · F2 edits the entry · arrow keys move between days · Esc closes',
     bestRun: 'Best run', statHelp: 'How completion is calculated', fullYear: '1 year', delete: 'Delete',

@@ -35,6 +35,12 @@ try {
   await p.locator('#detail-motion0 .hv-edit > summary').click();
   const currentBar=p.locator('#detail-motion0 .hv-bar-track .is-current');
   assert.equal(await currentBar.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(29, 95, 191)');
+  // weekday breakdown: seven rows in week-start order, each labelled with its share of planned days
+  const weekday=p.locator('#detail-motion0 .hv-weekday');await weekday.waitFor();
+  assert.equal(await weekday.locator('.hv-month').count(),7);
+  assert.match(await weekday.locator('h3').innerText(),/Haftanın günlerine göre/);
+  assert.match(await weekday.locator('.hv-month').first().getAttribute('aria-label'),/^\S+: (\d+%|—)/);
+  await weekday.scrollIntoViewIfNeeded();await p.screenshot({path:`${out}/weekday-breakdown.png`});
   await p.locator('#detail-motion0 .hv-edit').evaluate(el=>el.scrollIntoView({block:'start'}));
   await shot(`${layout}-${width}-${theme}-amount-edit`);
   await p.locator('#detail-motion0 input').first().focus();await p.keyboard.press('Escape');
