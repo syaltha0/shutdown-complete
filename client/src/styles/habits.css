@@ -175,8 +175,8 @@
 .hv-week-labels { font-size: 13px; }
 .habits-v2 .hcell > span { width: 30px; height: 30px; }
 .hv-mini { grid-template-rows: 32px; grid-auto-flow: row; gap: 4px; align-items: end; }
-.hv-week-bar { display: flex; align-items: end; height: 32px; min-width: 0; }
-.hv-week-bar i { display: block; width: 100%; background: var(--control); border-radius: 2px 2px 0 0; }
+.hv-week-bar { display: flex; align-items: end; height: 32px; min-width: 0; border-bottom: 1px solid var(--control); }
+.hv-week-bar i { display: block; width: 100%; max-height: 100%; background: #1d5fbf; border-radius: 2px 2px 0 0; }
 .hv-week-bar.is-current i { outline: 1px solid #1d5fbf; outline-offset: 1px; }
 .hv-ring { position: relative; border: 0; display: grid; place-items: center; font-size: 16px; padding: 0; }
 .hv-ring svg { position: absolute; inset: 0; width: 44px; height: 44px; transform: rotate(-90deg); fill: none; stroke-width: 2; }
@@ -275,7 +275,7 @@
 .hv-keys-hint { position: fixed; z-index: 20; left: 50%; bottom: 20px; transform: translateX(-50%); margin: 0; padding: 8px 14px; max-width: calc(100vw - 32px); background: var(--surface); border: 1px solid var(--control); border-radius: 8px; font-size: 13px; pointer-events: none; text-align: center; }
 .hv-cue { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hv-name .hv-cue { color: var(--text); }
-.hv-layout-list .hv-ledger.has-cues .hrow { min-height: 80px; }
+.hv-layout-list .hrow { min-height: 80px; }
 .hv-today.is-avoid .hv-ring-track { stroke: var(--control); }
 .hv-today.is-avoid:not(.on) { color: var(--muted); }
 .hv-times { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -309,3 +309,26 @@
 .hv-layout-list .hv-list-head.is-detached { border-radius: 10px; margin-bottom: 14px; border-bottom-color: var(--border); }
 .hv-controls .hv-actions { grid-column: 4; }
 @container (max-width: 900px) { .hv-controls .hv-actions { grid-column: auto; } }
+
+/* Stretch the card contents with the row; keep the summary at its foot. */
+.hv-layout-grid .hv-habit { display: flex; flex-direction: column; }
+.hv-layout-grid .hv-habit > .hrow { flex: 1; grid-template-rows: auto auto 1fr auto auto; row-gap: 12px; }
+.hv-layout-grid .hv-habit:has(.hv-amount) > .hrow { grid-template-rows: auto auto 1fr auto auto; }
+.hv-layout-grid .hv-card-footer { grid-row: 4; align-self: end; }
+.hv-layout-grid .hv-mini-wrap { grid-row: 5; align-self: end; }
+.hv-mini-label { margin-bottom: 8px; }
+.hv-mini-months { margin-top: 8px; }
+.hv-layout-list .hv-name .hname { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hv-layout-list .hv-name small { line-height: 16px; margin-top: 0; }
+.hv-layout-list .hv-name .hname { line-height: 22px; }
+.hv-page-menu { align-self: center; }
+@media (max-width: 600px), (pointer: coarse) {
+  .habits-v2 .btn, .hv-wd, .hv-controls .input, .hv-search { min-height: 44px; }
+  .hv-row-menu > .btn, .hv-page-menu > .btn { width: 44px; height: 44px; }
+  .hv-amount .btn, .hv-layout-list .hv-amount .btn { min-width: 44px; min-height: 44px; height: 44px; }
+  .hv-keys-hint { bottom: 84px; }
+  .hv-archive > summary, .hv-cue-fields > summary { min-height: 44px; align-content: center; }
+  .hv-toolbar .hv-filter { order: 1; }
+  .hv-toolbar .hv-slots { order: 2; flex-basis: 100%; }
+  .hv-toolbar .hv-search { order: 3; }
+}
