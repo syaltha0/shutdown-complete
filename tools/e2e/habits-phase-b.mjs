@@ -57,7 +57,9 @@ try {
  await p.locator('#habit-journal .hv-name').click();
  // move down stays inside the section
  await p.locator('#habit-walk .hv-name').click();
- await p.locator('#habit-walk .hv-actions button').click();await p.getByRole('button',{name:'Aşağı taşı',exact:true}).click();await p.waitForTimeout(500);
+ await p.locator('#habit-walk .hv-actions button').click();
+ const reordered=p.waitForResponse(r => r.url().endsWith('/api/doc/settings') && r.request().method() === 'PUT' && r.status() === 200);
+ await p.getByRole('button',{name:'Aşağı taşı',exact:true}).click();await reordered;
  const order=(await saved()).map(x=>x.id);
  assert(order.indexOf('journal')<order.indexOf('walk'),'walk swapped with its section neighbour');
  assert.equal(order.indexOf('read'),0);
