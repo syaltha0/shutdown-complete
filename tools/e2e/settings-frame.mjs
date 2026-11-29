@@ -26,7 +26,7 @@ try {
           const r = el.getBoundingClientRect();
           return { left: r.left - 56, right: document.documentElement.clientWidth - r.right };
         });
-        assert(Math.abs(gaps.left - gaps.right) <= 2, JSON.stringify(gaps));
+        assert(gaps.left <= 32, `settings frame is left-aligned beside the rail: ${JSON.stringify(gaps)}`);
         measurements.push({ width, theme, ...gaps });
       }
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -66,5 +66,5 @@ try {
   assert.equal((await api.get('settings')).value.dailyWorkloadHours, 8);
   assert.equal(await p.locator('#s-workload-error').count(), 0);
   await writeFile(dir + '/measurements.json', JSON.stringify(measurements, null, 2));
-  console.log('PASS Settings frame: 54 captures, equal outer gaps, group history, legacy deep link, 44px switches, label toggle, workload select and control labels.');
+  console.log('PASS Settings frame: 54 captures, left-aligned frame, group history, legacy deep link, 44px switches, label toggle, workload select and control labels.');
 } finally { await browser.close(); srv.stop(); }
