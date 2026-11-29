@@ -129,15 +129,24 @@ try {
   check('the tutorial has no player controls', (await guest.locator('.showcase button:not(.seg)').count()) === 0);
   const film = await (await fetch(`${srv.url}/tutorial/en/tutorial.json`)).json();
   check('the film has five chapters and closes on its opening card', film.chapters.length === 5 && film.loopAt < film.duration && Math.abs(film.chapters.at(-1).end - film.loopAt) < 0.01);
-  // with the system asking for less motion the clips still play; Settings can turn motion fully on per device
+  // Reduced motion pauses autoplay and still allows visitors to start a chapter.
   const calm = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-GB', reducedMotion: 'reduce' })).newPage();
   await calm.goto(`${srv.url}/login`);
-  check('reduced motion follows the system', (await calm.evaluate(() => document.documentElement.dataset.motion)) === 'reduce');
-  await calm.waitForFunction(() => document.querySelector('.vscreen video')?.currentTime > 0.5, null, { timeout: 8000 }).catch(() => {});
-  check('the tutorial plays with reduced motion too', await calm.evaluate(() => document.querySelector('.vscreen video')?.currentTime > 0.5));
+  await calm.waitForFunction(() => document.documentElement.dataset.motion === 'reduce');
+  const calmVideo = calm.locator('.vscreen video');
+  await calm.waitForFunction(() => document.querySelector('.vscreen video')?.readyState >= 2);
+  check('reduced motion keeps the tutorial paused', await calmVideo.evaluate(v => v.paused && v.currentTime === 0));
+  await calm.locator('.showcase .seg').nth(1).click();
+  await calm.waitForFunction(start => {
+    const video = document.querySelector('.vscreen video');
+    return video && !video.paused && video.currentTime > start;
+  }, film.chapters[1].start);
+  check('the tutorial plays a requested chapter with reduced motion', await calmVideo.evaluate(v => !v.paused));
   await calm.evaluate(() => localStorage.setItem('sc-motion', 'full'));
   await calm.reload();
-  check('motion can be turned on for the device', (await calm.evaluate(() => document.documentElement.dataset.motion)) === 'full');
+  await calm.waitForFunction(() => document.documentElement.dataset.motion === 'full');
+  await calm.waitForFunction(() => document.querySelector('.vscreen video')?.currentTime > 0);
+  check('motion can be turned on for the device', await calmVideo.evaluate(v => !v.paused));
 
   // ---------- installable ----------
   const manifest = await (await fetch(`${srv.url}/manifest.webmanifest`)).json();

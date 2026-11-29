@@ -35,9 +35,21 @@ export function Showcase() {
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { threshold: 0.3 });
+    let visible = false;
+    const syncPlayback = () => {
+      if (visible && !reducedMotion()) v.play().catch(() => {});
+      else v.pause();
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncPlayback();
+    }, { threshold: 0.3 });
     io.observe(v);
-    return () => io.disconnect();
+    window.addEventListener('motionchange', syncPlayback);
+    return () => {
+      io.disconnect();
+      window.removeEventListener('motionchange', syncPlayback);
+    };
   }, [lang]);
 
   // the bars follow the film; its closing seconds already show the first card again, so they count as the start
