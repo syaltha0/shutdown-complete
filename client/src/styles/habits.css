@@ -572,3 +572,12 @@ button.hv-progress:disabled { cursor: default; }
 .hv-edit[open] > summary::before, .hv-cue-fields[open] > summary::before, .hv-archive[open] > summary::before { transform: rotate(45deg); }
 :root[data-motion="reduce"] .hv-edit > summary::before, :root[data-motion="reduce"] .hv-cue-fields > summary::before, :root[data-motion="reduce"] .hv-archive > summary::before { transition: none; }
 @media (prefers-reduced-motion: reduce) { .hv-edit > summary::before, .hv-cue-fields > summary::before, .hv-archive > summary::before { transition: none; } }
+
+/* Search and export travel together, so a wrap never strands the export button on its own row. */
+.hv-tool-end { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: nowrap; }
+.hv-toolbar .hv-tool-end .hv-search { margin-left: 0; }
+@media (max-width: 600px), (pointer: coarse) { .hv-toolbar .hv-tool-end { order: 3; } }
+@container (max-width: 600px) {
+ .hv-toolbar .hv-tool-end { grid-column: 1 / -1; width: 100%; margin-left: 0; }
+ .hv-toolbar .hv-tool-end .hv-search { flex: 1 1 auto; width: auto; min-width: 0; }
+}
