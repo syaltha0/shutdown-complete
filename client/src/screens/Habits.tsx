@@ -3,7 +3,8 @@ import { TimeSelect } from '../components/TimeSelect';
 import { Pop } from '../components/Pop';
 import { offerUndo } from '../lib/undo';
 import { confirmAction } from '../components/ConfirmDialog';
-import { cycleHabit, habitDue, habitState, habitStats, habitHeatmap, habitLongest, planned, shift, isHabit } from '../lib/habits';
+import { cycleHabit, cueLine, habitDue, habitState, habitStats, habitHeatmap, habitLongest, habitMilestones, habitWindow, habitsCsv, habitsToday, isAvoid, planned, reminderTimes, shift, isHabit, SLOTS, type Slot } from '../lib/habits';
+import { api } from '../lib/api';
 import { useEffect, useRef, useState } from 'react';
 import { usePush } from '../lib/push';
 import { useSettings } from '../App';
@@ -16,7 +17,7 @@ import { updateKey, useRange } from '../lib/useDoc';
 
 export function Habits({ id }: { id: string }) {
   const T = useT(), { settings, update } = useSettings();
-  const habits = settings.metrics.filter(m => isHabit(m) && !m.archived);
+  const habits = settings.metrics.filter(m => isHabit(m) && !m.archived), archived = settings.metrics.filter(m => isHabit(m) && m.archived);
   const [kind,setKind] = useState<'check' | 'number'>('check');
   const [target,setTarget] = useState(8), [unit,setUnit] = useState('');
   const [entry,setEntry] = useState<{h:MetricDef;date:string;state:string;value:number;note:string} | null>(null);
@@ -27,6 +28,16 @@ export function Habits({ id }: { id: string }) {
   const [view, setView] = useState<'recent' | 'month'>(() => new URLSearchParams(location.search).get('view') === 'month' ? 'month' : 'recent');
   const [layout,setLayout] = useState<'grid' | 'list'>(() => {try {return localStorage.getItem('sc-habits-layout') === 'list' ? 'list' : 'grid';} catch {return 'grid';}});
   const [adding, setAdding] = useState(false);
+  const [draftFrom, setDraftFrom] = useState(false);
+  const [direction, setDirection] = useState<'build' | 'avoid'>('build');
+  const [slotFilter, setSlotFilter] = useState<'all' | Slot>('all');
+  const [archiveView, setArchiveView] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<{from: string; to: string; archived: boolean} | null>(null);
+  const [cellFocus, setCellFocus] = useState(false), [exportMsg, setExportMsg] = useState('');
+  const back = useRef<HTMLElement | null>(null);
+  /** keyboard users return to the control that opened a panel when it closes */
+  const remember = () => { const a = document.activeElement as HTMLElement | null; back.current = a?.closest('.set-menu')?.querySelector<HTMLElement>('button') ?? a; };
+  const restore = () => window.setTimeout(() => { if (back.current?.isConnected) back.current.focus(); back.current = null; }, 0);
   const history = Array.from({length: 364}, (_, i) => shift(end, i - 363));
   const from = shift(history[0], -7) < id + '-01' ? shift(history[0], -7) : id + '-01';
   const { docs, error, retry } = useRange<DayDoc>(`day:${from}`, `day:${to > t ? to : t}`);
@@ -43,41 +54,60 @@ export function Habits({ id }: { id: string }) {
     const t = window.setTimeout(() => setFresh(null), 2400);
     return () => window.clearTimeout(t);
   }, [fresh]);
+  // a panel that opens takes the keyboard focus, so Esc closes it and focus goes back to where it came from
+  const panelOpen = !!entry || !!exporting || !!pause;
+  useEffect(() => {
+    if (!panelOpen) return;
+    let tries = 0, timer = 0;
+    const go = () => {
+      const field = document.querySelector<HTMLElement>('.hv-pop-anchor .kb-pop input, .hv-pop-anchor .kb-pop select, .hv-pop-anchor .kb-pop textarea');
+      field?.focus();
+      if (document.activeElement !== field && tries++ < 20) timer = window.setTimeout(go, 30);
+    };
+    timer = window.setTimeout(go, 30);
+    return () => window.clearTimeout(timer);
+  }, [panelOpen]);
   const get = (d: string) => docs?.get(`day:${d}`);
   const stats = (h: MetricDef, dates: string[]) => habitStats(h, dates, get, end);
   const recent = displayWeekDays(displayWeekOf(t));
-  const due = habits.filter(h => planned(h, t) && habitState(h, get(t)) !== 'skipped');
-  const doneToday = due.filter(h => habitState(h, get(t)) === 'done').length;
+  const today_ = habitsToday(habits, t, get), due = today_.list, doneToday = today_.done;
   const week = displayWeekDays(displayWeekOf(t)).filter(d => d <= t);
   const weekStats = habits.map(h => stats(h, week)).reduce((a, s) => ({done: a.done + s.done, total: a.total + s.total}), {done: 0, total: 0});
   const dueNow = docs ? habits.filter(h => habitDue(h,t,get)) : habits, search = query.trim().toLowerCase();
-  const shown = habits.filter(h => (filter === 'all' || !docs || habitDue(h,t,get) || held.has(h.id)) && (!search || h.name.toLowerCase().includes(search)));
+  const inSlot = (h: MetricDef) => slotFilter === 'all' || h.slot === slotFilter;
+  const slotCount = (slot: 'all' | Slot) => habits.filter(h => slot === 'all' || h.slot === slot).length;
+  const shown = habits.filter(h => inSlot(h) && (filter === 'all' || !docs || habitDue(h,t,get) || held.has(h.id)) && (!search || h.name.toLowerCase().includes(search)));
+  const sections = habits.some(h => h.slot) ? [...SLOTS, undefined as Slot | undefined].map(slot => ({slot, items: shown.filter(h => h.slot === slot)})).filter(x => x.items.length) : [{slot: undefined as Slot | undefined, items: shown}];
   const miniWeeks = Array.from({length:12},(_,i) => shift(recent[0],(i-11)*7));
-  const listHead = (habits.length > 0 && view === 'recent' && layout === 'list' && shown.length > 0) ? <div className="hv-list-head" aria-hidden="true">
-        <span /><span>{T.habitCol}</span>
-        <div className="hv-week-labels">{recent.map(d => <span key={d}>{T.habitWeekdays[(new Date(d+'T12:00:00').getDay()+6)%7]}</span>)}</div>
-        <span className="hv-streak">{T.streakCol}</span><span>{T.habitWindow(30)}</span>
-        <div className="hv-mini-head"><span className="hv-mini-label">{T.habitUx.last12}</span><div className="hv-mini-months">{miniWeeks.map((first,i) => <span key={first}>{i === 0 || first.slice(0,7) !== miniWeeks[i-1].slice(0,7) ? fmtDay(first,{month:'short'}) : ''}</span>)}</div></div>
-        <span />
-      </div> : null;
   const best = habits.map(h => ({h, n: habitLongest(h, history, get, t)})).sort((a, b) => b.n - a.n)[0];
   const addForm = () => <form className="habit-add" onSubmit={e => {e.preventDefault();addHabit();}}>
+    {draftFrom && <p className="meta hv-draft-note" role="note">{T.habitB.draftNote}</p>}
     <input id="habit-name" className="input" autoFocus={adding} aria-label={T.addHabit} placeholder={T.habitPh} value={name} onChange={e => setName(e.target.value)} />
     <button className="btn" type="submit" disabled={!name.trim()}><IconPlus />{T.addHabit}</button>
+    {draftFrom && <button className="btn ghost" type="button" onClick={cancelDraft}>{T.habitB.draftCancel}</button>}
     <FrequencyPicker value={addFreq} onChange={setAddFreq} label={T.habitFrequency} />
     <select className="input" aria-label={T.habitA.amount} value={kind} onChange={e => setKind(e.target.value as typeof kind)}><option value="check">{T.habitA.check}</option><option value="number">{T.habitA.amount}</option></select>
-    {kind === 'number' && <><input className="input" type="number" min="0.01" step="any" aria-label={T.habitA.target} value={target} onChange={e => setTarget(Math.max(.01,Number(e.target.value)))} /><input className="input" aria-label={T.habitA.unit} placeholder={T.habitA.unit} value={unit} onChange={e => setUnit(e.target.value)} /></>}
+    <select className="input" aria-label={T.habitB.direction} value={direction} onChange={e => {const v = e.target.value as typeof direction; setDirection(v); if (v === 'avoid' && target === 8) setTarget(2);}}><option value="build">{T.habitB.build}</option><option value="avoid">{T.habitB.avoid}</option></select>
+    {kind === 'number' && <><input className="input" type="number" min={direction === 'avoid' ? 0 : 0.01} step="any" aria-label={direction === 'avoid' ? T.habitB.avoidLimit : T.habitA.target} value={target} onChange={e => setTarget(Math.max(direction === 'avoid' ? 0 : .01,Number(e.target.value)))} /><input className="input" aria-label={T.habitA.unit} placeholder={T.habitA.unit} value={unit} onChange={e => setUnit(e.target.value)} /></>}
   </form>;
   function addHabit(value = name, frequency: Frequency = value === name ? addFreq : undefined) {
     const n = value.trim(); if (!n) return;
     const id = uid();
-    update(s => ({...s, metrics: [...s.metrics, {id, since: today(), name: n, kind, trackAsHabit: kind === 'number', unit: kind === 'number' ? unit : '', target: kind === 'number' ? target : null, ...(frequency && frequency.mode !== 'daily' ? {frequency:{...frequency,anchor:today()}} : {})}]}));
-    setName(''); setAdding(false); setAddFreq(undefined); setOpened(id); setFresh(id);
+    update(s => ({...s, metrics: [...s.metrics, {id, since: today(), name: n, kind, trackAsHabit: kind === 'number', unit: kind === 'number' ? unit : '', target: kind === 'number' ? target : null, ...(direction === 'avoid' ? {direction: 'avoid' as const} : {}), ...(frequency && frequency.mode !== 'daily' ? {frequency:{...frequency,anchor:today()}} : {})}]}));
+    setName(''); setAdding(false); setAddFreq(undefined); setOpened(id); setFresh(id); setDraftFrom(false); setDirection('build'); setKind('check');
   }
+  /** A suggestion opens an editable draft; nothing is saved until Add. */
+  function startDraft(starter: string, amount?: {target: number; unit: string}) {
+    setName(starter); setAdding(true); setDraftFrom(true); setDirection('build');
+    if (amount) {setKind('number'); setTarget(amount.target); setUnit(amount.unit);} else setKind('check');
+    window.setTimeout(() => document.getElementById('habit-name')?.focus(), 0);
+  }
+  function cancelDraft() {setName(''); setDraftFrom(false); setAdding(false); setKind('check'); setDirection('build'); setAddFreq(undefined);}
   const remove = async (h: MetricDef) => { if (await confirmAction(T.habitDelete, T.habitDeleteConfirm(h.name), T.habitDelete, T.cancel)) update(s => ({...s, metrics: s.metrics.filter(m => m.id !== h.id)})); };
   const patch = (h: MetricDef, value: Partial<MetricDef>) => update(s => ({...s, metrics: s.metrics.map(m => m.id === h.id ? {...m, ...value, ...('frequency' in value || 'target' in value ? {ruleHistory:[...(m.ruleHistory ?? []).filter(r => r.from !== t), ...(m.ruleHistory?.some(r => r.from === t) ? m.ruleHistory.filter(r => r.from === t) : [{from:t,target:m.target,frequency:m.frequency}])]} : {})} : m)}));
   const loadEntry = (h:MetricDef,date:string) => ({h,date,state:habitState(h,get(date),date) as string,value:Number(get(date)?.metrics[h.id] ?? 0),note:get(date)?.habitNotes?.[h.id] ?? ''});
-  const editDay = (h:MetricDef,date:string) => setEntry(loadEntry(h,date));
+  const editDay = (h:MetricDef,date:string) => {remember(); setEntry(loadEntry(h,date));};
+  const closeEntry = () => {setEntry(null); restore();};
   /** Writes one habit's entry for one day and offers Undo that restores exactly that entry (value, skip, note), leaving every other edit alone. */
   const mark = (h:MetricDef,date:string,change:(x:DayDoc) => DayDoc,message?:string) => {
     const before = get(date), had = before?.metrics?.[h.id], skipped = !!before?.skippedHabits?.includes(h.id), note = before?.habitNotes?.[h.id];
@@ -95,44 +125,80 @@ export function Habits({ id }: { id: string }) {
   const setAmount = (h:MetricDef,n:number) => mark(h,t,x => ({...x,metrics:{...x.metrics,[h.id]:Math.max(0,n)},skippedHabits:(x.skippedHabits ?? []).filter(id => id !== h.id)}));
   const move = (h: MetricDef, offset: number) => update(s => {
     const metrics = [...s.metrics], at = metrics.findIndex(m => m.id === h.id);
-    const other = habits[habits.findIndex(m => m.id === h.id) + offset];
+    const peers = habits.filter(m => m.slot === h.slot), other = peers[peers.findIndex(m => m.id === h.id) + offset];
     if (other) {const to = metrics.findIndex(m => m.id === other.id); [metrics[at], metrics[to]] = [metrics[to], metrics[at]];}
     return {...s, metrics};
   });
   const frequency = (h: MetricDef) => h.frequency?.mode === 'monthly' ? `${T.habitA.monthly.replace('N',String(h.frequency.count ?? 1))} · ${habitStats(h,monthDays(monthOf(t)),get,t).done}/${h.frequency.count ?? 1}` : h.frequency?.mode === 'interval' ? `${T.habitA.interval.replace('N',String(h.frequency.count ?? 1))} · ${T.habitA.next}: ${longDate(Array.from({length:366},(_,i) => shift(t,i)).find(d => planned(h,d)) ?? shift(t,366))}` : h.frequency?.mode === 'weekly' ? T.habitWeeklySummary(h.frequency.count ?? 1) : h.frequency?.mode === 'days' ? weekDays(weekOf(t)).filter((_, i) => h.frequency?.days?.includes(i)).map(d => fmtDay(d, {weekday: 'short'})).join(' · ') || T.habitSelected : T.habitDaily;
   const units = (h: MetricDef, n: number) => h.frequency?.mode === 'monthly' ? `${n} ${T.tkUnits.month(n)}` : h.frequency?.mode === 'weekly' ? T.habitWeeks(n) : T.daysN(n);
-  const cell = (h: MetricDef, d: string) => {
-    const state = habitState(h, get(d),d), done = state === 'done';
-    const fill = Math.min(100,Math.max(0,Number(get(d)?.metrics[h.id] ?? 0)/Number(h.target || 1)*100));
-    return <button key={d} className={`hcell${done ? ' on' : ''}${!done && Number(get(d)?.metrics[h.id]) > 0 ? ' partial' : ''}${d === t ? ' is-today' : ''}${!planned(h,d) ? ' not-due' : ''}`} disabled={d > t || !docs || !planned(h, d)} aria-pressed={done} aria-label={T.habitCellLabel(h.name, longDate(d), state)} aria-keyshortcuts="F2" title={T.habitCellLabel(h.name, longDate(d), state) + ' · ' + T.habitUx.f2} onContextMenu={e => {e.preventDefault();editDay(h,d);}} onKeyDown={e => {if(e.key === 'F2') {e.preventDefault();editDay(h,d);}}} onClick={() => h.kind === 'number' ? editDay(h,d) : mark(h,d,x => cycleHabit(h, x))}><span>{h.kind === 'number' && !done && fill > 0 && <i className="hv-cell-fill" style={{height:fill+'%'}} />}{state === 'skipped' ? '/' : ''}{get(d)?.habitNotes?.[h.id] && <i className="hv-note-dot" />}</span></button>;
+  /** Arrow keys move between the day cells of one habit (left/right by day, up/down by week in the month view); Tab leaves the row. */
+  const cellArrows = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowDown' ? 7 : e.key === 'ArrowUp' ? -7 : 0;
+    if (!step || (Math.abs(step) === 7 && view !== 'month')) return;
+    const cells = [...(e.currentTarget.closest('.hv-history')?.querySelectorAll<HTMLButtonElement>('.hcell:not(:disabled)') ?? [])];
+    const next = cells[cells.indexOf(e.currentTarget) + step];
+    if (next) {e.preventDefault(); next.focus();}
   };
-  return <div ref={page} className={`habits-v2 hv-view-${view} hv-layout-${layout}`}>
-    <div className="title-row"><div><h1>{T.habitsTitle}</h1><p className="sub">{!docs ? T.habitLoading : habits.length ? T.habitTodaySummary(doneToday, due.length, weekStats.total ? Math.round(weekStats.done / weekStats.total * 100) : 0, best ? units(best.h,best.n) : '0', best?.h.name ?? '') : T.habitIntro}</p></div></div>
-    <div className="hv-toolbar"><div className="segmented"><button className="btn ghost" aria-pressed={view === 'recent'} onClick={() => setView('recent')}>{T.habitRecent}</button><button className="btn ghost" aria-pressed={view === 'month'} onClick={() => setView('month')}>{T.habitMonthView}</button></div>
-      <div className="segmented hv-layout-toggle">{(['grid','list'] as const).map(mode => <button key={mode} className="btn icon ghost" aria-label={T.habitLayout[mode]} title={T.habitLayout[mode]} aria-pressed={layout === mode} onClick={() => {setLayout(mode);try {localStorage.setItem('sc-habits-layout',mode);} catch { /* Device storage may be unavailable. */ }}}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">{mode === 'grid' ? <><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></> : <><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></>}</svg></button>)}</div>
-      {habits.length > 0 && <div className="segmented hv-filter" role="group" aria-label={T.habitUx.filterLabel}>{(['all','remaining'] as const).map(mode => <button key={mode} className="btn ghost" aria-pressed={filter === mode} onClick={() => {setFilter(mode);setHeld(new Set());}}>{T.habitUx[mode]} <span className="num">{mode === 'all' ? habits.length : docs ? dueNow.length : '—'}</span></button>)}</div>}
-      {habits.length >= 8 && <input className="input hv-search" type="search" aria-label={T.habitUx.search} placeholder={T.habitUx.search} value={query} onChange={e => {setQuery(e.target.value);setHeld(new Set());}} />}
-      {view === 'month' && <div className="stepper"><a className="btn icon" href={`/habits/${addMonths(id,-1)}?view=month`} onClick={onLinkClick} aria-label={T.prevMonth}><IconLeft /></a><a className="btn" href={`/habits/${monthOf(t)}?view=month`} onClick={onLinkClick}>{monthTitle(id)}</a><a className="btn icon" href={`/habits/${addMonths(id,1)}?view=month`} onClick={onLinkClick} aria-label={T.nextMonth}><IconRight /></a></div>}
-    </div>
-    {error && <div className="notice error">{T.couldntLoadDays} <button className="btn" onClick={retry}>{T.retry}</button></div>}
-    <section className="hv-ledger" aria-label={T.habitsTitle} aria-busy={!docs} onBlur={e => {if (held.size && !e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(new Set());}}>
-    {!habits.length && <div className="hv-empty"><p>{T.habitBegin}</p><div className="hv-suggestions">{T.habitSuggestions.map(n => <button key={n} className="btn ghost" onClick={() => addHabit(n)}>{n}</button>)}</div></div>}
-    {habits.length > 0 && !shown.length && <div className="hv-empty hv-filter-empty" role="status"><p>{search ? T.habitUx.noMatch : T.habitUx.nothingRemaining}</p><button className="btn" onClick={() => {setFilter('all');setQuery('');setHeld(new Set());}}>{T.habitUx.showAll}</button></div>}
-    {listHead}
-    <div className="hgrid">
-      {shown.map((h) => {
-        const index = habits.indexOf(h), current = stats(h, history).streak, open = opened === h.id;
-        const heatmap = open && docs ? habitHeatmap(h, get, end, settings.weekStart) : [];
+  const cell = (h: MetricDef, d: string) => {
+    const state = habitState(h, get(d),d), done = state === 'done', avoid = isAvoid(h);
+    const fill = Math.min(100,Math.max(0,Number(get(d)?.metrics[h.id] ?? 0)/Number(h.target || 1)*100));
+    return <button key={d} className={`hcell${done ? ' on' : ''}${!done && !avoid && Number(get(d)?.metrics[h.id]) > 0 ? ' partial' : ''}${d === t ? ' is-today' : ''}${!planned(h,d) ? ' not-due' : ''}`} disabled={d > t || !docs || !planned(h, d)} aria-pressed={done} aria-label={T.habitCellLabel(h.name, longDate(d), state)} aria-keyshortcuts="F2" title={T.habitCellLabel(h.name, longDate(d), state)} onFocus={() => setCellFocus(true)} onBlur={() => setCellFocus(false)} onContextMenu={e => {e.preventDefault();editDay(h,d);}} onKeyDown={e => {if(e.key === 'F2') {e.preventDefault();editDay(h,d);} else cellArrows(e);}} onClick={() => h.kind === 'number' ? editDay(h,d) : mark(h,d,x => cycleHabit(h, x))}><span>{h.kind === 'number' && !done && !avoid && fill > 0 && <i className="hv-cell-fill" style={{height:fill+'%'}} />}{state === 'skipped' ? '/' : ''}{get(d)?.habitNotes?.[h.id] && <i className="hv-note-dot" />}</span></button>;
+  };
+  const closeExport = () => {setExporting(null); setExportMsg(''); restore();};
+  /** Habits as a CSV file: one row per habit and day that was planned or recorded; days without a record are "not_logged", never a success. */
+  const exportForm = () => {
+    const x = exporting!, list = settings.metrics.filter(m => isHabit(m) && (x.archived || !m.archived));
+    return <form className="hv-entry" onSubmit={async e => {
+      e.preventDefault();
+      if (!list.length) {setExportMsg(T.habitB.exportEmpty); return;}
+      try {
+        const fetched = new Map((await api.range<DayDoc>(`day:${x.from}`,`day:${x.to}`)).map(d => [d.key,d.value]));
+        const csv = habitsCsv(list,x.from,x.to,d => fetched.get(`day:${d}`) ?? get(d),t);
+        const url = URL.createObjectURL(new Blob(['\uFEFF' + csv],{type:'text/csv;charset=utf-8'}));
+        const a = document.createElement('a'); a.href = url; a.download = `habits-${x.from}_${x.to}.csv`; document.body.append(a); a.click(); a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url),1000);
+        setExportMsg(T.habitB.exportRows(csv.trim().split(/\r?\n/).length - 1));
+      } catch { setExportMsg(T.couldntLoadDays); }
+    }}>
+      <label>{T.habitB.exportFrom}<input className="input" type="date" required max={x.to} value={x.from} onChange={e => setExporting({...x,from:e.target.value})} /></label>
+      <label>{T.habitB.exportTo}<input className="input" type="date" required min={x.from} max={t} value={x.to} onChange={e => setExporting({...x,to:e.target.value})} /></label>
+      <label className="hv-check"><input type="checkbox" checked={x.archived} onChange={e => setExporting({...x,archived:e.target.checked})} /><span>{T.habitB.exportArchived}</span></label>
+      <button className="btn hv-entry-save" type="submit">{T.habitB.exportDownload}</button>
+      {exportMsg && <p className="meta hv-entry-hint" role="status">{exportMsg}</p>}
+    </form>;
+  };
+  /** The history of one habit: a year of days, its legend, plain-language statistics and a factual milestone line. Shared by the open card and the archive. */
+  const renderProgress = (h: MetricDef, current: number) => {
+    const heatmap = docs ? habitHeatmap(h, get, end, settings.weekStart) : [];
+    const quota = h.frequency?.mode === 'weekly' || h.frequency?.mode === 'monthly', milestones = docs ? habitMilestones(h, history, get, end) : {total: 0, bestWeek: false};
+    return <>
+            <div className="hv-detail-head"><h2>{T.habitYear}</h2><span className="meta">{fmtDay(heatmap[0]?.date ?? history[0],{month:'short',year:'numeric'})} – {fmtDay(end,{month:'short',year:'numeric'})}</span></div>
+            {!docs ? <p>{T.habitLoading}</p> : <>
+            <div className="hv-heatmap" role="img" aria-label={(() => {const past = heatmap.filter(c => c.date <= end && c.state !== 'unavailable' && c.state !== 'skipped'); return T.habitUx.yearSummary(past.filter(c => c.state === 'done').length,heatmap.filter(c => c.partial).length,heatmap.filter(c => c.date <= end && c.state === 'skipped').length,past.length);})()}>{Array.from({length:4},(_,part) => <div className="hv-quarter" key={part}><span className="meta hv-quarter-label">{fmtDay(heatmap[part*91].date,{month:'short'})} – {fmtDay(heatmap[part*91+90].date,{month:'short'})}</span><div className="hv-map-grid">{heatmap.slice(part*91,part*91+91).map(c => <span key={c.date} className="hv-map-cell" data-level={c.level} data-state={c.state} data-partial={c.partial} data-future={c.date > end || !!h.since && c.date < h.since} title={`${longDate(c.date)}: ${c.state === 'skipped' ? T.habitSkipped : T.toggleAria(h.name,longDate(c.date),c.state === 'done')}`} >{c.state === 'skipped' ? '/' : ''}</span>)}</div></div>)}</div>
+            <ul className="hv-legend meta" aria-label={T.habitUx.legend}><li><i className="hv-map-cell" data-level="4" />{T.habitUx.legendDone}</li>{h.kind === 'number' && <li><i className="hv-map-cell" data-partial="true" />{T.habitUx.legendPartial}</li>}<li><i className="hv-map-cell" data-state="skipped">/</i>{T.habitUx.legendSkipped}</li><li><i className="hv-map-cell" data-state="unavailable" />{T.habitUx.legendOff}</li><li><i className="hv-map-cell" data-future="true" />{T.habitUx.legendFuture}</li></ul>
+            <dl className="hv-stats"><div><dt>{T.streakCol}</dt><dd>{units(h,current)}</dd></div><div><dt>{T.habitLongest}</dt><dd>{units(h,habitLongest(h,history,get,end))}</dd></div>{[30,90].map(n => {const dates=history.slice(-n), s=stats(h,dates), w=habitWindow(h,dates,get,end); return <div key={n}><dt>{T.habitWindow(n)}</dt><dd>{s.total ? Math.round(s.rate*100)+'%' : '—'}</dd><small>{T.habitB.statOf(s.done,s.total,quota ? T.habitB.unitQuota : T.habitB.unitDays)}</small><small>{w.notPlanned + w.skipped ? T.habitB.statOut(w.notPlanned,w.skipped) : T.habitB.statOutNone}</small></div>;})}</dl>
+            <p className="meta hv-stat-note">{T.habitB.statNote}</p>
+            {milestones.total > 0 && <p className="hv-milestone">{T.habitB.completions(milestones.total)}{milestones.bestWeek ? ' · ' + T.habitB.bestWeek : ''}</p>}
+            <div className="hv-monthly"><h3>{T.habitMonthly}</h3><div className="hv-month-bars">{Array.from({length:6},(_,i) => addMonths(monthOf(end),i-5)).map(m => {const s=stats(h,monthDays(m)), detail=T.habitB.monthDetail(s.done,s.total,m === monthOf(end)); return <div className="hv-month" key={m} tabIndex={0} role="group" aria-label={`${monthTitle(m)}: ${s.total ? Math.round(s.rate*100)+'%' : '—'} · ${detail}`}><small className="hv-month-detail" aria-hidden="true">{detail}</small><span className="num">{s.total ? Math.round(s.rate*100)+'%' : '—'}</span><div className="hv-bar-track"><i className={m === monthOf(end) ? 'is-current' : undefined} style={{height: s.rate*100+'%'}} /></div><span>{fmtDay(m+'-01',{month:'short'})}</span></div>;})}</div></div>
+            </>}
+    </>;
+  };
+  const renderHabit = (h: MetricDef) => {
+        const peers = habits.filter(x => x.slot === h.slot), peerAt = peers.indexOf(h), current = stats(h, history).streak, open = opened === h.id;
         const paused = h.pauseRanges?.find(r => r.from <= t && (!r.to || r.to >= t));
         const pauseLabel = paused ? T.habitA.paused + (paused.to ? ' · ' + T.habitReturns(fmtDay(shift(paused.to,1),{day:'numeric',month:'short'})) : '') : '';
         const consistency = stats(h, history.slice(-30));
+        const avoid = isAvoid(h), logged = get(t)?.metrics[h.id], isLogged = typeof logged === 'number', todayState = habitState(h,get(t),t);
+        const goal = avoid ? h.kind === 'number' ? T.habitB.limitOf(h.target ?? 0,h.unit) : T.habitB.avoidTag : '';
+        const stateText = paused ? pauseLabel : h.frequency?.mode === 'weekly' ? T.habitWeekProgress(habitStats(h,weekDays(weekOf(t)),get,t).done,h.frequency.count ?? 1) : !planned(h,t) ? T.habitNotDue : todayState === 'done' ? (avoid ? T.habitB.withinLimitDone : T.habitCompleted) : todayState === 'skipped' ? T.habitSkipped : avoid && isLogged ? T.habitB.overLimit : T.habitEmptyDay;
+        const cue = cueLine(h);
         return <article className={`hv-habit${open ? ' is-open' : ''}${fresh === h.id ? ' is-new' : ''}${paused ? ' is-paused' : ''}`} key={h.id} id={`habit-${h.id}`}>
           <div className="hrow">
-            {h.kind === 'number' ? <button className="hv-today hv-ring" title={pauseLabel || T.habitCellLabel(h.name,longDate(t),habitState(h,get(t)))} aria-label={h.name + ' +1'} disabled={!docs || !planned(h,t)} onClick={() => setAmount(h,Number(get(t)?.metrics[h.id] ?? 0)+1)}><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" className="hv-ring-track"/><circle cx="22" cy="22" r="19" pathLength="100" strokeDasharray={Math.min(100,Math.max(0,Number(get(t)?.metrics[h.id] ?? 0)/Number(h.target || 1)*100))+' 100'} className="hv-ring-fill"/></svg><span>{Number(get(t)?.metrics[h.id] ?? 0)}</span></button> :
+            {h.kind === 'number' ? <button className={`hv-today hv-ring${avoid ? ' is-avoid' : ''}${avoid && todayState === 'done' ? ' on' : ''}`} title={pauseLabel || T.habitCellLabel(h.name,longDate(t),habitState(h,get(t)))} aria-label={h.name + ' +1'} disabled={!docs || !planned(h,t)} onClick={() => setAmount(h,Number(get(t)?.metrics[h.id] ?? 0)+1)}><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" className="hv-ring-track"/>{!avoid && <circle cx="22" cy="22" r="19" pathLength="100" strokeDasharray={Math.min(100,Math.max(0,Number(get(t)?.metrics[h.id] ?? 0)/Number(h.target || 1)*100))+' 100'} className="hv-ring-fill"/>}</svg><span>{avoid && !isLogged ? '–' : Number(get(t)?.metrics[h.id] ?? 0)}</span></button> :
             <button className={`hv-today${habitState(h,get(t)) === 'done' ? ' on' : ''}`} title={pauseLabel || undefined} aria-pressed={habitState(h,get(t)) === 'done'} aria-label={T.habitCellLabel(h.name,longDate(t),habitState(h,get(t)))} disabled={!docs || !planned(h,t)} onClick={() => mark(h,t,x => ({...x,metrics:{...x.metrics,[h.id]:habitState(h,x) !== 'done'},skippedHabits:(x.skippedHabits ?? []).filter(id => id !== h.id)}))}>{habitState(h,get(t)) === 'done' ? '✓' : habitState(h,get(t)) === 'skipped' ? '/' : ''}</button>}
             <div className="hv-ident">
-            <button className="hv-name" aria-expanded={open} aria-controls={`detail-${h.id}`} onClick={() => setOpened(open ? null : h.id)}><span className="hname">{h.name}</span><small>{frequency(h)} · {paused ? pauseLabel : h.frequency?.mode === 'weekly' ? T.habitWeekProgress(habitStats(h,weekDays(weekOf(t)),get,t).done,h.frequency.count ?? 1) : !planned(h,t) ? h.pauseRanges?.some(r => r.from <= t && (!r.to || r.to >= t)) ? T.habitA.paused : T.habitNotDue : habitState(h,get(t)) === 'done' ? T.habitCompleted : habitState(h,get(t)) === 'skipped' ? T.habitSkipped : T.habitEmptyDay}</small></button>
-            {h.kind === 'number' && <div className="hv-amount"><button className="btn" disabled={!planned(h,t)} aria-label={`${h.name} −`} onClick={() => setAmount(h,Number(get(t)?.metrics[h.id] ?? 0)-1)}>−</button><button className="btn" aria-label={`${h.name} / ${T.habitA.value}`} onClick={() => editDay(h,t)}>{Number(get(t)?.metrics[h.id] ?? 0)} / {h.target} {h.unit}</button><button className="btn" disabled={!planned(h,t)} aria-label={`${h.name} +`} onClick={() => setAmount(h,Number(get(t)?.metrics[h.id] ?? 0)+1)}>+</button></div>}
+            <button className="hv-name" aria-expanded={open} aria-controls={`detail-${h.id}`} onClick={() => setOpened(open ? null : h.id)}><span className="hname">{h.name}</span><small>{[goal,avoid && h.kind === 'number' && (!h.frequency || h.frequency.mode === 'daily') ? '' : frequency(h),stateText].filter(Boolean).join(' · ')}</small>{cue && <small className="hv-cue">{cue}</small>}</button>
+            {h.kind === 'number' && <div className="hv-amount">{avoid && !isLogged ? <button className="btn" disabled={!planned(h,t)} onClick={() => setAmount(h,0)}>{T.habitB.withinLimit}</button> : <button className="btn" disabled={!planned(h,t)} aria-label={`${h.name} −`} onClick={() => setAmount(h,Number(logged ?? 0)-1)}>−</button>}{!(avoid && !isLogged) && <button className="btn" aria-label={`${h.name} / ${T.habitA.value}`} onClick={() => editDay(h,t)}>{Number(logged ?? 0)} / {avoid ? '≤ ' : ''}{h.target} {h.unit}</button>}<button className="btn" disabled={!planned(h,t)} aria-label={`${h.name} +`} onClick={() => setAmount(h,Number(logged ?? 0)+1)}>+</button></div>}
             </div>
             <div className="hv-history"><div className="hv-week-labels" aria-hidden="true">{recent.map(d => <span key={d}>{T.habitWeekdays[(new Date(d+'T12:00:00').getDay()+6)%7]}</span>)}</div><div className={view === 'month' ? 'hv-calendar' : 'hv-days'}>{view === 'month' ? <>{Array.from({length:(new Date(id+'-01T12:00:00').getDay() - settings.weekStart + 7) % 7},(_,i) => <span key={i} />)}{monthDays(id).map(d => cell(h,d))}</> : recent.map(d => cell(h,d))}</div></div>
             <div className="hv-card-footer"><span className="hv-streak num">{docs ? <><span className="hv-t-card">{T.habitStreakSummary(units(h,current))}</span><span className="hv-t-list">{units(h,current)}</span></> : '—'}</span><span title={T.habitA.consistency+': '+T.of(consistency.done,consistency.total)}><span className="hv-t-card">{T.habitWindow(30)} · </span>{consistency.total ? T.habitPercent(Math.round(consistency.rate*100)) : '—'}</span></div>
@@ -155,22 +221,29 @@ export function Habits({ id }: { id: string }) {
           </div>
           {open && <div id={`detail-${h.id}`} className="hv-detail">
             {h.pauseRanges?.some(r => r.from <= t && (!r.to || r.to >= t)) && <p className="hv-paused">{T.habitA.paused} · {h.pauseRanges.find(r => r.from <= t && (!r.to || r.to >= t))?.to ? longDate(shift(h.pauseRanges.find(r => r.from <= t && (!r.to || r.to >= t))!.to!,1)) : '—'} <button className="btn" onClick={() => patch(h,{pauseRanges:h.pauseRanges?.flatMap(r => r.from <= t && (!r.to || r.to >= t) ? r.from < t ? [{...r,to:shift(t,-1)}] : [] : [r])})}>{T.habitA.resume}</button></p>}
-            <div className="hv-detail-head"><h2>{T.habitYear}</h2><span className="meta">{fmtDay(heatmap[0]?.date ?? history[0],{month:'short',year:'numeric'})} – {fmtDay(end,{month:'short',year:'numeric'})}</span></div>
-            {!docs ? <p>{T.habitLoading}</p> : <>
-            <div className="hv-heatmap" role="img" aria-label={(() => {const past = heatmap.filter(c => c.date <= end && c.state !== 'unavailable' && c.state !== 'skipped'); return T.habitUx.yearSummary(past.filter(c => c.state === 'done').length,heatmap.filter(c => c.partial).length,heatmap.filter(c => c.date <= end && c.state === 'skipped').length,past.length);})()}>{Array.from({length:4},(_,part) => <div className="hv-quarter" key={part}><span className="meta hv-quarter-label">{fmtDay(heatmap[part*91].date,{month:'short'})} – {fmtDay(heatmap[part*91+90].date,{month:'short'})}</span><div className="hv-map-grid">{heatmap.slice(part*91,part*91+91).map(c => <span key={c.date} className="hv-map-cell" data-level={c.level} data-state={c.state} data-partial={c.partial} data-future={c.date > end || !!h.since && c.date < h.since} title={`${longDate(c.date)}: ${c.state === 'skipped' ? T.habitSkipped : T.toggleAria(h.name,longDate(c.date),c.state === 'done')}`} >{c.state === 'skipped' ? '/' : ''}</span>)}</div></div>)}</div>
-            <ul className="hv-legend meta" aria-label={T.habitUx.legend}><li><i className="hv-map-cell" data-level="4" />{T.habitUx.legendDone}</li>{h.kind === 'number' && <li><i className="hv-map-cell" data-partial="true" />{T.habitUx.legendPartial}</li>}<li><i className="hv-map-cell" data-state="skipped">/</i>{T.habitUx.legendSkipped}</li><li><i className="hv-map-cell" data-state="unavailable" />{T.habitUx.legendOff}</li><li><i className="hv-map-cell" data-future="true" />{T.habitUx.legendFuture}</li></ul>
-            <dl className="hv-stats"><div><dt>{T.streakCol}</dt><dd>{units(h,current)}</dd></div><div><dt>{T.habitLongest}</dt><dd>{units(h,habitLongest(h,history,get,end))}</dd></div>{[30,90].map(n => {const s=stats(h,history.slice(-n)); return <div key={n}><dt>{T.habitWindow(n)}</dt><dd>{s.total ? Math.round(s.rate*100)+'%' : '—'}</dd><small>{T.of(s.done,s.total)}</small></div>;})}</dl>
-            <div className="hv-monthly"><h3>{T.habitMonthly}</h3><div className="hv-month-bars">{Array.from({length:6},(_,i) => addMonths(monthOf(end),i-5)).map(m => {const s=stats(h,monthDays(m));return <div className="hv-month" key={m}><span className="num">{s.total ? Math.round(s.rate*100)+'%' : '—'}</span><div className="hv-bar-track"><i className={m === monthOf(end) ? 'is-current' : undefined} style={{height: s.rate*100+'%'}} /></div><span>{fmtDay(m+'-01',{month:'short'})}</span></div>;})}</div></div>
-            </>}
+            {renderProgress(h,current)}
             <section className="hv-controls" aria-label={T.habitFrequency}>
           <label className="hv-field"><span>{T.habitA.start}</span><input className="input" type="date" value={h.since ?? ''} onChange={e => patch(h,{since:e.target.value || undefined})} /></label>
-          {h.kind === 'number' && <><label className="hv-field"><span>{T.habitA.target}</span><input className="input" type="number" min="0.01" step="any" defaultValue={h.target ?? 1} onBlur={e => {if(Number(e.target.value)>0)patch(h,{target:Number(e.target.value)});}} /></label><label className="hv-field"><span>{T.habitA.unit}</span><input className="input" defaultValue={h.unit} onBlur={e => patch(h,{unit:e.target.value})} /></label></>}
+          {h.kind === 'number' && <><label className="hv-field"><span>{avoid ? T.habitB.avoidLimit : T.habitA.target}</span><input className="input" type="number" min={avoid ? 0 : 0.01} step="any" defaultValue={h.target ?? (avoid ? 0 : 1)} onBlur={e => {if(e.target.value !== '' && Number(e.target.value) >= (avoid ? 0 : 0.0001))patch(h,{target:Number(e.target.value)});}} /></label><label className="hv-field"><span>{T.habitA.unit}</span><input className="input" defaultValue={h.unit} onBlur={e => patch(h,{unit:e.target.value})} /></label></>}
           <label className="hv-field"><span>{T.habitName}</span><input className="input" defaultValue={h.name} aria-label={`${h.name} / ${T.habitName}`} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} onBlur={e => { const v = e.currentTarget.value.trim(); if (v && v !== h.name) patch(h, {name: v}); else e.currentTarget.value = h.name; }} /></label>
           <div className="hv-field"><span>{T.habitFrequency}</span><FrequencyPicker value={h.frequency} onChange={f => patch(h, {frequency: f?.mode === 'interval' ? {...f,anchor:h.since ?? t} : f})} label={`${h.name} / ${T.habitFrequency}`} /></div>
-          <div className="hv-field"><span>{T.habitRemind}</span><div className="hv-remind">{h.remindAt ? <><TimeSelect aria-label={`${h.name} / ${T.habitRemind}`} value={h.remindAt} onChange={value => patch(h,{remindAt:value})} /><button type="button" className="btn ghost" onClick={() => patch(h,{remindAt:undefined})}>{T.habitRemindOff}</button></> : <button className="btn" onClick={() => patch(h,{remindAt:'09:00'})}>{T.habitRemindEnable}</button>}</div>{h.remindAt && pushOn === false && <small className="meta">{T.habitRemindHint}</small>}</div>
+          <label className="hv-field"><span>{T.habitB.slotLabel}</span><select className="input" aria-label={`${h.name} / ${T.habitB.slotLabel}`} value={h.slot ?? ''} onChange={e => patch(h,{slot:(e.target.value || undefined) as Slot | undefined})}><option value="">{T.habitB.slotNone}</option>{SLOTS.map(sl => <option key={sl} value={sl}>{T.habitB.slots[sl]}</option>)}</select></label>
+          <label className="hv-field"><span>{T.habitB.direction}</span><select className="input" aria-label={`${h.name} / ${T.habitB.direction}`} value={avoid ? 'avoid' : 'build'} onChange={e => patch(h,{direction:e.target.value === 'avoid' ? 'avoid' : undefined})}><option value="build">{T.habitB.build}</option><option value="avoid">{T.habitB.avoid}</option></select></label>
+          {(() => {
+            const times = reminderTimes(h), save = (list: string[]) => {const u = [...new Set(list)].sort(); patch(h,{remindAt:u[0],reminders:u.slice(1)});};
+            const free = ['09:00','12:00','18:00','21:00'].find(x => !times.includes(x)) ?? '20:30';
+            return <div className="hv-field"><span>{T.habitRemind}</span><div className="hv-remind">{times.length ? <>
+              <ul className="hv-times" aria-label={T.habitB.remindList}>{times.map((time,i) => <li key={time}><TimeSelect aria-label={`${h.name} / ${T.habitRemind}${i ? ' ' + (i + 1) : ''}`} value={time} onChange={value => save(times.map(x => x === time ? value : x))} /><button type="button" className="btn ghost" aria-label={T.habitB.remindRemove(time)} onClick={() => save(times.filter(x => x !== time))}>{T.habitRemindOff}</button></li>)}</ul>
+              <button type="button" className="btn ghost" onClick={() => save([...times,free])}>{T.habitB.remindAdd}</button></> : <button className="btn" onClick={() => save(['09:00'])}>{T.habitRemindEnable}</button>}</div>{times.length > 0 && pushOn === false && <small className="meta">{T.habitRemindHint}</small>}</div>;
+          })()}
+          <details className="hv-field hv-cue-fields"><summary>{T.habitB.cue}</summary>
+            <label><span>{T.habitB.why}</span><input className="input" defaultValue={h.why ?? ''} onBlur={e => {const v = e.target.value.trim(); if (v !== (h.why ?? '')) patch(h,{why:v || undefined});}} /></label>
+            <label><span>{T.habitB.after}</span><input className="input" placeholder={T.habitB.afterPh} defaultValue={h.after ?? ''} onBlur={e => {const v = e.target.value.trim(); if (v !== (h.after ?? '')) patch(h,{after:v || undefined});}} /></label>
+            <label><span>{T.habitB.smallest}</span><input className="input" placeholder={T.habitB.smallestPh} defaultValue={h.smallest ?? ''} onBlur={e => {const v = e.target.value.trim(); if (v !== (h.smallest ?? '')) patch(h,{smallest:v || undefined});}} /></label>
+          </details>
           <div className="hv-actions"><MenuButton label={T.habitEdit} title={h.name} items={[
-            {key:'up',label:T.habitUp,disabled:index === 0,onSelect:() => move(h,-1)},
-            {key:'down',label:T.habitDown,disabled:index === habits.length-1,onSelect:() => move(h,1)},
+            {key:'up',label:T.habitUp,disabled:peerAt === 0,onSelect:() => move(h,-1)},
+            {key:'down',label:T.habitDown,disabled:peerAt === peers.length-1,onSelect:() => move(h,1)},
             {key:'archive',label:T.habitArchive,onSelect:() => {patch(h,{archived:true});offerUndo(T.habitArchive,() => patch(h,{archived:false}));}},
             {key:'delete',label:T.habitDelete,danger:true,onSelect:() => {void remove(h);}}
           ]} /></div>
@@ -178,14 +251,50 @@ export function Habits({ id }: { id: string }) {
             <div className="hv-notes">{history.filter(d => get(d)?.habitNotes?.[h.id]).reverse().slice(0,10).map(d => <button className="btn ghost" key={d} onClick={() => editDay(h,d)}>{longDate(d)} · {get(d)?.habitNotes?.[h.id]}</button>)}</div>
           </div>}
         </article>;
-      })}
-    {adding || !habits.length ? addForm() : <button className="hv-add-row" onClick={() => setAdding(true)}><IconPlus />{T.addHabit}</button>}
+  };
+  const listHead = (habits.length > 0 && view === 'recent' && layout === 'list' && shown.length > 0) ? <div className={`hv-list-head${sections.length > 1 || sections[0]?.slot ? ' is-detached' : ''}`} aria-hidden="true">
+        <span /><span>{T.habitCol}</span>
+        <div className="hv-week-labels">{recent.map(d => <span key={d}>{T.habitWeekdays[(new Date(d+'T12:00:00').getDay()+6)%7]}</span>)}</div>
+        <span className="hv-streak">{T.streakCol}</span><span>{T.habitWindow(30)}</span>
+        <div className="hv-mini-head"><span className="hv-mini-label">{T.habitUx.last12}</span><div className="hv-mini-months">{miniWeeks.map((first,i) => <span key={first}>{i === 0 || first.slice(0,7) !== miniWeeks[i-1].slice(0,7) ? fmtDay(first,{month:'short'}) : ''}</span>)}</div></div>
+        <span />
+      </div> : null;
+  const addRow = adding || !habits.length ? addForm() : <button className="hv-add-row" onClick={() => setAdding(true)}><IconPlus />{T.addHabit}</button>;
+  const sectioned = sections.length > 1 || !!sections[0]?.slot;
+  return <div ref={page} className={`habits-v2 hv-view-${view} hv-layout-${layout}`}>
+    <div className="title-row"><div><h1>{T.habitsTitle}</h1><p className="sub">{!docs ? T.habitLoading : habits.length ? T.habitTodaySummary(doneToday, due.length, weekStats.total ? Math.round(weekStats.done / weekStats.total * 100) : 0, best ? units(best.h,best.n) : '0', best?.h.name ?? '') : T.habitIntro}</p></div>
+      <MenuButton className="hv-page-menu" label={T.habitB.exportMore} title={T.habitB.exportMore} icon={<span aria-hidden="true">…</span>} items={[{key:'export',label:T.habitB.export + '…',onSelect:() => {remember(); setExporting({from:shift(t,-364),to:t,archived:false});}}]} /></div>
+    <div className="hv-toolbar"><div className="segmented"><button className="btn ghost" aria-pressed={view === 'recent'} onClick={() => setView('recent')}>{T.habitRecent}</button><button className="btn ghost" aria-pressed={view === 'month'} onClick={() => setView('month')}>{T.habitMonthView}</button></div>
+      <div className="segmented hv-layout-toggle">{(['grid','list'] as const).map(mode => <button key={mode} className="btn icon ghost" aria-label={T.habitLayout[mode]} title={T.habitLayout[mode]} aria-pressed={layout === mode} onClick={() => {setLayout(mode);try {localStorage.setItem('sc-habits-layout',mode);} catch { /* Device storage may be unavailable. */ }}}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">{mode === 'grid' ? <><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></> : <><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></>}</svg></button>)}</div>
+      {habits.length > 0 && <div className="segmented hv-filter" role="group" aria-label={T.habitUx.filterLabel}>{(['all','remaining'] as const).map(mode => <button key={mode} className="btn ghost" aria-pressed={filter === mode} onClick={() => {setFilter(mode);setHeld(new Set());}}>{T.habitUx[mode]} <span className="num">{mode === 'all' ? habits.length : docs ? dueNow.length : '—'}</span></button>)}</div>}
+      {habits.some(h => h.slot) && <div className="segmented hv-slots" role="group" aria-label={T.habitB.slotFilter}>{(['all',...SLOTS] as const).map(slot => <button key={slot} className="btn ghost" aria-pressed={slotFilter === slot} onClick={() => {setSlotFilter(slot);setHeld(new Set());}}>{slot === 'all' ? T.habitB.slotAll : T.habitB.slots[slot]} <span className="num">{slotCount(slot)}</span></button>)}</div>}
+      {habits.length >= 8 && <input className="input hv-search" type="search" aria-label={T.habitUx.search} placeholder={T.habitUx.search} value={query} onChange={e => {setQuery(e.target.value);setHeld(new Set());}} />}
+      {view === 'month' && <div className="stepper"><a className="btn icon" href={`/habits/${addMonths(id,-1)}?view=month`} onClick={onLinkClick} aria-label={T.prevMonth}><IconLeft /></a><a className="btn" href={`/habits/${monthOf(t)}?view=month`} onClick={onLinkClick}>{monthTitle(id)}</a><a className="btn icon" href={`/habits/${addMonths(id,1)}?view=month`} onClick={onLinkClick} aria-label={T.nextMonth}><IconRight /></a></div>}
     </div>
+    {error && <div className="notice error">{T.couldntLoadDays} <button className="btn" onClick={retry}>{T.retry}</button></div>}
+    <section className={`hv-ledger${habits.some(h => cueLine(h)) ? ' has-cues' : ''}`} aria-label={T.habitsTitle} aria-busy={!docs} onBlur={e => {if (held.size && !e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(new Set());}}>
+    {!habits.length && <div className="hv-empty"><p>{T.habitBegin}</p><div className="hv-suggestions">{T.habitSuggestions.map(n => <button key={n} className="btn ghost" onClick={() => startDraft(n)}>{n}</button>)}<button className="btn ghost" onClick={() => startDraft(T.habitB.starterAmount.name,T.habitB.starterAmount)}>{T.habitB.starterAmount.name} · {T.habitB.starterAmount.target} {T.habitB.starterAmount.unit}</button></div></div>}
+    {habits.length > 0 && !shown.length && <div className="hv-empty hv-filter-empty" role="status"><p>{search ? T.habitUx.noMatch : T.habitUx.nothingRemaining}</p><button className="btn" onClick={() => {setFilter('all');setQuery('');setHeld(new Set());}}>{T.habitUx.showAll}</button></div>}
+    {listHead}
+    {sectioned ? <>
+      {sections.map(sec => <section className="hv-section" key={sec.slot ?? 'any'} aria-label={T.habitB.slots[sec.slot ?? 'any']}><h2 className="hv-section-head">{T.habitB.slots[sec.slot ?? 'any']} <span className="num">{sec.items.length}</span></h2><div className="hgrid">{sec.items.map(renderHabit)}</div></section>)}
+      <div className="hgrid hv-add-grid">{addRow}</div>
+    </> : <div className="hgrid">
+      {!sectioned && shown.map(renderHabit)}
+    {addRow}
+    </div>}
     </section>
-      {settings.metrics.some(m => isHabit(m) && m.archived) && <details className="panel"><summary>{T.habitArchived} ({settings.metrics.filter(m => isHabit(m) && m.archived).length})</summary>
-        {settings.metrics.filter(m => isHabit(m) && m.archived).map(h => <div className="hv-archived" key={h.id}><span>{h.name}</span> <button className="btn" aria-label={`${h.name} / ${T.habitRestore}`} onClick={() => patch(h, {archived: false})}>{T.habitRestore}</button><button className="btn ghost" aria-label={`${h.name} / ${T.habitDelete}`} onClick={() => remove(h)}>{T.habitDelete}</button></div>)}
+      {archived.length > 0 && <details className="panel hv-archive"><summary>{T.habitB.archiveSummary(archived.length)}</summary>
+        {archived.map(h => <div className="hv-archived" key={h.id}>
+          <div className="hv-archived-row"><div className="hv-archived-name"><b>{h.name}</b><small>{[isAvoid(h) && h.kind === 'number' ? T.habitB.limitOf(h.target ?? 0,h.unit) : isAvoid(h) ? T.habitB.avoidTag : '',frequency(h)].filter(Boolean).join(' · ')}</small></div>
+            <button className="btn ghost" aria-expanded={archiveView === h.id} aria-label={`${h.name} / ${archiveView === h.id ? T.habitB.hideHistory : T.habitB.viewHistory}`} onClick={() => setArchiveView(archiveView === h.id ? null : h.id)}>{archiveView === h.id ? T.habitB.hideHistory : T.habitB.viewHistory}</button>
+            <button className="btn" aria-label={`${h.name} / ${T.habitRestore}`} onClick={() => patch(h, {archived: false})}>{T.habitRestore}</button><button className="btn ghost" aria-label={`${h.name} / ${T.habitDelete}`} onClick={() => remove(h)}>{T.habitDelete}</button></div>
+          {archiveView === h.id && <div className="hv-detail hv-archived-history">{renderProgress(h,stats(h,history).streak)}</div>}
+        </div>)}
       </details>}
-    <div className="hv-pop-anchor"><Pop open={!!entry} onClose={() => setEntry(null)} title={T.habitA.entry} floating>{entry && <form className="hv-entry" onSubmit={e => {e.preventDefault();const v=entry, skip = v.state === 'skipped';mark(v.h,v.date,x => !planned(v.h,v.date) ? {...x,habitNotes:{...x.habitNotes,[v.h.id]:v.note.trim()}} : ({...x,metrics:{...x.metrics,[v.h.id]:v.h.kind === 'number' ? skip ? false : v.value : v.state === 'done'},skippedHabits:[...(x.skippedHabits ?? []).filter(id => id !== v.h.id),...(skip ? [v.h.id] : [])],habitNotes:{...x.habitNotes,[v.h.id]:v.note.trim()}}),`${longDate(v.date)} · ${T.habitUx.entrySaved}`);setEntry(null);}}>
+    {cellFocus && <p className="hv-keys-hint meta" role="note">{T.habitB.keysHint}</p>}
+    <div className="hv-pop-anchor"><Pop open={!!exporting} onClose={closeExport} title={T.habitB.exportTitle} floating>{exporting && exportForm()}</Pop></div>
+    <div className="hv-pop-anchor"><Pop open={!!entry} onClose={closeEntry} title={T.habitA.entry} floating>{entry && <form className="hv-entry" onSubmit={e => {e.preventDefault();const v=entry, skip = v.state === 'skipped';mark(v.h,v.date,x => !planned(v.h,v.date) ? {...x,habitNotes:{...x.habitNotes,[v.h.id]:v.note.trim()}} : ({...x,metrics:{...x.metrics,[v.h.id]:v.h.kind === 'number' ? skip ? false : v.value : v.state === 'done'},skippedHabits:[...(x.skippedHabits ?? []).filter(id => id !== v.h.id),...(skip ? [v.h.id] : [])],habitNotes:{...x.habitNotes,[v.h.id]:v.note.trim()}}),`${longDate(v.date)} · ${T.habitUx.entrySaved}`);closeEntry();}}>
       <label>{T.habitDay}<input className="input" type="date" required min={history[0]} max={t} value={entry.date} disabled={!docs} onChange={e => {const d = e.target.value; if (d >= history[0] && d <= t) setEntry(loadEntry(entry.h,d));}} /></label>
       {!planned(entry.h,entry.date) && <p className="meta hv-entry-hint">{T.habitUx.entryNotPlanned}</p>}
       {entry.h.kind === 'number' ? <><label>{T.habitUx.status}<select className="input" value={entry.state === 'skipped' ? 'skipped' : 'recorded'} onChange={e => setEntry({...entry,state:e.target.value === 'skipped' ? 'skipped' : 'empty'})}><option value="recorded">{T.habitUx.recorded}</option><option value="skipped">{T.habitSkipped}</option></select></label>{entry.state !== 'skipped' && <label>{T.habitA.value}<input className="input" type="number" min="0" step="any" value={entry.value} onChange={e => setEntry({...entry,value:Math.max(0,Number(e.target.value))})} /></label>}</> : <label>{T.habitUx.status}<select className="input" aria-label={T.habitA.check} value={entry.state} onChange={e => setEntry({...entry,state:e.target.value})}><option value="empty">{T.habitEmptyDay}</option><option value="done">{T.habitCompleted}</option><option value="skipped">{T.habitSkipped}</option></select></label>}

@@ -37,3 +37,26 @@ test('since suppresses reminders before the creation day',()=>{
  assert.equal(habitsDue(settings,'2026-01-01',at,days({})).length,0);
  assert.equal(habitsDue(settings,date,at,days({})).length,1);
 });
+
+test('several reminder times: each is due in its own window, the latest passed time counts, extras are validated', () => {
+  const settings = { metrics: [habit('multi', { remindAt: '09:00', reminders: ['13:00', '21:00', 'bad', '13:00'] })] };
+  const at = (h, m = 0) => habitsDue(settings, date, h * 60 + m, days({}));
+  assert.deepEqual(at(9, 5).map((h) => h.remindAt), ['09:00']);
+  assert.deepEqual(at(13, 10).map((h) => h.remindAt), ['13:00']);
+  assert.deepEqual(at(21, 5).map((h) => h.remindAt), ['21:00']);
+  assert.equal(at(11).length, 0, 'between times nothing is due');
+  const close = { metrics: [habit('close', { remindAt: '21:00', reminders: ['21:10'] })] };
+  assert.deepEqual(habitsDue(close, date, 21 * 60 + 12, days({})).map((h) => h.remindAt), ['21:10'], 'two close times send one reminder');
+});
+
+test('later reminders stop once the habit is done, skipped or paused, and an avoid habit needs a logged value', () => {
+  const settings = { metrics: [habit('multi', { remindAt: '09:00', reminders: ['21:00'] })] };
+  assert.equal(habitsDue(settings, date, 21 * 60 + 2, days({ [date]: { metrics: { multi: true } } })).length, 0, 'done at noon: no evening reminder');
+  assert.equal(habitsDue(settings, date, 21 * 60 + 2, days({ [date]: { skippedHabits: ['multi'] } })).length, 0, 'skipped');
+  const paused = { metrics: [habit('multi', { reminders: ['21:00'], remindAt: undefined, pauseRanges: [{ from: date, to: date }] })] };
+  assert.equal(habitsDue(paused, date, 21 * 60 + 2, days({})).length, 0, 'paused');
+  const avoid = { metrics: [habit('coffee', { kind: 'number', trackAsHabit: true, direction: 'avoid', target: 2, reminders: ['21:00'], remindAt: undefined })] };
+  assert.equal(habitsDue(avoid, date, 21 * 60 + 2, days({})).length, 1, 'nothing logged yet: still open');
+  assert.equal(habitsDue(avoid, date, 21 * 60 + 2, days({ [date]: { metrics: { coffee: 2 } } })).length, 0, 'logged within the limit');
+  assert.equal(habitsDue(avoid, date, 21 * 60 + 2, days({ [date]: { metrics: { coffee: 3 } } })).length, 1, 'over the limit is not done');
+});

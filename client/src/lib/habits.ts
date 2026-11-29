@@ -1,6 +1,6 @@
 import type { DayDoc, MetricDef } from './model.ts';
-import { planned, habitState, ruleAt } from '../../../server/src/habit-rules.mjs';
-export { planned, habitState, isHabit, habitDue, ruleAt } from '../../../server/src/habit-rules.mjs';
+import { planned, habitState, ruleAt, isAvoid, isHabit, habitDue } from '../../../server/src/habit-rules.mjs';
+export { planned, habitState, isHabit, isAvoid, reminderTimes, habitDue, ruleAt } from '../../../server/src/habit-rules.mjs';
 
 export function shift(date: string, n: number) {
   const d = new Date(`${date}T12:00:00Z`);
@@ -71,4 +71,76 @@ export function habitLongest(h: MetricDef, dates: string[], get: (date: string) 
     else if (weekly ? shift(date, 6) < today : date < today) run = 0;
   }
   return longest;
+}
+
+export const SLOTS = ['morning', 'noon', 'evening'] as const;
+export type Slot = typeof SLOTS[number];
+/** The one short line a card shows for a habit's cue: what it follows and its smallest step ("After coffee · 1 page"). */
+export const cueLine = (h: MetricDef) => [h.after, h.smallest].map(x => x?.trim()).filter(Boolean).join(' · ');
+
+/** Habits that count toward today: done today, or still open (planned, not skipped, quota not yet met). The page, the Overview card, the closing card and the reminders all use this one rule. */
+export function habitsToday(habits: MetricDef[], date: string, get: (date: string) => DayDoc | null | undefined) {
+  const list = habits.filter(h => isHabit(h) && !h.archived && planned(h, date) && (habitState(h, get(date), date) === 'done' || habitDue(h, date, get)));
+  return { list, done: list.filter(h => habitState(h, get(date), date) === 'done').length, open: list.filter(h => habitDue(h, date, get)) };
+}
+
+/** What a percentage was made of: days in the period that were left out of it, and why. */
+export function habitWindow(h: MetricDef, dates: string[], get: (date: string) => DayDoc | null | undefined, today: string) {
+  const past = dates.filter(d => d <= today);
+  const notPlanned = past.filter(d => !planned(h, d)).length;
+  const skipped = past.filter(d => planned(h, d) && habitState(h, get(d), d) === 'skipped').length;
+  return { days: past.length, notPlanned, skipped };
+}
+
+/** Completed days in the given history, and whether this week is the best one in it (needs two completions and an earlier week to compare with). */
+export function habitMilestones(h: MetricDef, dates: string[], get: (date: string) => DayDoc | null | undefined, today: string) {
+  const weeks = new Map<string, number>();
+  let total = 0;
+  for (const d of dates) {
+    if (d > today || !planned(h, d) || habitState(h, get(d), d) !== 'done') continue;
+    total++;
+    weeks.set(monday(d), (weeks.get(monday(d)) ?? 0) + 1);
+  }
+  const current = weeks.get(monday(today)) ?? 0;
+  const earlier = [...weeks].filter(([w]) => w !== monday(today)).map(([, n]) => n);
+  return { total, bestWeek: current >= 2 && earlier.length > 0 && current >= Math.max(...earlier) };
+}
+
+const scheduleCode = (h: MetricDef, date: string) => {
+  const f = ruleAt(h, date).frequency;
+  const names = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+  return !f || f.mode === 'daily' ? 'daily' : f.mode === 'days' ? 'days:' + (f.days ?? []).map(i => names[i]).join('+') : `${f.mode}:${f.count ?? 1}`;
+};
+/** Spreadsheet programs run a cell that starts with = + - @ as a formula: text is marked as text so a note cannot do that. */
+const csvText = (v: unknown) => {
+  const s = String(v ?? '').replace(/\r\n?/g, '\n');
+  const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+  return /[",\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+};
+export const CSV_HEAD = ['habit_id', 'habit', 'direction', 'date', 'status', 'value', 'unit', 'target', 'schedule', 'note', 'archived'];
+/** One row per habit and day from `from` to `to` that was planned or has a record. status: done, skipped, over_limit (an amount past its limit), not_logged (planned, nothing recorded: never counted as success) or not_planned (a record on a day off). */
+export function habitsCsv(habits: MetricDef[], from: string, to: string, get: (date: string) => DayDoc | null | undefined, today: string) {
+  const rows: string[] = [CSV_HEAD.join(',')];
+  for (let d = from, n = 0; d <= to && n < 3700; d = shift(d, 1), n++) {
+    for (const h of habits) {
+      const doc = get(d), raw = doc?.metrics?.[h.id], note = doc?.habitNotes?.[h.id] ?? '', skipped = !!doc?.skippedHabits?.includes(h.id);
+      const plan = planned(h, d), logged = raw !== undefined || skipped || !!note;
+      if (d > today && !logged) continue;
+      if (!plan && !logged) continue;
+      const state = habitState(h, doc, d);
+      const status = state === 'done' ? 'done' : state === 'skipped' ? 'skipped' : !plan ? 'not_planned' : h.kind === 'number' && isAvoid(h) && typeof raw === 'number' ? 'over_limit' : 'not_logged';
+      const value = typeof raw === 'number' ? raw : raw === true ? 1 : raw === false && !skipped ? 0 : '';
+      rows.push([h.id, csvText(h.name), isAvoid(h) ? 'avoid' : 'build', d, status, value, csvText(h.kind === 'number' ? h.unit : ''), ruleAt(h, d).target ?? '', scheduleCode(h, d), csvText(note), h.archived ? 'yes' : 'no'].map(x => x === null ? '' : x).map((x, i) => i === 1 || i === 6 || i === 9 ? x : csvText(x)).join(','));
+    }
+  }
+  return rows.join('\r\n') + '\r\n';
+}
+
+/** A tap on a habit's tick where only one control exists (the Overview card): a check toggles, an amount goes up by one; an amount to avoid first records an explicit zero (stayed within the limit) and a second tap takes it back. */
+export function tickToday(h: MetricDef, d: DayDoc): DayDoc {
+  const skippedHabits = (d.skippedHabits ?? []).filter(id => id !== h.id), v = d.metrics[h.id], metrics = {...d.metrics};
+  if (h.kind !== 'number') return {...d, metrics: {...metrics, [h.id]: v !== true}, skippedHabits};
+  if (isAvoid(h) && v === 0) delete metrics[h.id];
+  else metrics[h.id] = isAvoid(h) && typeof v !== 'number' ? 0 : Number(v ?? 0) + 1;
+  return {...d, metrics, skippedHabits};
 }

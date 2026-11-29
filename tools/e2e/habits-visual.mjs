@@ -35,7 +35,7 @@ try {
     await p.screenshot({path:`${shots}/${state}-detail-${width}-${theme}.png`,fullPage:true});
     await p.locator('.hv-name').first().click();
    } else {
-    await p.locator('.hv-suggestions button').first().click();await p.locator('.hv-habit').waitFor();
+    await p.locator('.hv-suggestions button').first().click();await p.locator('.hv-draft-note').waitFor();assert.equal(await p.locator('.hv-habit').count(),0,'a suggestion is only a draft');await p.locator('.habit-add button[type=submit]').click();await p.locator('.hv-habit').waitFor();
     assert.equal(await p.locator('.hname').first().innerText(),process.env.HABITS_LANG === 'tr' ? '20 sayfa oku' : 'Read 20 pages');
     await p.waitForTimeout(600);await api.put('settings',{...settings,metrics:[]});
    }

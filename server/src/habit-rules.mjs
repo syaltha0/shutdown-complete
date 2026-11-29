@@ -10,9 +10,17 @@ export function planned(h, date) {
   if (f?.mode === 'interval') return Math.round((Date.parse(date+'T12:00:00Z')-Date.parse((f.anchor ?? h.since ?? date)+'T12:00:00Z'))/86400000) % Math.max(1,f.count ?? 1) === 0;
   return true;
 }
+/** A habit to stay away from: "at most N" for an amount, an explicit "stayed within the limit" tick for a check. */
+export const isAvoid = h => h.direction === 'avoid';
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Every valid reminder time of a habit, "HH:MM", ascending and without repeats: the original single time plus the extra list. */
+export function reminderTimes(h) {
+  return [...new Set([h?.remindAt, ...(Array.isArray(h?.reminders) ? h.reminders : [])].filter(x => typeof x === 'string' && TIME.test(x)))].sort();
+}
+/** Done means a deliberate record: an amount habit to avoid needs a logged number (0 counts) within its limit; an empty day is never a success. */
 export function habitState(h, doc, date = '9999-12-31') {
   const value = doc?.metrics?.[h.id], rule = ruleAt(h,date);
-  return (h.kind === 'number' ? typeof value === 'number' && value >= (rule.target ?? 1) : value === true) ? 'done' : doc?.skippedHabits?.includes(h.id) ? 'skipped' : 'empty';
+  return (h.kind === 'number' ? typeof value === 'number' && (isAvoid(h) ? value <= (rule.target ?? 0) : value >= (rule.target ?? 1)) : value === true) ? 'done' : doc?.skippedHabits?.includes(h.id) ? 'skipped' : 'empty';
 }
 export function habitDue(h,date,get) {
   if (!isHabit(h) || h.archived || !planned(h,date) || habitState(h,get(date),date) !== 'empty') return false;

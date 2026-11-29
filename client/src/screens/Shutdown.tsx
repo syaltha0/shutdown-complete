@@ -226,7 +226,8 @@ function DayCard({ date, day, settings }: { date: string; day: DayDoc; settings:
     let live = true;
     const c = canvas.current;
     if (!c) return;
-    const checks = settings.metrics.filter((m) => isHabit(m) && !m.archived && planned(m,date));
+    // a skipped day is neither done nor missed; weekly and monthly quotas need other days' records, which this screen does not load, so they stay listed
+    const checks = settings.metrics.filter((m) => isHabit(m) && !m.archived && planned(m,date) && habitState(m,day,date) !== 'skipped');
     drawDayCard(c, {
       title: longDate(date), brand: 'Shutdown Complete', clock,
       blocks: effectivePlan(day).map((b) => ({ start: b.start, end: b.end, label: b.label || T.untitledBlock, kind: b.kind })),

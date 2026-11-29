@@ -245,6 +245,18 @@ export interface MetricDef {
   archived?: boolean;
   /** a habit's own reminder, "HH:MM" local time: a push when it is due that day and not yet done or skipped */
   remindAt?: string;
+  /** further reminder times, "HH:MM"; together with remindAt they are all of the habit's reminders */
+  reminders?: string[];
+  /** part of the day the habit belongs to; none = any time */
+  slot?: 'morning' | 'noon' | 'evening';
+  /** "avoid": stay at or under the limit (target); the default builds the habit up */
+  direction?: 'build' | 'avoid';
+  /** why it matters / who I want to be */
+  why?: string;
+  /** the cue: what it follows ("After coffee") */
+  after?: string;
+  /** the smallest version ("1 page") */
+  smallest?: string;
   id: string;
   name: string;
   kind: 'number' | 'check';

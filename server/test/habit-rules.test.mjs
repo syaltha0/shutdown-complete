@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {habitStats,habitLongest,shift} from '../../client/src/lib/habits.ts';
-import {planned,habitState,habitDue} from '../src/habit-rules.mjs';
+import {planned,habitState,habitDue,reminderTimes} from '../src/habit-rules.mjs';
 const h={id:'h',kind:'number',trackAsHabit:true,target:8,unit:'glasses'};
 const day=n=>({metrics:{h:n}}), get=()=>day(8);
 test('numeric habits keep partial and explicit zero, meeting the target completes',()=>{
@@ -36,4 +36,20 @@ test('effective target and frequency history preserve earlier completion and sch
  assert.equal(habitState(updated,day(8),'2026-11-19'),'done');assert.equal(habitState(updated,day(8),'2026-11-23'),'empty');
  assert.equal(planned(updated,'2026-11-19'),true);assert.equal(planned(updated,'2026-11-22'),false);
  assert.equal(habitStats(updated,['2026-11-18','2026-11-19'],get,'2026-11-23').done,2);
+});
+test('an avoid habit is done only by a logged value within its limit; an unlogged day is never a success',()=>{
+ const coffee={id:'c',kind:'number',trackAsHabit:true,direction:'avoid',target:2,unit:'cups'};
+ assert.equal(habitState(coffee,undefined),'empty');assert.equal(habitState(coffee,{metrics:{}}),'empty');
+ assert.equal(habitState(coffee,{metrics:{c:0}}),'done','an explicit zero is a record');
+ assert.equal(habitState(coffee,{metrics:{c:2}}),'done');
+ assert.equal(habitState(coffee,{metrics:{c:3}}),'empty','over the limit');
+ assert.equal(habitState(coffee,{metrics:{c:false},skippedHabits:['c']}),'skipped');
+ const stats=habitStats(coffee,['2026-11-27','2026-11-28','2026-11-29'],d=>d==='2026-11-27'?{metrics:{c:1}}:d==='2026-11-28'?{metrics:{c:5}}:undefined,'2026-11-29');
+ assert.deepEqual([stats.done,stats.total],[1,3]);
+ const check={id:'s',kind:'check',direction:'avoid'};
+ assert.equal(habitState(check,{metrics:{s:true}}),'done');assert.equal(habitState(check,undefined),'empty');
+});
+test('reminder times merge the single time with the extra list, valid and sorted',()=>{
+ assert.deepEqual(reminderTimes({remindAt:'21:00',reminders:['09:30','bad','21:00','24:00']}),['09:30','21:00']);
+ assert.deepEqual(reminderTimes({}),[]);assert.deepEqual(reminderTimes({reminders:'09:00'}),[]);
 });

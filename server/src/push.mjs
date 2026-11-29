@@ -1,4 +1,4 @@
-import { habitDue } from './habit-rules.mjs';
+import { habitDue, reminderTimes } from './habit-rules.mjs';
 import { inQuietHours } from './quiet.mjs';
 import { dayStartOf, onPlanningScale, planningParts } from './planday.mjs';
 import { createECDH, createCipheriv, hkdfSync, createPrivateKey, sign, randomBytes } from 'node:crypto';
@@ -105,14 +105,17 @@ function planningLocal(ms, timeZone, settings) {
 }
 const addDays = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86400_000).toISOString().slice(0, 10);
 
-/** Habits to remind of now: a check habit with its own time, due on this day, not yet done or skipped (pure; unit tested).
- *  Weekday 0 is Monday. A "days" habit is due on its days; a weekly quota is due every day until the week's count is met. */
+/** Habits to remind of now: one entry per habit and reminder time that has come, due on this day, not yet done, skipped or paused (pure; unit tested).
+ *  A habit may have several times (remindAt plus reminders); within the window only the latest time that has passed counts, so two close times do not ping twice.
+ *  Each entry carries the time it is for as remindAt. Weekday 0 is Monday. A "days" habit is due on its days; a weekly quota is due every day until the week's count is met. */
 export function habitsDue(settings, date, minute, dayOf) {
-  return (settings?.metrics ?? []).filter((h) => {
-    if (typeof h?.remindAt !== 'string' || !TIME.test(h.remindAt)) return false;
-    const d = minute - minutes(h.remindAt);
-    return d >= 0 && d < DAILY_WINDOW && habitDue(h,date,dayOf);
-  });
+  const out = [];
+  for (const h of settings?.metrics ?? []) {
+    if (!h || typeof h !== 'object') continue;
+    const now = reminderTimes(h).map((t) => ({ t, d: minute - minutes(t) })).filter((x) => x.d >= 0 && x.d < DAILY_WINDOW).sort((a, b) => a.d - b.d)[0];
+    if (now && habitDue(h, date, dayOf)) out.push({ ...h, remindAt: now.t });
+  }
+  return out;
 }
 
 export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto:admin@example.com', send = fetch, clock = Date.now, timers = true } = {}) {
