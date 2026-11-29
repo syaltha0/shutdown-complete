@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings } from '../App';
-import { addDays, clock, duration, fmtDay, nowMinutes, today } from '../lib/dates';
+import { addDays, clock, duration, fmtDay, getTimeFormat, nowMinutes, today } from '../lib/dates';
 import { ahead, planExam, sittingBlock, topicsLeft, type Exam } from '../lib/exam';
 import { useT } from '../lib/i18n';
 import { emptyDay, emptyMonth, uid, type DayDoc, type MonthDoc } from '../lib/model';
@@ -124,7 +124,7 @@ export function ExamPlanner({ open, exam, onClose, start }: { open: boolean; exa
           <div className="field">
             <label htmlFor="ex-to">{T.examTo}</label>
             <select id="ex-to" className="input num" value={e.to} onChange={(ev) => set({ to: Number(ev.target.value) })}>
-              {hours.filter((m) => m > e.from).map((m) => <option key={m} value={m}>{m === 1440 ? '24:00' : clock(m)}</option>)}
+              {hours.filter((m) => m > e.from).map((m) => <option key={m} value={m}>{m === 1440 && getTimeFormat() === '24h' ? '24:00' : clock(m)}</option>)}
             </select>
           </div>
         </div>

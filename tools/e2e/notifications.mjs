@@ -56,7 +56,7 @@ const allow = async ({ p }) => {
   const panel = p.locator('.notif-panel');
   await panel.waitFor();
   await p.locator('.notif-panel[data-state="off"]').waitFor();
-  await panel.locator('input[aria-labelledby=s-push]').click();
+  await panel.locator('input[aria-labelledby=s-push]:enabled').click();
   await p.locator('.notif-panel[data-state="on"]').waitFor();
 };
 
@@ -67,6 +67,7 @@ try {
   await p.goto(`${s.url}/settings/focus`);
   await p.locator('.notif-panel[data-state="off"]').waitFor();
   check('off: choices are unavailable until allowed', await p.locator('input[aria-labelledby=s-notif-focus]').isDisabled());
+  await p.locator('input[aria-labelledby=s-push]:enabled').waitFor();
   check('off: device switch is available', await p.locator('input[aria-labelledby=s-push]').isEnabled());
   await allow(A);
   check('subscription stored for this account', (await api.call(`/api/push?endpoint=${encodeURIComponent(sub.endpoint)}`)).body.subscribed === true);
@@ -90,8 +91,8 @@ try {
     if (await workDays.nth(index).getAttribute('aria-pressed') !== 'true') await workDays.nth(index).click();
   }
   await saveSettings(p);
-  const savedDays = (await api.get('settings')).value.workDays;
-  check('weekend reminders follow the saved work days', savedDays.includes(5) && savedDays.includes(6));
+  check('weekend reminders follow the saved work days', await until('all work days saved', async () =>
+    (await api.get('settings')).value.workDays?.join() === '0,1,2,3,4,5,6'));
   // leave the settings screen first, so its copy of the choices cannot be saved back over the reset below
   await p.goto('about:blank');
   await api.put('settings', { ...(await api.get('settings')).value, notify: undefined });
@@ -132,7 +133,8 @@ try {
   // morning and evening, at the time chosen, in the device's zone
   const m4 = received.length;
   await api.put(key, { ...base, shutdown: { done: true, at: new Date().toISOString(), steps: {} }, focus: { sessions: [], active: null } });
-  await api.put('settings', { ...(await api.get('settings')).value, notify: { focus: false, morning: true, morningAt: hhmm(0), evening: true, eveningAt: hhmm(0), weekends: true } });
+  const dailyAt = hhmm();
+  await api.put('settings', { ...(await api.get('settings')).value, notify: { focus: false, morning: true, morningAt: dailyAt, evening: true, eveningAt: dailyAt } });
   await until('morning push', () => opened(sub, m4).length > 0);
   await wait(1200);
   const got = opened(sub, m4);
@@ -183,7 +185,9 @@ try {
   await api.put('settings', { ...settingsNow, focus: { ...settingsNow.focus, autoBreak: false, sound: false } });
   await api.put(key, { ...base, focus: { sessions: [], active: phase({ startedAt: new Date(Date.now() - 61_000).toISOString() }) } });
   await p.goto(`${s.url}/focus?go=break`);
-  await until('break started by the button', async () => { const a = (await api.get(key)).value.focus.active; return a?.phase === 'short' && a.pausedLeft == null; });
+  await until('break started by the button', async () => { const a = (await api.get(key)).value.focus.active; return a?.phase === 'short' && a.pausedLeft == null; }).catch(async (err) => {
+    throw new Error(`${err.message} (${new URL(p.url()).pathname}${new URL(p.url()).search}, focus: ${JSON.stringify((await api.get(key)).value.focus)})`);
+  });
   check('button: the ended focus session was logged and the break runs', (await api.get(key)).value.focus.sessions.length === 1);
   await until('address cleaned', () => new URL(p.url()).search === '');
   await api.put(key, { ...base, focus: { sessions: [], active: null } });
@@ -194,6 +198,41 @@ try {
   await wait(1500);
   check('stale break button starts nothing', (await api.get(key)).value.focus.active === null);
   await A.c.close();
+
+  // The two scheduled task reminders go through the same browser delivery path.
+  const Q = await shell('en');
+  const date = '2026-11-24';
+  await Q.c.addInitScript(() => {
+    window.shownNotifications = [];
+    ServiceWorkerRegistration.prototype.showNotification = async (title, { body } = {}) => {
+      window.shownNotifications.push({ title, body });
+    };
+    const NativeNotification = window.Notification;
+    window.Notification = class extends NativeNotification {
+      constructor(title, { body } = {}) {
+        window.shownNotifications.push({ title, body });
+        return Object.create(new.target.prototype);
+      }
+    };
+  });
+  await Q.p.clock.install({ time: new Date(`${date}T05:59:30+03:00`) });
+  await Q.p.goto(`${s.url}/settings/focus`);
+  await Q.p.locator('input[aria-labelledby=s-quiet]').check();
+  await saveSettings(Q.p);
+  await until('quiet hours saved', async () => (await Q.api.get('settings')).value.quietHours?.enabled);
+  const seen = (key) => Q.p.waitForFunction((k) => JSON.parse(sessionStorage.getItem('sc-reminded') ?? '[]').includes(k), key);
+  await Q.api.put('inbox', { lists: [], items: [
+    { id: 'quiet', text: 'Quiet task', due: date, dueTime: '06:00', remind: 0, done: false },
+    { id: 'open', text: 'Outside task', due: date, dueTime: '07:00', remind: 0, done: false },
+  ] });
+  await seen(`${date}:due:quiet`);
+  await Q.p.clock.fastForward('00:45');
+  await seen(`${date}:remind:quiet:${date}06:00`);
+  await Q.p.clock.fastForward('01:00:00');
+  await Q.p.waitForFunction(() => window.shownNotifications.some(({ title, body }) => title === 'Outside task' && body?.includes('07:00')));
+  check('inside quiet hours: due task notification suppressed', !(await Q.p.evaluate(() => window.shownNotifications.some(({ title }) => title === 'Quiet task'))));
+  check('outside quiet hours: due task notification shown', await Q.p.evaluate(() => window.shownNotifications.some(({ title, body }) => title === 'Outside task' && body?.includes('07:00'))));
+  await Q.c.close();
 
   // ---- pictures: the section, light and dark, wide and narrow, English and Turkish ----
   for (const lang of ['en', 'tr']) {

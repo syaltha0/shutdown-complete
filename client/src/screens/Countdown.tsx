@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
+import { TimeSelect } from '../components/TimeSelect';
 import { IconPlus, IconX } from '../components/Icons';
-import { addDays, clock, fmtDay, longDate, parseISODate, today } from '../lib/dates';
+import { addDays, clock, fmtDay, longDate, parseISODate, timeValue, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { featureOn, uid, type Countdown, type CountdownKind } from '../lib/model';
 import { onLinkClick } from '../lib/router';
@@ -194,7 +195,7 @@ function CountdownForm({ initial, onSave, onRemove, onCancel }: { initial?: Coun
   const t = today();
   const [name, setName] = useState(initial?.name ?? '');
   const [date, setDate] = useState(initial?.date ?? '');
-  const [time, setTime] = useState(initial?.time != null ? clock(initial.time) : '');
+  const [time, setTime] = useState(initial?.time != null ? timeValue(initial.time) : '');
   const [kind, setKind] = useState<CountdownKind | undefined>(initial?.kind);
   const [yearly, setYearly] = useState(!!initial?.yearly);
   const pickKind = (k: CountdownKind) => { setKind(kind === k ? undefined : k); if (k === 'birthday' && !initial) setYearly(true); };
@@ -223,7 +224,7 @@ function CountdownForm({ initial, onSave, onRemove, onCancel }: { initial?: Coun
         </div>
         <div className="field">
           <label htmlFor="cd-time">{T.cdTime}</label>
-          <input id="cd-time" type="time" className="input num" value={time} onChange={(e) => setTime(e.target.value)} />
+          <TimeSelect id="cd-time" minuteStep={1} allowEmpty value={time} onChange={setTime} />
         </div>
       </div>
       <label className="switch-row"><input type="checkbox" className="switch" checked={yearly} onChange={(e) => setYearly(e.target.checked)} />{T.cdYearly}</label>

@@ -219,7 +219,6 @@
 .fw-next:focus-visible, .fw-submit:focus-visible, .fw-capture .input:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 
 /* Focus preferences share one layout in Settings and the timer card. */
-.focus-config input[type=time]:focus-within,
 .focus-config :is(input, select, button):focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 
 /* Both views occupy the timer's existing space; only preferences scroll. */

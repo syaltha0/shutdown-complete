@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { useAccount, useSettings } from '../App';
 import { api } from '../lib/api';
 import { Mark } from '../components/Icons';
-import { clock, longDate, today } from '../lib/dates';
+import { clock, clockHour, getTimeFormat, longDate, today } from '../lib/dates';
 import { getLang, useT } from '../lib/i18n';
 import { dailyFeatures, FEATURES } from '../lib/model';
 import type { MetricDef } from '../lib/model';
@@ -216,7 +216,7 @@ export function Welcome() {
   const ghostId = spot?.startsWith('metric:') ? spot.slice(7) : '';
   const ghostPreset = ghostId && !picked.has(ghostId) ? [...NUMBERS, ...CHECKS].find((p) => p.id === ghostId) : undefined;
   const ghost: MetricDef | undefined = ghostPreset && { ...ghostPreset, name: names[ghostPreset.id].name, unit: names[ghostPreset.id].unit };
-  const span = `${clock(shown.start * 60)}–${shown.end === 24 ? '24:00' : clock(shown.end * 60)}`;
+  const span = `${clock(shown.start * 60)}–${welcomeHour(shown.end)}`;
 
   return (
     <div className="welcome">
@@ -290,7 +290,7 @@ export function Welcome() {
                   <div className="wh-ticket" aria-live="polite">
                     <div className="wh-end"><b className="num">{clock(shown.start * 60)}</b><span>{T.startsAt}</span></div>
                     <div className="wh-line"><span className="num">{T.hoursADay(shown.end - shown.start)}</span></div>
-                    <div className="wh-end last"><b className="num">{shown.end === 24 ? '24:00' : clock(shown.end * 60)}</b><span>{W.shutdownAt}</span></div>
+                    <div className="wh-end last"><b className="num">{welcomeHour(shown.end)}</b><span>{W.shutdownAt}</span></div>
                   </div>
                   <DaySpan start={shown.start} end={shown.end} fixed={whole} labels={[T.startsAt, W.shutdownAt]}
                     onChange={(a, b) => { setStart(a); setEnd(b); }} />
@@ -394,10 +394,10 @@ function DaySpan({ start, end, fixed, labels, onChange }: { start: number; end: 
       ))}
       {!fixed && ([start, end] as number[]).map((h, k) => (
         <b key={k} data-end={k} className={close ? (k ? 'r' : 'l') : undefined} data-spot={k ? 'hours:end' : 'hours:start'} role="slider" tabIndex={0} aria-label={labels[k]} aria-valuemin={k ? start + 1 : 0} aria-valuemax={k ? 24 : end - 1}
-          aria-valuenow={h} aria-valuetext={h === 24 ? '24:00' : clock(h * 60)} style={{ left: `${(h / 24) * 100}%` }} onKeyDown={key(k as 0 | 1)} />
+          aria-valuenow={h} aria-valuetext={welcomeHour(h)} style={{ left: `${(h / 24) * 100}%` }} onKeyDown={key(k as 0 | 1)} />
       ))}
       {[0, 6, 12, 18, 24].map((h) => (
-        <span key={h} className={`num${h >= start && h <= end ? ' in' : ''}`} style={{ left: `${(h / 24) * 100}%` }}>{h === 24 ? '24' : clock(h * 60).slice(0, 2)}</span>
+        <span key={h} className={`num${h >= start && h <= end ? ' in' : ''}`} style={{ left: `${(h / 24) * 100}%` }}>{getTimeFormat() === '24h' ? welcomeHour(h).slice(0, 2) : clockHour(h * 60)}</span>
       ))}
     </div>
   );
@@ -534,7 +534,7 @@ function DaySketch({ done, name, start, end, whole, metrics, blocks: wanted, spo
             {/* a line per hour with its label on it (the end's too), dotted half hours between when there is room */}
             {Array.from({ length: hours + 1 }, (_, k) => (
               <div key={start + k} className={`ws-line${k === 0 || k === hours ? ' edge' : ''}${blocksPage ? dim(lineKept(k)) : ''}`} style={{ top: y(start + k) }}>
-                {labelled(k) && <span className="num">{start + k === 24 ? '24:00' : clock((start + k) * 60)}</span>}
+                {labelled(k) && <span className="num">{welcomeHour(start + k)}</span>}
               </div>
             ))}
             {ph >= 26 && Array.from({ length: hours }, (_, k) => <i key={`h${start + k}`} className="ws-half" style={{ top: y(start + k + 0.5) }} />)}
@@ -554,4 +554,7 @@ function DaySketch({ done, name, start, end, whole, metrics, blocks: wanted, spo
       </div>
     </aside>
   );
+}
+function welcomeHour(hour: number) {
+  return hour === 24 && getTimeFormat() === '24h' ? '24:00' : clock(hour * 60);
 }

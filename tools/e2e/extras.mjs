@@ -81,8 +81,8 @@ try {
   const hhmm = `${pad(soon.getHours())}:${pad(soon.getMinutes())}`;
   await row('Read chapter 5').locator('.tk-open').click();
   await openAdvanced();
-  await page.locator('.tk-detail input[type=time]').fill(hhmm);
-  await page.locator('.tk-detail .tk-two select').selectOption('5');
+  await page.locator('.tk-detail').getByLabel('Time', { exact: true }).selectOption(hhmm);
+  await page.locator('.tk-detail').getByLabel('Remind me', { exact: true }).selectOption('5');
   await wait(1500);
   t = await task('t1');
   check('a due time and a reminder are kept', t.dueTime === hhmm && t.remind === 5, JSON.stringify(t));

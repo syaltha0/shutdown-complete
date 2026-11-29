@@ -67,7 +67,36 @@ try {
   }
 
   // ---- Time format: 24-hour by default, 12-hour on request; stored values stay HH:MM
+  const formatSettings = (await api.get('settings')).value;
+  await api.put('settings', {
+    ...formatSettings,
+    metrics: [...formatSettings.metrics, { id: 'format-habit', name: 'Format habit', kind: 'check', trackAsHabit: true, remindAt: '09:00' }],
+    countdowns: [{ id: 'format-countdown', name: 'Format countdown', date: '2026-12-02', time: 547 }],
+  });
+  await api.put('inbox', { lists: [], items: [{ id: 'format-task', text: 'Format task', done: false, due: '2026-11-29', dueTime: '09:07' }] });
+  const checkPickers = async (twelveHour) => {
+    const expectTime = async (picker, name, selected) => {
+      await picker.waitFor();
+      const hours = await picker.locator('option[value$=":00"]').allTextContents();
+      equal(hours, Array.from({ length: 24 }, (_, h) => twelveHour
+        ? `${h % 12 || 12}:00 ${h < 12 ? 'AM' : 'PM'}`
+        : `${String(h).padStart(2, '0')}:00`), `${name}: all hours follow Settings`);
+      equal(await picker.inputValue(), selected, `${name}: the stored time is selected`);
+    };
+    await p.goto(srv.url + '/tasks');
+    await p.locator('.tk-row', { hasText: 'Format task' }).locator('.tk-open').click();
+    await p.locator('.tk-advanced summary').click();
+    await expectTime(p.locator('.tk-detail').getByLabel('Time', { exact: true }), 'Task', '09:07');
+    await p.goto(srv.url + '/habits');
+    await p.locator('#habit-format-habit .hv-disclosure').click();
+    await p.locator('#detail-format-habit .hv-edit > summary').click();
+    await expectTime(p.getByLabel('Format habit / Reminder', { exact: true }), 'Habit', '09:00');
+    await p.goto(srv.url + '/countdown');
+    await p.locator('.cd-card', { hasText: 'Format countdown' }).getByRole('button', { name: 'Change' }).click();
+    await expectTime(p.getByLabel('Time (optional)'), 'Countdown', '09:07');
+  };
   ({ ctx, p } = await page('2026-11-29T12:00:00'));
+  await checkPickers(false);
   await saveSettings(p);await p.goto(srv.url + '/day/2026-11-29');
   await p.locator('.block').first().waitFor();
   let text = await p.locator('main, .canvas').first().innerText();
@@ -79,6 +108,7 @@ try {
   await saveSettings(p);await p.goto(srv.url+'/settings/general');
   await p.locator('[aria-labelledby=s-time-format]').getByRole('button', { name: '12-hour', exact: true }).click();
   await until('time format saved', async () => (await api.get('settings')).value.timeFormat === '12h');
+  await checkPickers(true);
   await saveSettings(p);await p.goto(srv.url+'/settings/focus');
   equal(await morning.first().locator('option[value="09:00"]').textContent(), '9:00 AM', '12-hour: a time select option reads 9:00 AM');
   equal(await morning.first().inputValue(), '08:30', 'the select still holds HH:MM');

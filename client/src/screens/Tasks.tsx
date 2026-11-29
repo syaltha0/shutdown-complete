@@ -5,6 +5,7 @@ import { decideMoves, postponed } from '../lib/taskDeferral';
 import { PlannedBlocks } from '../components/TaskBlockLink';
 import './TasksExtras.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { TimeSelect } from '../components/TimeSelect';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconBell, IconGrip, IconMore, IconPlus, IconNotes, IconRepeat, IconSearch, IconTag, IconX } from '../components/Icons';
@@ -578,10 +579,13 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
         {t.due && (
           <div className="tk-two">
             <label className="field"><span>{T.tkDueTime}</span>
-              <input type="time" className="input num" value={t.dueTime ?? ''} onChange={(e) => set({ dueTime: e.target.value || undefined, ...(e.target.value ? (!t.dueTime && t.remind === undefined && settings.defaultTaskReminder != null ? { remind: settings.defaultTaskReminder } : {}) : { remind: undefined }) })} />
+              <TimeSelect aria-label={T.tkDueTime} minuteStep={1} allowEmpty value={t.dueTime ?? ''} onChange={(value) => {
+                const remind = value ? t.remind ?? (t.dueTime ? undefined : settings.defaultTaskReminder ?? undefined) : undefined;
+                set({ dueTime: value || undefined, remind });
+              }} />
             </label>
             <label className="field"><span>{T.tkRemind}</span>
-              <select className="input" value={t.remind ?? ''} disabled={!t.dueTime} onChange={(e) => set({ remind: e.target.value === '' ? undefined : Number(e.target.value) })}>
+              <select className="input" aria-label={T.tkRemind} value={t.remind ?? ''} disabled={!t.dueTime} onChange={(e) => set({ remind: e.target.value === '' ? undefined : Number(e.target.value) })}>
                 <option value="">{T.tkRemindNone}</option>
                 {REMINDS.map((m) => <option key={m} value={m}>{m === 0 ? T.tkRemindAt : T.tkRemindBefore(m >= 1440 ? T.tkDaysN(m / 1440) : duration(m))}</option>)}
               </select>

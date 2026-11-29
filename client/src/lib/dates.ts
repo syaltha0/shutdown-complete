@@ -129,10 +129,12 @@ let timeFormat: TimeFormat = '24h';
 export const setTimeFormat = (f: TimeFormat | undefined) => { timeFormat = f === '12h' ? '12h' : '24h'; };
 export const getTimeFormat = () => timeFormat;
 
+export const timeValue = (m: number) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+
 /** Minutes since midnight -> 09:30, or 9:30 AM on the 12-hour clock. The one place a time is turned into text. */
 export const clock = (m: number) => {
   const h = Math.floor(m / 60) % 24, r = m % 60;
-  if (timeFormat === '24h') return `${pad(h)}:${pad(r)}`;
+  if (timeFormat === '24h') return timeValue(m);
   return `${h % 12 || 12}:${pad(r)} ${T().meridiem[h < 12 ? 0 : 1]}`;
 };
 /** The grid's hour labels: 09:00, or the compact 9 AM on the 12-hour clock where a gutter is narrow. */

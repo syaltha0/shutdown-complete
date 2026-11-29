@@ -279,7 +279,7 @@ try {
   await p.getByRole('switch', {name: 'Scheduled breaks', exact: true}).check();
   await p.getByRole('button', {name: 'Add break', exact: true}).click();
   await p.getByLabel('Break name', {exact: true}).fill('Tea');
-  await p.getByLabel('Break time', {exact: true}).fill('15:45');
+  await p.getByLabel('Break time', {exact: true}).selectOption('15:45');
   await p.getByLabel('min', {exact: true}).fill('12');
   await configSaved(f => f.breaks?.some(b => b.label === 'Tea' && b.time === '15:45' && b.minutes === 12));
   await p.getByRole('button', {name: 'Remove break', exact: true}).click();
