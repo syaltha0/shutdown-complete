@@ -438,11 +438,29 @@ app.post('/api/auth/reset', async (c) => {
   return c.json({ ok: true });
 });
 
-app.get('/api/auth/email-change', async (c) => {
+// Opening the link only shows a confirm button: mail scanners that prefetch links must not complete the change.
+app.get('/api/auth/email-change', (c) => {
   c.header('Cache-Control', 'no-store');
   c.header('Referrer-Policy', 'no-referrer');
   if (c.req.method !== 'GET') return fail(c, 'expired', 410);
   const token = c.req.query('token') || '';
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token) || !db.tokens.peek(sha256(token), 'email-change')) return fail(c, 'expired', 410);
+  const tr = /^tr\b/i.test(c.req.header('accept-language') || '');
+  const t = tr
+    ? { title: 'E-posta değişikliğini onayla', lead: 'Hesabın bundan sonra bu adresi kullanacak.', go: 'Onayla' }
+    : { title: 'Confirm your e-mail change', lead: 'Your account will use this address from now on.', go: 'Confirm' };
+  return c.html(`<!doctype html><html lang="${tr ? 'tr' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${t.title}</title></head>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;box-sizing:border-box;font-family:system-ui,sans-serif;background:#fafafa;color:#111">
+<form method="post" action="/api/auth/email-change" style="max-width:360px;padding:24px;border:1px solid #ddd;border-radius:10px;background:#fff">
+<h1 style="font-size:20px;font-weight:500;margin:0 0 8px">${t.title}</h1><p style="margin:0 0 18px;color:#555">${t.lead}</p>
+<input type="hidden" name="token" value="${token}"><button type="submit" style="font:inherit;padding:10px 18px;border:0;border-radius:8px;background:#111;color:#fff;cursor:pointer">${t.go}</button></form></body></html>`);
+});
+
+app.post('/api/auth/email-change', async (c) => {
+  c.header('Cache-Control', 'no-store');
+  c.header('Referrer-Policy', 'no-referrer');
+  const form = await c.req.parseBody().catch(() => ({}));
+  const token = typeof form.token === 'string' ? form.token : '';
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return fail(c, 'expired', 410);
   const result = db.transaction(() => {
     const pending = db.tokens.take(sha256(token), 'email-change');

@@ -86,13 +86,20 @@ try {
   assert.equal((await signIn(oldEmail)).status, 200);
   console.log('PASS only the old address signs in before verification');
 
+  // a prefetching mail scanner only GETs the link: that must not change anything
+  assert.equal((await fetch(link)).status, 200);
+  assert.equal((await signIn(oldEmail)).status, 200);
+  assert.equal((await signIn(newEmail)).status, 401);
+  console.log('PASS opening the link alone does not change the address');
   await page.goto(link);
+  await page.getByRole('button', { name: /Confirm|Onayla/ }).click();
   await page.waitForURL('**/settings/account');
   assert.equal(await row.locator('.set-summary').innerText(), newEmail);
   assert.equal((await signIn(newEmail)).status, 200);
   assert.equal((await signIn(oldEmail)).status, 401);
   assert.match(delivery(3, oldEmail), /Subject: Your Shutdown Complete e-mail was changed/);
   assert.equal((await fetch(link)).status, 410);
+  assert.equal((await fetch(server.url + '/api/auth/email-change', { method: 'POST', body: new URLSearchParams({ token: path.split('token=')[1] }) })).status, 410);
   assert.equal((await owner.call('/api/auth/reset', { token: resetToken, password })).status, 410);
   const { body: log } = await owner.call('/api/admin/security-log');
   assert.ok(log.items.some(item => item.kind === 'account.email-change'));
