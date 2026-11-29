@@ -164,7 +164,7 @@ try {
     await card('a-dav').locator('.dav-pw code').waitFor();
     const appPassword = await card('a-dav').locator('.dav-pw code').innerText();
     check('CalDAV app password copies to clipboard', await copy(taskApps, appPassword, 'Copy the app password'));
-    const dav = () => fetch(srv.url + '/dav/', { method: 'PROPFIND', headers: { authorization: 'Basic ' + Buffer.from('robin@hale.test:' + appPassword).toString('base64') } });
+    const dav = (password = appPassword) => fetch(srv.url + '/dav/', { method: 'PROPFIND', headers: { authorization: 'Basic ' + Buffer.from('robin@hale.test:' + password).toString('base64') } });
     check('app password authenticates CalDAV PROPFIND', (await dav()).status === 207);
     await page.reload();
     const appPasswordRow = taskApps.locator('.session-row').filter({ hasText: 'Review DAV' });
@@ -176,10 +176,19 @@ try {
     await taskApps.getByRole('alert').waitFor({ timeout: 5000 });
     check('individual app password revoke failure visible with editor closed', (await dav()).status === 207);
     await page.unroute('**/api/account/app-passwords/*');
-    page.once('dialog', async dialog => { check('revoke confirmation lists device', dialog.message().includes('Review DAV')); await dialog.accept(); });
+    await revokePassword.click();
+    await appPasswordRow.waitFor({ state: 'detached' });
+    check('individual app password revoke blocks CalDAV', (await dav()).status === 401);
+
+    await open('a-dav');
+    await page.locator('#a-dav-name').fill('Second DAV device');
+    await taskApps.getByRole('button', { name: 'Make an app password', exact: true }).click();
+    const secondPassword = await taskApps.locator('.dav-pw code').innerText();
+    check('second app password can authenticate', (await dav(secondPassword)).status === 207);
+    page.once('dialog', async dialog => { check('revoke confirmation lists device', dialog.message().includes('Second DAV device')); await dialog.accept(); });
     await card('a-dav').getByRole('button', { name: 'Revoke all app passwords', exact: true }).click();
     await card('a-dav').locator('.session-row').waitFor({ state: 'detached' });
-    check('app password revoked', (await dav()).status === 401);
+    check('bulk app password revoke blocks CalDAV', (await dav(secondPassword)).status === 401);
     await open('a-nc');
     await page.locator('#a-nc-url').fill('https://unreachable.invalid');
     await page.locator('#a-nc-user').fill('review');
@@ -330,7 +339,10 @@ try {
     await file.getByRole('link', { name: 'Download', exact: true }).click();
     const backup = await backupDownload;
     check('backup download succeeds', !(await backup.failure()));
-    await page.locator('input[type=file]').setInputFiles(await backup.path());
+    await card('status-backup').getByRole('button', { name: 'New backup', exact: true }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Bring a backup from a file', exact: true }).click();
+    await (await chooser).setFiles(await backup.path());
     await card('status-backup').getByRole('button', { name: 'New backup', exact: true }).waitFor({ state: 'visible' });
 
     await page.waitForFunction(() => [...document.querySelectorAll('.status-backup-file')].some(e => e.textContent.includes('brought from a file')));
@@ -422,6 +434,11 @@ try {
     await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: srv.url }]);
     await saveSettings(page);await page.goto(srv.url + '/settings/server');
     const restoreFile = page.locator('.status-backup-file').first();
+    await restoreFile.getByRole('button', { name: /^Backup of / }).click();
+    await restoreFile.getByRole('button', { name: 'Restore', exact: true }).click();
+    await restoreFile.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await restoreFile.locator('input[type=password]').waitFor({ state: 'detached' });
+    check('backup restore confirmation can be cancelled', (await api.call('/api/account')).status === 200);
     await restoreFile.getByRole('button', { name: /^Backup of / }).click();
     await restoreFile.getByRole('button', { name: 'Restore', exact: true }).click();
     await restoreFile.locator('input[type=password]').fill('incorrect-password');
