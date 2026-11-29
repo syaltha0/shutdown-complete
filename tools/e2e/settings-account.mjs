@@ -15,6 +15,7 @@ assert.equal(statusFixture.status, 200);
 const browser = await launch();
 let restored;
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: srv.url });
 await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: srv.url }]);
 const page = await ctx.newPage();
 const stage = process.argv.includes('--before') ? 'before' : 'after';
@@ -23,6 +24,12 @@ mkdirSync(dir, { recursive: true });
 let passed = 0;
 const check = (name, ok) => { assert.ok(ok, name); passed++; console.log('PASS ' + name); };
 const card = id => page.locator(`section.set-row[aria-labelledby="${id}"]`);
+const copy = async (section, expected, label = 'Copy') => {
+  await section.getByRole('button', { name: label, exact: true }).click();
+  await section.getByRole('button', { name: label === 'Copy' ? 'Copied' : label, exact: true }).filter({ hasText: /^Copied$/ }).waitFor();
+  const pasted = await page.evaluate(() => navigator.clipboard.readText());
+  return pasted.replaceAll('\r\n', '\n') === expected;
+};
 // Complex rows open their editor with the row's own toggle; reopen after a reload.
 const open = async id => { const t = card(id).locator(':scope > .set-control > .set-toggle'); if (await t.getAttribute('aria-expanded') === 'false') await t.click(); };
 try {
@@ -115,6 +122,8 @@ try {
     await card('a-2fa').getByRole('button', { name: 'Confirm', exact: true }).click();
     await card('a-2fa').locator('.codes').waitFor();
     check('TOTP enable returns recovery codes', await card('a-2fa').locator('.codes span').count() > 0);
+    const recoveryCodes = await card('a-2fa').locator('.codes span').allTextContents();
+    check('recovery codes copy to clipboard', await copy(card('a-2fa'), recoveryCodes.join('\n')));
     const download = page.waitForEvent('download');
     await card('a-2fa').getByRole('button', { name: 'Download', exact: true }).click();
     check('recovery codes download', (await download).suggestedFilename().endsWith('.txt'));
@@ -148,12 +157,25 @@ try {
     check('calendar revoke denies URL', (await fetch(rotated)).status === 404);
 
     await open('a-dav');
+    const taskApps = card('a-dav');
+    check('CalDAV address copies to clipboard', await copy(taskApps, await taskApps.locator('.set-address code').innerText(), 'Copy the server address'));
     await page.locator('#a-dav-name').fill('Review DAV');
     await card('a-dav').getByRole('button', { name: 'Make an app password', exact: true }).click();
     await card('a-dav').locator('.dav-pw code').waitFor();
     const appPassword = await card('a-dav').locator('.dav-pw code').innerText();
+    check('CalDAV app password copies to clipboard', await copy(taskApps, appPassword, 'Copy the app password'));
     const dav = () => fetch(srv.url + '/dav/', { method: 'PROPFIND', headers: { authorization: 'Basic ' + Buffer.from('robin@hale.test:' + appPassword).toString('base64') } });
     check('app password authenticates CalDAV PROPFIND', (await dav()).status === 207);
+    await page.reload();
+    const appPasswordRow = taskApps.locator('.session-row').filter({ hasText: 'Review DAV' });
+    await appPasswordRow.waitFor();
+    check('app password persists after reload', await taskApps.locator('.dav-pw').count() === 0);
+    const revokePassword = appPasswordRow.getByRole('button', { name: /revoke/i });
+    await fail('**/api/account/app-passwords/*');
+    await revokePassword.click();
+    await taskApps.getByRole('alert').waitFor({ timeout: 5000 });
+    check('individual app password revoke failure visible with editor closed', (await dav()).status === 207);
+    await page.unroute('**/api/account/app-passwords/*');
     page.once('dialog', async dialog => { check('revoke confirmation lists device', dialog.message().includes('Review DAV')); await dialog.accept(); });
     await card('a-dav').getByRole('button', { name: 'Revoke all app passwords', exact: true }).click();
     await card('a-dav').locator('.session-row').waitFor({ state: 'detached' });
@@ -200,6 +222,7 @@ try {
     await card('s-requests').locator('.session-row').filter({ hasText: 'approve@example.test' }).locator('button').first().click();
     await card('s-requests').locator('.invite-link input').waitFor();
     check('request approved with invitation', true);
+    check('approved request invitation copies to clipboard', await copy(card('s-requests'), await card('s-requests').locator('.invite-link input').inputValue()));
     await card('s-requests').locator('.session-row').filter({ hasText: 'reject@example.test' }).locator('button').last().click();
     await card('s-requests').locator('.session-row').waitFor({ state: 'detached' });
     check('request rejected', true);
@@ -264,6 +287,7 @@ try {
     await card('s-invites').locator('button[type=submit]').click();
     await card('s-invites').locator('.invite-link input').waitFor();
     check('invitation created', (await card('s-invites').locator('.invite-link input').inputValue()).includes('/register?invite='));
+    check('created invitation copies to clipboard', await copy(card('s-invites'), await card('s-invites').locator('.invite-link input').inputValue()));
     await fail('**/api/admin/invites/*');
     await card('s-invites').getByRole('button', { name: 'Revoke', exact: true }).click();
     await card('s-invites').getByRole('alert').waitFor();

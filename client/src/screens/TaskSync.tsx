@@ -55,8 +55,8 @@ export function TaskApps() {
         {info.passwords.map((p) => (
           <div className="set-item session-row" key={p.id}>
             <span><b>{p.name}</b><small className="num">{W.made(ago(p.created))} · {p.lastUsed ? W.lastUsed(ago(p.lastUsed)) : W.neverUsed}</small></span>
-            <button type="button" className="btn ghost icon" aria-label={W.revoke(p.name)} title={W.revoke(p.name)}
-              onClick={() => { setActionFailed(false); api.appPasswordRemove(p.id).then((r) => { setInfo(r); if (fresh?.name === p.name) setFresh(null); }).catch(() => setActionFailed(true)); }}><IconX /></button>
+            <button type="button" className="btn ghost icon" aria-label={W.revoke(p.name)} title={W.revoke(p.name)} disabled={revoke.busy}
+              onClick={() => { setActionFailed(false); void revoke.run(async () => { setInfo(await api.appPasswordRemove(p.id)); if (fresh?.name === p.name) setFresh(null); }); }}><IconX /></button>
           </div>
         ))}
       </div>
