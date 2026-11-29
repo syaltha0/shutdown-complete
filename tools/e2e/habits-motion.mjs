@@ -33,15 +33,18 @@ try {
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${layout} ${width} overflow`);
   await shot(`${layout}-${width}-${theme}-amount-detail`);
   await p.locator('#detail-motion0 .hv-edit > summary').click();
-  if (layout === 'list') {
-   await p.locator('#detail-motion0 .hv-controls').scrollIntoViewIfNeeded();
-   await shot(`${layout}-${width}-${theme}-amount-edit`);
-  }
+  const currentBar=p.locator('#detail-motion0 .hv-bar-track .is-current');
+  assert.equal(await currentBar.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(29, 95, 191)');
+  await p.locator('#detail-motion0 .hv-edit').evaluate(el=>el.scrollIntoView({block:'start'}));
+  await shot(`${layout}-${width}-${theme}-amount-edit`);
   await p.locator('#detail-motion0 input').first().focus();await p.keyboard.press('Escape');
   assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert(await toggle.evaluate(el=>el===document.activeElement));
   await p.waitForTimeout(180);
   await p.locator('#habit-motion1 .hv-disclosure').click();
   await p.waitForTimeout(250);await shot(`${layout}-${width}-${theme}-plain-detail`);
+  await p.locator('#detail-motion1 .hv-edit > summary').click();
+  await p.locator('#detail-motion1 .hv-edit').evaluate(el=>el.scrollIntoView({block:'start'}));
+  await shot(`${layout}-${width}-${theme}-plain-edit`);
   await p.locator('.hv-drawer-close').click();await p.waitForTimeout(180);
   await p.locator('#habit-motion1 .hv-today').click();await p.waitForTimeout(60);await shot(`${layout}-${width}-${theme}-check`);
   await p.waitForTimeout(200);
@@ -65,5 +68,5 @@ try {
   await p.locator('.hv-disclosure').first().click();await p.waitForTimeout(30);
   assert.equal(await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running' && a.effect?.target?.closest?.('.habits-v2')).length),0,preference+' disables motion');
  }
- assert.deepEqual(errors,[]);console.log('PASS habits-motion: drawer semantics, Escape/focus, 20 detail screenshots, month row geometry, attribute/system reduced motion; '+out);
+ assert.deepEqual(errors,[]);console.log('PASS habits-motion: drawer semantics, Escape/focus, 40 detail and edit screenshots, month row geometry, attribute/system reduced motion; '+out);
 }finally{await b.close();await s.stop();}

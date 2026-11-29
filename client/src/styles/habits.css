@@ -73,6 +73,7 @@
 .hv-month .num { text-align: end; }
 .hv-bar-track { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--text) 8%, transparent); }
 .hv-bar-track i { display: block; height: 100%; border-radius: inherit; background: rgb(29 95 191 / 42%); }
+.hv-bar-track .is-current { background: #1d5fbf; }
 .hv-month[data-empty="true"] .hv-bar-track { height: 1px; }
 .hv-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; padding-top: 12px; }
 .hv-controls .input { width: 100%; min-width: 0; }
