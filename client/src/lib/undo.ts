@@ -12,11 +12,11 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 /** Something was deleted: offer to put it back. `restore` must re-insert it into the latest state, not overwrite it. */
-export function offerUndo(message: string, restore: () => void) {
-  const offer = { id: ++n, message, restore, until: Date.now() + WINDOW };
+export function offerUndo(message: string, restore: () => void, windowMs = WINDOW) {
+  const offer = { id: ++n, message, restore, until: Date.now() + windowMs };
   current = offer;
   emit();
-  window.setTimeout(() => { if (current === offer) { current = null; emit(); } }, WINDOW);
+  window.setTimeout(() => { if (current === offer) { current = null; emit(); } }, windowMs);
 }
 
 /** Puts back the latest deletion, if it is still on offer. */

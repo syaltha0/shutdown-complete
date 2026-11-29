@@ -1074,6 +1074,14 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   habitSelected: 'Haftanın seçili günleri',
   habitWeekly: 'Haftada kaç kez',
   habitSkipped: 'Atlandı / izin günü',
+  habitUx: {
+    editEntry: 'Kaydı düzenle…', status: 'Durum', recorded: 'Değer', entryNotPlanned: 'O gün planlı değil; yalnız not kaydedilir.', entrySaved: 'Kayıt güncellendi',
+    last12: 'Son 12 hafta', last12Summary: (done: number, total: number) => `Son 12 hafta: planlı ${total} günün ${done} günü tamamlandı.`,
+    yearSummary: (done: number, partial: number, skipped: number, planned: number) => `Son 52 hafta: ${planned} planlı günün ${done} günü tamamlandı, ${partial} günü kısmi, ${skipped} günü atlandı.`,
+    legend: 'Gösterge', legendDone: 'Tamamlandı', legendPartial: 'Kısmi', legendSkipped: 'Atlandı', legendOff: 'Planlı değil', legendFuture: 'Gelecek',
+    filterLabel: 'Göster', all: 'Tümü', remaining: 'Kalan', search: 'Alışkanlık ara', nothingRemaining: 'Bugün için kalan alışkanlık yok.', noMatch: 'Aramayla eşleşen alışkanlık yok.', showAll: 'Tümünü göster',
+    f2: 'F2: kaydı düzenle'
+  },
   habitArchive: 'Arşivle',
   habitRestore: 'Geri al',
   habitUp: 'Yukarı taşı',

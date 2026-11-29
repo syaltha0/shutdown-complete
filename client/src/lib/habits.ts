@@ -53,7 +53,8 @@ export function habitHeatmap(h: MetricDef, get: (date: string) => DayDoc | null 
     const fraction = h.frequency?.mode === 'weekly'
       ? habitStats(h, Array.from({length: 7}, (_, j) => shift(monday(date), j)), get, end).rate : 1;
     const level = date <= end && planned(h, date) && state === 'done' ? Math.max(1, Math.ceil(fraction * 4)) : 0;
-    return { date, week, day, state, level };
+    const partial = h.kind === 'number' && date <= end && state === 'empty' && Number(get(date)?.metrics[h.id]) > 0;
+    return { date, week, day, state, level, partial };
   });
 }
 
