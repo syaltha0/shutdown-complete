@@ -205,7 +205,7 @@ return <button key={d} className={`hcell${done ? ' on' : ''}${!done && !avoid &&
               const tot = weeks.reduce((n,w) => n + w.dates.length,0), got = weeks.reduce((n,w) => n + w.done,0);
               return <div className="hv-mini-wrap" role="img" aria-label={T.habitUx.last12Summary(got,tot)}>
                 <span className="hv-mini-label" aria-hidden="true">{T.habitUx.last12}</span>
-                <div className="hv-mini" aria-hidden="true">{weeks.map(({first,dates,done},i) => <span key={first} className={'hv-week-bar'+(i === 11 ? ' is-current' : '')} title={fmtDay(first,{day:'numeric'})+'–'+fmtDay(shift(first,6),{day:'numeric',month:'short'})+' · '+done+'/'+dates.length}><i style={{height: Math.max(0,dates.length ? done/dates.length*32 : 0)}} /></span>)}</div>
+                <div className="hv-mini" aria-hidden="true">{weeks.flatMap(({first}) => Array.from({length:7},(_,i) => {const date=shift(first,i), state=habitState(h,get(date),date);return <i key={date} className={`hv-texture-dot ${state}`} data-future={date > t} title={T.habitCellLabel(h.name,longDate(date),state)} />;}))}</div>
                 <div className="hv-mini-months" aria-hidden="true">{weeks.map(({first},i) => <span key={first}>{i === 0 || first.slice(0,7) !== weeks[i-1].first.slice(0,7) ? fmtDay(first,{month:'short'}) : ''}</span>)}</div>
               </div>;
             })()}
