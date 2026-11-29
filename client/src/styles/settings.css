@@ -77,7 +77,7 @@
 .settings .btn.icon { width: var(--set-control); padding: 0; justify-content: center; }
 .settings .btn.ghost.icon { color: var(--muted); }
 .settings .btn.ghost.icon:hover, .settings .btn.ghost.icon[aria-expanded="true"] { color: var(--text); background: var(--raised); }
-.settings .btn.danger { color: var(--negative); border-color: var(--error-border); }
+.settings .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
 .settings .kb-pop-head .btn.icon { width: 32px; height: 32px; min-height: 32px; }
 
 /* a row that is one action: the title is the button or link, stretched over the whole row; chevron at the right */
