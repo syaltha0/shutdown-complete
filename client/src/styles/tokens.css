@@ -26,7 +26,6 @@
   --negative: var(--text);
   --warning: var(--text);
   --focus-short: #2e7d32;
-  --danger: #c4242a; /* only the final, irreversible confirm in Settings */
   --pill-positive-bg: var(--pill-neutral-bg); --pill-positive-ink: var(--pill-neutral-ink);
   --pill-negative-bg: var(--pill-neutral-bg); --pill-negative-ink: var(--pill-neutral-ink);
   --pill-warning-bg: var(--pill-neutral-bg); --pill-warning-ink: var(--pill-neutral-ink);
@@ -81,7 +80,6 @@
   --primary-ink: #0b0b0b;
   --primary-hover: #d9d9d9;
   --focus-short: #3fc07a;
-  --danger: #ef6b6b;
   --pill-neutral-bg: #262626; --pill-neutral-ink: #d6d6d6;
   --chart-1: #b5b5b5; --chart-2: #8a8a8a; --chart-muted: #4a4a4a;
   --line-strong: #8a8a8a; --line-mid: #6b6b6b; --line-soft: #4a4a4a;
