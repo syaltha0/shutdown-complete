@@ -17,7 +17,7 @@ try {
  assert.match(await p.locator('.b-today').innerText(),/Tasks: 2 due today/);
  assert.equal(await p.locator('.b-today input.check').count(),1);
  await api.put('settings',{...settings,unifiedTasks:true,features:{...settings.features,inbox:true}});
- await p.reload(); await p.locator('.b-today').waitFor();
+ await p.reload(); await p.locator('.b-today').waitFor(); await p.waitForFunction(()=>document.querySelectorAll('.b-today input.check').length===3,null,{timeout:10000}).catch(()=>{});
  assert.equal(await p.locator('.b-today input.check').count(),3);
  assert.doesNotMatch(await p.locator('.b-today').innerText(),/Tasks: .*due today/);
  await p.getByRole('checkbox',{name:'Listed task',exact:false}).click();
