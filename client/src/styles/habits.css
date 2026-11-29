@@ -500,3 +500,6 @@ button.hv-progress:disabled { cursor: default; }
  .hv-layout-grid .hv-habit > .hrow { grid-template-columns: 70px minmax(0,1fr) 44px; }
  .hv-layout-grid .hv-history { padding-right: 0; }
 }
+/* Halkalar: the 12-week texture is one compact block, not spread across the tile */
+.hv-layout-grid .hv-mini-wrap { width: auto; max-width: none; justify-self: start; }
+.hv-layout-grid .hv-habit .hv-mini { grid-template-columns: repeat(12,5px); grid-template-rows: repeat(7,5px); gap: 2px; justify-content: start; width: max-content; }
