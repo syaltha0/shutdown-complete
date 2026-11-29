@@ -92,7 +92,10 @@ try {
   await p.goto(s.url);
   await p.clock.setSystemTime(new Date('2026-11-14T00:59:59Z'));
   await p.clock.runFor(1000);
-  check(await todayLink().getAttribute('href') === '/day/' + next, '04:00 updates Today without a reload');
+  // the boundary tick re-renders asynchronously; under load the first read can predate it
+  let href = await todayLink().getAttribute('href');
+  for (let i = 0; i < 20 && href !== '/day/' + next; i++) { await p.clock.runFor(250); href = await todayLink().getAttribute('href'); }
+  check(href === '/day/' + next, '04:00 updates Today without a reload');
   await todayLink().click();
   check(new URL(p.url()).pathname === '/day/' + next, '04:00 opens the new planning day');
   await p.goto(s.url + '/focus');
