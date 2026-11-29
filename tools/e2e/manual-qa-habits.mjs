@@ -17,7 +17,7 @@ try {
  await p.goto(s.url+'/day/2026-11-17'); await p.locator('.metrics-box').waitFor();
  assert.equal(await p.locator('.metrics-box').getByText('QA archived',{exact:true}).count(),0);
  console.log('PASS archived habit absent from metric selectors and daily metrics');
- await p.goto(s.url+'/habits'); await p.locator('.hv-name').first().click();
+ await p.goto(s.url+'/habits'); await p.locator('.hv-disclosure').first().click();
  const cell = p.locator('.hcell').first(); assert.match(await cell.getAttribute('aria-label'), /: (done|skipped|not yet)$/);
  assert.ok(!(await cell.getAttribute('aria-label')).includes('/'));
  await cell.press('F2');await p.getByRole('dialog',{name:'Day details',exact:true}).waitFor();

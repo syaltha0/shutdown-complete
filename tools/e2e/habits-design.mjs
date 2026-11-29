@@ -6,7 +6,7 @@ import {startServer,client} from '../lib/server.mjs';
 import {demoAccount,iso} from '../lib/demo.mjs';
 import {shift} from '../../client/src/lib/habits.ts';
 const out=`${process.env.TEMP}/habits-impl2`;mkdirSync(out,{recursive:true});
-const s=await startServer(),b=await launch();
+const s=await startServer({env:process.env.HABITS_TEST_DIST ? {STATIC_DIR:process.env.HABITS_TEST_DIST} : {}}),b=await launch();
 try {
  const api=await demoAccount(client(s.url),{lang:'tr'}),settings=(await api.get('settings')).value;
  const t=iso(new Date()),first=shift(t,-83),names=['Su iç','Kitap oku','Yürüyüş yap','Esneme','İngilizce çalış','Günlük yaz','Ekransız akşam','Günü planla','Meditasyon'];
@@ -34,11 +34,11 @@ try {
   await p.locator('.hv-add-actions button[type=button]').click();
  }
  await p.setViewportSize({width:1440,height:900});await p.evaluate(()=>document.documentElement.dataset.theme='light');
- await p.locator('.hv-name').first().click();await p.screenshot({path:`${out}/detail.png`,fullPage:true});await p.locator('.hv-name').first().click();
+ await p.locator('.hv-disclosure').first().click();await p.screenshot({path:`${out}/detail.png`,fullPage:true});await p.locator('.hv-disclosure').first().click();
  await p.locator('.hv-primary-add').click();await p.screenshot({path:`${out}/add.png`,fullPage:true});
  await p.locator('#habit-design1 .hv-row-menu > button').click();
  const menu=p.locator('.set-menu-pop');assert.equal(await menu.locator('.kb-pop-head').count(),0);
- assert((await menu.boundingBox()).width<=240);assert.equal(await menu.locator('.set-menu-icon').count(),5);
+ assert((await menu.boundingBox()).width<=240);assert.equal(await menu.locator('.set-menu-icon').count(),4);
  assert((await menu.locator('.set-menu-icon svg').first().boundingBox()).width>=15,'leading icons have a readable size');
  assert((await menu.locator('.set-menu-icon svg').first().boundingBox()).height>=15,'leading icons have a readable height');
  await p.screenshot({path:`${out}/menu.png`});await p.keyboard.press('Escape');assert.equal(await menu.count(),0);

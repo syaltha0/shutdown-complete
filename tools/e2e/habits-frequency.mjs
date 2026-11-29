@@ -10,7 +10,7 @@ try {
   const ctx=await b.newContext({locale:lang,viewport:{width:1440,height:1000}});
   await ctx.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:s.url}]);
   const p=await ctx.newPage();await p.goto(s.url+'/habits');
-  await p.locator('.hv-name').first().click();
+  await p.locator('.hv-disclosure').first().click();
   // Today is a binary action; skip remains explicit in the row menu.
   const todayButton=p.locator('.hv-today').first();
   const before=await todayButton.getAttribute('aria-pressed');await todayButton.click();
@@ -30,7 +30,7 @@ try {
   for(let i=0;i<3 && (await cell.getAttribute('aria-pressed')==='true'||(await cell.innerText()).trim());i++)await cell.click();
   await cell.click();assert.equal(await cell.getAttribute('aria-pressed'),'true');
   await cell.click();assert.equal((await cell.innerText()).trim(),'/');
-  await p.waitForTimeout(600);await p.reload();await p.locator('.hgrid').waitFor();await p.locator('.hv-name').first().click();
+  await p.waitForTimeout(600);await p.reload();await p.locator('.hgrid').waitFor();await p.locator('.hv-disclosure').first().click();
   assert.equal(await p.locator('section[aria-label] select').first().inputValue(),'weekly');
   assert.equal(await p.locator('section[aria-label] input[type=number]').inputValue(),'2');
   assert.equal(await p.locator('.hv-remind select').inputValue(),'14:30');
@@ -42,7 +42,7 @@ try {
   await p.waitForURL(url=>url.href!==currentUrl);await p.locator('.hv-calendar .hcell').first().waitFor();
   await p.locator('.hv-toolbar .stepper a').nth(1).click();
   await p.getByRole('button',{name:lang==='en'?'This week':'Bu hafta',exact:true}).click();
-  await p.locator('.hv-name').first().click();
+  await p.locator('.hv-disclosure').first().click();
   const word=lang==='en'?{archive:'Archive',restore:'Restore',down:'Move down'}:{archive:'Arşivle',restore:'Geri al',down:'Aşağı taşı'};
   await p.locator('.hv-actions button').click();
   await p.getByRole('button',{name:word.down,exact:true}).click();
@@ -52,12 +52,12 @@ try {
   assert.equal(await p.locator('.hgrid .hname').filter({hasText:firstName}).count(),0);
   await p.locator('details').last().locator('summary').click();
   await p.getByRole('button',{name:firstName+' / '+word.restore,exact:true}).click();
-  await p.waitForTimeout(600);await p.reload();await p.locator('.hgrid').waitFor();await p.locator('.hv-name').first().click();
+  await p.waitForTimeout(600);await p.reload();await p.locator('.hgrid').waitFor();await p.locator('.hv-disclosure').first().click();
   assert.ok(await p.locator('.hgrid .hname').filter({hasText:firstName}).count());
   assert.notEqual(await p.locator('.hgrid .hrow:not(.head) .hname').first().innerText(),firstName);
   await p.locator('section[aria-label] select').first().selectOption('days');
   const wd=p.locator('.hv-controls .hv-wd');await wd.first().click();
-  await p.waitForTimeout(600);await p.reload();await p.locator('.hgrid').waitFor();await p.locator('.hv-name').first().click();
+  await p.waitForTimeout(600);await p.reload();await p.locator('.hgrid').waitFor();await p.locator('.hv-disclosure').first().click();
   assert.equal(await p.locator('section[aria-label] select').first().inputValue(),'days');
   assert.equal(await p.locator('.hv-controls .hv-wd').first().getAttribute('aria-pressed'),'false');
   // the last chosen weekday cannot be taken away

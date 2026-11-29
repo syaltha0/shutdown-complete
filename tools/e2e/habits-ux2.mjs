@@ -72,7 +72,7 @@ try {
  console.log('PASS 7 keyboard contract: arrows, Space/Enter, F2 hint only on a focused cell, Esc closes and restores focus');
 
  // 8 + 10: statistics explained, milestone line
- await read.locator('.hv-name').click();await read.locator('.hv-stats').waitFor();
+ await read.locator('.hv-disclosure').click();await read.locator('.hv-stats').waitFor();
  const dts=await read.locator('.hv-stats dt').allInnerTexts();
  assert.equal(dts[1],'En iyi seri (yüklü geçmişte)');
  const stat30=await read.locator('.hv-stats > div').nth(2).innerText();
@@ -84,12 +84,12 @@ try {
  const month=read.locator('.hv-month').last();await month.focus();
  assert.match(await month.getAttribute('aria-label'),/ay henüz bitmedi/);
  assert.equal(await month.locator('.hv-month-detail').isVisible(),true,'monthly value shows on focus');
- await read.locator('.hv-name').click();
- await p.locator('#habit-swim .hv-name').click();
+ await read.locator('.hv-disclosure').click();
+ await p.locator('#habit-swim .hv-disclosure').click();
  const swim=await p.locator('#habit-swim .hv-stats > div').nth(2).innerText();
  assert.match(swim,/hedef tamamlama/);
  assert.match(swim,/planlı değil ya da duraklatılmış/);
- await p.locator('#habit-swim .hv-name').click();
+ await p.locator('#habit-swim .hv-disclosure').click();
  console.log('PASS 8/10 statistics: period, numerator/denominator, excluded days, quota unit, best run in loaded history; factual milestone');
 
  // 9: archive as a readable collection
@@ -119,9 +119,9 @@ try {
   await p.setViewportSize({width,height:width===390?844:1000});
   await p.addInitScript(th=>{localStorage.setItem('sc-theme',th);},theme);
   await open();await p.evaluate(th=>document.documentElement.setAttribute('data-theme',th),theme);
-  await p.locator('#habit-read .hv-name').click();await p.locator('#habit-read .hv-stats').waitFor();
+  await p.locator('#habit-read .hv-disclosure').click();await p.locator('#habit-read .hv-stats').waitFor();
   await shot(`detail-stats-${width}-${theme}`);
-  await p.locator('#habit-read .hv-name').click();
+  await p.locator('#habit-read .hv-disclosure').click();
   await p.locator('.hv-archive > summary').click();await p.locator('.hv-archived-row').first().getByRole('button',{name:/Geçmişi gör/}).click();
   await shot(`archive-${width}-${theme}`);
  }

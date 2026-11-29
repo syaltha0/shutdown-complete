@@ -2,7 +2,7 @@
 import type { Words } from './en';
 
 export const tr: Words = {
-  habitDesign: {build:'Edin',avoid:'Kaçın',add:'Ekle',subtitle:'Küçük tekrarlar, kalıcı değişimler.',consistency:'Son 30 gün',completedToday:'bugün tamamlandı',nextStep:'Bir sonraki küçük adım',week:(n:number) => n+'. hafta',count:(n:number,p:number) => n+' alışkanlık'+(p ? ' · '+p+' duraklatıldı' : '')},
+  habitDesign: {disclosure:(name:string,open:boolean) => (open ? 'Ayrıntıları gizle' : 'Ayrıntıları göster')+' — '+name,build:'Edin',avoid:'Kaçın',add:'Ekle',subtitle:'Küçük tekrarlar, kalıcı değişimler.',consistency:'Son 30 gün',completedToday:'bugün tamamlandı',nextStep:'Bir sonraki küçük adım',week:(n:number) => n+'. hafta',count:(n:number,p:number) => n+' alışkanlık'+(p ? ' · '+p+' duraklatıldı' : '')},
   habitLayout: {grid:'Izgara',list:'Liste'},
   habitDay: 'Gün',
   habitPercent: (n: number) => '%'+n,

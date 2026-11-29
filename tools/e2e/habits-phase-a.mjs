@@ -40,10 +40,10 @@ try {
  await water.getByRole('button',{name:'Su iç / Değer',exact:true}).click();await p.locator('.hv-entry input[type=number]').fill('2');await p.locator('.hv-entry textarea').fill('İki bardak');await p.locator('.hv-entry button[type=submit]').click();
  assert.equal(await water.locator('.is-today').getAttribute('aria-pressed'),'false');assert.equal(await water.locator('.is-today .hv-note-dot').count(),1);
  await p.waitForTimeout(650);await p.reload();await p.locator('.hv-ledger[aria-busy=false]').waitFor();assert.match(await water.locator('.hv-amount').innerText(),/2 \/ 8/);
- await water.locator('.hv-name').click();assert.match(await water.locator('.hv-notes').innerText(),/İki bardak/);await water.locator('.hv-name').click();
+ await water.locator('.hv-disclosure').click();assert.match(await water.locator('.hv-notes').innerText(),/İki bardak/);await water.locator('.hv-disclosure').click();
  // Pause through the public editor, retaining the previous closed range.
  await p.locator('#habit-pause .hv-row-menu button').first().click();await p.getByRole('button',{name:'Duraklat',exact:true}).click();await p.locator('.hv-entry input[type=date]').last().fill(shift(t,4));await p.locator('.hv-entry button[type=submit]').click();
- assert.ok(await p.locator('#habit-pause .hv-today').isDisabled());await p.locator('#habit-pause .hv-name').click();
+ assert.ok(await p.locator('#habit-pause .hv-today').isDisabled());await p.locator('#habit-pause .hv-disclosure').click();
  console.log('PASS phase A UI: increments to target, exact amount, dated note marker/detail/persistence, pause date editor disables today');
  for(const layout of ['Liste','Izgara']) {
   await p.getByRole('button',{name:layout,exact:true}).click();
@@ -51,7 +51,7 @@ try {
   assert.equal(await p.getByRole('button',{name:layout,exact:true}).getAttribute('aria-pressed'),'true');
   const check=p.locator('#habit-read .hv-today'), before=await check.getAttribute('aria-pressed');await check.click();
   assert.notEqual(await check.getAttribute('aria-pressed'),before);
-  await p.locator('#habit-read .hv-name').click();await p.locator('#detail-read').waitFor();await p.locator('#habit-read .hv-name').click();
+  await p.locator('#habit-read .hv-disclosure').click();await p.locator('#detail-read').waitFor();await p.locator('#habit-read .hv-disclosure').click();
  }
  console.log('PASS layout: grid/list persistence, today control and detail in both layouts');
  for(const [width,height] of [[1920,1080],[1440,900],[390,844]])for(const theme of ['light','dark']) {
@@ -62,7 +62,7 @@ try {
   assert.equal(await water.locator('.hv-mini .hv-map-cell').count(),0);
   if(width===390)assert.ok((await p.locator('.hv-primary-add').boundingBox()).height<=64);
   await p.getByRole('button',{name:'Liste',exact:true}).click();await shot('list-amount-paused');await p.getByRole('button',{name:'Izgara',exact:true}).click();
-  await water.locator('.hv-name').click();await shot('detail');await water.locator('.hv-name').click();
+  await water.locator('.hv-disclosure').click();await shot('detail');await water.locator('.hv-disclosure').click();
   await p.locator('.hv-primary-add').click();await shot('add');await p.reload();await water.locator('.hv-name').waitFor();
   await water.getByRole('button',{name:'Su iç / Değer',exact:true}).click();await shot('note');await p.getByRole('dialog').getByRole('button',{name:'Kapat',exact:true}).click();
   await p.getByRole('button',{name:'Ay',exact:true}).click();await shot('month');await p.reload();await water.locator('.hv-name').waitFor();

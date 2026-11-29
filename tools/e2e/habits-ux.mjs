@@ -67,13 +67,13 @@ try {
  assert.match(await mini.getAttribute('aria-label'),/^Son 12 hafta: planlı \d+ günün \d+ günü tamamlandı\.$/);
  assert.equal(await mini.getAttribute('role'),'img');
  assert((await mini.locator('.hv-mini-months span').allInnerTexts()).filter(Boolean).length>=2,'month markers');
- await read.locator('.hv-name').click();await read.locator('.hv-map-cell').first().waitFor();
+ await read.locator('.hv-disclosure').click();await read.locator('.hv-map-cell').first().waitFor();
  assert.equal(await read.locator('.hv-map-grid .hv-map-cell').count(),364);
  assert.match(await read.locator('.hv-heatmap').getAttribute('aria-label'),/^Son 52 hafta: \d+ planlı günün \d+ günü tamamlandı, \d+ günü kısmi, \d+ günü atlandı\.$/);
  const legend=(await read.locator('.hv-legend li').allInnerTexts()).map(x=>x.replace(/^\/\s+/,'').trim());
  assert.deepEqual(legend,['Tamamlandı','Atlandı','Planlı değil','Gelecek']);
- await water.locator('.hv-name').click();assert.equal(await water.locator('.hv-legend li').count(),5);
- await water.locator('.hv-name').click();await read.locator('.hv-name').click();
+ await water.locator('.hv-disclosure').click();assert.equal(await water.locator('.hv-legend li').count(),5);
+ await water.locator('.hv-disclosure').click();await read.locator('.hv-disclosure').click();
  console.log('PASS C3 legible history: labelled miniature with summary, month markers, legend, textual year summary');
 
  // C4: entry editor from the menu, editable date, F2 on a day cell

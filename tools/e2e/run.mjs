@@ -10,7 +10,7 @@ suite.push('block-drag');
 suite.push('overview-timeline');
 suite.push('tooltips');
 // Added later: real assertion suites that were missing from the full run.
-suite.push('habits-ux','habits-ux2','habits-phase-b','admin-accounts','announcement','habits-phase-a','month-days-off','review2-a','security-log','settings-account','settings-extra','settings-final','settings-frame','settings-moved','settings-new-planner','settings-planner-effects','settings-planner','settings-research','settings-savebar','settings-scroll','settings-search','settings-syntax','unified-tasks','week-start');
+suite.push('habits-motion','habits-ux','habits-ux2','habits-phase-b','admin-accounts','announcement','habits-phase-a','month-days-off','review2-a','security-log','settings-account','settings-extra','settings-final','settings-frame','settings-moved','settings-new-planner','settings-planner-effects','settings-planner','settings-research','settings-savebar','settings-scroll','settings-search','settings-syntax','unified-tasks','week-start');
 // Deliberately NOT in the suite (screenshot capture only, or live external service): focus-card-shots focus-css-snapshot focus-sessions-shots focus-shots pomatez-shots room-shots widget-today-shots (write images, nothing meaningful to assert); nextcloud-live (needs a real Nextcloud account and credentials).
 
 const quick = ['signup','calendar-views','tasks-v2','focus','mobile','calendar-blocks','backup-restore','security','palette','day-start'];
