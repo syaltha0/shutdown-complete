@@ -254,7 +254,7 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
               const days = history.slice(-84), order = Array.from({length:7},(_,i) => (settings.weekStart + i) % 7);
               const rows = order.map(wd => ({wd, s: stats(h, days.filter(d => new Date(d+'T12:00:00').getDay() === wd))}));
               if (!rows.some(r => r.s.total)) return null;
-              return <div className="hv-monthly hv-weekday"><h3>{T.habitB.byWeekday}</h3><div className="hv-month-bars">{rows.map(({wd, s}) => {const name = T.habitWeekdays[(wd+6)%7]; return <div className="hv-month" data-empty={!s.total} key={wd} tabIndex={0} role="group" aria-label={`${name}: ${s.total ? Math.round(s.rate*100)+'%' : '—'} · ${T.of(s.done, s.total)}`}><span>{name}</span><div className="hv-bar-track"><i style={{width: s.rate*100+'%'}} /></div><span className="num">{s.total ? Math.round(s.rate*100)+'%' : '—'}</span></div>;})}</div></div>;
+              return <div className="hv-weekday"><h3>{T.habitB.byWeekday}</h3><div className="hv-month-bars">{rows.map(({wd, s}) => {const name = T.habitWeekdays[(wd+6)%7]; return <div className="hv-wd-row" data-empty={!s.total} key={wd} tabIndex={0} role="group" aria-label={`${name}: ${s.total ? Math.round(s.rate*100)+'%' : '—'} · ${T.of(s.done, s.total)}`}><span>{name}</span><div className="hv-bar-track"><i style={{width: s.rate*100+'%'}} /></div><span className="num">{s.total ? Math.round(s.rate*100)+'%' : '—'}</span></div>;})}</div></div>;
             })()}
             </>}
     </>;

@@ -588,3 +588,10 @@ button.hv-progress:disabled { cursor: default; }
  .hv-layout-list .hv-t-list small { margin-inline-start: 4px; }
  .hv-layout-list .hv-card-footer { align-items: baseline; }
 }
+
+/* Weekday breakdown in the detail drawer: the same bars as monthly completion, its own row class. */
+.hv-weekday { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); max-width: 560px; }
+.hv-wd-row { display: grid; grid-template-columns: 36px 1fr 38px; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; border-radius: 4px; }
+.hv-wd-row .num { text-align: end; }
+.hv-wd-row[data-empty="true"] .hv-bar-track { height: 1px; }
+.hv-wd-row:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
