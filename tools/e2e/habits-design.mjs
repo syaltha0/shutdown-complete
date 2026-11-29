@@ -34,7 +34,7 @@ try {
   await p.locator('.hv-add-actions button[type=button]').click();
  }
  await p.setViewportSize({width:1440,height:900});await p.evaluate(()=>document.documentElement.dataset.theme='light');
- await p.locator('.hv-disclosure').first().click();await p.screenshot({path:`${out}/detail.png`,fullPage:true});await p.locator('.hv-disclosure').first().click();
+ await p.locator('.hv-disclosure').first().click();await p.screenshot({path:`${out}/detail.png`,fullPage:true});await p.locator('.hv-drawer-close').click();
  await p.locator('.hv-primary-add').click();await p.screenshot({path:`${out}/add.png`,fullPage:true});
  await p.locator('#habit-design1 .hv-row-menu > button').click();
  const menu=p.locator('.set-menu-pop');assert.equal(await menu.locator('.kb-pop-head').count(),0);

@@ -29,11 +29,13 @@ try {
    await p.screenshot({path:`${shots}/${state}-${width}-${theme}.png`,fullPage:true});
    if(count) {
     await p.locator('.hv-disclosure').first().click();await p.locator('.hv-map-cell').first().waitFor();
+    assert.equal(await p.locator('.hv-map-grid .hv-map-cell').count(),84);
+    await p.getByRole('button',{name:'1 year',exact:true}).click();
     assert.equal(await p.locator('.hv-map-grid .hv-map-cell').count(),364);
-    assert.equal(await p.locator('.hv-stats > div').count(),4);
+    assert.equal(await p.locator('.hv-stats > div').count(),3);
     assert.ok(await fits(),'detail overflow '+width);
     await p.screenshot({path:`${shots}/${state}-detail-${width}-${theme}.png`,fullPage:true});
-    await p.locator('.hv-disclosure').first().click();
+    await p.locator('.hv-drawer-close').click();
    } else {
     await p.locator('.hv-suggestions button').first().click();await p.locator('.hv-draft-note').waitFor();assert.equal(await p.locator('.hv-habit').count(),0,'a suggestion is only a draft');await p.locator('.habit-add button[type=submit]').click();await p.locator('.hv-habit').waitFor();
     assert.equal(await p.locator('.hname').first().innerText(),process.env.HABITS_LANG === 'tr' ? '20 sayfa oku' : 'Read 20 pages');
@@ -42,5 +44,5 @@ try {
   }
  }
  assert.deepEqual(errors,[]);await ctx.close();
- console.log('PASS habits visual: 42 screenshots, 364 heatmap positions, empty suggestions, four statistics, adaptive history targets, phone overflow and console');
+ console.log('PASS habits visual: 42 screenshots, 364 heatmap positions, empty suggestions, three statistics, adaptive history targets, phone overflow and console');
 }finally{await b.close();await s.stop();}

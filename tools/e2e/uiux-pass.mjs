@@ -11,7 +11,7 @@ const target=await p.locator('.tk-d-head button').boundingBox();assert.ok(target
 for(const width of [390,1440])for(const theme of ['light','dark']) {await p.setViewportSize({width,height:844});await p.evaluate(t=>document.documentElement.dataset.theme=t,theme);await p.screenshot({path:`reports/shots/uiux-pass/after-task-detail-${width}-${theme}.png`,fullPage:true});}
 for(const width of [390,1440]) {
  await p.setViewportSize({width,height:844});await p.goto(s.url+'/habits/2026-11');await p.locator('.hv-ledger[aria-busy=false]').waitFor();
- const disclosure=p.locator('.hv-disclosure').first();await disclosure.click();assert.equal(await disclosure.getAttribute('aria-expanded'),'true');await disclosure.click();
+ const disclosure=p.locator('.hv-disclosure').first();await disclosure.click();assert.equal(await disclosure.getAttribute('aria-expanded'),'true');await p.locator('.hv-drawer-close').click();
  const boxes=await p.locator('.hv-days .hcell:visible').evaluateAll(es=>es.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));
  const minimum=width<=600 || await p.evaluate(()=>matchMedia('(pointer:coarse)').matches) ? 44 : 24;
  assert.ok(boxes.length);assert.ok(boxes.every(r=>r.w>=minimum&&r.h>=minimum),`habit targets at ${width}: ${JSON.stringify(boxes)}`);

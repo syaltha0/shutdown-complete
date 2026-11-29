@@ -50,20 +50,19 @@ try {
  await p.locator('.hv-filter button').first().click();
  await p.locator('.hv-slots button').first().click();
  // the setting lives in the detail: moving Günlük to the noon section
- await p.locator('#habit-journal .hv-disclosure').click();
+ await p.locator('#habit-journal .hv-disclosure').click(); await p.locator('.hv-edit > summary').click();
  await p.locator('#habit-journal').getByLabel('Günlük / Günün saati').selectOption('noon');await p.waitForTimeout(800);
  assert.equal((await saved()).find(x=>x.id==='journal').slot,'noon');
  assert.deepEqual(await slotButtons(),['Tümü 6','Sabah 2','Öğle 2','Akşam 2']);
- await p.locator('#habit-journal .hv-disclosure').click();
+ await p.locator('.hv-drawer-close').click();
  // move down stays inside the section
- await p.locator('#habit-walk .hv-disclosure').click();
- await p.locator('#habit-walk .hv-actions button').click();
+ await p.locator('#habit-walk .hv-row-menu > button').click();
  const reordered=p.waitForResponse(r => r.url().endsWith('/api/doc/settings') && r.request().method() === 'PUT' && r.status() === 200);
  await p.getByRole('button',{name:'Aşağı taşı',exact:true}).click();await reordered;
  const order=(await saved()).map(x=>x.id);
  assert(order.indexOf('journal')<order.indexOf('walk'),'walk swapped with its section neighbour');
  assert.equal(order.indexOf('read'),0);
- await p.locator('#habit-walk .hv-disclosure').click();
+
  console.log('PASS time of day: sections with counts, filter composes with Remaining, setting in detail, order kept inside sections');
 
  // avoid goals: never assume unlogged = success
@@ -90,21 +89,21 @@ try {
  // cue line
  const cue=p.locator('#habit-read .hv-cue');
  assert.equal((await cue.innerText()).trim(),'Kahveden sonra · 1 sayfa');
- await p.locator('#habit-read .hv-disclosure').click();
+ await p.locator('#habit-read .hv-disclosure').click(); await p.locator('.hv-edit > summary').click();
  assert.equal(await p.locator('#habit-read .hv-cue-fields').getAttribute('open'),null,'cue fields collapsed by default');
  await p.locator('#habit-read .hv-cue-fields summary').click();
  assert.equal(await p.locator('#habit-read .hv-cue-fields label').first().innerText().then(x=>x.trim()),'Neden / olmak istediğim kişi');
  await p.locator('#habit-read .hv-cue-fields input').nth(2).fill('2 sayfa');await p.locator('#habit-read .hv-cue-fields input').nth(2).blur();await p.waitForTimeout(800);
  assert.equal((await saved()).find(x=>x.id==='read').smallest,'2 sayfa');
  assert.equal((await cue.innerText()).trim(),'Kahveden sonra · 2 sayfa');
- await p.locator('#habit-read .hv-disclosure').click();
+ await p.locator('.hv-drawer-close').click();
  assert.equal(await p.locator('#habit-walk .hv-cue').count(),0,'no cue, no line');
  console.log('PASS cue line: one short line on the row, collapsed fields, editable smallest step');
 
  // several reminders
- await p.locator('#habit-stretch .hv-disclosure').click();
+ await p.locator('#habit-stretch .hv-disclosure').click(); await p.locator('.hv-edit > summary').click();
  const rem=p.locator('#habit-stretch .hv-remind');
- await rem.getByRole('button',{name:'Hatırlatıcı ekle',exact:true}).click();await p.waitForTimeout(500);
+ await rem.getByRole('button',{name:'Saat ekle',exact:true}).click();await p.waitForTimeout(500);
  await rem.getByRole('button',{name:'Saat ekle',exact:true}).click();await p.waitForTimeout(500);
  await rem.locator('select').nth(1).selectOption('18:30');await p.waitForTimeout(500);
  assert.equal(await rem.locator('select').count(),2);
@@ -116,7 +115,7 @@ try {
  assert.deepEqual(habitsDue({metrics:[{...st,pauseRanges:[{from:t}]}]},t,18*60+40,()=>undefined),[],'paused: none');
  await rem.getByRole('button',{name:'09:00 saatini kaldır',exact:true}).click();await p.waitForTimeout(600);
  st=(await saved()).find(x=>x.id==='stretch');assert.equal(st.remindAt,'18:30');assert.deepEqual(st.reminders,[]);
- await p.locator('#habit-stretch .hv-disclosure').click();
+ await p.locator('.hv-drawer-close').click();
  console.log('PASS reminders: add/remove several times, saved as remindAt + reminders, decision rules per time, done/paused stop them');
 
  // CSV export
@@ -160,7 +159,7 @@ try {
    await shot(`${layout}-sections-${tag}`);
    if(layout==='list')continue;
    await p.locator('.hv-slots button').nth(1).click();await shot(`time-filter-${tag}`);await p.locator('.hv-slots button').first().click();
-   await p.locator('#habit-read .hv-disclosure').click();await shot(`detail-controls-${tag}`);await p.locator('#habit-read .hv-disclosure').click();
+   await p.locator('#habit-read .hv-disclosure').click();await p.locator('.hv-edit > summary').click();await shot(`detail-controls-${tag}`);await p.locator('.hv-drawer-close').click();
   }
   await p.evaluate(()=>localStorage.setItem('sc-habits-layout','grid'));
   await open();await p.evaluate(th=>document.documentElement.setAttribute('data-theme',th),theme);

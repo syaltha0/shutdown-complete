@@ -1078,7 +1078,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   habitUx: {
     editEntry: 'Kaydı düzenle…', status: 'Durum', recorded: 'Değer', entryNotPlanned: 'O gün planlı değil; yalnız not kaydedilir.', entrySaved: 'Kayıt güncellendi',
     last12: 'Son 12 hafta', last12Summary: (done: number, total: number) => `Son 12 hafta: planlı ${total} günün ${done} günü tamamlandı.`,
-    yearSummary: (done: number, partial: number, skipped: number, planned: number) => `Son 52 hafta: ${planned} planlı günün ${done} günü tamamlandı, ${partial} günü kısmi, ${skipped} günü atlandı.`,
+    yearSummary: (done: number, partial: number, skipped: number, planned: number, weeks = 52) => `Son ${weeks} hafta: ${planned} planlı günün ${done} günü tamamlandı, ${partial} günü kısmi, ${skipped} günü atlandı.`,
     legend: 'Gösterge', legendDone: 'Tamamlandı', legendPartial: 'Kısmi', legendSkipped: 'Atlandı', legendOff: 'Planlı değil', legendFuture: 'Gelecek',
     filterLabel: 'Göster', all: 'Tümü', remaining: 'Kalan', search: 'Alışkanlık ara', nothingRemaining: 'Bugün için kalan alışkanlık yok.', noMatch: 'Aramayla eşleşen alışkanlık yok.', showAll: 'Tümünü göster',
     f2: 'F2: kaydı düzenle'
@@ -1087,6 +1087,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     draftNote: 'Başlangıç taslağı: adı, sıklığı ya da miktarı değiştirip Ekle’ye bas. Henüz bir şey kaydedilmedi. Bugün düğmesi bugünü işaretler; geçmiş günleri sonra düzenleyebilirsin.',
     draftCancel: 'Taslağı bırak', starterAmount: { name: 'Su iç', target: 8, unit: 'bardak' },
     keysHint: 'Boşluk ya da Enter günü işaretler · F2 kaydı düzenler · ok tuşları günler arasında gezer · Esc kapatır',
+    bestRun: 'En iyi seri', statHelp: 'Tamamlanma yüzdesi nasıl hesaplanır?', fullYear: '1 yıl', delete: 'Sil',
     statNote: 'Yüzde = tamamlanan ÷ planlı gün. Planlı olmayan, duraklatılan ve atlanan günler hesaba girmez; haftalık ya da aylık hedefte gün yerine hedef sayısı sayılır.',
     statOf: (done: number, total: number, unit: string) => `${total} ${unit} içinde ${done}`, unitDays: 'planlı gün', unitQuota: 'hedef tamamlama',
     statOut: (off: number, skipped: number) => `${off} gün planlı değil ya da duraklatılmış · ${skipped} gün atlandı`, statOutNone: 'dışarıda kalan gün yok',

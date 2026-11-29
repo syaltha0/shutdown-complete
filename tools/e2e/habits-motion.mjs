@@ -19,7 +19,7 @@ try {
   await p.mouse.move(0,0);
   const freeze=/-mid$|-check$/.test(name);
   if(freeze)await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').forEach(a=>a.pause()));
-  await p.screenshot({path:`${out}/${name}.png`,fullPage:true});
+  await p.screenshot({path:`${out}/${name}.png`,fullPage:!/-detail$|-edit$|-mid$/.test(name)});
   if(freeze)await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='paused').forEach(a=>a.play()));
  };
  for(const layout of ['list','grid'])for(const [width,height,theme] of [[1920,1080,'light'],[1920,1080,'dark'],[1440,900,'light'],[390,844,'light'],[390,844,'dark']]){
@@ -29,12 +29,20 @@ try {
   const toggle=p.locator('#habit-motion0 .hv-disclosure');await toggle.click();
   assert.equal(await toggle.getAttribute('aria-expanded'),'true');
   await p.waitForTimeout(80);await shot(`${layout}-${width}-${theme}-mid`);
-  await p.waitForTimeout(220);assert(await p.locator('#detail-motion0 .hv-controls').isVisible());
+  await p.waitForTimeout(220);assert(await p.locator('#detail-motion0 .hv-drawer-body').isVisible());
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${layout} ${width} overflow`);
-  await shot(`${layout}-${width}-${theme}-detail`);
+  await shot(`${layout}-${width}-${theme}-amount-detail`);
+  await p.locator('#detail-motion0 .hv-edit > summary').click();
+  if (layout === 'list') {
+   await p.locator('#detail-motion0 .hv-controls').scrollIntoViewIfNeeded();
+   await shot(`${layout}-${width}-${theme}-amount-edit`);
+  }
   await p.locator('#detail-motion0 input').first().focus();await p.keyboard.press('Escape');
   assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert(await toggle.evaluate(el=>el===document.activeElement));
   await p.waitForTimeout(180);
+  await p.locator('#habit-motion1 .hv-disclosure').click();
+  await p.waitForTimeout(250);await shot(`${layout}-${width}-${theme}-plain-detail`);
+  await p.locator('.hv-drawer-close').click();await p.waitForTimeout(180);
   await p.locator('#habit-motion1 .hv-today').click();await p.waitForTimeout(60);await shot(`${layout}-${width}-${theme}-check`);
   await p.waitForTimeout(200);
   const recentHeight=(await p.locator('#habit-motion0 .hrow').boundingBox()).height;
@@ -47,13 +55,15 @@ try {
   } else assert.equal(await p.locator('#habit-motion0 .hv-calendar-spacer:visible').count(),0);
  }
  const firstToggle=p.locator('.hv-disclosure').first();await firstToggle.focus();await p.keyboard.press('Space');assert.equal(await firstToggle.getAttribute('aria-expanded'),'true');
- await p.locator('.hv-name').nth(1).click();assert.equal(await firstToggle.getAttribute('aria-expanded'),'false');assert.equal(await p.locator('.hv-disclosure[aria-expanded=true]').count(),1);
- await p.locator('.hv-disclosure').nth(1).press('Enter');assert.equal(await p.locator('.hv-disclosure[aria-expanded=true]').count(),0);
+ await p.keyboard.press('Escape');assert.equal(await firstToggle.getAttribute('aria-expanded'),'false');
+ await p.locator('.hv-name').nth(1).click();assert.equal(await p.locator('.hv-disclosure[aria-expanded=true]').count(),1);
+  await p.keyboard.press('Escape');assert.equal(await p.locator('.hv-disclosure[aria-expanded=true]').count(),0);
  for(const preference of ['attribute','system']) {
   await p.emulateMedia({reducedMotion:preference==='system'?'reduce':'no-preference'});
   await p.evaluate(mode=>document.documentElement.dataset.motion=mode,preference==='attribute'?'reduce':'full');
+  if (await p.locator('.hv-drawer-close').isVisible()) await p.locator('.hv-drawer-close').click();
   await p.locator('.hv-disclosure').first().click();await p.waitForTimeout(30);
   assert.equal(await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running' && a.effect?.target?.closest?.('.habits-v2')).length),0,preference+' disables motion');
  }
- assert.deepEqual(errors,[]);console.log('PASS habits-motion: disclosure semantics, Escape/focus, 10 responsive combinations, 36 screenshots, month row geometry, attribute/system reduced motion; '+out);
+ assert.deepEqual(errors,[]);console.log('PASS habits-motion: drawer semantics, Escape/focus, 20 detail screenshots, month row geometry, attribute/system reduced motion; '+out);
 }finally{await b.close();await s.stop();}
