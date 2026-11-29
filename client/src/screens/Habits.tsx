@@ -52,6 +52,14 @@ export function Habits({ id }: { id: string }) {
   const weekStats = habits.map(h => stats(h, week)).reduce((a, s) => ({done: a.done + s.done, total: a.total + s.total}), {done: 0, total: 0});
   const dueNow = docs ? habits.filter(h => habitDue(h,t,get)) : habits, search = query.trim().toLowerCase();
   const shown = habits.filter(h => (filter === 'all' || !docs || habitDue(h,t,get) || held.has(h.id)) && (!search || h.name.toLowerCase().includes(search)));
+  const miniWeeks = Array.from({length:12},(_,i) => shift(recent[0],(i-11)*7));
+  const listHead = (habits.length > 0 && view === 'recent' && layout === 'list' && shown.length > 0) ? <div className="hv-list-head" aria-hidden="true">
+        <span /><span>{T.habitCol}</span>
+        <div className="hv-week-labels">{recent.map(d => <span key={d}>{T.habitWeekdays[(new Date(d+'T12:00:00').getDay()+6)%7]}</span>)}</div>
+        <span className="hv-streak">{T.streakCol}</span><span>{T.habitWindow(30)}</span>
+        <div className="hv-mini-head"><span className="hv-mini-label">{T.habitUx.last12}</span><div className="hv-mini-months">{miniWeeks.map((first,i) => <span key={first}>{i === 0 || first.slice(0,7) !== miniWeeks[i-1].slice(0,7) ? fmtDay(first,{month:'short'}) : ''}</span>)}</div></div>
+        <span />
+      </div> : null;
   const best = habits.map(h => ({h, n: habitLongest(h, history, get, t)})).sort((a, b) => b.n - a.n)[0];
   const addForm = () => <form className="habit-add" onSubmit={e => {e.preventDefault();addHabit();}}>
     <input id="habit-name" className="input" autoFocus={adding} aria-label={T.addHabit} placeholder={T.habitPh} value={name} onChange={e => setName(e.target.value)} />
@@ -110,8 +118,8 @@ export function Habits({ id }: { id: string }) {
     <section className="hv-ledger" aria-label={T.habitsTitle} aria-busy={!docs} onBlur={e => {if (held.size && !e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(new Set());}}>
     {!habits.length && <div className="hv-empty"><p>{T.habitBegin}</p><div className="hv-suggestions">{T.habitSuggestions.map(n => <button key={n} className="btn ghost" onClick={() => addHabit(n)}>{n}</button>)}</div></div>}
     {habits.length > 0 && !shown.length && <div className="hv-empty hv-filter-empty" role="status"><p>{search ? T.habitUx.noMatch : T.habitUx.nothingRemaining}</p><button className="btn" onClick={() => {setFilter('all');setQuery('');setHeld(new Set());}}>{T.habitUx.showAll}</button></div>}
+    {listHead}
     <div className="hgrid">
-      {habits.length > 0 && view === 'recent' && <div className="hrow head"><span /><span /><div className="hv-days">{recent.map(d => <span key={d} title={longDate(d)}>{d.endsWith('-01') && <small className="hv-month-boundary">{fmtDay(d,{month:'short'})}</small>}{Number(d.slice(8))}</span>)}</div><span className="hv-streak">{T.streakCol}</span><span /></div>}
       {shown.map((h) => {
         const index = habits.indexOf(h), current = stats(h, history).streak, open = opened === h.id;
         const heatmap = open && docs ? habitHeatmap(h, get, end, settings.weekStart) : [];
@@ -127,7 +135,7 @@ export function Habits({ id }: { id: string }) {
             {h.kind === 'number' && <div className="hv-amount"><button className="btn" disabled={!planned(h,t)} aria-label={`${h.name} −`} onClick={() => setAmount(h,Number(get(t)?.metrics[h.id] ?? 0)-1)}>−</button><button className="btn" aria-label={`${h.name} / ${T.habitA.value}`} onClick={() => editDay(h,t)}>{Number(get(t)?.metrics[h.id] ?? 0)} / {h.target} {h.unit}</button><button className="btn" disabled={!planned(h,t)} aria-label={`${h.name} +`} onClick={() => setAmount(h,Number(get(t)?.metrics[h.id] ?? 0)+1)}>+</button></div>}
             </div>
             <div className="hv-history"><div className="hv-week-labels" aria-hidden="true">{recent.map(d => <span key={d}>{T.habitWeekdays[(new Date(d+'T12:00:00').getDay()+6)%7]}</span>)}</div><div className={view === 'month' ? 'hv-calendar' : 'hv-days'}>{view === 'month' ? <>{Array.from({length:(new Date(id+'-01T12:00:00').getDay() - settings.weekStart + 7) % 7},(_,i) => <span key={i} />)}{monthDays(id).map(d => cell(h,d))}</> : recent.map(d => cell(h,d))}</div></div>
-            <div className="hv-card-footer"><span className="hv-streak num">{docs ? T.habitStreakSummary(units(h,current)) : '—'}</span><span title={T.habitA.consistency+': '+T.of(consistency.done,consistency.total)}>{T.habitWindow(30)} · {consistency.total ? T.habitPercent(Math.round(consistency.rate*100)) : '—'}</span></div>
+            <div className="hv-card-footer"><span className="hv-streak num">{docs ? <><span className="hv-t-card">{T.habitStreakSummary(units(h,current))}</span><span className="hv-t-list">{units(h,current)}</span></> : '—'}</span><span title={T.habitA.consistency+': '+T.of(consistency.done,consistency.total)}><span className="hv-t-card">{T.habitWindow(30)} · </span>{consistency.total ? T.habitPercent(Math.round(consistency.rate*100)) : '—'}</span></div>
             {(() => {
               const weeks = Array.from({length:12},(_,i) => {const first=shift(recent[0],(i-11)*7), dates=Array.from({length:7},(_,j) => shift(first,j)).filter(d => d <= t && planned(h,d) && habitState(h,get(d),d) !== 'skipped'); return {first,dates,done:dates.filter(d => habitState(h,get(d),d) === 'done').length};});
               const tot = weeks.reduce((n,w) => n + w.dates.length,0), got = weeks.reduce((n,w) => n + w.done,0);

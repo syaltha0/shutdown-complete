@@ -241,3 +241,24 @@
 }
 @media (pointer: coarse) { .hv-layout-list .hv-amount .btn { min-width: 44px; height: 44px; min-height: 44px; } .hv-search, .hv-filter .btn { min-height: 44px; } }
 :root[data-motion="reduce"] .hv-habit, :root[data-motion="reduce"] .hv-today { transition: none; }
+
+/* List view header: weekday labels, column names and month markers are stated once here, not repeated in every row. */
+.hv-list-head { display: none; }
+.hv-layout-list .hv-list-head { display: grid; position: sticky; top: 0; z-index: 3; grid-template-columns: 44px 300px 238px 110px 140px minmax(160px,1fr) 40px; gap: 24px; align-items: end; padding: 10px 20px 8px; background: var(--surface); border: 1px solid var(--border); border-bottom-color: var(--control); border-radius: 10px 10px 0 0; color: var(--muted); font-size: 12px; line-height: 16px; }
+.hv-layout-list .hv-list-head .hv-week-labels { margin: 0; font-size: 12px; }
+.hv-layout-list .hv-list-head .hv-mini-label { margin: 0 0 4px; }
+.hv-layout-list .hv-list-head .hv-mini-months { margin-top: 0; height: 16px; line-height: 16px; }
+.hv-layout-list .hv-habit:first-of-type { border-radius: 0; }
+.hv-layout-list .hrow { padding-block: 10px; }
+.hv-t-list { display: none; }
+.hv-layout-list .hv-habit .hv-week-labels, .hv-layout-list .hv-habit .hv-mini-label, .hv-layout-list .hv-habit .hv-mini-months { display: none; }
+.hv-layout-list .hv-t-card { display: none; }
+.hv-layout-list .hv-t-list { display: inline; }
+@container (max-width: 1180px) {
+  .hv-layout-list .hv-list-head { display: none; }
+  .hv-layout-list .hv-habit .hv-week-labels { display: grid; }
+  .hv-layout-list .hv-t-card { display: inline; }
+  .hv-layout-list .hv-t-list { display: none; }
+  .hv-layout-list .hrow { padding-block: 14px; }
+  .hv-layout-list .hv-habit:first-of-type { border-radius: 10px 10px 0 0; }
+}
