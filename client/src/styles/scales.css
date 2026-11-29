@@ -75,8 +75,7 @@
    half of the page empty), and the chart grows with it, so neither the page nor the card is left blank. */
 .ring-fill { stroke: var(--hue); transition: stroke-dashoffset 1s linear, stroke 400ms ease; }
 :root[data-motion="reduce"] .ring-fill { transition: none; }
-.ring.phase-short .ring-fill { stroke: var(--focus-short); }
-.ring.phase-long .ring-fill { stroke: var(--focus-long); }
+.ring.phase-short .ring-fill, .ring.phase-long .ring-fill { stroke: var(--positive); }
 .session-scroll { max-height: var(--rows-h, none); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scroll-padding: 8px; }
 .focus-sessions :is(a, .session-scroll):focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 2px; }
 
@@ -296,7 +295,7 @@
   .focus-go { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 2; margin: -12px 0; padding: 12px 0; background: var(--surface); }
 }
 .phase-focus { --phase-color: var(--hue); }
-.phase-short { --phase-color: var(--focus-short); }
+.phase-short { --phase-color: var(--positive); }
 .phase-long { --phase-color: var(--focus-long); }
 .focus-panel { position: relative; display: flex; align-items: center; min-height: 460px; align-self: start; min-width: 0; flex-direction: column; justify-content: flex-start; padding: var(--card-pad); }
 .focus-card-actions { display: flex; align-items: center; gap: 4px; }

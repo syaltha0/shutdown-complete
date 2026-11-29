@@ -403,13 +403,13 @@ function InboxTasks({ view: asked }: { view?: string }) {
           {view === 'trash' && doc && (doc.trash?.length ? <>
             <div className="tk-trash-actions">
               <p className="muted">{T.tkTrashHelp}</p>
-              <button className="btn" onClick={async () => { if (await confirmAction(T.tkPurge, T.tkPurgeConfirm, T.tkPurge, T.cancel, true)) update((b) => ({ ...b, trash: [] })); }}>{T.tkEmptyTrash}</button>
+              <button className="btn" onClick={async () => { if (await confirmAction(T.tkPurge, T.tkPurgeConfirm, T.tkPurge, T.cancel)) update((b) => ({ ...b, trash: [] })); }}>{T.tkEmptyTrash}</button>
             </div>
             <ul className="tk-list">{doc.trash.map(({ item: t }) => (
               <li key={t.id} className="tk-row tk-trash-row">
                 <span className="tk-title">{t.text}</span>
                 <button className="btn ghost" onClick={() => update((b) => restoreTasks(b, [t.id]))}>{T.tkRestore}</button>
-                <button className="btn ghost" onClick={async () => { if (await confirmAction(T.tkPurge, T.tkPurgeConfirm, T.tkPurge, T.cancel, true)) update((b) => ({ ...b, trash: b.trash?.filter((x) => x.item.id !== t.id) })); }}>{T.tkPurge}</button>
+                <button className="btn ghost" onClick={async () => { if (await confirmAction(T.tkPurge, T.tkPurgeConfirm, T.tkPurge, T.cancel)) update((b) => ({ ...b, trash: b.trash?.filter((x) => x.item.id !== t.id) })); }}>{T.tkPurge}</button>
               </li>
             ))}</ul>
           </> : <p className="empty tk-empty">{T.tkTrashEmpty}</p>)}
