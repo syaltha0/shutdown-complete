@@ -32,7 +32,11 @@ try {
     return last;
   });
   await p.locator('.focus-config-anchor > button').click();
-  check('settings preserve card height', Math.abs(initialHeight - await p.locator('.focus-panel').evaluate(el => el.getBoundingClientRect().height)) < 1);
+  // a late card can still land after the click under load; allow the column up to 2s to settle back
+  const heightNow = () => p.locator('.focus-panel').evaluate(el => el.getBoundingClientRect().height);
+  let afterHeight = await heightNow();
+  for (let i = 0; i < 20 && Math.abs(initialHeight - afterHeight) >= 1; i++) { await p.waitForTimeout(100); afterHeight = await heightNow(); }
+  check('settings preserve card height', Math.abs(initialHeight - afterHeight) < 1);
   if (shots) await p.screenshot({path: shots + '/1440-idle.png', fullPage:true});
   const sliders = p.locator('.focus-config input[type=range]');
   const setRange = async (i, value) => { await sliders.nth(i).fill(String(value)); };

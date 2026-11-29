@@ -14,6 +14,8 @@ try {
  const p = await ctx.newPage();
  await api.put('settings',{...settings,unifiedTasks:false,features:{...settings.features,inbox:true}});
  await p.goto(s.url+'/'); await p.locator('.b-today').waitFor();
+ // the inbox document loads after the day card; wait for its count instead of reading the first paint
+ await p.locator('.b-today').getByText(/Tasks: 2 due today/).waitFor({timeout:10000}).catch(()=>{});
  assert.match(await p.locator('.b-today').innerText(),/Tasks: 2 due today/);
  assert.equal(await p.locator('.b-today input.check').count(),1);
  await api.put('settings',{...settings,unifiedTasks:true,features:{...settings.features,inbox:true}});
