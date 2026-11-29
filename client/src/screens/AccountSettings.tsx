@@ -172,14 +172,14 @@ function Passkeys() {
     </div>}
     {rename.error && <p className="err-line" role="alert">{authError(rename.error)}</p>}
     {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
-    {act.done && list && list.length > 0 && <p className="ok-line" role="status">{A.passkeyAdded}</p>}
+    {act.done && list && list.length > 0 && <p className="ok-line" role="status">{T.passkeys.added}</p>}
   </>;
   return (
     <Row id="a-pk" {...settingMetadata()['a-pk']} summary={!supported ? W.passkeysUnsupported : list ? W.passkeysSummary(list.length) : undefined} body={body}>
       {supported && <button className="btn" type="button" disabled={act.busy} onClick={() => act.run(async () => {
         try { await addPasskey(displayDevice(deviceName(), T)); } catch (err) { if (err instanceof DOMException) throw new ApiError(0, 'cancelled', { error: 'cancelled' }); throw err; }
         await load();
-      })}>{A.addPasskey}</button>}
+      })}>{T.passkeys.add}</button>}
     </Row>
   );
 }

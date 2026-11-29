@@ -208,6 +208,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   offlinePending: (n) => `Çevrimdışı · ${n} değişiklik bekliyor`,
   locale: 'tr-TR',
   signInWithPasskey: 'Geçiş anahtarıyla giriş yap',
+  passkeys: { title: 'Geçiş anahtarları', add: 'Geçiş anahtarı ekle', added: 'Geçiş anahtarı eklendi.' },
   dailyProfile: 'Günlük akış', allProfile: 'Hepsi', profileChoice: 'Özelliklerini seç', keyTask: 'Bugünün temel işi',
   featuresTitle: 'Özellikler',
   stepsChip: (d, n) => `${n} adımın ${d} tanesi bitti`, stepsOf: (t) => `${t} adımları`,

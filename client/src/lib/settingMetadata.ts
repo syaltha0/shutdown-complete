@@ -15,7 +15,7 @@ export function settingMetadata() {
     's-notif-morning': { title: W.morningTitle, about: N.morning, path: '/settings/focus' },
     's-notif-evening': { title: W.eveningTitle, about: N.evening, path: '/settings/focus' },
     'a-email': { title: W.emailTitle, about: W.emailAbout, path: '/settings/account' },
-    'a-pk': { title: A.passkeys, about: A.passkeysAbout, path: '/settings/account' },
+    'a-pk': { title: T.passkeys.title, about: A.passkeysAbout, path: '/settings/account' },
     'a-2fa': { title: A.twoStep, about: W.twoStepAbout, path: '/settings/account' },
     'a-sessions': { title: A.sessions, about: A.sessionsAbout, path: '/settings/account' },
     's-task-settings': { title: T.settingsSuggestions.tasks, about: T.settingsSuggestions.tasksAbout, path: '/settings/' + settingsGroupForSection('s-task-settings') },

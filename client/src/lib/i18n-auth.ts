@@ -9,8 +9,8 @@ const en = {
   selfHosted: 'Self-hosted and open source',
   howItWorks: 'See how it works',
   or: 'or',
-  passkeys: 'Passkeys', passkeysAbout: 'Sign in with your fingerprint, face or device PIN instead of a password. The key stays on your device or in your password manager; your password keeps working.',
-  addPasskey: 'Add a passkey', passkeyName: 'Name', noPasskeys: 'No passkeys yet.', passkeyAdded: 'Passkey added.',
+  passkeysAbout: 'Sign in with your fingerprint, face or device PIN instead of a password. The key stays on your device or in your password manager; your password keeps working.',
+  passkeyName: 'Name', noPasskeys: 'No passkeys yet.',
   passkeyLast: (t: string) => `last used ${t}`, passkeyNever: 'not used yet', removePasskey: (n: string) => `Remove ${n}`,
   noPasskeySupport: 'This browser cannot use passkeys.',
 
@@ -188,8 +188,8 @@ const tr: typeof en = {
   selfHosted: 'Kendi sunucunda, açık kaynak',
   howItWorks: 'Nasıl çalıştığını gör',
   or: 'ya da',
-  passkeys: 'Passkey’ler', passkeysAbout: 'Şifre yerine parmak izin, yüzün ya da cihaz PIN’inle giriş yap. Anahtar cihazında ya da şifre yöneticinde kalır; şifren de çalışmaya devam eder.',
-  addPasskey: 'Passkey ekle', passkeyName: 'Ad', noPasskeys: 'Henüz passkey yok.', passkeyAdded: 'Passkey eklendi.',
+  passkeysAbout: 'Şifre yerine parmak izin, yüzün ya da cihaz PIN’inle giriş yap. Anahtar cihazında ya da şifre yöneticinde kalır; şifren de çalışmaya devam eder.',
+  passkeyName: 'Ad', noPasskeys: 'Henüz passkey yok.',
   passkeyLast: (t) => `son kullanım ${t}`, passkeyNever: 'henüz kullanılmadı', removePasskey: (n) => `${n} kaldır`,
   noPasskeySupport: 'Bu tarayıcı passkey kullanamıyor.',
 
