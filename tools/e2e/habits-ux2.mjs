@@ -49,7 +49,8 @@ try {
  assert.equal(await p.locator('.hv-keys-hint').count(),0,'no F2 hint while no day cell is focused');
  const cells=read.locator('.hcell:not(:disabled)');
  await cells.nth(2).focus();
- assert.match(await p.locator('.hv-keys-hint').innerText(),/F2/);
+ assert.match(await cells.nth(2).getAttribute('title') ?? await cells.nth(2).getAttribute('data-tip-title'),/F2/);
+ assert.equal(await p.locator('.hv-keys-hint:visible').count(),0,'keyboard help stays in the tooltip');
  await p.keyboard.press('ArrowRight');
  const idx=async()=>read.locator('.hcell:not(:disabled)').evaluateAll(es=>es.findIndex(e=>e===document.activeElement));
  assert.equal(await idx(),3,'arrow right moves one day');

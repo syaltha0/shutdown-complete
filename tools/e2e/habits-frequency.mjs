@@ -68,7 +68,7 @@ try {
   await named.fill(renamed);await named.press('Enter');
   await assertEventually(async()=>assert.ok((await api.get('settings')).value.metrics.some(m=>m.name===renamed)));
   // add with a frequency chosen up front: the new habit opens with it
-  await p.locator('.hv-add-row').click();
+  await p.locator('.hv-primary-add').click();
   await p.locator('#habit-name').fill('Weekly swim '+lang);
   await p.locator('.habit-add .hv-freq select').selectOption('weekly');
   await p.locator('.habit-add button[type=submit]').click();

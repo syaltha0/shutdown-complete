@@ -58,12 +58,12 @@ try {
   await p.setViewportSize({width,height});await p.emulateMedia({colorScheme:theme});await p.evaluate(theme=>{localStorage.setItem('sc-theme','system');document.documentElement.dataset.theme=theme;},theme);
   const shot=async name=>{await p.locator('.hv-ledger[aria-busy=false]').waitFor();await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(200);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow');await p.screenshot({path:`${shots}/${name}-${width}-${theme}.png`,fullPage:true});};
   await shot('grid-amount-paused');
-  assert.equal(await water.locator('.hv-week-bar').count(),12);
+  assert.equal(await water.locator('.hv-texture-dot').count(),84);
   assert.equal(await water.locator('.hv-mini .hv-map-cell').count(),0);
-  if(width===390)assert.ok((await p.locator('.hv-add-row').boundingBox()).height<=64);
+  if(width===390)assert.ok((await p.locator('.hv-primary-add').boundingBox()).height<=64);
   await p.getByRole('button',{name:'Liste',exact:true}).click();await shot('list-amount-paused');await p.getByRole('button',{name:'Izgara',exact:true}).click();
   await water.locator('.hv-name').click();await shot('detail');await water.locator('.hv-name').click();
-  await p.locator('.hv-add-row').click();await shot('add');await p.reload();await water.locator('.hv-name').waitFor();
+  await p.locator('.hv-primary-add').click();await shot('add');await p.reload();await water.locator('.hv-name').waitFor();
   await water.getByRole('button',{name:'Su iç / Değer',exact:true}).click();await shot('note');await p.getByRole('dialog').getByRole('button',{name:'Kapat',exact:true}).click();
   await p.getByRole('button',{name:'Ay',exact:true}).click();await shot('month');await p.reload();await water.locator('.hv-name').waitFor();
  }

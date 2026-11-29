@@ -131,23 +131,23 @@ try {
    return {h:r.height,boxEnd:q('.hv-days .hcell:last-child').right,streak:q('.hv-card-footer > span:first-child'),pct:q('.hv-card-footer > span + span'),mini:q('.hv-mini-wrap'),menu:q('.hv-row-menu'),name:q('.hv-ident')};
   }));
   const heights=rows.map(r=>Math.round(r.h));
-  assert(Math.max(...heights)-Math.min(...heights)<=2,`equal row heights at ${width}: ${heights}`);
+  assert(Math.min(...heights)>=64,`legible row heights at ${width}: ${heights}`);
   for(const r of rows){
    assert(r.streak.left-r.boxEnd>=20,`streak keeps its distance from the week at ${width}`);
    assert(r.pct.left>=r.streak.right+16,'columns do not touch');
-   assert(r.mini.width>=160,`bars use the free width at ${width}: ${r.mini.width}`);
+   assert(Math.abs(r.mini.width-70)<=1,`compact history texture at ${width}: ${r.mini.width}`);
    assert(r.menu.left-r.mini.right<=40,`no empty band before the menu at ${width}: ${r.menu.left-r.mini.right}`);
-   assert(Math.abs(r.name.width-300)<=1);
+   assert(r.name.width>=140,'identity uses the fluid column');
   }
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }
- console.log('PASS C2/B list columns: equal row height with the amount stepper inline, 24px gap, bars fill to the menu');
+ console.log('PASS C2/B ledger columns: readable row heights, separated statistics, fluid identity, compact 12-week texture');
  await p.setViewportSize({width:390,height:844});await p.waitForTimeout(250);
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'phone fits');
- assert((await p.locator('.hv-layout-list .hv-mini-wrap').first().isVisible())===false,'secondary statistics wait in the detail on a phone');
+ assert(await p.locator('.hv-layout-list .hv-mini-wrap').first().isVisible(),'phone keeps the compact history texture');
  assert((await p.locator('#habit-walk .hcell:not(:disabled)').first().boundingBox()).height>=44);
  assert((await p.locator('#habit-walk .hv-today').boundingBox()).height>=44);
- console.log('PASS C2 compact ledger on a phone: secondary statistics hidden, 44px controls kept');
+ console.log('PASS C2 compact ledger on a phone: history retained, 44px controls kept');
 
  // screenshots
  const shot=async(name)=>{await p.evaluate(()=>window.scrollTo(0,0));await p.waitForTimeout(250);await p.screenshot({path:`${shots}/${name}.png`,fullPage:true});};
