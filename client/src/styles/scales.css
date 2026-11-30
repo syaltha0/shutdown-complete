@@ -137,7 +137,7 @@
 /* phone tab bar and the More sheet */
 .tabbar { display: none; }
 .more-sheet { position: fixed; inset: 0; z-index: 40; background: rgba(10, 10, 10, 0.32); display: flex; align-items: flex-end; animation: fade-in 200ms ease both; }
-.more-card { width: 100%; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--surface); animation: sheet-up 320ms var(--ease-out) both; }
+.more-card { width: 100%; max-height: calc(100dvh - 12px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--surface); animation: sheet-up 320ms var(--ease-out) both; }
 .more-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 4px; font-size: 16px; }
 .more-item { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 8px; border-radius: 8px; font-size: 16px; }
 .more-item svg { width: 20px; height: 20px; }
