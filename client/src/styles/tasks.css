@@ -16,7 +16,7 @@
 .tk-lists li:hover .tk-list-menu, .tk-list-menu:focus-visible, .tk-list-menu[aria-expanded="true"] { opacity: 1; }
 @media (hover: none) { .tk-list-menu { opacity: 1; } }
 .tk-lists li:has(.tk-list-menu) .num { margin-right: 0; }
-.tk-side-h { margin: 18px 10px 4px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.tk-side-h { margin: 14px 0 2px; padding: 14px 10px 0; border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; font-weight: 500; }
 .tk-add-list { margin: 6px 10px 0; font-size: 14px; }
 .tk-new-list { display: flex; gap: 6px; margin-top: 6px; }
 .tk-new-list .input { flex: 1; min-width: 0; }
@@ -46,7 +46,7 @@
 .tk-sort .input { width: auto; }
 .tk-add { display: flex; gap: 8px; margin-bottom: 6px; }
 .tk-add .input { flex: 1; min-width: 0; }
-.tk-quick-help { font-size: 13px; margin: 0 0 8px; min-height: 18px; overflow-wrap: anywhere; }
+.tk-quick-help { font-size: 13px; margin: 0 0 16px; padding-bottom: 12px; min-height: 18px; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
 .tk-quick-help .card-link { display: inline; margin-left: 8px; text-decoration: underline; text-underline-offset: 2px; }
 .tk-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .tk-row { position: relative; display: grid; grid-template-columns: 14px auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; margin-inline: calc(-1 * var(--card-pad)); padding-inline: var(--card-pad); border-bottom: 1px solid var(--rule); transition: background-color var(--t-hover) ease; animation: rise-in 260ms var(--ease-out) backwards; }
@@ -96,7 +96,7 @@
 
 /* a task's details */
 .tk-detail { position: sticky; top: 20px; display: grid; gap: 18px; max-height: calc(100svh - 40px); overflow: auto; animation: rise-in 260ms var(--ease-out) backwards; }
-.tk-d-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; }
+.tk-d-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
 .tk-d-head > .check { margin-top: 7px; }
 .tk-d-title { min-height: 34px; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 18px; line-height: 26px; font-weight: 500; resize: none; field-sizing: content; }
 .tk-d-title:focus-visible { outline: 2px solid var(--focus, var(--text)); outline-offset: 2px; border-radius: 4px; }
@@ -259,12 +259,13 @@ label.btn { cursor: pointer; }
 .tk-filter-empty .b-round { width: 32px; height: 32px; flex: none; }
 .tk-filter-empty .b-round-text b { font-size: 13px; }
 .tk-filter-empty .b-round-text small { font-size: 12px; }
-.tk-examples { display: flex; flex-wrap: wrap; gap: 6px; padding-block: 4px 8px; }
+.tk-examples { display: flex; flex-wrap: wrap; gap: 6px; padding-block: 4px; }
 .tk-examples .btn { min-height: 28px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 12px; font-weight: 400; }
 @media (max-width: 860px) {
- .tk-main > .tk-head { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px; }
+ .tk-main > .tk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
  .tk-head h2 { display: none; }
- .tk-head .tk-search { grid-column: 1 / -1; }
+ .tk-head .tk-search { flex: 1 0 100%; }
+ .tk-head .tk-tools { margin-left: auto; }
  .tk-search, .tk-search .input { width: 100%; min-width: 0; }
  .tk-tools summary { font-size: 12px; padding-inline: 8px; }
 }
