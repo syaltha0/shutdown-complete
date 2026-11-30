@@ -109,4 +109,10 @@ export function TemplatesDialog({
   );
 }
 
-export function Templates() { const T=useT(); return <><div className="title-row"><h1>{T.tplTitle}</h1></div><p className="sub">{T.tplSettingsAbout}</p><TemplatesEditor /></>; }
+export function Templates() {
+  const T = useT();
+  return <div style={{ maxWidth: 900 }}>
+    <div className="title-row"><div><h1 id="s-tpl">{T.tplTitle}</h1><p className="sub">{T.tplSettingsAbout}</p></div></div>
+    <TemplatesEditor />
+  </div>;
+}
