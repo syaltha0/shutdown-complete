@@ -42,6 +42,9 @@ export function SettingsScreen() {
 function SettingsDraftBody() {
   const saved = useSettings();
   const [draft, setDraft] = useState<typeof saved.settings | null>(null);
+  // Undo callbacks can outlive the render that offered them.
+  const currentSettings = useRef(draft ?? saved.settings);
+  currentSettings.current = draft ?? saved.settings;
   const [device, setDevice] = useState(() => {
     if (saved.settings.lang) setLang(saved.settings.lang);
     return { theme: getThemePref(), motion: getMotionPref(), lang: getLang() };
@@ -64,7 +67,16 @@ function SettingsDraftBody() {
     window.addEventListener('settings-preview', preview);
     return () => window.removeEventListener('settings-preview', preview);
   }, []);
-  return <SettingsContext.Provider value={{ settings: draft ?? saved.settings, update: fn => { const next = fn(draft ?? saved.settings); if (next.setupDone !== saved.settings.setupDone || next.tourDone !== saved.settings.tourDone || next.setupAgain !== saved.settings.setupAgain) { saved.update(s => ({ ...s, setupDone: next.setupDone, tourDone: next.tourDone, setupAgain: next.setupAgain })); } else setDraft(next); } }}><SettingsContent /></SettingsContext.Provider>;
+  return <SettingsContext.Provider value={{ settings: draft ?? saved.settings, update: fn => {
+    const current = currentSettings.current;
+    const next = fn(current);
+    if (next.setupDone !== current.setupDone || next.tourDone !== current.tourDone || next.setupAgain !== current.setupAgain) {
+      saved.update(s => ({ ...s, setupDone: next.setupDone, tourDone: next.tourDone, setupAgain: next.setupAgain }));
+    } else {
+      currentSettings.current = next;
+      setDraft(next);
+    }
+  } }}><SettingsContent /></SettingsContext.Provider>;
 }
 
 function SettingsContent() {
