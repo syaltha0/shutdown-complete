@@ -1,14 +1,19 @@
-.history-search { min-width: 0; }
-.history-search > input, .history-search > .history-filters, .history-search > section { max-width: 960px; }
-.history-search > input { width: 100%; margin: 0 0 16px; font: inherit; }
-.history-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px; }
-.history-filters [aria-pressed="true"] { text-decoration: underline; text-decoration-color: #1d5fbf; text-underline-offset: 5px; }
+.history-search { min-width: 0; max-width: 960px; }
+.history-search > input { width: 100%; margin: 0 0 12px; min-height: 44px; padding-inline: 14px; background: var(--surface); font: inherit; }
+.history-filters { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 24px; }
+.history-filters .btn { border-radius: var(--radius-control); color: var(--muted); }
+.history-filters [aria-pressed="true"] { background: var(--active); color: var(--text); font-weight: 500; }
 .history-search h2 { font-size: 16px; margin: 24px 0 8px; }
+.history-search > section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); margin-block: 12px; padding-inline: 16px; }
+.history-search > section h2 { margin: 0; padding-block: 14px 10px; border-bottom: 1px solid var(--rule); }
+.history-link:last-child { border-bottom: 0; }
+.history-link:hover { background: var(--ghost); }
 .history-link { display: block; color: inherit; padding: 14px 4px; border-bottom: 1px solid var(--border); text-decoration: none; }
 .history-result { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-.history-result small { opacity: .7; font-size: 12px; }
+.history-result small { color: var(--muted); font-size: 12px; }
 .history-result strong { font-size: 16px; font-weight: 500; }
-.history-result mark { background: transparent; color: inherit; text-decoration: underline; text-decoration-color: #1d5fbf; text-underline-offset: 3px; }
-.history-empty { padding: 50px 12px; text-align: center; max-width: 440px; margin: auto; }
+.history-result mark { background: transparent; color: inherit; text-decoration: underline; text-decoration-color: var(--hue); text-underline-offset: 3px; }
+.history-empty { padding: 50px 12px; text-align: center; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-card); }
+.history-empty p { max-width: 44ch; margin: 0 auto; color: var(--muted); }
 .history-empty svg { opacity: .6; margin: 0 auto 12px; }
 .palette-history-heading { padding: 8px 16px; font-size: 13px; }
