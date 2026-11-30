@@ -3,13 +3,14 @@
 .year-months { display:grid; gap:3px; min-width:1000px; font-size:12px; margin-bottom:8px; }
 .year-months span { white-space:nowrap; padding-left:4px; }
 .year-heat { display:grid; grid-template-rows:repeat(7,20px); grid-auto-flow:column; gap:3px; min-width:1000px; }
-.year-cell, .year-swatch { display:block; border-radius:2px; background:var(--line, #8883); }
+.year-cell, .year-swatch { display:block; border-radius:2px; background:var(--raised); }
 .year-cell:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
 .heat-1 { background:#1d5fbf40; }
 .heat-2 { background:#1d5fbf80; }
 .heat-3 { background:#1d5fbfbf; }
 .heat-4 { background:#1d5fbf; }
-.year-stats { display:flex; flex-wrap:wrap; gap:24px; }
+.year-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 120px),1fr)); gap:16px; }
+.year-stats .num { display:block; font-size:var(--fs-kpi); line-height:1.2; font-weight:500; }
 .year-top-heading { border-top:1px solid var(--rule); margin-top:24px; padding-top:20px; }
 .year-quarter.is-empty { display:flex; align-items:center; justify-content:space-between; gap:16px; align-self:start; }
 .year-quarter.is-empty h2, .year-quarter.is-empty p { margin:0; }
@@ -20,19 +21,20 @@
 :root[data-motion="reduce"] .year-cell { transition:none; }
 .year-view input[type="checkbox"] { accent-color: #777; pointer-events:none; }
 
+.year-mini.heat-4, .year-mini.heat-3 { color:white; }
 .year-scroll-hint { display:none; }
 .year-legend { display:flex; flex-wrap:wrap; gap:16px; margin-top:12px; font-size:12px; }
 .year-legend span { display:flex; align-items:center; gap:6px; }
 .year-legend i { width:10px; height:10px; }
 
-.year-cell.year-future { background:transparent; border:1px dashed var(--line, #8886); opacity:.5; }
+.year-cell.year-future, .year-mini.year-future { background:transparent; border:1px dashed var(--control); color:var(--muted); }
 
 .year-mobile-months { display:none; }
 @media(max-width:600px) {
  .year-view .panel { min-width:0; }
  .year-scroll, .year-scroll-hint { display:none; }
- .year-mobile-months { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
- .year-mobile-month { display:block; padding:12px; border:1px solid var(--line); border-radius:8px; color:inherit; }
- .year-mobile-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin-top:8px; }
- .year-mobile-days .year-mini { text-align:center; padding:6px 0; font-size:12px; border-radius:4px; }
+ .year-mobile-months { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 132px),1fr)); gap:8px; }
+ .year-mobile-month { display:block; padding:8px; border:1px solid var(--border); border-radius:var(--radius-card); text-decoration:none; color:inherit; }
+ .year-mobile-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; margin-top:6px; }
+ .year-mobile-days .year-mini { text-align:center; line-height:19px; font-size:11px; font-variant-numeric:tabular-nums; border-radius:2px; }
 }
