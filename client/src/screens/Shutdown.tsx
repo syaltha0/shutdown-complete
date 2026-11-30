@@ -69,7 +69,7 @@ export function Shutdown({ date }: { date: string }) {
 
   return (
     <>
-      <dialog ref={confirmRef} className="sheet" onClose={() => setConfirmClose(false)} aria-labelledby="shutdown-confirm-title"><h2 id="shutdown-confirm-title">{T.shutdownAsk(steps.length - doneSteps)}</h2><div className="foot"><button type="button" className="btn" onClick={() => setConfirmClose(false)}>{T.shutdownBack}</button><button type="button" className="btn primary" onClick={() => { complete(true); setConfirmClose(false); }}>{T.shutdownYes}</button></div></dialog>
+      <dialog ref={confirmRef} className="sheet shutdown-confirm" onClose={() => setConfirmClose(false)} aria-labelledby="shutdown-confirm-title"><h2 id="shutdown-confirm-title">{T.shutdownAsk(steps.length - doneSteps)}</h2><div className="foot"><button type="button" className="btn" onClick={() => setConfirmClose(false)}>{T.shutdownBack}</button><button type="button" className="btn primary" onClick={() => { complete(true); setConfirmClose(false); }}>{T.shutdownYes}</button></div></dialog>
       <div className="title-row">
         <div>
           <h1>{T.shutdownTitle(isToday ? null : longDate(date))}</h1>
@@ -87,7 +87,7 @@ export function Shutdown({ date }: { date: string }) {
       <DocNotice status={status} error={error} retry={retry} />
 
       {day && (
-        <div className="kpis num" style={{ marginBottom: 'var(--gap)' }} aria-label={T.dayInNumbers}>
+        <div className="kpis shutdown-summary num" style={{ marginBottom: 'var(--gap)' }} aria-label={T.dayInNumbers}>
           {settings.metrics.slice(0, 4).map((m) => {
             const v = day.metrics[m.id];
             return (

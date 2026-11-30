@@ -3,3 +3,9 @@
 .quarter-weeks .is-future b { font-weight: 400; }
 .quarter-weeks .is-current td:first-child { box-shadow: inset 2px 0 var(--today-ring); }
 .quarter-weeks .is-current td:first-child b { color: var(--text); }
+
+/* Keep the strategy editor at its natural height next to a full quarter of weeks. */
+.quarter-layout { align-items: start; }
+.quarter-periods { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+.quarter-periods a { color: var(--muted); font-size: var(--fs-small); text-decoration: underline; text-decoration-color: var(--line-mid); text-underline-offset: 3px; }
+.quarter-periods a:hover, .quarter-periods a:focus-visible { color: var(--text); }

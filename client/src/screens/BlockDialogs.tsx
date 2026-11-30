@@ -60,7 +60,7 @@ export function BlockEditor({
   const ref = useModal(!!block);
   const kind = block ? T.kinds[block.kind] : null;
   return (
-    <dialog ref={ref} className="sheet" onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} aria-labelledby="be-title">
+    <dialog ref={ref} className="sheet block-editor-sheet" onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} aria-labelledby="be-title">
       {block && kind && <form method="dialog" onSubmit={() => (onSave ?? onClose)()}>
         <h2 id="be-title">{block.label ? T.editBlock : T.newBlock}</h2>
         {drift && onDrift && <DriftNote drift={drift} onAct={onDrift} />}

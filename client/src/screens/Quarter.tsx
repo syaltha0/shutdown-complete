@@ -41,9 +41,11 @@ export function Quarter({ id }: { id: string }) {
             {rangeLabel(from, to)}
             {idx >= 0 && <> · <strong>{T.weekOfN(idx + 1, weeks.length)}</strong></>}
             {goals.length > 0 && T.goalsDone(goals.filter((g) => g.done).length, goals.length)}
-            {' · '}<a className="card-link" style={{ fontWeight: 400 }} href={`/year/${yy}`} onClick={onLinkClick}>{T.year.title} {yy}</a>
-            {quarterMonths(id).map((m) => <span key={m}>{' · '}<a className="card-link" style={{ fontWeight: 400 }} href={`/month/${m}`} onClick={onLinkClick}>{monthName(m)}</a></span>)}
           </p>
+          <div className="quarter-periods">
+            <a href={`/year/${yy}`} onClick={onLinkClick}>{T.year.title} {yy}</a>
+            {quarterMonths(id).map((m) => <a key={m} href={`/month/${m}`} onClick={onLinkClick}>{monthName(m)}</a>)}
+          </div>
         </div>
         <div className="title-actions">
           <SaveStamp status={status} />
@@ -56,7 +58,7 @@ export function Quarter({ id }: { id: string }) {
       </div>
       <DocNotice status={status} error={error} retry={retry} />
 
-      <div className="grid">
+      <div className="grid quarter-layout">
         <section className="panel span-6 fill" aria-labelledby="goals-h">
           <header><h2 id="goals-h">{T.seasonFor}</h2><span className="meta hide-phone">{T.goalsMeta}</span></header>
           {q ? <Checklist label={T.quarterGoals} items={goals} placeholder={T.addGoal} onChange={(goals) => update((x) => ({ ...x, goals }))} steps

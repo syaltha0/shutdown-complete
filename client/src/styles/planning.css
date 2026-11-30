@@ -398,3 +398,21 @@ kbd { white-space: nowrap; flex-shrink: 0; display: inline-grid; place-items: ce
 
 .keys-group { margin: 0; }
 .keys-group h3 { margin: 0 0 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
+
+/* Keep reading, decisions and the forward action within one column. */
+.panel.plan-week { max-width: 880px; padding: clamp(18px, 3vw, 32px); }
+.plan-week .plan-progress { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+.plan-week .plan-progress > span { grid-column: auto; margin-inline-start: 6px; }
+.plan-week .welcome-foot { border-top: 1px solid var(--rule); padding-top: 16px; }
+.plan-week .pw-stats > div { align-content: start; }
+.wr .wr-cols { border-bottom: 1px solid var(--rule); }
+.wr .wr-bars { height: clamp(144px, 19vh, 184px); }
+.wr .wr-day:focus-visible, .wr .wr-day:hover { background-color: var(--ground); border-radius: var(--radius-control); }
+.week-layout .panel > header, .month-layout .panel:not(.flush) > header { padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+dialog.shutdown-confirm { padding: 20px; }
+dialog.shutdown-confirm .foot { justify-content: flex-end; margin-top: 16px; }
+@media (max-width: 600px) {
+  .shutdown-summary .kpi { padding: 10px 14px; }
+  .shutdown-summary .kpi-value { margin-top: 2px; }
+  .shutdown-summary .kpi:last-child:nth-child(odd) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+}
