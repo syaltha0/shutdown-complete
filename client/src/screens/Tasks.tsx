@@ -14,7 +14,7 @@ import { Segmented } from '../components/Segmented';
 import { ESTIMATES, dueWords } from '../components/TaskMeta';
 import { addDays, clockText, duration, longDate, shortDate, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { emptyDay, emptyInbox, uid, type DayDoc, type InboxDoc, type Item, type LabelColor, type Recur, type TaskList } from '../lib/model';
+import { emptyDay, emptyInbox, uid, type DayDoc, type InboxDoc, type Item, type LabelColor, type Recur, type TaskList, type TaskTemplate, type TaskTemplateItem } from '../lib/model';
 import { navigate, onLinkClick } from '../lib/router';
 import { useSettings } from '../App';
 import { settingsFocus, startFocus } from '../lib/focus';
@@ -63,6 +63,14 @@ async function planOn(t: Item, date: string, message: string, T: import('../lib/
 const takeOut = (b: InboxDoc, ids: string[]): InboxDoc => ({
   ...b,
   items: b.items.flatMap((x) => (!ids.includes(x.id) ? [x] : x.repeat ? [x] : [])),
+});
+
+const forTemplate = ({ text, estimate, tags, notes, priority, steps }: Item): TaskTemplateItem => ({
+  text, estimate, tags: tags?.slice(), notes, priority, steps: steps?.map(forTemplate),
+});
+
+const fromTemplate = ({ text, estimate, tags, notes, priority, steps }: TaskTemplateItem): Item => ({
+  id: uid(), text, done: false, estimate, tags: tags?.slice(), notes, priority, steps: steps?.map(fromTemplate),
 });
 
 /**
@@ -249,6 +257,32 @@ function InboxTasks({ view: asked }: { view?: string }) {
   useEffect(() => setSel(null), [view]);
   const pick = (id: string) => setSel((s) => { const n = new Set(s ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const picked = items.filter((t) => sel?.has(t.id));
+  const [templateDialog, setTemplateDialog] = useState<'save' | 'browse' | null>(null);
+  const saveTemplate = (name: string) => {
+    if (!picked.length) return;
+    const template = { id: uid(), name, items: picked.map(forTemplate) };
+    update((b) => ({ ...b, templates: [...(b.templates ?? []), template] }));
+    setTemplateDialog(null);
+  };
+  const applyTemplate = (template: TaskTemplate, destination: string) => {
+    const created = new Date().toISOString();
+    const copies = template.items.map((task) => ({
+      ...fromTemplate(task), list: destination === DEFAULT_LIST ? undefined : destination, created,
+    }));
+    update((b) => ({
+      ...b, items: settings.newTaskPosition === 'top' ? [...copies, ...b.items] : [...b.items, ...copies],
+    }));
+    setTemplateDialog(null);
+    setSel(null);
+    setQ('');
+    go(destination);
+  };
+  const deleteTemplate = (template: TaskTemplate) => {
+    update((b) => ({ ...b, templates: b.templates?.filter((entry) => entry.id !== template.id) }));
+    offerUndo(T.tkTemplates.deleted(template.name), () => update((b) => ({
+      ...b, templates: [...(b.templates ?? []), template],
+    })));
+  };
   /** One change to every picked task (null = deleted), undone together. */
   const bulk = async (change: (t: Item) => Partial<Item> | null, message: string) => {
     const before = picked;
@@ -379,6 +413,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             </label>
             {view === DEFAULT_LIST && waitingInInbox.length > 0 && <button type="button" className="btn" onClick={() => { setOpenId(null); setSel(null); setTriage(waitingInInbox.map((t) => t.id)); }}>{T.triage.start(waitingInInbox.length)}</button>}
             <button type="button" className={`btn${sel ? ' primary' : ' ghost'}`} aria-pressed={!!sel} onClick={() => { setSel(sel ? null : new Set()); setOpenId(null); }}>{sel ? T.tkSelectDone : T.tkSelect}</button>
+            <button type="button" className="btn ghost" disabled={!doc} onClick={() => setTemplateDialog('browse')}>{T.tkTemplates.title}</button>
             <details className="tk-tools" onKeyDown={e => { if (e.key === 'Escape') { e.currentTarget.open = false; e.currentTarget.querySelector('summary')?.focus(); } }}><summary className="btn ghost">{T.tkTools}</summary><div className="settings tk-tools-body"><div className="tk-tools-head"><b>{T.tkTools}</b><button type="button" className="btn ghost icon" aria-label={T.close} onClick={e => { const details = e.currentTarget.closest('details'); if (details) { details.open = false; details.querySelector('summary')?.focus(); } }}><IconX /></button></div><div className="settings-list">
 <SettingRow id="s-task-reminder" title={T.defaultTaskReminder} about={T.defaultTaskReminderAbout}><select className="input" aria-labelledby="s-task-reminder" value={settings.defaultTaskReminder ?? ''} onChange={e => updateSettings(s => ({ ...s, defaultTaskReminder: e.target.value === '' ? null : Number(e.target.value) }))}><option value="">{T.tkRemindNone}</option>{[0,5,10,15,30].map(m => <option key={m} value={m}>{m === 0 ? T.tkRemindAt : T.tkRemindBefore(duration(m))}</option>)}</select></SettingRow>
 <SwitchRow id="s-smart-syntax" title={T.smartTaskSyntax} about={T.smartTaskSyntaxAbout} checked={settings.smartTaskSyntax !== false} onChange={v => updateSettings(s => ({...s, smartTaskSyntax:v}))}/>
@@ -458,6 +493,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
                   ? <button type="button" className="btn" disabled={!picked.length} onClick={() => bulk(() => ({ done: false, doneAt: undefined }), T.tkReopenedN(picked.length))}>{T.tkReopen}</button>
                   : <button type="button" className="btn" disabled={!picked.length} onClick={() => bulk(bulkDone, T.tkDoneN(picked.length))}>{T.tkMarkDone}</button>}
                 <button type="button" className="btn ghost danger" disabled={!picked.length} onClick={() => bulk(() => null, T.tkDeletedN(picked.length))}>{T.tkDeleteAll}</button>
+                <button type="button" className="btn" disabled={!picked.length} onClick={() => setTemplateDialog('save')}>{T.tkTemplates.saveAs}</button>
               </span>
             </div>
           )}
@@ -467,9 +503,72 @@ function InboxTasks({ view: asked }: { view?: string }) {
       </div>
       {triage && <InboxTriage ids={triage} items={items} lists={lists.filter((l) => l.id !== DEFAULT_LIST)} update={update}
         onPlan={(t, date, onUndone) => planOn(t, date, T.triage.plannedOn(t.text, shortDate(date)), T, onUndone)} onRemove={remove} onClose={() => setTriage(null)} />}
+      {templateDialog && <TaskTemplatesDialog mode={templateDialog} templates={doc?.templates ?? []}
+        lists={lists} destination={isList ? view : DEFAULT_LIST} onSave={saveTemplate} onApply={applyTemplate}
+        onDelete={deleteTemplate} onClose={() => setTemplateDialog(null)} />}
       {drag && <div className="drag-chip" style={{ transform: `translate(${drag.x + 12}px, ${drag.y + 10}px)` }} aria-hidden="true">{drag.t.text}</div>}
     </>
   );
+}
+
+function TemplatePreview({ items }: { items: TaskTemplateItem[] }) {
+  return <ul>{items.map((item, i) => (
+    <li key={i}>
+      {item.text}
+      {item.estimate ? <span className="muted"> · {duration(item.estimate)}</span> : null}
+      {item.tags?.map((tag) => <span className="muted" key={tag}> #{tag}</span>)}
+      {item.steps?.length ? <TemplatePreview items={item.steps} /> : null}
+    </li>
+  ))}</ul>;
+}
+
+function TaskTemplatesDialog({ mode, templates, lists, destination, onSave, onApply, onDelete, onClose }: {
+  mode: 'save' | 'browse'; templates: TaskTemplate[]; lists: TaskList[]; destination: string;
+  onSave: (name: string) => void; onApply: (template: TaskTemplate, destination: string) => void;
+  onDelete: (template: TaskTemplate) => void; onClose: () => void;
+}) {
+  const T = useT();
+  const W = T.tkTemplates;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [name, setName] = useState('');
+  const [chosen, setChosen] = useState('');
+  const [target, setTarget] = useState(destination);
+  const template = templates.find((entry) => entry.id === chosen) ?? templates[0];
+  const list = lists.find((entry) => entry.id === target) ?? lists[0];
+  const saving = mode === 'save';
+  useEffect(() => {
+    const previous = document.activeElement;
+    const modal = dialog.current;
+    modal?.showModal();
+    modal?.querySelector<HTMLElement>('input, select')?.focus();
+    return () => {
+      modal?.close();
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, []);
+  return <dialog ref={dialog} className="quick-capture tk-template-dialog" aria-labelledby="tk-template-title"
+    onCancel={(e) => { e.preventDefault(); onClose(); }}>
+    <header className="tk-template-actions">
+      <h2 id="tk-template-title">{saving ? W.saveAs : W.title}</h2>
+      <button type="button" className="btn ghost icon" aria-label={T.close} onClick={onClose}><IconX /></button>
+    </header>
+    {saving ? <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) onSave(name.trim()); }}>
+      <label>{W.name}<input className="input" value={name} onChange={(e) => setName(e.target.value)} required /></label>
+      <button type="submit" className="btn primary" disabled={!name.trim()}>{W.saveAs}</button>
+    </form> : template ? <form onSubmit={(e) => { e.preventDefault(); onApply(template, list.id); }}>
+      <label>{W.choose}<select className="input" value={template.id} onChange={(e) => setChosen(e.target.value)}>
+        {templates.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+      </select></label>
+      <div className="tk-template-preview" tabIndex={0}><TemplatePreview items={template.items} /></div>
+      <label>{W.target}<select className="input" value={list.id} onChange={(e) => setTarget(e.target.value)}>
+        {lists.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+      </select></label>
+      <div className="tk-template-actions">
+        <button type="submit" className="btn primary">{W.addTo(list.name)}</button>
+        <button type="button" className="btn ghost danger" onClick={() => onDelete(template)}>{W.delete}</button>
+      </div>
+    </form> : <p className="muted">{W.empty}</p>}
+  </dialog>;
 }
 
 /** The lists of one's own in the side column: pick, rename, colour, delete (with its tasks, undoable), add. */

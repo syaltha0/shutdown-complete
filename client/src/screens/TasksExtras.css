@@ -5,3 +5,11 @@
 @media (max-width: 600px) { .tk-filter-form { grid-template-columns: 1fr; } }
 
 .tk-row.waiting .tk-open { opacity: .6; }
+
+.tk-template-dialog form, .tk-template-dialog label { display: grid; gap: 8px; }
+.tk-template-dialog form { gap: 14px; }
+.tk-template-dialog .input { width: 100%; min-inline-size: 0; min-height: 44px; }
+.tk-template-dialog .tk-template-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.tk-template-dialog h2 { flex: 1; margin: 0; }
+.tk-template-preview { max-height: 30dvh; overflow: auto; overflow-wrap: anywhere; }
+.tk-template-preview ul { margin-block: 0; padding-inline-start: 22px; }

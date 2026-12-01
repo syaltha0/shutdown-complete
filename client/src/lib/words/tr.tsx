@@ -843,6 +843,12 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   },
   focusTask: 'Üzerinde çalışılan', focusNoTask: 'Belirli bir görev yok', tkFocusTitle: 'Odak', tkFocusOn: 'Buna odaklan', tkSpent: (d, of) => (of ? `${d} / ${of}` : `${d} odak`), tkFocusedFor: (d) => `${d} odaklanıldı`,
   tkSelect: 'Seç', tkSelectDone: 'Seçimi bitir', tkPickedN: (n) => `${n} seçili`, tkPickAll: 'Tümünü seç', tkPickNone: 'Seçimi kaldır',
+  tkTemplates: {
+    title: 'Görev şablonları', saveAs: 'Şablon olarak kaydet', name: 'Şablon adı', choose: 'Şablon',
+    empty: 'Görevleri yeniden kullanmak için seçip “Şablon olarak kaydet” düğmesine bas.',
+    target: 'Hedef liste', addTo: (name) => `${name} listesine ekle`,
+    delete: 'Şablonu sil', deleted: (name) => `“${name}” şablonu silindi`,
+  },
   tkMoveTo: 'Taşı…', tkInAWeek: 'Bir hafta sonra', tkNoDue: 'Teslim tarihi yok', tkStarAll: 'Yıldızla', tkMarkDone: 'Yapıldı say', tkDeleteAll: 'Sil',
   tkMovedN: (n, l) => `${n} görev ${l} listesine taşındı`, tkDatedN: (n) => `${n} görevin teslim tarihi değişti`, tkStarredN: (n) => `${n} görev yıldızlandı`, tkUnstarredN: (n) => `${n} görevin yıldızı kaldırıldı`,
   tkTaggedN: (n, g) => `${n} göreve ${g} etiketi eklendi`, tkDoneN: (n) => `${n} görev yapıldı sayıldı`, tkDeletedN: (n) => `${n} görev silindi`,
