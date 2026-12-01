@@ -3,7 +3,7 @@
 // focus metric (Deep work, in hours) so the daily metrics fill themselves in.
 import { addDays, today } from './dates';
 import {
-  defaultFocus, emptyDay, emptyInbox, uid, type DayDoc, type InboxDoc, type FocusActive, type FocusSession, type FocusPhase, type FocusSettings, type Kind, type Settings,
+  activeColumn, defaultFocus, emptyDay, emptyInbox, uid, type Block, type DayDoc, type InboxDoc, type FocusActive, type FocusSession, type FocusPhase, type FocusSettings, type Kind, type Settings,
 } from './model';
 import { refreshKey, updateKey, useDoc } from './useDoc';
 import { showNotification } from './pwa';
@@ -40,6 +40,12 @@ export const settingsFocus = (s: Settings): FocusSettings => ({ ...defaultFocus(
 
 const dayKey = (d = today()) => `day:${d}`;
 
+/** A block's explicit task reference must resolve in the same planning day. */
+export function sourceDayTask(block: Block, day: DayDoc, date: string) {
+  const ref = block.task;
+  if (ref && ref.list !== 'inbox' && (!ref.day || ref.day === date)) return day.tasks.find(t => t.id === ref.id);
+}
+
 /**
  * The day document that holds the running timer: today's, or yesterday's while a session begun before midnight is
  * still on (its time is logged on the day it began). Screens pass `key` to the actions below.
@@ -58,13 +64,17 @@ const withFocus = (d: DayDoc) => ({ ...d, focus: d.focus ?? { active: null, sess
 
 export function startFocus(opts: { blockId: string | null; label: string; phase?: FocusPhase; minutes: number; startedAt?: string; roomId?: string; task?: FocusActive['task']; intent?: string; breakMin?: number; ifIdle?: boolean }) {
   askToNotify();
-  return updateKey<DayDoc>(dayKey(), emptyDay, (d) => {
+  const date = today();
+  return updateKey<DayDoc>(dayKey(date), emptyDay, (d) => {
     const x = withFocus(d);
     // started before the day's document had loaded (the palette): never replace a session already running
     if (opts.ifIdle && x.focus.active) return d;
+    const block = opts.blockId && activeColumn(d).blocks.find(b => b.id === opts.blockId);
+    const source = block && !opts.task && (opts.phase ?? 'focus') === 'focus' ? sourceDayTask(block, d, date) : undefined;
+    const task = opts.task ?? (source && { id: source.id, text: source.text, day: true });
     return { ...x, focus: { ...x.focus, active: {
       phase: opts.phase ?? 'focus', startedAt: opts.startedAt ?? new Date().toISOString(), plannedMin: Math.min(MAX_PLANNED, Math.max(1, Math.round(opts.minutes) || 1)),
-      pausedLeft: null, blockId: opts.blockId, label: opts.label.slice(0, 200), ...(opts.roomId ? { roomId: opts.roomId } : {}), ...(opts.task ? { task: opts.task } : {}),
+      pausedLeft: null, blockId: opts.blockId, label: opts.label.slice(0, 200), ...(opts.roomId ? { roomId: opts.roomId } : {}), ...(task ? { task } : {}),
       ...(opts.intent?.trim() ? { intent: opts.intent.trim().slice(0, INTENT_MAX) } : {}), ...(opts.breakMin ? { breakMin: opts.breakMin } : {}),
     } } };
   });
@@ -150,7 +160,8 @@ export async function finishPhase(settings: Settings, early = false, opts: { key
   const f = settingsFocus(settings);
   let result: 'logged' | 'skipped' | 'break-over' | 'none' = 'none';
   let toList: { id: string; minutes: number } | null = null;
-  await updateKey<DayDoc>(opts.key ?? dayKey(), emptyDay, (d) => {
+  const key = opts.key ?? dayKey();
+  await updateKey<DayDoc>(key, emptyDay, (d) => {
     const x = withFocus(d);
     const a = x.focus.active;
     if (!a) return d;
@@ -170,7 +181,7 @@ export async function finishPhase(settings: Settings, early = false, opts: { key
       // a phase that ran out while the tab slept (or the laptop was shut) ended at its planned time, not now
       const plannedEnd = Date.parse(a.startedAt) + a.plannedMin * 60_000;
       const stop = new Date(a.pausedLeft == null && left === 0 && plannedEnd < Date.now() ? plannedEnd : Date.now());
-      session = { id: uid(), blockId: a.blockId, label: a.label, kind, subject: block?.subject, start: new Date(stop.getTime() - minutes * 60000).toISOString(), end: stop.toISOString(), minutes, ...(a.task ? { taskId: a.task.id, taskText: a.task.text } : {}), ...(a.intent ? { intent: a.intent } : {}) };
+      session = { id: uid(), blockId: a.blockId, label: a.label, kind, subject: block?.subject, start: new Date(stop.getTime() - minutes * 60000).toISOString(), end: stop.toISOString(), minutes, ...(a.task ? { taskId: a.task.id, taskText: a.task.text, taskDay: a.task.day ? key.slice(4) : null } : {}), ...(a.intent ? { intent: a.intent } : {}) };
       // the minutes add up on the task worked on: a day's task here, a listed one in the lists below
       tasks = a.task?.day ? x.tasks.map((t) => (t.id === a.task!.id ? { ...t, spent: (t.spent ?? 0) + minutes } : t)) : x.tasks;
       if (a.task && !a.task.day) toList = { id: a.task.id, minutes };

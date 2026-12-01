@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { clock, duration, shortDate } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import type { Drift } from '../lib/drift';
-import { activeColumn, KIND_IDS, type Block, type DayDoc, type FocusSession } from '../lib/model';
+import { activeColumn, KIND_IDS, type Block, type DayDoc } from '../lib/model';
 import { kindSwatch, type ReviseMode } from './TimeGrid';
 import { Segmented } from '../components/Segmented';
 import { DayChips, weekdayNames } from './Templates';
@@ -29,13 +29,12 @@ function useModal(open: boolean) {
 
 /** Edits one block of the active column. Every change applies at once; Done closes. */
 export function BlockEditor({
-  onSave, date, day, sessions, block, min, max, onChange, onDelete, onClose, subjects = [], repeatDays = [], onRepeat, estimate, repeatEvery = 1, onRepeatEvery, drift, onDrift, noFreeSlot,
+  onSave, date, day, block, min, max, onChange, onDelete, onClose, subjects = [], repeatDays = [], onRepeat, estimate, repeatEvery = 1, onRepeatEvery, drift, onDrift, noFreeSlot,
 }: {
   onSave?: () => void;
   noFreeSlot?: boolean;
-  date?: string;
-  day?: DayDoc;
-  sessions?: FocusSession[];
+  date: string;
+  day: DayDoc;
   block: Block | null;
   min: number;
   max: number;
@@ -65,7 +64,7 @@ export function BlockEditor({
         <h2 id="be-title">{block.label ? T.editBlock : T.newBlock}</h2>
         {drift && onDrift && <DriftNote drift={drift} onAct={onDrift} />}
         {day && activeColumn(day).blocks.filter(b => b.id !== block.id && b.start < block.end && b.end > block.start).map(b => <p className="meta" role="status" key={b.id}>{T.blockOverlap(b.label || T.untitledBlock)}</p>)}
-        <FocusLog sessions={sessions} block={block} />
+        <FocusLog day={day} date={date} block={block} />
         <BlockTaskLink block={block} day={day} date={date} />
         <div className="field">
           <label htmlFor="be-label">{T.whatFor}</label>

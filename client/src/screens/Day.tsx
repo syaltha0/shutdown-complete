@@ -28,7 +28,7 @@ import { useSwipeNav } from '../lib/swipe';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
 import { isExcepted, placeRepeats, repeatFromBlock } from '../lib/repeat';
 import { estimateFor, insights } from '../lib/insights';
-import { dayFocus, focusCount, settingsFocus, startFocus } from '../lib/focus';
+import { dayFocus, focusCount, settingsFocus, sourceDayTask, startFocus } from '../lib/focus';
 import { CapacityNote } from '../components/CapacityNote';
 import { BlockEditor, ReviseDialog } from './BlockDialogs';
 import { kindSwatch, PPM, revise, TimeGrid, undoRevision, useNow } from './TimeGrid';
@@ -451,7 +451,7 @@ export function Day({ date }: { date: string }) {
 
       <BlockEditor
         noFreeSlot={!!draft && draftNoGap}
-        date={date} day={day} sessions={day.focus?.sessions} block={openBlock} min={floor} max={r1}
+        date={date} day={day} block={openBlock} min={floor} max={r1}
         subjects={settings.subjects} repeatDays={draft ? draftDays : repeatOf?.days ?? []} onRepeat={date >= t ? (draft ? setDraftDays : setRepeat) : undefined}
         repeatEvery={repeatOf?.every ?? 1}
         onRepeatEvery={repeatOf ? (n) => updateSettings((s) => ({ ...s, schedule: (s.schedule ?? []).map((r) => (r.id === repeatOf.id ? { ...r, every: n, since: date } : r)) })) : undefined}
@@ -479,12 +479,15 @@ export function Day({ date }: { date: string }) {
         open={revising} defaultAt={reviseDefault} min={floor + 15} max={r1}
         remaining={MAX_COLUMNS - day.columns.length - 1}
         onClose={() => setRevising(false)}
-        preview={(at) => { const r = revise(day.columns, at, 'shift', r1); return { moved: r.moved, leftover: r.leftover.length }; }}
+        preview={(at) => {
+          const r = revise(day.columns, at, 'shift', r1);
+          return { moved: r.moved, leftover: r.leftover.filter(b => !sourceDayTask(b, day, date)).length };
+        }}
         onConfirm={(at, mode) => {
           // what no longer fits in the day comes back as tasks, with the time it needed, so nothing is lost
           update((d) => {
             const r = revise(d.columns, at, mode, r1);
-            const back = r.leftover.map((b) => ({ id: uid(), text: b.label || T.untitledBlock, done: false, estimate: b.end - b.start }));
+            const back = r.leftover.filter(b => !sourceDayTask(b, d, date)).map((b) => ({ id: uid(), text: b.label || T.untitledBlock, done: false, estimate: b.end - b.start }));
             return { ...d, columns: r.cols, tasks: [...d.tasks, ...back] };
           });
           setRevising(false); setShownCol(-1);
@@ -586,7 +589,7 @@ function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: string; de
       </div>
       {defs.length > 6 && <button type="button" className="metric-more" aria-expanded={allMetrics} onClick={() => setAllMetrics(v => !v)}>{allMetrics ? T.dayMetricsLess : T.dayMetricsMore(defs.length - 6)} <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d={allMetrics ? "m4 10 4-4 4 4" : "m4 6 4 4 4-4"} fill="none" stroke="currentColor" strokeWidth="1.5" /></svg></button>}
       <a className="card-link day-focus-link" href="/focus" onClick={onLinkClick}>{T.openFocus}</a>
-      <FocusLog sessions={day.focus?.sessions} />
+      <FocusLog day={day} date={date} destination />
       <div className="shutdown-line">
         <a className="card-link" style={{ fontWeight: 400 }} href={`/shutdown/${date}`} onClick={onLinkClick}>{T.shutdownRitual}</a>
         <span className="spacer" />

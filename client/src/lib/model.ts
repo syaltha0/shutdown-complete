@@ -199,6 +199,8 @@ export interface FocusSession {
   minutes: number;
   taskId?: string;
   taskText?: string;
+  /** The task's planning day, or null for a task from the lists. Older sessions may omit this. */
+  taskDay?: string | null;
   intent?: string;
   /** a short note written after the session */
   note?: string;

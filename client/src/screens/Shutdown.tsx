@@ -4,7 +4,7 @@ import { handoffTasks } from '../lib/shutdownHandoff';
 import { decideMoves } from '../lib/taskDeferral';
 import { emptyInbox, type InboxDoc } from '../lib/model';
 import { updateKey } from '../lib/useDoc';
-import { FocusLog } from '../components/FocusLog';
+import { FocusLog, focusLogHref } from '../components/FocusLog';
 import { useEffect, useRef, useState } from 'react';
 import { drawDayCard } from '../lib/daycard';
 import { useSettings } from '../App';
@@ -172,9 +172,9 @@ export function Shutdown({ date }: { date: string }) {
 
           {day && (
             <section className="panel" aria-labelledby="fo-h">
-              <header><h2 id="fo-h" className="focus-heading">{T.focusMetric}{dayFocus(day, settings).manual && <small className="manual-chip">{T.focusManual}</small>}</h2><a className="card-link" style={{ fontWeight: 400 }} href="/focus" onClick={onLinkClick}>{T.openFocus}</a></header>
+              <header><h2 id="fo-h" className="focus-heading">{T.focusMetric}{dayFocus(day, settings).manual && <small className="manual-chip">{T.focusManual}</small>}</h2><a className="card-link" style={{ fontWeight: 400 }} href={date < today() ? focusLogHref(date) : '/focus'} onClick={onLinkClick}>{date < today() ? T.focusJournal : T.openFocus}</a></header>
               {(day.focus?.sessions.length ?? 0) === 0 ? <div className="empty">{T.noSessions}</div> : (
-                <><FocusLog sessions={day.focus?.sessions} /><p className="focus-line num"><b>{duration(dayFocus(day, settings).minutes)}</b> · {T.focusRow(day.focus!.sessions.length, duration(dayFocus(day, settings).minutes))}</p></>
+                <><FocusLog day={day} date={date} /><p className="focus-line num"><b>{duration(dayFocus(day, settings).minutes)}</b> · {T.focusRow(day.focus!.sessions.length, duration(dayFocus(day, settings).minutes))}</p></>
               )}
               {(minutesOfKind(day, 'deep') > 0 || dayFocus(day, settings).minutes > 0) && <p className="focus-plan muted num">{T.planVsActual(duration(minutesOfKind(day, 'deep')), duration(dayFocus(day, settings).minutes))}</p>}
             </section>
