@@ -21,6 +21,12 @@
 .b-hello .b-actions .main > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .b-hello-starts { display:grid; gap:2px; }
 .b-hello-starts .b-act { min-height:18px; font-size:12px; }
+@media (min-width:861px) {
+ .home.bento .b-hello-main:has(.b-hello-starts) { gap:2px; }
+ .home.bento .b-hello-main:has(.b-hello-starts) .b-actions { padding-top:0; }
+ .b-hello-starts { grid-auto-flow:column; grid-auto-columns:minmax(0,max-content); column-gap:10px; }
+ .b-hello-starts .b-act > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+}
 .b-hello-summary { display:block; color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:none; }
 .b-hello-error { font-size:11px; }
 .b-hello-side { flex:0 0 39%; min-width:0; display:flex; flex-direction:column; gap:5px; padding-left:18px; border-left:1px solid var(--rule); }
@@ -40,6 +46,7 @@
 @media (min-width:861px) and (max-height:820px) {
  .home.bento .b-hello { gap:14px; }
  .home.bento .b-hello-main { gap:2px; }
+ .home.bento .b-hello-main:has(.b-hello-starts) { gap:1px; }
  .b-hello-side { gap:2px; padding-left:14px; }
  .b-hello-side ul { gap:1px; }
  .b-hello-side .b-hello-week-title { padding-top:2px; }
