@@ -161,7 +161,7 @@ function PlannerSettings() {
   return (
     <div className="settings-layout">
       <SettingsIndex label={T.sectionNav} groups={groups} planner />
-      <div className="settings">
+      <div className="settings" tabIndex={0}>
         <SettingsGroup id="group-general" title={T.plannerGroups.general}>
           <ActionRow id="s-task-settings" {...settingMetadata()['s-task-settings']} href="/tasks#s-task-reminder" />
           <SettingRow id="s-lang" {...settingMetadata()['s-lang']}>

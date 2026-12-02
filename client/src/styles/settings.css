@@ -25,6 +25,18 @@
 .settings-index a:hover { color: var(--text); background: var(--raised); }
 .settings-index a[aria-current="location"] { color: var(--text); font-weight: 500; }
 
+@media (width > 860px) and (min-height: 600px) {
+  .canvas:has(> .settings-frame) { display: flex; flex-direction: column; height: 100dvh; }
+  .canvas:has(> .settings-frame) > :not(.settings-frame) { flex-shrink: 0; }
+  .settings-frame { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .settings-frame > .title-row, .settings-tabs { flex: none; }
+  .settings-layout { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .settings-layout > .settings { position: relative; height: 100%; overflow-y: auto; overscroll-behavior-y: contain; }
+  .settings-layout > .settings:focus-visible { outline-offset: -2px; }
+  .settings-layout > .settings-index { position: static; }
+  .settings-layout .settings-group { scroll-margin-top: 24px; }
+}
+
 /* ---------- one setting ---------- */
 .settings-list .set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; align-items: center; min-height: 84px; padding: 22px 28px; margin: 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; min-width: 0; }
 .settings-list > .set-row:first-child, .settings-list > .set-rows:first-child > .set-row:first-of-type { border-top: 0; }
@@ -237,7 +249,7 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
 @media (pointer: coarse), (max-width: 700px) {
   .settings { --set-control: 44px; }
 }
-@media (max-width: 1099px) {
+@media (width <= 860px), (width < 1100px) and (height < 600px) {
   .settings-layout { grid-template-columns: minmax(0, 880px); gap: 16px; }
   .settings-index { position: static; flex-direction: row; flex-wrap: nowrap; gap: 8px; margin: 0; overflow-x: auto; scrollbar-width: none; }
   .settings-index::-webkit-scrollbar { display: none; }

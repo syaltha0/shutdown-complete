@@ -46,7 +46,7 @@ export function AccountSettings() {
   const delA = useAction();
 
   return (
-    <div className="settings-layout"><SettingsIndex label={T.sectionNav} groups={(['profile', 'security', 'sessions', 'apps', 'danger'] as const).map(key => ({ id: 'account-' + key, label: T.settingGroups[key] }))} /><div className="settings">
+    <div className="settings-layout"><SettingsIndex label={T.sectionNav} groups={(['profile', 'security', 'sessions', 'apps', 'danger'] as const).map(key => ({ id: 'account-' + key, label: T.settingGroups[key] }))} /><div className="settings" tabIndex={0}>
       <SettingsGroup id="account-profile" title={T.settingGroups.profile}>
         <SettingDisclosure id="a-account" {...settingMetadata()['a-account']} summary={user.name}>
           <form className="set-fields" onSubmit={(e) => e.preventDefault()}>
@@ -309,11 +309,11 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
     return () => window.clearTimeout(t);
   }, [focusStatus, !!state]);
   const groups = [{ id: 'server-signups', label: T.settingGroups.signups }, { id: 'server-users', label: T.settingGroups.users }, { id: 'server-log', label: T.securityLog.title }, { id: 'server-backups', label: W.backup }, { id: 'server-status', label: S.statusTitle }];
-  if (!state) return <div className="settings-layout"><SettingsIndex label={W.management} groups={groups} /><div className="settings"><div className="skeleton" style={{ height: 160 }} /></div></div>;
+  if (!state) return <div className="settings-layout"><SettingsIndex label={W.management} groups={groups} /><div className="settings" tabIndex={0}><div className="skeleton" style={{ height: 160 }} /></div></div>;
   const setMode = (mode: SignupMode) => setState({ ...state, mode });
   const waiting = state.users.filter((u) => !u.approved && !u.isAdmin);
   return (
-    <div className="settings-layout"><SettingsIndex label={W.management} groups={groups} /><div className="settings server-settings">
+    <div className="settings-layout"><SettingsIndex label={W.management} groups={groups} /><div className="settings server-settings" tabIndex={0}>
       <SettingsGroup id="server-signups" title={T.settingGroups.signups}>
         <Row id="s-server" title={settingMetadata()['s-server'].title} about={A.modeAbout[state.mode]} body={<>{act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}<p className="ok-line" role="status" aria-live="polite">{act.busy ? T.save.saving : act.done ? T.save.saved : ''}</p></>}>
           <select id="s-mode" className="input" aria-labelledby="s-server" disabled={act.busy} value={state.mode} onChange={(e) => setMode(e.target.value as SignupMode)}>
