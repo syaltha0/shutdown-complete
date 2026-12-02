@@ -20,7 +20,7 @@ type EditDrag = { mode: BlockDragMode; id: string; original: Block; start: numbe
 type Drag = { mode: 'create'; anchor: number; start: number; end: number; pointerId: number } | EditDrag;
 
 export function TimeGrid({
-  day, range, now, onColumns, onOpen, onChange, shownCol, preview, events = [], onEvent, focusAt = null, focusKey, sessions = [], drifts,
+  day, range, now, onColumns, onOpen, onChange, shownCol, preview, events = [], onEvent, focusAt = null, fitFocusAt = null, focusKey, sessions = [], drifts,
 }: {
   /** blocks whose calendar event changed since they were made (by block id): marked, and told of when opened */
   drifts?: Map<string, 'moved' | 'gone'>;
@@ -28,6 +28,7 @@ export function TimeGrid({
   sessions?: FocusSession[];
   /** a minute to bring into view when the day opens (a whole-day grid is taller than the screen) */
   focusAt?: number | null;
+  fitFocusAt?: number | null;
   focusKey?: string;
   /** the linked calendars' timed events of this day, drawn faintly behind the blocks; a click blocks one out */
   events?: CalEvent[];
@@ -50,21 +51,33 @@ export function TimeGrid({
   const bodyRef = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ y: number; x: number; t: number } | null>(null);
   const focusRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (focusAt == null) return;
+    if (fitFocusAt == null && focusAt == null) return;
     // content that arrives a moment later (notes above the grid, loaded data) pushes the grid down: centre again once
     // the page has settled, unless the person has started scrolling themselves
     let moved = false;
     const own = () => { moved = true; };
-    const go = () => { if (!moved) focusRef.current?.scrollIntoView({ block: 'center', inline: 'nearest' }); };
+    const go = () => {
+      if (moved) return;
+      const grid = gridRef.current, body = bodyRef.current;
+      if (fitFocusAt != null && grid && body) {
+        const offset = body.getBoundingClientRect().top - grid.getBoundingClientRect().top + grid.scrollTop;
+        grid.scrollTop = offset + (fitFocusAt - r0) * PPM - (grid.clientHeight + offset) / 2;
+      } else {
+        focusRef.current?.scrollIntoView({ block: 'center', inline: 'nearest' });
+      }
+    };
     go();
     const frame = requestAnimationFrame(go), soon = window.setTimeout(go, 400), later = window.setTimeout(go, 1200);
     window.addEventListener('wheel', own, { passive: true }); window.addEventListener('touchstart', own, { passive: true }); window.addEventListener('keydown', own);
+    window.addEventListener('pointerdown', own);
     return () => {
       cancelAnimationFrame(frame); window.clearTimeout(soon); window.clearTimeout(later);
       window.removeEventListener('wheel', own); window.removeEventListener('touchstart', own); window.removeEventListener('keydown', own);
+      window.removeEventListener('pointerdown', own);
     };
-  }, [focusKey, focusAt != null]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focusKey, focusAt != null, fitFocusAt != null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const active = day.columns[last];
   const floor = Math.max(r0, active.from ?? r0);
@@ -197,9 +210,9 @@ export function TimeGrid({
   const nowTop = now != null && now >= r0 && now <= r1 ? (now - r0) * PPM : null;
 
   return (
-    <div className="grid-wrap">
+    <div className="grid-wrap" ref={gridRef}>
       <div className="hours" aria-hidden="true">
-        <div style={{ height: 36, borderBottom: '1px solid var(--border)' }} />
+        <div className="hours-head" style={{ height: 36, borderBottom: '1px solid var(--border)' }} />
         <div style={{ position: 'relative', height }}>
           {hourLabels.map((m) => (m === r1
             // the end of the day sits just above the last line, inside the grid (nothing hangs below it, so print keeps one page)

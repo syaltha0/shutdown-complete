@@ -43,6 +43,8 @@ import { FromLists, InboxPicker, toDay } from './Tasks';
 import { CardChip, PartOf, whereOf } from '../components/Links';
 import { choicesOf, syncCards } from '../lib/links';
 
+const FIT_DAY = 'screen and (width > 860px) and (min-height: 600px)';
+
 export function Day({ date }: { date: string }) {
   const T = useT();
   const { settings, update: updateSettings } = useSettings();
@@ -50,6 +52,13 @@ export function Day({ date }: { date: string }) {
   const unified = !!settings.unifiedTasks && featureOn(settings, 'inbox') && date === today();
   const incoming = unified ? (inbox?.items ?? []).filter(x => inView(x, 'today')) : [];
   const { value: day, update, status, error, retry } = useDoc<DayDoc>(`day:${date}`, emptyDay);
+  const [fitDay, setFitDay] = useState(() => window.matchMedia(FIT_DAY).matches);
+  useEffect(() => {
+    const media = window.matchMedia(FIT_DAY);
+    const onChange = () => setFitDay(media.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
   useEffect(() => {
     if (!day) return;
     const changed = day.columns.some(c => c.blocks.some(b => { const task = b.task && day.tasks.find(t => t.id === b.task!.id); return task && !b.taskLabelCustom && b.label === b.taskLabel && b.label !== task.text; }));
@@ -144,10 +153,12 @@ export function Day({ date }: { date: string }) {
   const blocks = day.columns.flatMap((c) => c.blocks);
   // the grid shows the hours chosen in Settings, or all 24; a block outside them widens it
   const [h0, h1] = gridHours(settings, isToday ? now : null);
-  const r0 = Math.min(h0 * 60, ...blocks.map((b) => b.start));
-  const r1 = Math.max(h1 * 60, ...blocks.map((b) => b.end));
+  const nowHour = fitDay && isToday ? Math.floor(now / 60) * 60 : null;
+  const r0 = Math.min(h0 * 60, nowHour ?? Infinity, ...blocks.map((b) => b.start));
+  const r1 = Math.max(h1 * 60, nowHour == null ? -Infinity : nowHour + 60, ...blocks.map((b) => b.end));
   // a whole day is taller than the screen: it opens at now (today), the first block, or the usual start of the day
   const focusAt = settings.wholeDay ? (isToday ? now : blocks.length ? Math.min(...blocks.map((b) => b.start)) : settings.startHour * 60) : null;
+  const fitFocusAt = fitDay ? (isToday ? now : blocks.length ? Math.min(...blocks.map((b) => b.start)) : r0) : null;
   const floor = Math.max(r0, col.from ?? r0);
   const openBlock = draft ?? col.blocks.find((b) => b.id === openId) ?? null;
   const linked = (settings.calendars ?? []).map((c) => c.id);
@@ -288,7 +299,7 @@ export function Day({ date }: { date: string }) {
 
   // where on the active column a pointer is, as a quarter-hour slot of half an hour
   function slotAt(x: number, y: number) {
-    const body = document.querySelector('.col.active .col-body');
+    const body = document.elementFromPoint(x, y)?.closest('.col.active .col-body');
     if (!body) return null;
     const r = body.getBoundingClientRect();
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
@@ -444,7 +455,7 @@ export function Day({ date }: { date: string }) {
             </div>
           )}
           <TimeGrid day={day} range={[r0, r1]} now={isToday ? now : null} onColumns={setCols} onOpen={setOpenId} onChange={patchBlock} shownCol={shownCol}
-            focusAt={focusAt} focusKey={date} sessions={actual} drifts={driftKinds}
+            focusAt={focusAt} fitFocusAt={fitFocusAt} focusKey={date} sessions={actual} drifts={driftKinds}
             preview={drag?.slot ? { ...drag.slot, label: drag.item.text } : null} events={timedEvents} onEvent={blockOutEvent} />
         </section>
       </div>

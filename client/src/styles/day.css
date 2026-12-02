@@ -166,6 +166,30 @@
 .day-metrics-small > summary { display: none; }
 /* Keep dense tracking readable without stretching the timeline. */
 .day-screen .plan { align-self: start; height: auto; }
+@media screen and (width > 860px) and (min-height: 600px) {
+  /* Let both shell and Day notices consume their natural height before sizing the spread. */
+  .canvas:has(> .day-screen) { display: flex; flex-direction: column; height: 100dvh; }
+  .canvas:has(> .day-screen) > :not(.day-screen) { flex-shrink: 0; }
+  .swipe-area.day-screen { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .day-screen > :not(.spread) { flex-shrink: 0; }
+  .day-screen .spread { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .day-screen .page-left { overflow-y: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(min-content, 1fr); align-content: stretch; }
+  .day-screen .plan { align-self: stretch; min-height: 0; }
+  .day-screen .grid-wrap { min-height: 0; overflow: auto; border-radius: 0 0 var(--radius-card) var(--radius-card); }
+  .day-screen .hours-head { position: sticky; top: 0; z-index: 4; background: var(--surface); }
+  .day-screen .col-head { z-index: 6; }
+}
+@media screen and (860px < width <= 1180px) and (min-height: 600px) {
+  .day-screen .page-left { grid-column: span 5; order: 0; }
+  .day-screen .page-right { grid-column: span 7; order: 0; }
+  .day-screen .capture { grid-template-columns: minmax(0, 1fr); }
+  .day-screen .capture > section + section { border-left: 0; border-top: 1px solid var(--border); }
+  .day-screen .plan-guide { flex-basis: auto; }
+  .day-screen .plan-guide[open] { flex-basis: 100%; }
+  .day-screen .plan-guide > summary { display: list-item; }
+  .day-screen .plan-guide:not([open])::details-content { content-visibility: hidden; }
+  .day-screen .plan-guide:not([open]) > .plan-guide-body { display: none; }
+}
 .day-screen .block { box-sizing: border-box; }
 .day-screen .meta, .day-screen .capacity-note, .day-screen .legend,
 .day-screen .metric-row small, .day-screen .bt { font-size: 12px; }
