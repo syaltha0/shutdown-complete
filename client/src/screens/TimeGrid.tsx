@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { dragBlock, type BlockDragMode } from '../lib/blockDrag';
 import { offerUndo } from '../lib/undo';
 import { layoutBlocks } from '../lib/layout';
@@ -52,21 +52,38 @@ export function TimeGrid({
   const touchStart = useRef<{ y: number; x: number; t: number } | null>(null);
   const focusRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const grid = gridRef.current, body = bodyRef.current;
+    if (fitFocusAt == null || !grid || !body) return;
+    // The fitted grid can change height after notices, the plan header or fonts load.
+    const go = () => {
+      const offset = body.getBoundingClientRect().top - grid.getBoundingClientRect().top + grid.scrollTop;
+      if (grid.clientHeight <= offset) return;
+      grid.scrollTop = offset + (fitFocusAt - r0) * PPM - (grid.clientHeight + offset) / 2;
+    };
+    const observer = new ResizeObserver(go);
+    const own = () => observer.disconnect();
+    observer.observe(grid);
+    go();
+    window.addEventListener('wheel', own, { passive: true });
+    window.addEventListener('touchstart', own, { passive: true });
+    window.addEventListener('keydown', own);
+    window.addEventListener('pointerdown', own);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('wheel', own);
+      window.removeEventListener('touchstart', own);
+      window.removeEventListener('keydown', own);
+      window.removeEventListener('pointerdown', own);
+    };
+  }, [focusKey, fitFocusAt != null]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
-    if (fitFocusAt == null && focusAt == null) return;
-    // content that arrives a moment later (notes above the grid, loaded data) pushes the grid down: centre again once
-    // the page has settled, unless the person has started scrolling themselves
+    if (fitFocusAt != null || focusAt == null) return;
     let moved = false;
     const own = () => { moved = true; };
     const go = () => {
-      if (moved) return;
-      const grid = gridRef.current, body = bodyRef.current;
-      if (fitFocusAt != null && grid && body) {
-        const offset = body.getBoundingClientRect().top - grid.getBoundingClientRect().top + grid.scrollTop;
-        grid.scrollTop = offset + (fitFocusAt - r0) * PPM - (grid.clientHeight + offset) / 2;
-      } else {
-        focusRef.current?.scrollIntoView({ block: 'center', inline: 'nearest' });
-      }
+      if (!moved) focusRef.current?.scrollIntoView({ block: 'center', inline: 'nearest' });
     };
     go();
     const frame = requestAnimationFrame(go), soon = window.setTimeout(go, 400), later = window.setTimeout(go, 1200);

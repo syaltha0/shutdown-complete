@@ -234,6 +234,7 @@ function Shell() {
   }, []);
   const { settings } = useSettings();
   const r = route(path, settings.startScreen);
+  const dayCanvas = r?.el.type === Day;
   const T = useT();
   const [palette, setPalette] = useState(false);
   const [capture, setCapture] = useState(false);
@@ -330,12 +331,8 @@ function Shell() {
         </div>
       )}
 
-      <main className="canvas" key={r?.nav}>
-        <TimeZoneNotice />
-        <AnnouncementBar />
-        <OfflineQueue />
-        <ConflictDraft path={path} />
-        <div className="phone-only phone-brand"><Mark />Shutdown Complete</div>
+      <main className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
+        <CanvasNotices path={path} grouped={dayCanvas} />
         <Suspense fallback={<Wait />}>{r?.el}<Stagger key={path} /></Suspense>
       </main>
       <FocusRunner />
@@ -348,6 +345,17 @@ function Shell() {
       {r?.nav === 'day' && <Tour />}
     </div>
   );
+}
+
+function CanvasNotices({ path, grouped }: { path: string; grouped: boolean }) {
+  const notices = <>
+    <TimeZoneNotice />
+    <AnnouncementBar />
+    <OfflineQueue />
+    <ConflictDraft path={path} />
+    <div className="phone-only phone-brand"><Mark />Shutdown Complete</div>
+  </>;
+  return grouped ? <div className="day-canvas-notices">{notices}</div> : notices;
 }
 
 function AnnouncementBar() {

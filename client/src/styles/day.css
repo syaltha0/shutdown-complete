@@ -166,11 +166,12 @@
 .day-metrics-small > summary { display: none; }
 /* Keep dense tracking readable without stretching the timeline. */
 .day-screen .plan { align-self: start; height: auto; }
+.day-canvas-notices { display: contents; }
 @media screen and (width > 860px) and (min-height: 600px) {
   /* Let both shell and Day notices consume their natural height before sizing the spread. */
-  .canvas:has(> .day-screen) { display: flex; flex-direction: column; height: 100dvh; }
-  .canvas:has(> .day-screen) > :not(.day-screen) { flex-shrink: 0; }
-  .swipe-area.day-screen { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .canvas-day { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
+  .day-canvas-notices { display: grid; }
+  .canvas-day > .day-screen { display: flex; flex-direction: column; min-height: 0; }
   .day-screen > :not(.spread) { flex-shrink: 0; }
   .day-screen .spread { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .day-screen .page-left { overflow-y: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(min-content, 1fr); align-content: stretch; }
