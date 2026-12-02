@@ -47,6 +47,8 @@ try {
     if (await toggle.isVisible()) await toggle.click();
     await click(p, s.split(',').map(selector => selector.trim() + ':visible').join(','));
   };
+  const startTriage = 'button:text-matches("go through inbox|sırayla işle","i")';
+  const importSchedule = 'button[aria-label]:text-matches("^Import$|^İçe aktar$","i")';
   const cases = [
    ['palette','/','Control+k','.command-palette'],
    ['keys','/','?','.keys-sheet[open]'],
@@ -62,7 +64,13 @@ try {
      await click(page, '.tk-open');
      await page.getByRole('button', { name: /^(Save as template|Şablon olarak kaydet)$/i }).click();
    }, '.tk-template-dialog'],
-   ['triage','/inbox/inbox','button:text-matches("go through inbox|sırayla işle","i")','.triage'],
+   ['triage', '/inbox/inbox', startTriage, '.triage'],
+   ...['date', 'list'].map((step, index) => ['triage-' + step, '/inbox/inbox', async page => {
+     await click(page, startTriage);
+     await page.locator('.triage-acts button').nth(2 + index).click();
+     await page.locator('.triage-step').waitFor();
+     await page.locator(startTriage).evaluate(el => { window.overlayOpener = el; });
+   }, '.triage']),
    ['task-drawer','/tasks','.tk-open','.tk-detail'],
    ['task-deferral', '/tasks/audit-tasks', async page => {
      await click(page, '.tk-open');
@@ -137,7 +145,18 @@ try {
    }, '.tour-card'],
    ['calendar','/week/'+weekOf(date),'.calendar-view button','.calendar-menu'],
    ['board-template',board,async p=>{await click(p,'.kb-tab.add');await click(p,'dialog.kb-board-sheet button:text-matches("make a template|create a template|şablon oluştur","i")');},'dialog.kt-sheet[open]'],
-   ['schedule-import','/settings/day#s-repeat','button[aria-label]:text-matches("^Import$|^İçe aktar$","i")','dialog.sched-import[open]'],
+   ['schedule-import', '/settings/day#s-repeat', importSchedule, 'dialog.sched-import[open]'],
+   ['schedule-import-preview', '/settings/day#s-repeat', async page => {
+     await click(page, importSchedule);
+     await page.locator('.sched-import [role="group"] > button').nth(1).click();
+     await page.locator('.sched-text').fill(Array.from({ length: 30 }, (_, i) => 'Mon 09:00-10:00 Lesson ' + (i + 1)).join('\n'));
+     await page.locator('.sched-slots li').nth(29).waitFor();
+     await page.locator(importSchedule).first().evaluate(el => { window.overlayOpener = el; });
+   }, 'dialog.sched-import[open]'],
+   ['app-passwords-confirm', '/settings/account', async (page, lang) => {
+     const label = lang === 'tr' ? 'Tüm uygulama parolalarını iptal et' : 'Revoke all app passwords';
+     await page.getByRole('button', { name: label, exact: true }).click();
+   }, '.confirm-dialog'],
    ['settings-search','/settings',async p=>{const t=p.locator('.settings-search-trigger');if(await t.isVisible())await t.click();await p.locator('.settings-search input').fill('a');await p.locator('.settings-search input').press('ArrowDown');},'.settings-search-results'],
    ['settings-actions', '/settings/data#s-getting-started', '[aria-labelledby="s-getting-started"] .set-menu > button', '[aria-labelledby="s-getting-started"] .kb-pop'],
    ['admin-actions', '/settings/server#server-users', '.user-actions > button', '.user-actions .kb-pop'],
@@ -169,6 +188,10 @@ try {
         if (id === 'admin-actions' && lang !== 'en') continue; // The first demo account is the server administrator.
         try {
           const account = accounts[id === 'admin-actions' ? 'en' : lang];
+          if (id === 'app-passwords-confirm') {
+            const credential = await account.call('/api/account/app-passwords', { name: 'Overlay audit device' });
+            assert.equal(credential.status, 200, 'app-password fixture failed');
+          }
           if (id === 'shutdown') {
             const currentDay = (await account.get('day:' + date)).value;
             await account.put('day:' + date, { ...currentDay, shutdown: { done: false, at: null, steps: {} } });
@@ -273,6 +296,10 @@ try {
             assert(await surface.evaluate(el => el.contains(document.activeElement)), `focus left the overlay on ${key}`);
           }
           await page.keyboard.press('Escape');
+          if (id === 'triage-date' || id === 'triage-list') {
+            await surface.locator('.triage-step').waitFor({ state: 'detached' });
+            await page.keyboard.press('Escape');
+          }
           await surface.waitFor({ state: 'hidden' });
           if (id === 'tour-settings') {
             const trigger = page.locator('[aria-labelledby="s-getting-started"] .set-menu > button');
