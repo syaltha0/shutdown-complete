@@ -53,7 +53,7 @@ export function WeekReview({ id }: { id: string }) {
   const current = weekOf(today());
   const hours = (m: number) => duration(m);
   return (
-    <>
+    <div className="review-screen">
       <div className="title-row">
         <div>
           <h1>{W.title(weekNumber(id))}</h1>
@@ -74,7 +74,7 @@ export function WeekReview({ id }: { id: string }) {
             <div><span className="wr-k">{W.weekPlan}</span><b className="num">{r.plan.total ? `${r.plan.done}/${r.plan.total}` : '—'}</b><span className="wr-s">{r.plan.total ? '' : W.noPlan}</span></div>
           </section>
 
-          <section className="panel span-8" aria-labelledby="wr-days">
+          <section className="panel span-8 wr-chart" aria-labelledby="wr-days">
             <header><h2 id="wr-days">{W.byDay}</h2><span className="meta wr-legend"><i className="pl" />{W.planned} <i className="fo" />{W.focusedShort}</span></header>
             <div className="wr-bars">
               {r.days.map((d) => (
@@ -91,7 +91,7 @@ export function WeekReview({ id }: { id: string }) {
             {t.revisions > 0 && <p className="muted wr-note">{W.revisions(t.revisions)}</p>}
           </section>
 
-          <section className="panel span-4" aria-labelledby="wr-where">
+          <section className="panel span-4 wr-breakdown" aria-labelledby="wr-where">
             <header><h2 id="wr-where">{W.where}</h2></header>
             {r.focusOn.length === 0 ? <p className="muted">{W.noFocus}</p> : (
               <ul className="wr-list">{r.focusOn.map((x) => <li key={x.name}><span>{x.name}</span><b className="num">{hours(x.minutes)}</b></li>)}</ul>
@@ -104,14 +104,14 @@ export function WeekReview({ id }: { id: string }) {
             )}
           </section>
 
-          <section className="panel span-12 field">
+          <section className="panel span-12 field wr-experiment">
             <label htmlFor="week-experiment">{T.experiment.label}</label>
             <input id="week-experiment" className="input" value={week?.experiment ?? ''} disabled={!week}
               onChange={(e) => updateWeek((w) => ({ ...w, experiment: e.target.value }))} />
             <SaveStamp status={status} />
             <DocNotice status={status} error={error} retry={retry} />
           </section>
-          <WeekFocus id={id} />
+          <div className="wr-focus"><WeekFocus id={id} /></div>
 
           <section className="panel span-12 wr-mail">
             {r.mail ? (
@@ -123,6 +123,6 @@ export function WeekReview({ id }: { id: string }) {
           </section>
         </div>
       )}
-    </>
+    </div>
   );
 }

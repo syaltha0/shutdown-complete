@@ -111,7 +111,7 @@ export function Metrics() {
   const shown = docs ? new Map([...docs].filter(([k]) => k >= `day:${from}` && k <= `day:${to}`)) : null;
 
   return (
-    <>
+    <div className="metrics-screen">
       {head}
       <div className="stack metrics">
         <div className="kpis metric-kpis" aria-label={`${m.name}, ${T.thisWeekKpi}`}>
@@ -139,62 +139,69 @@ export function Metrics() {
 
 
 
-        <section className="panel" aria-labelledby="chart-h">
+        <section className="panel metric-chart" aria-labelledby="chart-h">
           <div className="chart-head">
             <h2 id="chart-h" style={{ fontSize: 16, fontWeight: 500 }}>{isCheck ? T.checkGridHead(m.name) : T.perWorkday(m.name)}</h2>
             <span className="meta">{rangeLabel(from, to)}{!isCheck && ` · ${T.thisWeekInBlue}`}</span>
           </div>
-          {docs ? (
-            isCheck ? <CheckGrid weeks={weeks} val={val} today={t} cur={cur} /> : (
-              <Chart label={T.perWorkday(m.name)} deps={[docs, m.id, span, T.locale, weeks.length]} draw={(el, C) => {
-                const step = Math.max(1, Math.ceil((weeks.length * 66) / Math.max(1, el.clientWidth)));
-                return C.bars(el, {
-                  labels: workdays.map((d) => shortDate(d)),
-                  values: workdays.map((d) => val(d)),
-                  highlight: workdays.map((d, i) => (weekOf(d) === cur ? i : -1)).filter((i) => i >= 0),
-                  colour: themeColor('--hue'), mutedColour: themeColor('--chart-1'), height: el.clientWidth < 520 ? 200 : 240,
-                  format: (v: number) => fmtVal(v, m),
-                  tickFormat: (v: number) => nf1.format(v),
-                  // a label on each Monday, every few weeks as the width allows, counted back from this week
-                  xAt: workdays.map((_, i) => (i % 7 === 0 && (weeks.length - 1 - i / 7) % step === 0 ? i : -1)).filter((i) => i >= 0),
-                  reference: m.target != null ? { value: m.target, label: T.target(fmtVal(m.target, m)) } : undefined,
-                });
-              }} />
-            )
-          ) : <div className="skeleton" style={{ height: 240 }} />}
+          <div className="metric-chart-body">
+            {docs ? (
+              isCheck ? <CheckGrid weeks={weeks} val={val} today={t} cur={cur} /> : (
+                <Chart label={T.perWorkday(m.name)} deps={[docs, m.id, span, T.locale, weeks.length]} draw={(el, C) => {
+                  const fitted = matchMedia('(width > 860px) and (min-height: 600px)').matches;
+                  const step = Math.max(1, Math.ceil((weeks.length * 66) / Math.max(1, el.clientWidth)));
+                  return C.bars(el, {
+                    labels: workdays.map((d) => shortDate(d)),
+                    values: workdays.map((d) => val(d)),
+                    highlight: workdays.map((d, i) => (weekOf(d) === cur ? i : -1)).filter((i) => i >= 0),
+                    colour: themeColor('--hue'), mutedColour: themeColor('--chart-1'), height: fitted ? el.clientHeight : el.clientWidth < 520 ? 200 : 240,
+                    format: (v: number) => fmtVal(v, m),
+                    tickFormat: (v: number) => nf1.format(v),
+                    // a label on each Monday, every few weeks as the width allows, counted back from this week
+                    xAt: workdays.map((_, i) => (i % 7 === 0 && (weeks.length - 1 - i / 7) % step === 0 ? i : -1)).filter((i) => i >= 0),
+                    reference: m.target != null ? { value: m.target, label: T.target(fmtVal(m.target, m)), at: fitted ? 'left' : undefined } : undefined,
+                  });
+                }} />
+              )
+            ) : <div className="skeleton" style={{ height: 240 }} />}
+          </div>
         </section>
 
-        {shown && <Weekdays weeks={weeks} val={val} today={t} cur={cur} isCheck={isCheck} fmt={(v) => fmtVal(v, m)} nf1={nf1} />}
-        <Subjects docs={shown} from={from} to={to} />
-        <PlanReality docs={shown} />
+        <div className="metric-breakdown">
+          {shown && <Weekdays weeks={weeks} val={val} today={t} cur={cur} isCheck={isCheck} fmt={(v) => fmtVal(v, m)} nf1={nf1} />}
+          <Subjects docs={shown} from={from} to={to} />
+          <PlanReality docs={shown} />
+        </div>
 
-        <section className="panel flush" aria-labelledby="byweek-h">
+        <section className="panel flush metric-weeks" aria-labelledby="byweek-h">
           <header><h2 id="byweek-h">{T.byWeek}</h2><span className="meta">{T.newestFirst}</span></header>
-          <table className="byweek" style={{ marginTop: 8 }}>
-            <thead>
-              <tr>
-                <th>{T.weekCol}</th>
-                <th className="n">{isCheck ? T.daysCol : T.totalCol}</th>
-                {m.kind === 'number' && <th className="n hide-phone">{T.averageCol}</th>}
-                {m.target != null && <th className="n">{T.onTargetCol}</th>}
-                <th className="n">{T.shutdownsCol}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.w} className={r.w === cur ? 'is-current' : undefined}>
-                  <td><a href={`/week/${r.w}`} onClick={onLinkClick}><b style={{ fontWeight: 500 }}>{T.weekN(weekNumber(r.w))}</b></a> <span className="muted hide-phone">· {rangeLabel(weekDays(r.w)[0], weekDays(r.w)[6])}</span></td>
-                  <td className="n">{r.n ? (isCheck ? T.of(r.sum, r.n) : fmtVal(r.sum, m)) : <span className="muted">—</span>}</td>
-                  {m.kind === 'number' && <td className="n hide-phone">{r.avg != null ? fmtVal(r.avg, m) : <span className="muted">—</span>}</td>}
-                  {m.target != null && <td className="n">{r.n ? T.of(r.hit ?? 0, r.n) : <span className="muted">—</span>}</td>}
-                  <td className="n">{r.wd ? T.of(r.sd, r.wd) : <span className="muted">—</span>}</td>
+          <div className="metric-table-scroll">
+            <table className="byweek" style={{ marginTop: 8 }}>
+              <thead>
+                <tr>
+                  <th>{T.weekCol}</th>
+                  <th className="n">{isCheck ? T.daysCol : T.totalCol}</th>
+                  {m.kind === 'number' && <th className="n hide-phone">{T.averageCol}</th>}
+                  {m.target != null && <th className="n">{T.onTargetCol}</th>}
+                  <th className="n">{T.shutdownsCol}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.w} className={r.w === cur ? 'is-current' : undefined}>
+                    <td><a href={`/week/${r.w}`} onClick={onLinkClick}><b style={{ fontWeight: 500 }}>{T.weekN(weekNumber(r.w))}</b></a> <span className="muted hide-phone">· {rangeLabel(weekDays(r.w)[0], weekDays(r.w)[6])}</span></td>
+                    <td className="n">{r.n ? (isCheck ? T.of(r.sum, r.n) : fmtVal(r.sum, m)) : <span className="muted">—</span>}</td>
+                    {m.kind === 'number' && <td className="n hide-phone">{r.avg != null ? fmtVal(r.avg, m) : <span className="muted">—</span>}</td>}
+                    {m.target != null && <td className="n">{r.n ? T.of(r.hit ?? 0, r.n) : <span className="muted">—</span>}</td>}
+                    <td className="n">{r.wd ? T.of(r.sd, r.wd) : <span className="muted">—</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       </div>
-    </>
+    </div>
   );
 }
 

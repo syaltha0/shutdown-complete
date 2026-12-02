@@ -1,4 +1,5 @@
 .year-view { min-width: 0; }
+.year-quarters { display: contents; }
 .year-scroll { overflow-x:auto; padding:8px 2px; }
 .year-months { display:grid; gap:3px; min-width:1000px; font-size:12px; margin-bottom:8px; }
 .year-months span { white-space:nowrap; padding-left:4px; }
@@ -37,4 +38,52 @@
  .year-mobile-month { display:block; padding:8px; border:1px solid var(--border); border-radius:var(--radius-card); text-decoration:none; color:inherit; }
  .year-mobile-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; margin-top:6px; }
  .year-mobile-days .year-mini { text-align:center; line-height:19px; font-size:11px; font-variant-numeric:tabular-nums; border-radius:2px; }
+}
+
+@media screen and (width > 860px) and (min-height: 600px) {
+ .year-screen { display:flex; flex-direction:column; height:calc(100dvh - 52px); }
+ .year-screen > .title-row, .year-screen > .notice { flex:none; }
+ .year-screen .year-view {
+   flex:1;
+   min-height:0;
+   grid-template-columns:minmax(0, 1.1fr) minmax(0, 2fr) minmax(0, 1.5fr);
+   grid-template-rows:auto minmax(0, 1fr);
+   gap:12px;
+ }
+ .year-view > .panel { padding:12px; min-height:0; }
+ .year-calendar .year-scroll { overflow:visible; }
+ .year-calendar .year-months, .year-calendar .year-heat { min-width:0; }
+ .year-calendar .year-heat { grid-template-rows:repeat(7, clamp(7px, 1.65dvh, 20px)); }
+ .year-calendar .year-legend { margin-top:4px; }
+ .year-screen .year-summary { grid-column:1; overflow:auto; overflow-wrap:anywhere; }
+ .year-summary .year-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+ .year-summary .year-top-heading { margin-top:12px; padding-top:10px; }
+ .year-summary .year-stats .num { font-size:24px; }
+ .year-quarters {
+   display:grid;
+   grid-column:2;
+   align-content:start;
+   min-height:0;
+   overflow:auto;
+   background:var(--surface);
+   border:1px solid var(--border);
+   border-radius:var(--radius-card);
+ }
+ .year-quarters .year-quarter {
+   grid-column:auto;
+   border:0;
+   border-radius:0;
+   padding:12px;
+ }
+ .year-quarters .year-quarter + .year-quarter { border-top:1px solid var(--rule); }
+ .year-quarters .year-quarter.is-empty { flex-wrap:wrap; gap:4px 12px; }
+ .year-screen .year-notes {
+   grid-column:3;
+   display:flex;
+   flex-direction:column;
+   gap:8px;
+   overflow:auto;
+ }
+ .year-notes .field { flex:1; min-height:76px; grid-template-rows:auto minmax(0, 1fr); }
+ .year-notes textarea.input { min-height:0; resize:none; }
 }

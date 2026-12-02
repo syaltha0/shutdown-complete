@@ -44,9 +44,9 @@ export function Agenda({ date }: {date: string}) {
     if (t.card) cardDone(t.card).catch(() => {});
     offerUndo(T.doneLabel(t.text), () => { void patchTask(s, { done: false, doneAt: undefined }); });
   };
-  return <><div className="title-row"><h1>{T.calendarViews.agenda}</h1><CalendarView view="agenda" date={date} /></div>
+  return <div className="agenda-screen"><div className="title-row"><h1>{T.calendarViews.agenda}</h1><CalendarView view="agenda" date={date} /></div>
     <DocNotice status={days.error ? 'error' : days.docs ? 'saved' : 'loading'} error={days.error} retry={days.retry} />
-    <div className="agenda-days">{Array.from({length: count}, (_, i) => addDays(date, i)).map(d => {
+    <div className="agenda-list"><div className="agenda-days">{Array.from({length: count}, (_, i) => addDays(date, i)).map(d => {
       const day = days.docs?.get(`day:${d}`);
       const entries: {text: string; time?: number; end?: number; kind?: keyof typeof T.kinds; task?: boolean; done?: boolean; source?: Source}[] = [
         ...(day ? activeColumn(day).blocks.map(b => ({text: b.label || T.untitledBlock, time: b.start, end: b.end, kind: b.kind})) : []),
@@ -69,5 +69,5 @@ export function Agenda({ date }: {date: string}) {
           </li>)}</ul>}
         </>}
       </section>;
-    })}</div><button className="btn" onClick={() => setCount(n => n + 14)}>{T.calendarViews.more}</button></>;
+    })}</div><button className="btn" onClick={() => setCount(n => n + 14)}>{T.calendarViews.more}</button></div></div>;
 }

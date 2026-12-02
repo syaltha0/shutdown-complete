@@ -1,0 +1,27 @@
+.wr-focus { display: contents; }
+
+@media screen and (width > 860px) and (min-height: 600px) {
+  .review-screen {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 52px);
+  }
+  .review-screen > .title-row { flex: none; }
+  .review-screen > .wr {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 3fr) minmax(0, 2fr) auto;
+    gap: 12px;
+  }
+  .review-screen .wr-stats > div { padding: 8px 14px; }
+  .review-screen .wr > .panel, .wr-focus > .panel { padding: 12px; min-height: 0; }
+  .review-screen .wr > .wr-stats { padding: 0; }
+  .wr-chart { grid-column: span 8; display: flex; flex-direction: column; overflow: auto; }
+  .wr .wr-chart .wr-bars { flex: 1; min-height: 76px; height: auto; }
+  .wr-breakdown, .wr-experiment, .wr-focus > .panel { overflow: auto; }
+  .wr-breakdown { grid-column: span 4; }
+  .wr-breakdown .wr-list li span { white-space: normal; overflow-wrap: anywhere; }
+  .wr-experiment { grid-area: 3 / 9 / 4 / -1; align-content: start; }
+  .wr-mail { grid-area: 4 / 9 / 5 / -1; }
+  .wr-focus { display: grid; grid-area: 3 / 1 / 5 / 9; min-height: 0; }
+}
