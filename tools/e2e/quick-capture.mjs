@@ -37,7 +37,8 @@ try {
     await bar.locator('button').last().click();
     await page.locator('.more-card a[href^="/week/"]').waitFor();
     await page.keyboard.press('Escape');
-    await page.locator('.more-head button').click();
+    await page.locator('.more-card').waitFor({ state: 'detached' });
+    assert(await bar.locator('button').last().evaluate(button => button === document.activeElement));
     const preference = page.getByRole('switch', { name: lang === 'tr' ? 'Alt çubukta Hafta yerine Ekle' : 'Show Add instead of Week in the bottom bar' });
     await preference.uncheck();
     await saveSettings(page);
