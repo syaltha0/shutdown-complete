@@ -1,0 +1,74 @@
+/* The canvas accounts for notices above the screen and keeps its 32px footer gutter. */
+@media screen and (width > 860px) and (min-height: 600px) {
+  .canvas:has(> :is(.week-screen, .week-plan-screen, .quarter-screen, .shutdown-screen, .boards-screen, .kb-board)) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  .canvas > :is(.week-screen, .week-plan-screen, .quarter-screen, .shutdown-screen, .boards-screen, .kb-board) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :is(.week-screen, .week-plan-screen, .quarter-screen, .shutdown-screen, .boards-screen) > .title-row {
+    flex: none;
+  }
+
+  .week-layout, .shutdown-screen .shutdown-grid {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  :is(.week-layout, .shutdown-grid) > .span-7 { grid-column: 1 / span 7; grid-row: 1; }
+  :is(.week-layout, .shutdown-grid) > .span-5 { grid-column: 8 / -1; grid-row: 1; }
+
+  .week-layout .week-summary, .shutdown-summary-panels {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    gap: 12px;
+  }
+
+  .week-layout .week-summary > .panel, .shutdown-summary-panels > .panel { flex: 1 1 auto; }
+  .week-layout .week-summary > :first-child { flex: 3 1 auto; }
+  :is(.week-layout, .shutdown-grid) > .panel,
+  :is(.week-summary, .shutdown-summary-panels) > .panel {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .week-screen > .week-experiment { flex: none; max-height: 18dvh; overflow: auto; }
+
+  .week-layout .dayrow {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr) repeat(3, minmax(0, 0.7fr));
+    min-height: 40px;
+    gap: 8px;
+    padding-inline: 14px;
+  }
+  .week-layout .dayrow.head { min-height: 30px; }
+  .week-layout .dayrow .first, .shutdown-grid .carry span {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .week-plan-screen > .plan-week {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .week-plan-screen .welcome-step { overflow: auto; }
+
+  .shutdown-screen .shutdown-grid:has(> .day-card) {
+    grid-template-rows: minmax(0, 3fr) minmax(0, 1fr);
+  }
+  .shutdown-grid > .day-card { grid-row: 2; }
+  .shutdown-summary-panels > .panel { padding: 12px 16px; }
+  .shutdown-summary-panels .focus-log ul { max-height: none; overflow: visible; }
+}

@@ -81,7 +81,7 @@ export function WeekPlan({ id }: { id: string }) {
   const next = () => { if (step === 1) startPlan(); setStep(step + 1); };
 
   return (
-    <>
+    <div className="week-plan-screen">
       <div className="title-row">
         <div>
           <h1>{P.title(weekNumber(id))}</h1>
@@ -244,6 +244,6 @@ export function WeekPlan({ id }: { id: string }) {
           <button type="button" className="btn primary big" disabled={saving || !week} onClick={() => (last ? save() : next())}>{last ? P.save : T.welcome.next}</button>
         </footer>
       </section>
-    </>
+    </div>
   );
 }

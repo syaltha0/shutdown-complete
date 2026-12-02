@@ -68,7 +68,7 @@ export function Shutdown({ date }: { date: string }) {
   }
 
   return (
-    <>
+    <div className="shutdown-screen">
       <dialog ref={confirmRef} className="sheet shutdown-confirm" onClose={() => setConfirmClose(false)} aria-labelledby="shutdown-confirm-title"><h2 id="shutdown-confirm-title">{T.shutdownAsk(steps.length - doneSteps)}</h2><div className="foot"><button type="button" className="btn" onClick={() => setConfirmClose(false)}>{T.shutdownBack}</button><button type="button" className="btn primary" onClick={() => { complete(true); setConfirmClose(false); }}>{T.shutdownYes}</button></div></dialog>
       <div className="title-row">
         <div>
@@ -143,7 +143,7 @@ export function Shutdown({ date }: { date: string }) {
 
         {day?.shutdown.done && <DayCard date={date} day={day} settings={settings} />}
 
-        <div className="stack span-5" style={{ alignContent: 'start' }}>
+        <div className="stack span-5 shutdown-summary-panels">
           <section className="panel" aria-labelledby="open-h">
             <header>
               <h2 id="open-h">{T.stillOpen}</h2>
@@ -193,7 +193,7 @@ export function Shutdown({ date }: { date: string }) {
           </section>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 

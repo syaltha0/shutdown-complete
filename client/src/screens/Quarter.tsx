@@ -33,7 +33,7 @@ export function Quarter({ id }: { id: string }) {
   const [yy, qq] = id.split('-Q');
 
   return (
-    <>
+    <div className="quarter-screen">
       <div className="title-row">
         <div>
           <h1>{T.quarterTitle(qq, yy)}</h1>
@@ -75,7 +75,7 @@ export function Quarter({ id }: { id: string }) {
           )}
         </section>
 
-        <section className="panel flush span-6" style={{ alignSelf: 'start' }} aria-labelledby="weeks-h">
+        <section className="panel flush span-6" aria-labelledby="weeks-h">
           <header><h2 id="weeks-h">{T.theWeeks}</h2><span className="meta">{T.nWeeks(weeks.length)}</span></header>
           <table className="quarter-weeks" style={{ marginTop: 8 }}>
             <thead>
@@ -100,6 +100,6 @@ export function Quarter({ id }: { id: string }) {
           </table>
         </section>
       </div>
-    </>
+    </div>
   );
 }

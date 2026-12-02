@@ -9,3 +9,20 @@
 .quarter-periods { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
 .quarter-periods a { color: var(--muted); font-size: var(--fs-small); text-decoration: underline; text-decoration-color: var(--line-mid); text-underline-offset: 3px; }
 .quarter-periods a:hover, .quarter-periods a:focus-visible { color: var(--text); }
+
+@media screen and (width > 860px) and (min-height: 600px) {
+  .quarter-screen > .quarter-layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .quarter-layout > .panel {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .quarter-weeks td { padding-block: 8px; }
+  .quarter-weeks th, .quarter-weeks td { white-space: normal; }
+}

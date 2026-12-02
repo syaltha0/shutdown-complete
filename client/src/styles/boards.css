@@ -456,3 +456,40 @@ dialog.kt-sheet { width: min(960px, calc(100vw - 32px)); max-height: calc(100dvh
  .kb-lane-hint progress { width: 64px; height: 3px; accent-color: var(--muted); }
  .kb-list { min-height: 280px; }
 }
+
+@media screen and (width > 860px) and (min-height: 600px) {
+  .boards-screen > .kb-filters { flex: none; }
+  .boards-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .boards-content > :last-child { margin-bottom: 0; }
+  .boards-content .kb-tile-desc {
+    display: block;
+    max-height: none;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  .boards-content .kb-soon-title { overflow: visible; white-space: normal; }
+
+  .canvas > .kb-board {
+    margin-block: 0;
+    padding-block: 0;
+  }
+
+  .kb-board > :is(.kb-proj, .kb-tabs, .kb-bar) { flex: none; }
+  .kb-board .kb-proj-desc[data-open="true"] { max-height: 18dvh; overflow: auto; }
+  .kb-board > .kb-first { flex: 1; min-height: 0; overflow: auto; align-content: start; }
+
+  .kb-board .kanban {
+    min-height: 0;
+    align-items: stretch;
+    padding-bottom: 0;
+  }
+  .kb-board .kb-col { align-items: stretch; }
+  .kb-board .kb-list { min-height: 0; max-height: none; }
+  .kb-board .kb-list > :not(.kb-cards) { flex-shrink: 0; }
+  .kb-board .kb-cards { min-height: 0; }
+}

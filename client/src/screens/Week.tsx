@@ -47,7 +47,7 @@ export function Week({ id }: { id: string }) {
 
   const swipe = useSwipeNav(`/week/${addWeeks(id, -1)}`, `/week/${addWeeks(id, 1)}`);
   return (
-    <div className="swipe-area" ref={swipe}>
+    <div className="swipe-area week-screen" ref={swipe}>
       <div className="title-row">
         <div>
           <h1>{T.weeklyPlanTitle(weekNumber(id))}</h1>

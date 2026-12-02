@@ -152,7 +152,7 @@ export function Boards() {
   };
 
   return (
-    <>
+    <div className="boards-screen">
       <div className="title-row">
         <div>
           <h1>{T.nav.boards}</h1>
@@ -182,26 +182,28 @@ export function Boards() {
         </button>
       </div>
 
-      {show !== 'team' && part('personal', mine)}
-      {show !== 'personal' && part('team', ours)}
-      {show !== 'team' && !filtering && <TemplatesPart />}
+      <div className="boards-content">
+        {show !== 'team' && part('personal', mine)}
+        {show !== 'personal' && part('team', ours)}
+        {show !== 'team' && !filtering && <TemplatesPart />}
 
-      {due.length > 0 && (
-        <section className="panel kb-soon" aria-labelledby="kb-soon-h" data-anim>
-          <header><h2 id="kb-soon-h">{T.kbSoon}</h2><span className="meta num">{T.kbSoonMeta(due.length)}</span></header>
-          <ul className="home-list dates">
-            {due.slice(0, 8).map((x) => (
-              <li key={x.c.id}>
-                <span className={`kb-due-chip${daysTo(x.c.due!) < 0 ? ' late' : daysTo(x.c.due!) === 0 ? ' today' : ''}`}>{dueWords(T, x.c.due!)}</span>
-                <a className="kb-soon-title" href={x.href} onClick={onLinkClick}>{x.c.title}</a>
-                <small className="muted">{x.project} · {x.board}</small>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        {due.length > 0 && (
+          <section className="panel kb-soon" aria-labelledby="kb-soon-h" data-anim>
+            <header><h2 id="kb-soon-h">{T.kbSoon}</h2><span className="meta num">{T.kbSoonMeta(due.length)}</span></header>
+            <ul className="home-list dates">
+              {due.slice(0, 8).map((x) => (
+                <li key={x.c.id}>
+                  <span className={`kb-due-chip${daysTo(x.c.due!) < 0 ? ' late' : daysTo(x.c.due!) === 0 ? ' today' : ''}`}>{dueWords(T, x.c.due!)}</span>
+                  <a className="kb-soon-title" href={x.href} onClick={onLinkClick}>{x.c.title}</a>
+                  <small className="muted">{x.project} · {x.board}</small>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
       <ProjectDialog value={dialog} onClose={() => setDialog(null)} onSave={save} />
-    </>
+    </div>
   );
 }
 
