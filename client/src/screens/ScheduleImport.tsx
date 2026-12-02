@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { OverlayDialog } from '../components/OverlayDialog';
 import { Segmented } from '../components/Segmented';
 import { api, ApiError } from '../lib/api';
 import { viewerZone } from '../lib/calendar';
@@ -65,7 +66,6 @@ export function parseTimetable(text: string): Slot[] {
 /** Classes brought into the weekly schedule from a calendar file or a pasted timetable, each looked over first. */
 export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClose: () => void; onAdd: (r: Repeat[]) => void }) {
   const T = useT(), W = T.schedImport;
-  const ref = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<'file' | 'text'>('file');
   const [text, setText] = useState('');
   const [slots, setSlots] = useState<Slot[] | null>(null);
@@ -75,10 +75,7 @@ export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClos
   const [busy, setBusy] = useState(false);
   const names = weekdayNames();
   useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) { d.showModal(); setSlots(null); setText(''); setError(null); setOff(new Set()); }
-    if (!open && d.open) d.close();
+    if (open) { setSlots(null); setText(''); setError(null); setOff(new Set()); }
   }, [open]);
   const show = (s: Slot[]) => { setSlots(s); setOff(new Set()); setError(s.length ? null : W.nothing); };
   const changeMode = (next: typeof mode) => {
@@ -93,13 +90,15 @@ export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClos
   };
   const chosen = (slots ?? []).filter((_, i) => !off.has(i));
   return (
-    <dialog ref={ref} className="sheet sched-import" onClose={onClose} aria-labelledby="si-title">
-      <form method="dialog" onSubmit={(e) => {
+    <OverlayDialog open={open} className="sheet sched-import" title={W.title} labelledBy="si-title" onClose={onClose}
+      form={{ onSubmit: e => {
         e.preventDefault();
         onAdd(chosen.map((s) => ({ id: uid(), label: s.title, note: '', kind, subject: s.title, start: s.start, end: s.end, days: s.days, since: today() })));
         onClose();
-      }}>
-        <h2 id="si-title">{W.title}</h2>
+      } }} footer={<>
+        <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
+        <button type="submit" className="btn primary" disabled={!chosen.length}>{W.add(chosen.length)}</button>
+      </>}>
         <Segmented role="group" aria-label={W.title}>
           <button type="button" aria-pressed={mode === 'file'} disabled={busy} onClick={() => changeMode('file')}>{W.fromFile}</button>
           <button type="button" aria-pressed={mode === 'text'} disabled={busy} onClick={() => changeMode('text')}>{W.fromText}</button>
@@ -137,11 +136,6 @@ export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClos
             </label>
           </>
         )}
-        <div className="foot">
-          <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
-          <div className="right"><button type="submit" className="btn primary" disabled={!chosen.length}>{W.add(chosen.length)}</button></div>
-        </div>
-      </form>
-    </dialog>
+    </OverlayDialog>
   );
 }

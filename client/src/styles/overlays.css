@@ -124,6 +124,7 @@ dialog.hv-drawer { margin: 0 0 0 auto; max-width: none; max-height: 100dvh; padd
 dialog.hv-drawer:not([open]) { display: none; }
 dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
 .settings-search-results { overflow: auto; overscroll-behavior: contain; max-height: min(50dvh, 360px); }
+.overlay-surface.sched-import .sched-slots { max-height: none; overflow: visible; }
 .tour-card.overlay-surface { display: flex; flex-direction: column; }
 :root[data-motion="reduce"] :is(.tour-card, .tour-spot) { animation: none; transition: none; }
 
