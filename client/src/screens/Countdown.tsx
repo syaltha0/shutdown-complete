@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { OverlayDialog } from '../components/OverlayDialog';
+import { useState } from 'react';
 import { useSettings } from '../App';
 import { TimeSelect } from '../components/TimeSelect';
 import { IconPlus, IconX } from '../components/Icons';
@@ -239,21 +240,7 @@ function CountdownForm({ initial, onSave, onRemove, onCancel }: { initial?: Coun
 
 function CountdownDialog({ value, onClose, onSave, onRemove }: { value: Countdown | 'new' | null; onClose: () => void; onSave: (c: Countdown) => void; onRemove: (id: string) => void }) {
   const T = useT();
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (value && !d.open) d.showModal();
-    if (!value && d.open) d.close();
-  }, [value]);
-  return (
-    <dialog ref={ref} className="sheet" onClose={onClose} aria-labelledby="cd-dlg-h">
-      {value && (
-        <div className="kb-dlg">
-          <h2 id="cd-dlg-h">{value === 'new' ? T.cdNew : T.cdEditTitle}</h2>
-          <CountdownForm key={value === 'new' ? 'new' : value.id} initial={value === 'new' ? undefined : value} onSave={onSave} onRemove={onRemove} onCancel={onClose} />
-        </div>
-      )}
-    </dialog>
-  );
+  return <OverlayDialog open={!!value} className="sheet" labelledBy="cd-dlg-h" title={value === 'new' ? T.cdNew : T.cdEditTitle} onClose={onClose}>
+    {value && <CountdownForm key={value === 'new' ? 'new' : value.id} initial={value === 'new' ? undefined : value} onSave={onSave} onRemove={onRemove} onCancel={onClose} />}
+  </OverlayDialog>;
 }

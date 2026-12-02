@@ -21,12 +21,12 @@ html:has(dialog:modal, .tour[aria-modal="true"]) { overflow: hidden; }
 
 dialog.overlay-surface {
   position: fixed;
-  inset: 0;
+  inset: var(--overlay-viewport-top, 0px) 0 var(--overlay-viewport-bottom, 0px);
   margin: auto;
   width: min(520px, calc(100% - 24px));
   height: fit-content;
   max-width: none;
-  max-height: calc(100dvh - 24px);
+  max-height: calc(min(100dvh, var(--overlay-viewport-height, 100dvh)) - 24px);
   padding: 0;
   overflow: hidden;
 }
@@ -34,7 +34,11 @@ dialog.overlay-surface[open] { display: flex; flex-direction: column; }
 dialog.overlay-surface::backdrop { background: rgb(10 10 10 / 32%); }
 dialog.overlay-surface:is(.exam-sheet) { width: min(680px, calc(100% - 24px)); }
 dialog.overlay-surface.more-card { animation: none; }
-dialog.overlay-surface.quick-capture { inset: 0; margin: auto; padding: 0; }
+dialog.overlay-surface.quick-capture {
+  inset: var(--overlay-viewport-top, 0px) 0 var(--overlay-viewport-bottom, 0px);
+  margin: auto;
+  padding: 0;
+}
 dialog.overlay-surface.confirm-dialog:not(.triage) { padding: 0; }
 dialog.overlay-surface.confirm-dialog .overlay-header h2 { font-size: var(--overlay-title-size); line-height: 1.3; }
 .confirm-dialog .overlay-body { white-space: pre-line; }
@@ -138,6 +142,10 @@ dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
     border-radius: var(--overlay-radius) var(--overlay-radius) 0 0;
   }
   dialog.overlay-surface.confirm-dialog:not(.triage) { width: 100%; }
+  dialog.overlay-surface.overlay-sheet, dialog.overlay-surface.quick-capture {
+    bottom: var(--overlay-viewport-bottom, 0px);
+    max-height: calc(min(100dvh, var(--overlay-viewport-height, 100dvh)) - 12px);
+  }
   dialog.sheet:not(.overlay-surface, .keys-sheet) { padding-bottom: env(safe-area-inset-bottom); }
   dialog.overlay-sheet .overlay-layout { padding-bottom: env(safe-area-inset-bottom); }
   :is(dialog.sheet, dialog.quick-capture, .overlay-surface, .tour-card, .hv-drawer) :is(.btn, .input, .kind-pick button) {
@@ -151,4 +159,5 @@ dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
   dialog.hv-drawer { inset: auto 0 0; margin: 0; width: 100%; max-height: calc(100dvh - 12px); border-radius: var(--overlay-radius) var(--overlay-radius) 0 0; }
   .hv-drawer .hv-drawer-body { padding-bottom: max(var(--overlay-gutter), env(safe-area-inset-bottom)); }
   :is(.kc-side-btn, .bp-close, .bp-option, .skip-actions .btn, .room-task-tab) { min-height: var(--overlay-touch); }
+  dialog.overlay-surface .day-chips button { min-height: var(--overlay-touch); }
 }

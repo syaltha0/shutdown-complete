@@ -1,3 +1,4 @@
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { isHabit, planned, habitState } from '../lib/habits';
 import { RitualEditor } from '../components/RitualEditor';
 import { handoffTasks } from '../lib/shutdownHandoff';
@@ -33,8 +34,6 @@ export function Shutdown({ date }: { date: string }) {
   const [editing, setEditing] = useState(location.hash === "#s-ritual");
   useEffect(() => { const reveal=()=>{if(location.hash === '#s-ritual') setEditing(true);};window.addEventListener('hashchange',reveal);window.addEventListener('popstate',reveal);return ()=>{window.removeEventListener('hashchange',reveal);window.removeEventListener('popstate',reveal);}; }, []);
   const [confirmClose, setConfirmClose] = useState(false);
-  const confirmRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => { if (confirmClose) confirmRef.current?.showModal(); else confirmRef.current?.close(); }, [confirmClose]);
   const [mode, setMode] = useState('tomorrow');
   const [chosenDate, setChosenDate] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -69,7 +68,11 @@ export function Shutdown({ date }: { date: string }) {
 
   return (
     <div className="shutdown-screen">
-      <dialog ref={confirmRef} className="sheet shutdown-confirm" onClose={() => setConfirmClose(false)} aria-labelledby="shutdown-confirm-title"><h2 id="shutdown-confirm-title">{T.shutdownAsk(steps.length - doneSteps)}</h2><div className="foot"><button type="button" className="btn" onClick={() => setConfirmClose(false)}>{T.shutdownBack}</button><button type="button" className="btn primary" onClick={() => { complete(true); setConfirmClose(false); }}>{T.shutdownYes}</button></div></dialog>
+      {confirmClose && <ConfirmDialog className="shutdown-confirm" title={T.shutdownAsk(steps.length - doneSteps)}
+        cancelText={T.shutdownBack} confirmText={T.shutdownYes} onClose={accepted => {
+          if (accepted) complete(true);
+          setConfirmClose(false);
+        }} />}
       <div className="title-row">
         <div>
           <h1>{T.shutdownTitle(isToday ? null : longDate(date))}</h1>

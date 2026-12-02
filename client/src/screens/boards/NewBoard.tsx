@@ -1,3 +1,4 @@
+import { OverlayDialog } from '../../components/OverlayDialog';
 // Making a board: the form, the sketch of what it makes, board templates of one's own.
 import { useEffect, useRef, useState } from 'react';
 import { IconBoard, IconPlus, IconX } from '../../components/Icons';
@@ -138,7 +139,6 @@ export function TemplateDialog({ value, onClose, onSaved }: {
 }) {
   const T = useT();
   const { save } = useBoardTemplates();
-  const ref = useRef<HTMLDialogElement>(null);
   const listsRef = useRef<HTMLOListElement>(null);
   const [name, setName] = useState('');
   const [lists, setLists] = useState<DraftList[]>([]);
@@ -147,10 +147,7 @@ export function TemplateDialog({ value, onClose, onSaved }: {
   const [tried, setTried] = useState(false);
   const board = value?.board;
   useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (value && !d.open) {
-      d.showModal();
+    if (value) {
       setTried(false);
       setKeepCards(false);
       if (value.edit) {
@@ -172,7 +169,6 @@ export function TemplateDialog({ value, onClose, onSaved }: {
         setLabels([]);
       }
     }
-    if (!value && d.open) d.close();
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cardsIn = lists.reduce((n, l) => n + (l.cards?.length ?? 0), 0);
@@ -202,11 +198,11 @@ export function TemplateDialog({ value, onClose, onSaved }: {
   }
 
   return (
-    <dialog ref={ref} className="sheet kb-sheet kt-sheet" onClose={onClose} aria-labelledby="kt-h"
-      onClick={(e) => e.stopPropagation()}>
-      {value && (
-        <form className="kt-form" noValidate onSubmit={submit}>
-          <h2 id="kt-h">{value.edit ? T.kbTplEdit : board ? T.kbTplFromBoard : T.kbTplNew}</h2>
+    value && <OverlayDialog className="sheet kb-sheet kt-sheet" labelledBy="kt-h" title={value.edit ? T.kbTplEdit : board ? T.kbTplFromBoard : T.kbTplNew} onClose={onClose}
+      form={{className: 'kt-form', noValidate: true, onSubmit: submit}} footer={<>
+        <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
+            <div className="right"><button type="submit" className="btn primary">{T.kbTplSave}</button></div>
+      </>}>
           <p className="muted">{T.kbTplAbout}</p>
           <div className="kt-body">
             <div className="kt-fields">
@@ -263,33 +259,13 @@ export function TemplateDialog({ value, onClose, onSaved }: {
             <BoardSketch name={name} k="tpl"
               lists={lists.map((l) => ({ name: l.name, cards: withCards && cardsIn > 0 ? (l.cards ?? []).map((c) => c.title) : null }))} />
           </div>
-          <div className="foot">
-            <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
-            <div className="right"><button type="submit" className="btn primary">{T.kbTplSave}</button></div>
-          </div>
-        </form>
-      )}
-    </dialog>
+    </OverlayDialog>
   );
 }
 
 export function NewBoardDialog({ open, onClose, onCreate, team }: { open: boolean; onClose: () => void; onCreate: (board: Board) => void; team?: boolean }) {
   const T = useT();
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
-  return (
-    <dialog ref={ref} className="sheet kb-sheet kb-board-sheet" onClose={onClose} aria-labelledby="kb-dlg-h">
-      {open && (
-        <div className="kb-dlg">
-          <h2 id="kb-dlg-h">{T.kbNewBoard}</h2>
-          <NewBoardForm onCreate={onCreate} autoFocus team={team} onCancel={onClose} />
-        </div>
-      )}
-    </dialog>
-  );
+  return <OverlayDialog open={open} className="sheet kb-sheet kb-board-sheet" labelledBy="kb-dlg-h" title={T.kbNewBoard} onClose={onClose}>
+    <NewBoardForm onCreate={onCreate} autoFocus team={team} onCancel={onClose} />
+  </OverlayDialog>;
 }

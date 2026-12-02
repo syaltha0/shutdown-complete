@@ -1,3 +1,4 @@
+import { confirmAction } from '../components/ConfirmDialog';
 import { useAccount } from '../App';
 import { useEffect, useState } from 'react';
 import { IconCopy, IconX } from '../components/Icons';
@@ -65,8 +66,8 @@ export function TaskApps() {
   </> : null;
   return (
     <SettingDisclosure id="a-dav" title={W.appsTitle} about={<>{S.davAbout} <Guide /></>} summary={info ? S.davSummary(info.passwords.length) : undefined} action={S.setUp} list={list}
-      actions={info && info.passwords.length > 0 && <button type="button" className="btn" disabled={revoke.busy} onClick={() => {
-        if (window.confirm(T.accountTools.revokeConfirm + '\n\n' + info.passwords.map(p => p.name).join('\n'))) revoke.run(async () => { setInfo(await api.appPasswordsRevoke()); setFresh(null); });
+      actions={info && info.passwords.length > 0 && <button type="button" className="btn" disabled={revoke.busy} onClick={async () => {
+        if (await confirmAction(T.accountTools.revokeConfirm, info.passwords.map(p => p.name).join('\n'), T.accountTools.revokeAll, T.cancel)) revoke.run(async () => { setInfo(await api.appPasswordsRevoke()); setFresh(null); });
       }}>{T.accountTools.revokeAll}</button>}>
       {!info ? <div className="skeleton" style={{ height: 56 }} /> : <>
         <dl className="set-facts one">

@@ -106,10 +106,11 @@ export function CardDialog({ board, entry, onClose, setBoard, onRemove, project 
   const pct = c && c.checklist.length ? Math.round((done / c.checklist.length) * 100) : 0;
   const has = (k: string) => extra.includes(k);
   return (
-    <dialog ref={ref} className="sheet kb-sheet kb-card-sheet" onClose={onClose} aria-labelledby="kc-title"
+    <dialog ref={ref} className="sheet kb-sheet kb-card-sheet" onClose={onClose}
+      onClick={event => { if (event.currentTarget === event.target) onClose(); }} aria-labelledby="kc-title"
       onCancel={(e) => { if (pop || desc != null) { e.preventDefault(); setPop(null); } }}>
       {c && entry && <div className="kc" tabIndex={-1}>
-        <header className="kc-head">
+        <header className="kc-head overlay-header">
           <span className="kc-icon" aria-hidden="true"><IconBoard /></span>
           <div className="kc-headtext">
             <textarea id="kc-title" className="kb-card-title" rows={1} aria-label={T.kbCardTitle} value={c.title}
@@ -128,7 +129,7 @@ export function CardDialog({ board, entry, onClose, setBoard, onRemove, project 
           <button type="button" className="btn ghost icon" aria-label={T.close} onClick={onClose}><IconX /></button>
         </header>
 
-        <div className="kc-body">
+        <div className="kc-body overlay-body">
           <div className="kc-main">
             {(c.labels.length > 0 || c.due || has('due') || c.estimate || has('estimate') || c.stopwatch || has('watch')) && (
               <div className="kc-attrs">

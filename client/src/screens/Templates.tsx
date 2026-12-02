@@ -1,6 +1,7 @@
+import { OverlayDialog } from '../components/OverlayDialog';
 import { TemplatesEditor } from '../components/TemplatesEditor';
 import { onLinkClick } from '../lib/router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { fmtDay, weekDays, weekOf, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { uid, type Block, type Column, type DayTemplate } from '../lib/model';
@@ -58,20 +59,17 @@ export function TemplatesDialog({
   onClose: () => void;
 }) {
   const T = useT();
-  const ref = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState('');
   const [days, setDays] = useState<number[]>([weekday]);
   const names = weekdayNames();
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) { d.showModal(); setName(''); setDays([weekday]); }
-    if (!open && d.open) d.close();
-  }, [open, weekday]);
+  useEffect(() => { if (open) { setName(''); setDays([weekday]); } }, [open, weekday]);
   return (
-    <dialog ref={ref} className="sheet" onClose={onClose} aria-labelledby="tp-title">
-      <form method="dialog" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onSave(name.trim(), days); }}>
-        <h2 id="tp-title">{T.tplTitle}</h2><a className="btn" href="/templates" onClick={onLinkClick}>{T.editTemplates}</a>
+    <OverlayDialog open={open} className="sheet" labelledBy="tp-title" title={T.tplTitle} onClose={onClose}
+      form={{ onSubmit: (e) => { e.preventDefault(); if (name.trim()) onSave(name.trim(), days); } }} footer={<>
+        <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>
+          <div className="right"><button type="submit" className="btn primary" disabled={!canSave || !name.trim()}>{T.tplSave}</button></div>
+      </>}>
+<a className="btn" href="/templates" onClick={onLinkClick}>{T.editTemplates}</a>
         {templates.length === 0 ? <p className="muted">{T.tplNone}</p> : (
           <div className="tpl-list">
             {templates.map((t) => (
@@ -100,12 +98,7 @@ export function TemplatesDialog({
             </>
           ) : <p className="muted">{T.tplNothingToSave}</p>}
         </div>
-        <div className="foot">
-          <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>
-          <div className="right"><button type="submit" className="btn primary" disabled={!canSave || !name.trim()}>{T.tplSave}</button></div>
-        </div>
-      </form>
-    </dialog>
+    </OverlayDialog>
   );
 }
 

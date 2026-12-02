@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { OverlayDialog } from '../components/OverlayDialog';
+import { useEffect, useMemo, useState } from 'react';
 import { useSettings } from '../App';
 import { addDays, clock, duration, fmtDay, getTimeFormat, nowMinutes, today } from '../lib/dates';
 import { ahead, planExam, sittingBlock, topicsLeft, type Exam } from '../lib/exam';
@@ -18,7 +19,6 @@ const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 export function ExamPlanner({ open, exam, onClose, start }: { open: boolean; exam: Exam | null; onClose: () => void; start?: { name: string; date: string } }) {
   const T = useT();
   const { settings, update } = useSettings();
-  const ref = useRef<HTMLDialogElement>(null);
   const fresh = (): Exam => ({
     id: uid(), name: '', date: addDays(today(), 14), subject: '', topics: [], daily: 120, session: 60, days: ALL_DAYS,
     from: settings.wholeDay ? 9 * 60 : settings.startHour * 60, to: settings.wholeDay ? 22 * 60 : Math.max(settings.endHour * 60, 21 * 60), review: 1,
@@ -27,10 +27,12 @@ export function ExamPlanner({ open, exam, onClose, start }: { open: boolean; exa
   const [topicsText, setTopicsText] = useState('');
   const [saved, setSaved] = useState<number | null>(null);
   useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) { d.showModal(); const x = exam ?? { ...fresh(), ...(start ?? {}) }; setE(x); setTopicsText(x.topics.join('\n')); setSaved(null); }
-    if (!open && d.open) d.close();
+    if (open) {
+      const x = exam ?? { ...fresh(), ...(start ?? {}) };
+      setE(x);
+      setTopicsText(x.topics.join('\n'));
+      setSaved(null);
+    }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const valid = !!e.name.trim() && e.date > today();
@@ -71,9 +73,18 @@ export function ExamPlanner({ open, exam, onClose, start }: { open: boolean; exa
   const hours = Array.from({ length: 25 }, (_, h) => h * 60);
   const set = (p: Partial<Exam>) => setE((x) => ({ ...x, ...p }));
   return (
-    <dialog ref={ref} className="sheet exam-sheet" onClose={onClose} aria-labelledby="ex-title">
-      <form method="dialog" onSubmit={(ev) => { ev.preventDefault(); if (saved != null) onClose(); else save(); }}>
-        <h2 id="ex-title">{exam ? T.examReplanTitle(exam.name) : T.examTitle}</h2>
+    <OverlayDialog open={open} className="sheet exam-sheet" labelledBy="ex-title"
+      title={exam ? T.examReplanTitle(exam.name) : T.examTitle} onClose={onClose}
+      form={{ onSubmit: event => { event.preventDefault(); if (saved != null) onClose(); else save(); } }}
+      footer={<>
+          <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
+          <div className="right">
+            {saved != null && <span className="ok-line" role="status">{T.examDone(saved)}</span>}
+            {saved != null
+              ? <button type="submit" className="btn primary">{T.done}</button>
+              : <button type="submit" className="btn primary" disabled={!plan || plan.sittings.length === 0}>{exam ? T.examReplan : T.examCreate}</button>}
+          </div>
+        </>}>
         <p className="muted">{T.examAbout}</p>
         <div className="row2">
           <div className="field">
@@ -146,16 +157,6 @@ export function ExamPlanner({ open, exam, onClose, start }: { open: boolean; exa
           )}
         </div>
 
-        <div className="foot">
-          <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
-          <div className="right">
-            {saved != null && <span className="ok-line" role="status">{T.examDone(saved)}</span>}
-            {saved != null
-              ? <button type="submit" className="btn primary">{T.done}</button>
-              : <button type="submit" className="btn primary" disabled={!plan || plan.sittings.length === 0}>{exam ? T.examReplan : T.examCreate}</button>}
-          </div>
-        </div>
-      </form>
-    </dialog>
+    </OverlayDialog>
   );
 }

@@ -1,7 +1,8 @@
+import { OverlayDialog } from '../components/OverlayDialog';
 import { ProseArea } from '../components/ProseArea';
 import { BlockTaskLink } from '../components/TaskBlockLink';
 import { FocusLog } from '../components/FocusLog';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { clock, duration, shortDate } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import type { Drift } from '../lib/drift';
@@ -14,17 +15,6 @@ function times(min: number, max: number) {
   const out: number[] = [];
   for (let m = Math.ceil(min / 15) * 15; m <= max; m += 15) out.push(m);
   return out;
-}
-
-function useModal(open: boolean) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
-  return ref;
 }
 
 /** Edits one block of the active column. Every change applies at once; Done closes. */
@@ -56,12 +46,15 @@ export function BlockEditor({
   onDrift?: (act: 'update' | 'keep' | 'remove') => void;
 }) {
   const T = useT();
-  const ref = useModal(!!block);
   const kind = block ? T.kinds[block.kind] : null;
   return (
-    <dialog ref={ref} className="sheet block-editor-sheet" onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} aria-labelledby="be-title">
-      {block && kind && <form method="dialog" onSubmit={() => (onSave ?? onClose)()}>
-        <h2 id="be-title">{block.label ? T.editBlock : T.newBlock}</h2>
+    block && kind && <OverlayDialog className="sheet block-editor-sheet" labelledBy="be-title"
+      title={block.label ? T.editBlock : T.newBlock} onClose={onClose}
+      form={{ onSubmit: event => { event.preventDefault(); (onSave ?? onClose)(); } }}
+      footer={<>
+          <button type="button" className="btn danger" onClick={onDelete}>{T.deleteBlock}</button>
+          <div className="right">{onSave && <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>}<button type="submit" className="btn primary">{onSave ? T.saveBlock : T.done}</button></div>
+        </>}>
         {drift && onDrift && <DriftNote drift={drift} onAct={onDrift} />}
         {day && activeColumn(day).blocks.filter(b => b.id !== block.id && b.start < block.end && b.end > block.start).map(b => <p className="meta" role="status" key={b.id}>{T.blockOverlap(b.label || T.untitledBlock)}</p>)}
         <FocusLog day={day} date={date} block={block} />
@@ -131,12 +124,7 @@ export function BlockEditor({
             placeholder={block.kind === 'overflow' ? T.notePhOverflow : T.notePh}
             onChange={(e) => onChange({ note: e.target.value })} />
         </div>
-        <div className="foot">
-          <button type="button" className="btn danger" onClick={onDelete}>{T.deleteBlock}</button>
-          <div className="right">{onSave && <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>}<button type="submit" className="btn primary">{onSave ? T.saveBlock : T.done}</button></div>
-        </div>
-      </form>}
-    </dialog>
+    </OverlayDialog>
   );
 }
 
@@ -181,15 +169,17 @@ export function ReviseDialog({
   preview?: (at: number) => { moved: number; leftover: number };
 }) {
   const T = useT();
-  const ref = useModal(open);
   const [at, setAt] = useState(defaultAt);
   const [mode, setMode] = useState<ReviseMode>('cut');
   useEffect(() => { if (open) { setAt(defaultAt); setMode('cut'); } }, [open, defaultAt]);
   const p = mode === 'shift' && preview ? preview(at) : null;
   return (
-    <dialog ref={ref} className="sheet" onClose={onClose} aria-labelledby="rv-title">
-      <form method="dialog" onSubmit={(e) => { e.preventDefault(); onConfirm(at, mode); }}>
-        <h2 id="rv-title">{T.reviseTitle}</h2>
+    <OverlayDialog open={open} className="sheet" labelledBy="rv-title" title={T.reviseTitle} onClose={onClose}
+      form={{ onSubmit: event => { event.preventDefault(); onConfirm(at, mode); } }}
+      footer={<>
+          <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>
+          <div className="right"><button type="submit" className="btn primary">{T.reviseFrom(clock(at))}</button></div>
+        </>}>
         <p className="muted">
           {T.reviseBody}
           {T.columnsLeft(remaining)}
@@ -210,11 +200,6 @@ export function ReviseDialog({
           <span className="kind-hint">{T.reviseModeHint[mode]}</span>
           {p && <span className="kind-hint num">{T.shiftPreview(p.moved, p.leftover)}</span>}
         </div>
-        <div className="foot">
-          <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>
-          <div className="right"><button type="submit" className="btn primary">{T.reviseFrom(clock(at))}</button></div>
-        </div>
-      </form>
-    </dialog>
+    </OverlayDialog>
   );
 }

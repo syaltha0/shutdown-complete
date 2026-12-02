@@ -1,6 +1,7 @@
+import { OverlayDialog } from '../../components/OverlayDialog';
 import { ProseArea } from '../../components/ProseArea';
 // The boards page: projects (personal and team), board templates, cards due soon.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DocNotice, SaveStamp } from '../../components/Common';
 import { IconMore, IconPencil, IconPlus, IconSearch, IconTrash } from '../../components/Icons';
 import { Segmented } from '../../components/Segmented';
@@ -210,28 +211,29 @@ export function Boards() {
 /** Making or changing a project: a title, and a description if wanted. */
 function ProjectDialog({ value, onClose, onSave }: { value: { kind: 'personal' | 'team'; edit?: Tile } | null; onClose: () => void; onSave: (name: string, description: string) => Promise<void> }) {
   const T = useT();
-  const ref = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (value && !d.open) { d.showModal(); setName(value.edit?.data.name ?? ''); setDesc(value.edit?.data.description ?? ''); setErr(''); setBusy(false); }
-    if (!value && d.open) d.close();
+    if (!value) return;
+    setName(value.edit?.data.name ?? '');
+    setDesc(value.edit?.data.description ?? '');
+    setErr('');
+    setBusy(false);
   }, [value]);
   const team = value?.kind === 'team';
   return (
-    <dialog ref={ref} className="sheet kb-sheet" onClose={onClose} aria-labelledby="kp-h">
-      {value && (
-        <form className="kp-form" onSubmit={async (e) => {
+    value && <OverlayDialog className="sheet kb-sheet" labelledBy="kp-h" title={value.edit ? T.kbEditProject : team ? T.kbCreateTeamProject : T.kbCreateProject} onClose={onClose}
+      form={{className: 'kp-form', onSubmit: async (e) => {
           e.preventDefault();
           if (!name.trim() || busy) return;
           setBusy(true); setErr('');
           try { await onSave(name.trim(), desc.trim()); } catch { setErr(T.kbCouldNot); setBusy(false); }
-        }}>
-          <h2 id="kp-h">{value.edit ? T.kbEditProject : team ? T.kbCreateTeamProject : T.kbCreateProject}</h2>
+        }}} footer={<>
+        <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
+            <div className="right"><button type="submit" className="btn primary" disabled={!name.trim() || busy}>{value.edit ? T.kbSave : T.kbCreate}</button></div>
+      </>}>
           {!value.edit && <p className="muted">{team ? T.kbTeamNote : T.kbPersonalNote}</p>}
           <div className="field">
             <label htmlFor="kp-name">{T.kbProjectTitle}</label>
@@ -242,13 +244,7 @@ function ProjectDialog({ value, onClose, onSave }: { value: { kind: 'personal' |
             <ProseArea id="kp-desc" className="input" rows={3} maxLength={2000} value={desc} placeholder={T.kbProjectDescPh} onChange={(e) => setDesc(e.target.value)} />
           </div>
           {err && <p className="err-line" role="alert">{err}</p>}
-          <div className="foot">
-            <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
-            <div className="right"><button type="submit" className="btn primary" disabled={!name.trim() || busy}>{value.edit ? T.kbSave : T.kbCreate}</button></div>
-          </div>
-        </form>
-      )}
-    </dialog>
+    </OverlayDialog>
   );
 }
 

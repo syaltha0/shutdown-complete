@@ -1,3 +1,4 @@
+import { containOverlayTab } from './OverlayDialog';
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { AMBIENTS, ambientPlaying, ambientPref, onAmbient, playAmbient, setAmbientVolume, type Ambient } from '../lib/ambient';
@@ -58,18 +59,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
         }
       }
       if (e.key === 'Escape') { e.preventDefault(); leave(); }
-      if (e.key === 'Tab' && rootRef.current) { // Tab stays inside the room
-        const all = [...rootRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select, a[href]')];
-        const first = all[0], last = all[all.length - 1];
-        if (!first) return;
-        const inside = rootRef.current.contains(document.activeElement);
-        if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
-      }
-      if (e.key === ' ' && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLSelectElement) && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLButtonElement) && a) {
-        e.preventDefault();
-        if (!f.strict || a.phase !== 'focus') { if (a.pausedLeft == null) pauseFocus(key); else resumeFocus(key); }
-      }
+      if (rootRef.current) containOverlayTab(rootRef.current, e);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

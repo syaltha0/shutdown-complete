@@ -2,7 +2,7 @@ import { ProseArea } from '../components/ProseArea';
 import { Pop } from '../components/Pop';
 import { ScheduleExceptions } from './ScheduleExceptions';
 import { CalendarView } from '../components/CalendarView';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
@@ -32,6 +32,7 @@ export function Month({ id }: { id: string }) {
   const { docs } = useRange<DayDoc>(`day:${first}`, `day:${last}`);
   const [selecting, setSelecting] = useState(false);
   const [selection, setSelection] = useState<{ from: string; to: string }>();
+  const exceptionTrigger = useRef<HTMLElement>(null);
   const [offPop, setOffPop] = useState<{ left: number; top: number; list?: boolean }>();
   const [anchor, setAnchor] = useState<string>();
   const [newDate, setNewDate] = useState(`${id}-01`);
@@ -175,7 +176,7 @@ export function Month({ id }: { id: string }) {
         <section className="panel flush span-7 month-cal" aria-labelledby="cal-h" data-anim>
           <header>
             <h2 id="cal-h">{T.monthCalendar}</h2>
-            <button type="button" className="card-link" onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setSelection(undefined); setOffPop({ left: r.left, top: r.bottom, list: true }); }}>{T.dayOff.summary((settings.exceptions ?? []).filter(e => e.from <= `${id}-31` && e.to >= `${id}-01`).length)}</button>
+            <button type="button" className="card-link" onClick={e => { exceptionTrigger.current = e.currentTarget; const r = e.currentTarget.getBoundingClientRect(); setSelection(undefined); setOffPop({ left: r.left, top: r.bottom, list: true }); }}>{T.dayOff.summary((settings.exceptions ?? []).filter(e => e.from <= `${id}-31` && e.to >= `${id}-01`).length)}</button>
             <button type="button" className="btn" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setAnchor(undefined); }}>{T.dayOff.select}</button>
             <div className="legend">
               <span><i className="lg-shut" />{T.legendShutdown}</span>
@@ -198,7 +199,7 @@ export function Month({ id }: { id: string }) {
                   const done = doc ? habits.filter((h) => doc.metrics[h.id] === true).length : 0;
                   const remember = dates.filter((x) => x.date === d);
                   return (
-                    <a key={d} href={`/day/${d}`} onClick={e => { if (!selecting) { onLinkClick(e); return; } e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setOffPop({ left: r.left, top: r.bottom }); if (!anchor) { setAnchor(d); setSelection({ from: d, to: d }); } else { setSelection({ from: anchor < d ? anchor : d, to: anchor > d ? anchor : d }); setAnchor(undefined); } }}
+                    <a key={d} href={`/day/${d}`} onClick={e => { if (!selecting) { onLinkClick(e); return; } e.preventDefault(); exceptionTrigger.current = e.currentTarget; const r = e.currentTarget.getBoundingClientRect(); setOffPop({ left: r.left, top: r.bottom }); if (!anchor) { setAnchor(d); setSelection({ from: d, to: d }); } else { setSelection({ from: anchor < d ? anchor : d, to: anchor > d ? anchor : d }); setAnchor(undefined); } }}
                       className={`cal-day${inMonth ? '' : ' out'}${d === t ? ' is-today' : ''}${selecting && selection && selection.from <= d && d <= selection.to ? ' day-off-selected' : ''}`}>
                       <span className="dn num">{Number(d.slice(8))}</span>
                       {(settings.exceptions ?? []).filter((e, i, all) => e.from <= d && d <= e.to && all.findIndex(x => x.from === e.from && x.to === e.to && x.label === e.label && JSON.stringify(x.applies) === JSON.stringify(e.applies)) === i).map(e => <span className="rem day-off-mark" key={e.id} title={e.label || T.dayOff.title}>{e.label || T.dayOff.title}</span>)}
@@ -219,7 +220,7 @@ export function Month({ id }: { id: string }) {
           </div>
         </section>
       </div>
-      <div className="exception-anchor" style={{ position: 'fixed', left: offPop?.left ?? 0, top: offPop?.top ?? 0 }}><Pop floating open={!!offPop} onClose={() => { setOffPop(undefined); }} title={offPop?.list || !selection ? T.dayOff.title : selection.from === selection.to ? shortDate(selection.from) : shortDate(selection.from) + ' - ' + shortDate(selection.to)} className="exception-pop"><ScheduleExceptions key={selection?.from + ':' + selection?.to + ':' + offPop?.list} settings={{ ...settings, exceptions: (settings.exceptions ?? []).filter(e => e.from <= `${id}-31` && e.to >= `${id}-01`) }} update={updateSettings} selection={offPop?.list ? undefined : selection} onClose={() => setOffPop(undefined)} /></Pop></div>
+      <div className="exception-anchor" style={{ position: 'fixed', left: offPop?.left ?? 0, top: offPop?.top ?? 0 }}><Pop triggerRef={exceptionTrigger} floating open={!!offPop} onClose={() => { setOffPop(undefined); }} title={offPop?.list || !selection ? T.dayOff.title : selection.from === selection.to ? shortDate(selection.from) : shortDate(selection.from) + ' - ' + shortDate(selection.to)} className="exception-pop"><ScheduleExceptions key={selection?.from + ':' + selection?.to + ':' + offPop?.list} settings={{ ...settings, exceptions: (settings.exceptions ?? []).filter(e => e.from <= `${id}-31` && e.to >= `${id}-01`) }} update={updateSettings} selection={offPop?.list ? undefined : selection} onClose={() => setOffPop(undefined)} /></Pop></div>
       <ExamPlanner open={!!examOpen} exam={examOpen?.exam ?? null} onClose={() => setExamOpen(null)} />
     </div>
   );

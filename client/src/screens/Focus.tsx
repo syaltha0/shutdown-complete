@@ -1,3 +1,4 @@
+import { containOverlayTab } from '../components/OverlayDialog';
 import { FocusWidgets } from '../components/FocusWidgets';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FocusConfig } from '../components/FocusConfig';
@@ -335,7 +336,7 @@ export function Focus() {
           </div>
           {picking && !a && <BlockSheet blocks={blocks} value={chosen} nowMin={now} focusedMin={byBlock} onChoose={(id) => { setBlockId(id); closePicker(); }} onClose={closePicker} />}
           {skip.asking && a && <SkipChoice a={a} skip={skip} />}
-          {config && <div id="focus-settings-view" ref={configView} className="focus-settings-view" tabIndex={-1} role="region" aria-label={T.focusSettings}><section aria-labelledby="s-focus" id="s-focus" tabIndex={-1}><FocusConfig /></section></div>}
+          {config && <div id="focus-settings-view" ref={configView} className="focus-settings-view" tabIndex={-1} onKeyDown={event => containOverlayTab(event.currentTarget, event)} role="region" aria-label={T.focusSettings}><section aria-labelledby="s-focus" id="s-focus" tabIndex={-1}><FocusConfig /></section></div>}
           </div>
         </section>
 

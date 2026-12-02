@@ -1,3 +1,4 @@
+import { containOverlayTab } from './OverlayDialog';
 import { useBlockTask } from './TaskBlockLink';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { clock, duration } from '../lib/dates';
@@ -92,7 +93,8 @@ export function BlockSheet({ blocks, value, nowMin, focusedMin, onChoose, onClos
   const follow = useRef(false);
   useEffect(() => { if (follow.current) list.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' }); follow.current = false; }, [active]);
   const move = (to: number) => { follow.current = true; setActive(Math.max(0, Math.min(flat.length - 1, to))); };
-  const onKeyDown = (e: React.KeyboardEvent) => {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    containOverlayTab(e.currentTarget, e);
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); move(active + 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(active - 1); }

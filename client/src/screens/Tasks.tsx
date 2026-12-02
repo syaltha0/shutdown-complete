@@ -1,10 +1,11 @@
+import { containOverlayTab, focusOverlay, OverlayDialog } from '../components/OverlayDialog';
 import { ProseArea } from '../components/ProseArea';
 import { RoundAction } from '../components/overview/RoundAction';
 import { confirmAction } from '../components/ConfirmDialog';
 import { decideMoves, postponed } from '../lib/taskDeferral';
 import { PlannedBlocks } from '../components/TaskBlockLink';
 import './TasksExtras.css';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TimeSelect } from '../components/TimeSelect';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
@@ -91,6 +92,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const wanted = asked ? decodeURIComponent(asked) : '';
   const tagView = wanted.startsWith(TAG) ? wanted.slice(TAG.length) : null;
   const filter = doc?.filters?.find((f) => f.id === wanted);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [editingFilter, setEditingFilter] = useState<import('../lib/model').SavedTaskFilter | null>(null);
   const view = wanted === 'trash' ? 'trash' : filter ? wanted : (COLLECTIONS as readonly string[]).includes(wanted) || lists.some((l) => l.id === wanted) || (tagView && allTags.includes(tagView)) ? wanted : 'all';
   const isList = view !== 'trash' && !filter && !(COLLECTIONS as readonly string[]).includes(view) && !view.startsWith(TAG);
@@ -363,7 +365,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
           <ul className="tk-views"><li><button type="button" aria-current={view === 'trash' ? 'page' : undefined} onClick={() => go('trash')}>{T.tkTrash}</button></li></ul><h3 className="tk-side-h">{T.tkFilters}</h3>
           <ul className="tk-views">{doc?.filters?.map((f) => <li key={f.id}><button type="button" aria-current={view === f.id ? 'page' : undefined} onClick={() => go(f.id)}>{f.name}</button></li>)}</ul>
 
-          <div className="tk-filter-empty">{!doc?.filters?.length && <RoundAction title={T.tkFilterNew} hint={T.tkFilterEmptyHint} onClick={() => setEditingFilter({ id: uid(), name: '' })} />}</div>
+          <div className="tk-filter-empty">{!doc?.filters?.length && <RoundAction title={T.tkFilterNew} hint={T.tkFilterEmptyHint} onClick={() => { setToolsOpen(false); setEditingFilter({ id: uid(), name: '' }); }} />}</div>
           <ListsPart lists={lists} view={view} count={count} go={go} doc={doc} update={update} target={target} />
           {/* tags: every tag in use, a view of its own */}
           {allTags.length > 0 && (
@@ -414,16 +416,19 @@ function InboxTasks({ view: asked }: { view?: string }) {
             {view === DEFAULT_LIST && waitingInInbox.length > 0 && <button type="button" className="btn" onClick={() => { setOpenId(null); setSel(null); setTriage(waitingInInbox.map((t) => t.id)); }}>{T.triage.start(waitingInInbox.length)}</button>}
             <button type="button" className={`btn${sel ? ' primary' : ' ghost'}`} aria-pressed={!!sel} onClick={() => { setSel(sel ? null : new Set()); setOpenId(null); }}>{sel ? T.tkSelectDone : T.tkSelect}</button>
             <button type="button" className="btn ghost" disabled={!doc} onClick={() => setTemplateDialog('browse')}>{T.tkTemplates.title}</button>
-            <details className="tk-tools" onKeyDown={e => { if (e.key === 'Escape') { e.currentTarget.open = false; e.currentTarget.querySelector('summary')?.focus(); } }}><summary className="btn ghost">{T.tkTools}</summary><div className="settings tk-tools-body"><div className="tk-tools-head"><b>{T.tkTools}</b><button type="button" className="btn ghost icon" aria-label={T.close} onClick={e => { const details = e.currentTarget.closest('details'); if (details) { details.open = false; details.querySelector('summary')?.focus(); } }}><IconX /></button></div><div className="settings-list">
+            <details className="tk-tools" open={toolsOpen}>
+              <summary className="btn ghost" onClick={e => { e.preventDefault(); setToolsOpen(!toolsOpen); }}>{T.tkTools}</summary>
+              <Pop open={toolsOpen} onClose={() => setToolsOpen(false)} title={T.tkTools} className="settings tk-tools-body" align="right">
+                <div className="settings-list">
 <SettingRow id="s-task-reminder" title={T.defaultTaskReminder} about={T.defaultTaskReminderAbout}><select className="input" aria-labelledby="s-task-reminder" value={settings.defaultTaskReminder ?? ''} onChange={e => updateSettings(s => ({ ...s, defaultTaskReminder: e.target.value === '' ? null : Number(e.target.value) }))}><option value="">{T.tkRemindNone}</option>{[0,5,10,15,30].map(m => <option key={m} value={m}>{m === 0 ? T.tkRemindAt : T.tkRemindBefore(duration(m))}</option>)}</select></SettingRow>
 <SwitchRow id="s-smart-syntax" title={T.smartTaskSyntax} about={T.smartTaskSyntaxAbout} checked={settings.smartTaskSyntax !== false} onChange={v => updateSettings(s => ({...s, smartTaskSyntax:v}))}/>
 <SettingRow id="s-capture-list" title={T.researchSettings.capture} about={T.researchSettings.captureAbout}><select className="input" value={lists.some(l => l.id === settings.defaultCaptureList) ? settings.defaultCaptureList : DEFAULT_LIST} onChange={e => updateSettings(s => ({...s, defaultCaptureList:e.target.value}))}>{lists.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></SettingRow>
 <SettingRow id="s-task-position" title={T.researchSettings.position} about={T.researchSettings.positionAbout} body={<ol className="set-note">{[1, 2, 3].map(n => <li key={n}>{n === ((settings.newTaskPosition ?? 'bottom') === 'top' ? 1 : 3) ? T.settingsUi.taskPreviewNew : T.settingsUi.taskPreviewExisting}</li>)}</ol>}><div className="segmented" role="group" aria-labelledby="s-task-position">{(['top','bottom'] as const).map(p => <button type="button" key={p} aria-pressed={(settings.newTaskPosition ?? 'bottom') === p} onClick={() => updateSettings(s => ({...s,newTaskPosition:p}))}>{T.researchSettings[p]}</button>)}</div></SettingRow></div><button type="button" className="btn ghost" onClick={() => setEditingFilter({ id: uid(), name: '' })}>{T.tkFilterNew}</button><label className="tk-sort">
               <span className="sr-only">{T.tkSortLabel}</span>
-              <select className="input" value={sort} onChange={(e) => { setSort(e.target.value as Sort); store.set('sc-tasks-sort', e.target.value); e.currentTarget.closest('details')?.removeAttribute('open'); }}>
+              <select className="input" value={sort} onChange={(e) => { setSort(e.target.value as Sort); store.set('sc-tasks-sort', e.target.value); setToolsOpen(false); }}>
                 {SORTS.map((s) => <option key={s} value={s}>{T.tkSorts[s]}</option>)}
               </select>
-            </label></div></details>
+            </label></Pop></details>
             </>}
           </header>
           {filter && <div className="tk-done-bar"><button className="btn ghost" onClick={() => setEditingFilter(filter)}>{T.tkFilterEdit}</button><button className="btn ghost" onClick={() => { update((b) => ({ ...b, filters: b.filters?.filter((f) => f.id !== filter.id) })); go('all'); }}>{T.tkDeleteAll}</button>{[-1, 1].map((delta) => <button key={delta} className="btn ghost" onClick={() => update((b) => { const filters = [...(b.filters ?? [])]; const i = filters.findIndex((f) => f.id === filter.id), j = i + delta; if (j >= 0 && j < filters.length) [filters[i], filters[j]] = [filters[j], filters[i]]; return { ...b, filters }; })}>{delta < 0 ? T.tkFilterUp : T.tkFilterDown}</button>)}</div>}
@@ -644,11 +649,29 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
   const preset = presetOf(t.repeat);
   const [custom, setCustom] = useState(preset === 'custom');
   const ref = useRef<HTMLElement>(null);
+  const [modal, setModal] = useState(() => matchMedia('(max-width: 1180px)').matches);
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement).closest('.kb-pop')) close(); };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [close]);
+    const media = matchMedia('(max-width: 1180px)');
+    const change = () => setModal(media.matches);
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  }, []);
+  useLayoutEffect(() => {
+    const detail = ref.current;
+    if (!detail || modal) return;
+    const trigger = document.activeElement;
+    const measure = () => detail.style.setProperty('--task-detail-height',
+      `${Math.max(0, innerHeight - detail.getBoundingClientRect().top - 32)}px`);
+    measure();
+    focusOverlay(detail);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [modal]);
   // a rule needs a date to count from (today, when the task has none), on one of its weekdays when it names them
   const setRepeat = (r: Recur | undefined) => {
     const from = t.due ?? (t.start ? undefined : today());
@@ -660,13 +683,12 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
     setTag('');
   };
   const r = t.repeat;
-  return (
-    <aside className="panel tk-detail" ref={ref} aria-label={t.text}>
+  const body = <>
       <div className="tk-d-head">
         <input type="checkbox" className="check" checked={!!t.done} aria-label={T.doneLabel(t.text)} onChange={tick} />
         <textarea className="tk-d-title" rows={1} value={t.text} aria-label={T.tkTaskLabel} maxLength={300}
           onChange={(e) => set({ text: e.target.value.replace(/\n/g, ' ') })} />
-        <button type="button" className="btn ghost icon" aria-label={T.tkClose} onClick={close}><IconX /></button>
+
       </div>
 
       <PlannedBlocks task={t} />
@@ -825,12 +847,26 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
         </>)}
       </div>
 
+  </>;
+  const footer = (
       <div className="tk-d-foot">
         <span className="tk-note num">{t.created ? T.tkCreated(shortDate(t.created.slice(0, 10))) : ''}{t.doneAt ? ` · ${T.tkDoneOn(shortDate(t.doneAt))}` : ''}</span>
         <button type="button" className="btn ghost danger" onClick={remove}>{T.tkDeleteTask}</button>
       </div>
-    </aside>
   );
+  if (modal) return <OverlayDialog className="tk-detail" title={T.tkTaskLabel} onClose={close} footer={footer}>{body}</OverlayDialog>;
+  return <aside className="panel tk-detail overlay-surface" ref={ref} aria-label={t.text}
+    onKeyDown={event => {
+      if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); close(); }
+      containOverlayTab(event.currentTarget, event);
+    }}>
+    <div className="tk-detail-header overlay-header">
+      <h2>{T.tkTaskLabel}</h2>
+      <button type="button" className="btn ghost icon overlay-close" aria-label={T.tkClose} onClick={close}><IconX /></button>
+    </div>
+    <div className="overlay-body">{body}</div>
+    {footer}
+  </aside>;
 }
 
 /**
@@ -869,27 +905,23 @@ export function FromLists({ date, onGrab }: { date: string; onGrab: (task: Item,
 /** On a day: pick open tasks from the lists to add to its tasks (a one-off moves, a repeating one is copied and rolls on). */
 export function InboxPicker({ open, onClose, onTake }: { open: boolean; onClose: () => void; onTake: (items: Item[]) => void }) {
   const T = useT();
-  const ref = useRef<HTMLDialogElement>(null);
   const { value: doc, update } = useDoc<InboxDoc>('inbox', emptyInbox);
   const [chosen, setChosen] = useState<string[]>([]);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) { d.showModal(); setChosen([]); }
-    if (!open && d.open) d.close();
-  }, [open]);
+  useEffect(() => { if (open) setChosen([]); }, [open]);
   const lists = listsOf(doc ?? emptyInbox(), T);
   const items = sortTasks((doc?.items ?? []).filter((x) => !x.done), 'due');
   return (
-    <dialog ref={ref} className="sheet" onClose={onClose} aria-labelledby="ip-title">
-      <form method="dialog" onSubmit={(e) => {
+    <OverlayDialog open={open} className="sheet" labelledBy="ip-title" title={T.fromInbox} onClose={onClose}
+      form={{ onSubmit: (e) => {
         e.preventDefault();
         const take = items.filter((x) => chosen.includes(x.id));
         onTake(take.map(forDay));
         update((b) => takeOut(b, chosen));
         onClose();
-      }}>
-        <h2 id="ip-title">{T.fromInbox}</h2>
+      } }} footer={<>
+        <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
+          <div className="right"><button type="submit" className="btn primary" disabled={!chosen.length}>{T.addToToday(chosen.length)}</button></div>
+      </>}>
         {items.length === 0 ? <p className="muted">{T.tkEmpty.all}</p> : (
           <ul className="inbox-list pick-list">
             {items.map((x) => (
@@ -907,12 +939,7 @@ export function InboxPicker({ open, onClose, onTake }: { open: boolean; onClose:
             ))}
           </ul>
         )}
-        <div className="foot">
-          <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
-          <div className="right"><button type="submit" className="btn primary" disabled={!chosen.length}>{T.addToToday(chosen.length)}</button></div>
-        </div>
-      </form>
-    </dialog>
+    </OverlayDialog>
   );
 }
 

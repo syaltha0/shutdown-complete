@@ -1,3 +1,5 @@
+import { OverlayDialog } from './OverlayDialog';
+import { IconX } from './Icons';
 import { useEffect, useRef, useState } from 'react';
 import { monthOf, quarterOf, today, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
@@ -5,7 +7,6 @@ import { navigate } from '../lib/router';
 import { useSettings } from '../App';
 import { featureOn } from '../lib/model';
 import { dismissUndo, undo, useUndoOffer } from '../lib/undo';
-import { IconX } from './Icons';
 
 // Keyboard shortcuts for the planner, and the note that offers to undo a deletion.
 // Single keys work anywhere except while typing in a field or with a dialog open; ? lists them.
@@ -20,8 +21,6 @@ export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
   const T = useT(), K = T.keys;
   const [help, setHelp] = useState(false);
   const [query, setQuery] = useState('');
-  const search = useRef<HTMLInputElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
   const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform;
   const mod = /mac|iphone|ipad/i.test(platform) ? '⌘' : 'Ctrl';
   const { settings } = useSettings();
@@ -29,7 +28,6 @@ export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
   paletteRef.current = paletteOpen;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const open = () => setHelp(true);
@@ -78,17 +76,7 @@ export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  useEffect(() => {
-    const d = dialog.current;
-    if (!d) return;
-    if (help && !d.open) {
-      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      setQuery('');
-      d.showModal();
-      search.current?.focus();
-    }
-    if (!help && d.open) d.close();
-  }, [help]);
+  useEffect(() => { if (!help) setQuery(''); }, [help]);
 
   // Each inner array is a chord; multiple chords are alternatives.
   type Row = [string[][], string];
@@ -109,15 +97,12 @@ export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
     (title + ' ' + label + ' ' + keys.map(chord => chord.join(' + ')).join(' ')).toLocaleLowerCase().includes(needle))]).filter(([, rows]) => rows.length);
   return (
     <>
-      <dialog ref={dialog} className="sheet keys-sheet" aria-labelledby="keys-h" onClose={() => { setHelp(false); if (opener.current?.isConnected) opener.current.focus(); }} onClick={(e) => { if (e.target === dialog.current) setHelp(false); }}>
-        <div className="keys-head">
-          <h2 id="keys-h">{K.title}</h2>
-          <button type="button" className="btn ghost icon" aria-label={T.close} onClick={() => setHelp(false)}><IconX /></button>
-        </div>
-        <div className="keys-search">
+      <OverlayDialog open={help} variant="utility" className="sheet keys-sheet" labelledBy="keys-h"
+        title={K.title} onClose={() => setHelp(false)} footer={<p className="keys-foot">{K.physical}</p>}
+        leading={<div className="keys-search">
           <label htmlFor="keys-search">{K.search}</label>
-          <input ref={search} id="keys-search" type="search" value={query} onChange={e => setQuery(e.target.value)} autoComplete="off" />
-        </div>
+          <input data-overlay-focus id="keys-search" type="search" value={query} onChange={e => setQuery(e.target.value)} autoComplete="off" />
+        </div>}>
         <div className="keys-body">
           <p className="keys-context">{K.context}</p>
           <div className="keys-grid">
@@ -132,8 +117,7 @@ export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
           </div>
           {!filtered.length && <p className="empty" role="status">{K.noResults}</p>}
         </div>
-        <p className="keys-foot">{K.physical}</p>
-      </dialog>
+      </OverlayDialog>
       <UndoNote />
     </>
   );

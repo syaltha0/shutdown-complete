@@ -1,5 +1,6 @@
+import { containOverlayTab, OverlayDialog } from './components/OverlayDialog';
 import { setNotificationSettings } from './lib/pwa';
-import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useState, type ComponentType } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { api, signedOut, type AuthState, type User } from './lib/api';
 import { navigate, onLinkClick, usePath } from './lib/router';
 import { useDoc, restorePending } from './lib/useDoc';
@@ -241,6 +242,15 @@ function Shell() {
   const [captured, setCaptured] = useState(false);
   useEffect(() => { if (captured) { const timer = window.setTimeout(() => setCaptured(false), 2500); return () => window.clearTimeout(timer); } }, [captured]);
   const [more, setMore] = useState(false);
+  const moreTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const active = document.activeElement?.closest<HTMLDialogElement>('dialog:modal');
+      if (active && !active.classList.contains('overlay-surface')) containOverlayTab(active, event);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const on = (id: string) => !(FEATURE_OF[id] && !featureOn(settings, FEATURE_OF[id]!));
   // a part turned off has no screen: its address leads to the overview
   useEffect(() => { if (!r || !on(r.nav)) navigate('/', true); }, [r?.nav, settings.features]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -315,21 +325,13 @@ function Shell() {
       <nav className="tabbar" aria-label="Shutdown Complete">
         {phoneMain.map((x) => link(x, 'tab-item'))}
         {settings.phoneQuickCapture !== false && <button type="button" className="tab-item" aria-label={T.quickCapture.title} onClick={() => { setMore(false); setCapture(true); }}><IconPlus /><span className="label">{T.quickCapture.add}</span></button>}
-        <button type="button" className="tab-item" aria-expanded={more} aria-current={moreActive ? 'page' : undefined} onClick={() => { setCapture(false); setMore(true); }}>
+        <button ref={moreTrigger} type="button" className="tab-item" aria-expanded={more} aria-current={moreActive ? 'page' : undefined} onClick={() => { setCapture(false); setMore(true); }}>
           <IconMore />{attention > 0 && <span className="attn" aria-label={T.needsAttention(attention)} />}<span className="label">{T.nav.more}</span>
         </button>
       </nav>
-      {more && (
-        <div className="more-sheet" role="dialog" aria-modal="true" aria-label={T.nav.more} onClick={() => setMore(false)}>
-          <div className="more-card" onClick={(e) => e.stopPropagation()}>
-            <div className="more-head">
-              <b>{T.nav.more}</b>
-              <button type="button" className="btn ghost icon" aria-label={T.close} onClick={() => setMore(false)}><IconX /></button>
-            </div>
-            {phoneMore.map((x) => link(x, 'more-item'))}
-          </div>
-        </div>
-      )}
+      <OverlayDialog open={more} triggerRef={moreTrigger} className="more-sheet more-card" title={T.nav.more} onClose={() => setMore(false)}>
+        {phoneMore.map((x) => link(x, 'more-item'))}
+      </OverlayDialog>
 
       <main className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
         <CanvasNotices path={path} grouped={dayCanvas} />

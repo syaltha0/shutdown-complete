@@ -1,3 +1,4 @@
+import { containOverlayTab } from './OverlayDialog';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { chime, finishPhase, settingsFocus, skipPlan, type SkipCount } from '../lib/focus';
@@ -44,7 +45,8 @@ export function SkipChoice({ a, skip, className = '' }: { a: FocusActive; skip: 
     root.current?.querySelector<HTMLElement>('button')?.focus();
     return () => { if (back?.isConnected) back.focus(); };
   }, []);
-  const onKeyDown = (e: React.KeyboardEvent) => {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    containOverlayTab(e.currentTarget, e);
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); skip.cancel(); return; }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const all = [...root.current!.querySelectorAll<HTMLElement>('button')], i = all.indexOf(document.activeElement as HTMLElement);

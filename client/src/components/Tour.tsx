@@ -1,3 +1,4 @@
+import { containOverlayTab } from './OverlayDialog';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { useT } from '../lib/i18n';
@@ -38,7 +39,7 @@ export function Tour() {
     const el = findTarget(step.target);
     if (el) {
       const r = el.getBoundingClientRect();
-      if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center', behavior: document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     }
     measure();
     const t = window.setTimeout(measure, 450); // after a smooth scroll
@@ -62,7 +63,14 @@ export function Tour() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, next, back, close]);
 
-  useEffect(() => { if (open) card.current?.focus(); }, [open, i]);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const trigger = document.activeElement;
+    return () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [open]);
+  useLayoutEffect(() => { if (open) card.current?.focus({ preventScroll: true }); }, [open, i]);
   useEffect(() => { if (!open) setI(0); }, [open]);
   useLayoutEffect(() => {
     if (!open || !card.current) return;
@@ -100,16 +108,16 @@ export function Tour() {
       spot = { ...spot, height: Math.max(0, Math.min(spot.height, top - spot.top - 16)) };
     }
   }
-  const style: React.CSSProperties = { left, top, bottom: 'auto', right: 'auto', width, translate: 'none', maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto' };
+  const style: React.CSSProperties = { left, top, bottom: 'auto', right: 'auto', width, translate: 'none', maxHeight: 'calc(100dvh - 24px)', overflow: 'hidden' };
 
   return (
     <div className={`tour${phone ? ' phone' : ''}`} role="dialog" aria-modal="true" aria-labelledby="tour-title">
       <div className={`tour-spot${rect ? '' : ' none'}`}
         style={spot ? { transform: `translate(${spot.left}px, ${spot.top}px)`, width: spot.width, height: spot.height } : undefined} />
-      <div className="tour-card" style={style} ref={card} tabIndex={-1} key={i}>
+      <div className="tour-card overlay-surface" style={style} ref={card} tabIndex={-1} key={i} onKeyDown={e => containOverlayTab(e.currentTarget, e)}>
         <span className="tour-count num">{T.tourStep(i + 1, steps.length)}</span>
         <h2 id="tour-title">{step.title}</h2>
-        <p>{step.body}</p>
+        <div className="overlay-body"><p>{step.body}</p></div>
         <div className="tour-foot">
           <button type="button" className="btn ghost" onClick={close}>{T.tourSkip}</button>
           <div className="right">

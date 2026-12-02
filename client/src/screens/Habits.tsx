@@ -1,3 +1,4 @@
+import { containOverlayTab } from '../components/OverlayDialog';
 import { MenuButton } from '../components/SettingRow';
 import { TimeSelect } from '../components/TimeSelect';
 import { Pop } from '../components/Pop';
@@ -55,12 +56,14 @@ export function Habits({ id }: { id: string }) {
     setOpened(id);
   }
   function closeDetail() {
+    if (opened) (document.getElementById(`detail-${opened}`) as HTMLDialogElement | null)?.close();
     setOpened(null);
-    detailTrigger.current?.focus();
+    detailTrigger.current?.focus({ preventScroll: true });
   }
   useEffect(() => {
     if (!opened) return;
-    const drawer = document.getElementById(`detail-${opened}`);
+    const drawer = document.getElementById(`detail-${opened}`) as HTMLDialogElement | null;
+    drawer?.showModal();
     (detailEdit ? drawer?.querySelector<HTMLElement>('.hv-field-name input') : drawer?.querySelector<HTMLElement>('.hv-drawer-close'))?.focus({preventScroll: true});
     // Focus enters the drawer only when opening a new habit.
   }, [opened]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -298,8 +301,11 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
             ]} />
             <button type="button" className="btn ghost hv-disclosure" id={`disclosure-${h.id}`} aria-expanded={open} aria-controls={`detail-${h.id}`} aria-label={T.habitDesign.disclosure(h.name,open)} onClick={e => open ? closeDetail() : openDetail(h.id, false, e.currentTarget)}><IconRight /></button>
           </div>
-          {(open || !opened && visibleDetail === h.id) && <aside id={`detail-${h.id}`} className="hv-detail hv-drawer" aria-labelledby={`detail-title-${h.id}`}
-            data-open={open} inert={!open} onKeyDown={e => {if(e.key === 'Escape') {e.preventDefault();e.stopPropagation();closeDetail();}}}>
+          {(open || !opened && visibleDetail === h.id) && <dialog id={`detail-${h.id}`} className="hv-detail hv-drawer" aria-labelledby={`detail-title-${h.id}`}
+            data-open={open} inert={!open} onClick={event => { if (event.target === event.currentTarget) closeDetail(); }} onKeyDown={e => {
+              if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); closeDetail(); }
+              containOverlayTab(e.currentTarget, e);
+            }}>
             <header className="hv-drawer-head">
               <div><h2 id={`detail-title-${h.id}`}>{h.name}</h2><small className="meta">{stateText}</small></div>
               <button type="button" className="btn sm" onClick={() => editDay(h,t)}>{T.nav.today}</button>
@@ -341,7 +347,7 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
               <button className="btn ghost" onClick={() => {void remove(h);}}>{T.habitB.delete}</button>
             </footer>
             </div>
-          </aside>}
+          </dialog>}
         </article>;
   };
   const listHead = (habits.length > 0 && layout === 'list' && shown.length > 0) ? <div className={`hv-list-head${sections.length > 1 || sections[0]?.slot ? ' is-detached' : ''}`} aria-hidden="true">

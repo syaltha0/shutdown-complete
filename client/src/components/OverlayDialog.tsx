@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import { useT } from '../lib/i18n';
 import { IconX } from './Icons';
 
@@ -37,11 +37,12 @@ export function OverlayHeader({ title, id, onClose, disabled = false }: {
 }
 
 export function OverlayDialog({ title, children, footer, onClose, className = '', variant = 'sheet',
-  backdrop = 'dismiss', busy = false, open = true, form, labelledBy, describedBy, leading, onKeyDown }: {
+  backdrop = 'dismiss', busy = false, open = true, form, labelledBy, describedBy, leading, onKeyDown, triggerRef }: {
   title: ReactNode; children: ReactNode; footer?: ReactNode; onClose: () => void; className?: string;
   variant?: 'sheet' | 'utility'; backdrop?: 'dismiss' | 'stay'; busy?: boolean; open?: boolean;
   form?: ComponentProps<'form'>; labelledBy?: string; describedBy?: string;
   leading?: ReactNode; onKeyDown?: ComponentProps<'dialog'>['onKeyDown'];
+  triggerRef?: RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const backdropStart = useRef(false);
@@ -50,14 +51,26 @@ export function OverlayDialog({ title, children, footer, onClose, className = ''
   useLayoutEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
-    const trigger = document.activeElement;
+    const trigger = triggerRef?.current ?? document.activeElement;
+    const viewport = window.visualViewport;
+    const place = () => {
+      if (!viewport) return;
+      dialog.style.setProperty('--overlay-viewport-height', `${viewport.height}px`);
+      dialog.style.setProperty('--overlay-viewport-top', `${viewport.offsetTop}px`);
+      dialog.style.setProperty('--overlay-viewport-bottom', `${Math.max(0, innerHeight - viewport.offsetTop - viewport.height)}px`);
+    };
+    place();
+    viewport?.addEventListener('resize', place);
+    viewport?.addEventListener('scroll', place);
     dialog.showModal();
     focusOverlay(dialog);
     return () => {
+      viewport?.removeEventListener('resize', place);
+      viewport?.removeEventListener('scroll', place);
       dialog.close();
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, triggerRef]);
   if (!open) return null;
   const content = <>
     <OverlayHeader title={title} id={titleId} onClose={onClose} disabled={busy} />

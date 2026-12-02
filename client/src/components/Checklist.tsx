@@ -164,7 +164,7 @@ function AutoText({ value, readOnly, label, refFn, onChange, onBlur, onKeyDown }
   const el = useRef<HTMLTextAreaElement | null>(null);
   useLayoutEffect(() => {
     const t = el.current;
-    if (!t) return;
+    if (!t || CSS.supports('field-sizing', 'content')) return;
     const fit = () => { t.style.height = '0px'; t.style.height = `${t.scrollHeight}px`; };
     fit();
     let w = t.clientWidth;

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { onLinkClick } from "../../lib/router";
 import { useT } from "../../lib/i18n";
-import { IconX } from "../Icons";
+import { OverlayDialog } from "../OverlayDialog";
 
 /** An empty card's one action: a thin round button with its title and a line of help.
  *  "row" puts the circle left of the words (wide cards), "stack" centres it above them (square cards). */
@@ -23,17 +23,15 @@ export function RoundAction({ title, hint, href, onClick, icon = "plus", layout 
 export function AddTodayDialog({ onAdd, onClose }: { onAdd: (text: string) => void; onClose: () => void }) {
   const T = useT(), B = T.bento;
   const [text, setText] = useState("");
-  const dialog = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const previous = document.activeElement, modal = dialog.current;
-    modal?.showModal(); input.current?.focus();
-    return () => { modal?.close(); if (previous instanceof HTMLElement && previous.isConnected) previous.focus(); };
-  }, []);
-  return <dialog ref={dialog} className="quick-capture" aria-label={B.addToday} onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === dialog.current) onClose(); }}>
-    <form className="capture-form" onSubmit={e => { e.preventDefault(); const value = text.trim(); if (!value) return; onAdd(value); onClose(); }}>
-      <div className="more-head"><b>{B.addToday}</b><button type="button" className="btn ghost icon" aria-label={T.close} onClick={onClose}><IconX /></button></div>
-      <input ref={input} aria-label={B.addToday} placeholder={B.openCapture} value={text} onChange={e => setText(e.target.value)} />
-      <button type="submit" className="btn primary" disabled={!text.trim()}>{B.addTodayButton}</button>
-    </form>
-  </dialog>;
+  return <OverlayDialog className="quick-capture" title={B.addToday} onClose={onClose}
+    form={{ onSubmit: event => {
+      event.preventDefault();
+      const value = text.trim();
+      if (!value) return;
+      onAdd(value);
+      onClose();
+    } }}
+    footer={<button type="submit" className="btn primary" disabled={!text.trim()}>{B.addTodayButton}</button>}>
+      <input data-overlay-focus aria-label={B.addToday} placeholder={B.openCapture} value={text} onChange={e => setText(e.target.value)} />
+  </OverlayDialog>;
 }

@@ -1,3 +1,4 @@
+import { Pop } from '../components/Pop';
 import { numericDate } from '../lib/dates';
 import { ProseArea } from '../components/ProseArea';
 import { ReviewPrompt } from '../components/ReviewPrompt';
@@ -510,21 +511,25 @@ export function Day({ date }: { date: string }) {
 
 function PlanActions({ day, onAdd, onRevise }: { day: DayDoc; onAdd: () => void; onRevise: () => void }) {
   const T = useT();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const hasBlocks = activeColumn(day).blocks.length > 0 || day.columns.length > 1;
   const full = day.columns.length >= MAX_COLUMNS;
   if (!hasBlocks) return <button type="button" className="btn primary" onClick={onAdd}>{T.addBlock}</button>;
-  return (
-    <details className="day-actions-menu">
-      <summary className="btn day-actions-toggle">{T.dayActions}</summary>
-      <div className="day-actions-list">
-      <button type="button" className="btn primary" onClick={onAdd}>{T.addBlock}</button>
-      <button type="button" className="btn" onClick={onRevise} disabled={full} data-tour="revise"
-        title={full ? T.allColumnsUsed : undefined}>
-        <IconRevise />{full ? T.noColumnsLeft : T.reviseFromNow}
-      </button>
-      </div>
-    </details>
-  );
+  const actions = (inMenu: boolean) => <div className="day-actions-list">
+    <button type="button" className="btn primary" onClick={() => { if (inMenu) setOpen(false); onAdd(); }}>{T.addBlock}</button>
+    <button type="button" className="btn" onClick={() => { if (inMenu) setOpen(false); onRevise(); }} disabled={full} data-tour="revise"
+      title={full ? T.allColumnsUsed : undefined}>
+      <IconRevise />{full ? T.noColumnsLeft : T.reviseFromNow}
+    </button>
+  </div>;
+  return <div className="day-actions-menu">
+    <button ref={trigger} type="button" className="btn day-actions-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{T.dayActions}</button>
+    {actions(false)}
+    <Pop open={open} triggerRef={trigger} onClose={() => setOpen(false)} title={T.dayActions} align="right" className="day-actions-pop">
+      {actions(true)}
+    </Pop>
+  </div>;
 }
 
 /** The line under the title: the one thing to know about this day. */
