@@ -153,7 +153,7 @@
 .tour.phone .tour-card { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); top: auto; width: auto; translate: none; }
 .tour-card h2 { font-size: 18px; line-height: 24px; font-weight: 500; margin: 4px 0 8px; }
 .tour-card p { color: var(--muted); font-size: 15px; line-height: 22px; }
-.tour-count { color: var(--hue); font-size: 12px; font-weight: 500; }
+.tour-count { color: var(--muted); font-size: 12px; font-weight: 500; }
 .tour-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; }
 .tour-foot .right { display: flex; gap: 8px; }
 .tour-dots { display: flex; gap: 6px; justify-content: center; margin-top: 14px; }
