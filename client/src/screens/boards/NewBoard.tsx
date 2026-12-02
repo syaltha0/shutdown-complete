@@ -54,48 +54,64 @@ export function NewBoardForm({ onCreate, autoFocus, page = false, team = false, 
     </button>
   );
   const sketch = <BoardSketch name={name} lists={sketchOf(current, T, templates)} k={current} />;
-  return (
-    <div className={`kb-new-board${page ? ' page' : ''}`}>
-      <form className="kb-new-form" noValidate onSubmit={(e) => {
-        e.preventDefault();
-        if (name.trim()) onCreate(makeBoard(name.trim(), current, T, templates));
-        else { setTried(true); nameRef.current?.focus(); }
-      }}>
-        <div className="field">
-          <label htmlFor="kb-new-name">{T.kbName}</label>
-          <input id="kb-new-name" ref={nameRef} className="input" autoFocus={autoFocus} maxLength={80} value={name} placeholder={T.kbBoardPh}
-            aria-invalid={tried && !name.trim()} aria-describedby={tried && !name.trim() ? 'kb-new-name-err' : undefined}
-            onChange={(e) => setName(e.target.value)} />
-          {tried && !name.trim() && <p id="kb-new-name-err" className="err-line" role="alert">{T.kbNameFirst}</p>}
-        </div>
-        <div className="field">
-          <span className="label" id="kb-tpl">{T.kbStart}</span>
-          <div className="kb-templates" role="radiogroup" aria-labelledby="kb-tpl" ref={group}
-            onKeyDown={(e) => {
-              const at = kinds.indexOf(current);
-              if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); pick(kinds[(at + 1) % kinds.length], true); }
-              if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); pick(kinds[(at + kinds.length - 1) % kinds.length], true); }
-            }}>
-            {TEMPLATES.map((k) => option(k, T.kbTemplates[k].name, T.kbTemplates[k].lists.join(' · ')))}
-            {templates.length > 0 && <span className="kb-tpl-group" aria-hidden="true">{T.kbTplMine}</span>}
-            {templates.map((t) => {
-              const n = t.lists.reduce((s, l) => s + (l.cards?.length ?? 0), 0);
-              return option(`custom:${t.id}`, t.name, t.lists.map((l) => l.name).join(' · '), n ? T.kbCardsN(n) : undefined);
-            })}
-          </div>
-          <button type="button" className="kb-tpl-make" onClick={() => setMaking({})}><IconPlus />{T.kbTplMake}</button>
-        </div>
-        {!page && sketch}
-        <div className="kb-new-go">
-          {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>{T.cancel}</button>}
-          <button type="submit" className="btn primary">{T.kbNew}</button>
-          {team && <small className="muted">{T.kbTeamSees}</small>}
-        </div>
-      </form>
-      {page && sketch}
-      <TemplateDialog value={making} onClose={() => setMaking(null)} onSaved={(id) => { setMaking(null); setKind(`custom:${id}`); }} />
+  const submit: React.FormEventHandler<HTMLFormElement> = event => {
+    event.preventDefault();
+    if (name.trim()) onCreate(makeBoard(name.trim(), current, T, templates));
+    else { setTried(true); nameRef.current?.focus(); }
+  };
+  const fields = <>
+    <div className="field">
+      <label htmlFor="kb-new-name">{T.kbName}</label>
+      <input id="kb-new-name" ref={nameRef} className="input" autoFocus={autoFocus} maxLength={80} value={name} placeholder={T.kbBoardPh}
+        aria-invalid={tried && !name.trim()} aria-describedby={tried && !name.trim() ? 'kb-new-name-err' : undefined}
+        onChange={(e) => setName(e.target.value)} />
+      {tried && !name.trim() && <p id="kb-new-name-err" className="err-line" role="alert">{T.kbNameFirst}</p>}
     </div>
-  );
+    <div className="field">
+      <span className="label" id="kb-tpl">{T.kbStart}</span>
+      <div className="kb-templates" role="radiogroup" aria-labelledby="kb-tpl" ref={group}
+        onKeyDown={(e) => {
+          const at = kinds.indexOf(current);
+          if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); pick(kinds[(at + 1) % kinds.length], true); }
+          if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); pick(kinds[(at + kinds.length - 1) % kinds.length], true); }
+        }}>
+        {TEMPLATES.map((k) => option(k, T.kbTemplates[k].name, T.kbTemplates[k].lists.join(' · ')))}
+        {templates.length > 0 && <span className="kb-tpl-group" aria-hidden="true">{T.kbTplMine}</span>}
+        {templates.map((t) => {
+          const n = t.lists.reduce((s, l) => s + (l.cards?.length ?? 0), 0);
+          return option(`custom:${t.id}`, t.name, t.lists.map((l) => l.name).join(' · '), n ? T.kbCardsN(n) : undefined);
+        })}
+      </div>
+      <button type="button" className="kb-tpl-make" onClick={() => setMaking({})}><IconPlus />{T.kbTplMake}</button>
+    </div>
+  </>;
+  const createButton = <button type="submit" className="btn primary">{T.kbNew}</button>;
+  const teamNote = team && <small className="muted">{T.kbTeamSees}</small>;
+  const templatesDialog = <TemplateDialog value={making} onClose={() => setMaking(null)}
+    onSaved={id => { setMaking(null); setKind(`custom:${id}`); }} />;
+
+  if (onCancel) return <>
+    <OverlayDialog className="sheet kb-sheet kb-board-sheet" labelledBy="kb-dlg-h" title={T.kbNewBoard}
+      onClose={onCancel} form={{ noValidate: true, onSubmit: submit }} footer={<>
+        {teamNote}
+        <button type="button" className="btn ghost" onClick={onCancel}>{T.cancel}</button>
+        {createButton}
+      </>}>
+      {fields}
+      {sketch}
+    </OverlayDialog>
+    {templatesDialog}
+  </>;
+
+  return <div className={`kb-new-board${page ? ' page' : ''}`}>
+    <form className="kb-new-form" noValidate onSubmit={submit}>
+      {fields}
+      {!page && sketch}
+      <div className="kb-new-go">{createButton}{teamNote}</div>
+    </form>
+    {page && sketch}
+    {templatesDialog}
+  </div>;
 }
 
 /** The board a choice will make, drawn small: a picture to choose by, not a working board. */
@@ -264,8 +280,5 @@ export function TemplateDialog({ value, onClose, onSaved }: {
 }
 
 export function NewBoardDialog({ open, onClose, onCreate, team }: { open: boolean; onClose: () => void; onCreate: (board: Board) => void; team?: boolean }) {
-  const T = useT();
-  return <OverlayDialog open={open} className="sheet kb-sheet kb-board-sheet" labelledBy="kb-dlg-h" title={T.kbNewBoard} onClose={onClose}>
-    <NewBoardForm onCreate={onCreate} autoFocus team={team} onCancel={onClose} />
-  </OverlayDialog>;
+  return open ? <NewBoardForm onCreate={onCreate} autoFocus team={team} onCancel={onClose} /> : null;
 }

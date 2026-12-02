@@ -1,4 +1,4 @@
-import { containOverlayTab } from './OverlayDialog';
+import { containOverlayTab, focusOverlay } from './OverlayDialog';
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { AMBIENTS, ambientPlaying, ambientPref, onAmbient, playAmbient, setAmbientVolume, type Ambient } from '../lib/ambient';
@@ -27,6 +27,8 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   const [sound, setSound] = useState<Ambient | null>(ambientPlaying() ?? ambientPref().sound);
   const [volume, setVolume] = useState(ambientPref().volume);
   const [tasksOpen, setTasksOpenRaw] = useState(false);
+  const taskToggle = useRef<HTMLButtonElement>(null);
+  const taskDrawer = useRef<HTMLDivElement>(null);
   // the pointer resting on the bar opens it after a moment and leaving closes it after a moment, so a pointer passing
   // across does not flick it open and shut; a click or the keyboard acts at once
   const hoverTimer = useRef(0);
@@ -102,9 +104,23 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
         <button type="button" className="btn ghost room-leave" onClick={leave}><IconX />{T.roomLeave}</button>
       </div>
       <section className={`room-tasks${tasksOpen ? ' open' : ''}`} onPointerEnter={e => {if (e.pointerType === 'mouse') hoverTasks(true);}} onPointerLeave={e => {if (e.pointerType === 'mouse' && !e.currentTarget.contains(document.activeElement)) hoverTasks(false);}} onBlur={e => {if (!e.currentTarget.contains(e.relatedTarget)) setTasksOpen(false);}}>
-        <button className="room-task-tab btn ghost" aria-expanded={tasksOpen} onClick={() => setTasksOpen(!tasksOpen)}>{T.tasks} ({tasks.length})</button>
+        <button ref={taskToggle} className="room-task-tab btn ghost" aria-expanded={tasksOpen} onClick={() => {
+          setTasksOpen(!tasksOpen);
+          if (!tasksOpen) requestAnimationFrame(() => {
+            if (taskDrawer.current && !taskDrawer.current.inert) focusOverlay(taskDrawer.current);
+          });
+        }}>{T.tasks} ({tasks.length})</button>
         {/* always there, so it can slide: closed it folds to nothing and is out of the tab order */}
-        <div className="room-task-drawer" inert={!tasksOpen} aria-hidden={!tasksOpen || undefined}><div className="room-task-body">
+        <div ref={taskDrawer} className="room-task-drawer" role="dialog" aria-label={T.tasks} inert={!tasksOpen} aria-hidden={!tasksOpen || undefined}
+          onKeyDown={event => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              setTasksOpen(false);
+              taskToggle.current?.focus({ preventScroll: true });
+            }
+            containOverlayTab(event.currentTarget, event);
+          }}><div className="room-task-body">
           {tasks.map(t => <div className="room-task-row" key={t.id}><label><input className="check" type="checkbox" checked={false} onChange={() => update(d => ({...d, tasks: d.tasks.map(x => x.id === t.id ? {...x, done: true} : x)}))} />{t.text}</label><button className="btn ghost" aria-pressed={(a?.task ?? pickedTask)?.id === t.id} onClick={() => focusTask(t)}>{T.roomTaskFocus}</button></div>)}
           <form onSubmit={e => {e.preventDefault(); if (draft.trim()) {update(d => ({...d, tasks: [...d.tasks, {id: uid(), text: draft.trim(), done: false}]})); setDraft('');}}}><input className="input" aria-label={T.captureTask} placeholder={T.captureTask} value={draft} onChange={e => setDraft(e.target.value)} /><button className="btn" type="submit">{T.roomTaskAdd}</button></form>
         </div></div>

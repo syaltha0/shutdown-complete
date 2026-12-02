@@ -26,11 +26,11 @@ export function containOverlayTab(surface: HTMLElement, event: React.KeyboardEve
   }
 }
 
-export function OverlayHeader({ title, id, onClose, disabled = false }: {
-  title: ReactNode; id?: string; onClose: () => void; disabled?: boolean;
+export function OverlayHeader({ title, id, onClose, disabled = false, className = '' }: {
+  title: ReactNode; id?: string; onClose: () => void; disabled?: boolean; className?: string;
 }) {
   const T = useT();
-  return <header className="overlay-header kb-pop-head">
+  return <header className={`overlay-header ${className}`}>
     <h2 id={id}>{title}</h2>
     <button type="button" className="btn ghost icon overlay-close" aria-label={T.close} disabled={disabled} onClick={onClose}><IconX /></button>
   </header>;

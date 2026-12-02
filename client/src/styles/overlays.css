@@ -33,7 +33,7 @@ dialog.overlay-surface {
 dialog.overlay-surface[open] { display: flex; flex-direction: column; }
 dialog.overlay-surface::backdrop { background: rgb(10 10 10 / 32%); }
 dialog.overlay-surface:is(.exam-sheet) { width: min(680px, calc(100% - 24px)); }
-dialog.overlay-surface.more-card { animation: none; }
+dialog.overlay-surface.more-card { align-items: stretch; animation: none; }
 dialog.overlay-surface.quick-capture {
   inset: var(--overlay-viewport-top, 0px) 0 var(--overlay-viewport-bottom, 0px);
   margin: auto;
@@ -61,7 +61,7 @@ dialog.overlay-surface > .overlay-layout {
 }
 .overlay-header { justify-content: space-between; border-bottom: var(--overlay-border); }
 .overlay-header h2 { margin: 0; font-size: var(--overlay-title-size); font-weight: 500; line-height: 1.3; }
-.overlay-header .overlay-close { flex: none; }
+.overlay-header .overlay-close { flex: none; width: 36px; min-height: 36px; }
 .overlay-footer { justify-content: flex-end; flex-wrap: wrap; border-top: var(--overlay-border); }
 .overlay-footer .foot { flex: auto; flex-wrap: wrap; }
 .overlay-footer .right { flex-wrap: wrap; }
@@ -153,6 +153,10 @@ dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
   }
   :is(dialog.sheet, dialog.quick-capture, .overlay-surface, .hv-drawer) .btn.icon {
     min-width: var(--overlay-touch);
+  }
+  .overlay-surface .overlay-header .btn.overlay-close {
+    min-width: var(--overlay-touch);
+    min-height: var(--overlay-touch);
   }
   .overlay-pop .day-actions-list .btn { min-height: var(--overlay-touch); }
   .hv-drawer .hv-drawer-close { width: var(--overlay-touch); min-height: var(--overlay-touch); }

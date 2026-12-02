@@ -80,13 +80,20 @@ export function onLinkClick(e: React.MouseEvent<HTMLAnchorElement>) {
 }
 
 /** Wait for a destination section to mount, including during view transitions. */
-export function navigateSection(id: string) {
+export function navigateSection(id: string, focusTarget?: (section: HTMLElement) => HTMLElement | null | undefined) {
   const destinations: Record<string,string> = {'s-focus':'/focus','s-metrics':'/metrics','s-ritual':'/shutdown/'+today(),'s-tpl':'/templates'};
   const path = destinations[id] ?? '/settings/' + settingsGroupForSection(id);
   const reveal = () => {
     const el = document.getElementById(id);
     if (!el || location.pathname !== path) return false;
-    el.scrollIntoView({block:'start'}); el.focus({preventScroll:true}); return true;
+    el.scrollIntoView({block:'start'});
+    if (focusTarget) {
+      // Settings also focuses the hash heading on mount. Restore the control after that reveal.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (el.isConnected && location.pathname === path) (focusTarget(el) ?? el).focus({preventScroll:true});
+      }));
+    } else el.focus({preventScroll:true});
+    return true;
   };
   const observer = new MutationObserver(()=>{if(reveal()) observer.disconnect();});
   observer.observe(document.body,{childList:true,subtree:true});

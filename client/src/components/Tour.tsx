@@ -13,7 +13,7 @@ function findTarget(name: string): HTMLElement | null {
 }
 
 /** A guided walk through the method, shown at first sign-in and again from Settings. */
-export function Tour() {
+export function Tour({ onDismiss }: { onDismiss: () => void }) {
   const T = useT();
   const { settings, update } = useSettings();
   const [i, setI] = useState(0);
@@ -48,13 +48,17 @@ export function Tour() {
     return () => { window.clearTimeout(t); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
   }, [open, step.target, measure]);
 
-  const close = useCallback(() => update((s) => ({ ...s, tourDone: true })), [update]);
+  const close = useCallback(() => {
+    void update(s => ({ ...s, tourDone: true }));
+    onDismiss();
+  }, [onDismiss, update]);
   const next = useCallback(() => (i >= steps.length - 1 ? close() : setI(i + 1)), [i, steps.length, close]);
   const back = useCallback(() => setI(Math.max(0, i - 1)), [i]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !card.current?.contains(document.activeElement)) return;
       if (e.key === 'Escape') { e.preventDefault(); close(); }
       if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); back(); }

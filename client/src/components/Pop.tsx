@@ -86,7 +86,7 @@ export function Pop({ open, onClose, title, children, align = 'left', className 
       }
       containOverlayTab(event.currentTarget, event);
     }}>
-    {!compact && <OverlayHeader title={title} onClose={onClose} />}
+    {!compact && <OverlayHeader title={title} onClose={onClose} className="kb-pop-head" />}
     <div ref={bodyRef} className="overlay-body">{children}</div>
   </div>;
 }

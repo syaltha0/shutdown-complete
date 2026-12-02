@@ -2,7 +2,7 @@ import { containOverlayTab, OverlayDialog } from './components/OverlayDialog';
 import { setNotificationSettings } from './lib/pwa';
 import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { api, signedOut, type AuthState, type User } from './lib/api';
-import { navigate, onLinkClick, usePath } from './lib/router';
+import { navigate, navigateSection, onLinkClick, usePath } from './lib/router';
 import { useDoc, restorePending } from './lib/useDoc';
 import { OfflineQueue } from './components/OfflineQueue';
 import { ConflictDraft } from './components/ConflictDraft';
@@ -243,6 +243,20 @@ function Shell() {
   useEffect(() => { if (captured) { const timer = window.setTimeout(() => setCaptured(false), 2500); return () => window.clearTimeout(timer); } }, [captured]);
   const [more, setMore] = useState(false);
   const moreTrigger = useRef<HTMLButtonElement>(null);
+  const tourFromSettings = useRef(false);
+  useEffect(() => {
+    const rememberTourOrigin = (event: MouseEvent) => {
+      const choice = (event.target as Element | null)?.closest('section[aria-labelledby="s-getting-started"] .set-menu-item');
+      if (choice?.querySelector('b')?.textContent === T.showTour) tourFromSettings.current = true;
+    };
+    document.addEventListener('click', rememberTourOrigin, true);
+    return () => document.removeEventListener('click', rememberTourOrigin, true);
+  }, [T.showTour]);
+  const returnFromTour = () => {
+    if (!tourFromSettings.current) return;
+    tourFromSettings.current = false;
+    navigateSection('s-getting-started', heading => heading.closest('.set-row')?.querySelector<HTMLElement>('.set-menu > button'));
+  };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const active = document.activeElement?.closest<HTMLDialogElement>('dialog:modal');
@@ -344,7 +358,7 @@ function Shell() {
       {capture && <QuickCapture onClose={() => setCapture(false)} onSaved={() => { setCaptured(true); setCapture(false); }} />}
       <span className="capture-stamp" role="status">{captured ? T.save.saved : ''}</span>
       {palette && <Suspense fallback={null}><CommandPalette onClose={() => setPalette(false)} /></Suspense>}
-      {r?.nav === 'day' && <Tour />}
+      {r?.nav === 'day' && <Tour onDismiss={returnFromTour} />}
     </div>
   );
 }
