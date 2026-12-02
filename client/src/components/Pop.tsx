@@ -1,74 +1,92 @@
-// A small panel that opens beside or under its button: menus, pickers (boards, links between plans).
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useT } from '../lib/i18n';
-import { IconX } from './Icons';
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { containOverlayTab, focusOverlay, OverlayHeader } from './OverlayDialog';
 
-/**
- * A small panel that opens under its button (a menu, a label picker), Planka's pop-overs. It sits in the page's flow
- * (absolute to its wrapper), so it also works inside a modal dialog; a click outside or Esc closes it.
- */
-export function Pop({ open, onClose, title, children, align = 'left', className = '', beside = false, floating = false, compact = false }: {
-  open: boolean; onClose: () => void; title: string; children: React.ReactNode; align?: 'left' | 'right'; className?: string;
-  /** set beside the element it belongs to (a tile), as wide as it and kept inside the window, instead of under its button */
-  beside?: boolean;
-  floating?: boolean;
-  /** Peer-action menus keep their surface beside the trigger and omit the title bar. */
-  compact?: boolean;
+export function Pop({ open, onClose, title, children, align = 'left', className = '', beside = false,
+  floating = false, compact = false, triggerRef }: {
+  open: boolean; onClose: () => void; title: string; children: ReactNode; align?: 'left' | 'right';
+  className?: string; beside?: boolean; floating?: boolean; compact?: boolean;
+  triggerRef?: RefObject<HTMLElement | null>;
 }) {
-  const T = useT();
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<React.CSSProperties | null>(null);
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: PointerEvent) => { const w = ref.current?.parentElement; if (w && !w.contains(e.target as Node)) onClose(); };
-    window.addEventListener('pointerdown', down, true);
-    return () => window.removeEventListener('pointerdown', down, true);
-  }, [open, onClose]);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  useLayoutEffect(() => { closeRef.current = onClose; }, [onClose]);
   useLayoutEffect(() => {
-    if (!open) { setPos(null); return; }
-    const el = ref.current, a = el?.parentElement;
-    if (!el || !a) return;
-    // to the right of the tile if there is room, else to its left, else over its lower part (a phone); never past the
-    // window's edges, so nothing has to be scrolled to reach it
+    const el = ref.current, body = bodyRef.current;
+    if (!open || !el || !body) return;
+    const wrapper = el.parentElement!;
+    const active = document.activeElement;
+    const trigger = triggerRef?.current ?? (active instanceof HTMLElement && wrapper.contains(active) ? active
+      : wrapper.querySelector<HTMLElement>('[aria-expanded="true"]'));
+    const anchor = beside ? wrapper : trigger ?? wrapper;
+    let restore = true;
     const place = () => {
-      const r = a.getBoundingClientRect(), vw = document.documentElement.clientWidth, m = 12, gap = 10;
-      if (floating) {
-        const width = compact ? Math.min(240,vw - 2 * m) : vw < 600 ? vw - 2 * m : 320, vh = window.innerHeight;
-        const height = Math.min(el.scrollHeight, vh - 96);
-        setPos({ position: 'fixed', width, left: Math.max(m, Math.min(compact && align === 'right' ? r.right-width : r.left, vw - width - m)), top: vw < 600 && !compact ? vh - height - 76 : Math.max(m, Math.min(r.bottom + gap, vh - height - m)), maxHeight: vh - 96, overflowY: 'auto', right: 'auto' });
-        return;
-      }
-      if (!beside) {
-        const width = Math.min(el.offsetWidth, vw - 2 * m);
-        const left = Math.max(m, Math.min(align === 'right' ? r.right - width : r.left, vw - m - width));
-        const origin = el.offsetParent?.getBoundingClientRect();
-        setPos({ left: left - (origin?.left ?? 0), right: 'auto', maxWidth: vw - 2 * m });
-        return;
-      }
-      // the phone's tab bar covers the foot of the window
-      const bar = document.querySelector<HTMLElement>('.tabbar');
-      const vh = window.innerHeight - (bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0);
-      const h = Math.min(el.scrollHeight, vh - 2 * m);
-      let left = r.right + gap;
-      if (left + r.width > vw - m) left = r.left - gap - r.width;
-      const side = left >= m;
-      if (!side) left = r.left;
-      const top = Math.max(m, Math.min(side ? r.top : r.top + 48, vh - m - h));
-      setPos({ position: 'fixed', left, top, width: r.width, maxHeight: vh - 2 * m, overflowY: 'auto' });
+      const viewport = window.visualViewport;
+      const margin = 12, gap = 8;
+      const leftEdge = (viewport?.offsetLeft ?? 0) + margin;
+      const topEdge = (viewport?.offsetTop ?? 0) + margin;
+      const rightEdge = leftEdge + (viewport?.width ?? document.documentElement.clientWidth) - 2 * margin;
+      const tab = el.closest('dialog[open]') ? null : document.querySelector('.tabbar')?.getBoundingClientRect();
+      const bottomEdge = Math.max(topEdge, Math.min(topEdge + (viewport?.height ?? innerHeight) - 2 * margin,
+        tab?.height ? tab.top - gap : Infinity));
+      const r = anchor.getBoundingClientRect();
+      el.style.maxWidth = `${rightEdge - leftEdge}px`;
+      if (beside) el.style.width = `${r.width}px`;
+      if (floating) el.style.width = `${compact ? 240 : innerWidth < 600 ? rightEdge - leftEdge : 320}px`;
+      const width = el.offsetWidth;
+      const height = el.offsetHeight - body.clientHeight + body.scrollHeight;
+      const below = Math.max(0, bottomEdge - Math.max(topEdge, r.bottom + gap));
+      const above = Math.max(0, Math.min(bottomEdge, r.top - gap) - topEdge);
+      const flip = height > below && above > below;
+      const sideX = r.right + gap + width <= rightEdge ? r.right + gap : r.left - gap - width;
+      const side = beside && sideX >= leftEdge && sideX + width <= rightEdge;
+      const capacity = side || Math.max(below, above) === 0 ? bottomEdge - topEdge : flip ? above : below;
+      const panelHeight = Math.min(height, capacity);
+      const desiredX = side ? sideX : align === 'right' ? r.right - width : r.left;
+      const desiredY = side ? r.top : flip ? r.top - gap - panelHeight : r.bottom + gap;
+      el.style.left = `${Math.max(leftEdge, Math.min(desiredX, rightEdge - width))}px`;
+      el.style.top = `${Math.max(topEdge, Math.min(desiredY, bottomEdge - panelHeight))}px`;
+      el.style.maxHeight = `${capacity}px`;
     };
+    el.showPopover?.();
     place();
-    const ro = new ResizeObserver(place);
-    ro.observe(el);
+    focusOverlay(el);
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    observer.observe(anchor);
+    const down = (event: PointerEvent) => {
+      if (el.contains(event.target as Node) || trigger?.contains(event.target as Node)) return;
+      restore = false;
+      closeRef.current();
+    };
+    window.addEventListener('pointerdown', down, true);
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
-    return () => { ro.disconnect(); window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); };
-  }, [open, beside, align, floating, compact]);
+    window.visualViewport?.addEventListener('resize', place);
+    window.visualViewport?.addEventListener('scroll', place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+      window.visualViewport?.removeEventListener('resize', place);
+      window.visualViewport?.removeEventListener('scroll', place);
+      if (el.matches(':popover-open')) el.hidePopover();
+      if (restore && trigger?.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [open, beside, align, floating, compact, triggerRef]);
   if (!open) return null;
-  return (
-    <div ref={ref} className={`kb-pop ${align} ${className}`} role="dialog" aria-label={title} style={pos ?? { visibility: 'hidden' }}
-      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); } }}>
-      {!compact && <div className="kb-pop-head"><b>{title}</b><button type="button" className="btn ghost icon" aria-label={T.close} onClick={onClose}><IconX /></button></div>}
-      {children}
-    </div>
-  );
+  return <div ref={ref} popover="manual" className={`kb-pop overlay-surface overlay-pop ${align} ${className}`}
+    role="dialog" aria-label={title} tabIndex={-1}
+    onKeyDown={event => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+      }
+      containOverlayTab(event.currentTarget, event);
+    }}>
+    {!compact && <OverlayHeader title={title} onClose={onClose} />}
+    <div ref={bodyRef} className="overlay-body">{children}</div>
+  </div>;
 }

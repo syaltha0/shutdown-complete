@@ -1,0 +1,154 @@
+:root {
+  --overlay-radius: 12px;
+  --overlay-border: 1px solid var(--border);
+  --overlay-shadow: 0 16px 48px rgb(0 0 0 / 16%);
+  --overlay-gutter: 16px;
+  --overlay-title-size: 18px;
+  --overlay-touch: 44px;
+}
+
+html:has(dialog:modal, .tour[aria-modal="true"]) { overflow: hidden; }
+
+.overlay-surface {
+  color: var(--text);
+  background: var(--surface);
+  border: var(--overlay-border);
+  border-radius: var(--overlay-radius);
+  box-shadow: var(--overlay-shadow);
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+dialog.overlay-surface {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(520px, calc(100% - 24px));
+  height: fit-content;
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: hidden;
+}
+dialog.overlay-surface[open] { display: flex; flex-direction: column; }
+dialog.overlay-surface::backdrop { background: rgb(10 10 10 / 32%); }
+dialog.overlay-surface:is(.exam-sheet) { width: min(680px, calc(100% - 24px)); }
+dialog.overlay-surface.more-card { animation: none; }
+dialog.overlay-surface.quick-capture { inset: 0; margin: auto; padding: 0; }
+dialog.overlay-surface.confirm-dialog:not(.triage) { padding: 0; }
+dialog.overlay-surface.confirm-dialog .overlay-header h2 { font-size: var(--overlay-title-size); line-height: 1.3; }
+.confirm-dialog .overlay-body { white-space: pre-line; }
+.confirm-dialog .overlay-body:empty { display: none; }
+
+dialog.overlay-surface > .overlay-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+}
+.overlay-header, .overlay-footer {
+  flex: none;
+  margin: 0;
+  padding: 8px var(--overlay-gutter);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.overlay-header { justify-content: space-between; border-bottom: var(--overlay-border); }
+.overlay-header h2 { margin: 0; font-size: var(--overlay-title-size); font-weight: 500; line-height: 1.3; }
+.overlay-header .overlay-close { flex: none; }
+.overlay-footer { justify-content: flex-end; flex-wrap: wrap; border-top: var(--overlay-border); }
+.overlay-footer .foot { flex: auto; flex-wrap: wrap; }
+.overlay-footer .right { flex-wrap: wrap; }
+.overlay-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 8px;
+}
+.overlay-layout > .overlay-body { display: grid; gap: 12px; padding: var(--overlay-gutter); }
+.overlay-layout > .overlay-body > p { margin: 0; }
+.overlay-surface .btn { white-space: normal; overflow-wrap: anywhere; }
+.command-palette .palette-search { width: 100%; min-height: 44px; padding: 8px var(--overlay-gutter); border: 0; border-bottom: var(--overlay-border); background: transparent; color: inherit; font: inherit; }
+.command-palette.overlay-surface #palette-results, .keys-sheet.overlay-surface .keys-body { max-height: none; overflow: visible; padding: 0; }
+.command-palette .palette-help, .keys-sheet.overlay-surface .keys-foot { margin: 0; padding: 0; }
+dialog.overlay-surface.keys-sheet { width: min(820px, calc(100% - 24px)); }
+
+.kb-pop.overlay-pop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  animation: none;
+  border-radius: var(--overlay-radius);
+  box-shadow: var(--overlay-shadow);
+}
+.overlay-pop:popover-open, .overlay-pop:not([popover]) { display: flex; flex-direction: column; }
+.overlay-pop > .overlay-header { margin: 0; padding: 6px 10px; }
+.overlay-pop > .overlay-header h2 { font-size: 15px; }
+.overlay-pop > .overlay-body { display: grid; gap: 8px; padding: 8px; }
+.overlay-pop.set-menu-pop > .overlay-body { gap: 0; padding: 5px; }
+.overlay-pop.calendar-menu { width: 230px; }
+.calendar-menu .overlay-body > button { min-height: 44px; }
+.overlay-pop.settings.tk-tools-body { width: 600px; padding: 0; }
+.tk-tools-body .segmented { flex-wrap: wrap; }
+.tk-tools-body .segmented button { height: auto; min-height: var(--overlay-touch); }
+.overlay-pop .day-actions-list { display: grid; }
+.check-row textarea.text { flex: none; overflow-wrap: anywhere; }
+@supports (field-sizing: content) {
+  .check-row textarea.text { field-sizing: content; height: auto; min-height: 1lh; }
+  .checklist.nested .check-row textarea.text { height: auto; }
+}
+.tk-head .overlay-header h2 { display: block; white-space: normal; overflow: visible; }
+.tk-detail.overlay-surface { display: flex; flex-direction: column; gap: 0; padding: 0; }
+aside.tk-detail.overlay-surface { max-height: var(--task-detail-height, calc(100dvh - 112px)); overflow: hidden; }
+.tk-detail > .overlay-body, .tk-detail > .tk-d-foot { padding: var(--overlay-gutter); }
+.overlay-footer > .tk-d-foot { width: 100%; flex-wrap: wrap; padding: 0; border: 0; }
+.tk-detail .tk-d-title { flex: 1; min-width: 0; }
+.kc-head.overlay-header { display: grid; }
+dialog.kb-card-sheet { overflow: hidden; }
+.kb-card-sheet[open] { display: flex; flex-direction: column; }
+.kb-card-sheet .kc { display: flex; flex-direction: column; min-height: 0; padding: 0; }
+.kb-card-sheet :is(.kc-head, .kc-body) { padding: var(--overlay-gutter); }
+.kb-card-sheet .kc-body { padding-bottom: max(var(--overlay-gutter), env(safe-area-inset-bottom)); }
+.kb-card-sheet .kb-move { max-width: 100%; }
+dialog.hv-drawer { margin: 0 0 0 auto; max-width: none; max-height: 100dvh; padding: 0; border: var(--overlay-border); color: var(--text); box-shadow: var(--overlay-shadow); }
+dialog.hv-drawer:not([open]) { display: none; }
+dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
+.settings-search-results { overflow: auto; overscroll-behavior: contain; max-height: min(50dvh, 360px); }
+.tour-card.overlay-surface { display: flex; flex-direction: column; }
+:root[data-motion="reduce"] :is(.tour-card, .tour-spot) { animation: none; transition: none; }
+
+@media (max-width: 860px) {
+  .day-actions-menu > .day-actions-list { display: none; }
+}
+
+@media (max-width: 699px) {
+  dialog.sheet:not(.keys-sheet), dialog.overlay-surface.overlay-sheet, dialog.overlay-surface.quick-capture {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 12px);
+    border-radius: var(--overlay-radius) var(--overlay-radius) 0 0;
+  }
+  dialog.overlay-surface.confirm-dialog:not(.triage) { width: 100%; }
+  dialog.sheet:not(.overlay-surface, .keys-sheet) { padding-bottom: env(safe-area-inset-bottom); }
+  dialog.overlay-sheet .overlay-layout { padding-bottom: env(safe-area-inset-bottom); }
+  :is(dialog.sheet, dialog.quick-capture, .overlay-surface, .tour-card, .hv-drawer) :is(.btn, .input, .kind-pick button) {
+    min-height: var(--overlay-touch);
+  }
+  :is(dialog.sheet, dialog.quick-capture, .overlay-surface, .hv-drawer) .btn.icon {
+    min-width: var(--overlay-touch);
+  }
+  .overlay-pop .day-actions-list .btn { min-height: var(--overlay-touch); }
+  .hv-drawer .hv-drawer-close { width: var(--overlay-touch); min-height: var(--overlay-touch); }
+  dialog.hv-drawer { inset: auto 0 0; margin: 0; width: 100%; max-height: calc(100dvh - 12px); border-radius: var(--overlay-radius) var(--overlay-radius) 0 0; }
+  .hv-drawer .hv-drawer-body { padding-bottom: max(var(--overlay-gutter), env(safe-area-inset-bottom)); }
+  :is(.kc-side-btn, .bp-close, .bp-option, .skip-actions .btn, .room-task-tab) { min-height: var(--overlay-touch); }
+}
