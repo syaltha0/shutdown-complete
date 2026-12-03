@@ -3,9 +3,9 @@ import { ProseArea } from '../components/ProseArea';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconLeft, IconRight } from '../components/Icons';
 import { useT } from '../lib/i18n';
-import { useDoc, useRange } from '../lib/useDoc';
+import { updateKey, useDoc, useRange } from '../lib/useDoc';
 import { onLinkClick } from '../lib/router';
-import type { DayDoc, QuarterDoc, Settings } from '../lib/model';
+import { emptyQuarter, type DayDoc, type QuarterDoc, type Settings } from '../lib/model';
 import { dayFocus } from '../lib/focus';
 import { useSettings } from '../App';
 import { duration, today } from '../lib/dates';
@@ -113,6 +113,9 @@ export function Year({ id }: { id: string }) {
   const goals = quarterRows.reduce((count, row) => count + row.goals.length, 0);
   const done = quarterRows.reduce((count, row) => count + row.done, 0);
   const currentQuarter = `${date.slice(0, 4)}-Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`;
+  const toggleGoal = (quarter: string, goalId: string, done: boolean) =>
+    void updateKey<QuarterDoc>(`quarter:${quarter}`, emptyQuarter, doc => ({ ...doc,
+      goals: doc.goals.map(goal => goal.id === goalId ? { ...goal, done } : goal) }));
   const cellState = (day: string, amount: number) =>
     `heat-${heatLevel(amount)}${day > date ? ' year-future' : ''}${day === date ? ' year-today' : ''}`;
   const describeDay = (day: string, amount: number) =>
@@ -262,9 +265,9 @@ export function Year({ id }: { id: string }) {
             </>}</p>
           </div>
           <ul>{goals.map(goal => <li key={goal.id}>
-            <span className="year-goal-mark" aria-hidden="true">{goal.done ? '✓' : '–'}</span>
+            <input type="checkbox" className="check year-goal-mark" checked={goal.done} aria-label={T.doneLabel(goal.text || T.untitled)}
+              onChange={event => toggleGoal(key, goal.id, event.target.checked)}/>
             <span>{goal.text}</span>
-            <span className="sr-only">{Y.progress(Number(goal.done), 1)}</span>
           </li>)}</ul>
         </section>)}
       </div>

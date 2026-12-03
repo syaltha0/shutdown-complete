@@ -100,8 +100,8 @@ try {
               if (marks.length) {
                 check(/\d.*\d/.test(status?.textContent ?? ''), 'quarter progress');
                 check(status.querySelector('a')?.getAttribute('href') === `/quarter/${year}-Q${index + 1}`, 'populated quarter edit link');
-                for (const mark of marks) check(['✓', '–'].includes(mark.textContent) && mark.getAttribute('aria-hidden') === 'true',
-                  'read-only goal marker');
+                for (const mark of marks) check(mark.type === 'checkbox' && mark.classList.contains('check') && !mark.disabled &&
+                  rect(mark).width >= 14, 'checkable goal marker');
               } else {
                 const plan = status?.querySelector('a');
                 check(status?.firstChild?.textContent.trim() === (lang === 'en' ? 'No goals' : 'Hedef yok'), 'quiet empty quarter');
@@ -127,7 +127,7 @@ try {
             check(strips.length === 4, 'four quarter outcomes');
             const goalCounts = rows.map(row => {
               const marks = all('.year-goal-mark', row);
-              return [marks.filter(mark => mark.textContent === '✓').length, marks.length];
+              return [marks.filter(mark => mark.checked).length, marks.length];
             });
             strips.forEach((link, index) => check(link.textContent.trim().endsWith(goalCounts[index].join('/')), 'quarter outcome count'));
             const [done, planned] = goalCounts.reduce(([done, planned], [d, p]) => [done + d, planned + p], [0, 0]);
@@ -163,6 +163,25 @@ try {
             const notes = screen.querySelector('.year-notes');
             const fields = all('.year-notes .field');
             check(fields.length === 2, 'both review fields');
+            check(all('.year-legend span').slice(1, 5).map(el => el.textContent).join('|') === (lang === 'en' ?
+              '<30 min|30–60 min|1–2 h|2+ h' : '<30 dk|30–60 dk|1–2 sa|2+ sa'), 'compact legend labels');
+            const future = screen.querySelector('.year-cell.year-future'), zero = all('.year-cell.heat-0:not(.year-future):not(.year-today)')[0];
+            if (future && zero) {
+              const a = getComputedStyle(future), b = getComputedStyle(zero);
+              check(a.backgroundColor !== 'rgba(0, 0, 0, 0)' && a.backgroundColor !== b.backgroundColor, 'future cells have a quiet fill distinct from zero');
+            }
+            const today = screen.querySelector('.year-cell[aria-current="date"]');
+            check(today && getComputedStyle(today).boxShadow !== 'none', 'today cell is marked');
+            for (const li of all('.year-top li')) {
+              const last = li.lastElementChild, box = li.getBoundingClientRect();
+              check(getComputedStyle(last).textAlign === 'right' || getComputedStyle(last).textAlign === 'end', 'top subject value aligned right');
+            }
+            if (innerWidth > 860) {
+              const items = all('.year-top li');
+              const card = rect(items[0].closest('.year-top')).right;
+              check(items.every(li => Math.abs(rect(li.lastElementChild).right - rect(li).right) <= 1) &&
+                Math.max(...items.map(li => rect(li.lastElementChild).right)) >= card - 1, 'top subject durations flush with the card edge');
+            }
             for (const field of fields) {
               const textarea = field.querySelector('textarea');
               check(textarea.placeholder.length > 20, 'localized writing cue');
