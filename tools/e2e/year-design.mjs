@@ -162,7 +162,8 @@ try {
             });
             const notes = screen.querySelector('.year-notes');
             const fields = all('.year-notes .field');
-            check(fields.length === 2, 'both review fields');
+            check(fields.length === 3, 'three review fields');
+            check(fields[2].querySelector('label').textContent === (lang === 'en' ? 'What will I do less of?' : 'Neyi daha az yapacağım?'), 'third review prompt');
             check(all('.year-legend span').slice(1, 5).map(el => el.textContent).join('|') === (lang === 'en' ?
               '<30 min|30–60 min|1–2 h|2+ h' : '<30 dk|30–60 dk|1–2 sa|2+ sa'), 'compact legend labels');
             const future = screen.querySelector('.year-cell.year-future'), zero = all('.year-cell.heat-0:not(.year-future):not(.year-today)')[0];

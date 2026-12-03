@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ProseArea } from '../components/ProseArea';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
@@ -5,12 +6,13 @@ import { IconLeft, IconRight } from '../components/Icons';
 import {
   addQuarters, monthName, quarterMonths, quarterOf, quarterRange, quarterWeeks, rangeLabel, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
-import { emptyQuarter, type DayDoc, type QuarterDoc, type WeekDoc } from '../lib/model';
+import { emptyQuarter, YEAR_INTENTION, type DayDoc, type QuarterDoc, type WeekDoc, type YearDoc } from '../lib/model';
 import { useT } from '../lib/i18n';
 import { onLinkClick } from '../lib/router';
 import { useDoc, useRange } from '../lib/useDoc';
-import { BrokenDown } from '../components/Links';
-import { belowRange, servingOf } from '../lib/links';
+import { BrokenDown, PartOf } from '../components/Links';
+import { belowRange, servingOf, type Choice } from '../lib/links';
+import { CarryForward, CheckinDialog, SeasonSelect } from './yearPlanning';
 import type { MonthDoc } from '../lib/model';
 import '../styles/quarter.css';
 
@@ -31,6 +33,12 @@ export function Quarter({ id }: { id: string }) {
   const { docs: monthDocs } = useRange<MonthDoc>(mFrom, mTo);
   const servingFor = (g: { id: string }) => [...(monthDocs?.entries() ?? [])].flatMap(([k, d]) => servingOf(d.goals ?? [], qkey, g.id).map((item) => ({ key: k, item })));
   const [yy, qq] = id.split('-Q');
+  const { value: yearDoc } = useDoc<YearDoc>(`year:${yy}`, () => ({ good: '', change: '' }));
+  const [checkin, setCheckin] = useState(false);
+  const intention = yearDoc?.intention?.trim();
+  const yearChoices: Choice[] = intention ? [{ key: `year:${yy}`, id: YEAR_INTENTION, text: intention, done: false, where: `${T.year.title} ${yy}` }] : [];
+  const shortDate = new Intl.DateTimeFormat(T.locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  const dateOf = (day: string) => shortDate.format(new Date(day + 'T12:00:00Z'));
 
   return (
     <div className="quarter-screen">
@@ -46,6 +54,16 @@ export function Quarter({ id }: { id: string }) {
             <a href={`/year/${yy}`} onClick={onLinkClick}>{T.year.title} {yy}</a>
             {quarterMonths(id).map((m) => <a key={m} href={`/month/${m}`} onClick={onLinkClick}>{monthName(m)}</a>)}
           </div>
+          {q && <div className="quarter-periods quarter-plan">
+            <SeasonSelect quarter={id} value={q.season} />
+            <label className="quarter-review">{T.year.reviewDate}{' '}
+              <input type="date" value={q.nextReview ?? to} aria-label={T.year.reviewDateFor(T.quarterShort(id))}
+                onChange={(e) => update((x) => ({ ...x, nextReview: e.target.value || undefined }))} />
+            </label>
+            {q.checkin ? <span className="meta">{T.year.checkinDone(dateOf(q.checkin.at))}</span>
+              : goals.some((g) => g.text.trim()) && <button type="button" className="year-link" onClick={() => setCheckin(true)}>{T.year.checkin}</button>}
+            {qq === '1' && <CarryForward year={Number(yy)} defaultQuarter={id} />}
+          </div>}
         </div>
         <div className="title-actions">
           <SaveStamp status={status} />
@@ -62,8 +80,14 @@ export function Quarter({ id }: { id: string }) {
         <section className="panel span-6 fill" aria-labelledby="goals-h">
           <header><h2 id="goals-h">{T.seasonFor}</h2><span className="meta hide-phone">{T.goalsMeta}</span></header>
           {q ? <Checklist label={T.quarterGoals} items={goals} placeholder={T.addGoal} onChange={(goals) => update((x) => ({ ...x, goals }))} steps
-            line={(g) => <BrokenDown parent={{ key: qkey, item: g }} serving={servingFor(g)} place="line" />}
-            tools={(g) => <BrokenDown parent={{ key: qkey, item: g }} serving={servingFor(g)} place="tool" />} />
+            line={(g, change) => <>
+              <PartOf up={g.up} choices={yearChoices} onChange={(up) => change({ up })} level={T.levels.year} place="line" />
+              <BrokenDown parent={{ key: qkey, item: g }} serving={servingFor(g)} place="line" />
+            </>}
+            tools={(g, change) => <>
+              <PartOf up={g.up} choices={yearChoices} onChange={(up) => change({ up })} level={T.levels.year} place="tool" />
+              <BrokenDown parent={{ key: qkey, item: g }} serving={servingFor(g)} place="tool" />
+            </>} />
             : <div className="skeleton" style={{ height: 176 }} />}
           {q && (
             <div className="field grow" style={{ marginTop: 20 }}>
@@ -100,6 +124,7 @@ export function Quarter({ id }: { id: string }) {
           </table>
         </section>
       </div>
+      {checkin && <CheckinDialog quarter={id} goals={goals} onClose={() => setCheckin(false)} />}
     </div>
   );
 }

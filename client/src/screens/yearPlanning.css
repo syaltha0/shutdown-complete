@@ -1,0 +1,43 @@
+/* Shared by the Year and Quarter screens: quiet text-style controls, the season label, and the planning dialogs. */
+.year-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-small);
+  color: var(--text);
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: var(--line-mid);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.year-link:hover { text-decoration-color: currentColor; }
+.year-link:focus-visible, .season-select:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 2px; }
+
+.season-select {
+  max-width: 100%;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.season-select:not([data-season=""]) { color: var(--text); }
+
+.year-dialog { width: min(480px, calc(100vw - 32px)); }
+.year-prompts { margin: 0; padding-inline-start: 18px; }
+.year-dialog textarea.input { width: 100%; resize: vertical; }
+.year-dialog-note { margin-inline-end: auto; }
+.year-choice { display: grid; gap: 6px; margin: 0; padding: 0 0 8px; border: 0; border-bottom: 1px solid var(--rule); min-width: 0; }
+.year-choice legend { padding: 0; margin-bottom: 4px; font-weight: 500; overflow-wrap: anywhere; }
+.year-choice-row { display: flex; gap: 16px; font-size: var(--fs-small); }
+.year-choice-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.year-carry-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.year-carry-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 8px; }
+.year-carry-list small { grid-column: 2; }
+.year-carry-target { margin-inline-end: auto; font-size: var(--fs-small); }

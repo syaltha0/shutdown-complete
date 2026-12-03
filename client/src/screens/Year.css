@@ -74,7 +74,6 @@
 .year-top { margin-top: 12px; }
 .year-top ul, .year-quarter ul { padding: 0; margin: 0; list-style: none; }
 .year-top ul { display: grid; gap: 2px; margin-top: 4px; }
-.year-top li > :last-child { justify-self: end; text-align: end; white-space: nowrap; }
 .year-top li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
 
 .year-quarters {
@@ -100,10 +99,10 @@
 .year-quarter-plan { margin-inline-start: 6px; color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 .year-quarter ul:not(:empty) { display: grid; gap: 4px; margin-top: 5px; }
 .year-quarter li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; overflow-wrap: anywhere; }
-.year-goal-mark { flex: none; margin-top: 2px; }
+/* goal checkboxes reuse the shared .check box */
 .year-quarter .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.year-notes { display: grid; grid-template-rows: auto repeat(2, minmax(min-content, 1fr)); gap: 8px; }
+.year-notes { display: grid; grid-template-rows: auto repeat(3, minmax(min-content, 1fr)); gap: 8px; }
 .year-notes .field { grid-template-rows: auto minmax(72px, 1fr); gap: 6px; }
 .year-notes textarea.input { width: 100%; height: 100%; min-height: 72px; resize: none; }
 .year-mobile-months { display: none; }
@@ -152,7 +151,8 @@
   }
   .year-screen .year-summary { grid-row: 2 / 4; }
   .year-screen .year-quarters { grid-row: 2; max-height: 25dvh; }
-  .year-screen .year-notes { grid-column: 2; grid-row: 3; }
+  .year-screen .year-notes { grid-column: 2; grid-row: 3; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); column-gap: 12px; }
+  .year-notes > h2 { grid-column: 1 / -1; }
 }
 
 @media screen and (width > 860px) and (max-height: 819px) {
@@ -188,3 +188,22 @@
   .year-chart, .year-top { margin-top: 6px; }
   .year-bars { min-height: 46px; }
 }
+
+/* Year intention, quarter links and the next review date sit on the heading's line. */
+.year-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; min-width: 0; }
+.year-heading h1 { flex: none; }
+.year-plan { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; min-width: 0; font-size: var(--fs-small); }
+.year-intention { display: inline-flex; gap: 4px; max-width: min(46ch, 100%); text-decoration: none; }
+.year-intention:hover .year-intention-text, .year-intention:focus-visible .year-intention-text { text-decoration: underline; }
+.year-intention-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.year-quarter-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.year-quarter-head p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 8px; }
+.year-checkin-open { color: var(--text); }
+.year-goal-mark { flex: none; margin-top: 2px; }
+.year-top li > :last-child { justify-self: end; text-align: end; white-space: nowrap; }
+
+@media screen and (width > 860px) and (max-height: 680px) {
+  .year-view > .year-notes { padding-block: 8px; gap: 4px; }
+  .year-notes .field { gap: 3px; }
+}
+.year-quarter-strip > .year-quarter-title { display: flex; margin-top: 0; }

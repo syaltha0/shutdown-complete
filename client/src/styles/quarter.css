@@ -26,3 +26,9 @@
   .quarter-weeks td { padding-block: 8px; }
   .quarter-weeks th, .quarter-weeks td { white-space: normal; }
 }
+
+/* Season marker, review date and check-in sit quietly under the period links. */
+.quarter-plan { margin-top: 4px; }
+.quarter-review { display: inline-flex; align-items: baseline; gap: 6px; color: var(--muted); font-size: var(--fs-small); }
+.quarter-review input { height: 24px; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-small); }
+.quarter-plan .season-select { font-size: var(--fs-small); }

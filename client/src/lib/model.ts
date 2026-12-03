@@ -240,7 +240,19 @@ export interface WeekDoc {
 export interface QuarterDoc {
   goals: Item[];
   notes: string;
+  /** how much room the season is expected to have (a plain label: no score, no target) */
+  season?: 'light' | 'normal' | 'heavy' | 'rest';
+  /** the quarter-end steering check-in, once confirmed: what each goal got and how many goals it added to the next quarter */
+  checkin?: { at: string; choices: Record<string, 'keep' | 'change' | 'drop'>; added: number };
+  /** when to look at this quarter again (the quarter's last day when not set) */
+  nextReview?: string;
+  /** goal id -> the quarter it was carried forward to */
+  carried?: Record<string, string>;
 }
+
+/** The year document: the review answers and an optional intention that quarter goals can serve (`up` = key `year:YYYY`, id `intention`). */
+export interface YearDoc { good: string; change: string; less?: string; intention?: string }
+export const YEAR_INTENTION = 'intention';
 
 export interface MetricDef {
   since?: string; // First eligible planning day, YYYY-MM-DD.

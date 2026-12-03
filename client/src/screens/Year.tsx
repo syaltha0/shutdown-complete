@@ -5,17 +5,16 @@ import { IconLeft, IconRight } from '../components/Icons';
 import { useT } from '../lib/i18n';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
 import { onLinkClick } from '../lib/router';
-import { emptyQuarter, type DayDoc, type QuarterDoc, type Settings } from '../lib/model';
+import { emptyQuarter, YEAR_INTENTION, type DayDoc, type QuarterDoc, type Settings, type YearDoc } from '../lib/model';
 import { dayFocus } from '../lib/focus';
 import { useSettings } from '../App';
 import { duration, today } from '../lib/dates';
 import { yearDays, heatLevel, longestStreak } from '../lib/year';
 import { useWholeRows } from './useWholeRows';
+import { CarryForward, CheckinDialog, IntentionDialog, SeasonSelect, nextReview } from './yearPlanning';
 import './Year.css';
 
-interface YearDoc { good: string; change: string }
-
-const emptyYear = (): YearDoc => ({ good: '', change: '' });
+const emptyYear = (): YearDoc => ({ good: '', change: '', less: '' });
 const utcDate = (day: string) => new Date(day + 'T12:00:00Z');
 
 function activity(docs: Map<string, DayDoc> | null, settings: Settings) {
@@ -44,6 +43,8 @@ export function Year({ id }: { id: string }) {
   const quarters = useRange<QuarterDoc>(`quarter:${id}-Q1`, `quarter:${id}-Q4`);
   const [activeDay, setActiveDay] = useState(date < start ? start : date > end ? end : date);
   const [hoverDay, setHoverDay] = useState<string>();
+  const [intentionOpen, setIntentionOpen] = useState(false);
+  const [checkin, setCheckin] = useState<string | null>(null);
   const [activeMonth, setActiveMonth] = useState(date < start ? 0 : Number(end.slice(5, 7)) - 1);
   const heatmap = useRef<HTMLDivElement>(null);
   const reviewPanel = useRef<HTMLElement>(null);
@@ -108,14 +109,20 @@ export function Year({ id }: { id: string }) {
   const quarterRows = [1, 2, 3, 4].map(number => {
     const key = `${id}-Q${number}`;
     const goals = quarters.docs?.get(`quarter:${key}`)?.goals ?? [];
-    return { key, number, goals, done: goals.filter(goal => goal.done).length };
+    const doc = quarters.docs?.get(`quarter:${key}`);
+    return { key, number, goals, done: goals.filter(goal => goal.done).length, season: doc?.season, checked: !!doc?.checkin };
   });
   const goals = quarterRows.reduce((count, row) => count + row.goals.length, 0);
   const done = quarterRows.reduce((count, row) => count + row.done, 0);
   const currentQuarter = `${date.slice(0, 4)}-Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`;
+  const linked = quarterRows.reduce((count, row) => count + row.goals.filter(goal =>
+    goal.up?.key === `year:${id}` && goal.up.id === YEAR_INTENTION).length, 0);
+  const review = id >= date.slice(0, 4) ? nextReview(id, quarters.docs) : undefined;
+  const intention = value?.intention?.trim() ?? '';
   const toggleGoal = (quarter: string, goalId: string, done: boolean) =>
     void updateKey<QuarterDoc>(`quarter:${quarter}`, emptyQuarter, doc => ({ ...doc,
       goals: doc.goals.map(goal => goal.id === goalId ? { ...goal, done } : goal) }));
+  const nextQuarterOfYear = id === date.slice(0, 4) ? currentQuarter : `${id}-Q1`;
   const cellState = (day: string, amount: number) =>
     `heat-${heatLevel(amount)}${day > date ? ' year-future' : ''}${day === date ? ' year-today' : ''}`;
   const describeDay = (day: string, amount: number) =>
@@ -141,7 +148,18 @@ export function Year({ id }: { id: string }) {
   return <div className="year-screen">
     <div className="title-row">
       <div>
-        <h1>{Y.title} {id}</h1>
+        <div className="year-heading">
+          <h1>{Y.title} {id}</h1>
+          <div className="year-plan">
+            <button type="button" className="year-link year-intention" onClick={() => setIntentionOpen(true)}
+              title={intention || undefined} aria-label={intention ? `${Y.intention}: ${intention}` : Y.addIntention}>
+              {intention ? <><span className="meta">{Y.intention}:</span> <span className="year-intention-text">{intention}</span></> : Y.addIntention}
+            </button>
+            {intention && <span className="meta year-linked">{Y.linkedGoals(linked)}</span>}
+            {review && <a className="year-link year-review-date" href={`/quarter/${review.key}`} onClick={onLinkClick}>
+              {Y.nextReview(shortDate.format(utcDate(review.date)))}</a>}
+          </div>
+        </div>
         {headline && <p className="sub year-headline">{headline}</p>}
       </div>
       <div className="title-actions">
@@ -247,13 +265,16 @@ export function Year({ id }: { id: string }) {
       </section>
       <div className="year-quarters" ref={quartersPanel}>
         <div className="year-quarter-strip">
-          <h2 id="year-quarters" tabIndex={-1}>{Y.quarters} <small className="meta">{goals ? Y.progress(done, goals) : Y.noGoalsYet}</small></h2>
+          <div className="year-quarter-title">
+            <h2 id="year-quarters" tabIndex={-1}>{Y.quarters} <small className="meta">{goals ? Y.progress(done, goals) : Y.noGoalsYet}</small></h2>
+            <CarryForward year={Number(id)} defaultQuarter={nextQuarterOfYear}/>
+          </div>
           <div>{quarterRows.map(row => <a key={row.key} href={`/quarter/${row.key}`} onClick={onLinkClick}
             aria-label={`${T.quarterTitle(String(row.number), id)} · ${Y.progress(row.done, row.goals.length)}`}>
             {T.quarterShort(row.key).split(' ').at(-1)} <span className="num">{row.done}/{row.goals.length}</span>
           </a>)}</div>
         </div>
-        {quarterRows.map(({ key, number, goals, done }) => <section className="year-quarter" key={key}>
+        {quarterRows.map(({ key, number, goals, done, season, checked }) => <section className="year-quarter" key={key}>
           <div className="year-quarter-head">
             <h2><a href={`/quarter/${key}`} onClick={onLinkClick} aria-current={key === currentQuarter ? 'date' : undefined}>
               {T.quarterTitle(String(number), id)}
@@ -262,7 +283,11 @@ export function Year({ id }: { id: string }) {
               <a className="year-quarter-plan" href={`/quarter/${key}`} onClick={onLinkClick}>{Y.openQuarter}</a>
             </> : <>{Y.noGoals}{' '}{key > currentQuarter && <small>{Y.future} </small>}
               <a className="year-quarter-plan" href={`/quarter/${key}`} onClick={onLinkClick}>{Y.plan}</a>
-            </>}</p>
+            </>}
+              {goals.length > 0 && !checked && key < currentQuarter &&
+                <button type="button" className="year-link year-checkin-open" onClick={() => setCheckin(key)}>{Y.checkin}</button>}
+              <SeasonSelect quarter={key} value={season}/>
+            </p>
           </div>
           <ul>{goals.map(goal => <li key={goal.id}>
             <input type="checkbox" className="check year-goal-mark" checked={goal.done} aria-label={T.doneLabel(goal.text || T.untitled)}
@@ -273,12 +298,16 @@ export function Year({ id }: { id: string }) {
       </div>
       <section className="panel year-notes" ref={reviewPanel}>
         <h2 id="year-review" tabIndex={-1}>{Y.review}</h2>
-        {value && (['good', 'change'] as const).map(field => <div className="field" key={field}>
+        {value && (['good', 'change', 'less'] as const).map(field => <div className="field" key={field}>
           <label htmlFor={`year-${field}`}>{Y[field]}</label>
-          <ProseArea className="input" id={`year-${field}`} rows={2} value={value[field]} placeholder={Y.cues[field]}
+          <ProseArea className="input" id={`year-${field}`} rows={2} value={value[field] ?? ''} placeholder={Y.cues[field]}
             onChange={event => update(doc => ({ ...doc, [field]: event.target.value }))}/>
         </div>)}
       </section>
     </div>
+    {intentionOpen && value && <IntentionDialog value={value.intention ?? ''} onClose={() => setIntentionOpen(false)}
+      onSave={text => update(doc => ({ ...doc, intention: text || undefined }))}/>}
+    {checkin && <CheckinDialog quarter={checkin} goals={quarterRows.find(row => row.key === checkin)?.goals ?? []}
+      onClose={() => setCheckin(null)}/>}
   </div>;
 }
