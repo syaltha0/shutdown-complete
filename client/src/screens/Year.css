@@ -4,9 +4,9 @@
 .year-heat {
   --year-gap: 2px;
   --year-month-gap: 8px;
-  --year-label-width: 34px;
+  --year-label-width: 26px;
   /* Each month has its own first week, with one wider gutter between months. */
-  --year-cell: min(2.3dvh, (100cqi - var(--year-label-width) - 12 * var(--year-month-gap) - (var(--year-weeks) - 12) * var(--year-gap)) / var(--year-weeks));
+  --year-cell: calc((100cqi - var(--year-label-width) - 12 * var(--year-month-gap) - (var(--year-weeks) - 12) * var(--year-gap)) / var(--year-weeks));
   display: flex;
   justify-content: center;
   align-items: end;
@@ -15,9 +15,11 @@
 .year-heat-month { min-width: 0; }
 .year-month-label { display: block; font-size: 12px; margin-bottom: 4px; }
 .year-weekdays, .year-heat-days { display: grid; grid-template-rows: repeat(7, var(--year-cell)); gap: var(--year-gap); }
-.year-weekdays { width: var(--year-label-width); font-size: 11px; color: var(--muted); }
+.year-weekdays { width: var(--year-label-width); text-align: right; font-size: 11px; color: var(--muted); }
 .year-weekdays span { align-self: center; }
 .year-heat-days { grid-auto-flow: column; }
+/* Rasterize the small calendar labels without RGB subpixel fringes. */
+.year-weekdays, .year-mobile-days { opacity: .999; }
 
 .year-cell, .year-swatch, .year-mini {
   display: block;
@@ -46,38 +48,45 @@
 .year-legend span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
 .year-swatch { width: 10px; height: 10px; }
 
-.year-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 0; }
+.year-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 4px 12px; margin: 0; }
 .year-stats > div { padding-block: 6px; border-bottom: 1px solid var(--rule); }
 .year-stats dd { margin: 0; font-size: var(--fs-kpi); line-height: 1.2; font-weight: 500; }
-.year-top { margin-top: 10px; }
+.year-chart { display: flex; flex-direction: column; flex: 1 0 auto; min-height: 86px; margin-top: 12px; }
+.year-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); flex: 1; min-height: 60px; margin-top: 4px; }
+.year-bar { display: grid; grid-template-rows: 1fr auto; text-align: center; font-size: 10px; color: var(--muted); }
+.year-bar > span { position: relative; border-bottom: 1px solid var(--rule); }
+.year-bar i { position: absolute; inset-inline: 16%; bottom: 0; background: #1d5fbf; border-radius: 2px 2px 0 0; }
+.year-top { margin-top: 12px; }
 .year-top ul, .year-quarter ul { padding: 0; margin: 0; list-style: none; }
-.year-top ul { display: grid; gap: 7px; margin-top: 6px; }
-.year-top li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 3px 8px; font-size: 13px; overflow-wrap: anywhere; }
-.year-topic-track { grid-column: 1 / -1; height: 3px; background: var(--raised); }
-.year-topic-track i { display: block; height: 100%; background: var(--muted); }
+.year-top ul { display: grid; gap: 2px; margin-top: 4px; }
+.year-top li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
 
 .year-quarters {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
 }
-.year-quarter { min-width: 0; padding: 12px; }
+.year-quarter { flex: none; min-width: 0; padding: 10px 12px; }
 .year-quarter + .year-quarter { border-top: 1px solid var(--rule); }
 .year-quarter:has([aria-current="date"]) { background: color-mix(in srgb, var(--raised) 55%, var(--surface)); }
 .year-quarter:first-child { border-radius: var(--radius-card) var(--radius-card) 0 0; }
 .year-quarter:last-child { border-radius: 0 0 var(--radius-card) var(--radius-card); }
 .year-quarter-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
 .year-quarter-head h2 { font-size: var(--fs-section); line-height: 22px; font-weight: 500; }
-.year-quarter-head p { margin: 0; }
+.year-quarter-head p { margin: 0; color: var(--muted); }
+.year-quarter-plan { margin-inline-start: 6px; color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 .year-quarter ul:not(:empty) { display: grid; gap: 4px; margin-top: 5px; }
-.year-quarter li { display: flex; align-items: baseline; gap: 8px; font-size: 13px; overflow-wrap: anywhere; }
-.year-goal-mark { display: inline-grid; place-items: center; flex: 0 0 12px; height: 12px; border: 1px solid var(--control); border-radius: 2px; font-size: 10px; line-height: 1; }
+.year-quarter li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.year-goal-mark.check { cursor: inherit; margin-top: 1px; }
+.year-goal-mark.check[data-done] { background: var(--text); border-color: var(--text); }
+.year-goal-mark[data-done]::after { content: ""; width: 10px; height: 10px; background: var(--primary-ink); mask: var(--tick) center / 10px no-repeat; }
 .year-quarter .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.year-notes { display: flex; flex-direction: column; gap: 8px; }
-.year-notes .field { flex: 1; grid-template-rows: auto minmax(96px, 1fr); }
-.year-notes textarea.input { width: 100%; min-height: 96px; resize: none; }
+.year-notes { display: grid; grid-template-rows: auto repeat(2, minmax(min-content, 1fr)); gap: 8px; }
+.year-notes .field { grid-template-rows: auto minmax(72px, 1fr); gap: 6px; }
+.year-notes textarea.input { width: 100%; height: 100%; min-height: 72px; resize: none; }
 .year-mobile-months { display: none; }
 
 @media (max-width: 860px) {
@@ -90,7 +99,10 @@
   .year-mobile-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 6px; }
   .year-mini, .year-mini-weekday { text-align: center; line-height: 19px; font-size: 11px; font-variant-numeric: tabular-nums; }
   .year-mini-weekday { color: var(--muted); }
+  .year-mini { color: var(--text); }
+  .year-mini.year-future { color: var(--muted); }
   .year-mini.heat-4, .year-mini.heat-3 { color: white; }
+  .year-notes textarea.input { height: auto; min-height: 96px; }
 }
 
 @media screen and (width > 860px) and (min-height: 600px) {
@@ -105,9 +117,41 @@
   }
   .year-view > .panel { padding: 12px; min-height: 0; }
   .year-screen .year-summary { grid-column: 1; display: flex; flex-direction: column; overflow: auto; }
-  .year-summary .year-stats { flex: 1; grid-auto-rows: minmax(min-content, 1fr); }
-  .year-stats > div { display: flex; flex-direction: column; justify-content: center; overflow-wrap: anywhere; }
-  .year-screen .year-quarters { grid-column: 2; grid-auto-rows: minmax(min-content, 1fr); min-height: 0; overflow: auto; }
-  .year-quarter { display: flex; flex-direction: column; justify-content: center; }
+  .year-stats > div { overflow-wrap: anywhere; }
+  .year-screen .year-quarters { grid-column: 2; align-self: start; max-height: 100%; min-height: 0; overflow: auto; }
   .year-screen .year-notes { grid-column: 3; overflow: auto; }
+}
+
+@media screen and (width > 860px) and (min-height: 820px) {
+  .year-screen .year-view {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+    grid-template-rows: auto fit-content(34dvh) minmax(0, 1fr);
+  }
+  .year-screen .year-summary { grid-row: 2 / 4; }
+  .year-screen .year-quarters { grid-row: 2; max-height: 34dvh; }
+  .year-screen .year-notes { grid-column: 2; grid-row: 3; }
+}
+
+@media screen and (width > 860px) and (max-height: 819px) {
+  .year-heat {
+    --year-cell: min(1.9dvh, (100cqi - var(--year-label-width) - 12 * var(--year-month-gap) - (var(--year-weeks) - 12) * var(--year-gap)) / var(--year-weeks));
+  }
+  .year-stats dd { font-size: min(var(--fs-kpi), 24px); }
+  .year-stats dt { line-height: 16px; }
+  .year-stats > div { padding-block: 2px; }
+  .year-chart, .year-top { margin-top: 8px; }
+  .year-chart { min-height: 66px; }
+  .year-bars { min-height: 40px; }
+}
+
+@media screen and (width > 860px) and (max-width: 1100px) {
+  .year-bar { font-size: 9px; }
+}
+
+@media screen and (width > 860px) and (max-height: 680px) {
+  .year-view > .year-summary { padding-block: 8px; }
+  .year-stats dd { font-size: 20px; }
+  .year-stats > div { padding-block: 0 2px; }
+  .year-chart, .year-top { margin-top: 6px; }
+  .year-top ul { gap: 0; }
 }
