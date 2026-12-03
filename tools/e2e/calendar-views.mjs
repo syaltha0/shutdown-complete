@@ -15,6 +15,8 @@ try {
  await p.locator('.room-task-tab').click(); await p.getByRole('button',{name:'Focus on this',exact:true}).click();await p.locator('.room-controls').getByRole('button',{name:'Start focus',exact:true}).click();await p.waitForTimeout(700);check('focus attaches task',(await api.get('day:'+D)).value.focus.active.task.id==='room-one');
  await p.locator('.room-task-tab').hover(); await p.locator('.room-task-row input').click(); await p.waitForTimeout(800);check('tick persists',(await api.get('day:'+D)).value.tasks[0].done);
  await p.getByLabel('Capture a task').fill('Second room task'); await p.getByRole('button',{name:'Add task',exact:true}).click();await p.waitForTimeout(800);check('add persists',(await api.get('day:'+D)).value.tasks.some(t=>t.text==='Second room task'));
+ // Escape closes the innermost layer first: the open task drawer, then the room.
+ await p.keyboard.press('Escape');await p.locator('.room-task-body').waitFor({state:'hidden'});check('Escape closes task drawer first',await p.locator('.focus-room').isVisible());
  await p.keyboard.press('Escape');await p.locator('.focus-room').waitFor({state:'hidden'});check('Escape leaves room',true);
  console.log(`${passed} passed, 0 failed`);
 } finally {await b.close();s.stop();}
