@@ -37,15 +37,14 @@ export function OverlayHeader({ title, id, onClose, disabled = false, className 
 }
 
 export function OverlayDialog({ title, children, footer, onClose, className = '', variant = 'sheet',
-  backdrop = 'dismiss', busy = false, open = true, form, labelledBy, describedBy, leading, onKeyDown, triggerRef }: {
+  busy = false, open = true, form, labelledBy, describedBy, leading, onKeyDown, triggerRef }: {
   title: ReactNode; children: ReactNode; footer?: ReactNode; onClose: () => void; className?: string;
-  variant?: 'sheet' | 'utility'; backdrop?: 'dismiss' | 'stay'; busy?: boolean; open?: boolean;
+  variant?: 'sheet' | 'utility'; busy?: boolean; open?: boolean;
   form?: ComponentProps<'form'>; labelledBy?: string; describedBy?: string;
   leading?: ReactNode; onKeyDown?: ComponentProps<'dialog'>['onKeyDown'];
   triggerRef?: RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const backdropStart = useRef(false);
   const generatedId = useId();
   const titleId = labelledBy ?? generatedId;
   useLayoutEffect(() => {
@@ -81,12 +80,7 @@ export function OverlayDialog({ title, children, footer, onClose, className = ''
   return <dialog ref={ref} className={`overlay-surface overlay-${variant} ${className}`}
     aria-labelledby={titleId} aria-describedby={describedBy}
     onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
-    onKeyDown={event => { onKeyDown?.(event); containOverlayTab(event.currentTarget, event); }}
-    onPointerDown={event => { backdropStart.current = event.target === event.currentTarget; }}
-    onClick={event => {
-      if (backdropStart.current && event.target === event.currentTarget && backdrop === 'dismiss' && !busy) onClose();
-      backdropStart.current = false;
-    }}>
+    onKeyDown={event => { onKeyDown?.(event); containOverlayTab(event.currentTarget, event); }}>
     {form ? <form {...form} className={`overlay-layout ${form.className ?? ''}`}>{content}</form>
       : <div className="overlay-layout">{content}</div>}
   </dialog>;

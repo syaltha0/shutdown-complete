@@ -302,7 +302,7 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
             <button type="button" className="btn ghost hv-disclosure" id={`disclosure-${h.id}`} aria-expanded={open} aria-controls={`detail-${h.id}`} aria-label={T.habitDesign.disclosure(h.name,open)} onClick={e => open ? closeDetail() : openDetail(h.id, false, e.currentTarget)}><IconRight /></button>
           </div>
           {(open || !opened && visibleDetail === h.id) && <dialog id={`detail-${h.id}`} className="hv-detail hv-drawer" aria-labelledby={`detail-title-${h.id}`}
-            data-open={open} inert={!open} onClick={event => { if (event.target === event.currentTarget) closeDetail(); }} onKeyDown={e => {
+            data-open={open} inert={!open} onKeyDown={e => {
               if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); closeDetail(); }
               containOverlayTab(e.currentTarget, e);
             }}>

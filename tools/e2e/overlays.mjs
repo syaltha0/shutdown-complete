@@ -1,9 +1,80 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+import { openDb } from '../../server/src/db.mjs';
 import { launch } from '../lib/browser.mjs';
 import { client, startServer } from '../lib/server.mjs';
 import { demoAccount, iso, weekOf, WORDS } from '../lib/demo.mjs';
+
+function inspectSurface(surface) {
+  const visible = el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible';
+  const describe = el => el.tagName.toLowerCase() + [...el.classList].map(name => '.' + name).join('.');
+  const targets = [];
+  const colours = new Set();
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const palette = document.createElement('canvas').getContext('2d');
+  const grayscale = new Set();
+  const checkColour = (value, el, property) => {
+    palette.fillStyle = '#000000';
+    palette.fillStyle = value;
+    const hex = palette.fillStyle;
+    const srgb = hex.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/);
+    const rgb = srgb ? [...srgb.slice(1, 4).map(n => Math.round(Number(n) * 255)), Number(srgb[4] ?? 1)] : hex.startsWith('#')
+      ? hex.slice(1).match(/../g).map(channel => parseInt(channel, 16))
+      : hex.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/)?.slice(1).map(Number);
+    if (!rgb || rgb[3] === 0 || rgb[0] === rgb[1] && rgb[1] === rgb[2]
+      || rgb[0] === 29 && rgb[1] === 95 && rgb[2] === 191) return;
+    if ((surface.matches('.confirm-dialog') && el.closest('.overlay-footer button.danger')
+      || el.closest('button.permanent-delete'))
+      && rgb[0] > rgb[1] && rgb[0] > rgb[2]) return;
+    colours.add(`${describe(el)} ${property}=${value}`);
+  };
+  for (const el of [surface, ...surface.querySelectorAll('*')].filter(visible)) {
+    const toggle = 'input:is([type=checkbox], [type=radio])';
+    const control = el.matches('button, a[href], summary, input:not([type=hidden]), select, textarea, [role=button], [role=option], [contenteditable=true]');
+    const largeEnough = element => {
+      const { width, height } = element.getBoundingClientRect();
+      return width >= 44 && height >= 44;
+    };
+    const hitTargets = el.matches(toggle) ? [el, ...el.labels] : [el];
+    if (coarse && control && !hitTargets.some(largeEnough)) {
+      const { width, height } = el.getBoundingClientRect();
+      targets.push(`${describe(el)} ${width.toFixed(1)}×${height.toFixed(1)}`);
+    }
+    if (grayscale.has(el.parentElement) || getComputedStyle(el).filter === 'grayscale(1)') {
+      grayscale.add(el);
+      continue;
+    }
+    for (const pseudo of ['', '::before', '::after', ...(el.matches('dialog:modal') ? ['::backdrop'] : [])]) {
+      const style = getComputedStyle(el, pseudo || null);
+      if (pseudo && pseudo !== '::backdrop' && ['none', 'normal'].includes(style.content)) continue;
+      const properties = ['color', 'backgroundColor', 'outlineColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'fill', 'stroke', 'accentColor'];
+      for (const property of properties) checkColour(style[property], el, property + pseudo);
+      for (const property of ['backgroundImage', 'boxShadow', 'textShadow']) {
+        for (const value of style[property]?.match(/(?:rgba?|color)\([^)]+\)/g) ?? []) checkColour(value, el, property + pseudo);
+      }
+    }
+  }
+  return { targets: [...new Set(targets)], colours: [...colours] };
+}
+
+async function checkBackdrop(page, surface) {
+  const backdrop = await surface.evaluate(el => {
+    if (!el.matches('dialog:modal') && !el.closest('[aria-modal=true]')) return null;
+    if (el.closest('.room-task-drawer')) return null; // Nested nonmodal drawer.
+    const { left, top, right, bottom } = el.getBoundingClientRect();
+    return [[1, 1], [innerWidth - 2, 1], [1, innerHeight - 2], [innerWidth - 2, innerHeight - 2]]
+      .find(([x, y]) => x < left || x > right || y < top || y > bottom) ?? [];
+  });
+  if (!backdrop?.length) return; // A full-viewport modal has no exposed backdrop.
+  const opener = await page.evaluateHandle(() => window.overlayOpener);
+  const [x, y] = backdrop;
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await page.evaluate(el => { window.overlayOpener = el; }, opener);
+  await opener.dispose();
+  assert(await surface.isVisible(), 'backdrop click dismissed the modal');
+}
 
 const staticDir = process.env.OVERLAY_STATIC_DIR ?? process.env.OVERLAY_BASE_BUILD;
 const server = await startServer(staticDir ? { env: { STATIC_DIR: resolve(staticDir) } } : undefined);
@@ -42,6 +113,7 @@ try {
   const welcome = await demoAccount(client(server.url), {email:'tour@overlay.test',tourDone:false});
   const welcomeSettings = (await welcome.get('settings')).value;
   const click = async (p,s)=>p.locator(s).first().click();
+  const decline = p => p.locator('[aria-labelledby="s-waiting"] .session-row').filter({ hasText: 'pending@overlay.test' }).getByRole('button', { name: 'Decline', exact: true });
   const openAction = async (p,s) => {
     const toggle = p.locator('.day-actions-toggle');
     if (await toggle.isVisible()) await toggle.click();
@@ -159,7 +231,9 @@ try {
    }, '.confirm-dialog'],
    ['settings-search','/settings',async p=>{const t=p.locator('.settings-search-trigger');if(await t.isVisible())await t.click();await p.locator('.settings-search input').fill('a');await p.locator('.settings-search input').press('ArrowDown');},'.settings-search-results'],
    ['settings-actions', '/settings/data#s-getting-started', '[aria-labelledby="s-getting-started"] .set-menu > button', '[aria-labelledby="s-getting-started"] .kb-pop'],
+   ['settings-reset', '/settings/data#s-reset-settings', '#s-reset-settings button', '.confirm-dialog'],
    ['admin-actions', '/settings/server#server-users', '.user-actions > button', '.user-actions .kb-pop'],
+   ['admin-decline', '/settings/server#server-signups', async page => { await decline(page).click(); }, '.confirm-dialog'],
    ['day-copy',day,async()=>{},'.day-tasks','desktop'],
   ];
   const screenshotDir = process.env.OVERLAY_SHOTS;
@@ -180,14 +254,34 @@ try {
       }, { theme, lang });
       const cookie = api => ({ name: 'sc_session', value: api.cookie.slice('sc_session='.length), url: server.url });
       const page = await context.newPage();
+      const nativeDialogs = [];
+      page.on('dialog', async dialog => {
+        nativeDialogs.push(dialog.type());
+        await dialog.dismiss();
+      });
       page.setDefaultTimeout(8000);
       if (process.env.OVERLAY_DETAILS) page.on('pageerror', error => console.error(error.stack));
       for (const [id, path, trigger, selector, scope] of cases) {
         if (requested.length && !requested.includes(id)) continue;
         if (scope === 'phone' && width !== 390 || scope === 'desktop' && width === 390) continue;
-        if (id === 'admin-actions' && lang !== 'en') continue; // The first demo account is the server administrator.
+        if (['admin-actions', 'admin-decline'].includes(id) && lang !== 'en') continue; // The first demo account is the server administrator.
+        nativeDialogs.length = 0;
+        let declinePath, declineRequests = 0;
+        const trackDecline = request => {
+          if (request.method() === 'DELETE' && new URL(request.url()).pathname === declinePath) declineRequests++;
+        };
         try {
-          const account = accounts[id === 'admin-actions' ? 'en' : lang];
+          const account = accounts[lang];
+          if (id === 'admin-decline') {
+            const db = openDb(join(server.dir, 'planner.db'));
+            try {
+              const pending = db.users.create({ email: 'pending@overlay.test', name: 'Pending sign-up', password: 'unused', approved: false });
+              declinePath = '/api/admin/users/' + pending.id;
+            } finally {
+              db.close();
+            }
+            page.on('request', trackDecline);
+          }
           if (id === 'app-passwords-confirm') {
             const credential = await account.call('/api/account/app-passwords', { name: 'Overlay audit device' });
             assert.equal(credential.status, 200, 'app-password fixture failed');
@@ -220,7 +314,14 @@ try {
             await account.put('settings', { ...settings, countdowns: [countdown] });
           }
           await context.addCookies([cookie(account)]);
-          await page.goto(server.url + (typeof path === 'function' ? path(lang) : path));
+          const destination = new URL(typeof path === 'function' ? path(lang) : path, server.url);
+          const current = new URL(page.url());
+          if (destination.pathname === current.pathname && destination.search === current.search
+            && destination.hash !== current.hash) {
+            // A fragment-only navigation would keep the previous screen's server data and overlay state.
+            await page.goto('about:blank');
+          }
+          await page.goto(destination.href);
           await page.locator('main h1').first().waitFor();
           await page.evaluate(() => document.fonts.ready);
           await page.evaluate(() => {
@@ -237,10 +338,15 @@ try {
           if (typeof trigger === 'function') await trigger(page, lang);
           else if (trigger === 'Control+k' || trigger === '?') await page.keyboard.press(trigger);
           else await click(page, trigger);
+          assert.deepEqual(nativeDialogs, [], 'opened a browser-native dialog');
 
           const surface = page.locator(selector).filter({ visible: true }).first();
           await surface.waitFor();
           await page.evaluate(() => document.fonts.ready);
+          if (id !== 'day-copy') {
+            const { targets, colours } = await surface.evaluate(inspectSurface);
+            assert(!(targets.length || colours.length), [...targets, ...colours].join('; '));
+          }
           if (screenshotDir && (theme === 'dark' && lang === 'tr' || width === 1366 && theme === 'light' && lang === 'en')) {
             await page.screenshot({ path: resolve(screenshotDir, `${id}-${width}-${theme}-${lang}.png`), animations: 'disabled' });
           }
@@ -295,6 +401,7 @@ try {
             await page.keyboard.press(key);
             assert(await surface.evaluate(el => el.contains(document.activeElement)), `focus left the overlay on ${key}`);
           }
+          await checkBackdrop(page, surface);
           await page.keyboard.press('Escape');
           if (id === 'triage-date' || id === 'triage-list') {
             await surface.locator('.triage-step').waitFor({ state: 'detached' });
@@ -310,6 +417,17 @@ try {
           if (id !== 'settings-search') assert(fit.documentHeight <= backgroundHeight + 1, 'overlay increased document height');
           if (!['tour', 'settings-search'].includes(id)) assert(await page.evaluate(() => !window.overlayOpener?.isConnected
             || document.activeElement === window.overlayOpener), 'focus did not return to opener');
+          if (id === 'admin-decline') {
+            assert.equal(declineRequests, 0, 'Escape sent a decline request');
+            await decline(page).click();
+            await surface.waitFor();
+            const response = page.waitForResponse(res => res.request().method() === 'DELETE' && new URL(res.url()).pathname === declinePath);
+            await surface.locator('.overlay-footer').getByRole('button', { name: 'Decline', exact: true }).click();
+            assert.equal((await response).status(), 200);
+            await decline(page).waitFor({ state: 'detached' });
+            assert.equal(declineRequests, 1);
+          }
+          assert.deepEqual(nativeDialogs, [], 'opened a browser-native dialog');
           checked++;
         } catch (error) {
           const failure = `${id} ${width}x${height} ${theme}/${lang} ${error.message.split('\n')[0]}`;
@@ -320,6 +438,10 @@ try {
           failures.push(failure);
           console.error(failure);
         } finally {
+          if (declinePath) {
+            page.off('request', trackDecline);
+            await accounts[lang].call(declinePath, undefined, 'DELETE');
+          }
           if (id === 'calendar-event') {
             const account = accounts[lang];
             const settings = (await account.get('settings')).value;

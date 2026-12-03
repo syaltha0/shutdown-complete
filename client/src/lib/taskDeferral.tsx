@@ -40,7 +40,7 @@ function DeferralDialog({ items, candidates, T, finish }: {
     }
     finish(moves);
   };
-  return <OverlayDialog title={T.tkDeferred} className="task-deferral-dialog" onClose={cancel} backdrop="stay"
+  return <OverlayDialog title={T.tkDeferred} className="task-deferral-dialog" onClose={cancel}
     form={{ onSubmit: event => { event.preventDefault(); apply(); } }}
     footer={<>
       <button type="button" className="btn" onClick={cancel}>{T.cancel}</button>

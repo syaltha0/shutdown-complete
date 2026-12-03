@@ -6,7 +6,7 @@ export function ConfirmDialog({ title, text, confirmText, cancelText, onClose, d
   const messageId = useId();
   const cancel = () => onClose(false);
   return <OverlayDialog className={`confirm-dialog ${className}`} title={title} onClose={cancel}
-    describedBy={text ? messageId : undefined} backdrop="stay" footer={<>
+    describedBy={text ? messageId : undefined} footer={<>
       <button type="button" className="btn" data-overlay-focus onClick={cancel}>{cancelText}</button>
       <button type="button" className={`btn ${danger ? 'danger' : 'primary'}`} onClick={() => onClose(true)}>{confirmText}</button>
     </>}>

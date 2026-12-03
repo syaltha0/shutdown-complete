@@ -185,8 +185,11 @@ try {
     await taskApps.getByRole('button', { name: 'Make an app password', exact: true }).click();
     const secondPassword = await taskApps.locator('.dav-pw code').innerText();
     check('second app password can authenticate', (await dav(secondPassword)).status === 207);
-    page.once('dialog', async dialog => { check('revoke confirmation lists device', dialog.message().includes('Second DAV device')); await dialog.accept(); });
     await card('a-dav').getByRole('button', { name: 'Revoke all app passwords', exact: true }).click();
+    const revokeConfirm = page.locator('.confirm-dialog');
+    await revokeConfirm.waitFor();
+    check('revoke confirmation lists device', (await revokeConfirm.locator('.overlay-body').innerText()).includes('Second DAV device'));
+    await revokeConfirm.getByRole('button', { name: 'Revoke all app passwords', exact: true }).click();
     await card('a-dav').locator('.session-row').waitFor({ state: 'detached' });
     check('bulk app password revoke blocks CalDAV', (await dav(secondPassword)).status === 401);
     await open('a-nc');
@@ -403,7 +406,10 @@ try {
       const form = targetRow().locator('form');
       if (await form.locator('input[type=password]').count()) await form.locator('input[type=password]').fill('Different-example-password-456');
       if (action === 'Delete account') await form.locator('input[type=email]').fill('target@example.test');
-      await form.getByRole('button', { name: 'Confirm', exact: true }).click();
+      const confirm = form.getByRole('button', { name: 'Confirm', exact: true });
+      const [red, green, blue] = await confirm.evaluate(button => getComputedStyle(button).color.match(/\d+/g).map(Number));
+      check('admin confirmation colour for ' + action, action === 'Delete account' ? red > green && red > blue : red === green && green === blue);
+      await confirm.click();
       await form.waitFor({ state: 'detached' });
       check('admin confirmation ' + action, true);
     }

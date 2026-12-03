@@ -107,7 +107,7 @@ export function CardDialog({ board, entry, onClose, setBoard, onRemove, project 
   const has = (k: string) => extra.includes(k);
   return (
     <dialog ref={ref} className="sheet kb-sheet kb-card-sheet" onClose={onClose}
-      onClick={event => { if (event.currentTarget === event.target) onClose(); }} aria-labelledby="kc-title"
+      aria-labelledby="kc-title"
       onCancel={(e) => { if (pop || desc != null) { e.preventDefault(); setPop(null); } }}>
       {c && entry && <div className="kc" tabIndex={-1}>
         <header className="kc-head overlay-header">

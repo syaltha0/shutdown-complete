@@ -4,6 +4,10 @@ import type { ReactNode } from 'react';
 const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const en = {
+  signupReview: {
+    declineTitle: 'Decline sign-up?',
+    declineBody: (email: string) => `The pending sign-up for ${email} will be removed.`,
+  },
   habitDesign: {disclosure:(name:string,open:boolean) => (open ? 'Hide details' : 'Show details')+' — '+name,build:'Build',avoid:'Avoid',add:'Add',subtitle:'Small repetitions, lasting changes.',consistency:'Last 30 days',completedToday:'completed today',nextStep:'Your next small step',week:(n:number) => 'Week '+n,count:(n:number,p:number) => n+' habits'+(p ? ' · '+p+' paused' : '')},
   habitLayout: {grid:'Grid',list:'List'},
   habitDay: 'Day',

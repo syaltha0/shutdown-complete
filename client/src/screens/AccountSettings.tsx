@@ -3,6 +3,7 @@ import { ActionRow, MenuButton, SettingDisclosure, SettingRow as Row } from '../
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsIndex } from '../components/SettingsIndex';
 import { Pop } from '../components/Pop';
+import { confirmAction } from '../components/ConfirmDialog';
 import { ServerStatus } from './ServerStatus';
 import { CalendarPublication } from './Publication';
 import { useEffect, useState } from 'react';
@@ -331,7 +332,15 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
                   <div><b>{u.name}</b><small>{u.email}</small></div>
                   <span className="row-actions">
                     <button type="button" className="btn" onClick={() => act.run(async () => { const r = await api.approveUser(u.id); setState({ ...state, users: r.users }); refresh(); })}>{A.approve}</button>
-                    <button type="button" className="btn" onClick={() => { if (window.confirm(A.decline)) act.run(async () => { const r = await api.declineUser(u.id); setState({ ...state, users: r.users }); refresh(); }); }}>{A.decline}</button>
+                    <button type="button" className="btn" disabled={act.busy} onClick={async () => {
+                      const { declineTitle, declineBody } = T.signupReview;
+                      if (!await confirmAction(declineTitle, declineBody(u.email), A.decline, T.cancel)) return;
+                      await act.run(async () => {
+                        const r = await api.declineUser(u.id);
+                        setState(previous => previous && { ...previous, users: r.users });
+                        refresh();
+                      });
+                    }}>{A.decline}</button>
                   </span>
                 </div>
               ))}
@@ -618,7 +627,8 @@ function AccountActions({ u, onChange }: { u: AdminUser; onChange: (users: Admin
           {needsPassword && <div className="field"><label htmlFor={`ua-pw-${u.id}`}>{W.password}</label><input id={`ua-pw-${u.id}`} className="input" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></div>}
           {kind === 'delete' && <div className="field"><label htmlFor={`ua-em-${u.id}`}>{W.email}</label><input id={`ua-em-${u.id}`} className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>}
           {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
-          <button type="submit" className="btn danger" disabled={act.busy || (kind === 'delete' && email !== u.email)}>{W.confirm}</button>
+          <button type="submit" className={`btn ${kind === 'delete' ? 'danger permanent-delete' : 'primary'}`}
+            disabled={act.busy || (kind === 'delete' && email !== u.email)}>{W.confirm}</button>
         </form>}
       </Pop>
     </div>

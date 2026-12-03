@@ -31,9 +31,11 @@ export function useInstall() {
     canPrompt: !!deferred,
     installed: isStandalone(),
     install: async () => {
-      if (!deferred) return false;
-      await deferred.prompt();
-      const { outcome } = await deferred.userChoice;
+      const installEvent = deferred;
+      if (!installEvent) return false;
+      const { prompt: showInstallPrompt, userChoice } = installEvent;
+      await showInstallPrompt.call(installEvent);
+      const { outcome } = await userChoice;
       deferred = null;
       events.dispatchEvent(new Event('change'));
       return outcome === 'accepted';

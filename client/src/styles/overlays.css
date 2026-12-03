@@ -5,6 +5,8 @@
   --overlay-gutter: 16px;
   --overlay-title-size: 18px;
   --overlay-touch: 44px;
+  --overlay-danger-ink: var(--negative);
+  --overlay-danger-border: var(--error-border);
 }
 
 html:has(dialog:modal, .tour[aria-modal="true"]) { overflow: hidden; }
@@ -127,6 +129,46 @@ dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
 .overlay-surface.sched-import .sched-slots { max-height: none; overflow: visible; }
 .tour-card.overlay-surface { display: flex; flex-direction: column; }
 :root[data-motion="reduce"] :is(.tour-card, .tour-spot) { animation: none; transition: none; }
+
+:is(.overlay-surface, .kb-card-sheet, .overlay-pop) {
+  --hue: #1d5fbf;
+  --negative: var(--text);
+  --error-border: var(--border);
+}
+.overlay-pop .btn.permanent-delete {
+  color: var(--overlay-danger-ink);
+  border-color: var(--overlay-danger-border);
+}
+.overlay-pop .kb-bg:not(.none):not(.unset) {
+  filter: grayscale(1);
+}
+:is(.kb-card-sheet, .overlay-pop, .kt-sheet) .lb-blue {
+  background: color-mix(in srgb, var(--text) 16%, var(--surface));
+  color: var(--text);
+}
+.focus-settings-view .fc-cycle-bar i { background: var(--muted); }
+.bp-sheet { --hue: #1d5fbf; }
+.focus-room .room-ring .ring-fill { stroke: #1d5fbf; }
+.focus-room .phase-name { color: var(--text); }
+.focus-room .room-controls .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.focus-room .focus-rounds i.done { background: var(--text); border-color: var(--text); }
+.focus-room .focus-rounds i.current { outline-color: var(--text); border-color: var(--text); }
+.overlay-surface .pick-list .due.today { background: var(--raised); color: var(--text); }
+
+@media (pointer: coarse) {
+  :is(dialog, .overlay-pop, .overlay-surface, .hv-drawer, .kc-side-pop, .focus-settings-view, .focus-room, .calendar-menu)
+  :is(button, a[href], summary, input:not([type="hidden"], [type="checkbox"], [type="radio"]), select, textarea) {
+    min-inline-size: var(--overlay-touch);
+    min-block-size: var(--overlay-touch);
+  }
+  :is(dialog, .overlay-pop, .overlay-surface, .hv-drawer, .focus-settings-view, .focus-room)
+  :is(label:has(input:is([type="checkbox"], [type="radio"])), input:is([type="checkbox"], [type="radio"]):not(label *)):not(.sr-only) {
+    min-inline-size: var(--overlay-touch);
+    min-block-size: var(--overlay-touch);
+  }
+  .kb-people-pop a[href] { display: inline-flex; align-items: center; }
+  .kb-swatches { flex-wrap: wrap; }
+}
 
 @media (max-width: 860px) {
   .day-actions-menu > .day-actions-list { display: none; }

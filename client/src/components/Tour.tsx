@@ -115,7 +115,8 @@ export function Tour({ onDismiss }: { onDismiss: () => void }) {
   const style: React.CSSProperties = { left, top, bottom: 'auto', right: 'auto', width, translate: 'none', maxHeight: 'calc(100dvh - 24px)', overflow: 'hidden' };
 
   return (
-    <div className={`tour${phone ? ' phone' : ''}`} role="dialog" aria-modal="true" aria-labelledby="tour-title">
+    <div className={`tour${phone ? ' phone' : ''}`} role="dialog" aria-modal="true" aria-labelledby="tour-title"
+      onPointerDown={event => { if (!card.current?.contains(event.target as Node)) event.preventDefault(); }}>
       <div className={`tour-spot${rect ? '' : ' none'}`}
         style={spot ? { transform: `translate(${spot.left}px, ${spot.top}px)`, width: spot.width, height: spot.height } : undefined} />
       <div className="tour-card overlay-surface" style={style} ref={card} tabIndex={-1} key={i} onKeyDown={e => containOverlayTab(e.currentTarget, e)}>
