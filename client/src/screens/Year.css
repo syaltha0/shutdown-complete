@@ -167,7 +167,7 @@
   .year-chart { min-height: 66px; }
   .year-bars { min-height: 54px; }
   .year-chart-detail { min-height: 0; }
-  .year-top ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 0; }
+  .year-top ul:has(> li:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 0; }
   .year-top li { line-height: 16px; }
 }
 
