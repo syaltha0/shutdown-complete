@@ -2,7 +2,7 @@ import { ProseArea } from '../components/ProseArea';
 import { Pop } from '../components/Pop';
 import { ScheduleExceptions } from './ScheduleExceptions';
 import { CalendarView } from '../components/CalendarView';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
@@ -22,6 +22,68 @@ import { insertAt, offerUndo } from '../lib/undo';
 import { ExamPlanner } from './ExamPlanner';
 import type { Exam } from '../lib/exam';
 import { parseISODate } from '../lib/dates';
+
+function MonthList({ children }: { children: ReactNode }) {
+  const slot = useRef<HTMLDivElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const area = slot.current!;
+    const viewport = scroll.current!;
+    const content = viewport.firstElementChild!;
+    const panel = area.parentElement!;
+    const blockMargins = (style: CSSStyleDeclaration) =>
+      parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+    const fitMinimum = () => {
+      const style = getComputedStyle(panel);
+      let minimum = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) +
+        parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+      for (const child of panel.children) {
+        if (child !== area) minimum += child.getBoundingClientRect().height + blockMargins(getComputedStyle(child));
+      }
+      // Keep space for one row, even when the other list has much more content.
+      minimum += Math.min(content.firstElementChild?.getBoundingClientRect().height ?? 0, 64);
+      panel.style.setProperty('--month-panel-min', `${Math.ceil(minimum)}px`);
+    };
+    const fit = () => {
+      if (getComputedStyle(viewport).overflowY !== 'auto') return;
+      // Preserve the list's natural size while rounding its viewport down to a row boundary.
+      area.style.setProperty('--month-list-height', `${content.getBoundingClientRect().height}px`);
+      fitMinimum();
+      const available = area.clientHeight;
+      const top = content.getBoundingClientRect().top;
+      let height = 0;
+      for (const row of content.children) {
+        const bottom = row.getBoundingClientRect().bottom - top;
+        if (Math.ceil(bottom) > available) break;
+        height = Math.ceil(bottom);
+      }
+      viewport.style.setProperty('--month-list-viewport', `${height || available}px`);
+      markPartialRows();
+    };
+    const markPartialRows = () => {
+      const { top, bottom, height } = viewport.getBoundingClientRect();
+      for (const row of content.children) {
+        const bounds = row.getBoundingClientRect();
+        // Keep oversized rows readable by scrolling through them.
+        row.toggleAttribute('data-partial-row', bounds.height <= height &&
+          bounds.bottom > top && bounds.top < bottom &&
+          (bounds.top < top - 1 || bounds.bottom > bottom + 1));
+      }
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(area);
+    observer.observe(content);
+    viewport.addEventListener('scroll', markPartialRows, { passive: true });
+    fit();
+    return () => {
+      observer.disconnect();
+      viewport.removeEventListener('scroll', markPartialRows);
+    };
+  }, [children]);
+
+  return <div className="month-list-slot" ref={slot}><div className="month-list-scroll" ref={scroll}>{children}</div></div>;
+}
 
 export function Month({ id }: { id: string }) {
   const T = useT();
@@ -77,7 +139,7 @@ export function Month({ id }: { id: string }) {
 
   const swipe = useSwipeNav(`/month/${addMonths(id, -1)}`, `/month/${addMonths(id, 1)}`);
   return (
-    <div className="swipe-area" ref={swipe}>
+    <div className="swipe-area month-screen" ref={swipe}>
       <div className="title-row">
         <div>
           <h1>{monthTitle(id)}</h1>
@@ -102,7 +164,7 @@ export function Month({ id }: { id: string }) {
         <div className="stack span-5 fill-col">
           <section className="panel" aria-labelledby="mg-h" data-anim>
             <header><h2 id="mg-h">{T.mustDeliverMonth}</h2></header>
-            {month ? <Checklist label={T.monthGoals} items={goals} placeholder={T.addMonthGoal} onChange={(goals) => update((m) => ({ ...m, goals }))} steps
+            <MonthList>{month ? <Checklist label={T.monthGoals} items={goals} placeholder={T.addMonthGoal} onChange={(goals) => update((m) => ({ ...m, goals }))} steps
               line={(g, change) => <>
                 <PartOf up={g.up} choices={seasonChoices} onChange={(up) => change({ up })} level={T.levels.quarter} place="line" />
                 <BrokenDown parent={{ key: mkey, item: g }} serving={servingFor(g)} place="line" />
@@ -111,12 +173,12 @@ export function Month({ id }: { id: string }) {
                 <PartOf up={g.up} choices={seasonChoices} onChange={(up) => change({ up })} level={T.levels.quarter} place="tool" />
                 <BrokenDown parent={{ key: mkey, item: g }} serving={servingFor(g)} place="tool" />
               </>} />
-              : <div className="skeleton" style={{ height: 132 }} />}
+              : <div className="skeleton" style={{ height: 132 }} />}</MonthList>
           </section>
 
           <section className="panel" aria-labelledby="md-h" data-anim>
             <header><h2 id="md-h">{T.datesToRemember}</h2></header>
-            <div className="date-list" id="month-dates">
+            <MonthList><div className="date-list" id="month-dates">
               {month && dates.length === 0 && <div className="empty">{T.noDates}</div>}
               {(datesExpanded ? dates : dates.slice(0, 5)).map((d) => (
                 <div className="date-row" key={d.id}>
@@ -130,7 +192,7 @@ export function Month({ id }: { id: string }) {
                     }}><IconX /></button>
                 </div>
               ))}
-            </div>
+            </div></MonthList>
             {dates.length > 5 && <button type="button" className="btn ghost month-dates-toggle" aria-expanded={datesExpanded} aria-controls="month-dates" onClick={toggleDates}>{datesExpanded ? T.monthDatesLess : T.monthDatesMore(dates.length - 5)}</button>}
             <form className="date-add" onSubmit={(e) => { e.preventDefault(); addDate(); }}>
               <select className="input num" aria-label={T.dateLabel} value={newDate} onChange={(e) => setNewDate(e.target.value)}>{days.map(d => <option key={d} value={d}>{fmtDay(d, { day: 'numeric', month: 'long', year: 'numeric' })}</option>)}</select>
@@ -142,7 +204,7 @@ export function Month({ id }: { id: string }) {
           {featureOn(settings, 'exams') && exams.length > 0 && (
             <section className="panel" aria-labelledby="ex-h" data-anim>
               <header><h2 id="ex-h">{T.exams}</h2></header>
-              <div className="date-list">
+              <MonthList><div className="date-list">
                 {exams.map((x) => {
                   const left = Math.round((parseISODate(x.date).getTime() - parseISODate(t).getTime()) / 86400000);
                   return (
@@ -160,7 +222,7 @@ export function Month({ id }: { id: string }) {
                     </div>
                   );
                 })}
-              </div>
+              </div></MonthList>
             </section>
           )}
 
@@ -198,15 +260,25 @@ export function Month({ id }: { id: string }) {
                   const deep = doc?.metrics.deep;
                   const done = doc ? habits.filter((h) => doc.metrics[h.id] === true).length : 0;
                   const remember = dates.filter((x) => x.date === d);
+                  const dayOffs = (settings.exceptions ?? []).filter((e, i, all) => e.from <= d && d <= e.to &&
+                    all.findIndex(x => x.from === e.from && x.to === e.to && x.label === e.label && JSON.stringify(x.applies) === JSON.stringify(e.applies)) === i);
                   return (
                     <a key={d} href={`/day/${d}`} onClick={e => { if (!selecting) { onLinkClick(e); return; } e.preventDefault(); exceptionTrigger.current = e.currentTarget; const r = e.currentTarget.getBoundingClientRect(); setOffPop({ left: r.left, top: r.bottom }); if (!anchor) { setAnchor(d); setSelection({ from: d, to: d }); } else { setSelection({ from: anchor < d ? anchor : d, to: anchor > d ? anchor : d }); setAnchor(undefined); } }}
                       className={`cal-day${inMonth ? '' : ' out'}${d === t ? ' is-today' : ''}${selecting && selection && selection.from <= d && d <= selection.to ? ' day-off-selected' : ''}`}>
-                      <span className="dn num">{Number(d.slice(8))}</span>
-                      {(settings.exceptions ?? []).filter((e, i, all) => e.from <= d && d <= e.to && all.findIndex(x => x.from === e.from && x.to === e.to && x.label === e.label && JSON.stringify(x.applies) === JSON.stringify(e.applies)) === i).map(e => <span className="rem day-off-mark" key={e.id} title={e.label || T.dayOff.title}>{e.label || T.dayOff.title}</span>)}
+                      <span className="cal-day-meta">
+                        <span className="dn num">{Number(d.slice(8))}</span>
+                        {typeof deep === 'number' && <span className="dv num">{deep} {settings.metrics.find((m) => m.id === 'deep')?.unit ?? ''}</span>}
+                      </span>
                       {doc?.shutdown.done && <span className="shut" title={T.legendShutdown} />}
-                      {typeof deep === 'number' && <span className="dv num">{deep} {settings.metrics.find((m) => m.id === 'deep')?.unit ?? ''}</span>}
-                      {remember.slice(0, 2).map((r) => <span key={r.id} className="rem" title={r.text}>{r.text}</span>)}
-                      {remember.length > 2 && <span className="rem" title={remember.slice(2).map((r) => r.text).join(", ")}>{T.monthDatesMore(remember.length - 2)}</span>}
+                      <span className="cal-day-chips">
+                        <span className="cal-chips">
+                          {dayOffs.map(e => <span className="rem day-off-mark" key={e.id} title={e.label || T.dayOff.title}>{e.label || T.dayOff.title}</span>)}
+                        </span>
+                        <span className="cal-chips">
+                          {remember.slice(0, 2).map((r) => <span key={r.id} className="rem" title={r.text}>{r.text}</span>)}
+                          {remember.length > 2 && <span className="rem" title={remember.slice(2).map((r) => r.text).join(", ")}>{T.monthDatesMore(remember.length - 2)}</span>}
+                        </span>
+                      </span>
                       {habits.length > 0 && doc && (
                         <span className="hb" aria-label={`${T.legendHabits}: ${done}/${habits.length}`}>
                           <i style={{ transform: `scaleX(${done / habits.length})` }} />
