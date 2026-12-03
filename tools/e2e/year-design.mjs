@@ -159,7 +159,8 @@ try {
               const grid = screen.querySelector('.year-scroll');
               const firstGrid = months[0].querySelector('.year-heat-days');
               check(Math.abs(rect(firstGrid).left - rect(weekColumn).right - 8) <= 1, 'weekday gutter');
-              check(Math.abs(rect(weekColumn).left - rect(grid).left - (rect(grid).right - rect(months.at(-1)).right)) <= 1, 'centred heatmap');
+              // The weekday labels start at the card's content edge, in line with the title and legend.
+              check(Math.abs(rect(weekColumn).left - rect(grid).left) <= 1 && rect(months.at(-1)).right <= rect(grid).right + 1, 'heatmap aligned with title');
               for (const [monthIndex, month] of months.entries()) {
                 const cells = all('.year-cell', month);
                 const monthDate = new Date(month.dataset.month + '-01T12:00:00Z');
