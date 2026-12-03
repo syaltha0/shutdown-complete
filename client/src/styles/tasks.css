@@ -298,3 +298,20 @@ label.btn { cursor: pointer; }
   .quick-capture button.triage-act { flex: 1 1 calc(50% - 8px); justify-content: center; } }
 .tk-row.tk-trash-row { grid-template-columns: minmax(0, 1fr) auto auto; }
 .tk-trash-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 0 var(--card-pad) 12px; }
+
+@media (width > 860px) and (min-height: 600px) {
+  .tk { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .tk .tk-side { position: static; align-content: start; }
+  .tk .tk-main { display: flex; flex-direction: column; min-height: 0; }
+  .tk-main > :not(.tk-rows) { flex: none; }
+  .tk-side, .tk-rows { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+  .tk-rows { flex: 1; margin-inline: calc(-1 * var(--card-pad)); padding-inline: var(--card-pad); }
+  .tk .tk-detail:not(dialog) { max-height: 100%; }
+  .tk .tk-row { scroll-margin-block: 4px; }
+}
+@media (width > 860px) and (600px <= height <= 720px) {
+  .tk .tk-views button:not(.tk-list-menu) { min-height: 32px; }
+  .tk .tk-side-h { margin-top: 8px; padding-top: 8px; }
+  .tk .tk-head { margin-bottom: 8px; }
+  .tk .tk-quick-help { margin-bottom: 8px; padding-bottom: 8px; }
+}

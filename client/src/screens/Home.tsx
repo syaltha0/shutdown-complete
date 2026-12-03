@@ -1,5 +1,6 @@
+import { useRef } from 'react';
+import { useWholeRows } from './useWholeRows';
 import { featureOn } from "../lib/model";
-import { useLayoutEffect, useRef } from "react";
 import { longDate } from "../lib/dates";
 import { useOverviewData } from "../components/overview/data";
 import "./Year.css";
@@ -19,16 +20,7 @@ export function Home() {
   const data = useOverviewData();
   const { settings } = data;
   const grid = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = grid.current;
-    if (!el?.parentElement) return;
-    const fit = () => el.style.setProperty('--overview-offset', `${el.getBoundingClientRect().top + window.scrollY + 32}px`);
-    const observer = new ResizeObserver(fit);
-    observer.observe(el.parentElement);
-    fit();
-    window.addEventListener('resize', fit);
-    return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
-  }, []);
+  useWholeRows(grid, '.b-open-row, .b-open-done li, .b-open-done > span', '.b-today-content');
   return (
     <>
       <div className="title-row">

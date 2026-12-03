@@ -7,6 +7,7 @@ import { offerUndo } from '../lib/undo';
 import { confirmAction } from '../components/ConfirmDialog';
 import { cycleHabit, cueLine, habitDue, habitState, habitStats, habitHeatmap, habitLongest, habitMilestones, habitWindow, habitsCsv, habitsToday, isAvoid, planned, reminderTimes, shift, isHabit, SLOTS, type Slot } from '../lib/habits';
 import { api } from '../lib/api';
+import { useWholeRows } from './useWholeRows';
 import { useEffect, useId, useRef, useState } from 'react';
 import { usePush } from '../lib/push';
 import { useSettings } from '../App';
@@ -87,6 +88,8 @@ export function Habits({ id }: { id: string }) {
   };
   const [addFreq, setAddFreq] = useState<Frequency>(undefined);
   const [fresh, setFresh] = useState<string | null>(null);
+  const habitRows = useRef<HTMLDivElement>(null);
+  useWholeRows(habitRows, '.hv-habit, .hv-add-row, .hv-archived-row');
   const page = useRef<HTMLDivElement>(null);
   const pushOn = usePush();
   // a habit just added opens and comes into view, so its frequency and reminder can be set straight away
@@ -372,9 +375,10 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
     </div>
     {error && <div className="notice error">{T.couldntLoadDays} <button className="btn" onClick={retry}>{T.retry}</button></div>}
     <section className={`hv-ledger${habits.some(h => cueLine(h)) ? ' has-cues' : ''}`} aria-label={T.habitsTitle} aria-busy={!docs} onBlur={e => {if (held.size && !e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(new Set());}}>
+    {listHead}
+    <div className="hv-rows" ref={habitRows}>
     {!habits.length && <div className="hv-empty"><p>{T.habitBegin}</p><div className="hv-suggestions">{T.habitSuggestions.map(n => <button key={n} className="btn ghost" onClick={() => startDraft(n)}>{n}</button>)}<button className="btn ghost" onClick={() => startDraft(T.habitB.starterAmount.name,T.habitB.starterAmount)}>{T.habitB.starterAmount.name} · {T.habitB.starterAmount.target} {T.habitB.starterAmount.unit}</button></div></div>}
     {habits.length > 0 && !shown.length && <div className="hv-empty hv-filter-empty" role="status"><p>{search ? T.habitUx.noMatch : T.habitUx.nothingRemaining}</p><button className="btn" onClick={() => {setFilter('all');setQuery('');setHeld(new Set());}}>{T.habitUx.showAll}</button></div>}
-    {listHead}
     {sectioned ? <>
       {sections.map(sec => <section className="hv-section" key={sec.slot ?? 'any'} aria-label={T.habitB.slots[sec.slot ?? 'any']}><h2 className="hv-section-head">{T.habitB.slots[sec.slot ?? 'any']} <span className="num">{sec.items.length}</span></h2><div className="hgrid">{sec.items.map(renderHabit)}</div></section>)}
       <div className="hgrid hv-add-grid">{addRow}</div>
@@ -382,7 +386,6 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
       {!sectioned && shown.map(renderHabit)}
     {addRow}
     </div>}
-    </section>
       {archived.length > 0 && <details className="panel hv-archive"><summary>{T.habitB.archiveSummary(archived.length)}</summary>
         {archived.map(h => <div className="hv-archived" key={h.id}>
           <div className="hv-archived-row"><div className="hv-archived-name"><b>{h.name}</b><small>{[isAvoid(h) && h.kind === 'number' ? T.habitB.limitOf(h.target ?? 0,h.unit) : isAvoid(h) ? T.habitB.avoidTag : '',frequency(h)].filter(Boolean).join(' · ')}</small></div>
@@ -391,6 +394,8 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
           {archiveView === h.id && <div className="hv-detail hv-archived-history">{renderProgress(h,stats(h,history).streak,true)}</div>}
         </div>)}
       </details>}
+    </div>
+    </section>
     {habits.length > 0 && <><ul className="hv-legend hv-page-legend"><li><i className="hv-map-cell" data-level="4" />{T.habitUx.legendDone}</li><li><i className="hv-map-cell" />{T.habitEmptyDay}</li><li><i className="hv-map-cell" data-state="skipped">/</i>{T.habitSkipped}</li><li><i className="hv-map-cell" data-state="unavailable" />{T.habitA.paused}</li><li>{T.habitUx.last12}</li></ul><footer className="hv-page-footer">{T.habitDesign.count(habits.length,habits.filter(h => h.pauseRanges?.some(r => r.from <= t && (!r.to || r.to >= t))).length)}</footer></>}
     <div className="hv-pop-anchor"><Pop open={!!exporting} onClose={closeExport} title={T.habitB.exportTitle} floating>{exporting && exportForm()}</Pop></div>
     <div className="hv-pop-anchor"><Pop open={!!entry} onClose={closeEntry} title={T.habitA.entry} floating>{entry && <form className="hv-entry" onSubmit={e => {e.preventDefault();const v=entry, skip = v.state === 'skipped';mark(v.h,v.date,x => !planned(v.h,v.date) ? {...x,habitNotes:{...x.habitNotes,[v.h.id]:v.note.trim()}} : ({...x,metrics:{...x.metrics,[v.h.id]:v.h.kind === 'number' ? skip ? false : v.value : v.state === 'done'},skippedHabits:[...(x.skippedHabits ?? []).filter(id => id !== v.h.id),...(skip ? [v.h.id] : [])],habitNotes:{...x.habitNotes,[v.h.id]:v.note.trim()}}),`${longDate(v.date)} · ${T.habitUx.entrySaved}`);closeEntry();}}>

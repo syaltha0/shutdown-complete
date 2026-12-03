@@ -595,3 +595,16 @@ button.hv-progress:disabled { cursor: default; }
 .hv-wd-row .num { text-align: end; }
 .hv-wd-row[data-empty="true"] .hv-bar-track { height: 1px; }
 .hv-wd-row:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+
+@media (width > 860px) and (min-height: 600px) {
+  .habits-v2, .habits-v2 > .hv-ledger { display: flex; flex-direction: column; }
+  .habits-v2 > :not(.hv-ledger), .hv-ledger > .hv-list-head { flex: none; }
+  .habits-v2 > .hv-ledger, .hv-rows { flex: 1; min-height: 0; }
+  .hv-rows { overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; }
+  .habits-v2 > .hv-page-legend { margin-top: 12px; }
+  .habits-v2 > .hv-page-footer { margin-top: 12px; padding-top: 8px; }
+}
+@media (width > 860px) and (600px <= height <= 720px) {
+  .habits-v2 .hv-summary { margin-block: 0 12px; padding-block: 12px; }
+  .habits-v2 .hv-toolbar { margin-bottom: 8px; }
+}

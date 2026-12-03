@@ -5,6 +5,7 @@ import { confirmAction } from '../components/ConfirmDialog';
 import { decideMoves, postponed } from '../lib/taskDeferral';
 import { PlannedBlocks } from '../components/TaskBlockLink';
 import './TasksExtras.css';
+import { useWholeRows } from './useWholeRows';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TimeSelect } from '../components/TimeSelect';
 import { Checklist } from '../components/Checklist';
@@ -108,6 +109,10 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const smartAdd = settings.smartTaskSyntax !== false && !literalEntry;
   const setSmartAdd = (enabled: boolean) => setLiteralEntry(!enabled);
   const parsedDraft = smartAdd ? parseTaskDraft(draft, lists, today()) : { text: draft.trim() };
+  const taskRows = useRef<HTMLDivElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+  useWholeRows(taskRows, '.tk-row');
+  useWholeRows(sidebar, '.tk-views li');
   const addInput = useRef<HTMLInputElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   useEffect(() => { if (new URLSearchParams(location.search).has('add')) addInput.current?.focus(); }, [!!doc]);
@@ -354,7 +359,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
       </div>
       <DocNotice status={status} error={error} retry={retry} />
       <div className={`tk${open ? ' with-detail' : ''}`} data-anim>
-        <nav className="tk-side" aria-label={T.tkTitle}>
+        <nav ref={sidebar} className="tk-side" aria-label={T.tkTitle}>
           <ul className="tk-views">
             {COLLECTIONS.map((v) => (
               <li key={v}><button type="button" className={target(v)} data-drop={DROPS.includes(v) ? v : undefined} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
@@ -440,6 +445,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             {editingFilter.date === 'range' && <>{(['from','to'] as const).map((key) => <label key={key}>{T.tkFilterRange}<input type="date" className="input" value={editingFilter[key] ?? ''} onChange={(e) => setEditingFilter({ ...editingFilter, [key]: e.target.value })} /></label>)}</>}
             <button className="btn" type="submit">{T.tkFilterSave}</button><button className="btn ghost" type="button" onClick={() => setEditingFilter(null)}>{T.tkClose}</button>
           </form>}
+          <div className="tk-rows" ref={taskRows}>
           {view === 'trash' && doc && (doc.trash?.length ? <>
             <div className="tk-trash-actions">
               <p className="muted">{T.tkTrashHelp}</p>
@@ -463,6 +469,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             </div>
           )}
           {showDone && doneHere.length > 0 && <ul className="tk-list">{doneHere.map(row)}</ul>}
+          </div>
           {sel && (
             <div className="tk-bulk" role="toolbar" aria-label={T.tkPickedN(picked.length)}>
               <span className="num tk-bulk-n">{T.tkPickedN(picked.length)}</span>

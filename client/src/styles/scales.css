@@ -398,7 +398,7 @@
   .focus-left .focus-stats { grid-template-columns: minmax(0, 1fr); }
   .focus-left .focus-stats dd { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 }
-/* A fixed desktop budget; short windows retain natural document flow. */
+/* The desktop timer and history share the left column. */
 .session-count { display: inline; margin-left: 10px; font-size: 12px; font-weight: 400; color: var(--muted); }
 .focus-sessions > .empty { border: 0; border-radius: 0; place-content: start; text-align: left; }
 .focus-history .chart { height: 160px; min-height: 120px; max-height: 240px; }
@@ -488,13 +488,6 @@
 
 @media (min-width: 1201px) and (max-height: 820px) {
   .focus-grid .friends :is(.btn, .input, .friends-opt) { min-height: 28px; height: 28px; }
-}
-
-/* Extra cards in short windows continue below the timer in normal flow. */
-@media (min-width: 1000px) and (max-height: 700px) {
-  .grid.top.focus-grid:has(.friends, .focus-byblock, .sessions) { height: auto; }
-  .focus-grid:has(.friends, .focus-byblock, .sessions) .focus-panel,
-  .focus-grid > .stack > .focus-sessions, .focus-grid .focus-sessions > .sessions { flex: 0 0 auto; }
 }
 
 /* the last card on the right lines up with the chart card (see useAlignedBottomRow) */
@@ -765,4 +758,67 @@ button.bp-chip:hover { background: var(--raised); }
   .month-layout .cal-row { grid-template-columns: 28px repeat(7, minmax(0, 1fr)); }
   .month-layout .date-add { grid-template-columns: minmax(0, 1fr) auto; }
   .month-layout .date-add select { grid-column: 1 / -1; }
+}
+
+@media (width > 860px) and (min-height: 600px) {
+  .grid.top.focus-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .focus-grid > .focus-left { display: flex; grid-column: 1; }
+  .focus-grid > .focus-side { grid-column: 2; }
+  .focus-grid > .focus-left, .focus-grid > .focus-side { min-width: 0; min-height: 0; }
+  .focus-side { position: relative; overflow-y: auto; overscroll-behavior-y: contain; }
+}
+@media (width > 860px) and (min-height: 600px) and ((max-height: 700px) or (width < 1000px)) {
+  .grid.top.focus-grid { --gap: 8px; }
+  .focus-grid .panel { padding: 8px 10px; }
+  .focus-grid .panel > header, .focus-grid .chart-head { margin-bottom: 4px; }
+  .focus-left > .focus-panel { flex: 1; min-height: 0; }
+  .focus-panel .focus-card-body { flex: 1; min-height: 0; }
+  .focus-grid .focus-panel > .focus-card-head { min-height: 36px; padding-bottom: 4px; }
+  .focus-grid .focus-stage { overflow-y: auto; gap: 4px; padding: 0; }
+  .focus-grid .focus-setup, .focus-grid .focus-run { gap: 4px; }
+  .focus-grid .focus-secondary { padding-top: 2px; }
+  .focus-grid .focus-panel .focus-secondary .btn { min-height: 32px; }
+  .focus-grid .bp-chip { min-height: 28px; }
+  .focus-grid .focus-note:not(#focus-reset-hint) { margin: 0; }
+  .focus-grid .fw-goal { padding: 0 0 4px; }
+  .focus-grid .fw-goal svg { width: 36px; height: 36px; flex-basis: 36px; }
+  .focus-grid .fw-next { padding: 4px 0; line-height: 1.3; }
+  .focus-grid .fw-capture { padding-top: 4px; }
+  .focus-grid .fw-capture label { margin-bottom: 2px; }
+  .focus-grid .fw-capture .input { height: 32px; min-height: 32px; }
+  .focus-grid .focus-ring { width: 100px; height: 100px; margin: 0; }
+  .focus-grid .focus-read b { font-size: 28px; line-height: 32px; }
+  .focus-grid .focus-history .chart { height: 120px; }
+  .focus-grid .focus-history { flex: none; }
+  .focus-grid .focus-history .chart svg { max-width: 100%; }
+  .focus-grid .focus-history .focus-stats { margin-block: 0 4px; }
+  .focus-side { display: flex; flex-direction: column; }
+  .focus-side > .focus-widgets { flex: none; }
+  .focus-grid > .focus-side > .focus-sessions { flex: 1 0 144px; min-height: 0; }
+  .focus-side .focus-sessions > .sessions { flex: 1; min-height: 0; }
+  .focus-side .session { padding: 6px 0; min-height: 32px; }
+  .focus-side .session.total { flex: 0 0 32px; min-height: 32px; }
+  .focus-side .session:has(.session-link) { grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 8px; }
+  .focus-side .focus-sessions .session-scroll { flex: none; height: var(--rows-h); max-height: none; }
+  .focus-side .focus-sessions > .fs-empty { gap: 4px; padding: 0; overflow: auto; }
+  .focus-side .fs-plan { overflow: auto; }
+  .focus-side :is(.focus-byblock, .friends) { flex: 0 1 auto; min-height: 82px; overflow-y: auto; }
+  .focus-side .friends { min-height: 104px; gap: 4px; }
+  .focus-side .together-hint { display: none; }
+  .focus-side .fw-day, .focus-side .fw-left { display: none; }
+  .focus-side :is(.focus-byblock, .friends) > header { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+}
+
+@media (width > 860px) and (600px <= height <= 635px) {
+  .focus-grid .focus-ring { width: 84px; height: 84px; }
+  .focus-grid .focus-read { padding-inline: 6px; }
+  .focus-grid .focus-note:not(#focus-reset-hint) { display: none; }
+}
+
+@media (width > 860px) and (600px <= height <= 700px) and (pointer: fine) {
+  .focus-grid .friends :is(.btn, .input, .friends-opt) { min-height: 28px; height: 28px; }
 }

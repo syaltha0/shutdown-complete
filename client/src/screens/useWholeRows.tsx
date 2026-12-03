@@ -1,0 +1,59 @@
+/* A scrollport can end between variable-height rows. Keep the scroll extent,
+   but paint a row only when it fits through the panel's visible edge. */
+import { useLayoutEffect, type RefObject } from 'react';
+
+export function useWholeRows(ref: RefObject<HTMLElement | null>, rowSelector: string, viewportSelector?: string) {
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    let viewport: HTMLElement | null = null;
+
+    let rows: HTMLElement[] = [];
+    const measure = () => {
+      if (!viewport) return;
+      const { top } = viewport.getBoundingClientRect();
+      const start = top + viewport.clientTop;
+      const end = start + viewport.clientHeight;
+      const scrolls = getComputedStyle(viewport).overflowY === 'auto' &&
+        viewport.scrollHeight > viewport.clientHeight;
+      for (const row of rows) {
+        const bounds = row.getBoundingClientRect();
+        const atEdge = (bounds.top < start - 1 && bounds.bottom > start + 1) ||
+          (bounds.top < end - 1 && bounds.bottom > end + 1);
+        row.toggleAttribute('data-partial-row', scrolls && atEdge && bounds.height <= viewport.clientHeight);
+      }
+    };
+    const resize = new ResizeObserver(measure);
+    const observeRows = () => {
+      const next = viewportSelector ? root.querySelector<HTMLElement>(viewportSelector) : root;
+      if (viewport !== next) {
+        viewport?.removeEventListener('scroll', measure);
+        viewport?.removeEventListener('focusin', revealFocus);
+        viewport = next;
+        viewport?.addEventListener('scroll', measure, { passive: true });
+        viewport?.addEventListener('focusin', revealFocus);
+      }
+      resize.disconnect();
+      if (!viewport) return;
+      resize.observe(viewport);
+      rows = [...viewport.querySelectorAll<HTMLElement>(rowSelector)];
+      rows.forEach(row => resize.observe(row));
+      measure();
+    };
+    const changes = new MutationObserver(observeRows);
+    changes.observe(root, { childList: true, subtree: true });
+    const revealFocus = (event: FocusEvent) => {
+      const row = (event.target as HTMLElement).closest('[data-partial-row]');
+      row?.scrollIntoView({ block: 'center', inline: 'nearest' });
+      measure();
+    };
+    observeRows();
+    return () => {
+      resize.disconnect();
+      changes.disconnect();
+      viewport?.removeEventListener('scroll', measure);
+      viewport?.removeEventListener('focusin', revealFocus);
+      rows.forEach(row => row.removeAttribute('data-partial-row'));
+    };
+  }, [ref, rowSelector, viewportSelector]);
+}

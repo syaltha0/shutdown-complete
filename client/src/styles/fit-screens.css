@@ -1,10 +1,24 @@
 /* The canvas accounts for notices above the screen and keeps its 32px footer gutter. */
 @media screen and (width > 860px) and (min-height: 600px) {
-  .canvas:has(> :is(.week-screen, .week-plan-screen, .quarter-screen, .shutdown-screen, .boards-screen, .kb-board)) {
+  .canvas:has(> :is(.week-screen, .week-plan-screen, .quarter-screen, .shutdown-screen, .boards-screen, .kb-board, .home.overview.bento, .tk, .focus-grid, .habits-v2)) {
     display: flex;
     flex-direction: column;
     height: 100dvh;
   }
+
+  .canvas:has(> :is(.home.overview.bento, .tk, .focus-grid, .habits-v2)) > :not(:is(.home.overview.bento, .tk, .focus-grid, .habits-v2)) {
+    flex: none;
+  }
+
+  .canvas > :is(.home.overview.bento, .tk, .focus-grid, .habits-v2) {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  .home.bento .b-today-content { overflow-y: auto; overscroll-behavior-y: contain; }
+  [data-partial-row] { opacity: 0; pointer-events: none; }
+  [data-partial-row]:focus-within { opacity: 1; pointer-events: auto; }
 
   .canvas > :is(.week-screen, .week-plan-screen, .quarter-screen, .shutdown-screen, .boards-screen, .kb-board) {
     display: flex;
@@ -71,4 +85,52 @@
   .shutdown-grid > .day-card { grid-row: 2; }
   .shutdown-summary-panels > .panel { padding: 12px 16px; }
   .shutdown-summary-panels .focus-log ul { max-height: none; overflow: visible; }
+}
+
+@media (width > 860px) and (600px <= height <= 760px) {
+  .home.overview.bento {
+    grid-template-rows: minmax(0, 1.3fr) 76px repeat(3, minmax(0, 1fr));
+  }
+  .home.bento .b-hello .b-now { line-height: 1.4; }
+  .home.bento .b-focus .b-ring { width: 36px; height: 36px; }
+  .home.bento .b-focus .b-ring strong { font-size: 12px; }
+  .home.bento .b-focus .b-head { flex: none; }
+  .home.bento .b-focus .b-rt-body { min-height: 0; flex: 1 0 auto; }
+  .home.bento .b-streak { gap: 2px; }
+  .home.bento .b-streak-days a { max-height: 12px; max-width: 12px; }
+  .home.bento .b-habit-more { flex: none; color: var(--muted); }
+  .home.bento :is(.b-open-go, .b-events > a) { color: var(--text); }
+  .home.bento .b-ahead .b-calendar a { padding-bottom: 4px; }
+  .home.bento .b-streak {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    align-content: center;
+  }
+  .home.bento .b-streak .b-head, .home.bento .b-streak .b-act { margin: 0; }
+  .home.bento .b-streak :is(.b-streak-days, .b-act, .b-streak-status) { grid-column: 1 / -1; }
+  .home.bento .b-streak .b-streak-number { font-size: 20px; line-height: 24px; }
+  .home.bento :is(.b-focus-detail, .b-focus-next, .b-streak-stats, .b-hello-week,
+    .b-hello-week-title, .b-hello-summary, .b-ahead-event, .b-ahead-tomorrow,
+    .b-recent-summary.b-number-sm, .b-recent-value.b-number-sm, .b-heat-foot.b-number-sm) {
+    display: none;
+  }
+  .home.bento :is(.b-recent, .b-heat) { gap: 2px; padding-block: 6px; }
+  .home.bento :is(.b-recent, .b-heat) .b-head { margin: 0; }
+  .home.bento .b-recent-chart { padding-top: 0; }
+  .home.bento .b-recent-track { min-height: 0; }
+  .home.bento .b-bars > a { gap: 2px; }
+  .home.bento .b-heatmap { row-gap: 1px; }
+}
+
+@media (860px < width < 1000px) and (600px <= height <= 660px) {
+  .home.bento .b-focus-manual { display: none; }
+  .home.bento .b-focus-main { gap: 6px; }
+}
+
+@media (860px < width <= 1100px) and (600px <= height <= 760px) {
+  .home.bento .b-habits { padding-block: 6px; }
+  .home.bento .b-habit-row { grid-template-columns: minmax(0, 1fr) repeat(7, 11px) 28px; padding: 0; }
+  .home.bento .b-habits .b-chip { grid-column: 1; }
+  .home.bento .b-habit-run { grid-column: 9; }
 }

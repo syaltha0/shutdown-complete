@@ -1,3 +1,4 @@
+import { useWholeRows } from './useWholeRows';
 import { containOverlayTab } from '../components/OverlayDialog';
 import { FocusWidgets } from '../components/FocusWidgets';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -47,7 +48,7 @@ function useAlignedBottomRow() {
   useLayoutEffect(() => {
     if (!grid) return;
     const el = grid; // narrowed for the closures below
-    const wide = window.matchMedia('(min-width: 1000px) and (min-height: 601px)');
+    const wide = window.matchMedia('(min-width: 1000px) and (min-height: 701px)');
     let frame = 0;
     // a layout that was tried and did not fit is not tried again until something about it changes: trying it, dropping
     // it and trying it again on every resize made the cards flicker between the two layouts frame after frame
@@ -199,6 +200,10 @@ export function Focus() {
 
   // Today's sessions shows about five rows and scrolls inside, so a long day does not push the cards below
   const listRef = useRef<HTMLDivElement>(null);
+  const focusSide = useRef<HTMLDivElement>(null);
+  useWholeRows(focusSide, '.friends, .focus-byblock');
+  useWholeRows(focusSide, '.session', '.session-scroll');
+  useWholeRows(focusSide, '.together-form, .friends-online > *, .friends-options > *', '.friends');
   useLayoutEffect(() => {
     const el = listRef.current;
     if (!el) return;
@@ -379,7 +384,7 @@ export function Focus() {
         </section>
         </div>
 
-        <div className="stack span-5">
+        <div className="stack span-5 focus-side" ref={focusSide}>
         <FocusWidgets day={day} />
         <section className="panel focus-sessions" aria-labelledby="fs-h" data-anim>
           <header>

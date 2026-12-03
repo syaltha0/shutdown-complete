@@ -29,6 +29,7 @@ try {
     const page = await context.newPage();
     for (const [name, path] of screens) {
       await page.goto(server.url + path);
+      await page.locator('main.canvas').waitFor();
       await page.waitForLoadState('networkidle');
       await page.waitForFunction(() => !document.querySelector('.canvas [aria-busy="true"], .loading-screen'), null, { timeout: 6000 }).catch(() => {});
       await page.waitForTimeout(300);
@@ -41,8 +42,9 @@ try {
         return { v: root.scrollHeight - innerHeight, h: root.scrollWidth - innerWidth, main: main ? Math.round(main.getBoundingClientRect().bottom) : null, scrollers: scrollers.slice(0, 5) };
       });
       const bad = (width > 860 && m.v > 1) || m.h > 1;
+      if (bad) process.exitCode = 1;
       console.log(`${bad ? 'OVER' : 'ok  '} ${name.padEnd(10)} ${width}x${height} v=${m.v} h=${m.h} main=${m.main} ${m.scrollers.join(' ')}`);
-      await page.screenshot({ path: join(shots, `${name}-${width}.png`), fullPage: true });
+      await page.screenshot({ path: join(shots, `${name}-${width}x${height}.png`), fullPage: true });
     }
     await context.close();
   }
