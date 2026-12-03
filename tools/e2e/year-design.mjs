@@ -16,7 +16,7 @@ let browser;
 
 try {
   browser = await launch();
-  const now = new Date();
+  const now = new Date(new Date().getFullYear(), 11, 3, 12);
   const date = iso(now);
   const year = date.slice(0, 4);
   for (const lang of before ? ['en'] : ['en', 'tr']) {
@@ -24,11 +24,21 @@ try {
     const api = await demoAccount(client(server.url), { today: now, lang });
     const { value: settings } = await api.get('settings');
     await api.put('settings', { ...settings, weekStart });
+    const prior = Number(year) - 1;
+    const metric = settings.focus?.metricId ?? 'deep';
+    await api.put(`day:${prior}-01-01`, { metrics: { [metric]: 2 }, shutdown: { done: true } });
+    if (date.slice(5) < '12-31') {
+      await api.put(`day:${prior}-12-31`, { metrics: { [metric]: 9 }, shutdown: { done: true } });
+    }
+    await api.put(`quarter:${year}-Q1`, { goals: [
+      { id: 'done', text: 'Outline the next draft', done: true },
+      { id: 'planned', text: 'Review the first chapter', done: false },
+    ], notes: '' });
     for (const [index, subject] of ['Reading', 'Notes', 'Research', 'Editing', 'Practice', 'Outline'].entries()) {
       const key = `day:${year}-01-0${index + 1}`;
       const { value } = await api.get(key);
       const start = `${key.slice(4)}T09:00:00Z`;
-      await api.put(key, { ...value, focus: { active: null, sessions: [{
+      await api.put(key, { ...value, metrics: { ...value?.metrics, [metric]: (20 + index) / 60 }, focus: { active: null, sessions: [{
         id: subject, label: subject, subject, kind: null, blockId: null, start,
         end: `${key.slice(4)}T09:${20 + index}:00Z`, minutes: 20 + index,
       }] } });
@@ -45,6 +55,7 @@ try {
             localStorage.setItem('sc-theme', theme);
           }, { lang, theme });
           const page = await context.newPage();
+          await page.clock.setFixedTime(now);
           await page.goto(`${server.url}/year/${year}`);
           await page.locator('#year-change').waitFor();
           await page.waitForLoadState('networkidle');
@@ -88,8 +99,9 @@ try {
               const marks = all('.year-goal-mark', row);
               if (marks.length) {
                 check(/\d.*\d/.test(status?.textContent ?? ''), 'quarter progress');
-                for (const mark of marks) check(rect(mark).width >= 18 && rect(mark).height >= 18 &&
-                  mark.classList.contains('check'), 'standard goal marker');
+                check(status.querySelector('a')?.getAttribute('href') === `/quarter/${year}-Q${index + 1}`, 'populated quarter edit link');
+                for (const mark of marks) check(['✓', '–'].includes(mark.textContent) && mark.getAttribute('aria-hidden') === 'true',
+                  'read-only goal marker');
               } else {
                 const plan = status?.querySelector('a');
                 check(status?.firstChild?.textContent.trim() === (lang === 'en' ? 'No goals' : 'Hedef yok'), 'quiet empty quarter');
@@ -103,9 +115,29 @@ try {
               check(rect(row).height <= rect(row.lastElementChild).bottom - rect(row.firstElementChild).top + 24, 'stretched KPI row');
             }
             check(all('.year-top li').length === 5, 'top five subjects');
+            check(screen.querySelector('.year-top small')?.textContent === (lang === 'en' ? 'Named focus sessions' : 'Adlandırılmış odak oturumları'), 'top subject scope');
+            check(screen.querySelector('.year-headline')?.textContent.trim().endsWith('.'), 'data headline');
+            check(all('.year-stats dd')[2]?.textContent.match(lang === 'en' ? /\d+ days?$/ : /\d+ gün$/), 'focus streak unit');
+            const short = format({ day: 'numeric', month: 'short' });
+            const shortDate = key => short.format(new Date(key + 'T12:00:00Z'));
+            check(screen.querySelector('.year-period')?.textContent === `${shortDate(year + '-01-01')} – ${shortDate(date)}`, 'elapsed reporting window');
+            const baseline = screen.querySelector('.year-baseline')?.textContent;
+            check(baseline?.endsWith(lang === 'en' ? '2 h deep work · 1 focused · 1 shutdown' : '2 sa derin iş · 1 odaklı gün · 1 kapanış'), 'same-period previous-year totals');
+            const strips = all('.year-quarter-strip a');
+            check(strips.length === 4, 'four quarter outcomes');
+            const goalCounts = rows.map(row => {
+              const marks = all('.year-goal-mark', row);
+              return [marks.filter(mark => mark.textContent === '✓').length, marks.length];
+            });
+            strips.forEach((link, index) => check(link.textContent.trim().endsWith(goalCounts[index].join('/')), 'quarter outcome count'));
+            const [done, planned] = goalCounts.reduce(([done, planned], [d, p]) => [done + d, planned + p], [0, 0]);
+            check(screen.querySelector('.year-quarter-strip small').textContent ===
+              (lang === 'en' ? `${done} of ${planned} goals done` : `${done}/${planned} hedef tamamlandı`), 'annual goal outcome');
+            check(screen.querySelector('.year-legend .year-today')?.parentElement.textContent === (lang === 'en' ? 'Today' : 'Bugün'), 'today legend');
             const bars = all('.year-bar');
             check(bars.length === 12, 'monthly bar count');
-            const peak = Math.max(1, ...bars.map(bar => Number(bar.dataset.minutes)));
+            const scale = Number(screen.querySelector('.year-bars').dataset.scale);
+            check(all('.year-axis span').length === 3 && all('.year-axis span').at(-1).textContent.startsWith('0 '), 'hour scale and baseline');
             bars.forEach((bar, index) => {
               const month = `${year}-${String(index + 1).padStart(2, '0')}`;
               const cells = all(`.year-heat-month[data-month="${month}"] .year-cell`);
@@ -116,20 +148,26 @@ try {
                 hours ? `${hours} ${lang === 'en' ? 'h' : 'sa'}` : '',
                 remainder || !hours ? `${remainder} ${lang === 'en' ? 'm' : 'dk'}` : '',
               ].filter(Boolean).join(' ');
-              check(Number(bar.dataset.minutes) === minutes && bar.title === `${monthName} · ${amount}` &&
-                bar.title === bar.getAttribute('aria-label'), 'monthly focus amount and accessible label');
+              const focused = cells.filter(cell => Number(cell.dataset.minutes) > 0).length;
+              const state = month === date.slice(0, 7) ? 'partial' : month > date.slice(0, 7) ? 'future' : 'complete';
+              const label = bar.getAttribute('aria-label');
+              check(Number(bar.dataset.minutes) === minutes && Number(bar.dataset.days) === focused && bar.dataset.state === state &&
+                label.startsWith(monthName + ' · ') && (state === 'future' ? label.includes('—') :
+                  label.includes(` · ${amount} · ${focused} `) && (state !== 'partial' || label.includes(shortDate(date)))),
+                'monthly activity, accessible label and date states');
               check(bar.textContent === monthLabels[index], 'chart month abbreviation');
               const fill = bar.querySelector('i');
               check(getComputedStyle(fill).backgroundColor === 'rgb(29, 95, 191)', 'bar colour');
-              check(Math.abs(rect(fill).height - (rect(fill.parentElement).height - 1) * minutes / peak) <= 1, 'proportional bar');
+              check(Math.abs(rect(fill).height - rect(fill.parentElement).height * minutes / scale) <= 1, 'proportional bar');
             });
             const notes = screen.querySelector('.year-notes');
             const fields = all('.year-notes .field');
             check(fields.length === 2, 'both review fields');
             for (const field of fields) {
               const textarea = field.querySelector('textarea');
+              check(textarea.placeholder.length > 20, 'localized writing cue');
               check(rect(textarea).height >= 72, 'review textarea minimum height');
-              check(rect(field).bottom <= rect(notes).bottom, 'review fields fit');
+              check(rect(field).bottom <= rect(notes).bottom, `review fields fit (field bottom ${rect(field).bottom}, panel ${rect(notes).top}–${rect(notes).bottom}, rows ${getComputedStyle(notes).gridTemplateRows})`);
             }
             check(Math.abs(rect(fields[0]).height - rect(fields[1]).height) <= 1, 'review fields share available height');
             check(all('.year-quarter [aria-current="date"]').length === 1, 'current quarter');
@@ -139,7 +177,9 @@ try {
               const expected = weekdays.map(day => format({ weekday: 'narrow' }).format(day)).join(',');
               for (const month of months) {
                 check(all('.year-mini-weekday', month).map(el => el.textContent).join(',') === expected, 'phone weekday header');
+                check(month.getAttribute('aria-label')?.endsWith(month.querySelector('.year-month-detail').textContent), 'phone textual month detail');
               }
+              check(all('.year-mini[data-focused]').length > 0 && getComputedStyle(all('.year-mini[data-focused]')[0]).fontWeight === '700', 'phone non-colour focus marker');
               window.scrollTo(0, root.scrollHeight);
               const nav = document.querySelector('.tabbar');
               const navGap = nav ? rect(nav).top - rect(screen.querySelector('.year-notes')).bottom : -1;
@@ -149,7 +189,7 @@ try {
               check(root.scrollHeight === innerHeight, 'vertical document scroll');
               check(Math.abs(rect(view).bottom - innerHeight + 32) <= 1, `bottom at ${rect(view).bottom}`);
               const summary = screen.querySelector('.year-summary');
-              check(summary.scrollHeight <= summary.clientHeight + 1, 'summary fits with five subjects');
+              check(summary.scrollHeight <= summary.clientHeight + 1, `summary fits with five subjects (${summary.scrollHeight}/${summary.clientHeight}px)`);
               const weekdayLabels = all('.year-weekdays span').map(el => el.textContent).filter(Boolean);
               check(weekdayLabels.join(',') === [0, 2, 4].map(i => format({ weekday: 'short' }).format(weekdays[i])).join(','), 'desktop weekday labels');
               const months = all('.year-heat-month');
@@ -176,7 +216,7 @@ try {
                   const day = cell.dataset.date;
                   const fullDate = format({ dateStyle: 'long' }).format(new Date(day + 'T12:00:00Z'));
                   check(Math.abs(rect(cell).width - rect(cell).height) <= 1 && rect(cell).width > 0, `square cell ${day}`);
-                  check(cell.getAttribute('aria-label')?.startsWith(fullDate + ' · ') && cell.title === cell.getAttribute('aria-label'), `accessible date and amount ${day}`);
+                  check(cell.getAttribute('aria-label')?.startsWith(fullDate + ' · '), `accessible date and amount ${day}`);
                   check(cell.getAttribute('href') === `/day/${day}`, `day link ${day}`);
                   check(Math.abs(rect(cell).top - rect(area).top - (offset + index) % 7 * stride) <= 1, `week-start alignment ${day}`);
                   const weekday = labels[(offset + index) % 7];
@@ -195,12 +235,52 @@ try {
             return [...new Set(errors)];
           }, { year, date, weekStart, lang });
           assert.deepEqual(issues, [], label);
+          const january = page.locator('.year-bar').first();
+          await january.click();
+          const monthDetail = page.locator('.year-chart-detail');
+          const januaryLabel = await january.getAttribute('aria-label');
+          assert.ok((await monthDetail.textContent()).includes(januaryLabel.split(' · ').slice(1).join(' · ')), `${label}: chart readout`);
+          assert.equal(await monthDetail.locator('a').getAttribute('href'), `/month/${year}-01`);
           if (width > 860) {
-            const first = page.locator('.year-cell').first();
-            await first.focus();
+            const cells = page.locator('.year-cell');
+            assert.equal(await page.locator('.year-cell[tabindex="0"]').count(), 1);
+            await page.locator('.stepper a').last().focus();
             await page.keyboard.press('Tab');
-            const focused = page.locator('.year-cell').nth(1);
-            assert.equal(await focused.evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle === 'solid'), true, `${label}: calendar keyboard focus`);
+            assert.equal(await page.locator('.year-cell:focus').getAttribute('data-date'), date);
+            for (const [key, index] of [['Home', 0], ['ArrowLeft', 0], ['ArrowRight', 7], ['ArrowDown', 8], ['ArrowUp', 7], ['End', await cells.count() - 1]]) {
+              await page.keyboard.press(key);
+              assert.equal(await cells.nth(index).evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle === 'solid'), true, `${label}: ${key}`);
+              assert.equal(await page.locator('.year-date-readout').textContent(), await cells.nth(index).getAttribute('aria-label'));
+            }
+            await cells.first().hover();
+            assert.equal(await page.locator('.year-date-readout').textContent(), await cells.first().getAttribute('aria-label'));
+            await page.keyboard.press('Tab');
+            assert.equal(await page.locator('.year-cell:focus').count(), 0);
+            await page.locator('.year-cell[tabindex="0"]').focus();
+            const dayUrl = await page.locator('.year-cell:focus').getAttribute('href');
+            await page.keyboard.press('Enter');
+            await page.waitForURL(`**${dayUrl}`);
+          } else {
+            for (const link of await page.locator('.year-section-links a').all()) {
+              const target = await link.getAttribute('href');
+              await link.click();
+              assert.equal(await page.locator(target).evaluate(el => el === document.activeElement &&
+                el.getBoundingClientRect().top < document.querySelector('.tabbar').getBoundingClientRect().top &&
+                el.getBoundingClientRect().bottom > 0), true, `${label}: section link ${target}`);
+            }
+          }
+          if (width === 390 || (width === 1280 && theme === 'dark')) {
+            await page.goto(`${server.url}/year/${Number(year) + 1}`);
+            await page.locator('#year-change').waitFor();
+            await page.waitForLoadState('networkidle');
+            assert.equal(await page.locator('.year-headline, .year-baseline').count(), 0, 'future year has no activity summary');
+            assert.equal(await page.locator('.year-bar[data-state="future"]').count(), 12);
+            await page.goto(`${server.url}/year/${prior - 1}`);
+            await page.locator('.year-stats').waitFor();
+            await page.waitForLoadState('networkidle');
+            assert.equal(await page.locator('.year-headline, .year-baseline').count(), 0, 'empty past year has no data headline or baseline');
+            assert.equal(await page.locator('.year-period').textContent(),
+              lang === 'en' ? '1 Jan – 31 Dec' : '1 Oca – 31 Ara');
           }
           console.log(`ok ${label}`);
         } finally {

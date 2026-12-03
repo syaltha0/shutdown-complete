@@ -240,7 +240,22 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
   } as Record<string, [string, string]>,
   loading: 'Opening your planner…',
   unreachable: 'The planner’s server is not answering. It may be starting or down; this page tries again on its own.',
-  year: { progress: (done: number, total: number) => `${done} of ${total} goals done`, noGoals: 'No goals', plan: 'Plan', monthly: 'Monthly deep work', months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], future: 'Not yet reached', noRecord: 'No record', legend: ['0', '<30 min', '30–60 min', '1–2 h', '2+ h'], title: 'Year', prev: 'Previous year', next: 'Next year', current: 'This year', heat: 'Deep work', days: 'Focused days', streak: 'Longest streak', shutdowns: 'Shutdown days', top: 'Top subjects', review: 'Year review', good: 'What did I do well this year?', change: 'What will I change next year?', go: 'Go to year', time: (n: number) => Math.floor(n / 60) + ' h ' + (n % 60) + ' m' },
+  year: {
+    heatmap: 'Heatmap', statistics: 'Stats', quarters: 'Quarters', sections: 'Year sections',
+    dayCount: (count: number) => count === 1 ? '1 day' : `${count} days`,
+    focusedCount: (count: number) => count === 1 ? '1 focused day' : `${count} focused days`,
+    through: (date: string) => `Through ${date}`,
+    openQuarter: 'Open quarter', openMonth: 'Open month', noGoalsYet: 'No quarter goals yet',
+    cues: { good: 'A result you can point to and what helped', change: 'One change to try in the first quarter' },
+    topScope: 'Named focus sessions', focusHistory: 'Focus history',
+    keys: 'Use up and down for days, left and right for weeks, Home and End for the year boundaries, and Enter to open the day.',
+    headline: (month: string, subject?: string) => subject
+      ? `You focused most in ${month}, with ${subject} as your leading subject.`
+      : `You focused most in ${month}.`,
+    baseline: (year: number, amount: string, days: number, shutdowns: number) =>
+      `Same period in ${year} · ${amount} deep work · ${days} focused · ${shutdowns} ${shutdowns === 1 ? 'shutdown' : 'shutdowns'}`,
+    planning: 'Planning ahead',
+    progress: (done: number, total: number) => `${done} of ${total} goals done`, noGoals: 'No goals', plan: 'Plan', monthly: 'Monthly deep work', months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], future: 'Not yet reached', noRecord: 'No record', legend: ['0', '<30 min', '30–59 min', '1:00–1:59 h', '2+ h'], title: 'Year', prev: 'Previous year', next: 'Next year', current: 'This year', heat: 'Deep work', days: 'Focused days', streak: 'Longest focus streak', shutdowns: 'Shutdown days', top: 'Top subjects', review: 'Year review', good: 'What did I do well this year?', change: 'What will I change next year?', go: 'Go to year', time: (n: number) => Math.floor(n / 60) + ' h ' + (n % 60) + ' m' },
   nav: { home: 'Overview', inbox: 'Tasks', countdown: 'Countdown', boards: 'Boards', today: 'Today', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year', focus: 'Focus', habits: 'Habits', metrics: 'Metrics', shutdown: 'Shutdown', settings: 'Settings', more: 'More' },
   save: { loading: 'Loading…', saved: 'Saved', saving: 'Saving…', unsaved: 'Saving…', error: 'Not saved', conflict: 'Updated from another device', offline: 'Offline' },
   offlineNotice: 'You are offline. Your changes are kept on this screen and will be saved when the connection is back.',
