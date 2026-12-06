@@ -13,6 +13,7 @@
 /* the frame ends where the cards end (index 220 + gap 40 + cards 1500), so the save status, the tab rule and the
    cards share one right edge on wide screens */
 .settings-frame { width: 100%; max-width: 1760px; }
+.settings-frame > .title-row .sub { overflow-wrap: anywhere; }
 .settings-layout { display: grid; grid-template-columns: 220px minmax(0, 1500px); gap: 0 40px; align-items: start; }
 .settings { --row-hover: color-mix(in srgb, var(--raised) 55%, var(--surface)); --set-control: 40px; display: block; width: 100%; max-width: none; min-width: 0; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .settings-group { margin: 44px 0 16px; font-size: 20px; line-height: 28px; font-weight: 500; color: var(--text); scroll-margin-top: 24px; }
@@ -49,7 +50,7 @@
 .set-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .set-summary { margin-right: 4px; color: var(--muted); font-size: 15px; line-height: 20px; white-space: nowrap; }
 .set-summary:last-child { margin-right: 0; }
-.set-email-change .set-summary { max-width: min(100%, 20rem); white-space: normal; overflow-wrap: anywhere; }
+.set-account-name .set-summary, .set-email-change .set-summary { max-width: min(100%, 20rem); white-space: normal; overflow-wrap: anywhere; }
 .set-clip { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .set-body { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 

@@ -49,7 +49,7 @@ export function AccountSettings() {
   return (
     <div className="settings-layout"><SettingsIndex label={T.sectionNav} groups={(['profile', 'security', 'sessions', 'apps', 'danger'] as const).map(key => ({ id: 'account-' + key, label: T.settingGroups[key] }))} /><div className="settings" tabIndex={0}>
       <SettingsGroup id="account-profile" title={T.settingGroups.profile}>
-        <SettingDisclosure id="a-account" {...settingMetadata()['a-account']} summary={user.name}>
+        <SettingDisclosure id="a-account" {...settingMetadata()['a-account']} summary={user.name} className="set-account-name">
           <form className="set-fields" onSubmit={(e) => e.preventDefault()}>
             <div className="field grow"><label htmlFor="a-name">{A.name}</label>
               <input id="a-name" className="input" value={name} autoComplete="name" disabled={nameA.busy} onChange={(e) => setName(e.target.value)} /></div>
@@ -176,7 +176,7 @@ function Passkeys() {
     {act.done && list && list.length > 0 && <p className="ok-line" role="status">{T.passkeys.added}</p>}
   </>;
   return (
-    <Row id="a-pk" {...settingMetadata()['a-pk']} summary={!supported ? W.passkeysUnsupported : list ? W.passkeysSummary(list.length) : undefined} body={body}>
+    <Row id="a-pk" {...settingMetadata()['a-pk']} summary={!supported ? W.passkeysUnsupported : list ? W.passkeysSummary(list.length) : undefined} body={list?.length || rename.error || act.error ? body : undefined}>
       {supported && <button className="btn" type="button" disabled={act.busy} onClick={() => act.run(async () => {
         try { await addPasskey(displayDevice(deviceName(), T)); } catch (err) { if (err instanceof DOMException) throw new ApiError(0, 'cancelled', { error: 'cancelled' }); throw err; }
         await load();
