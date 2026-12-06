@@ -86,7 +86,7 @@ try {
  const month=read.locator('.hv-month').last();await month.focus();
  assert.match(await month.getAttribute('aria-label'),/ay henüz bitmedi/);
  assert.equal(await month.locator('.hv-month-detail').isVisible(),true,'monthly value shows on focus');
- await read.locator('.hv-disclosure').click();
+ await p.keyboard.press('Escape'); // the drawer is modal: it closes from its own controls, not the row behind it
  await p.locator('#habit-swim .hv-disclosure').click();
  await p.locator('#habit-swim .hv-stat-help button').click();
  const swim=await p.locator('#habit-swim .hv-stat-note').innerText();
