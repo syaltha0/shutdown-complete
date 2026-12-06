@@ -581,7 +581,7 @@ function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: string; de
             ? [m.target != null ? T.target(`${m.target} ${m.unit}`.trim()) : '', m.id === 'deep' ? T.plannedDeep(duration(deepPlanned)) : ''].filter(Boolean).join(' · ')
             : '';
           return (
-            <div className={`metric-row${m.kind === 'check' ? ' metric-check' : ''}`} key={m.id}>
+            <div className={`metric-row${m.kind === 'check' ? ' metric-check' : ''}${hint ? ' metric-wide' : ''}`} key={m.id}>
               <label className="name" htmlFor={`m-${m.id}`}>{m.name}{hint && <small>{hint}</small>}</label>
               {m.kind === 'check' ? (
                 <input id={`m-${m.id}`} type="checkbox" className="check lg" checked={v === true} onChange={(e) => setMetric(m.id, e.target.checked)} />
