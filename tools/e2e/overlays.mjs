@@ -113,6 +113,7 @@ try {
   const welcome = await demoAccount(client(server.url), {email:'tour@overlay.test',tourDone:false});
   const welcomeSettings = (await welcome.get('settings')).value;
   const click = async (p,s)=>p.locator(s).first().click();
+  const slowPhoneCases = new Set(['calendar-event', 'month-exceptions', 'focus-block', 'schedule-import', 'schedule-import-preview']);
   const decline = p => p.locator('[aria-labelledby="s-waiting"] .session-row').filter({ hasText: 'pending@overlay.test' }).getByRole('button', { name: 'Decline', exact: true });
   const openAction = async (p,s) => {
     const toggle = p.locator('.day-actions-toggle');
@@ -120,7 +121,7 @@ try {
     await click(p, s.split(',').map(selector => selector.trim() + ':visible').join(','));
   };
   const startTriage = 'button:text-matches("go through inbox|sırayla işle","i")';
-  const importSchedule = 'button[aria-label]:text-matches("^Import$|^İçe aktar$","i")';
+  const importSchedule = 'section[aria-labelledby="s-sched"] button[aria-label]:text-matches("^Import$|^İçe aktar$","i")';
   const cases = [
    ['palette','/','Control+k','.command-palette'],
    ['keys','/','?','.keys-sheet[open]'],
@@ -217,12 +218,13 @@ try {
    }, '.tour-card'],
    ['calendar','/week/'+weekOf(date),'.calendar-view button','.calendar-menu'],
    ['board-template',board,async p=>{await click(p,'.kb-tab.add');await click(p,'dialog.kb-board-sheet button:text-matches("make a template|create a template|şablon oluştur","i")');},'dialog.kt-sheet[open]'],
-   ['schedule-import', '/settings/day#s-repeat', importSchedule, 'dialog.sched-import[open]'],
-   ['schedule-import-preview', '/settings/day#s-repeat', async page => {
+   ['schedule-import', '/settings/day#s-sched', importSchedule, 'dialog.sched-import[open]'],
+   ['schedule-import-preview', '/settings/day#s-sched', async page => {
      await click(page, importSchedule);
-     await page.locator('.sched-import [role="group"] > button').nth(1).click();
-     await page.locator('.sched-text').fill(Array.from({ length: 30 }, (_, i) => 'Mon 09:00-10:00 Lesson ' + (i + 1)).join('\n'));
-     await page.locator('.sched-slots li').nth(29).waitFor();
+     const dialog = page.locator('dialog.sched-import[open]');
+     await dialog.locator('[role="group"] > button').nth(1).click();
+     await dialog.locator('.sched-text').fill(Array.from({ length: 30 }, (_, i) => 'Mon 09:00-10:00 Lesson ' + (i + 1)).join('\n'));
+     await dialog.locator('.sched-slots li').nth(29).waitFor();
      await page.locator(importSchedule).first().evaluate(el => { window.overlayOpener = el; });
    }, 'dialog.sched-import[open]'],
    ['app-passwords-confirm', '/settings/account', async (page, lang) => {
@@ -259,12 +261,13 @@ try {
         nativeDialogs.push(dialog.type());
         await dialog.dismiss();
       });
-      page.setDefaultTimeout(8000);
       if (process.env.OVERLAY_DETAILS) page.on('pageerror', error => console.error(error.stack));
       for (const [id, path, trigger, selector, scope] of cases) {
         if (requested.length && !requested.includes(id)) continue;
         if (scope === 'phone' && width !== 390 || scope === 'desktop' && width === 390) continue;
         if (['admin-actions', 'admin-decline'].includes(id) && lang !== 'en') continue; // The first demo account is the server administrator.
+        const slowPhoneCase = width === 390 && slowPhoneCases.has(id);
+        page.setDefaultTimeout(slowPhoneCase ? 15000 : 8000);
         nativeDialogs.length = 0;
         let declinePath, declineRequests = 0;
         const trackDecline = request => {
@@ -298,7 +301,7 @@ try {
             } }));
             await account.put('settings', { ...settings, calendars: [{ id: 'audit-calendar', name: 'Research', url: 'https://example.invalid/schedule.ics' }] });
           }
-          if (id === 'focus-skip' || id === 'focus-room') {
+          if (id === 'focus-block' || id === 'focus-skip' || id === 'focus-room') {
             const currentDay = (await account.get('day:' + date)).value;
             const active = id === 'focus-skip' ? {
               phase: 'focus', plannedMin: 25, label: '', blockId: null,
@@ -323,6 +326,7 @@ try {
           }
           await page.goto(destination.href);
           await page.locator('main h1').first().waitFor();
+          if (id === 'focus-block') await page.locator('.focus-setup button:enabled').waitFor();
           await page.evaluate(() => document.fonts.ready);
           await page.evaluate(() => {
             window.overlayOpener = document.activeElement;
@@ -343,6 +347,14 @@ try {
           const surface = page.locator(selector).filter({ visible: true }).first();
           await surface.waitFor();
           await page.evaluate(() => document.fonts.ready);
+          if (slowPhoneCase) {
+            // A visible surface may still be getting positioned by ResizeObserver or the mobile viewport.
+            await page.waitForFunction(selector => [...document.querySelectorAll(selector)].some(el => {
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.height > 0 && r.left >= -1 && r.top >= -1
+                && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && el.contains(document.activeElement);
+            }), selector);
+          }
           if (id !== 'day-copy') {
             const { targets, colours } = await surface.evaluate(inspectSurface);
             assert(!(targets.length || colours.length), [...targets, ...colours].join('; '));

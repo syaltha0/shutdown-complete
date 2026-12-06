@@ -36,8 +36,8 @@ try {
  check('focus section click updates indicator',await card('s-focus').locator('.fc-nav button').last().getAttribute('aria-current')==='true');
  check('focus section click scrolls page',await card('s-focus').locator('.focus-config > section').last().evaluate(e=>e.getBoundingClientRect().top>=0));
  await card('s-focus').locator('.focus-config > section').first().evaluate(e=>e.scrollIntoView());
- await page.waitForTimeout(100);
- check('focus indicator follows manual page scroll',await card('s-focus').locator('.fc-nav button').first().getAttribute('aria-current')==='true');
+ const firstFocusTab = page.locator('.fc-nav button').first();
+ check('focus indicator follows manual page scroll', await firstFocusTab.and(page.locator('[aria-current="true"]')).waitFor().then(() => true, () => false));
  await settings();
  await page.locator('#s-end').selectOption('whole');check('end of day persists',(await saved()).wholeDay===true);await go('/day/'+next);await page.locator('.hours').first().waitFor();check('end of day shows full grid',(await page.locator('.hours').first().innerText()).includes('00:00')&&(await page.locator('.hours').first().innerText()).includes('23:00'));await settings();
  await page.locator('#s-start').selectOption('6'); await page.locator('#s-end').selectOption('22'); await saved();

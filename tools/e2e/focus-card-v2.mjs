@@ -285,18 +285,28 @@ try {
     await phoneApi.put(pk, { ...pd, focus: { sessions: [], active: run(25, 8) } });
     await q.goto(s.url + '/focus');
     await q.locator('.focus-secondary').waitFor();
-    const row = () => q.evaluate(() => { const bs = [...document.querySelectorAll('.focus-secondary .btn')].map((e) => e.getBoundingClientRect()); const box = document.querySelector('.focus-secondary').getBoundingClientRect(); return { oneRow: new Set(bs.map((r) => Math.round(r.top))).size === 1, min: Math.min(...bs.map((r) => r.height)), inside: bs.every((r) => r.left >= box.left - 1 && r.right <= box.right + 1), page: document.documentElement.scrollWidth <= document.documentElement.clientWidth }; });
-    let m = await row();
-    check(`phone ${pw} (${lang}): the controls sit on one row, 44 px tall, inside the card`, m.oneRow && m.min >= 44 && m.inside && m.page);
+    const row = (confirmation) => q.evaluate((confirmation) => {
+      const controls = document.querySelector('.focus-secondary');
+      const bs = [...controls.querySelectorAll('.btn')].map((e) => e.getBoundingClientRect());
+      const box = controls.getBoundingClientRect();
+      return {
+        oneRow: new Set(bs.map((r) => Math.round(r.top))).size === 1,
+        min: Math.min(...bs.map((r) => r.height)),
+        inside: bs.every((r) => r.left >= box.left - 1 && r.right <= box.right + 1),
+        page: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        asking: !confirmation || controls.querySelectorAll(confirmation).length === 1,
+      };
+    }, confirmation);
+    await q.evaluate(() => document.fonts.ready);
+    const fits = (m) => m.oneRow && m.inside && m.page && m.asking;
+    check(`phone ${pw} (${lang}): the controls sit on one row, 44 px tall, inside the card`, await until(async () => {
+      const m = await row();
+      return fits(m) && m.min >= 44;
+    }));
     await q.locator('.focus-stop').tap();
-    await q.waitForTimeout(200);
-    m = await row();
-    check(`phone ${pw} (${lang}): still one row while Stop asks`, m.oneRow && m.inside && m.page && await q.locator('.focus-stop.danger').count() === 1);
+    check(`phone ${pw} (${lang}): still one row while Stop asks`, await until(async () => fits(await row('.focus-stop.danger'))));
     await q.locator('.focus-secondary .btn').first().tap();
-    await q.waitForTimeout(200);
-    m = await row();
-    if (!(m.oneRow && m.inside && m.page)) console.log(JSON.stringify(m));
-    check(`phone ${pw} (${lang}): still one row while Reset asks`, m.oneRow && m.inside && m.page);
+    check(`phone ${pw} (${lang}): still one row while Reset asks`, await until(async () => fits(await row('.btn:first-child.danger'))));
     await phoneCtx.close();
   }
   // ---------- 4. resetting the cycle ----------
