@@ -68,6 +68,17 @@ export function Habits({ id }: { id: string }) {
     (detailEdit ? drawer?.querySelector<HTMLElement>('.hv-field-name input') : drawer?.querySelector<HTMLElement>('.hv-drawer-close'))?.focus({preventScroll: true});
     // Focus enters the drawer only when opening a new habit.
   }, [opened]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A habit that moves to another time-of-day section is drawn again in its new place: keep its drawer open there
+  // and give focus back to the field that was in use, instead of dropping the person out of the edit.
+  const drawerFocus = useRef<string | null>(null);
+  useEffect(() => {
+    if (!opened) return;
+    const drawer = document.getElementById(`detail-${opened}`) as HTMLDialogElement | null;
+    if (!drawer || drawer.open) return;
+    drawer.showModal();
+    const label = drawerFocus.current;
+    (label ? [...drawer.querySelectorAll<HTMLElement>('[aria-label]')].find(el => el.getAttribute('aria-label') === label) : null)?.focus({ preventScroll: true });
+  });
   const [entering, setEntering] = useState(true);
   const motionSequence = useRef(0);
   const reduced = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -305,7 +316,7 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
             <button type="button" className="btn ghost hv-disclosure" id={`disclosure-${h.id}`} aria-expanded={open} aria-controls={`detail-${h.id}`} aria-label={T.habitDesign.disclosure(h.name,open)} onClick={e => open ? closeDetail() : openDetail(h.id, false, e.currentTarget)}><IconRight /></button>
           </div>
           {(open || !opened && visibleDetail === h.id) && <dialog id={`detail-${h.id}`} className="hv-detail hv-drawer" aria-labelledby={`detail-title-${h.id}`}
-            data-open={open} inert={!open} onKeyDown={e => {
+            data-open={open} inert={!open} onFocus={e => { drawerFocus.current = e.target.getAttribute('aria-label'); }} onKeyDown={e => {
               if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); closeDetail(); }
               containOverlayTab(e.currentTarget, e);
             }}>
