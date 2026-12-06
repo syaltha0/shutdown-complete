@@ -469,6 +469,11 @@
   .focus-run { min-height: 88px; }
   .focus-grid .focus-secondary { padding-top: 4px; }
   .focus-grid .focus-panel .focus-secondary .btn { min-height: 32px; }
+  /* two sessions and their total stay inside the card on a 657px laptop window */
+  .focus-grid .session { min-height: 0; padding: 6px 0; row-gap: 0; }
+  .focus-grid .session .more { -webkit-line-clamp: 1; line-clamp: 1; }
+  .focus-grid .session.total { min-height: 28px; padding-top: 4px; }
+  .focus-grid > .stack > .focus-sessions:has(.total) { min-height: max-content; }
 }
 @media (min-width: 1000px) and (max-height: 600px) {
   .grid.top.focus-grid { min-height: 0; }
