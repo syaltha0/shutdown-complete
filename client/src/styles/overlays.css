@@ -166,6 +166,8 @@ dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
     min-inline-size: var(--overlay-touch);
     min-block-size: var(--overlay-touch);
   }
+  .overlay-pop.tk-tools-body .overlay-header .overlay-close,
+  .bp-option { min-block-size: var(--overlay-touch); }
   .kb-people-pop a[href] { display: inline-flex; align-items: center; }
   .kb-swatches { flex-wrap: wrap; }
 }
