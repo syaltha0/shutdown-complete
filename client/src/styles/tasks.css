@@ -265,9 +265,9 @@ label.btn { cursor: pointer; }
  .tk-main > .tk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
  .tk-head h2 { display: none; }
  .tk-head .tk-search { flex: 1 0 100%; }
- .tk-head .tk-tools { margin-left: auto; }
+ /* the tools sit in one row under the search, a size down so all three fit a phone */
+ .tk-head > .btn, .tk-head .tk-tools summary { height: 32px; padding-inline: 8px; font-size: 13px; }
  .tk-search, .tk-search .input { width: 100%; min-width: 0; }
- .tk-tools summary { font-size: 12px; padding-inline: 8px; }
 }
 
 /* going through the inbox one task at a time (components/InboxTriage.tsx): a small card, one-tap decisions */
