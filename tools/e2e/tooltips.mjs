@@ -36,7 +36,7 @@ try {
     await page.locator('.b-today .b-add, .b-today .b-round-action').first().click();
     const dialog = page.locator('dialog.quick-capture[open]'); await dialog.waitFor();
     const input = await dialog.locator('input').boundingBox(), submit = await dialog.locator('button[type=submit]').boundingBox();
-    assert.ok(Math.abs(input.y - submit.y) < 2 && submit.x > input.x + input.width, 'field and button on one line');
+    assert.ok(submit.y >= input.y + input.height && submit.x + submit.width <= input.x + input.width + 1, 'the add button sits in the footer under the field');
     const d = await dialog.boundingBox();
     assert.ok(d.y + d.height < height - 40 && Math.abs(d.x + d.width / 2 - width / 2) < 2, 'centred, not stuck to the bottom');
     await dialog.locator('input').fill('Tooltip test task'); await dialog.locator('input').press('Enter');
