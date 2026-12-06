@@ -175,7 +175,7 @@
   .mini-timer .mt-text { flex: 1; max-width: none; }
   .mini-timer, .mini-timer[data-open="true"] { width: calc(100vw - 24px); max-width: none; }
   .date-add { grid-template-columns: minmax(0, 1fr) auto; }
-  .date-add input[type="date"] { grid-column: 1 / -1; }
+  .date-add :is(input[type="date"], select) { grid-column: 1 / -1; } /* the date on its own row, the text and Add beside each other below */
   .habit-add { grid-template-columns: minmax(0, 1fr) auto; padding: 16px; }
   .cal-day { min-height: 68px; padding: 4px 4px 8px; }
   .cal-day .dv, .cal-day .rem { overflow-wrap: anywhere; display: none; }

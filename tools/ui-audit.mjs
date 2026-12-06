@@ -27,11 +27,11 @@ try {
   for (const [name, url] of Object.entries(routes)) {
     if (only && !only.split(',').includes(name)) continue;
     for (const width of (process.env.WIDTHS ?? '1440,390').split(',').map(Number)) {
-      await p.setViewportSize({ width, height: width === 390 ? 844 : width >= 1920 ? 1080 : 900 });
+      await p.setViewportSize({ width, height: width < 500 ? 844 : width < 1000 ? 1024 : width >= 1920 ? 1080 : 900 });
       await p.goto(s.url + url);
       await p.waitForTimeout(700);
       await p.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
-      await p.screenshot({ path: join(out, `${name}-${width}-${theme}${lang === 'en' ? '' : '-' + lang}.png`), fullPage: width === 390 });
+      await p.screenshot({ path: join(out, `${name}-${width}-${theme}${lang === 'en' ? '' : '-' + lang}.png`), fullPage: width < 1000 });
     }
   }
   console.log('done');

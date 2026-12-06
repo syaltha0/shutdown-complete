@@ -23,6 +23,7 @@
   .title-row { flex-direction: column; align-items: stretch; gap: 12px; }
   .title-row h1 { font-size: 22px; line-height: 28px; }
   .title-actions { justify-content: flex-start; }
+  .title-row > .btn { align-self: flex-start; } /* a lone title action keeps its size instead of a full-width bar */
   .title-actions .stamp { order: 9; flex-basis: 100%; }
   .page-left { grid-template-columns: minmax(0, 1fr); }
   .capture { grid-template-columns: minmax(0, 1fr); }
