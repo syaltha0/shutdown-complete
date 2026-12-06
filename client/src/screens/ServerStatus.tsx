@@ -98,7 +98,7 @@ export function ServerStatus() {
     const facts = (rows: [string, React.ReactNode][]) => <dl className="set-facts">{rows.map(([label, value]) => <div className="status-row" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
     const renderBackup = (b: BackupState['list'][number]) => <div className="set-item status-backup-file" key={b.name}>
            <span><b className="num">{date(b.at)}</b><small>{bytes(b.size)} · {T.backup.kinds[b.kind]}</small></span>
-           <MenuButton icon={<IconMore />} label={S.backupActions(date(b.at))} title={S.backupActions(date(b.at))} items={[
+           <MenuButton key={busy ? "refreshing" : "ready"} icon={<IconMore />} label={S.backupActions(date(b.at))} title={S.backupActions(date(b.at))} disabled={busy} items={[
              { key: 'download', label: W.download, hint: S.downloadHint, href: `/api/admin/backups/${encodeURIComponent(b.name)}`, download: true },
              { key: 'restore', label: T.backup.restore, hint: S.restoreAbout, danger: true, disabled: busy, onSelect: () => { setSure(b.name); setPw(''); setBackupError(null); } },
            ]} />
