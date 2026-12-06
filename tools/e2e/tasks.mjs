@@ -228,6 +228,7 @@ try {
   const before = await page.locator('.tk-main .tk-row .tk-title').allTextContents();
   await dragTo(row(before[0]).locator('.tk-grip'), row(before[2]), 12);
   const after = await page.locator('.tk-main .tk-row .tk-title').allTextContents();
+  if (!await page.locator('.tk-tools').getAttribute('open').then(v => v !== null)) await page.locator('.tk-tools summary').click();
   check('a task dragged below another moves there, in one’s own order', after.indexOf(before[0]) === 2 && (await page.locator('.tk-sort select').inputValue()) === 'manual', after.join(' | '));
   await page.reload();
   await page.locator('.tk-main .tk-row').first().waitFor();
