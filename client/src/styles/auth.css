@@ -67,6 +67,13 @@
 .auth-foot { color: var(--muted); font-size: 12px; }
 /* no word left alone on the last line of a short text */
 .auth-sub, .showcase-tag, .welcome-body, .auth-note { text-wrap: pretty; }
+.auth-sub, .auth-note, .auth-form .hint { overflow-wrap: anywhere; }
+.welcome .welcome-step h1 + .profile-intro { margin-top: 0; gap: 8px; }
+.welcome .profile-choice { font-size: 14px; }
+.welcome .profile-choice .input { min-height: 40px; padding-inline: 12px; font: inherit; }
+@media (pointer: coarse), (max-width: 700px) {
+  .welcome .profile-choice .input { min-height: 44px; }
+}
 .pw { position: relative; }
 .pw .input { width: 100%; padding-right: 72px; }
 .pw-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 34px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }

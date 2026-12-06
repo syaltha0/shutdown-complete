@@ -305,7 +305,7 @@ export function Welcome() {
             {step === 2 && (
               <>
                 <h1>{W.trackTitle}</h1>
-                <div className="profile-intro"><p className="welcome-body">{W.trackBody}</p>{!again && <label className="profile-choice">{T.profileChoice} <select aria-label={T.profileChoice} value={daily ? 'daily' : 'all'} onChange={e => setDaily(e.target.value === 'daily')}><option value="daily">{T.dailyProfile}</option><option value="all">{T.allProfile}</option></select></label>}</div>
+                <div className="profile-intro"><p className="welcome-body">{W.trackBody}</p>{!again && <label className="profile-choice">{T.profileChoice} <select className="input" aria-label={T.profileChoice} value={daily ? 'daily' : 'all'} onChange={e => setDaily(e.target.value === 'daily')}><option value="daily">{T.dailyProfile}</option><option value="all">{T.allProfile}</option></select></label>}</div>
                 <div className="pick-group" role="group" aria-labelledby="w-numbers">
                   <span className="label" id="w-numbers">{W.numbers}</span>
                   <div className="wtiles">{NUMBERS.map(metricTile)}</div>
