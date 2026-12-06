@@ -402,7 +402,7 @@ kbd { white-space: nowrap; flex-shrink: 0; display: inline-grid; place-items: ce
 .keys-group h3 { margin: 0 0 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
 
 /* Keep reading, decisions and the forward action within one column. */
-.panel.plan-week { max-width: 880px; padding: clamp(18px, 3vw, 32px); }
+.panel.plan-week { max-width: 880px; padding: var(--card-pad); }
 .plan-week .plan-progress { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
 .plan-week .plan-progress > span { grid-column: auto; margin-inline-start: 6px; }
 .plan-week .welcome-foot { border-top: 1px solid var(--rule); padding-top: 16px; }
