@@ -12,7 +12,13 @@
 .check-row { position: relative; }
 .check-row .row-tools { position: absolute; top: 7px; right: 32px; z-index: 2; display: flex; align-items: center; gap: 2px; padding-left: 6px; border-radius: 8px; background: var(--surface); opacity: 0; pointer-events: none; transition: opacity var(--t-hover) ease; }
 .check-row:hover > .row-tools, .check-row > .row-tools:focus-within, .check-row > .row-tools:has([aria-expanded="true"]) { opacity: 1; pointer-events: auto; }
-@media (hover: none) { .check-row > .row-tools { position: static; opacity: 1; pointer-events: auto; margin-top: 7px; background: none; padding: 0; } }
+/* touch: the tools cannot hide behind hover, so they stay in the row; the text keeps at least 40% of it and the
+   tools drop to a line of their own only when they do not fit beside it (never a column one letter wide) */
+@media (hover: none) {
+  .check-row:has(> .row-tools) { flex-wrap: wrap; }
+  .check-row:has(> .row-tools) > .row-main { flex: 1 1 40%; }
+  .check-row > .row-tools { position: static; opacity: 1; pointer-events: auto; margin: 7px 0 0 auto; background: none; padding: 0; }
+}
 .check-row .row-tool { flex: none; width: 28px; height: 28px; }
 .check-row .row-tool svg { width: 15px; height: 15px; }
 .checklist.nested .check-row .row-tools { top: 2px; right: 28px; }
