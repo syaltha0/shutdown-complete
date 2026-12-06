@@ -13,3 +13,5 @@
 .tk-template-dialog h2 { flex: 1; margin: 0; }
 .tk-template-preview { max-height: 30dvh; overflow: auto; overflow-wrap: anywhere; }
 .tk-template-preview ul { margin-block: 0; padding-inline-start: 22px; }
+/* the submit sits at the end, as in every other dialog footer */
+.tk-template-dialog form > .btn.primary { justify-self: end; }
