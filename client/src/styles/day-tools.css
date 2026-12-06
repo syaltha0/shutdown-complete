@@ -291,3 +291,5 @@
   .agenda-screen > .title-row, .agenda-screen > .notice { flex: none; }
   .agenda-list { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 4px; margin: -4px -4px 0; }
 }
+/* a list of days reads best at a line length; on wide screens it stops at 1120px like other list screens */
+.agenda-screen { max-width: 1120px; }

@@ -26,12 +26,12 @@ try {
   const p = await c.newPage();
   for (const [name, url] of Object.entries(routes)) {
     if (only && !only.split(',').includes(name)) continue;
-    for (const width of [1440, 390]) {
-      await p.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const width of (process.env.WIDTHS ?? '1440,390').split(',').map(Number)) {
+      await p.setViewportSize({ width, height: width === 390 ? 844 : width >= 1920 ? 1080 : 900 });
       await p.goto(s.url + url);
       await p.waitForTimeout(700);
       await p.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
-      await p.screenshot({ path: join(out, `${name}-${width}-${theme}${lang === 'en' ? '' : '-' + lang}.png`), fullPage: width === 1440 ? false : true });
+      await p.screenshot({ path: join(out, `${name}-${width}-${theme}${lang === 'en' ? '' : '-' + lang}.png`), fullPage: width === 390 });
     }
   }
   console.log('done');
