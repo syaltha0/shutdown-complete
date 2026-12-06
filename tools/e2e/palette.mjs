@@ -13,7 +13,7 @@ try {
   const p=await context.newPage();await p.goto(s.url+'/');await p.locator('.rail').waitFor({state:'attached'});
   const open=async()=>{await p.keyboard.press('Control+k');await p.locator('.command-palette').getByRole('combobox').waitFor();};
   const run=async(text)=>{await open();await p.locator('.command-palette').getByRole('combobox').fill(text);await p.keyboard.press('Enter');await p.locator('.command-palette').waitFor({state:'detached'});};
-  await p.keyboard.press('Meta+k');await p.locator('.command-palette').getByRole('combobox').waitFor();await p.keyboard.press('Tab');assert.ok(await p.locator('.command-palette').getByRole('combobox').evaluate(el=>el===document.activeElement));await p.keyboard.press('ArrowDown');assert.equal(await p.getByRole('option',{selected:true}).count(),1);await p.keyboard.press('Escape');
+  await p.keyboard.press('Meta+k');await p.locator('.command-palette').getByRole('combobox').waitFor();assert.ok(await p.locator('.command-palette').getByRole('combobox').evaluate(el=>el===document.activeElement));await p.keyboard.press('Tab');assert.ok(await p.locator('.command-palette').evaluate(el=>el.contains(document.activeElement)),'Tab stays inside the palette');await p.keyboard.press('ArrowDown');assert.equal(await p.getByRole('option',{selected:true}).count(),1);await p.keyboard.press('Escape');
   await run(lang==='tr'?'ayarlar':'settings');await p.waitForURL('**/settings');
   await run('tomorrow');assert.match(p.url(),/\/day\/\d{4}-\d{2}-\d{2}$/);
   await run('next friday');await run('15 kas');assert.match(p.url(),/11-15$/);
