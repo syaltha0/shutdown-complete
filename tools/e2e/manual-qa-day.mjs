@@ -27,8 +27,8 @@ try {
  const focused=(await api.get(key)).value.focus;
  check('B8 immediate skip adds no round',!focused?.sessions.length&&!focused?.skippedRounds);
  await p.goto(s.url+'/shutdown/'+date);
- const done=p.getByRole('button',{name:'Schedule shutdown, complete',exact:true});await done.click();await p.locator('#shutdown-confirm-title').waitFor();
- check('B9 incomplete ritual asks',await p.locator('#shutdown-confirm-title').isVisible());
+ const done=p.getByRole('button',{name:'Schedule shutdown, complete',exact:true});await done.click();await p.locator('dialog.shutdown-confirm[open]').waitFor();
+ check('B9 incomplete ritual asks',await p.locator('dialog.shutdown-confirm[open]').isVisible());
  await p.getByRole('button',{name:'Go back',exact:true}).click();await p.waitForTimeout(800);
  check('B9 Go back keeps day open',!(await api.get(key)).value.shutdown.done);
 } finally {await b.close();await s.stop();}
