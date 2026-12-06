@@ -48,10 +48,12 @@ export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
     )
     .filter((x) => x.date >= t && x.date <= addDays(t, 14))
     .sort((a, b) => a.date.localeCompare(b.date));
+  // empty only once both months have loaded, so the empty state does not flash while they arrive
+  const empty = !ahead.length && m0 != null && m1 != null;
   const calendar = Array.from({ length: 14 }, (_, i) => addDays(monday, i));
   const outside = ahead.filter((x) => x.date > calendar[13]);
   return (
-    <section className={`panel b-ahead${ahead.length ? "" : " is-empty"}`}>
+    <section className={`panel b-ahead${empty ? " is-empty" : ""}`}>
       <CardHead title={<>{B.ahead}</>} aside={outside.length > 2 ? link(`/month/${monthOf(t)}`, B.aheadMore(outside.length - 2)) : undefined} />
       <div className="b-ahead-range">{fmtDay(monday, { month: "short", day: "numeric" })} – {fmtDay(addDays(monday, 13), { month: "short", day: "numeric" })}</div>
       <div className="b-ahead-cal">
@@ -83,7 +85,7 @@ export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
         })}
       </div>
       {/* nothing coming up: the calendar stays readable behind one round action */}
-      {!ahead.length && <div className="b-ahead-over"><RoundAction href={`/month/${monthOf(t)}`} layout="stack" title={B.aheadAddShort} hint={B.aheadHint} /></div>}
+      {empty && <div className="b-ahead-over"><RoundAction href={`/month/${monthOf(t)}`} layout="stack" title={B.aheadAddShort} hint={B.aheadHint} /></div>}
       </div>
       {tomorrow.length > 0 && <a className="b-ahead-tomorrow b-act" href={`/day/${addDays(t, 1)}`} onClick={onLinkClick}><span>{B.aheadTomorrow(time(tomorrow[0].start), tomorrow.length)}</span><b aria-hidden="true">›</b></a>}
       {outside.length > 0 && <div className="b-events">
