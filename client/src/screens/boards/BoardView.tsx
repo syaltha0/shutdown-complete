@@ -199,7 +199,7 @@ export function BoardView({ board, setBoard, onDelete, card, status, error, retr
             <span className="sr-only">{T.kbSearch}</span>
             <input className="input" type="search" placeholder={T.kbSearch} value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
-          {filtering && <span className="kb-bar-note num">{T.kbShown(shown, all)} <button type="button" className="linkish" onClick={() => { setFilter([]); setQuery(''); }}>{T.kbClear}</button></span>}
+          {filtering && <span className="kb-bar-note num">{T.kbShown(shown, all)} <button type="button" className="btn ghost sm" onClick={() => { setFilter([]); setQuery(''); }}>{T.kbClear}</button></span>}
         </div>
         <div className="kb-bar-end">
           <SaveStamp status={status} />

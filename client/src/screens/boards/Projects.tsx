@@ -195,7 +195,7 @@ export function Boards() {
               {due.slice(0, 8).map((x) => (
                 <li key={x.c.id}>
                   <span className={`kb-due-chip${daysTo(x.c.due!) < 0 ? ' late' : daysTo(x.c.due!) === 0 ? ' today' : ''}`}>{dueWords(T, x.c.due!)}</span>
-                  <a className="kb-soon-title" href={x.href} onClick={onLinkClick}>{x.c.title}</a>
+                  <a className="card-link kb-soon-title" href={x.href} onClick={onLinkClick}><span>{x.c.title}</span></a>
                   <small className="muted">{x.project} · {x.board}</small>
                 </li>
               ))}

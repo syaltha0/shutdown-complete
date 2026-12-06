@@ -74,17 +74,17 @@ function ProjectView({ data, set, base, bid, card, status, error, retry, team }:
 
   return (
     <div className="kb-board">
-      <header className="kb-proj">
+      <header className="title-row kb-proj">
         <a className="kb-back" href="/boards" onClick={onLinkClick} aria-label={T.nav.boards}><IconLeft /><span>{T.nav.boards}</span></a>
         <div className="kb-proj-name">
           <h1>{data.name || T.kbUntitled}</h1>
           {team && <span className="kb-team-tag">{T.kbTeam}</span>}
           {data.description && <ProjectDescription text={data.description} />}
         </div>
-        <div className="kb-proj-end">
+        <div className="title-actions kb-proj-end">
           {team && (
             <div className="kb-pop-wrap">
-              <button type="button" className="btn kb-bar-btn kb-members-btn" aria-expanded={menu === 'people'} onClick={() => setMenu(menu === 'people' ? null : 'people')}>
+              <button type="button" className="btn kb-bar-btn kb-members-btn" aria-label={T.kbMembers} aria-expanded={menu === 'people'} onClick={() => setMenu(menu === 'people' ? null : 'people')}>
                 <Faces members={team.members} /><span>{T.kbMembers}</span>
               </button>
               <Pop open={menu === 'people'} onClose={() => setMenu(null)} title={T.kbMembers} align="right" className="kb-people-pop">
@@ -175,7 +175,7 @@ function Members({ team }: { team: Team }) {
                 </li>
               ))}
             </ul>
-          ) : <p className="muted kb-people-none">{social ? T.kbNoFriends : '…'} {social && <a href="/focus" onClick={onLinkClick}>{T.kbToFriends}</a>}</p>}
+          ) : <p className="muted kb-people-none">{social ? T.kbNoFriends : '…'} {social && <a className="card-link" href="/focus" onClick={onLinkClick}>{T.kbToFriends}</a>}</p>}
         </>
       )}
     </div>
@@ -199,7 +199,7 @@ function ProjectDescription({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const long = text.length > 140 || /\n/.test(text);
   return <div className="kb-proj-desc-wrap">
-    <p className="kb-proj-desc" data-open={open || !long}>{text}</p>
-    {long && <button type="button" className="kb-proj-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? T.kbLess : T.kbMore}</button>}
+    <p className="sub kb-proj-desc" data-open={open || !long}>{text}</p>
+    {long && <button type="button" className="btn ghost sm kb-proj-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? T.kbLess : T.kbMore}</button>}
   </div>;
 }
