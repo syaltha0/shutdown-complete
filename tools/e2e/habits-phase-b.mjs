@@ -55,8 +55,9 @@ try {
  assert.equal((await saved()).find(x=>x.id==='journal').slot,'noon');
  assert.deepEqual(await slotButtons(),['Tümü 6','Sabah 2','Öğle 2','Akşam 2']);
  await p.locator('.hv-drawer-close').click();
- // move down stays inside the section
- await p.locator('#habit-walk .hv-row-menu > button').click();
+ await p.locator('.hv-drawer[open]').waitFor({state:'hidden'});
+ // Move down stays inside the section when opened from the keyboard.
+ await p.locator('#habit-walk .hv-row-menu > button').press('Enter');
  const reordered=p.waitForResponse(r => r.url().endsWith('/api/doc/settings') && r.request().method() === 'PUT' && r.status() === 200);
  await p.getByRole('button',{name:'Aşağı taşı',exact:true}).click();await reordered;
  const order=(await saved()).map(x=>x.id);
