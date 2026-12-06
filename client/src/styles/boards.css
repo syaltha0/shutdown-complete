@@ -154,7 +154,7 @@ button.lbl[aria-pressed="true"] { opacity: 1; outline: 1.5px solid currentColor;
 .kb-tile-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .kb-tile-link:focus-visible { outline: none; }
 .kb-tile-link:focus-visible::after { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.kb-tile h2 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 500; overflow-wrap: anywhere; }
+.kb-tile h2 { margin: 0; font-size: var(--fs-section); line-height: 22px; font-weight: 500; overflow-wrap: anywhere; }
 .kb-tile-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted); font-size: 13px; }
 .kb-tile.has-bg .kb-tile-foot { color: rgba(255, 255, 255, 0.8); }
 .kb-tile.has-bg .kb-due-chip { background: rgba(0, 0, 0, 0.26); color: #ffffff; }
@@ -232,7 +232,7 @@ dialog.kb-card-sheet { width: min(820px, calc(100vw - 32px)); max-height: calc(1
 .kb-fav-only.on svg, .kb-star.on svg { fill: currentColor; }
 .kb-part { margin-bottom: 28px; }
 .kb-part > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; }
-.kb-part > header h2 { margin: 0; font-size: 17px; font-weight: 500; }
+.kb-part > header h2 { margin: 0; font-size: var(--fs-section); font-weight: 500; }
 .kb-part > header .muted { font-size: 13px; }
 @media (max-width: 600px) {
   .kb-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 8px; }
@@ -245,7 +245,7 @@ dialog.kb-card-sheet { width: min(820px, calc(100vw - 32px)); max-height: calc(1
 .kb-none { grid-column: 1 / -1; margin: 0; }
 .kb-tiles { margin-bottom: 0; }
 .kb-tile { grid-template-rows: auto 1fr auto; min-height: 140px; }
-.kb-tile h3 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 500; overflow-wrap: anywhere; }
+.kb-tile h3 { margin: 0; font-size: var(--fs-section); line-height: 22px; font-weight: 500; overflow-wrap: anywhere; }
 .kb-tile-link { padding-right: 64px; }
 .kb-tile-desc { position: relative; margin: 0; max-height: 38px; color: var(--muted); font-size: 13px; line-height: 19px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; pointer-events: none; }
 .kb-tile.has-bg .kb-tile-desc { color: rgba(255, 255, 255, 0.82); }

@@ -276,3 +276,5 @@ dialog.sheet .kb-dlg form { padding: 0; }
     grid-template-rows: minmax(0, 1.15fr) 80px repeat(2, minmax(0, 1fr)) minmax(0, 1.15fr);
   }
 }
+/* the title over its date is 2px taller than the old inline date; the dashboard gives it back below the title */
+.title-row:has(+ .home.overview) { margin-bottom: 18px; }
