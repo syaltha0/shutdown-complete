@@ -24,8 +24,7 @@ export function Home() {
   return (
     <>
       <div className="title-row">
-        <h1>{data.T.homeTitle}</h1>
-        <span className="sub">{longDate(data.t)}</span>
+        <div><h1>{data.T.homeTitle}</h1><p className="sub">{longDate(data.t)}</p></div>
         <ReviewPrompt />
       </div>
       <div
