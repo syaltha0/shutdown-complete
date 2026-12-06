@@ -105,10 +105,16 @@ try {
  const rem=p.locator('#habit-stretch .hv-remind');
  await rem.getByRole('button',{name:'Saat ekle',exact:true}).click();await p.waitForTimeout(500);
  await rem.getByRole('button',{name:'Saat ekle',exact:true}).click();await p.waitForTimeout(500);
- await rem.locator('select').nth(1).selectOption('18:30');await p.waitForTimeout(500);
+ await rem.locator('select').nth(1).selectOption('18:30');
  assert.equal(await rem.locator('select').count(),2);
- let st=(await saved()).find(x=>x.id==='stretch');
- assert.deepEqual([st.remindAt,...(st.reminders??[])].sort(),['09:00','18:30']);
+ const reminderTimes = (habit) => [habit.remindAt, ...(habit.reminders ?? [])].sort();
+ const deadline = Date.now() + 8000;
+ let st = (await saved()).find(x => x.id === 'stretch');
+ while (reminderTimes(st).join() !== '09:00,18:30' && Date.now() < deadline) {
+  await p.waitForTimeout(150);
+  st = (await saved()).find(x => x.id === 'stretch');
+ }
+ assert.deepEqual(reminderTimes(st), ['09:00', '18:30']);
  const dueAt=(h,m)=>habitsDue({metrics:[st]},t,h*60+m,()=>undefined).map(x=>x.remindAt);
  assert.deepEqual(dueAt(9,5),['09:00']);assert.deepEqual(dueAt(18,40),['18:30']);assert.deepEqual(dueAt(13,0),[]);
  assert.deepEqual(habitsDue({metrics:[st]},t,18*60+40,()=>({metrics:{stretch:true}})),[],'done: no more reminders');

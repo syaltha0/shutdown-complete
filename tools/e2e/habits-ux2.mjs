@@ -6,7 +6,9 @@ import {startServer,client} from '../lib/server.mjs';
 import {demoAccount,iso} from '../lib/demo.mjs';
 import {shift} from '../../client/src/lib/habits.ts';
 
-const t=iso(new Date()), first=shift(t,-89);
+// The keyboard checks move between four enabled cells in the current week.
+const fixtureNow = new Date(2026, 10, 29, 12);
+const t=iso(fixtureNow), first=shift(t,-89);
 const check=(id,name,extra={})=>({id,name,kind:'check',target:null,unit:'',since:first,...extra});
 const metrics=[check('read','20 sayfa oku'),check('walk','Yürüyüş'),check('old','Eski alışkanlık',{archived:true}),check('swim','Yüzme',{frequency:{mode:'weekly',count:3},pauseRanges:[{from:shift(t,-20),to:shift(t,-10)}]})];
 const shots=process.env.HABITS_UX2_SHOTS??`${process.env.TEMP}/habits-ux2`;mkdirSync(shots,{recursive:true});
@@ -18,7 +20,7 @@ try {
  for(let i=0;i<90;i++){const d=shift(first,i);await api.put('day:'+d,{...base,metrics:{read:d!==t&&i%3!==0,walk:i%2===0,old:i%4===0,swim:i%5===0},skippedHabits:i%11===0?['walk']:[]});}
  const c=await b.newContext({locale:'tr',reducedMotion:'reduce',viewport:{width:1440,height:900}});
  await c.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:s.url}]);
- const p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ const p=await c.newPage();await p.clock.setFixedTime(fixtureNow);const errors=[];p.on('pageerror',e=>errors.push(e.message));
  const open=async()=>{await p.goto(s.url+'/habits');await p.locator('.hv-ledger[aria-busy=false]').waitFor();};
  const saved=async()=>(await api.get('settings')).value.metrics;
  await open();
