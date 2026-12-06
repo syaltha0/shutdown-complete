@@ -47,6 +47,8 @@ try {
   const active=['running','break'].includes(state)?{phase:state==='break'?'short':'focus',startedAt:noon.toISOString(),plannedMin:25,pausedLeft:null,blockId:null,label:''}:null;
   await api.put(key,{...original,columns:[{id:'focus-plan',blocks:[block('next-deep',870,930,'Pilot analysis')]}],metrics:{...original.metrics,[settings.focus?.metricId??'deep']:minutes/60},focus:{active,sessions:Array.from({length:minutes&&state!=='manual'?5:0},(_,i)=>({id:'focus-'+i,minutes:minutes/5,kind:'deep',blockId:null,label:'',start:noon.toISOString(),end:noon.toISOString()}))}});
   for(const [width,height] of [[1440,900],[1366,768],[1904,1015],[390,844]]) for(const theme of ['light','dark']) {
+   // Start the page clock before mounting the timer so its minute interval uses the fixture's start time.
+   await p.clock.setSystemTime(noon);
    await p.setViewportSize({width,height});await p.goto(s.url+'/');const tile=p.locator('.b-focus');await tile.waitFor();await p.waitForTimeout(250);
    await p.evaluate(t=>document.documentElement.dataset.theme=t,theme);
    assert.ok(await tile.evaluate(e=>e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1),'Focus fits '+state+' '+width);
@@ -59,12 +61,13 @@ try {
    await p.screenshot({path:`reports/shots/overview-focus/${state}-${width}-${theme}.png`,fullPage:true});
   }
   if(state==='running') {
-   await p.clock.setSystemTime(noon);
+   const remaining=p.locator('.b-focus .b-rt-summary');
+   assert.match(await remaining.innerText(),/^25\b/,'Initial remaining minutes');
    await p.evaluate(()=>{window.__focusMutations=0;window.__focusObserver=new MutationObserver(list=>window.__focusMutations+=list.length);window.__focusObserver.observe(document.querySelector('.b-focus'),{subtree:true,childList:true,attributes:true,characterData:true});});
    await p.clock.runFor(3200);
    const mutations=await p.evaluate(()=>{window.__focusObserver.disconnect();return window.__focusMutations;});
    assert.equal(mutations,0,'Overview focus stays unchanged between minute ticks');
-   await p.clock.runFor(60000);assert.match(await p.locator('.b-focus .b-rt-summary').innerText(),/24/,'Remaining minutes update');
+   await p.clock.runFor(60000);assert.match(await remaining.innerText(),/^24\b/,'Remaining minutes update');
   }
   await p.locator('.b-focus > .b-round-action, .b-focus .b-rt-body a[href="/focus"]').click();await p.waitForURL('**/focus');
  }
