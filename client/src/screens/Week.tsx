@@ -167,7 +167,7 @@ export function Week({ id }: { id: string }) {
                   </li>
                 ))}
               </ul>
-            ) : <div className="empty">{T.noGoalsFor(T.quarterShort(q))}</div>}
+            ) : quarter ? <div className="empty">{T.noGoalsFor(T.quarterShort(q))}</div> : <div className="skeleton" style={{ height: 120 }} />}
           </section>
         </div>
       </div>

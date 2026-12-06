@@ -67,8 +67,8 @@ export function Agenda({ date }: {date: string}) {
       entries.sort((a,b) => (a.time ?? -1) - (b.time ?? -1));
       const tasks = entries.filter(e => e.task), schedule = entries.filter(e => !e.task);
       const now = new Date(), minute = now.getHours() * 60 + now.getMinutes();
-      return <section className={`panel agenda-day${d === today() ? ' today' : ''}${entries.length ? '' : ' is-empty'}`} key={d}><h2><a href={`/day/${d}`} onClick={onLinkClick}>{longDate(d)}</a></h2>
-        {!entries.length ? <><RoundAction href={`/day/${d}`} title={T.calendarViews.planDay} hint={T.calendarViews.empty} /></> : <>
+      return <section className={`panel agenda-day${d === today() ? ' today' : ''}${entries.length || !days.docs ? '' : ' is-empty'}`} key={d}><h2><a href={`/day/${d}`} onClick={onLinkClick}>{longDate(d)}</a></h2>
+        {!entries.length ? !days.docs ? null : <><RoundAction href={`/day/${d}`} title={T.calendarViews.planDay} hint={T.calendarViews.empty} /></> : <>
           {!!tasks.length && <div className="agenda-task-group"><h3>{T.tasks}</h3><ul>{tasks.map((e,i) => <li key={i} className={`agenda-task${e.done ? ' done' : ''}`}>{e.source ? <label className="agenda-tick"><input type="checkbox" className="check" checked={!!e.done} aria-label={T.doneLabel(e.text)} onChange={() => tick(e.source!)} /><span>{e.text}</span></label> : e.text}</li>)}</ul></div>}
           {!!schedule.length && <ul>{schedule.map((e,i) => <li key={i} className={`agenda-entry${e.time == null ? ' untimed' : ''}${e.end != null && (d < today() || (d === today() && e.end <= minute)) ? ' is-past' : ''}`}>
             {e.time != null && <span className="num">{clock(e.time)}</span>}<span>{e.text}</span>
