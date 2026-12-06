@@ -109,7 +109,7 @@ function SettingsContent() {
         <div>
           <h1>{T.settingsTitle}</h1>
           <p className="sub">{tab === 'planner' ? T.settingsDraft.about : `${user.name} · ${user.email}`}</p>
-          <span className="settings-save" role="status" aria-live="polite">{draftStatus.dirty ? '' : status === 'conflict' && !showConflict ? '' : T.save[status]}</span>
+          <span className="settings-save" role="status" aria-live="polite">{draftStatus.dirty || status === 'saved' ? '' : status === 'conflict' && !showConflict ? '' : T.save[status]}</span>
         </div>
       </div>
       <nav className="tabs settings-tabs" aria-label={T.settingsTitle}>
