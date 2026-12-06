@@ -171,7 +171,7 @@ export function Year({ id }: { id: string }) {
     </div>
     <DocNotice status={status} error={error} retry={retry}/>
     <nav className="year-section-links" aria-label={Y.sections}>
-      {sections.map(([target, label]) => <a href={`#${target}`} key={target}
+      {sections.map(([target, label]) => <a className="card-link" href={`#${target}`} key={target}
         onClick={() => document.getElementById(target)?.focus({ preventScroll: true })}>{label}</a>)}
     </nav>
     <DocNotice status={daily.error || quarters.error || previous.error ? 'error' : 'saved'} error={daily.error || quarters.error || previous.error}
