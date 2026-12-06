@@ -16,6 +16,7 @@
 .card-link.quiet { font-weight: 400; color: var(--muted); justify-self: start; }
 .card-link.quiet::after { display: none; }
 .card-link.quiet:hover { color: var(--text); }
+.auth-form .card-link:hover, .auth .how-link:hover, .welcome .card-link:hover { text-decoration-line: none; }
 .check-line { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .check-line.top { align-items: flex-start; }
 .check-line small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
@@ -44,6 +45,7 @@
 .pw-space { color: var(--warning) !important; }
 .pw-needs > span { position: relative; transition: color 240ms ease; }
 .pw-needs > span.part { white-space: nowrap; }
+.tried .pw-needs > span.part:not(.done) { transition: none; }
 .pw-needs > span::after { content: ""; position: absolute; left: 0; right: 0; top: 55%; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 140ms var(--ease-out); }
 .pw-needs > span.done { color: var(--muted); transition-delay: var(--d, 0ms); }
 /* drawn at an even speed (linear), each part starting when the one on its left is done (timings from PasswordMeter) */
