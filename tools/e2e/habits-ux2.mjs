@@ -14,7 +14,7 @@ const metrics=[check('read','20 sayfa oku'),check('walk','Yürüyüş'),check('o
 const shots=process.env.HABITS_UX2_SHOTS??`${process.env.TEMP}/habits-ux2`;mkdirSync(shots,{recursive:true});
 const s=await startServer({env:process.env.HABITS_TEST_DIST?{STATIC_DIR:process.env.HABITS_TEST_DIST}:{}}),b=await launch();
 try {
- const api=await demoAccount(client(s.url),{lang:'tr'}),settings=(await api.get('settings')).value;
+ const api=await demoAccount(client(s.url),{lang:'tr',today:fixtureNow}),settings=(await api.get('settings')).value;
  await api.put('settings',{...settings,metrics:[]});
  const base=(await api.get('day:'+t)).value;
  for(let i=0;i<90;i++){const d=shift(first,i);await api.put('day:'+d,{...base,metrics:{read:d!==t&&i%3!==0,walk:i%2===0,old:i%4===0,swim:i%5===0},skippedHabits:i%11===0?['walk']:[]});}
