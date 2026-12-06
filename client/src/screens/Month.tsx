@@ -195,7 +195,7 @@ export function Month({ id }: { id: string }) {
             </div></MonthList>
             {dates.length > 5 && <button type="button" className="btn ghost month-dates-toggle" aria-expanded={datesExpanded} aria-controls="month-dates" onClick={toggleDates}>{datesExpanded ? T.monthDatesLess : T.monthDatesMore(dates.length - 5)}</button>}
             <form className="date-add" onSubmit={(e) => { e.preventDefault(); addDate(); }}>
-              <select className="input num" aria-label={T.dateLabel} value={newDate} onChange={(e) => setNewDate(e.target.value)}>{days.map(d => <option key={d} value={d}>{fmtDay(d, { day: 'numeric', month: 'long', year: 'numeric' })}</option>)}</select>
+              <select className="input num" aria-label={T.dateLabel} value={newDate} onChange={(e) => setNewDate(e.target.value)}>{days.map(d => <option key={d} value={d}>{fmtDay(d, { day: 'numeric', month: 'short', year: 'numeric' })}</option>)}</select>
               <input className="input" aria-label={T.whatLabel} placeholder={T.datePh} value={newText} onChange={(e) => setNewText(e.target.value)} />
               <button className="btn" type="submit" disabled={!newText.trim()}><IconPlus />{T.addDate}</button>
             </form>
