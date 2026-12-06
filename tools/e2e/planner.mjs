@@ -217,10 +217,18 @@ try {
     const offer = page.getByRole('button', { name: 'Bring to today' });
     check('open tasks of yesterday are offered on today', await offer.waitFor({ timeout: 6000 }).then(() => true, () => false));
     await offer.click();
-    await wait(1200);
-    const moved = (await doc(`day:${D}`)).tasks.find((x) => x.text === 'Return the library book');
-    check('they move to today and keep the day they were written', moved?.since === y && !(await doc(`day:${y}`)).tasks.some((x) => !x.done && x.text === 'Return the library book'));
-    check('a carried task shows how long it has waited', await page.locator('.item-age', { hasText: '1 day' }).isVisible());
+    const saved = async () => {
+      const [today, yesterday] = await Promise.all([doc(`day:${D}`), doc(`day:${y}`)]);
+      const moved = today?.tasks.find((x) => x.text === 'Return the library book');
+      return moved?.since === y && !yesterday.tasks.some((x) => !x.done && x.text === 'Return the library book');
+    };
+    let carried = false;
+    for (const deadline = Date.now() + 8000; Date.now() < deadline && !carried;) {
+      carried = await saved();
+      if (!carried) await wait(150);
+    }
+    check('they move to today and keep the day they were written', carried);
+    check('a carried task shows how long it has waited', await page.locator('.item-age', { hasText: '1 day' }).first().waitFor().then(() => true, () => false));
 
     await page.goto(`${srv.url}/settings/focus`);
     await page.locator('select[aria-labelledby=s-remind]').selectOption('0');

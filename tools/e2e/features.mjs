@@ -68,18 +68,33 @@ try {
   // ---------- dragging a task onto the grid ----------
   const grip = page.locator('.check-row.grabbable .grip').first();
   const task = await page.locator('.check-row.grabbable .text').first().inputValue();
-  const body = await page.locator('.col.active .col-body').boundingBox();
+  await grip.scrollIntoViewIfNeeded();
+  await grip.click({ trial: true });
+  const offset = (14 * 60 - 540) * 1.2;
+  const hour = page.locator(`.col.active .col-body .line.hour[style="top: ${offset}px;"]`);
+  await hour.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const target = await (await page.waitForFunction((offset) => {
+    const body = document.querySelector('.col.active .col-body');
+    if (!body) return false;
+    const r = body.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + offset + 4;
+    return document.elementFromPoint(x, y)?.closest('.col-body') === body && { x, y };
+  }, offset)).jsonValue();
   const g = await grip.boundingBox();
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await page.mouse.down();
-  const target = { x: body.x + body.width / 2, y: body.y + (14 * 60 - 540) * 1.2 + 4 }; // 14:00
   await page.mouse.move(target.x, target.y, { steps: 12 });
-  check('a dashed preview shows where the task will land', await page.locator('.block.ghost.drop').isVisible());
+  check('a dashed preview shows where the task will land', await page.locator('.block.ghost.drop').waitFor({ timeout: 5000 }).then(() => true, () => false));
   await page.mouse.up();
-  await page.waitForTimeout(400);
+  await page.locator('dialog.sheet[open]').waitFor({ timeout: 5000 });
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(1200);
-  const dropped = (await doc(`day:${D}`)).columns.at(-1).blocks.find((b) => b.label === task);
+  const deadline = Date.now() + 8000;
+  let dropped;
+  do {
+    dropped = (await doc(`day:${D}`)).columns.at(-1).blocks.find((b) => b.label === task);
+    if (dropped?.start === 840 && dropped?.end === 870) break;
+    await page.waitForTimeout(150);
+  } while (Date.now() < deadline);
   check('dropping a task makes a block at that time', dropped?.start === 840 && dropped?.end === 870, JSON.stringify(dropped));
 
   // ---------- printing ----------

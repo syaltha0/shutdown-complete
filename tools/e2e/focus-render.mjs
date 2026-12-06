@@ -46,10 +46,19 @@ const watch = (guard, nodes, ms) => p.evaluate(async ([guard, nodes, ms]) => {
 
 try {
   // ---------- 1. The Focus screen ----------
-  await setActive(run(25, 5), [session(1), session(2), session(3)]);
+  // Start early in a minute so the Today card's legitimate minute update does not land among the timer ticks.
+  const clockStart = new Date(`${D}T12:00:05`);
+  await p.clock.install({ time: clockStart });
+  await setActive(run(25, 5, { startedAt: new Date(+clockStart - 5 * 60000).toISOString() }), [session(1), session(2), session(3)]);
   await open('/focus');
-  await p.locator('.focus-history svg').first().waitFor();
-  await p.waitForTimeout(1500);
+  await p.locator('.focus-history .chart svg').first().waitFor();
+  await p.locator('.focus-sessions .session .l', { hasText: 'Earlier 3' }).waitFor();
+  await p.locator('.focus-side .friends').waitFor();
+  await p.evaluate(async () => {
+    await document.fonts.ready;
+    // Let ResizeObserver place the chart and session rows after the last card and fonts load.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
   const f = await watch(['.focus-history', '.focus-sessions', '.focus-widgets', '.focus-stage .focus-run', '.focus-stage .focus-cycle-summary', '.title-row'], ['.focus-history .chart svg', '.focus-sessions .session', '.focus-history', '.focus-run'], 5200);
   check('the clock on the Focus screen keeps running', f.clock[0] !== f.clock[1] && /^\d\d:\d\d$/.test(f.clock[1]));
   check('the four-week chart is not drawn again while the timer runs', f.inside['.focus-history'] === 0 && f.kept[0]);
@@ -63,8 +72,8 @@ try {
   await p.getByRole('button', { name: 'Settings', exact: true }).first().click();
   await p.locator('.focus-config-time').waitFor();
   const t0 = await p.locator('.focus-config-time').innerText();
-  await p.waitForTimeout(2200);
-  check('the clock in the settings view keeps running too', t0 !== await p.locator('.focus-config-time').innerText());
+  check('the clock in the settings view keeps running too', await until(async () => t0 !== await p.locator('.focus-config-time').innerText()));
+  await p.clock.setSystemTime(new Date());
 
   // ---------- 2. The mini timer on another screen ----------
   await setActive(run(25, 5), [session(1)]);

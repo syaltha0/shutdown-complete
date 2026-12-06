@@ -220,13 +220,13 @@ try {
     await page.mouse.down();
     for (let i = 1; i <= 8; i++) await page.mouse.move(a.x + (b.x + b.width / 2 - a.x) * i / 8, a.y + (b.y + b.height / 2 + dy - a.y) * i / 8);
     await page.mouse.up();
-    await wait(900);
   };
   await page.locator('.tk-views button', { hasText: 'All' }).click();
   if (!await page.locator('.tk-tools').getAttribute('open').then(v => v !== null)) await page.locator('.tk-tools summary').click();
   await page.locator('.tk-sort select').selectOption('title');
   const before = await page.locator('.tk-main .tk-row .tk-title').allTextContents();
   await dragTo(row(before[0]).locator('.tk-grip'), row(before[2]), 12);
+  await wait(900);
   const after = await page.locator('.tk-main .tk-row .tk-title').allTextContents();
   if (!await page.locator('.tk-tools').getAttribute('open').then(v => v !== null)) await page.locator('.tk-tools summary').click();
   check('a task dragged below another moves there, in one’s own order', after.indexOf(before[0]) === 2 && (await page.locator('.tk-sort select').inputValue()) === 'manual', after.join(' | '));
@@ -234,10 +234,13 @@ try {
   await page.locator('.tk-main .tk-row').first().waitFor();
   check('that order is kept', (await page.locator('.tk-main .tk-row .tk-title').allTextContents()).join() === after.join());
   await dragTo(row('Gym').locator('.tk-grip'), page.locator('.tk-lists button', { hasText: 'School' }));
+  await wait(900);
   check('a task dropped on a list moves into it', (await task('Gym')).list === (await tasks()).lists[0].id);
   await dragTo(row('Old inbox item').locator('.tk-grip'), page.locator('.tk-views button', { hasText: 'Important' }));
+  await wait(900);
   check('a task dropped on Important is starred', (await task('Old inbox item')).priority === 1);
   await dragTo(row('Old inbox item').locator('.tk-grip'), page.locator('.tk-tag-views button', { hasText: 'exam' }));
+  await wait(900);
   check('a task dropped on a tag gets it', (await task('Old inbox item')).tags?.includes('exam'));
 
   // ---------- from the lists onto the day's hours ----------
@@ -246,12 +249,22 @@ try {
   await fl.waitFor({ timeout: 6000 });
   await shot(page, 'day');
   check('the day shows the lists’ tasks due today or starred', await fl.getByText('Maths homework').isVisible() && await fl.getByText('Renew the passport').isVisible() && !(await fl.getByText('Pay the rent').count()));
-  const body = page.locator('.col.active .col-body');
-  await dragTo(fl.locator('li', { hasText: 'Renew the passport' }).locator('.tk-grip'), body, -60);
-  const dayDoc = (await api.get(`day:${D}`)).value;
-  const blocks = dayDoc.columns.at(-1).blocks;
-  check('dropped on the hours it becomes a block', blocks.some((b) => b.label === 'Renew the passport'), JSON.stringify(blocks.map((b) => b.label)));
-  check('and joins the day’s tasks, leaving the lists', dayDoc.tasks.some((x) => x.text === 'Renew the passport') && !(await task('Renew the passport')));
+  const hour = page.locator('.col.active .col-body .line.hour').nth(5);
+  await hour.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await dragTo(fl.locator('li', { hasText: 'Renew the passport' }).locator('.tk-grip'), hour, 4);
+  const title = 'Renew the passport';
+  const deadline = Date.now() + 8000;
+  let blocks, hasBlock, movedToDay;
+  do {
+    const [{ value: dayDoc }, inboxTask] = await Promise.all([api.get(`day:${D}`), task(title)]);
+    blocks = dayDoc.columns.at(-1).blocks;
+    hasBlock = blocks.some((b) => b.label === title);
+    movedToDay = dayDoc.tasks.some((x) => x.text === title) && !inboxTask;
+    if (hasBlock && movedToDay) break;
+    await wait(150);
+  } while (Date.now() < deadline);
+  check('dropped on the hours it becomes a block', hasBlock, JSON.stringify(blocks.map((b) => b.label)));
+  check('and joins the day’s tasks, leaving the lists', movedToDay);
   await page.keyboard.press('Escape');
   await fl.locator('li', { hasText: 'Maths homework' }).getByRole('button').last().click();
   await wait(1000);
