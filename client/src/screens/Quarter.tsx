@@ -49,23 +49,20 @@ export function Quarter({ id }: { id: string }) {
             {rangeLabel(from, to)}
             {idx >= 0 && <> · <strong>{T.weekOfN(idx + 1, weeks.length)}</strong></>}
             {goals.length > 0 && T.goalsDone(goals.filter((g) => g.done).length, goals.length)}
+            {' · '}<a className="card-link" href={`/year/${yy}`} onClick={onLinkClick}>{T.year.title} {yy}</a>
           </p>
-          <div className="quarter-periods">
-            <a href={`/year/${yy}`} onClick={onLinkClick}>{T.year.title} {yy}</a>
-            {quarterMonths(id).map((m) => <a key={m} href={`/month/${m}`} onClick={onLinkClick}>{monthName(m)}</a>)}
-          </div>
-          {q && <div className="quarter-periods quarter-plan">
-            <SeasonSelect quarter={id} value={q.season} />
-            <label className="quarter-review">{T.year.reviewDate}{' '}
-              <input type="date" value={q.nextReview ?? to} aria-label={T.year.reviewDateFor(T.quarterShort(id))}
-                onChange={(e) => update((x) => ({ ...x, nextReview: e.target.value || undefined }))} />
-            </label>
-            {q.checkin ? <span className="meta">{T.year.checkinDone(dateOf(q.checkin.at))}</span>
-              : goals.some((g) => g.text.trim()) && <button type="button" className="year-link" onClick={() => setCheckin(true)}>{T.year.checkin}</button>}
-            {qq === '1' && <CarryForward year={Number(yy)} defaultQuarter={id} />}
-          </div>}
         </div>
         <div className="title-actions">
+          {q && <div className="title-meta quarter-plan">
+          <SeasonSelect quarter={id} value={q.season} />
+          <label className="quarter-review">{T.year.reviewDate}
+            <input type="date" value={q.nextReview ?? to} aria-label={T.year.reviewDateFor(T.quarterShort(id))}
+              onChange={(e) => update((x) => ({ ...x, nextReview: e.target.value || undefined }))} />
+          </label>
+          {q.checkin ? <span className="meta">{T.year.checkinDone(dateOf(q.checkin.at))}</span>
+            : goals.some((g) => g.text.trim()) && <button type="button" className="year-link" onClick={() => setCheckin(true)}>{T.year.checkin}</button>}
+          {qq === '1' && <CarryForward year={Number(yy)} defaultQuarter={id} />}
+        </div>}
           <SaveStamp status={status} />
           <div className="stepper">
             <a className="btn icon" href={`/quarter/${addQuarters(id, -1)}`} onClick={onLinkClick} aria-label={T.prevQuarter}><IconLeft /></a>
@@ -100,7 +97,9 @@ export function Quarter({ id }: { id: string }) {
         </section>
 
         <section className="panel flush span-6" aria-labelledby="weeks-h">
-          <header><h2 id="weeks-h">{T.theWeeks}</h2><span className="meta">{T.nWeeks(weeks.length)}</span></header>
+          <header><h2 id="weeks-h">{T.theWeeks}</h2><nav className="quarter-periods" aria-label={T.nWeeks(weeks.length)}>
+            {quarterMonths(id).map((m) => <a key={m} className="card-link" href={`/month/${m}`} onClick={onLinkClick}>{monthName(m)}</a>)}
+          </nav></header>
           <table className="quarter-weeks" style={{ marginTop: 8 }}>
             <thead>
               <tr><th>{T.weekCol}</th><th className="hide-phone">{T.datesCol}</th><th className="n">{T.planDoneCol}</th><th className="n">{T.shutdownsCol}</th></tr>

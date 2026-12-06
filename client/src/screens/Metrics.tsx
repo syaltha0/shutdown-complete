@@ -141,7 +141,7 @@ export function Metrics() {
 
         <section className="panel metric-chart" aria-labelledby="chart-h">
           <div className="chart-head">
-            <h2 id="chart-h" style={{ fontSize: 16, fontWeight: 500 }}>{isCheck ? T.checkGridHead(m.name) : T.perWorkday(m.name)}</h2>
+            <h2 id="chart-h">{isCheck ? T.checkGridHead(m.name) : T.perWorkday(m.name)}</h2>
             <span className="meta">{rangeLabel(from, to)}{!isCheck && ` · ${T.thisWeekInBlue}`}</span>
           </div>
           <div className="metric-chart-body">
@@ -189,7 +189,7 @@ export function Metrics() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.w} className={r.w === cur ? 'is-current' : undefined}>
-                    <td><a href={`/week/${r.w}`} onClick={onLinkClick}><b style={{ fontWeight: 500 }}>{T.weekN(weekNumber(r.w))}</b></a> <span className="muted hide-phone">· {rangeLabel(weekDays(r.w)[0], weekDays(r.w)[6])}</span></td>
+                    <td><a href={`/week/${r.w}`} onClick={onLinkClick}><b>{T.weekN(weekNumber(r.w))}</b></a> <span className="muted hide-phone">· {rangeLabel(weekDays(r.w)[0], weekDays(r.w)[6])}</span></td>
                     <td className="n">{r.n ? (isCheck ? T.of(r.sum, r.n) : fmtVal(r.sum, m)) : <span className="muted">—</span>}</td>
                     {m.kind === 'number' && <td className="n hide-phone">{r.avg != null ? fmtVal(r.avg, m) : <span className="muted">—</span>}</td>}
                     {m.target != null && <td className="n">{r.n ? T.of(r.hit ?? 0, r.n) : <span className="muted">—</span>}</td>}
@@ -318,7 +318,7 @@ function Weekdays({ weeks, val, today: t, cur, isCheck, fmt, nf1 }: {
   return (
     <section className="panel" aria-labelledby="wd-h">
       <div className="chart-head">
-        <h2 id="wd-h" style={{ fontSize: 16, fontWeight: 500 }}>{T.byWeekday}</h2>
+        <h2 id="wd-h">{T.byWeekday}</h2>
         <span className="meta">{T.weekdayAvgNote}</span>
       </div>
       <p className="wd-best">{T.weekdayBest(weekdayLong(names[best]), show(max))}</p>
@@ -370,7 +370,7 @@ function Subjects({ docs, from, to }: { docs: Map<string, DayDoc> | null; from: 
   return (
     <section className="panel" aria-labelledby="subj-h">
       <div className="chart-head">
-        <h2 id="subj-h" style={{ fontSize: 16, fontWeight: 500 }}>{T.bySubject}</h2>
+        <h2 id="subj-h">{T.bySubject}</h2>
         <span className="subj-legend meta">
           <span><i className="planned" aria-hidden="true" />{T.plannedLbl}</span>
           <span><i className="focused" aria-hidden="true" />{T.focusedLbl}</span>
@@ -415,7 +415,7 @@ function PlanReality({ docs }: { docs: Map<string, DayDoc> | null }) {
   if (lines.length === 0) return <p className="empty-line"><b>{T.planReal}</b>{T.planRealEmpty}</p>;
   return (
     <section className="panel" aria-labelledby="pr-h">
-      <div className="chart-head"><h2 id="pr-h" style={{ fontSize: 16, fontWeight: 500 }}>{T.planReal}</h2></div>
+      <div className="chart-head"><h2 id="pr-h">{T.planReal}</h2></div>
       <ul className="findings">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
     </section>
   );

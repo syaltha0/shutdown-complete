@@ -90,7 +90,7 @@
 .tk-star:not(.on) { opacity: 0; transition: opacity var(--t-hover) ease; }
 .tk-row:hover .tk-star, .tk-star:focus-visible { opacity: 1; }
 @media (hover: none) { .tk-star:not(.on) { opacity: 0.5; } }
-.tk-empty { padding: 18px 0 6px; }
+.tk-empty { margin-top: 4px; padding: 20px 16px; }
 .tk-done-bar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: 14px; }
 .tk-done-bar .card-link { min-width: 0; max-width: 100%; white-space: normal; text-align: left; }
 

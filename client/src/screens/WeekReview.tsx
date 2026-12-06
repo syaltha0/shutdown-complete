@@ -60,9 +60,13 @@ export function WeekReview({ id }: { id: string }) {
           <p className="sub num">{r ? rangeLabel(r.from, r.to) : ' '}</p>
         </div>
         <div className="title-actions">
-          <a className="btn ghost icon" href={`/review/${addWeeks(id, -1)}`} onClick={onLinkClick} aria-label={W.prev}><IconLeft /></a>
-          {id < current && <a className="btn ghost icon" href={`/review/${addWeeks(id, 1)}`} onClick={onLinkClick} aria-label={W.next}><IconRight /></a>}
           <a className="btn" href={`/week/${id}`} onClick={onLinkClick}>{W.toWeek}</a>
+          <div className="stepper">
+            <a className="btn icon" href={`/review/${addWeeks(id, -1)}`} onClick={onLinkClick} aria-label={W.prev}><IconLeft /></a>
+            <a className="btn" href={`/review/${current}`} onClick={onLinkClick} aria-disabled={id === current}>{T.thisWeek}</a>
+            {id < current ? <a className="btn icon" href={`/review/${addWeeks(id, 1)}`} onClick={onLinkClick} aria-label={W.next}><IconRight /></a>
+              : <button type="button" className="btn icon" disabled aria-label={W.next}><IconRight /></button>}
+          </div>
         </div>
       </div>
       {failed || daily.error ? <LoadFailed retry={() => { setTries((n) => n + 1); daily.retry(); }} /> : !r || !t ? <div className="skeleton" style={{ height: 320 }} /> : (
@@ -110,17 +114,17 @@ export function WeekReview({ id }: { id: string }) {
               onChange={(e) => updateWeek((w) => ({ ...w, experiment: e.target.value }))} />
             <SaveStamp status={status} />
             <DocNotice status={status} error={error} retry={retry} />
+            <div className="wr-mail">
+              {r.mail ? (
+                <label className="tk-check-row">
+                  <input type="checkbox" className="check" checked={!!settings.weeklyMail} onChange={(e) => update((s) => ({ ...s, weeklyMail: e.target.checked }))} />
+                  {W.mailMe}
+                </label>
+              ) : <p className="muted">{W.noMail}</p>}
+            </div>
           </section>
           <div className="wr-focus"><WeekFocus id={id} /></div>
 
-          <section className="panel span-12 wr-mail">
-            {r.mail ? (
-              <label className="tk-check-row">
-                <input type="checkbox" className="check" checked={!!settings.weeklyMail} onChange={(e) => update((s) => ({ ...s, weeklyMail: e.target.checked }))} />
-                {W.mailMe}
-              </label>
-            ) : <p className="muted">{W.noMail}</p>}
-          </section>
         </div>
       )}
     </div>

@@ -6,9 +6,9 @@
 
 /* Keep the strategy editor at its natural height next to a full quarter of weeks. */
 .quarter-layout { align-items: start; }
-.quarter-periods { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
-.quarter-periods a { color: var(--muted); font-size: var(--fs-small); text-decoration: underline; text-decoration-color: var(--line-mid); text-underline-offset: 3px; }
-.quarter-periods a:hover, .quarter-periods a:focus-visible { color: var(--text); }
+.quarter-periods { display: flex; align-items: baseline; gap: 4px 14px; font-size: var(--fs-small); }
+.quarter-periods .card-link { font-weight: 400; color: var(--muted); }
+.quarter-periods .card-link:hover { color: var(--text); }
 
 @media screen and (width > 860px) and (min-height: 600px) {
   .quarter-screen > .quarter-layout {
@@ -27,8 +27,5 @@
   .quarter-weeks th, .quarter-weeks td { white-space: normal; }
 }
 
-/* Season marker, review date and check-in sit quietly under the period links. */
-.quarter-plan { margin-top: 4px; }
-.quarter-review { display: inline-flex; align-items: baseline; gap: 6px; color: var(--muted); font-size: var(--fs-small); }
-.quarter-review input { height: 24px; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-small); }
-.quarter-plan .season-select { font-size: var(--fs-small); }
+/* the quarter's review date sits in the title meta row as a quiet chip */
+.quarter-review input { height: 24px; padding: 0 2px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-small); cursor: pointer; }

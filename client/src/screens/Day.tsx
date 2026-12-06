@@ -405,6 +405,7 @@ export function Day({ date }: { date: string }) {
         <section className="panel plan page-right" aria-labelledby="plan-h" data-tour="grid" data-anim>
           <div className="plan-head">
             <h2 id="plan-h">{T.timeBlocks}</h2>
+            <button type="button" className="btn ghost tpl-btn" onClick={() => setTplOpen(true)}><IconTemplate />{T.tplButton}</button>
             <details className="plan-guide">
               <summary>{T.dayGuide}</summary>
               <div className="plan-guide-body">
@@ -420,7 +421,6 @@ export function Day({ date }: { date: string }) {
                 {actual.length > 0 && <span><i className="lg-actual" />{T.actualLegend}</span>}
               </div>
             )}
-              <button type="button" className="btn ghost tpl-btn" onClick={() => setTplOpen(true)}><IconTemplate />{T.tplButton}</button>
               </div>
             </details>
             {day.columns.length > 1 && (

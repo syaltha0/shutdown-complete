@@ -226,7 +226,8 @@
 .plan-guide-body { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .plan-guide:not([open]) > .plan-guide-body { display: flex; }
 .plan-guide .plan-actual-help { flex-basis: 100%; margin: 0; }
-.plan-guide .tpl-btn { margin-left: auto; }
+.plan-head .tpl-btn { order: 0; margin-left: auto; height: 30px; padding: 0 8px; font-size: 13px; color: var(--muted); }
+.plan-head .tpl-btn:hover { color: var(--text); }
 .day-screen .metric-check { grid-template-columns: 22px minmax(0, 1fr); gap: 10px; }
 .day-screen .metric-check input { grid-column: 1; grid-row: 1; }
 .day-screen .metric-check .name { grid-column: 2; grid-row: 1; cursor: pointer; padding-block: 12px; }

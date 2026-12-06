@@ -425,7 +425,7 @@
   .focus-ring { width: 180px; height: 180px; }
   .focus-read b { font-size: 40px; line-height: 48px; }
   .focus-stage { gap: 8px; padding: 8px 0; }
-  .focus-grid .panel { padding: 16px; }
+  .focus-grid .panel { padding: var(--card-pad-fit); }
   .focus-grid .panel > header, .focus-grid .chart-head { margin-bottom: 8px; }
   .focus-history .focus-stats { margin-bottom: 8px; }
   .focus-grid .fw-goal { padding: 0 0 8px; }
@@ -720,7 +720,7 @@ button.bp-chip:hover { background: var(--raised); }
   .month-layout > .month-cal { grid-column: 6 / -1; }
   .month-layout > .fill-col, .month-layout .month-cal, .month-layout .cal { min-height: 0; }
   .month-layout > .fill-col { gap: 10px; }
-  .month-layout > .fill-col > .panel { display: flex; flex-direction: column; min-height: var(--month-panel-min, 0px); padding: 10px 12px; }
+  .month-layout > .fill-col > .panel { display: flex; flex-direction: column; min-height: var(--month-panel-min, 0px); padding: var(--card-pad-fit); }
   .month-layout .panel > :not(.month-list-slot, .cal) { flex-shrink: 0; }
   .month-layout .panel > header { margin-bottom: 6px; }
   .month-layout .month-list-slot { flex: 0 1 auto; min-height: 0; height: var(--month-list-height, auto); }

@@ -1,32 +1,8 @@
 /* Shared by the Year and Quarter screens: quiet text-style controls, the season label, and the planning dialogs. */
-.year-link {
-  display: inline;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--fs-small);
-  color: var(--text);
-  text-align: start;
-  text-decoration: underline;
-  text-decoration-color: var(--line-mid);
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.year-link:hover { text-decoration-color: currentColor; }
-.year-link:focus-visible, .season-select:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 2px; }
-
-.season-select {
-  max-width: 100%;
-  padding: 0 2px;
-  border: 0;
-  border-radius: 2px;
-  background: transparent;
-  font: inherit;
-  font-size: 12px;
-  color: var(--muted);
-  cursor: pointer;
-}
+/* .year-link and .season-select take the shared quiet chip look of the title meta row (base.css .title-meta) */
+.year-link { display: inline-flex; align-items: center; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-small); color: var(--text); text-align: start; cursor: pointer; }
+.year-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.season-select { max-width: 100%; border: 0; background: transparent; font: inherit; font-size: var(--fs-small); color: var(--muted); cursor: pointer; }
 .season-select:not([data-season=""]) { color: var(--text); }
 
 .year-dialog { width: min(480px, calc(100vw - 32px)); }

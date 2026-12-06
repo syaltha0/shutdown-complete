@@ -369,7 +369,9 @@ kbd { white-space: nowrap; flex-shrink: 0; display: inline-grid; place-items: ce
 .pw-cap-day.over .pw-cap-left { color: var(--text); font-weight: 500; }
 :root[data-motion="reduce"] .pw-bar i { transition: none; }
 .pw-spread-row .done { color: var(--muted); text-decoration: line-through; }
-.week-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; margin-bottom: var(--gap); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); font-size: 14px; }
+.week-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; padding: 6px 6px 6px 14px; margin-bottom: var(--gap); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); font-size: 13px; }
+/* the banner's actions are a size down from the page's, so a reminder never outweighs the title's controls */
+.week-nudge .btn { height: 30px; padding: 0 10px; font-size: 13px; }
 .week-nudge span { flex: 1; min-width: 200px; }
 @media (max-width: 860px) {
   .pw-two { grid-template-columns: 1fr; }
@@ -416,3 +418,11 @@ dialog.shutdown-confirm .foot { justify-content: flex-end; margin-top: 16px; }
   .shutdown-summary .kpi-value { margin-top: 2px; }
   .shutdown-summary .kpi:last-child:nth-child(odd) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 }
+
+/* Day templates screen: one card, one row per template (name, blocks, weekdays) */
+.tpl-page { max-width: 900px; }
+.tpl-page .screen-editor { padding: 4px var(--card-pad); }
+.tpl-page .tpl-set { gap: 10px; padding: 16px 0; }
+.tpl-page .tpl-set:last-child { border-bottom: 0; }
+.tpl-page .empty { padding: 24px 0; }
+.tpl-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

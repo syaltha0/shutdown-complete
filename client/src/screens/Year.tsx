@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { ProseArea } from '../components/ProseArea';
 import { DocNotice, SaveStamp } from '../components/Common';
-import { IconLeft, IconRight } from '../components/Icons';
+import { IconLeft, IconPlus, IconRight } from '../components/Icons';
 import { useT } from '../lib/i18n';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
 import { onLinkClick } from '../lib/router';
@@ -148,21 +148,19 @@ export function Year({ id }: { id: string }) {
   return <div className="year-screen">
     <div className="title-row">
       <div>
-        <div className="year-heading">
-          <h1>{Y.title} {id}</h1>
-          <div className="year-plan">
-            <button type="button" className="year-link year-intention" onClick={() => setIntentionOpen(true)}
-              title={intention || undefined} aria-label={intention ? `${Y.intention}: ${intention}` : Y.addIntention}>
-              {intention ? <><span className="meta">{Y.intention}:</span> <span className="year-intention-text">{intention}</span></> : Y.addIntention}
-            </button>
-            {intention && <span className="meta year-linked">{Y.linkedGoals(linked)}</span>}
-            {review && <a className="year-link year-review-date" href={`/quarter/${review.key}`} onClick={onLinkClick}>
-              {Y.nextReview(shortDate.format(utcDate(review.date)))}</a>}
-          </div>
-        </div>
+        <h1>{Y.title} {id}</h1>
         {headline && <p className="sub year-headline">{headline}</p>}
       </div>
       <div className="title-actions">
+        <div className="title-meta year-plan">
+          <button type="button" className="year-link year-intention" onClick={() => setIntentionOpen(true)}
+            title={intention || undefined} aria-label={intention ? `${Y.intention}: ${intention}` : Y.addIntention}>
+            {intention ? <><span className="meta">{Y.intention}:</span> <span className="year-intention-text">{intention}</span></> : <><IconPlus />{Y.addIntention}</>}
+          </button>
+          {intention && <span className="year-linked">{Y.linkedGoals(linked)}</span>}
+          {review && <a className="year-link year-review-date card-link" href={`/quarter/${review.key}`} onClick={onLinkClick}>
+            {Y.nextReview(shortDate.format(utcDate(review.date)))}</a>}
+        </div>
         <SaveStamp status={status}/>
         <div className="stepper">
           <a className="btn icon" aria-label={Y.prev} href={`/year/${Number(id) - 1}`} onClick={onLinkClick}><IconLeft/></a>
@@ -250,7 +248,7 @@ export function Year({ id }: { id: string }) {
           </div>
           <div className="year-chart-detail meta">
             <span aria-live="polite">{`${selectedMonth.label} · ${describeMonth(selectedMonth)}`}</span>{' '}
-            <a href={`/month/${selectedMonth.key}`} onClick={onLinkClick}>{Y.openMonth}</a>
+            <a className="card-link" href={`/month/${selectedMonth.key}`} onClick={onLinkClick}>{Y.openMonth}</a>
           </div>
         </div>
         {date >= start && top.length > 0 && <div className="year-top">
@@ -260,7 +258,7 @@ export function Year({ id }: { id: string }) {
           </li>)}</ul>
         </div>}
         {daily.docs && date >= start && !top.length && <div className="year-top">
-          <h2>{Y.top}</h2><a className="meta" href="/focus" onClick={onLinkClick}>{Y.focusHistory}</a>
+          <h2>{Y.top}</h2><a className="meta card-link" href="/focus" onClick={onLinkClick}>{Y.focusHistory}</a>
         </div>}
       </section>
       <div className="year-quarters" ref={quartersPanel}>
@@ -280,9 +278,9 @@ export function Year({ id }: { id: string }) {
               {T.quarterTitle(String(number), id)}
             </a>{key === currentQuarter && <small className="meta"> {T.thisQuarter}</small>}</h2>
             <p className="meta">{goals.length ? <>{Y.progress(done, goals.length)}{' '}
-              <a className="year-quarter-plan" href={`/quarter/${key}`} onClick={onLinkClick}>{Y.openQuarter}</a>
+              <a className="year-quarter-plan card-link" href={`/quarter/${key}`} onClick={onLinkClick}>{Y.openQuarter}</a>
             </> : <>{Y.noGoals}{' '}{key > currentQuarter && <small>{Y.future} </small>}
-              <a className="year-quarter-plan" href={`/quarter/${key}`} onClick={onLinkClick}>{Y.plan}</a>
+              <a className="year-quarter-plan card-link" href={`/quarter/${key}`} onClick={onLinkClick}>{Y.plan}</a>
             </>}
               {goals.length > 0 && !checked && key < currentQuarter &&
                 <button type="button" className="year-link year-checkin-open" onClick={() => setCheckin(key)}>{Y.checkin}</button>}

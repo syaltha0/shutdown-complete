@@ -58,7 +58,7 @@
 @media (max-width: 480px) { .wd-strip { gap: 4px; } .wd-track { height: 56px; } }
 
 /* the empty "by subject" and "plan and reality": a line, not a card */
-.empty-line { margin: 0; padding: 4px 2px; color: var(--muted); }
+.empty-line { margin: 0; padding: 14px var(--card-pad-fit); color: var(--muted); }
 .empty-line b { color: var(--text); font-weight: 500; margin-right: 10px; }
 
 /* the weekly table: figures sit together at the right, not spread across the card */
@@ -98,7 +98,7 @@
   .metric-kpis { grid-column: 1 / -1; }
   .metric-kpis .kpi { padding-block: 8px; overflow-wrap: anywhere; }
   .metric-chart, .metric-weeks { min-height: 0; display: flex; flex-direction: column; }
-  .metrics .metric-chart, .metric-breakdown > .panel { padding: 12px; }
+  .metrics .metric-chart, .metric-breakdown > .panel { padding: var(--card-pad-fit); }
   .metric-chart-body { flex: 1; min-height: 0; overflow: auto; }
   .metric-chart-body .chart { height: 100%; min-height: 112px; }
   .metric-weeks > header { flex: none; margin-bottom: 4px; }

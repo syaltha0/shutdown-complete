@@ -4,7 +4,8 @@ import { CalendarView } from '../components/CalendarView';
 import { DocNotice } from '../components/Common';
 import { RoundAction } from '../components/overview/RoundAction';
 import { useCalendar } from '../lib/calendar';
-import { addDays, clock, duration, longDate, monthOf, today } from '../lib/dates';
+import { addDays, clock, duration, longDate, monthOf, rangeLabel, today } from '../lib/dates';
+import { IconLeft, IconRight } from '../components/Icons';
 import { useT } from '../lib/i18n';
 import { activeColumn, emptyDay, emptyInbox, featureOn, type DayDoc, type Item, type MonthDoc, type InboxDoc } from '../lib/model';
 import { cardDone } from '../lib/links';
@@ -44,7 +45,13 @@ export function Agenda({ date }: {date: string}) {
     if (t.card) cardDone(t.card).catch(() => {});
     offerUndo(T.doneLabel(t.text), () => { void patchTask(s, { done: false, doneAt: undefined }); });
   };
-  return <div className="agenda-screen"><div className="title-row"><h1>{T.calendarViews.agenda}</h1><CalendarView view="agenda" date={date} /></div>
+  return <div className="agenda-screen"><div className="title-row"><div><h1>{T.calendarViews.agenda}</h1><p className="sub num">{rangeLabel(date, end)}</p></div>
+    <div className="title-actions"><CalendarView view="agenda" date={date} />
+      <div className="stepper">
+        <a className="btn icon" href={`/agenda/${addDays(date, -7)}`} onClick={onLinkClick} aria-label={T.prevWeek}><IconLeft /></a>
+        <a className="btn" href={`/agenda/${today()}`} onClick={onLinkClick} aria-disabled={date === today()}>{T.todayBtn}</a>
+        <a className="btn icon" href={`/agenda/${addDays(date, 7)}`} onClick={onLinkClick} aria-label={T.nextWeek}><IconRight /></a>
+      </div></div></div>
     <DocNotice status={days.error ? 'error' : days.docs ? 'saved' : 'loading'} error={days.error} retry={days.retry} />
     <div className="agenda-list"><div className="agenda-days">{Array.from({length: count}, (_, i) => addDays(date, i)).map(d => {
       const day = days.docs?.get(`day:${d}`);
@@ -61,7 +68,7 @@ export function Agenda({ date }: {date: string}) {
       const tasks = entries.filter(e => e.task), schedule = entries.filter(e => !e.task);
       const now = new Date(), minute = now.getHours() * 60 + now.getMinutes();
       return <section className={`panel agenda-day${d === today() ? ' today' : ''}${entries.length ? '' : ' is-empty'}`} key={d}><h2><a href={`/day/${d}`} onClick={onLinkClick}>{longDate(d)}</a></h2>
-        {!entries.length ? <><span className="muted" aria-hidden="true">—</span><RoundAction href={`/day/${d}`} title={T.calendarViews.planDay} hint={T.calendarViews.empty} /></> : <>
+        {!entries.length ? <><RoundAction href={`/day/${d}`} title={T.calendarViews.planDay} hint={T.calendarViews.empty} /></> : <>
           {!!tasks.length && <div className="agenda-task-group"><h3>{T.tasks}</h3><ul>{tasks.map((e,i) => <li key={i} className={`agenda-task${e.done ? ' done' : ''}`}>{e.source ? <label className="agenda-tick"><input type="checkbox" className="check" checked={!!e.done} aria-label={T.doneLabel(e.text)} onChange={() => tick(e.source!)} /><span>{e.text}</span></label> : e.text}</li>)}</ul></div>}
           {!!schedule.length && <ul>{schedule.map((e,i) => <li key={i} className={`agenda-entry${e.time == null ? ' untimed' : ''}${e.end != null && (d < today() || (d === today() && e.end <= minute)) ? ' is-past' : ''}`}>
             {e.time != null && <span className="num">{clock(e.time)}</span>}<span>{e.text}</span>

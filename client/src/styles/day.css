@@ -256,3 +256,6 @@
 .day-screen .plan-actual-help, .day-screen .from-lists header,
 .day-screen .from-lists small, .day-screen .from-lists .due,
 .day-screen .block.tiny .bl { font-size: 12px; }
+/* the numeric date (Settings → date format) sits beside the title, not on a line of its own */
+.day-title h1 { display: inline; }
+.day-title h1 + .meta { margin-left: 10px; vertical-align: 3px; }

@@ -8,7 +8,7 @@
 .b-today .b-open-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; min-height: 32px; font-size: 13px; }
 .b-today .b-open-row.task { border: 0; }
 .b-today .b-open-row.task label { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 28px; cursor: pointer; }
-.b-today .check { flex: none; border-radius: 50%; width: 17px; height: 17px; }
+.b-today .check { flex: none; }
 .b-today .b-open-row.key-task-selected { border-inline-start: 2px solid var(--hue); padding-inline-start: 6px; }
 .b-today .b-open-row:not(.task) { border-top: 1px solid var(--rule); }
 .b-open-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -22,7 +22,7 @@
 .b-open-done li { min-height: 20px; display: flex; align-items: center; min-width: 0; }
 .b-open-done s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration-color: var(--control); }
 .b-today > .b-today-add { display: flex; align-items: center; gap: 10px; flex: none; width: 100%; min-height: 34px; margin: 0; padding: 4px 0 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.b-today-add > span { display: grid; place-items: center; width: 18px; height: 18px; border: 1px solid var(--control); border-radius: 50%; }
+.b-today-add > span { display: grid; place-items: center; width: 18px; height: 18px; }
 .b-today-add svg { width: 14px; height: 14px; }
 .b-today-add:hover { color: var(--text); }
 .b-today :is(.b-today-add, .b-open-go, .check):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

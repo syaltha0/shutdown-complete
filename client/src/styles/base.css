@@ -4,6 +4,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--ground); color: var(--text); font: 400 var(--fs-body)/20px var(--font); -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4, p, figure, ul, ol, dl, dd { margin: 0; }
+h1, h2, h3, h4, th, b, strong { font-weight: 500; } /* one weight for emphasis across the planner: Jost 500 */
 ul, ol { padding: 0; list-style: none; }
 img, svg { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -37,6 +38,13 @@ a { color: inherit; text-decoration: none; }
 .title-row .sub { margin-top: 2px; color: var(--muted); font-size: 15px; line-height: 22px; }
 .title-row .sub strong { color: var(--text); font-weight: 500; }
 .title-row .sub .now { color: var(--hue); font-weight: 500; }
+.title-row > h1 { align-self: flex-start; }
+.title-row .sub .card-link { font-weight: 400; }
+/* a row of quiet controls under a title (season, review date, intention): chips that show their edge on hover */
+.title-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; font-size: var(--fs-small); color: var(--muted); }
+.title-meta > :is(button, a, select, label, span) { display: inline-flex; align-items: center; gap: 6px; height: var(--control-height); padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; font-size: var(--fs-small); line-height: 1; white-space: nowrap; transition: background-color var(--t-hover) ease, border-color var(--t-hover) ease; }
+.title-meta > :is(button, a, select, label):hover { background: var(--surface); border-color: var(--border); text-decoration: none; }
+.title-meta > :is(button, a) { color: var(--text); cursor: pointer; }
 .title-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .stamp { color: var(--faint); font-size: var(--fs-small); white-space: nowrap; }
 .stepper { display: inline-flex; align-items: center; }
@@ -148,3 +156,4 @@ textarea.input { height: auto; padding: 8px 12px; line-height: 20px; resize: ver
   outline: none; border-color: var(--text); box-shadow: none;
 }
 .rail .bottom { display: grid; gap: 4px; } .rail .bottom button.rail-item { border: 0; background: none; cursor: pointer; font: inherit; padding: 0; }
+.stepper .btn[aria-disabled="true"] { color: var(--muted); }

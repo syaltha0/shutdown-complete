@@ -83,7 +83,7 @@
     grid-template-rows: minmax(0, 3fr) minmax(0, 1fr);
   }
   .shutdown-grid > .day-card { grid-row: 2; }
-  .shutdown-summary-panels > .panel { padding: 12px 16px; }
+  .shutdown-summary-panels > .panel { padding: var(--card-pad-fit); }
   .shutdown-summary-panels .focus-log ul { max-height: none; overflow: visible; }
 }
 

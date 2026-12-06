@@ -168,3 +168,17 @@ td a { font-weight: 500; }
 .announcement-bar { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); margin-bottom: 16px; min-width: 0; font-size: var(--fs-small); }
 .announcement-bar span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .announcement-bar button { flex-shrink: 0; min-width: 44px; min-height: 44px; background: none; border: 0; color: inherit; cursor: pointer; }
+
+/* the on/off switch outside Settings (Countdown, Focus together, new board): the same achromatic track, a size smaller */
+input.switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 36px; height: 22px; margin: 0; border: 0; border-radius: 11px; background: var(--control); cursor: pointer; transition: background-color var(--t-hover) ease; }
+input.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: transform 160ms var(--ease-out); }
+input.switch:checked { background: var(--text); }
+input.switch:checked::after { transform: translateX(14px); }
+:root[data-theme="dark"] input.switch:not(:checked)::after { background: var(--muted); }
+input.switch:disabled { opacity: .4; cursor: not-allowed; }
+:root[data-motion="reduce"] input.switch, :root[data-motion="reduce"] input.switch::after { transition: none; }
+.cd-form .switch-row { min-height: 36px; }
+.cd-form .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cd-form .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
+.cd-form .foot .right { display: flex; gap: 8px; }
+@media (max-width: 480px) { .cd-form .row2 { grid-template-columns: 1fr; } }

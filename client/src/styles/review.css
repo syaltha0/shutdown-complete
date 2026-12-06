@@ -14,14 +14,17 @@
     gap: 12px;
   }
   .review-screen .wr-stats > div { padding: 8px 14px; }
-  .review-screen .wr > .panel, .wr-focus > .panel { padding: 12px; min-height: 0; }
+  .review-screen .wr > .panel, .wr-focus > .panel { padding: var(--card-pad-fit); min-height: 0; }
   .review-screen .wr > .wr-stats { padding: 0; }
   .wr-chart { grid-column: span 8; display: flex; flex-direction: column; overflow: auto; }
   .wr .wr-chart .wr-bars { flex: 1; min-height: 76px; height: auto; }
   .wr-breakdown, .wr-experiment, .wr-focus > .panel { overflow: auto; }
   .wr-breakdown { grid-column: span 4; }
   .wr-breakdown .wr-list li span { white-space: normal; overflow-wrap: anywhere; }
-  .wr-experiment { grid-area: 3 / 9 / 4 / -1; align-content: start; }
-  .wr-mail { grid-area: 4 / 9 / 5 / -1; }
+  .wr-experiment { grid-area: 3 / 9 / 5 / -1; align-content: start; }
   .wr-focus { display: grid; grid-area: 3 / 1 / 5 / 9; min-height: 0; }
 }
+
+/* the weekly e-mail choice closes the experiment card instead of standing in a card of its own */
+.wr-experiment .wr-mail { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 13px; }
+.wr-experiment { display: flex; flex-direction: column; gap: 8px; }

@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TimeSelect } from '../components/TimeSelect';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
-import { IconBell, IconGrip, IconMore, IconPlus, IconNotes, IconRepeat, IconSearch, IconTag, IconX } from '../components/Icons';
+import { IconBell, IconGrip, IconMore, IconPlus, IconNotes, IconRepeat, IconSearch, IconTag, IconX, IconCaret } from '../components/Icons';
 import { Pop } from '../components/Pop';
 import { Segmented } from '../components/Segmented';
 import { ESTIMATES, dueWords } from '../components/TaskMeta';
@@ -352,7 +352,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
     <>
       <div className="title-row">
         <div>
-          <h1>{viewName}</h1>
+          <h1>{T.tkTitle}</h1>
           {view !== 'trash' && <p className="sub num">{doc ? T.tkSummary(count('all'), count('today')) : ' '}</p>}
         </div>
         <div className="title-actions"><SaveStamp status={status} /></div>
@@ -422,7 +422,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             <button type="button" className={`btn${sel ? ' primary' : ' ghost'}`} aria-pressed={!!sel} onClick={() => { setSel(sel ? null : new Set()); setOpenId(null); }}>{sel ? T.tkSelectDone : T.tkSelect}</button>
             <button type="button" className="btn ghost" disabled={!doc} onClick={() => setTemplateDialog('browse')}>{T.tkTemplates.title}</button>
             <details className="tk-tools" open={toolsOpen}>
-              <summary className="btn ghost" onClick={e => { e.preventDefault(); setToolsOpen(!toolsOpen); }}>{T.tkTools}</summary>
+              <summary className="btn ghost" aria-haspopup="dialog" onClick={e => { e.preventDefault(); setToolsOpen(!toolsOpen); }}>{T.tkTools}<IconCaret /></summary>
               <Pop open={toolsOpen} onClose={() => setToolsOpen(false)} title={T.tkTools} className="settings tk-tools-body" align="right">
                 <div className="settings-list">
 <SettingRow id="s-task-reminder" title={T.defaultTaskReminder} about={T.defaultTaskReminderAbout}><select className="input" aria-labelledby="s-task-reminder" value={settings.defaultTaskReminder ?? ''} onChange={e => updateSettings(s => ({ ...s, defaultTaskReminder: e.target.value === '' ? null : Number(e.target.value) }))}><option value="">{T.tkRemindNone}</option>{[0,5,10,15,30].map(m => <option key={m} value={m}>{m === 0 ? T.tkRemindAt : T.tkRemindBefore(duration(m))}</option>)}</select></SettingRow>
@@ -460,7 +460,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             ))}</ul>
           </> : <p className="empty tk-empty">{T.tkTrashEmpty}</p>)}
           {shown.length > 0 && <ul className="tk-list">{shown.map(row)}</ul>}
-          {view !== 'trash' && doc && shown.length === 0 && <p className="muted tk-empty">{q.trim() ? T.tkNoMatch : T.tkEmpty[view as keyof typeof T.tkEmpty] ?? T.tkEmpty.list}</p>}
+          {view !== 'trash' && doc && shown.length === 0 && <p className="empty tk-empty">{q.trim() ? T.tkNoMatch : T.tkEmpty[view as keyof typeof T.tkEmpty] ?? T.tkEmpty.list}</p>}
           {(doneHere.length > 0 || (view === 'completed' && shown.length > 0)) && (
             <div className="tk-done-bar">
               {view !== 'completed' && <button type="button" className="card-link quiet" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>{T.tkCompletedN(doneHere.length, showDone)}</button>}
