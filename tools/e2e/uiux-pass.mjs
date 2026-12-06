@@ -7,7 +7,7 @@ const s=await startServer({env:process.env.HABITS_TEST_DIST ? {STATIC_DIR:proces
 try {const api=client(s.url);await demoAccount(api,{lang:'en'});const c=await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});await c.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:s.url}]);const p=await c.newPage();
 await p.goto(s.url+'/tasks');await p.locator('#tk-new').fill('UI review task');await p.locator('#tk-new').press('Enter');await p.getByText('UI review task',{exact:true}).first().click();await p.locator('.tk-detail').waitFor();
 assert.equal(await p.locator('.tk-advanced').getAttribute('open'),null);assert.ok(await p.locator('.tk-notes').isVisible());
-const target=await p.locator('.tk-d-head button').boundingBox();assert.ok(target.width>=44&&target.height>=44);results.push({check:'task close target',...target});
+const target=await p.locator('.tk-detail .overlay-close').first().boundingBox();assert.ok(target.width>=44&&target.height>=44);results.push({check:'task close target',...target});
 for(const width of [390,1440])for(const theme of ['light','dark']) {await p.setViewportSize({width,height:844});await p.evaluate(t=>document.documentElement.dataset.theme=t,theme);await p.screenshot({path:`reports/shots/uiux-pass/after-task-detail-${width}-${theme}.png`,fullPage:true});}
 for(const width of [390,1440]) {
  await p.setViewportSize({width,height:844});await p.goto(s.url+'/habits/2026-11');await p.locator('.hv-ledger[aria-busy=false]').waitFor();
