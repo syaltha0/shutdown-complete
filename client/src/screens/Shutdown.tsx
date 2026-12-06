@@ -153,15 +153,15 @@ export function Shutdown({ date }: { date: string }) {
             </header>
             {!day ? <div className="skeleton" style={{ height: 88 }} /> : openTasks.length ? (
               <div>
+                {openTasks.map(t => <label className={`carry${t.id === day.keyTaskId ? " key-task-selected" : ""}`} title={t.id === day.keyTaskId ? T.keyTask : undefined} key={t.id}>
+                  <input type="checkbox" className="check" checked={selectedIds.includes(t.id)} onChange={e => setSelectedIds(ids => e.target.checked ? [...ids, t.id] : ids.filter(id => id !== t.id))} />
+                  <span>{t.text}</span>
+                </label>)}
                 <div className="field handoff-actions">
                   <button type="button" className="btn primary" disabled={moving || !target || target <= date || !openTasks.some(t => selectedIds.includes(t.id))} onClick={moveTasks}>{T.moveTo(target ? longDate(target) : T.handoffDate)}</button>
                   <button type="button" className="btn" aria-expanded={mode === 'date'} onClick={() => setMode(mode === 'date' ? 'tomorrow' : 'date')}>{T.handoffDate}</button>
                   {mode === 'date' && <input type="date" className="input num" aria-label={T.handoffTarget} min={tomorrow} value={chosenDate} onChange={e => setChosenDate(e.target.value)} />}
                 </div>
-                {openTasks.map(t => <label className={`carry${t.id === day.keyTaskId ? " key-task-selected" : ""}`} title={t.id === day.keyTaskId ? T.keyTask : undefined} key={t.id}>
-                  <input type="checkbox" className="check" checked={selectedIds.includes(t.id)} onChange={e => setSelectedIds(ids => e.target.checked ? [...ids, t.id] : ids.filter(id => id !== t.id))} />
-                  <span>{t.text}</span>
-                </label>)}
               </div>
             ) : <div className="empty">{T.allTasksDone}</div>}
           </section>
