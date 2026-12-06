@@ -604,7 +604,7 @@ function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: string; de
         )}
       </div>
       {defs.length > 6 && <button type="button" className="metric-more" aria-expanded={allMetrics} onClick={() => setAllMetrics(v => !v)}>{allMetrics ? T.dayMetricsLess : T.dayMetricsMore(defs.length - 6)} <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d={allMetrics ? "m4 10 4-4 4 4" : "m4 6 4 4 4-4"} fill="none" stroke="currentColor" strokeWidth="1.5" /></svg></button>}
-      <a className="card-link day-focus-link" href="/focus" onClick={onLinkClick}>{T.openFocus}</a>
+      {!(dayFocus(day, settings).manual || dayFocus(day, settings).minutes > 0) && <a className="card-link day-focus-link" href="/focus" onClick={onLinkClick}>{T.openFocus}</a>}
       <FocusLog day={day} date={date} destination />
       <div className="shutdown-line">
         <a className="card-link" style={{ fontWeight: 400 }} href={`/shutdown/${date}`} onClick={onLinkClick}>{T.shutdownRitual}</a>
