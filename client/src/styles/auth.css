@@ -1,14 +1,14 @@
 /* The sign-in screens. */
 /* ======================= sign-in screens ======================= */
 .auth { display: grid; grid-template-columns: minmax(400px, 5fr) minmax(0, 7fr); min-height: 100svh; background: var(--surface); }
-.auth-form-side { display: flex; flex-direction: column; padding: 32px 56px 28px; min-width: 0; }
+.auth-form-side { display: flex; flex-direction: column; padding: 32px clamp(28px, 4vw, 72px) 28px; min-width: 0; }
 .auth-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .auth-brand { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 16px; }
 .auth-brand svg { width: 26px; height: 26px; }
 .auth-form-wrap { flex: 1; display: grid; align-content: center; padding: 40px 0; }
-.auth-form { display: grid; gap: 18px; width: 100%; max-width: 400px; }
+.auth-form { display: grid; gap: 20px; width: 100%; max-width: 392px; }
 .auth-form h1 { font-size: clamp(34px, 2.9vw, 44px); line-height: 1.06; font-weight: 500; letter-spacing: -0.025em; }
-.auth-sub { margin-top: -6px; color: var(--text); font-size: 16px; line-height: 24px; }
+.auth-sub { margin-top: -8px; max-width: 36ch; color: var(--muted); font-size: 16px; line-height: 24px; }
 .auth-form .input { height: 44px; font-size: 15px; }
 .auth-form .btn.big { height: 46px; font-size: 15px; width: 100%; }
 .auth-form .field > label, .label-row label { font-weight: 500; }
@@ -65,7 +65,7 @@
 .input[readonly] { background: var(--ground); color: var(--muted); }
 .auth-note { margin: -6px 0 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--raised); color: var(--text); font-size: 13px; line-height: 19px; }
 .hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
-.auth-alt { color: var(--muted); }
+.auth-alt { margin: 0; padding-top: 14px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; line-height: 22px; }
 .auth-foot { color: var(--muted); font-size: 12px; }
 /* no word left alone on the last line of a short text */
 .auth-sub, .showcase-tag, .welcome-body, .auth-note { text-wrap: pretty; }

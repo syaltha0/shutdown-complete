@@ -41,3 +41,8 @@
 @keyframes fade-in { from { opacity: 0; } }
 /* the moment it went through, the button keeps its full colour (it is waiting for the planner to open, not idle) */
 .auth .btn.primary:disabled:has(.done-tick) { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); opacity: 1; }
+/* Keep the welcome choices aligned when adjacent labels wrap. */
+.welcome .wtile { align-items: start; align-content: start; row-gap: 4px; }
+.welcome .wtile-hint { text-wrap: pretty; }
+.welcome .welcome-step h1 { letter-spacing: -0.025em; }
+@media (min-width: 601px) { .welcome .welcome-foot { padding-top: 16px; } }
