@@ -1,3 +1,5 @@
+.quarter-weeks th { font-weight: 500; }
+.quarter-weeks td.n { font-variant-numeric: tabular-nums; }
 .quarter-weeks b { font-weight: 500; }
 .quarter-weeks .is-past, .quarter-weeks .is-future { color: var(--muted); }
 .quarter-weeks .is-future b { font-weight: 400; }
