@@ -533,6 +533,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   tplSettings: 'Gün şablonları', tplSettingsAbout: 'İdeal hafta gibi tekrar eden günler: 9’da ders, öğlene kadar derin odak, 18’de koşu. Herhangi bir günden kaydet (Zaman blokları → Şablonlar); seçtiğin günlerde boş bir gün onu önerir.',
   tplDelete: (n) => `${n} sil`,
   dragTask: (t) => `“${t}” görevini zaman ızgarasına sürükle`,
+  scheduleTask: (t) => `“${t}” görevini planla`,
   printDay: 'Yazdır', printTitle: 'Bu günü yazdır ya da PDF olarak kaydet',
   appearance: 'Görünüm', appearanceAbout: 'Bu cihazın renkleri ve hareketleri. Her cihaz kendi seçimini tutar.',
   themeLabel: 'Tema',
@@ -847,6 +848,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   tkSorts: { due: 'Teslim tarihine göre', priority: 'Önceliğe göre', start: 'Başlangıca göre', created: 'En yeni önce', title: 'Ada göre', manual: 'Kendi sıram' },
   tkFromLists: 'Listelerinden', tkDragHint: 'blok için saatlere sürükle', tkDragToDay: (t) => `${t}: saatlere sürükle`, tkAddToDay: (t) => `${t}: bu günün görevlerine ekle`, tkMoreInLists: (n) => `Listelerinde ${n} tane daha`,
   tkDrag: (t) => `${t}: sıralamak için sürükle, ya da bir listeye, etikete, koleksiyona bırak`, tkMovedTo: (t, where) => `${t}: ${where}`,
+  tkKeyboardMove: (t) => `“${t}” görevini ok tuşlarıyla taşı veya ayrıntılarını aç`,
   tkAddPh: (where) => `${where} listesine görev ekle…`, tkAddPhAny: 'Görev ekle…', tkAdd: 'Ekle',
   tkCompletedN: (n, shown) => `Tamamlanan ${n} görevi ${shown ? 'gizle' : 'göster'}`, tkDeleteDone: 'Tamamlananları sil', tkReopenDone: 'Tamamlananları yeniden aç', tkReopen: 'Yeniden aç',
   triage: {

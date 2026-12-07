@@ -97,7 +97,15 @@ export function ListedMeta({ item, inbox }: { item: Item; inbox: InboxDoc }) {
   const late = item.due && item.due < today() ? Math.round((parseISODate(today()).getTime() - parseISODate(item.due).getTime()) / 86400000) : 0;
   return <small className="muted"> ? {list?.name}{late > 0 && <> ? {T.unifiedOverdue(late)}</>}</small>;
 }
-export function ListedRows({ items, inbox, update, onGrab }: { items: Item[]; inbox: InboxDoc; update: (fn: (doc: InboxDoc) => InboxDoc) => void; onGrab: (item: Item, e: React.PointerEvent) => void }) {
+export function ListedRows({ items, inbox, update, onGrab, onSchedule }: {
+  items: Item[]; inbox: InboxDoc; update: (fn: (doc: InboxDoc) => InboxDoc) => void;
+  onGrab: (item: Item, e: React.PointerEvent) => void; onSchedule: (item: Item) => void;
+}) {
   const T = useT();
-  return <ul className="checklist unified-tasks">{items.map(item => <li key={item.id} className="row"><button type="button" className="btn ghost icon" style={{ minHeight: 44, minWidth: 44 }} aria-label={T.tkDragToDay(item.text)} onPointerDown={e => { e.preventDefault(); onGrab(item, e); }}><IconGrip /></button><label style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}><input type="checkbox" className="check" checked={false} aria-label={T.doneLabel(item.text)} onChange={() => completeListed(item, update, T.doneLabel(item.text))} /><span>{item.text}<ListedMeta item={item} inbox={inbox} /></span></label></li>)}</ul>;
+  return <ul className="checklist unified-tasks">{items.map(item => <li key={item.id} className="row">
+    <button type="button" className="btn ghost icon" style={{ minHeight: 44, minWidth: 44 }} aria-label={T.scheduleTask(item.text)} title={T.tkDragToDay(item.text)}
+      onClick={e => { if (e.detail === 0) onSchedule(item); }}
+      onPointerDown={e => { if (e.button === 0) { e.preventDefault(); onGrab(item, e); } }}><IconGrip /></button>
+    <label style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}><input type="checkbox" className="check" checked={false} aria-label={T.doneLabel(item.text)} onChange={() => completeListed(item, update, T.doneLabel(item.text))} /><span>{item.text}<ListedMeta item={item} inbox={inbox} /></span></label>
+  </li>)}</ul>;
 }

@@ -10,6 +10,9 @@ dialog.sheet .foot .right { display: flex; gap: 8px; margin-left: auto; }
 .kind-pick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .kind-pick button { display: grid; gap: 6px; justify-items: start; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); cursor: pointer; text-align: left; font-size: 13px; }
 .kind-pick button[aria-pressed="true"] { border-color: var(--text); outline: 1px solid var(--text); outline-offset: -2px; }
+.kind-pick button:enabled:hover { background: var(--raised); }
+.kind-pick button:enabled:active { transform: translateY(1px); }
+.kind-pick button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .kind-pick i { width: 100%; height: 12px; border-radius: 2px; display: block; }
 .kind-hint { color: var(--muted); font-size: 13px; }
 
@@ -174,6 +177,8 @@ input.switch { appearance: none; -webkit-appearance: none; position: relative; f
 input.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: transform 160ms var(--ease-out); }
 input.switch:checked { background: var(--text); }
 input.switch:checked::after { transform: translateX(14px); }
+input.switch:enabled:hover { box-shadow: inset 0 0 0 1px var(--text); }
+input.switch:enabled:active::after { scale: .9; }
 :root[data-theme="dark"] input.switch:not(:checked)::after { background: var(--muted); }
 input.switch:disabled { opacity: .4; cursor: not-allowed; }
 :root[data-motion="reduce"] input.switch, :root[data-motion="reduce"] input.switch::after { transition: none; }

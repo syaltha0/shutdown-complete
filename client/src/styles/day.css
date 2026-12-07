@@ -26,7 +26,7 @@
 .capture > section { display: flex; flex-direction: column; min-width: 0; padding: 16px var(--card-pad) 16px; }
 .capture > section + section { border-left: 1px solid var(--border); }
 .capture h2 { margin-bottom: 4px; }
-.notes-area { flex: 1; width: 100%; min-height: 220px; padding: 10px 0; border: 0; background: transparent; resize: none; outline: none; font-size: 15px; line-height: 24px; }
+.notes-area { flex: 1; width: 100%; min-height: 220px; padding: 9px 0 10px; border: 0; border-top: 1px solid transparent; background: transparent; resize: none; font-size: 15px; line-height: 24px; }
 
 /* the time grid */
 .plan { display: flex; flex-direction: column; height: 100%; padding: 0; }

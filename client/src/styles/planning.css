@@ -14,7 +14,7 @@
 .tpl-btn { gap: 6px; }
 .btn svg + * { margin-left: 0; }
 .stamp.flash { animation: rise-in 300ms var(--ease-out) both; color: var(--positive); }
-.check-row .grip { flex: none; display: grid; place-items: center; width: 18px; height: 22px; margin-top: 11px; margin-right: -6px; color: var(--line-soft); cursor: grab; touch-action: none; opacity: 0; transition: opacity var(--t-hover) ease, color var(--t-hover) ease; }
+.check-row .grip { flex: none; display: grid; place-items: center; width: 18px; height: 22px; margin-top: 11px; margin-right: -6px; padding: 0; border: 0; background: none; color: var(--line-soft); cursor: grab; touch-action: none; opacity: 0; transition: opacity var(--t-hover) ease, color var(--t-hover) ease; }
 .check-row:hover .grip, .check-row .grip:focus-visible { opacity: 1; }
 .check-row .grip:hover { color: var(--text); }
 .check-row .grip svg { width: 14px; height: 14px; }
@@ -63,11 +63,11 @@ body:has(.drag-chip) { cursor: grabbing; user-select: none; }
 .welcome-main { display: grid; gap: 32px; align-content: start; min-width: 0; }
 .welcome-progress ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .welcome-progress button { display: grid; gap: 8px; width: 100%; padding: 0 0 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; text-align: left; cursor: pointer; transition: color var(--t-hover) ease; }
-.welcome-progress button:disabled { cursor: default; }
+.welcome-progress button:disabled { cursor: not-allowed; opacity: .55; }
 .welcome-progress button i { display: block; height: 3px; border-radius: 2px; background: var(--raised); overflow: hidden; }
 .welcome-progress button i::after { content: ""; display: block; height: 100%; background: var(--text); transform: scaleX(0); transform-origin: left; transition: transform 500ms var(--ease-out); }
 .welcome-progress button.done i::after, .welcome-progress button.on i::after { transform: none; }
-.welcome-progress button.on, .welcome-progress button.done { color: var(--text); }
+.welcome-progress button.on:enabled, .welcome-progress button.done:enabled { color: var(--text); }
 .welcome-progress button.done:hover i::after { background: var(--line-strong); }
 .welcome-progress button.on span { font-weight: 500; }
 .welcome-step { display: grid; align-content: start; gap: 20px; animation: step-next 420ms var(--ease-out) both; }

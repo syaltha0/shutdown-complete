@@ -173,8 +173,8 @@ dialog.kb-card-sheet { width: min(820px, calc(100vw - 32px)); max-height: calc(1
 .kc-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
 .kc-icon { padding-top: 5px; color: var(--muted); }
 .kc-icon svg, .kc-sec-h svg { width: 20px; height: 20px; }
-.kb-card-title { width: 100%; padding: 2px 6px; margin-left: -6px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-title); line-height: 30px; font-weight: 500; resize: none; field-sizing: content; outline: none; }
-.kb-card-title:focus-visible { background: var(--surface); outline: 2px solid var(--focus-ring); }
+.kb-card-title { width: 100%; padding: 1px 5px; margin-left: -6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-title); line-height: 30px; font-weight: 500; resize: none; field-sizing: content; }
+.kb-card-title:focus-visible { background: var(--surface); }
 .kb-in { margin: 2px 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; }
 .kb-move { width: auto; height: 28px; font-size: 13px; }
 .kc-body { display: grid; grid-template-columns: minmax(0, 1fr) 184px; gap: 24px; }
@@ -196,7 +196,9 @@ dialog.kb-card-sheet { width: min(820px, calc(100vw - 32px)); max-height: calc(1
 .kc-sec { display: grid; gap: 10px; }
 .kc-sec-h { display: flex; align-items: center; gap: 10px; color: var(--muted); }
 .kc-sec-h h3 { flex: 1; margin: 0; color: var(--text); font-size: var(--fs-section); font-weight: 500; }
-.kc-desc { padding: 2px 0; font-size: 14px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.kc-desc { width: 100%; padding: 2px 0; border: 0; background: transparent; font-size: 14px; line-height: 22px; text-align: start; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
+.kc-desc:hover { text-decoration: underline; text-underline-offset: 3px; }
+.kc-desc:active, .kc-desc-empty:active { background: var(--raised); }
 .kc-desc-empty { min-height: 56px; padding: 10px 12px; border: 0; border-radius: 8px; background: var(--raised); color: var(--muted); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 @media (hover: hover) { .kc-desc-empty:hover { color: var(--text); } }
 .kc-desc-edit { display: grid; gap: 8px; }

@@ -314,7 +314,17 @@ function InboxTasks({ view: asked }: { view?: string }) {
     return (
       <li key={t.id} data-id={t.id} className={`tk-row${t.id === openId ? ' on' : ''}${sel?.has(t.id) ? ' picked' : ''}${t.waiting ? ' waiting' : ''}${t.done ? ' done' : ''}${t.priority ? ` p${t.priority}` : ''}${drag?.t.id === t.id ? ' lifted' : ''}${drag?.over?.kind === 'row' && drag.over.id === t.id ? (drag.over.after ? ' drop-after' : ' drop-before') : ''}`}>
         {t.done ? <span className="tk-grip" aria-hidden="true" />
-          : <span className="tk-grip" role="button" tabIndex={-1} aria-label={T.tkDrag(t.text)} title={T.tkDrag(t.text)} onPointerDown={(e) => grab(t, e)}><IconGrip /></span>}
+          : <button type="button" className="tk-grip" aria-label={T.tkKeyboardMove(t.text)} title={T.tkDrag(t.text)}
+              aria-keyshortcuts="ArrowUp ArrowDown"
+              onPointerDown={(e) => grab(t, e)}
+              onClick={(e) => { if (e.detail === 0) setOpenId(t.id); }}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+                e.preventDefault();
+                const after = e.key === 'ArrowDown';
+                const target = shown[shown.findIndex(item => item.id === t.id) + (after ? 1 : -1)];
+                if (target) reorder(t.id, target.id, after);
+              }}><IconGrip /></button>}
         <input type="checkbox" className="check" checked={!!t.done} aria-label={T.doneLabel(t.text)} onChange={() => tick(t)} />
         <button type="button" className="tk-open" aria-expanded={sel ? undefined : t.id === openId} aria-pressed={sel ? sel.has(t.id) : undefined}
           onClick={(e) => {
@@ -880,7 +890,11 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
  * On a day: the tasks of the lists that ask for it (due or started by then, or starred), each with a grip to drag onto
  * the hours (a block of its estimate; the task joins the day's tasks) and a + to add it to the day's tasks.
  */
-export function FromLists({ date, onGrab }: { date: string; onGrab: (task: Item, from: Item, e: React.PointerEvent) => void }) {
+export function FromLists({ date, onGrab, onSchedule }: {
+  date: string;
+  onGrab: (task: Item, from: Item, e: React.PointerEvent) => void;
+  onSchedule: (task: Item, from: Item) => void;
+}) {
   const T = useT();
   const { value: doc } = useDoc<InboxDoc>('inbox', emptyInbox);
   const all = sortTasks((doc?.items ?? []).filter((t) => !t.done && ((t.due && t.due <= date) || (t.start && t.start <= date) || t.priority === 1)), 'due');
@@ -892,7 +906,9 @@ export function FromLists({ date, onGrab }: { date: string; onGrab: (task: Item,
       <ul>
         {shown.map((t) => (
           <li key={t.id}>
-            <span className="tk-grip" role="button" tabIndex={-1} aria-label={T.tkDragToDay(t.text)} title={T.tkDragToDay(t.text)} onPointerDown={(e) => { e.preventDefault(); onGrab(forDay(t), t, e); }}><IconGrip /></span>
+            <button type="button" className="tk-grip" aria-label={T.scheduleTask(t.text)} title={T.tkDragToDay(t.text)}
+              onClick={(e) => { if (e.detail === 0) onSchedule(forDay(t), t); }}
+              onPointerDown={(e) => { if (e.button === 0) { e.preventDefault(); onGrab(forDay(t), t, e); } }}><IconGrip /></button>
             <span className="text">{t.text}</span>
             <span className="task-meta num">
               {t.waiting && <span title={t.waitingNote}>{T.tkWaiting}</span>}

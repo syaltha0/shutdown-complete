@@ -1,6 +1,6 @@
 import { ProseArea } from '../../components/ProseArea';
 // A card opened: its window with labels, dates, stopwatch, description and tasks.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Checklist } from '../../components/Checklist';
 import { IconBoard, IconCopy, IconDue, IconNotes, IconPlus, IconSend, IconStopwatch, IconTag, IconTasks, IconTrash, IconX } from '../../components/Icons';
 import { ESTIMATES } from '../../components/TaskMeta';
@@ -61,7 +61,19 @@ export function CardDialog({ board, entry, onClose, setBoard, onRemove, project 
   const [extra, setExtra] = useState<string[]>([]);
   const [pop, setPop] = useState<string | null>(null);
   const [desc, setDesc] = useState<string | null>(null);
+  const descriptionButton = useRef<HTMLButtonElement>(null);
+  const restoreDescription = useRef(false);
   const tasksRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (desc == null && restoreDescription.current) {
+      restoreDescription.current = false;
+      descriptionButton.current?.focus();
+    }
+  }, [desc]);
+  const closeDescription = () => {
+    restoreDescription.current = true;
+    setDesc(null);
+  };
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -185,18 +197,18 @@ export function CardDialog({ board, entry, onClose, setBoard, onRemove, project 
                   <ProseArea id="kc-desc" className="input" rows={6} autoFocus value={desc} placeholder={T.kbDescriptionPh} aria-label={T.kbDescription}
                     onChange={(e) => setDesc(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); set({ description: desc }); setDesc(null); }
-                      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setDesc(null); }
+                      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); set({ description: desc }); closeDescription(); }
+                      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDescription(); }
                     }} />
                   <div className="kb-quick-row">
-                    <button type="button" className="btn primary sm" onClick={() => { set({ description: desc }); setDesc(null); }}>{T.kbSave}</button>
-                    <button type="button" className="btn ghost sm" onClick={() => setDesc(null)}>{T.cancel}</button>
+                    <button type="button" className="btn primary sm" onClick={() => { set({ description: desc }); closeDescription(); }}>{T.kbSave}</button>
+                    <button type="button" className="btn ghost sm" onClick={closeDescription}>{T.cancel}</button>
                   </div>
                 </div>
               ) : c.description ? (
-                <div className="kc-desc" onClick={() => setDesc(c.description)}>{c.description}</div>
+                <button type="button" ref={descriptionButton} className="kc-desc" onClick={() => setDesc(c.description)}>{c.description}</button>
               ) : (
-                <button type="button" className="kc-desc-empty" onClick={() => setDesc('')}>{T.kbDescEmpty}</button>
+                <button type="button" ref={descriptionButton} className="kc-desc-empty" onClick={() => setDesc('')}>{T.kbDescEmpty}</button>
               )}
             </section>
 

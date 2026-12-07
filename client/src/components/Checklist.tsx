@@ -10,7 +10,7 @@ import { insertAt, offerUndo } from '../lib/undo';
  * (`tools`) to make such ties.
  */
 export function Checklist({
-  items, onChange, placeholder, label, readOnly = false, onGrab, age, meta, steps = false, line, tools, nested = false,
+  items, onChange, placeholder, label, readOnly = false, onGrab, onSchedule, age, meta, steps = false, line, tools, nested = false,
 }: {
   /** rows can hold smaller steps */
   steps?: boolean;
@@ -24,6 +24,7 @@ export function Checklist({
   meta?: (item: Item, change: (patch: Partial<Item>) => void) => React.ReactNode;
   /** when set, each row has a grip that starts dragging the item (onto the time grid) */
   onGrab?: (item: Item, e: React.PointerEvent) => void;
+  onSchedule?: (item: Item) => void;
   /** a short note after an item (how many days a carried task has waited) */
   age?: (item: Item) => string | null;
   items: Item[];
@@ -72,9 +73,10 @@ export function Checklist({
         return (
         <li key={it.id} ref={(el) => { if (el) rowRefs.current.set(it.id, el); else rowRefs.current.delete(it.id); }}
           className={`check-row${it.done ? ' done' : ''}${onGrab ? ' grabbable' : ''}`}>
-          {onGrab && !readOnly && (
-            <span className="grip" role="button" tabIndex={-1} aria-label={T.dragTask(it.text || T.untitled)} title={T.dragTask(it.text || T.untitled)}
-              onPointerDown={(e) => { e.preventDefault(); onGrab(it, e); }}><IconGrip /></span>
+          {onGrab && onSchedule && !readOnly && (
+            <button type="button" className="grip" aria-label={T.scheduleTask(it.text || T.untitled)} title={T.dragTask(it.text || T.untitled)}
+              onClick={(e) => { if (e.detail === 0) onSchedule(it); }}
+              onPointerDown={(e) => { if (e.button === 0) { e.preventDefault(); onGrab(it, e); } }}><IconGrip /></button>
           )}
           <input
             type="checkbox" className="check" checked={it.done} disabled={readOnly}

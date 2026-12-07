@@ -51,9 +51,9 @@
 .tk-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .tk-row { position: relative; display: grid; grid-template-columns: 14px auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; margin-inline: calc(-1 * var(--card-pad)); padding-inline: var(--card-pad); border-bottom: 1px solid var(--rule); transition: background-color var(--t-hover) ease; animation: rise-in 260ms var(--ease-out) backwards; }
 /* dragging: a grip on the left, the lifted row faded, a line where it would go, the side item it would go into */
-.tk-grip { display: grid; place-items: center; width: 14px; height: 32px; margin-left: -6px; color: var(--muted); cursor: grab; opacity: 0; touch-action: none; transition: opacity var(--t-hover) ease; }
+.tk-grip { display: grid; place-items: center; width: 14px; height: 32px; margin-left: -6px; padding: 0; border: 0; background: none; color: var(--muted); cursor: grab; opacity: 0; touch-action: none; transition: opacity var(--t-hover) ease; }
 .tk-grip svg { width: 14px; height: 14px; }
-.tk-row:hover .tk-grip { opacity: 1; }
+.tk-row:hover .tk-grip, .tk-grip:focus-visible { opacity: 1; }
 @media (hover: none) { .tk-grip { opacity: 0.6; } }
 .tk-row.lifted { opacity: 0.4; }
 /* picked for a change to several at once */

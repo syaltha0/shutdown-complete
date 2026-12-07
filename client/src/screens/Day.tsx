@@ -240,10 +240,14 @@ export function Day({ date }: { date: string }) {
     setOpenId(null);
   }
 
-  function addBlock() {
-    const { noGap, ...slot } = suggestBlockStart(col.blocks, isToday ? floor : Math.max(floor, settings.startHour * 60), r1, isToday ? nowMinutes() : undefined, settings.defaultBlockMinutes);
+  const suggestedSlot = (task?: Item) => suggestBlockStart(col.blocks, isToday ? floor : Math.max(floor, settings.startHour * 60), r1, isToday ? nowMinutes() : undefined, task?.estimate ?? settings.defaultBlockMinutes);
+
+  function addBlock(task?: Item) {
+    const { noGap, ...slot } = suggestedSlot(task);
     setDraftNoGap(!!noGap);
-    const b: Block = { id: uid(), ...slot, label: '', note: '', kind: 'deep' };
+    const b: Block = task
+      ? { id: uid(), ...slot, label: task.text, taskLabel: task.text, task: { id: task.id, day: date, list: 'day' }, note: '', kind: 'shallow' }
+      : { id: uid(), ...slot, label: '', note: '', kind: 'deep' };
     setDraftDays([]);
     setDraft(b);
     setOpenId(b.id);
@@ -310,24 +314,26 @@ export function Day({ date }: { date: string }) {
     return { start, end: start + len };
   }
 
-  // a task dragged onto the hours; one from the lists (`from`) also joins the day's tasks (a repeating one rolls on)
+  async function placeTask(item: Item, slot: { start: number; end: number }, from?: Item) {
+    if (item.waiting && !await confirmAction(T.addBlock, T.waitingBlockConfirm, T.addBlock, T.cancel)) return;
+    const taskId = from ? (await toDay([from], date))[0] : item.id;
+    const b: Block = { id: uid(), start: slot.start, end: slot.end, label: item.text, taskLabel: item.text, task: { id: taskId, list: 'day', day: date }, note: '', kind: 'shallow' };
+    setCols((cols) => cols.map((c, i) => (i === cols.length - 1 ? { ...c, blocks: [...c.blocks, b].sort((a, z) => a.start - z.start) } : c)));
+    setOpenId(b.id);
+  }
+
+  // A task from the lists also joins the day's tasks and a repeating one rolls on.
   function grabTask(item: Item, e: React.PointerEvent, from?: Item) {
     dragLen.current = item.estimate ?? settings.defaultBlockMinutes ?? 30;
     setDrag({ item, x: e.clientX, y: e.clientY, slot: null });
     const move = (ev: PointerEvent) => setDrag((d) => (d ? { ...d, x: ev.clientX, y: ev.clientY, slot: slotAt(ev.clientX, ev.clientY) } : d));
-    const up = async (ev: PointerEvent) => {
+    const up = (ev: PointerEvent) => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
       const slot = slotAt(ev.clientX, ev.clientY);
       setDrag(null);
-      if (!slot) return;
-      if (item.waiting && !await confirmAction(T.addBlock, T.waitingBlockConfirm, T.addBlock, T.cancel)) return;
-      const taskId = from ? (await toDay([from], date))[0] : item.id;
-      const b: Block = { id: uid(), start: slot.start, end: slot.end, label: item.text, taskLabel: item.text, task: { id: taskId, list: 'day', day: date }, note: '', kind: 'shallow' };
-      setCols((cols) => cols.map((c, i) => (i === cols.length - 1 ? { ...c, blocks: [...c.blocks, b].sort((a, z) => a.start - z.start) } : c)));
-      setOpenId(b.id);
-
+      if (slot) void placeTask(item, slot, from);
     };
     const cancel = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); setDrag(null); };
     window.addEventListener('pointermove', move);
@@ -372,6 +378,7 @@ export function Day({ date }: { date: string }) {
               </header>
               <Overload day={day} r0={settings.startHour * 60} r1={settings.endHour * 60} floor={floor} now={isToday ? now : null} past={date < t} />
               <Checklist label={T.tasks} items={day.tasks} placeholder={T.captureTask} onChange={(tasks) => { syncCards(day.tasks, tasks); update((d) => ({ ...d, tasks })); }} onGrab={grabTask}
+                onSchedule={async (task) => { if (!task.waiting || await confirmAction(T.addBlock, T.waitingBlockConfirm, T.addBlock, T.cancel)) addBlock(task); }}
                 steps
                 meta={(it) => it.estimate ? <span className="day-estimate num">{duration(it.estimate)}</span> : null}
                 line={(it, change) => (it.due || it.card || it.up) && <>
@@ -386,8 +393,10 @@ export function Day({ date }: { date: string }) {
                 </>}
                 age={(it) => (it.since && it.since < date ? T.waitingDays(daysBetween(it.since, date)) : null)}
               />
-              {unified && <ListedRows items={incoming} inbox={inbox ?? emptyInbox()} update={updateInbox} onGrab={(item, e) => grabTask(item, e, item)} />}
-              {!unified && featureOn(settings, 'inbox') && date >= t && <FromLists date={date} onGrab={(item, from, e) => grabTask(item, e, from)} />}
+              {unified && <ListedRows items={incoming} inbox={inbox ?? emptyInbox()} update={updateInbox} onGrab={(item, e) => grabTask(item, e, item)}
+                onSchedule={(item) => void placeTask(item, suggestedSlot(item), item)} />}
+              {!unified && featureOn(settings, 'inbox') && date >= t && <FromLists date={date} onGrab={(item, from, e) => grabTask(item, e, from)}
+                onSchedule={(item, from) => void placeTask(item, suggestedSlot(item), from)} />}
               {featureOn(settings, 'inbox') && <button type="button" className="card-link quiet inbox-pull" onClick={() => setPickInbox(true)}>{T.fromInbox}</button>}
               <InboxPicker open={pickInbox} onClose={() => setPickInbox(false)}
                 onTake={(items) => update((d) => ({ ...d, tasks: [...d.tasks, ...items] }))} />
