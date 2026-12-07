@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { CalendarView } from '../components/CalendarView';
 import { DocNotice } from '../components/Common';
@@ -13,6 +13,7 @@ import { rollOn } from '../lib/tasks';
 import { offerUndo } from '../lib/undo';
 import { onLinkClick } from '../lib/router';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
+import { useWholeRows } from './useWholeRows';
 
 type Source = { src: 'day' | 'inbox'; date: string; item: Item };
 /** Changes one task where it lives: on its day, or in the task lists. */
@@ -22,6 +23,8 @@ const patchTask = ({ src, date, item }: Source, p: Partial<Item>) => src === 'da
 
 export function Agenda({ date }: {date: string}) {
   const T = useT(); const {settings} = useSettings(); const [count, setCount] = useState(14);
+  const list = useRef<HTMLDivElement>(null);
+  useWholeRows(list, '.agenda-day.is-empty, .agenda-day:not(.is-empty) :is(h2, h3, li)');
   const end = addDays(date, count - 1);
   const days = useRange<DayDoc>(`day:${date}`, `day:${end}`);
   const months = useRange<MonthDoc>(`month:${monthOf(date)}`, `month:${monthOf(end)}`);
@@ -53,7 +56,7 @@ export function Agenda({ date }: {date: string}) {
         <a className="btn icon" href={`/agenda/${addDays(date, 7)}`} onClick={onLinkClick} aria-label={T.nextWeek}><IconRight /></a>
       </div></div></div>
     <DocNotice status={days.error ? 'error' : days.docs ? 'saved' : 'loading'} error={days.error} retry={days.retry} />
-    <div className="agenda-list"><div className="agenda-days">{Array.from({length: count}, (_, i) => addDays(date, i)).map(d => {
+    <div className="agenda-list" ref={list}><div className="agenda-days">{Array.from({length: count}, (_, i) => addDays(date, i)).map(d => {
       const day = days.docs?.get(`day:${d}`);
       const entries: {text: string; time?: number; end?: number; kind?: keyof typeof T.kinds; task?: boolean; done?: boolean; source?: Source}[] = [
         ...(day ? activeColumn(day).blocks.map(b => ({text: b.label || T.untitledBlock, time: b.start, end: b.end, kind: b.kind})) : []),

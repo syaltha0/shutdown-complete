@@ -34,9 +34,13 @@ export function useWholeRows(ref: RefObject<HTMLElement | null>, rowSelector: st
         viewport?.addEventListener('focusin', revealFocus);
       }
       resize.disconnect();
+      const nextRows = new Set(viewport?.querySelectorAll<HTMLElement>(rowSelector));
+      for (const row of rows) {
+        if (!nextRows.has(row)) row.removeAttribute('data-partial-row');
+      }
+      rows = [...nextRows];
       if (!viewport) return;
       resize.observe(viewport);
-      rows = [...viewport.querySelectorAll<HTMLElement>(rowSelector)];
       rows.forEach(row => resize.observe(row));
       measure();
     };

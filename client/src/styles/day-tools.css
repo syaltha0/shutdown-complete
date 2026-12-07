@@ -257,7 +257,6 @@
   .day-actions-menu:not([open]) > .day-actions-list,
   .plan-guide:not([open]) > .plan-guide-body { display: none; }
   .day-actions-menu[open] > .day-actions-list { display: grid; position: absolute; right: 0; top: calc(100% + 8px); min-width: 220px; padding: 8px; background: var(--surface); border: 1px solid var(--control); border-radius: var(--radius-control); z-index: 8; }
-  .day-screen .page-left { order: 0; }
   .day-screen .page-left .capture { order: -1; }
   .day-screen .page-left { display: flex; flex-direction: column; }
   .day-notes { border-left: 0; border-top: 1px solid var(--border); }
