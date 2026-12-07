@@ -11,9 +11,9 @@
 .metric-seg.many { display: none; }
 .metric-seg.many ~ .metric-select { display: block; }
 
-/* The primary weekly figure leads a single baseline of supporting numbers. */
-.metric-kpis .kpi-value { font-size: 24px; line-height: 32px; font-weight: 400; font-variant-numeric: tabular-nums; }
-.metric-kpis .kpi.lead .kpi-value { font-size: 28px; font-weight: 500; color: var(--hue); }
+/* Keep the four figures the same size and use the data colour on the lead figure. */
+.metric-kpis .kpi.lead .kpi-value, .metric-kpis .kpi-value { font-size: 24px; line-height: 30px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.metric-kpis .kpi.lead .kpi-value { font-weight: 500; color: var(--hue); }
 .metric-kpis .kpi.lead .kpi-value small { color: var(--muted); font-weight: 400; }
 .metric-kpis .kpi .delta { min-height: 18px; }
 .metric-kpis .vs.down { color: var(--muted); }
