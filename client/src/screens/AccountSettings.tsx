@@ -187,7 +187,7 @@ function Passkeys() {
 
 function TwoStep() {
   const A = useA();
-  const W = useT().settingsUi;
+  const T = useT(), W = T.settingsUi;
   const { user, refresh } = useAccount();
   const [setup, setSetup] = useState<{ secret: string; qr: string } | null>(null);
   const [code, setCode] = useState('');
@@ -246,7 +246,7 @@ function TwoStep() {
         <button className={`btn${mode === 'off' ? ' danger' : ' primary'}`} type="submit" disabled={act.busy || !pw}>{mode === 'off' ? A.turnOff : A.newCodes}</button>
         <button type="button" className="btn" onClick={() => { setMode(null); setPw(''); act.setError(null); }}>{A.cancel}</button>
       </div>
-      {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
+      {act.error && <p className="err-line" role="alert">{act.error === 'wrong' ? T.emailChange.errors.wrong : authError(act.error)}</p>}
     </form>
   ) : act.error ? <p className="err-line" role="alert">{authError(act.error)}</p> : null;
   return (
@@ -255,7 +255,7 @@ function TwoStep() {
       {idle && !user.totp && <button type="button" className="btn" disabled={act.busy} onClick={() => act.run(async () => setSetup(await api.totpStart()))}>{A.turnOn}</button>}
       {idle && user.totp && <MenuButton label={W.manage} title={A.twoStep} items={[
         { key: 'codes', label: A.newCodes, hint: W.newCodesHint, onSelect: () => setMode('codes') },
-        { key: 'off', label: A.turnOff, hint: W.turnOffHint, danger: true, onSelect: () => setMode('off') },
+        { key: 'off', label: A.turnOff, hint: W.turnOffHint, onSelect: () => setMode('off') },
       ]} />}
     </Row>
   );

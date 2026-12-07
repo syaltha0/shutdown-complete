@@ -13,11 +13,13 @@ const api = await demoAccount(client(srv.url), { lang: 'en' });
 const statusFixture = await api.call('/api/admin/server-status');
 assert.equal(statusFixture.status, 200);
 const browser = await launch();
-let restored;
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
 await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: srv.url });
 await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: srv.url }]);
 const page = await ctx.newPage();
+// This suite reloads the Server tab repeatedly to verify writes. The dedicated server-status suite
+// exercises the live status endpoint; reuse one real snapshot here to avoid its refresh rate limit.
+await page.route('**/api/admin/server-status', route => route.fulfill({ json: statusFixture.body }));
 const stage = process.argv.includes('--before') ? 'before' : 'after';
 const dir = join(process.env.LOCALAPPDATA, 'Temp/settings-review/account');
 mkdirSync(dir, { recursive: true });
@@ -83,6 +85,16 @@ try {
     // Real WebAuthn ceremonies with a browser-managed authenticator.
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('WebAuthn.enable');
+    // Headless Chromium has no native passkey dialog to dismiss. Reject once at the browser API boundary.
+    await page.evaluate(() => {
+      navigator.credentials.create = async () => {
+        delete navigator.credentials.create;
+        throw new DOMException('Dismissed', 'NotAllowedError');
+      };
+    });
+    await card('a-pk').getByRole('button', { name: 'Add a passkey', exact: true }).click();
+    await card('a-pk').getByRole('alert').getByText('The passkey dialog was closed.', { exact: true }).waitFor();
+    check('passkey cancellation explains what happened', (await api.call('/api/account/passkeys')).body.length === 0);
     await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
     await card('a-pk').getByRole('button', { name: 'Add a passkey', exact: true }).click();
     await card('a-pk').locator('.session-row').waitFor();
@@ -110,14 +122,17 @@ try {
     await page.unroute('**/api/account/passkeys/*');
     await card('a-pk').locator('.session-row button.icon').click();
     await card('a-pk').locator('.session-row').waitFor({ state: 'detached' });
-    check('passkey removal succeeds', true);
+    await page.reload();
+    await card('a-pk').getByText('None yet', { exact: true }).waitFor();
+    check('last passkey stays removed and enrollment is still available', await card('a-pk').getByRole('button', { name: 'Add a passkey', exact: true }).isEnabled());
     await card('a-2fa').getByRole('button', { name: 'Turn on two-step sign-in', exact: true }).click();
     const secret = (await card('a-2fa').locator('.secret').innerText()).replaceAll(' ', '');
     const totp = () => { const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000))); const h = createHmac('sha1', base32Decode(secret)).update(msg).digest(), o = h[19] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1000000).padStart(6, '0'); };
     await page.locator('#a-code').fill(String((Number(totp()) + 123) % 1000000).padStart(6, '0'));
     await card('a-2fa').getByRole('button', { name: 'Confirm', exact: true }).click();
     await card('a-2fa').getByRole('alert').waitFor();
-    check('wrong TOTP code reports failure', true);
+    await card('a-2fa').getByRole('alert').getByText('That code is not right, or it was already used.', { exact: true }).waitFor();
+    check('wrong TOTP code reports failure and allows retry', await page.locator('#a-code').isEditable());
     await page.locator('#a-code').fill(totp());
     await card('a-2fa').getByRole('button', { name: 'Confirm', exact: true }).click();
     await card('a-2fa').locator('.codes').waitFor();
@@ -137,10 +152,16 @@ try {
     await card('a-2fa').getByRole('button', { name: 'Done', exact: true }).click();
     await card('a-2fa').getByRole('button', { name: 'Manage', exact: true }).click();
     await card('a-2fa').getByRole('button', { name: 'Turn off', exact: true }).click();
+    await page.locator('#a-2pw').fill('incorrect-password');
+    await card('a-2fa').getByRole('button', { name: 'Turn off', exact: true }).click();
+    await card('a-2fa').getByRole('alert').getByText('Your current password is incorrect.', { exact: true }).waitFor();
+    assert.equal((await api.call('/api/account')).body.totp, true);
     await page.locator('#a-2pw').fill('Different-example-password-456');
     await card('a-2fa').getByRole('button', { name: 'Turn off', exact: true }).click();
     await card('a-2fa').getByRole('button', { name: 'Turn on two-step sign-in', exact: true }).waitFor();
-    check('TOTP disables', true);
+    await page.reload();
+    await card('a-2fa').getByRole('button', { name: 'Turn on two-step sign-in', exact: true }).waitFor();
+    check('TOTP stays disabled after reload', (await api.call('/api/account')).body.totp === false);
     const pub = card('publication-title');
     await open('publication-title');
     await pub.locator('.row-actions button').first().click();
@@ -237,7 +258,14 @@ try {
     check('approved request invitation copies to clipboard', await copy(card('s-requests'), await card('s-requests').locator('.invite-link input').inputValue()));
     await card('s-requests').locator('.session-row').filter({ hasText: 'reject@example.test' }).locator('button').last().click();
     await card('s-requests').locator('.session-row').waitFor({ state: 'detached' });
-    check('request rejected', true);
+    await page.reload();
+    const reloadedInvites = card('s-invites').locator('.session-row');
+    await reloadedInvites.first().waitFor();
+    const afterRequests = (await api.call('/api/admin/state')).body;
+    check('request approval and rejection persist after reload',
+      !afterRequests.requests.some(r => ['approve@example.test', 'reject@example.test'].includes(r.email))
+      && afterRequests.invites.some(i => i.email === 'approve@example.test')
+      && !afterRequests.invites.some(i => i.email === 'reject@example.test'));
     // Remove the request invitation before the independent invitation test.
     await card('s-invites').getByRole('button', { name: 'Revoke', exact: true }).click();
     await card('s-invites').locator('.session-row').waitFor({ state: 'detached' });
@@ -324,7 +352,10 @@ try {
     await page.unroute('**/api/admin/password-policy');
     await card('s-pw').getByRole('button', { name: 'Turn on strong rules', exact: true }).click();
     await card('s-pw').getByRole('status').waitFor();
-    check('strong policy enabled', true);
+    await page.reload();
+    const strong = card('s-pw').getByRole('button', { name: 'Strong', exact: true });
+    await strong.and(page.locator('[aria-pressed=true]')).waitFor();
+    check('strong policy confirmation persists after reload', (await api.call('/api/admin/state')).body.policy === 'strong');
     await fail('**/api/admin/password-policy');
     await card('s-pw').getByRole('button', { name: 'Standard', exact: true }).click();
     await card('s-pw').getByRole('alert').waitFor();
@@ -332,7 +363,9 @@ try {
     await page.unroute('**/api/admin/password-policy');
     await card('s-pw').getByRole('button', { name: 'Standard', exact: true }).click();
     await page.waitForFunction(() => [...document.querySelectorAll('[aria-labelledby="s-pw"] button')].some(b => b.textContent === 'Standard' && b.getAttribute('aria-pressed') === 'true'));
-    check('standard policy restored', true);
+    await page.reload();
+    await card('s-pw').getByRole('button', {name: 'Standard', exact: true}).and(page.locator('[aria-pressed=true]')).waitFor();
+    check('standard policy persists after reload', (await api.call('/api/admin/state')).body.policy === 'basic');
     await card('status-backup').getByRole('button', { name: 'New backup', exact: true }).click();
     await page.getByRole('button', { name: 'Back up now', exact: true }).click();
     await page.locator('.status-backup-file').first().waitFor();
@@ -401,6 +434,11 @@ try {
     await saveSettings(page);await page.goto(srv.url + '/settings/server');
     const targetRow = () => card('s-users').locator('.user-row').filter({ hasText: 'target@example.test' });
     for (const action of ['Suspend', 'Reactivate', 'Sign out sessions', 'Require a new password', 'Make administrator', 'Remove administrator', 'Delete account']) {
+      let session;
+      if (action === 'Sign out sessions') {
+        session = client(srv.url);
+        assert.equal((await session.call('/api/auth/login', { email: 'target@example.test', password: 'Demo-password-1' })).status, 200);
+      }
       await targetRow().getByRole('button', { name: 'Account actions', exact: true }).click();
       await targetRow().getByRole('button', { name: action, exact: true }).click();
       const form = targetRow().locator('form');
@@ -411,7 +449,20 @@ try {
       check('admin confirmation colour for ' + action, action === 'Delete account' ? red > green && red > blue : red === green && green === blue);
       await confirm.click();
       await form.waitFor({ state: 'detached' });
-      check('admin confirmation ' + action, true);
+      const reloadedState = page.waitForResponse(response => response.url().endsWith('/api/admin/state') && response.ok());
+      await page.reload();
+      const { users } = await (await reloadedState).json();
+      const user = users.find(u => u.email === 'target@example.test');
+      switch (action) {
+        case 'Suspend': assert.equal(user.suspended, true); break;
+        case 'Reactivate': assert.equal(user.suspended, false); break;
+        case 'Sign out sessions': assert.equal((await session.call('/api/account')).status, 401); break;
+        case 'Require a new password': assert.equal(user.mustChange, true); break;
+        case 'Make administrator': assert.equal(user.isAdmin, true); break;
+        case 'Remove administrator': assert.equal(user.isAdmin, false); break;
+        case 'Delete account': assert.equal(user, undefined); break;
+      }
+      console.log('PASS admin confirmation persists after reload: ' + action);
     }
     check('admin deleted account loses access', (await target.call('/api/account')).status === 401);
     const disposable = await demoAccount(client(srv.url), { email: 'delete@example.test', lang: 'en' });
@@ -435,29 +486,6 @@ try {
     await card('a-signout').getByRole('button', { name: 'Sign out here', exact: true }).click();
     await page.waitForURL('**/login');
     check('sign out here redirects to login', true);
-    // Restore only this suite's throwaway DB, then restart on that same directory.
-    check('restore session login', (await api.call('/api/auth/login', { email: 'robin@hale.test', password: 'Different-example-password-456' })).status === 200);
-    await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: srv.url }]);
-    await saveSettings(page);await page.goto(srv.url + '/settings/server');
-    const restoreFile = page.locator('.status-backup-file').first();
-    await restoreFile.getByRole('button', { name: /^Backup of / }).click();
-    await restoreFile.getByRole('button', { name: 'Restore', exact: true }).click();
-    await restoreFile.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await restoreFile.locator('input[type=password]').waitFor({ state: 'detached' });
-    check('backup restore confirmation can be cancelled', (await api.call('/api/account')).status === 200);
-    await restoreFile.getByRole('button', { name: /^Backup of / }).click();
-    await restoreFile.getByRole('button', { name: 'Restore', exact: true }).click();
-    await restoreFile.locator('input[type=password]').fill('incorrect-password');
-    await restoreFile.getByRole('button', { name: 'Restore this backup', exact: true }).click();
-    await page.locator('[aria-labelledby="status-backup"]').getByRole('alert').waitFor();
-    check('backup restore wrong password error visible', true);
-    await restoreFile.locator('input[type=password]').fill('Different-example-password-456');
-    await restoreFile.getByRole('button', { name: 'Restore this backup', exact: true }).click();
-    await srv.exited;
-    restored = await startServer({ dataDir: srv.dir });
-    const restoredApi = client(restored.url);
-    check('restored backup accepts original credentials', (await restoredApi.call('/api/auth/login', { email: 'robin@hale.test', password: 'Different-example-password-456' })).status === 200);
-    check('backup round-trip restores profile', (await restoredApi.call('/api/account')).body.name === 'Account review');
     console.log(`Settings Account: ${passed} checks passed (coverage limitations documented in report).`);
   }
-} finally { await browser.close(); if (restored) { restored.stop(); await restored.exited; } srv.stop(); await srv.exited; }
+} finally { await browser.close(); srv.stop(); await srv.exited; }

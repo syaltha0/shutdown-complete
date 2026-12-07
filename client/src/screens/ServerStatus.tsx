@@ -100,7 +100,7 @@ export function ServerStatus() {
            <span><b className="num">{date(b.at)}</b><small>{bytes(b.size)} · {T.backup.kinds[b.kind]}</small></span>
            <MenuButton key={busy ? "refreshing" : "ready"} icon={<IconMore />} label={S.backupActions(date(b.at))} title={S.backupActions(date(b.at))} disabled={busy} items={[
              { key: 'download', label: W.download, hint: S.downloadHint, href: `/api/admin/backups/${encodeURIComponent(b.name)}`, download: true },
-             { key: 'restore', label: T.backup.restore, hint: S.restoreAbout, danger: true, disabled: busy, onSelect: () => { setSure(b.name); setPw(''); setBackupError(null); } },
+             { key: 'restore', label: T.backup.restore, hint: S.restoreAbout, disabled: busy, onSelect: () => { setSure(b.name); setPw(''); setBackupError(null); } },
            ]} />
            {sure === b.name && <form className="set-form backup-sure" onSubmit={e => {
              e.preventDefault(); if (!pw || busy) return;
