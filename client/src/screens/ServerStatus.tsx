@@ -115,7 +115,7 @@ export function ServerStatus() {
              </div>
            </form>}
          </div>;
-    const loading = !data && <div className="set-row"><div className="skeleton" style={{ height: 40 }} /></div>;
+    const loading = !data && <div className="set-row" role="status"><span className="sr-only">{W.checking}</span><div className="skeleton status-loading" aria-hidden="true" /></div>;
     return <>
       <SettingsGroup id="server-log" title={T.securityLog.title}>
         <SecurityLog />
