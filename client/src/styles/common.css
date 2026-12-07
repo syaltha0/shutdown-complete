@@ -80,7 +80,7 @@ td a { font-weight: 500; }
 .ritual { display: grid; }
 .ritual-step { display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--rule); cursor: pointer; }
 .ritual-step .check { margin-top: 1px; }
-.ritual-step span { font-size: 16px; line-height: 24px; }
+.ritual-step span { font-size: 16px; line-height: 22px; overflow-wrap: anywhere; }
 .ritual-step.done span { color: var(--muted); }
 .ritual-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 20px; flex-wrap: wrap; }
 .complete-stamp { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 500; }
@@ -187,3 +187,11 @@ input.switch:disabled { opacity: .4; cursor: not-allowed; }
 .cd-form .foot { display: flex; justify-content: flex-end; padding-top: 4px; }
 .cd-dialog .cd-remove { margin-inline-end: auto; }
 @media (max-width: 480px) { .cd-form .row2 { grid-template-columns: 1fr; } }
+
+/* Agenda times form a quiet column beside the schedule labels. */
+.agenda-screen .agenda-entry > .num { color: var(--muted); font-size: 13px; }
+.agenda-screen .agenda-task-group h3 { margin-bottom: 6px; }
+
+/* Keep the saved timeline readable when a template has several blocks. */
+.tpl-page .tpl-set-top > .num { font-size: 13px; }
+.tpl-page .tpl-preview { max-width: 68ch; line-height: 1.55; overflow-wrap: anywhere; }

@@ -99,7 +99,7 @@
 @media (max-width: 720px) { .cd-card.lead { grid-column: auto; } }
 .cd-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
 .cd-top h2 { margin: 0; font-size: 16px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cd-num { margin: 6px 0 0; display: flex; align-items: baseline; gap: 10px; }
+.cd-num { margin: 8px 0 0; display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
 .cd-num b { font-size: 40px; line-height: 44px; font-weight: 500; letter-spacing: -0.02em; }
 
 .cd-card.near .cd-num b { color: var(--hue); }
@@ -130,7 +130,7 @@
 .cd-card.near .cd-dots i:not(.we):not(.end) { background: var(--hue); }
 .cd-dots i.end { background: transparent; border: 2px solid var(--hue); border-radius: 50%; }
 :root[data-motion="reduce"] .cd-dots i { animation: none; }
-.cd-form { display: grid; gap: 14px; max-width: 560px; }
+.cd-form { display: grid; gap: 16px; max-width: 560px; }
 .cd-passed .row-end { display: inline-flex; align-items: center; gap: 6px; }
 .cd-passed .home-list li { grid-template-columns: auto minmax(0, 1fr) auto; }
 dialog.sheet .kb-dlg { padding: 20px; }

@@ -11,9 +11,9 @@
 .metric-seg.many { display: none; }
 .metric-seg.many ~ .metric-select { display: block; }
 
-/* the four figures look alike: one size, the first one in the data colour */
-.metric-kpis .kpi.lead .kpi-value, .metric-kpis .kpi-value { font-size: 24px; line-height: 30px; font-weight: 400; }
-.metric-kpis .kpi.lead .kpi-value { font-weight: 500; color: var(--hue); }
+/* The primary weekly figure leads a single baseline of supporting numbers. */
+.metric-kpis .kpi-value { font-size: 24px; line-height: 32px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.metric-kpis .kpi.lead .kpi-value { font-size: 28px; font-weight: 500; color: var(--hue); }
 .metric-kpis .kpi.lead .kpi-value small { color: var(--muted); font-weight: 400; }
 .metric-kpis .kpi .delta { min-height: 18px; }
 .metric-kpis .vs.down { color: var(--muted); }
@@ -62,7 +62,7 @@
 .empty-line b { color: var(--text); font-weight: 500; margin-right: 10px; }
 
 /* the weekly table: figures sit together at the right, not spread across the card */
-.byweek th.n, .byweek td.n { width: 112px; }
+.byweek th.n, .byweek td.n { width: 112px; font-variant-numeric: tabular-nums; }
 .byweek th:first-child, .byweek td:first-child { width: auto; }
 @media (max-width: 860px) { .byweek th.n, .byweek td.n { width: auto; } }
 

@@ -13,7 +13,7 @@
 .habits-v2 .hgrid { padding: 0; overflow: visible; }
 .habits-v2 .hrow { display: grid; align-items: center; }
 .hv-name { min-width: 0; padding: 0; border: 0; background: none; text-align: left; color: var(--text); cursor: pointer; font: inherit; }
-.habits-v2 .hv-name .hname { display: block; font-size: 17px; white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
+.habits-v2 .hv-name .hname { display: block; font-size: 17px; font-weight: 500; white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
 .hv-name small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
 .hv-name:hover .hname { text-decoration: underline; text-underline-offset: 4px; }
 .hv-days { display: grid; grid-auto-flow: column; grid-auto-columns: 24px; justify-content: end; text-align: center; font-variant-numeric: tabular-nums; }
@@ -58,7 +58,7 @@
 .hv-legend .hv-map-cell[data-future="true"] { background: color-mix(in srgb, var(--text) 25%, transparent); }
 .hv-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding-top: 16px; border-top: 1px solid var(--border); }
 .hv-stats dt { color: var(--muted); font-size: 13px; }
-.hv-stats dd { margin: 5px 0 0; font-size: 25px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.hv-stats dd { margin: 4px 0 0; font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .hv-stats small { display: block; color: var(--muted); font-size: 12px; }
 .hv-stat-help { display: inline; margin-inline-start: 4px; }
 .hv-stat-help > button { width: 19px; height: 19px; border: 1px solid var(--control); border-radius: 50%; background: var(--surface); color: var(--text); font: inherit; line-height: 1; padding: 0; cursor: pointer; }
