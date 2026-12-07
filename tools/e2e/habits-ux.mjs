@@ -27,6 +27,15 @@ try {
  const quotaMet=yesterday.slice(0,7)===t.slice(0,7);
  if(quotaMet){const d=await api.get('day:'+yesterday);await api.put('day:'+yesterday,{...d.value,metrics:{...d.value.metrics,swim:true}});}
  const dayDoc=async d=>(await api.get('day:'+d)).value;
+ const waitForDay = async (date, matches) => {
+  const deadline = Date.now() + 8000;
+  let doc = await dayDoc(date);
+  while (!matches(doc) && Date.now() < deadline) {
+   await new Promise(resolve => setTimeout(resolve, 150));
+   doc = await dayDoc(date);
+  }
+  return doc;
+ };
  const c=await b.newContext({locale:'tr',reducedMotion:'reduce',viewport:{width:1440,height:900}});
  await c.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:s.url}]);
  const p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -55,10 +64,11 @@ try {
  await p.locator('.undo-note').getByRole('button',{name:'Geri al',exact:true}).click();await p.waitForTimeout(700);
  assert.equal((await dayDoc(t)).metrics.water,1);
  // skip, then Undo, brings the empty day back
- await p.locator('#habit-walk .hv-row-menu button').first().click();await p.getByRole('button',{name:'Bugünü atla',exact:true}).click();await p.waitForTimeout(700);
- assert((await dayDoc(t)).skippedHabits.includes('walk'));
- await p.locator('.undo-note').getByRole('button',{name:'Geri al',exact:true}).click();await p.waitForTimeout(700);
- assert(!((await dayDoc(t)).skippedHabits ?? []).includes('walk'));
+ await p.locator('#habit-walk .hv-row-menu button').first().click();await p.getByRole('button',{name:'Bugünü atla',exact:true}).click();
+ const walkSkipped = doc => (doc.skippedHabits ?? []).includes('walk');
+ assert(walkSkipped(await waitForDay(t, walkSkipped)));
+ await p.locator('.undo-note').getByRole('button',{name:'Geri al',exact:true}).click();
+ assert(!walkSkipped(await waitForDay(t, doc => !walkSkipped(doc))));
  console.log('PASS C1 reversible check-in: status, exact restore with note, six second window, amount step, skip');
 
  // C3: legible history
@@ -93,7 +103,7 @@ try {
  await p.locator('.undo-note').getByRole('button',{name:'Geri al',exact:true}).click();await p.waitForTimeout(800);
  doc=await dayDoc(yesterday);assert.equal(doc.metrics.water,yesterdayValue);assert.notEqual(doc.habitNotes?.water,'Düzeltildi');
  // a skipped state and its undo on a check habit through the editor
- const cell=p.locator('#habit-stretch .hcell:not(:disabled)').nth(2);await cell.focus();await cell.press('F2');
+ const cell=p.locator('#habit-stretch .hcell:not(:disabled)').first();await cell.focus();await cell.press('F2');
  const dlg2=p.getByRole('dialog',{name:'Gün ayrıntıları',exact:true});await dlg2.waitFor();
  await dlg2.locator('select').selectOption('skipped');await dlg2.locator('button[type=submit]').click();await p.waitForTimeout(800);
  assert.equal(await p.getByRole('dialog',{name:'Gün ayrıntıları',exact:true}).count(),0);

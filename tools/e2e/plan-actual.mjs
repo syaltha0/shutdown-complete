@@ -47,6 +47,7 @@ const goWeek = async (id) => { await p.goto(`${s.url}/week/${id}`); await p.loca
 const note = (scope) => p.locator(`[data-capacity="${scope}"]`);
 
 try {
+  await p.clock.setFixedTime(today);
   // ---- the strip ----
   await seed({ sessionDays: 10, deep: 300 }); // ten days with sessions, 5 h planned a day
   await goDay(T);

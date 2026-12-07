@@ -52,6 +52,7 @@ try {
   const weekday = (new Date().getDay() + 6) % 7;
   const settings = await doc('settings');
   await api.put('settings', { ...settings, templates: settings.templates.map((t) => ({ ...t, days: [weekday] })) });
+  await page.clock.install({ time: new Date(`${D}T12:00:00`) });
   await page.goto(`${srv.url}/day/${D}`);
   const suggest = page.getByRole('button', { name: /^Apply “/ });
   check('an empty day suggests its weekday’s template', await suggest.waitFor({ timeout: 5000 }).then(() => true, () => false));
@@ -96,6 +97,8 @@ try {
     await page.waitForTimeout(150);
   } while (Date.now() < deadline);
   check('dropping a task makes a block at that time', dropped?.start === 840 && dropped?.end === 870, JSON.stringify(dropped));
+
+  await page.clock.setSystemTime(new Date());
 
   // ---------- printing ----------
   await page.emulateMedia({ media: 'print' });

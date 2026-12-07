@@ -55,8 +55,9 @@ try {
  assert.equal((await saved()).find(x=>x.id==='journal').slot,'noon');
  assert.deepEqual(await slotButtons(),['Tümü 6','Sabah 2','Öğle 2','Akşam 2']);
  await p.locator('.hv-drawer-close').click();
- // move down stays inside the section
- await p.locator('#habit-walk .hv-row-menu > button').click();
+ await p.locator('.hv-drawer[open]').waitFor({state:'hidden'});
+ // Move down stays inside the section when opened from the keyboard.
+ await p.locator('#habit-walk .hv-row-menu > button').press('Enter');
  const reordered=p.waitForResponse(r => r.url().endsWith('/api/doc/settings') && r.request().method() === 'PUT' && r.status() === 200);
  await p.getByRole('button',{name:'Aşağı taşı',exact:true}).click();await reordered;
  const order=(await saved()).map(x=>x.id);
@@ -105,10 +106,16 @@ try {
  const rem=p.locator('#habit-stretch .hv-remind');
  await rem.getByRole('button',{name:'Saat ekle',exact:true}).click();await p.waitForTimeout(500);
  await rem.getByRole('button',{name:'Saat ekle',exact:true}).click();await p.waitForTimeout(500);
- await rem.locator('select').nth(1).selectOption('18:30');await p.waitForTimeout(500);
+ await rem.locator('select').nth(1).selectOption('18:30');
  assert.equal(await rem.locator('select').count(),2);
- let st=(await saved()).find(x=>x.id==='stretch');
- assert.deepEqual([st.remindAt,...(st.reminders??[])].sort(),['09:00','18:30']);
+ const reminderTimes = (habit) => [habit.remindAt, ...(habit.reminders ?? [])].sort();
+ const deadline = Date.now() + 8000;
+ let st = (await saved()).find(x => x.id === 'stretch');
+ while (reminderTimes(st).join() !== '09:00,18:30' && Date.now() < deadline) {
+  await p.waitForTimeout(150);
+  st = (await saved()).find(x => x.id === 'stretch');
+ }
+ assert.deepEqual(reminderTimes(st), ['09:00', '18:30']);
  const dueAt=(h,m)=>habitsDue({metrics:[st]},t,h*60+m,()=>undefined).map(x=>x.remindAt);
  assert.deepEqual(dueAt(9,5),['09:00']);assert.deepEqual(dueAt(18,40),['18:30']);assert.deepEqual(dueAt(13,0),[]);
  assert.deepEqual(habitsDue({metrics:[st]},t,18*60+40,()=>({metrics:{stretch:true}})),[],'done: no more reminders');
