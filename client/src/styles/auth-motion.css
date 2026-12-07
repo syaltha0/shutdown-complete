@@ -24,7 +24,7 @@
 /* under the hand */
 .auth .btn.big { transition: background-color var(--t-hover) ease, color var(--t-hover) ease, transform var(--t-press) var(--ease-out); }
 .auth .btn.big:active:not(:disabled) { transform: scale(0.98); }
-.auth .input { transition: border-color var(--t-hover) ease, box-shadow var(--t-hover) ease; }
+.auth .input { transition: border-color var(--t-hover) var(--ease-out); }
 .auth .field > label { transition: color var(--t-hover) ease; }
 .auth .field:focus-within > label { color: var(--text); }
 .auth-alt .card-link, .auth-foot a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.22em; transition: text-decoration-color var(--t-hover) ease; }

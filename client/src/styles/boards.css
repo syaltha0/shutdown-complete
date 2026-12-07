@@ -68,7 +68,7 @@ button.lbl[aria-pressed="true"] { opacity: 1; outline: 1.5px solid currentColor;
 /* the lane of lists */
 .kanban { display: flex; align-items: flex-start; gap: 14px; flex: 1; overflow-x: auto; padding-bottom: 12px; scroll-snap-type: x proximity; }
 .kb-col { display: flex; flex: none; align-items: flex-start; gap: 14px; }
-.kb-list { width: 272px; flex: none; display: flex; flex-direction: column; max-height: calc(100dvh - 170px); padding: 8px 8px 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--kb-list); color: var(--text); scroll-snap-align: start; transition: opacity var(--t-hover) ease, outline-color var(--t-hover) ease; outline: 2px solid transparent; outline-offset: -2px; }
+.kb-list { width: 272px; flex: none; display: flex; flex-direction: column; max-height: calc(100dvh - 170px); padding: 8px 8px 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--kb-list); color: var(--text); scroll-snap-align: start; transition: opacity var(--t-hover) var(--ease-out); outline: 2px solid transparent; outline-offset: -2px; }
 .kb-list.over { outline-color: var(--line-mid); }
 .kb-list.lifted { opacity: 0.4; }
 .kb-list header { display: flex; align-items: center; gap: 4px; margin: 0 2px 8px; padding: 2px 0 8px 8px; border-bottom: 1px solid var(--rule); cursor: grab; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
@@ -119,7 +119,7 @@ button.lbl[aria-pressed="true"] { opacity: 1; outline: 1.5px solid currentColor;
 
 /* pop-overs: menus and pickers */
 .kb-pop-wrap { position: relative; display: inline-flex; }
-.kb-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; display: grid; gap: 10px; width: 264px; padding: 10px 12px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16); cursor: auto; animation: pop-in 160ms var(--ease-out) both; } /* taste-skill-ignore: a menu floats */
+.kb-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; display: grid; gap: 10px; width: 264px; padding: 10px 12px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16); cursor: auto; animation: pop-in var(--t-hover) var(--ease-out) backwards; } /* taste-skill-ignore: a menu floats */
 .kb-pop.right { left: auto; right: 0; }
 @keyframes pop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 :root[data-motion="reduce"] .kb-pop { animation: none; }

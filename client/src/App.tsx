@@ -65,12 +65,15 @@ import { flushSync } from 'react-dom';
 const Agenda = lazy(() => import('./screens/Agenda').then(m => ({default: m.Agenda})));
 const Wait = () => <div className="screen-wait" aria-busy="true" />;
 
-/** The screen's blocks rise in one after another (see .canvas [data-anim] in styles/motion.css), once it has arrived. */
+/** Stagger the outer screen cards after the route content has committed. */
 function Stagger() {
   useLayoutEffect(() => {
-    let n = 0;
-    document.querySelectorAll<HTMLElement>('.canvas .title-row, .canvas .panel, .canvas .kpis, .canvas .notice').forEach((el) => {
-      if (!el.style.getPropertyValue('--i')) el.style.setProperty('--i', String(Math.min(n++, 8)));
+    let index = 0;
+    const cards = '.title-row, .panel, .kpis';
+    document.querySelectorAll<HTMLElement>(`.canvas :is(${cards})`).forEach(card => {
+      if (card.parentElement?.closest(cards)) return;
+      card.style.setProperty('--entry-index', String(Math.min(index++, 4)));
+      card.dataset.stagger = '';
     });
   });
   return null;

@@ -20,13 +20,13 @@ a { color: inherit; text-decoration: none; }
 .rail { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0 16px; border-right: 1px solid var(--border); background: var(--ground); z-index: 5; }
 .rail .mark { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 14px; border-radius: 8px; }
 .rail .mark svg { width: 26px; height: 26px; }
-.rail-item { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; color: var(--muted); transition: background-color var(--t-hover) ease, color var(--t-hover) ease; }
+.rail-item { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; color: var(--muted); transition: background-color var(--t-hover) var(--ease-out), color var(--t-hover) var(--ease-out); }
 .rail-item svg { width: 18px; height: 18px; }
 .rail-item:hover { background: var(--raised); color: var(--text); }
 .rail-item[aria-current="page"] { background: var(--active); color: var(--text); }
 .rail-item .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .rail-group { display: grid; gap: 4px; justify-items: center; }
-.rail-item .tip { position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); padding: 4px 8px; border-radius: 4px; background: var(--text); color: var(--primary-ink); font-size: var(--fs-small); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--t-hover) ease; }
+.rail-item .tip { position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); padding: 4px 8px; border-radius: 4px; background: var(--text); color: var(--primary-ink); font-size: var(--fs-small); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--t-hover) var(--ease-out); }
 .rail-item:hover .tip, .rail-item:focus-visible .tip { opacity: 1; }
 .rail .sep { width: 20px; height: 1px; margin: 8px 0; background: var(--border); }
 .rail .bottom { margin-top: auto; }
@@ -42,7 +42,7 @@ a { color: inherit; text-decoration: none; }
 .title-row .sub .card-link { font-weight: 400; }
 /* a row of quiet controls under a title (season, review date, intention): chips that show their edge on hover */
 .title-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; font-size: var(--fs-small); color: var(--muted); }
-.title-meta > :is(button, a, select, label, span) { display: inline-flex; align-items: center; gap: 6px; height: var(--control-height); padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; font-size: var(--fs-small); line-height: 1; white-space: nowrap; transition: background-color var(--t-hover) ease, border-color var(--t-hover) ease; }
+.title-meta > :is(button, a, select, label, span) { display: inline-flex; align-items: center; gap: 6px; height: var(--control-height); padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; font-size: var(--fs-small); line-height: 1; white-space: nowrap; transition: background-color var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out); }
 .title-meta > :is(button, a, select, label):hover { background: var(--surface); border-color: var(--border); text-decoration: none; }
 .title-meta > :is(button, a) { color: var(--text); cursor: pointer; }
 .title-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
@@ -73,9 +73,8 @@ a { color: inherit; text-decoration: none; }
 :root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.5 2.5 8 6l-3.5 3.5' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 
 /* ---------- controls ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-height); padding: 0 12px; border-radius: var(--radius-control); border: 1px solid var(--control); background: var(--surface); font-weight: 500; cursor: pointer; white-space: nowrap; transition: background-color var(--t-hover) ease, transform var(--t-press) var(--ease-out); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-height); padding: 0 12px; border-radius: var(--radius-control); border: 1px solid var(--control); background: var(--surface); font-weight: 500; cursor: pointer; white-space: nowrap; transition: background-color var(--t-hover) var(--ease-out), transform var(--t-press) var(--ease-out); }
 .btn:hover:not(:disabled, [aria-disabled="true"]) { background: var(--raised); }
-.btn:active:not(:disabled, [aria-disabled="true"]) { transform: translateY(1px); }
 .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: transparent; }
 .btn.primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--primary-hover); }
 .btn.ghost { border-color: transparent; background: transparent; }
@@ -92,22 +91,19 @@ textarea.input { height: auto; padding: 8px 12px; line-height: 20px; resize: ver
 .field > label, .field > .label { font-weight: 500; }
 .field .hint { color: var(--muted); font-size: var(--fs-small); }
 .segmented { position: relative; isolation: isolate; display: inline-flex; width: max-content; max-width: 100%; padding: 3px; border-radius: 10px; background: var(--raised); }
-.segmented button { position: relative; z-index: 1; height: 36px; padding: 0 16px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; transition: color 220ms ease, transform var(--t-press) var(--ease-out); }
+.segmented button { position: relative; z-index: 1; height: 36px; padding: 0 16px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; transition: color var(--t-hover) var(--ease-out), transform var(--t-press) var(--ease-out); }
 .segmented button:enabled:hover { color: var(--text); }
 .segmented button:enabled:active { transform: scale(0.97); }
 .segmented button[aria-pressed="true"]:enabled { color: var(--text); }
 /* the chosen one sits on a thumb that slides from choice to choice */
 .seg-thumb { position: absolute; left: 0; top: 3px; bottom: 3px; z-index: 0; width: 0; border-radius: 7px; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--border); pointer-events: none; } /* taste-skill-ignore: the thumb of a segmented control is lifted off its track */
-.segmented.ready .seg-thumb { transition: transform 360ms var(--ease-out), width 360ms var(--ease-out), opacity 160ms ease; }
-/* with reduced motion the thumb still moves, briefly and without the bounce: a short slide inside a control is not the
-   kind of motion that setting is for, and a jump makes the choice harder to follow */
-:root[data-motion="reduce"] .segmented.ready .seg-thumb { transition-duration: 200ms !important; transition-timing-function: ease-out !important; }
+.segmented.ready .seg-thumb { transition: transform var(--t-ui) var(--ease-out), opacity var(--t-hover) var(--ease-out); }
 .segmented.sm { padding: 2px; border-radius: 8px; }
 .segmented.sm button { height: 30px; padding: 0 11px; font-size: 13px; border-radius: 6px; }
 .segmented.sm .seg-thumb { top: 2px; bottom: 2px; border-radius: 6px; }
 
 /* the planner's checkbox: a square drawn like the paper's */
-.check { appearance: none; flex: none; width: 18px; height: 18px; margin: 0; border: 1.5px solid var(--line-strong); border-radius: 3px; background: var(--surface); cursor: pointer; display: grid; place-items: center; transition: background-color var(--t-hover) ease, border-color var(--t-hover) ease; }
+.check { appearance: none; flex: none; width: 18px; height: 18px; margin: 0; border: 1.5px solid var(--line-strong); border-radius: 3px; background: var(--surface); cursor: pointer; display: grid; place-items: center; transition: background-color var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out), transform var(--t-press) var(--ease-out); }
 .check:enabled:hover { border-color: var(--text); }
 .check:enabled:active { transform: scale(.96); }
 .check:checked { background: var(--text); border-color: var(--text); }

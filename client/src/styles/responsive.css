@@ -54,7 +54,7 @@
   .segmented.fill button { flex: 1; }
 }
 /* reduced motion follows html[data-motion], the system setting unless the device chose otherwise in Settings */
-:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { transition-duration: 0.01ms !important; animation: none !important; }
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { transition: none !important; animation: none !important; }
 
 /* a card that stretches to its row-mate fills the height with its last field, never with a hole */
 .panel.fill { display: flex; flex-direction: column; }
@@ -74,3 +74,8 @@
 .quick-capture button { min-height: 44px; min-width: 44px; }
 .capture-stamp { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--surface); color: var(--text); z-index: 25; }
 .capture-stamp:not(:empty) { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; }
+
+:root[data-motion="reduce"] :is(.btn, .tab-item, .rail-item, .check, .hday, .wtile, .hv-today, .hcell, .kind-pick button, .segmented button):active,
+:root[data-motion="reduce"] .hcell:active > span,
+:root[data-motion="reduce"] input.switch:active::after { transform: none !important; scale: none !important; }
+:root[data-motion="reduce"] .focus-range input[type=range]:active::-webkit-slider-thumb { transform: none !important; scale: none !important; }
