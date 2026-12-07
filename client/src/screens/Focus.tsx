@@ -1,4 +1,5 @@
 import { useWholeRows } from './useWholeRows';
+import { containOverlayTab } from '../components/OverlayDialog';
 import { FocusWidgets } from '../components/FocusWidgets';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FocusConfig } from '../components/FocusConfig';
@@ -292,10 +293,16 @@ export function Focus() {
 
       <div className="grid top focus-grid" ref={gridRef}>
         <div className="span-7 focus-left">
-        <section className={`panel focus-panel phase-${phase}`} aria-labelledby="fp-h" data-anim>
+        <section className={`panel focus-panel phase-${phase}`} role={config ? 'dialog' : undefined}
+          aria-label={config ? T.focusSettings : undefined} aria-labelledby={config ? undefined : 'fp-h'} data-anim
+          onKeyDown={config ? event => {
+            if ((event.target as HTMLElement).closest('dialog, [role="dialog"]') === event.currentTarget) {
+              containOverlayTab(event.currentTarget, event);
+            }
+          } : undefined}>
           <header className="focus-card-head"><h2 id="fp-h">{config ? T.focusSettings : T.focusRunning}{config && a && <small className="focus-config-time num">{T.phase[a.phase]} · <TimeLeft a={a} /></small>}</h2><div className="focus-card-actions">
           <button type="button" className="btn sm focus-room-btn" onClick={openRoom}>{T.roomOpen}</button>
-          <div className="focus-config-anchor"><button ref={configButton} type="button" className="btn sm" aria-expanded={config} aria-controls="focus-settings-view" onClick={() => config ? closeConfig() : setConfig(true)}>{config ? T.focusBackTimer : T.nav.settings}</button></div>
+          <div className="focus-config-anchor"><button ref={configButton} type="button" className="btn sm" aria-expanded={config} aria-haspopup="dialog" aria-controls="focus-settings-view" onClick={() => config ? closeConfig() : setConfig(true)}>{config ? T.focusBackTimer : T.nav.settings}</button></div>
           </div></header>
           <div className={`focus-card-body${config ? ' is-config' : ''}`}><div className="focus-stage" inert={config || skip.asking || picking} aria-hidden={config || skip.asking || picking || undefined}>
             <div className="focus-ring">

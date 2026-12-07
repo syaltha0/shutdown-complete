@@ -33,8 +33,7 @@ async function inspect(page, cdp, label, disabledButtonStyles) {
     for (const el of document.querySelectorAll('[data-interaction-index]')) delete el.dataset.interactionIndex;
   });
   const inventory = await page.evaluate(selector => {
-    const modal = document.querySelector('dialog:modal');
-    const root = modal ?? document;
+    const root = document.querySelector('dialog:modal') ?? document.querySelector('.focus-panel[role=dialog]') ?? document;
     return [...root.querySelectorAll(selector)].filter(el =>
       !el.closest('[inert], [aria-hidden=true]') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible'
     ).map((el, index) => {
@@ -223,6 +222,10 @@ try {
         assert.notEqual(await query.getAttribute('aria-activedescendant'), before);
         await page.keyboard.press('Escape');
         await palette.waitFor({ state: 'hidden' });
+      } else if (path === '/focus#s-focus') {
+        await page.keyboard.press('Escape');
+        await page.locator('.focus-panel[role=dialog]').waitFor({ state: 'hidden' });
+        assert.ok(await page.locator('.focus-config-anchor > button').evaluate(el => el === document.activeElement));
       }
       if (path.startsWith('/year/')) {
         const day = page.locator('.year-cell[tabindex="0"]');

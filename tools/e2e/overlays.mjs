@@ -193,7 +193,7 @@ try {
    ['shutdown','/shutdown/'+date,'button:text-is("Schedule shutdown, complete"),button:text-is("Kapanış tamamlandı, günü kapat")','.shutdown-confirm[open]'],
    ['overview-add','/','button.b-today-add, button.b-round-action','.quick-capture'],
    ['card-labels',board,async p=>{await click(p,'.kb-card[data-card="audit-card"]');await click(p,'.kc-side .kb-pop-wrap > button');},'.kc-side-pop'],
-   ['focus-config','/focus','.focus-config-anchor > button','.focus-settings-view'],
+   ['focus-config','/focus','.focus-config-anchor > button','.focus-panel[role=dialog]'],
    ['focus-block','/focus','.bp-chip[aria-haspopup]','.bp-sheet'],
    ['focus-skip', '/focus', async (page, lang) => {
      await page.locator('.focus-secondary').getByRole('button', { name: lang === 'tr' ? 'Atla' : 'Skip', exact: true }).click();
