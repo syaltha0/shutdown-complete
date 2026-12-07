@@ -38,7 +38,7 @@
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
 .grid-wrap { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); flex: 1; }
-.hours { position: relative; border-right: 1px solid var(--border); }
+.hours { position: relative; border-right: 1px solid var(--border); background: var(--ground); }
 .hours span { white-space: nowrap; position: absolute; right: 8px; transform: translateY(-50%); font-size: var(--fs-small); color: var(--muted); font-variant-numeric: tabular-nums; }
 .hours span:first-child { transform: translateY(-50%); }
 .hours span.end { top: auto; bottom: 4px; transform: none; }
@@ -57,7 +57,7 @@
 .col.active .col-body { cursor: crosshair; }
 
 .block { position: absolute; left: 6px; right: 6px; display: flex; flex-direction: column; justify-content: flex-start; gap: 0; padding: 4px 8px 4px 10px; border-radius: 4px; text-align: left; overflow: hidden; border: 1px solid transparent; background: var(--surface); cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform var(--t-press) var(--ease-out); }
-.block .bl { font-size: 14px; line-height: 18px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.block .bl { font-size: 14px; line-height: 18px; font-weight: 500; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .block .bt { font-size: var(--fs-small); line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .block .bn { font-size: var(--fs-small); line-height: 16px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* a calendar event on the active column: faint, behind the blocks; a click blocks it out */
