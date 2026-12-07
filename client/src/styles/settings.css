@@ -16,7 +16,7 @@
 .settings-frame > .title-row .sub { overflow-wrap: anywhere; }
 .settings-layout { display: grid; grid-template-columns: 220px minmax(0, 1500px); gap: 0 40px; align-items: start; }
 .settings { --row-hover: color-mix(in srgb, var(--raised) 55%, var(--surface)); --set-control: 40px; display: block; width: 100%; max-width: none; min-width: 0; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-.settings-group { margin: 44px 0 16px; font-size: 20px; line-height: 28px; font-weight: 500; color: var(--text); scroll-margin-top: 24px; }
+.settings-group { margin: 40px 0 12px; font-size: 21px; line-height: 28px; font-weight: 500; color: var(--text); scroll-margin-top: 24px; }
 .settings > .settings-group:first-child { margin-top: 0; }
 .settings-list { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); overflow: clip; }
 
@@ -24,7 +24,7 @@
 .settings-index { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 2px; max-height: none; overflow: visible; margin: -7px 0 0; padding: 0; }
 .settings-index a { display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 15px; border-radius: var(--radius-control); color: var(--muted); white-space: nowrap; transition: color var(--t-hover) ease, background-color var(--t-hover) ease; }
 .settings-index a:hover { color: var(--text); background: var(--raised); }
-.settings-index a[aria-current="location"] { color: var(--text); font-weight: 500; }
+.settings-index a[aria-current="location"] { background: var(--raised); color: var(--text); font-weight: 500; }
 
 @media (width > 860px) and (min-height: 600px) {
   .canvas:has(> .settings-frame) { display: flex; flex-direction: column; height: 100dvh; }
@@ -39,16 +39,16 @@
 }
 
 /* ---------- one setting ---------- */
-.settings-list .set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; align-items: center; min-height: 84px; padding: 22px 28px; margin: 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; min-width: 0; }
+.settings-list .set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; align-items: center; min-height: 84px; padding: 22px 28px; margin: 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: transparent; min-width: 0; }
 .settings-list > .set-row:first-child, .settings-list > .set-rows:first-child > .set-row:first-of-type { border-top: 0; }
 .set-rows { display: block; margin: 0; padding: 0; }
 .settings-list .set-row .about { min-width: 0; padding: 0; }
-.settings-list .set-row .about h3 { margin: 0; font-size: 17px; line-height: 26px; font-weight: 500; color: var(--text); scroll-margin-top: 80px; }
+.settings-list .set-row .about h3 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 500; color: var(--text); scroll-margin-top: 80px; }
 .settings-list .set-row .about h3:focus { outline: none; }
-.settings-list .set-row .about p { margin: 4px 0 0; max-width: 72ch; font-size: 15px; line-height: 23px; color: var(--muted); }
+.settings-list .set-row .about p { margin: 4px 0 0; max-width: 64ch; font-size: 15px; line-height: 23px; color: var(--muted); }
 .settings-list .set-row .about p a { color: var(--text); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 2px; }
 .set-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
-.set-summary { margin-right: 4px; color: var(--muted); font-size: 15px; line-height: 20px; white-space: nowrap; }
+.set-summary { font-variant-numeric: tabular-nums; margin-right: 4px; color: var(--muted); font-size: 15px; line-height: 20px; white-space: nowrap; }
 .set-summary:last-child { margin-right: 0; }
 .set-account-name .set-summary, .set-email-change .set-summary { max-width: min(100%, 20rem); white-space: normal; overflow-wrap: anywhere; }
 .set-clip { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }

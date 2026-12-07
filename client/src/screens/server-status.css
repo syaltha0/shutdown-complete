@@ -48,3 +48,6 @@
 .settings-list .status-backup-file .backup-sure { grid-column: 1 / -1; padding: 16px 20px; border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--ground); }
 .status-backups details summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; border-top: 1px solid var(--rule); font-size: 14px; }
 .set-facts .status-value-line { gap: 4px 6px; }
+.settings-list .status-head { background: var(--ground); }
+.status-head .about [role="status"] { font-variant-numeric: tabular-nums; }
+.status-loading { width: min(100%, 24ch); height: 20px; }
