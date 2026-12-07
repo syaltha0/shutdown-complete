@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { containOverlayTab, focusOverlay, OverlayHeader } from './OverlayDialog';
+import { containOverlayTab, focusOverlay, OverlayHeader, useOverlayPresence } from './OverlayDialog';
 
 export function Pop({ open, onClose, title, children, align = 'left', className = '', beside = false,
   floating = false, compact = false, triggerRef }: {
@@ -75,8 +75,9 @@ export function Pop({ open, onClose, title, children, align = 'left', className 
       if (restore && trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [open, beside, align, floating, compact, triggerRef]);
-  if (!open) return null;
-  return <div ref={ref} popover="manual" className={`kb-pop overlay-surface overlay-pop ${align} ${className}`}
+  const present = useOverlayPresence(open, ref);
+  if (!present) return null;
+  return <div ref={ref} inert={!open} popover="manual" className={`kb-pop overlay-surface overlay-pop ${align} ${className}`}
     role="dialog" aria-label={title} tabIndex={-1}
     onKeyDown={event => {
       if (event.key === 'Escape' && !event.defaultPrevented) {

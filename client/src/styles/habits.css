@@ -85,8 +85,8 @@
 .hv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
 .hv-edit { margin-top: 16px; border-top: 1px solid var(--border); }
 .hv-edit > summary { cursor: pointer; padding: 12px 0 4px; font-size: 15px; font-weight: 500; }
-.hv-drawer { position: fixed; z-index: 25; inset: 0 0 0 auto; width: min(100%, 464px); background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; visibility: hidden; translate: 100% 0; transition: translate 140ms ease-in, visibility 140ms; }
-.hv-drawer[data-open="true"] { visibility: visible; translate: 0 0; transition: translate 200ms var(--hv-ease); }
+.hv-drawer { position: fixed; z-index: 25; inset: 0 0 0 auto; width: min(100%, 464px); background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; visibility: hidden; translate: 100% 0; transition: none; }
+.hv-drawer[data-open="true"] { visibility: visible; translate: 0 0; }
 @starting-style { .hv-drawer[data-open="true"] { translate: 100% 0; } }
 .hv-drawer-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 20px 24px 16px; border-bottom: 1px solid var(--border); }
 .hv-drawer-head h2 { font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
@@ -498,9 +498,9 @@ button.hv-progress:disabled { cursor: default; }
 .hv-layout-grid .hv-habit .hv-mini { grid-template-columns: repeat(12,5px); grid-template-rows: repeat(7,5px); gap: 2px; justify-content: start; width: max-content; }
 
 /* Disclosure and interaction rhythm. Geometry changes only in the disclosure track. */
-.habits-v2 { --hv-ease: cubic-bezier(.16,1,.3,1); }
+.habits-v2 { --hv-ease: var(--ease-expo); }
 .hv-disclosure { display: grid; place-items: center; width: 40px; height: 40px; min-height: 40px; padding: 0; color: var(--muted); }
-.hv-disclosure svg { width: 16px; height: 16px; transition: transform 200ms var(--hv-ease); }
+.hv-disclosure svg { width: 16px; height: 16px; transition: transform var(--t-ui) var(--hv-ease); }
 .hv-disclosure[aria-expanded="true"] svg { transform: rotate(90deg); }
 .hv-layout-list .hrow, .hv-layout-list .hv-list-head { grid-template-columns: 40px minmax(140px,1fr) 238px 80px 112px 70px 40px 40px; gap: 24px; }
 .hv-layout-list .hv-disclosure { grid-column: 8; grid-row: 1; }
@@ -512,18 +512,16 @@ button.hv-progress:disabled { cursor: default; }
 .hv-layout-grid .hgrid { grid-auto-flow: row dense; }
 .hv-habit > .hrow:hover { background: var(--raised); }
 .hv-name .hname { font-size: 17px; }
-.hv-today { transition: transform 120ms ease-out; }
+.hv-today { transition: transform var(--t-press) var(--ease-out); }
 .hv-today:active:not(:disabled), .hcell:active:not(:disabled) > span { transform: scale(.96); }
-.hv-today.on > span, .hv-today.on:not(:has(svg)), .hcell.on > span { animation: hv-check 180ms var(--hv-ease); }
-.hv-ring-fill { transition: stroke-dasharray 220ms var(--hv-ease); }
+.hv-today.on > span, .hv-today.on:not(:has(svg)), .hcell.on > span { animation: hv-check var(--t-hover) var(--ease-out); }
+.hv-ring-fill { transition: stroke-dasharray var(--t-ui) var(--ease-out); }
 .habits-v2 .hv-today svg.hv-checkmark { position: static; display: inline-block; width: 20px; height: 20px; vertical-align: middle; transform: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.hv-checkmark path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: hv-stroke 180ms var(--hv-ease); }
+.hv-checkmark path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: hv-stroke var(--t-hover) var(--ease-out); }
 @keyframes hv-stroke { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.hv-entering .hv-habit { animation: hv-arrive 220ms var(--hv-ease) backwards; }
-.habits-v2:has(.hv-ledger) ~ .undo-note, body:has(.habits-v2) .undo-note { animation: hv-toast 180ms var(--hv-ease); }
+.hv-entering .hv-habit { animation: hv-arrive var(--t-ui) var(--ease-out) backwards; }
 @keyframes hv-check { from { opacity: .5; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
 @keyframes hv-arrive { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@keyframes hv-toast { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* Month: one shared day strip in the ledger; a properly aligned calendar in tiles. */
 .hv-view-month.hv-layout-list .hrow, .hv-view-month.hv-layout-list .hv-list-head { grid-template-columns: 40px minmax(130px,1fr) minmax(400px,2.5fr) 72px 96px 40px 40px; gap: 12px; }
@@ -569,7 +567,7 @@ button.hv-progress:disabled { cursor: default; }
 /* Native disclosures use the same chevron as the cards, not the browser triangle. */
 .hv-edit > summary, .hv-cue-fields > summary, .hv-archive > summary { list-style: none; display: flex; align-items: center; gap: 8px; }
 .hv-edit > summary::-webkit-details-marker, .hv-cue-fields > summary::-webkit-details-marker, .hv-archive > summary::-webkit-details-marker { display: none; }
-.hv-edit > summary::before, .hv-cue-fields > summary::before, .hv-archive > summary::before { content: ''; width: 7px; height: 7px; margin: 0 3px 0 1px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); color: var(--muted); transition: transform 200ms var(--hv-ease, ease); flex: none; }
+.hv-edit > summary::before, .hv-cue-fields > summary::before, .hv-archive > summary::before { content: ''; width: 7px; height: 7px; margin: 0 3px 0 1px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); color: var(--muted); transition: transform var(--t-ui) var(--ease-out); flex: none; }
 .hv-edit[open] > summary::before, .hv-cue-fields[open] > summary::before, .hv-archive[open] > summary::before { transform: rotate(45deg); }
 :root[data-motion="reduce"] .hv-edit > summary::before, :root[data-motion="reduce"] .hv-cue-fields > summary::before, :root[data-motion="reduce"] .hv-archive > summary::before { transition: none; }
 @media (prefers-reduced-motion: reduce) { .hv-edit > summary::before, .hv-cue-fields > summary::before, .hv-archive > summary::before { transition: none; } }

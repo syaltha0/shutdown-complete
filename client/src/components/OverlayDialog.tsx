@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useRef, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { reducedMotion } from '../lib/theme';
 import { useT } from '../lib/i18n';
 import { IconX } from './Icons';
 
@@ -24,6 +25,29 @@ export function containOverlayTab(surface: HTMLElement, event: React.KeyboardEve
     event.preventDefault();
     (event.shiftKey ? last ?? surface : first ?? surface).focus();
   }
+}
+
+/** Retain a closed native surface while its CSS exit runs. */
+export function useOverlayPresence(open: boolean, ref: RefObject<HTMLElement | null>) {
+  const [present, setPresent] = useState(open);
+  useLayoutEffect(() => {
+    if (open) {
+      setPresent(true);
+      return;
+    }
+    const surface = ref.current;
+    const transitions = reducedMotion() ? [] : surface?.getAnimations() ?? [];
+    if (!transitions.length) {
+      setPresent(false);
+      return;
+    }
+    let current = true;
+    void Promise.allSettled(transitions.map(transition => transition.finished)).then(() => {
+      if (current) setPresent(false);
+    });
+    return () => { current = false; };
+  }, [open, ref]);
+  return open || present;
 }
 
 export function OverlayHeader({ title, id, onClose, disabled = false, className = '' }: {
@@ -70,14 +94,15 @@ export function OverlayDialog({ title, children, footer, onClose, className = ''
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [open, triggerRef]);
-  if (!open) return null;
+  const present = useOverlayPresence(open, ref);
+  if (!present) return null;
   const content = <>
     <OverlayHeader title={title} id={titleId} onClose={onClose} disabled={busy} />
     {leading}
     <div className="overlay-body">{children}</div>
     {footer && <footer className="overlay-footer">{footer}</footer>}
   </>;
-  return <dialog ref={ref} className={`overlay-surface overlay-${variant} ${className}`}
+  return <dialog ref={ref} inert={!open} className={`overlay-surface overlay-${variant} ${className}`}
     aria-labelledby={titleId} aria-describedby={describedBy}
     onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
     onKeyDown={event => { onKeyDown?.(event); containOverlayTab(event.currentTarget, event); }}>
