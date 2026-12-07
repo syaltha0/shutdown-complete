@@ -268,7 +268,7 @@
 .session-scroll .session:last-child { border-bottom: 0; }
 .session .t { color: var(--muted); font-size: 12px; }
 .session .l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.session .n { text-align: right; white-space: nowrap; font-size: 14px; }
+.session .n { text-align: right; white-space: nowrap; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .session .more { grid-column: 2 / -1; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .session.total { grid-template-columns: minmax(0, 1fr) auto; border-top: 1px solid var(--rule); border-bottom: 0; padding-bottom: 0; min-height: 44px; font-weight: 500; }
 .session.total .l { color: var(--muted); font-weight: 400; }
@@ -304,7 +304,7 @@
 .focus-card-head .focus-room-btn { position: static; }
 .focus-stage { display: grid; justify-items: center; width: 100%; flex: 1; align-content: start; gap: 16px; padding: 24px 0 8px; }
 .focus-ring { position: relative; width: 264px; height: 264px; margin: 4px 0; }
-.focus-read b { font-weight: 500; letter-spacing: -0.02em; font-size: 48px; line-height: 56px; }
+.focus-read b { font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.035em; font-size: 50px; line-height: 56px; }
 .focus-read .focus-label { display: none; }
 .focus-controls .btn.primary { min-width: 180px; height: 44px; }
 .focus-secondary { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 4px; width: 100%; padding-top: 12px; border-top: 1px solid var(--rule); }

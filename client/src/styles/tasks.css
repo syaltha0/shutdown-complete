@@ -72,9 +72,9 @@
 .tk-row:hover { background: color-mix(in srgb, var(--raised) 50%, transparent); }
 .tk-row.on { background: var(--raised); }
 .tk-open { display: grid; gap: 3px; min-width: 0; padding: 9px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.tk-title { overflow-wrap: anywhere; font-size: 15px; line-height: 21px; }
+.tk-title { overflow-wrap: anywhere; font-size: 16px; line-height: 21px; }
 .tk-row.done .tk-title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
-.tk-line { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; color: var(--muted); font-size: 12px; line-height: 18px; }
+.tk-line { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; color: var(--muted); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
 .tk-line:empty { display: none; }
 .tk-line .late { color: var(--negative); font-weight: 500; }
 .tk-line .today { color: var(--hue); font-weight: 500; }
@@ -90,7 +90,7 @@
 .tk-star:not(.on) { opacity: 0; transition: opacity var(--t-hover) ease; }
 .tk-row:hover .tk-star, .tk-star:focus-visible { opacity: 1; }
 @media (hover: none) { .tk-star:not(.on) { opacity: 0.5; } }
-.tk-empty { margin-top: 4px; padding: 20px 16px; }
+.tk-empty { margin-top: 8px; padding: 24px 16px; text-wrap: pretty; }
 .tk-done-bar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: 14px; }
 .tk-done-bar .card-link { min-width: 0; max-width: 100%; white-space: normal; text-align: left; }
 

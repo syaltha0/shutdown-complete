@@ -8,12 +8,12 @@
 .history-search > section h2 { margin: 0; padding-block: 14px 10px; border-bottom: 1px solid var(--rule); }
 .history-link:last-child { border-bottom: 0; }
 .history-link:hover { background: var(--ghost); }
-.history-link { display: block; color: inherit; padding: 14px 4px; border-bottom: 1px solid var(--border); text-decoration: none; }
+.history-link { display: block; color: inherit; padding: 12px 4px; border-bottom: 1px solid var(--rule); text-decoration: none; }
 .history-result { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .history-result small { color: var(--muted); font-size: 12px; }
 .history-result strong { font-size: 16px; font-weight: 500; }
 .history-result mark { background: transparent; color: inherit; text-decoration: underline; text-decoration-color: var(--hue); text-underline-offset: 3px; }
-.history-empty { padding: 50px 12px; text-align: center; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-card); }
+.history-empty { padding: clamp(28px, 5vw, 44px) 16px; text-align: center; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-card); }
 .history-empty p { max-width: 44ch; margin: 0 auto; color: var(--muted); }
-.history-empty svg { opacity: .6; margin: 0 auto 12px; }
+.history-empty svg { display: block; width: 36px; height: 36px; color: var(--muted); margin: 0 auto 10px; }
 .palette-history-heading { padding: 8px 16px; font-size: 13px; }
