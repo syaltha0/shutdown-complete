@@ -179,6 +179,6 @@ input.switch:disabled { opacity: .4; cursor: not-allowed; }
 :root[data-motion="reduce"] input.switch, :root[data-motion="reduce"] input.switch::after { transition: none; }
 .cd-form .switch-row { min-height: 36px; }
 .cd-form .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.cd-form .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
-.cd-form .foot .right { display: flex; gap: 8px; }
+.cd-form .foot { display: flex; justify-content: flex-end; padding-top: 4px; }
+.cd-dialog .cd-remove { margin-inline-end: auto; }
 @media (max-width: 480px) { .cd-form .row2 { grid-template-columns: 1fr; } }

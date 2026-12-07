@@ -1,5 +1,5 @@
 import { OverlayDialog } from '../components/OverlayDialog';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useSettings } from '../App';
 import { TimeSelect } from '../components/TimeSelect';
 import { IconPlus, IconX } from '../components/Icons';
@@ -122,7 +122,8 @@ export function Countdowns() {
         </section>
       )}
 
-      <CountdownDialog value={editing} onClose={() => setEditing(null)} onSave={save} onRemove={remove} />
+      {editing && <CountdownForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? undefined : editing}
+        onSave={save} onRemove={remove} onCancel={() => setEditing(null)} />}
       <ExamPlanner open={!!prepare} exam={null} start={prepare ?? undefined} onClose={() => setPrepare(null)} />
     </>
   );
@@ -200,47 +201,48 @@ function CountdownForm({ initial, onSave, onRemove, onCancel }: { initial?: Coun
   const [kind, setKind] = useState<CountdownKind | undefined>(initial?.kind);
   const [yearly, setYearly] = useState(!!initial?.yearly);
   const pickKind = (k: CountdownKind) => { setKind(kind === k ? undefined : k); if (k === 'birthday' && !initial) setYearly(true); };
-  return (
-    <form className="cd-form" onSubmit={(e) => {
-      e.preventDefault();
-      if (!name.trim() || !date) return;
-      const [h, m] = time ? time.split(':').map(Number) : [null, null];
-      onSave({ id: initial?.id ?? uid(), name: name.trim(), date, time: h != null ? h * 60 + (m ?? 0) : null, created: initial?.created ?? t, kind, yearly: yearly || undefined });
-      if (!initial) { setName(''); setDate(''); setTime(''); setKind(undefined); setYearly(false); }
-    }}>
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!name.trim() || !date) return;
+    const [h, m] = time ? time.split(':').map(Number) : [null, null];
+    onSave({ id: initial?.id ?? uid(), name: name.trim(), date, time: h != null ? h * 60 + (m ?? 0) : null, created: initial?.created ?? t, kind, yearly: yearly || undefined });
+    if (!initial) { setName(''); setDate(''); setTime(''); setKind(undefined); setYearly(false); }
+  };
+  const fields = <>
+    <div className="field">
+      <label htmlFor="cd-name">{T.cdName}</label>
+      <input id="cd-name" className="input" value={name} placeholder={T.cdNamePh} onChange={(e) => setName(e.target.value)} />
+    </div>
+    <div className="field">
+      <span className="label" id="cd-kind">{T.cdKind}</span>
+      <div className="day-chips" role="group" aria-labelledby="cd-kind">
+        {KINDS.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}>{T.cdKinds[k]}</button>)}
+      </div>
+    </div>
+    <div className="row2">
       <div className="field">
-        <label htmlFor="cd-name">{T.cdName}</label>
-        <input id="cd-name" className="input" value={name} placeholder={T.cdNamePh} onChange={(e) => setName(e.target.value)} />
+        <label htmlFor="cd-date">{T.examDate}</label>
+        <input id="cd-date" type="date" className="input num" min={yearly ? undefined : t} value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
       <div className="field">
-        <span className="label" id="cd-kind">{T.cdKind}</span>
-        <div className="day-chips" role="group" aria-labelledby="cd-kind">
-          {KINDS.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}>{T.cdKinds[k]}</button>)}
-        </div>
+        <label htmlFor="cd-time">{T.cdTime}</label>
+        <TimeSelect id="cd-time" minuteStep={1} allowEmpty value={time} onChange={setTime} />
       </div>
-      <div className="row2">
-        <div className="field">
-          <label htmlFor="cd-date">{T.examDate}</label>
-          <input id="cd-date" type="date" className="input num" min={yearly ? undefined : t} value={date} onChange={(e) => setDate(e.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="cd-time">{T.cdTime}</label>
-          <TimeSelect id="cd-time" minuteStep={1} allowEmpty value={time} onChange={setTime} />
-        </div>
-      </div>
-      <label className="switch-row"><input type="checkbox" className="switch" checked={yearly} onChange={(e) => setYearly(e.target.checked)} />{T.cdYearly}</label>
-      <div className="foot">
-        {initial && onRemove ? <button type="button" className="btn danger" onClick={() => onRemove(initial.id)}>{T.cdDelete}</button> : <span />}
-        <div className="right">
-          {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>{T.cancel}</button>}<button type="submit" className="btn primary" disabled={!name.trim() || !date}>{initial ? T.cdSave : T.cdAdd}</button></div>
-      </div>
-    </form>
-  );
-}
-
-function CountdownDialog({ value, onClose, onSave, onRemove }: { value: Countdown | 'new' | null; onClose: () => void; onSave: (c: Countdown) => void; onRemove: (id: string) => void }) {
-  const T = useT();
-  return <OverlayDialog open={!!value} className="sheet" labelledBy="cd-dlg-h" title={value === 'new' ? T.cdNew : T.cdEditTitle} onClose={onClose}>
-    {value && <CountdownForm key={value === 'new' ? 'new' : value.id} initial={value === 'new' ? undefined : value} onSave={onSave} onRemove={onRemove} onCancel={onClose} />}
+    </div>
+    <label className="switch-row"><input type="checkbox" className="switch" checked={yearly} onChange={(e) => setYearly(e.target.checked)} />{T.cdYearly}</label>
+  </>;
+  const save = <button type="submit" className="btn primary" disabled={!name.trim() || !date}>{initial ? T.cdSave : T.cdAdd}</button>;
+  if (onCancel) return <OverlayDialog className="sheet cd-dialog" labelledBy="cd-dlg-h"
+    title={initial ? T.cdEditTitle : T.cdNew} onClose={onCancel} form={{ onSubmit: submit }}
+    footer={<>
+      {initial && onRemove && <button type="button" className="btn danger cd-remove" onClick={() => onRemove(initial.id)}>{T.cdDelete}</button>}
+      <button type="button" className="btn ghost" onClick={onCancel}>{T.cancel}</button>
+      {save}
+    </>}>
+    <div className="cd-form">{fields}</div>
   </OverlayDialog>;
+  return <form className="cd-form" onSubmit={submit}>
+    {fields}
+    <div className="foot">{save}</div>
+  </form>;
 }
