@@ -12,6 +12,7 @@ suite.push('tooltips');
 suite.push('email-change');
 suite.push('settings-timetable');
 suite.push('allpages-visual', 'overlays');
+suite.push('interaction-states');
 suite.push('load-flash');
 // Added later: real assertion suites that were missing from the full run.
 suite.push('habits-motion','habits-ux','habits-ux2','habits-phase-b','admin-accounts','announcement','habits-phase-a','month-days-off','review2-a','security-log','settings-account','settings-extra','settings-final','settings-frame','settings-moved','settings-new-planner','settings-planner-effects','settings-planner','settings-research','settings-savebar','settings-scroll','settings-search','settings-syntax','unified-tasks','week-start');
@@ -69,7 +70,7 @@ async function worker() {
   }
 }
 // Heavy whole-app suites saturate the machine and starve parallel page loads: run them last, one at a time.
-const solo = ['allpages-visual', 'overlays'];
+const solo = ['allpages-visual', 'overlays', 'interaction-states'];
 const later = selected.filter(n => solo.includes(n));
 for (const n of later) selected.splice(selected.indexOf(n), 1);
 await Promise.all(Array.from({length:Math.min(jobs,selected.length)},worker));
