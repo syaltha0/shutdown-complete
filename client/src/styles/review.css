@@ -1,5 +1,29 @@
 .wr-focus { display: contents; }
 
+.wr .wr-bars { position: relative; padding: 6px 0 0 50px; }
+.wr-axis {
+  position: absolute;
+  inset: 6px 0 38px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1;
+  pointer-events: none;
+}
+.wr-axis span { display: grid; grid-template-columns: 44px 1fr; grid-template-rows: 0; align-items: center; gap: 6px; white-space: nowrap; }
+.wr-axis span::after { content: ""; border-top: 1px solid var(--rule); }
+.wr-axis span:last-child::after { border-color: var(--border); }
+.wr .wr-name { line-height: 16px; }
+.wr .wr-cols { position: relative; border-bottom: 0; }
+.wr .wr-cols i.pl, .wr .wr-legend i.pl { background: var(--control); }
+.wr .wr-cols i[hidden] { visibility: hidden; }
+.wr-breakdown > .muted { padding: 8px 12px; border-radius: var(--radius-control); background: var(--ground); }
+.wr-loading { display: grid; gap: 16px; max-height: 320px; }
+.wr-loading .skeleton:first-child { width: min(144px, 40%); height: 14px; }
+.wr-loading .skeleton:last-child { height: 228px; background: var(--ground); border: 1px solid var(--rule); }
+
 @media screen and (width > 860px) and (min-height: 600px) {
   .review-screen {
     display: flex;

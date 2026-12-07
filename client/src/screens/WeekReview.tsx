@@ -49,7 +49,8 @@ export function WeekReview({ id }: { id: string }) {
     prev: { ...review.prev, focused: previousDays.reduce((n, d) => n + dayFocus(daily.docs!.get('day:' + d), settings).minutes, 0) },
   } : null;
   const t = r?.totals;
-  const max = r ? Math.max(60, ...r.days.map((d) => Math.max(d.planned, d.focused))) : 60;
+  const peak = r ? Math.max(0, ...r.days.map((d) => Math.max(d.planned, d.focused))) : 0;
+  const max = Math.max(60, Math.ceil(peak / 60) * 60);
   const current = weekOf(today());
   const hours = (m: number) => duration(m);
   return (
@@ -69,7 +70,10 @@ export function WeekReview({ id }: { id: string }) {
           </div>
         </div>
       </div>
-      {failed || daily.error ? <LoadFailed retry={() => { setTries((n) => n + 1); daily.retry(); }} /> : !r || !t ? <div className="skeleton" style={{ height: 320 }} /> : (
+      {failed || daily.error ? <LoadFailed retry={() => { setTries((n) => n + 1); daily.retry(); }} /> : !r || !t ? <div className="panel wr-loading" aria-hidden="true">
+        <div className="skeleton" />
+        <div className="skeleton" />
+      </div> : (
         <div className="grid wr" data-anim>
           <section className="panel span-12 wr-stats" aria-label={W.title(weekNumber(id))}>
             <div><span className="wr-k">{W.focused}</span><b className="num">{hours(t.focused)}</b><span className="wr-s num">{W.ofDeep(hours(t.deep))} <Delta now={t.focused} before={r.prev.focused} fmt={hours} /></span></div>
@@ -81,11 +85,14 @@ export function WeekReview({ id }: { id: string }) {
           <section className="panel span-8 wr-chart" aria-labelledby="wr-days">
             <header><h2 id="wr-days">{W.byDay}</h2><span className="meta wr-legend"><i className="pl" />{W.planned} <i className="fo" />{W.focusedShort}</span></header>
             <div className="wr-bars">
+              <div className="wr-axis num" aria-hidden="true">
+                {[max, max / 2, 0].map((tick) => <span key={tick}>{hours(tick)}</span>)}
+              </div>
               {r.days.map((d) => (
                 <a key={d.date} className={`wr-day${d.date === today() ? ' today' : ''}`} href={`/day/${d.date}`} onClick={onLinkClick} aria-label={W.dayLabel(weekdayShort(d.date), hours(d.planned), hours(d.focused))}>
                   <span className="wr-cols">
-                    <i className="pl" style={{ height: `${(d.planned / max) * 100}%` }} />
-                    <i className="fo" style={{ height: `${(d.focused / max) * 100}%` }} />
+                    <i className="pl" hidden={d.planned === 0} style={{ height: `${(d.planned / max) * 100}%` }} />
+                    <i className="fo" hidden={d.focused === 0} style={{ height: `${(d.focused / max) * 100}%` }} />
                   </span>
                   <span className="wr-name">{weekdayShort(d.date)}</span>
                   <span className={`wr-tick${d.shutdown ? ' on' : ''}`} aria-hidden="true" />
