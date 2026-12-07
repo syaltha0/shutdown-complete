@@ -33,7 +33,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   // a line read as a place to go, a block or a task (lib/paletteParse.ts); the "Task: …" form with a colon is handled below
   const parsed = task || capture ? null : parsePalette(query, t, settings.weekStart, settings.defaultBlockMinutes);
   // a task line does not wait for the inbox to load: the save reads it (updateKey)
-  const natural = parsed && (parsed.type !== 'task' || featureOn(settings,'inbox')) ? parsed : null;
+  const longTerm = featureOn(settings, 'longTerm');
+  const disabledDestination = parsed?.type === 'go' && !longTerm && ['month', 'quarter', 'year'].includes(parsed.target.level);
+  const natural = parsed && !disabledDestination && (parsed.type !== 'task' || featureOn(settings,'inbox')) ? parsed : null;
   const adding = !!natural && natural.type !== 'go';
   const searchOn = !task && !capture && !adding;
   const {results: searchResults, loading: searching, error: searchError} = useHistorySearch(searchOn ? query : '');
@@ -41,7 +43,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const [history] = useState(recent);
   const locked = !!settingsFocus(settings).strict && active?.phase === 'focus';
   const destinations: [keyof typeof T.nav, string, string?, Feature?][] = [
-    ['year',`/year/${t.slice(0,4)}`,'Y'],['home','/'],['today',`/day/${t}`,'T'],['week',`/week/${weekOf(t)}`,'W'],['month',`/month/${monthOf(t)}`,'M'],['quarter',`/quarter/${quarterOf(t)}`,'Q'],['focus','/focus','F'],['inbox','/tasks','I','inbox'],['habits','/habits','H','habits'],['metrics','/metrics',undefined,'metrics'],['boards','/boards',undefined,'boards'],['countdown','/countdown',undefined,'countdown'],['shutdown',`/shutdown/${t}`,'S'],['settings','/settings'],
+    ['year',`/year/${t.slice(0,4)}`,'Y','longTerm'],['home','/'],['today',`/day/${t}`,'T'],['week',`/week/${weekOf(t)}`,'W'],['month',`/month/${monthOf(t)}`,'M','longTerm'],['quarter',`/quarter/${quarterOf(t)}`,'Q','longTerm'],['focus','/focus','F'],['inbox','/tasks','I','inbox'],['habits','/habits','H','habits'],['metrics','/metrics',undefined,'metrics'],['boards','/boards',undefined,'boards'],['countdown','/countdown',undefined,'countdown'],['shutdown',`/shutdown/${t}`,'S'],['settings','/settings'],
   ];
   const { user } = useAccount();
   const commands: Command[] = destinations.filter(([, , , f]) => !f || featureOn(settings,f)).map(([id,path,shortcut]) => ({id, label:id === 'year' ? T.year.go : T.nav[id], keywords:`${dict('en').nav[id]} ${dict('tr').nav[id]}`,shortcut,run:()=>navigate(path)}));

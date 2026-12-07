@@ -132,6 +132,7 @@ export function Countdowns() {
 /** One countdown: what, the days (hours when under two days), when, how much of the wait is behind. */
 function Card({ row: r, lead = false, onEdit, onPrepare }: { row: Row; lead?: boolean; onEdit?: () => void; onPrepare?: () => void }) {
   const T = useT();
+  const { settings } = useSettings();
   const t = today();
   const n = daysBetween(t, r.next);
   const at = parseISODate(r.next).getTime() + (r.time ?? 0) * 60000;
@@ -160,7 +161,7 @@ function Card({ row: r, lead = false, onEdit, onPrepare }: { row: Row; lead?: bo
         {(onPrepare || onEdit || r.exam) && (
           <div className="cd-foot">
             {onPrepare && <button type="button" className="btn sm" onClick={onPrepare}>{T.cdPrepare}</button>}
-            {r.exam && <a className="card-link meta" href={`/month/${r.next.slice(0, 7)}`} onClick={onLinkClick}>{T.cdPlanned}</a>}
+            {r.exam && featureOn(settings, 'longTerm') && <a className="card-link meta" href={`/month/${r.next.slice(0, 7)}`} onClick={onLinkClick}>{T.cdPlanned}</a>}
             {onEdit && <button type="button" className="btn ghost sm" onClick={onEdit}>{T.cdEdit}</button>}
           </div>
         )}

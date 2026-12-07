@@ -1,15 +1,16 @@
 import { CardHead } from "./CardHead";
 ﻿import { addDays, duration, fmtDay, monthOf } from "../../lib/dates";
+import { featureOn } from "../../lib/model";
 import { onLinkClick } from "../../lib/router";
 import { heatLevel } from "../../lib/year";
 import type { OverviewData } from "./data";
-export function Weeks({ t, docOf, deep, B, T, monday }: OverviewData) {
+export function Weeks({ settings, t, docOf, deep, B, T, monday }: OverviewData) {
   const days = Array.from({ length: 84 }, (_, i) => addDays(monday, i - 77));
   const minutes = days.map(d => d > t ? 0 : deep(docOf(d)));
   const totals = Array.from({ length: 12 }, (_, w) => minutes.slice(w * 7, w * 7 + 7).reduce((a, b) => a + b, 0));
   const total = totals.reduce((a, b) => a + b, 0);
   return <section className="panel b-heat">
-    <CardHead title={B.weeks} aside={<a className="b-act" href={`/year/${t.slice(0, 4)}`} onClick={onLinkClick}>{B.weeksYear} ›</a>} />
+    <CardHead title={B.weeks} aside={featureOn(settings, 'longTerm') && <a className="b-act" href={`/year/${t.slice(0, 4)}`} onClick={onLinkClick}>{B.weeksYear} ›</a>} />
     {total ? <>
     <div className="b-heat-months">{totals.map((_, w) => <span key={w}>{w === 0 || monthOf(days[w * 7]) !== monthOf(days[(w - 1) * 7]) ? fmtDay(days[w * 7], { month: "short" }) : ""}</span>)}</div>
     <div className="b-heat-body">

@@ -10,7 +10,7 @@ import {
   addWeeks, clock, duration, monthName, monthOf, quarterOf, rangeLabel, shortDate, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf, weekdayShort,
 } from '../lib/dates';
 import { dayFocus } from '../lib/focus';
-import { activeColumn, emptyWeek, minutesOfKind, type DayDoc, type QuarterDoc, type WeekDoc } from '../lib/model';
+import { activeColumn, emptyWeek, featureOn, minutesOfKind, type DayDoc, type QuarterDoc, type WeekDoc } from '../lib/model';
 import { useT } from '../lib/i18n';
 import { onLinkClick } from '../lib/router';
 import { useSwipeNav } from '../lib/swipe';
@@ -23,6 +23,7 @@ import { emptyMonth, type MonthDoc } from '../lib/model';
 export function Week({ id }: { id: string }) {
   const T = useT();
   const { settings } = useSettings();
+  const longTerm = featureOn(settings, 'longTerm');
   const { value: week, update, status, error, retry } = useDoc<WeekDoc>(`week:${id}`, emptyWeek);
   const updateExperiment = update;
   const [editingExperiment, setEditingExperiment] = useState(false);
@@ -53,7 +54,7 @@ export function Week({ id }: { id: string }) {
           <h1>{T.weeklyPlanTitle(weekNumber(id))}</h1>
           <p className="sub num">
             {rangeLabel(days[0], days[6])}
-            {' · '}<a className="card-link" style={{ fontWeight: 400 }} href={`/month/${monthOf(days[3])}`} onClick={onLinkClick}>{monthName(monthOf(days[3]))}</a>
+            {' · '}{longTerm ? <a className="card-link" style={{ fontWeight: 400 }} href={`/month/${monthOf(days[3])}`} onClick={onLinkClick}>{monthName(monthOf(days[3]))}</a> : monthName(monthOf(days[3]))}
             {week && items.length > 0 && <> · <strong>{T.of(done, items.length)}</strong>{T.plannedItemsDone}</>}
             {dayDocs && id <= thisWeek && T.shutdownOnDays(shutdowns, 7)}
           </p>
@@ -156,7 +157,7 @@ export function Week({ id }: { id: string }) {
           <section className="panel" aria-labelledby="qg-h">
             <header>
               <h2 id="qg-h">{T.seasonGoals}</h2>
-              <a className="card-link" href={`/quarter/${q}`} onClick={onLinkClick}>{T.quarterShort(q)}</a>
+              {longTerm && <a className="card-link" href={`/quarter/${q}`} onClick={onLinkClick}>{T.quarterShort(q)}</a>}
             </header>
             {quarter && quarter.goals.length > 0 ? (
               <ul className="checklist" aria-label={T.quarterGoals}>

@@ -58,9 +58,9 @@ export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
         case 'a': go('/agenda'); break;
         case 't': go(`/day/${t}`); break;
         case 'w': go(`/week/${weekOf(t)}`); break;
-        case 'm': go(`/month/${monthOf(t)}`); break;
-        case 'y': go(`/year/${t.slice(0,4)}`); break;
-        case 'q': go(`/quarter/${quarterOf(t)}`); break;
+        case 'm': if (featureOn(settingsRef.current, 'longTerm')) go(`/month/${monthOf(t)}`); break;
+        case 'y': if (featureOn(settingsRef.current, 'longTerm')) go(`/year/${t.slice(0,4)}`); break;
+        case 'q': if (featureOn(settingsRef.current, 'longTerm')) go(`/quarter/${quarterOf(t)}`); break;
         case 'f': go('/focus'); break;
         case 'h': if (featureOn(settingsRef.current, 'habits')) go('/habits'); break;
         case 'i': if (featureOn(settingsRef.current, 'inbox')) go('/tasks'); break;

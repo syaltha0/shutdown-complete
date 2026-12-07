@@ -1,5 +1,5 @@
 import { CardHead } from "./CardHead";
-import { addDays, addMonths, fmtDay, monthOf } from "../../lib/dates";
+import { addDays, addMonths, clock, fmtDay, monthOf } from "../../lib/dates";
 import { activeColumn, emptyMonth, featureOn, type MonthDoc } from "../../lib/model";
 import { onLinkClick } from "../../lib/router";
 import { useDoc } from "../../lib/useDoc";
@@ -15,7 +15,7 @@ export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
     return doc?.columns.length ? [...activeColumn(doc).blocks].sort((a, b) => a.start - b.start) : [];
   };
   const tomorrow = blocks(addDays(t, 1));
-  const time = (n: number) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+  const longTerm = featureOn(settings, 'longTerm');
   const { value: m0 } = useDoc<MonthDoc>(`month:${monthOf(t)}`, emptyMonth);
   const { value: m1 } = useDoc<MonthDoc>(
     `month:${addMonths(monthOf(t), 1)}`,
@@ -26,11 +26,11 @@ export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
       id: `e${x.id}`,
       date: x.date,
       text: x.name,
-      href: `/month/${monthOf(x.date)}`,
+      href: longTerm ? `/month/${monthOf(x.date)}` : `/day/${x.date}`,
     })),
     ...[...(m0?.dates ?? []), ...(m1?.dates ?? [])].map((x) => ({
       ...x,
-      href: `/month/${monthOf(x.date)}`,
+      href: longTerm ? `/month/${monthOf(x.date)}` : `/day/${x.date}`,
     })),
     ...(featureOn(settings, "countdown")
       ? (settings.countdowns ?? [])
@@ -53,8 +53,8 @@ export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
   const calendar = Array.from({ length: 14 }, (_, i) => addDays(monday, i));
   const outside = ahead.filter((x) => x.date > calendar[13]);
   return (
-    <section className={`panel b-ahead${empty ? " is-empty" : ""}`}>
-      <CardHead title={<>{B.ahead}</>} aside={outside.length > 2 ? link(`/month/${monthOf(t)}`, B.aheadMore(outside.length - 2)) : undefined} />
+    <section className={`panel b-ahead${empty && longTerm ? " is-empty" : ""}`}>
+      <CardHead title={<>{B.ahead}</>} aside={longTerm && outside.length > 2 ? link(`/month/${monthOf(t)}`, B.aheadMore(outside.length - 2)) : undefined} />
       <div className="b-ahead-range">{fmtDay(monday, { month: "short", day: "numeric" })} – {fmtDay(addDays(monday, 13), { month: "short", day: "numeric" })}</div>
       <div className="b-ahead-cal">
       <div className="b-calendar">
@@ -85,9 +85,9 @@ export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
         })}
       </div>
       {/* nothing coming up: the calendar stays readable behind one round action */}
-      {empty && <div className="b-ahead-over"><RoundAction href={`/month/${monthOf(t)}`} layout="stack" title={B.aheadAddShort} hint={B.aheadHint} /></div>}
+      {empty && longTerm && <div className="b-ahead-over"><RoundAction href={`/month/${monthOf(t)}`} layout="stack" title={B.aheadAddShort} hint={B.aheadHint} /></div>}
       </div>
-      {tomorrow.length > 0 && <a className="b-ahead-tomorrow b-act" href={`/day/${addDays(t, 1)}`} onClick={onLinkClick}><span>{B.aheadTomorrow(time(tomorrow[0].start), tomorrow.length)}</span><b aria-hidden="true">›</b></a>}
+      {tomorrow.length > 0 && <a className="b-ahead-tomorrow b-act" href={`/day/${addDays(t, 1)}`} onClick={onLinkClick}><span>{B.aheadTomorrow(clock(tomorrow[0].start), tomorrow.length)}</span><b aria-hidden="true">›</b></a>}
       {outside.length > 0 && <div className="b-events">
         {outside.slice(0, 2).map((x) => (
           <a key={x.id} href={x.href} onClick={onLinkClick} title={x.text}>

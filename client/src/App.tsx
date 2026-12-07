@@ -326,7 +326,7 @@ function Shell() {
           <Mark /><span className="sr-only">Shutdown Complete</span>
         </a>
         <div className="rail-group">{link(home)}{on('inbox') && link(inbox)}</div>
-        <div className="rail-group" data-tour="nav-scales">{plan.map((x) => link(x))}</div>
+        <div className="rail-group" data-tour="nav-scales">{plan.filter((x) => on(x.id)).map((x) => link(x))}</div>
         <span className="sep" aria-hidden="true" />
         <div className="rail-group">{link(search)}{link(work[0])}{on('boards') && link(boards)}{on('countdown') && link(countdown)}{work.slice(1).filter((x) => on(x.id)).map((x) => link(x))}</div>
         <div className="bottom">

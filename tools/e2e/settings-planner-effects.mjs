@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { launch } from '../lib/browser.mjs';
 import { client, startServer } from '../lib/server.mjs';
-import { demoAccount, iso } from '../lib/demo.mjs';
+import { demoAccount, iso, weekOf } from '../lib/demo.mjs';
 const date = iso(new Date());
 const future = new Date(); future.setDate(future.getDate()+7);
 const next = iso(future);
@@ -140,7 +140,124 @@ try {
  await dialog.locator('#tp-name').waitFor();
  await dialog.getByText('E2E template', { exact: true }).waitFor({ state: 'detached' });
  check('deleted template disappears from day picker after reload', true);
- await settings('data');await card('s-tour').getByRole('button',{name:'Choose',exact:true}).click();await page.getByRole('button',{name:'Show the tour again',exact:true}).click();await page.locator('.tour').waitFor();check('guided tour rerun opens on day',page.url().includes('/day/'));await page.locator('.tour .btn.ghost').first().click();await saved();
- await settings('data');await card('s-tour').getByRole('button',{name:'Choose',exact:true}).click();await page.getByRole('button',{name:'Review setup',exact:true}).click();await page.waitForTimeout(500);check('setup rerun opens onboarding',await page.locator('#s-lang').count()===0&&(await saved()).setupAgain===true);
+ await settings('general');
+ await card('s-start-screen').getByRole('button', { name: 'Today', exact: true }).click();
+ await go('/');
+ await page.waitForURL('**/day/' + date);
+ check('Today start screen opens the current day', true);
+ await settings('general');
+ await card('s-start-screen').getByRole('button', { name: 'Overview', exact: true }).click();
+ await go('/');
+ await page.locator('.home.overview').waitFor();
+ check('Overview start screen opens the overview', new URL(page.url()).pathname === '/');
+
+ const tomorrow = iso(new Date(Date.now() + 86400000));
+ await api.put('day:' + tomorrow, {
+   columns: [{ from: null, closedAt: null, blocks: [{ id: 'clock-test', start: 540, end: 600, label: 'Tomorrow block', kind: 'deep', note: '' }] }],
+   tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} },
+ });
+ for (const [label, hour, overviewTime] of [['12-hour', '9 AM', '9:00 AM'], ['24-hour', '09:00', '09:00']]) {
+   await settings('general');
+   await card('s-time-format').getByRole('button', { name: label, exact: true }).click();
+   await go('/day/' + date);
+   await page.locator('.hours').first().getByText(hour, { exact: true }).waitFor();
+   check(label + ' appears on the day grid', true);
+   await go('/');
+   const ahead = page.locator('.b-ahead-tomorrow');
+   await ahead.waitFor();
+   check(label + ' appears on the overview tomorrow card', (await ahead.innerText()).includes(overviewTime));
+ }
+ const dateHeading = page.locator('.day-title time');
+ for (const [format, expected] of [
+   ['iso', date],
+   ['dmy', date.split('-').reverse().join('.')],
+   ['mdy', date.slice(5).replace('-', '/') + '/' + date.slice(0, 4)],
+ ]) {
+   await settings('general');
+   await card('s-date-format').locator('select').selectOption(format);
+   await go('/day/' + date);
+   check(format + ' appears in the day heading', await dateHeading.innerText() === expected);
+ }
+
+ const quarter = date.slice(0, 4) + '-Q' + Math.ceil(Number(date.slice(5, 7)) / 3);
+ for (const enabled of [false, true]) {
+   await settings('general');
+   await card('s-spellcheck').getByRole('switch').click();
+   for (const [path, selector] of [
+     ['/day/' + date, '.notes-area'], ['/week/' + weekOf(date), '#wk-notes'],
+     ['/month/' + date.slice(0, 7), '#m-notes'], ['/quarter/' + quarter, '#q-notes'],
+   ]) {
+     await go(path);
+     const editor = page.locator(selector);
+     await editor.waitFor({ state: 'attached' });
+     check(path + ' notes spellcheck is ' + enabled, await editor.evaluate(el => el.spellcheck) === enabled);
+   }
+ }
+
+ const dayKey = 'day:' + date;
+ const workday = (await api.get(dayKey)).value;
+ const [column, ...laterColumns] = workday.columns;
+ await api.put(dayKey, { ...workday, columns: [
+   { ...column, blocks: [{ id: 'long-work', start: 540, end: 840, label: 'Long work', kind: 'deep', note: '' }] },
+   ...laterColumns,
+ ] });
+ for (const [limit, warned] of [['4', true], ['5', false], ['0', false]]) {
+   await settings();
+   await card('s-workload').locator('select').selectOption(limit);
+   await go('/day/' + date);
+   await page.locator('.day-screen').waitFor();
+   const warning = page.getByTestId('workload-warning');
+   if (warned) await warning.waitFor();
+   check('workload warning is ' + warned + ' at limit ' + limit, await warning.isVisible() === warned);
+ }
+ const featureRoutes = [
+   ['Tasks', ['/tasks']], ['Boards', ['/boards']], ['Countdown', ['/countdown']],
+   ['Habits', ['/habits']], ['Metrics', ['/metrics']],
+   ['Long-term plans', ['/month/' + date.slice(0, 7), '/quarter/' + quarter, '/year/' + date.slice(0, 4)]],
+ ];
+ const featureEditor = card('s-features');
+ const toggle = name => featureEditor.locator('label').filter({ has: page.getByText(name, { exact: true }) }).getByRole('switch');
+ for (const enabled of [false, true]) {
+   await settings('general');
+   await featureEditor.locator('.set-toggle').click();
+   for (const [name] of featureRoutes) await toggle(name).setChecked(enabled);
+   await toggle('Focusing together').setChecked(enabled);
+   await toggle('Exam planner').setChecked(enabled);
+   await saved();
+   for (const [name, routes] of featureRoutes) {
+     for (const path of routes) {
+       await go(path);
+       if (!enabled) await page.waitForURL(srv.url + '/');
+       const railLink = page.locator('a.rail-item[href="' + path + '"]');
+       check(name + ' navigation and route at ' + path + ' are ' + enabled,
+         (await railLink.count() > 0) === enabled && (new URL(page.url()).pathname === path) === enabled);
+     }
+   }
+   await go('/');
+   await page.locator('.home.overview:not(.is-loading)').waitFor();
+   check('long-term overview links are ' + enabled, (await page.locator('.home a[href^="/year/"]').count() > 0) === enabled);
+   if (!enabled) check('overview has no links to disabled Month routes', await page.locator('.home a[href^="/month/"]').count() === 0);
+   await page.keyboard.press('Control+k');
+   const palette = page.getByRole('combobox', { name: 'Command palette' });
+   await palette.fill('month');
+   check('Month command is ' + enabled, await page.getByRole('option', { name: 'Month M', exact: true }).isVisible() === enabled);
+   await page.keyboard.press('Escape');
+   await go('/week/' + weekOf(date));
+   check('Week long-term links are ' + enabled, (await page.locator('.week-screen a[href^="/month/"]').count() > 0) === enabled);
+   await page.locator('.calendar-view > button').click();
+   check('Month calendar switch is ' + enabled, await page.locator('.calendar-menu').getByRole('button', { name: 'Month', exact: true }).isVisible() === enabled);
+   await go('/focus');
+   const friends = page.locator('#fr-h');
+   if (enabled) await friends.waitFor();
+   check('Focusing together panel is ' + enabled, await friends.isVisible() === enabled);
+ }
+ for (const enabled of [false, true]) {
+   await settings('general');
+   await featureEditor.locator('.set-toggle').click();
+   await toggle('Exam planner').setChecked(enabled);
+   await go('/month/' + date.slice(0, 7));
+   check('exam control in Month is ' + enabled,
+     await page.getByRole('button', { name: 'Plan an exam', exact: true }).isVisible() === enabled);
+ }
  console.log(`Settings Planner effects: ${passed} checks passed.`);
 } finally {await browser.close();srv.stop();await new Promise(r=>feed.close(r));}
