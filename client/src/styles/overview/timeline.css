@@ -3,9 +3,9 @@
 .home.bento .b-timeline .b-head { margin:0; }
 .b-timeline .b-head-aside { display:flex; align-items:center; gap:12px; }
 .b-timeline-now { color:var(--hue); font-size:12px; font-variant-numeric:tabular-nums; }
-.b-track { position:relative; display:block; height:28px; margin-top:0; background:transparent; border:1px dashed var(--line-soft); border-radius:6px; box-sizing:border-box; overflow:visible; }
-.b-track.is-empty { border-color:var(--line-mid); }
-.b-time-grid { position:absolute; top:4px; bottom:4px; width:1px; background:var(--rule); pointer-events:none; }
+.b-track { position:relative; display:block; height:28px; margin-top:0; background:var(--ground); border:1px solid var(--border); border-radius:6px; box-sizing:border-box; overflow:visible; }
+.b-track.is-empty { border-style:dashed; border-color:var(--line-mid); }
+.b-time-grid { position:absolute; top:4px; bottom:4px; width:1px; background:var(--border); pointer-events:none; }
 .b-timeline-block { position:absolute; top:0; bottom:0; z-index:2; color:var(--text); }
 .b-track .b-timeline-block i { position:absolute; inset:2px 1.5px; display:flex; align-items:center; padding-inline:7px; box-sizing:border-box; border:1px solid transparent; border-radius:4px; background:var(--control); color:var(--text); font-size:12px; font-style:normal; overflow:hidden; container-type:inline-size; }
 .b-track i span { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -19,7 +19,7 @@
 .b-track .overflow i::before { background:none; border-left:1px dashed currentColor; }
 .b-track .personal i { background:color-mix(in srgb,var(--text) 4%,var(--surface)); }
 .b-track .personal i::before { width:3px; background:none; border:1px solid currentColor; }
-.b-track .past i { opacity:.5; }
+.b-track .past i { opacity:.65; }
 .b-track .current i { border-color:var(--hue); }
 @container (max-width:44px) { .b-track i span { visibility:hidden; } }
 .b-timeline-block:focus-visible { outline:2px solid var(--hue); outline-offset:2px; z-index:5; }
