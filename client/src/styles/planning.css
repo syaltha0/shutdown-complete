@@ -190,7 +190,7 @@ html.from-setup .welcome-sketch .ws-spread, html.from-setup .spread { view-trans
   .welcome-step h1 { font-size: 26px; line-height: 32px; }
   .welcome-foot { padding-top: 18px; }
   .wtiles { gap: 8px; }
-  .welcome-card .wtiles:not(.uses) .wtile { min-height: 52px; padding-block: 6px; }
+  .welcome-card .wtiles:not(.uses) .wtile { min-height: 52px; padding-block: 6px; row-gap: 2px; }
 }
 /* the sketch of the day beside the questions: wide screens tall enough to show it whole (a 125% laptop is not:
    there the summary line stands in, as on a phone) */
