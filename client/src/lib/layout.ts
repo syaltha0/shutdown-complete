@@ -24,7 +24,9 @@ export function busyCalendarIntervals(
   end: number,
   materialized: readonly MaterializedSource[] = [],
   date?: string,
+  buffer = 0,
 ): Interval[] {
+  const pad = buffer > 0 ? buffer : 0;
   const out: Interval[] = [];
   for (const e of events) {
     if (e.allDay || e.declined || e.free) continue;
@@ -33,11 +35,45 @@ export function busyCalendarIntervals(
       const uid = e.uid || JSON.stringify([e.title ?? '', e.start, e.end]);
       if (materialized.some((s) => s.calendar === e.cal && s.uid === uid && (!date || !s.date || s.date === date))) continue;
     }
-    const s = Math.max(start, e.start);
-    const t = Math.min(end, e.end);
+    const s = Math.max(start, e.start - pad);
+    const t = Math.min(end, e.end + pad);
     if (t > s) out.push({ start: s, end: t });
   }
   return out;
+}
+
+/** Shift a block and any following touching/colliding blocks by `delta` minutes if the chain fits before `dayEnd`. */
+export function shiftTouchingBlocks<T extends Interval & { id: string }>(
+  blocks: readonly T[],
+  startBlockId: string,
+  delta: number,
+  dayEnd: number,
+): { ok: true; blocks: T[]; shiftedIds: string[] } | { ok: false } {
+  const first = blocks.find((b) => b.id === startBlockId);
+  if (!first || delta <= 0) return { ok: false };
+  const sorted = [...blocks].sort((a, b) => a.start - b.start || a.end - b.end || a.id.localeCompare(b.id));
+  const chain = new Set<string>([first.id]);
+  let frontier = first.end;
+  let maxEnd = first.end;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const b of sorted) {
+      if (chain.has(b.id)) continue;
+      if (b.start >= first.start && b.start < frontier + delta) {
+        chain.add(b.id);
+        if (b.end > frontier) frontier = b.end;
+        if (b.end > maxEnd) maxEnd = b.end;
+        changed = true;
+      }
+    }
+  }
+  if (maxEnd + delta > dayEnd) return { ok: false };
+  return {
+    ok: true,
+    shiftedIds: [...chain],
+    blocks: blocks.map((b) => (chain.has(b.id) ? { ...b, start: b.start + delta, end: b.end + delta } : b)),
+  };
 }
 
 /** Half-open intervals: touching blocks can reuse a lane. */

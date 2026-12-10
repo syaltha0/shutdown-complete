@@ -31,6 +31,7 @@ export function settingMetadata() {
     's-spellcheck': { title: T.researchSettings.spell, about: T.researchSettings.spellAbout, path: '/settings/' + settingsGroupForSection('s-spellcheck') },
     's-workload': { title: T.researchSettings.workload, about: T.researchSettings.workloadAbout, path: '/settings/' + settingsGroupForSection('s-workload') },
     's-block-length': { title: T.blockLength, about: T.settingDescriptions.blockLength, path: '/settings/' + settingsGroupForSection('s-block-length') },
+    's-appointment-buffer': { title: T.appointmentBuffer, about: T.settingDescriptions.appointmentBuffer, path: '/settings/day' },
     's-week-start': { title: T.firstDayOfWeek, about: T.settingDescriptions.weekStart, path: '/settings/' + settingsGroupForSection('s-week-start') },
     's-work-days': { title: W.workDaysTitle, about: W.workDaysAbout, path: '/settings/' + settingsGroupForSection('s-work-days') },
     's-review-day': { title: T.reviewDayTitle, about: T.reviewDayAbout, path: '/settings/' + settingsGroupForSection('s-review-day') },
