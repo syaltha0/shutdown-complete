@@ -100,6 +100,12 @@ export function openDb(file) {
     apByHash: db.prepare('SELECT * FROM app_passwords WHERE hash = ?'),
     apUse: db.prepare('UPDATE app_passwords SET last_used = ? WHERE id = ?'),
     apDelete: db.prepare('DELETE FROM app_passwords WHERE id = ? AND user_id = ?'),
+    atRevokeAll: db.prepare('DELETE FROM api_tokens WHERE user_id = ?'),
+    atInsert: db.prepare('INSERT INTO api_tokens (id, user_id, name, scope, hash, created_at) VALUES (?, ?, ?, ?, ?, ?)'),
+    atOf: db.prepare('SELECT id, name, scope, created_at, last_used FROM api_tokens WHERE user_id = ? ORDER BY created_at'),
+    atByHash: db.prepare('SELECT * FROM api_tokens WHERE hash = ?'),
+    atUse: db.prepare('UPDATE api_tokens SET last_used = ? WHERE id = ?'),
+    atDelete: db.prepare('DELETE FROM api_tokens WHERE id = ? AND user_id = ?'),
     dlGet: db.prepare('SELECT * FROM dav_links WHERE user_id = ?'),
     dlAll: db.prepare('SELECT d.user_id FROM dav_links d JOIN users u ON u.id=d.user_id WHERE u.suspended=0'),
     dlSet: db.prepare(`INSERT INTO dav_links (user_id, url, username, secret, state, created_at) VALUES (?, ?, ?, ?, '{}', ?)
@@ -335,6 +341,14 @@ export function openDb(file) {
       byHash: (hash) => q.apByHash.get(hash) ?? null,
       use: (id) => q.apUse.run(now(), id),
       remove: (id, u) => q.apDelete.run(id, u),
+    },
+    apiTokens: {
+      revokeAll: (u) => q.atRevokeAll.run(u),
+      add(u, name, scope, hash) { const id = randomUUID(); q.atInsert.run(id, u, String(name).slice(0, 80), scope, hash, now()); return id; },
+      of: (u) => q.atOf.all(u),
+      byHash: (hash) => q.atByHash.get(hash) ?? null,
+      use: (id) => q.atUse.run(now(), id),
+      remove: (id, u) => q.atDelete.run(id, u),
     },
     davLinks: {
       get(u) { const l = q.dlGet.get(u); return l ? { ...l, state: JSON.parse(l.state) } : null; },

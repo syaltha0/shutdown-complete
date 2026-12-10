@@ -4,6 +4,7 @@ import { releaseChecker, storage, warnings } from './server-status.mjs';
 import { feedStatus } from './calendar.mjs';
 import { plannerIcs } from './publication.mjs';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
@@ -191,14 +192,18 @@ const sameHost = (origin, expected) => {
 };
 
 // Check write origins in addition to the SameSite session cookie.
+// Bearer-authenticated requests on /api/v1/* ignore cookies, so they have no CSRF surface and are exempt here.
 app.use('/api/*', async (c, next) => {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
-    const origin = c.req.header('origin');
-    if (origin !== undefined) {
-      if (APP_URL ? origin !== APP_URL : !sameHost(origin, requestOrigin(c))) return fail(c, 'origin', 403);
-    } else {
-      const site = c.req.header('sec-fetch-site');
-      if (site === 'cross-site' || site === 'same-site') return fail(c, 'origin', 403);
+    const isV1Bearer = c.req.path.startsWith('/api/v1/') && /^Bearer\s+\S+/i.test(c.req.header('authorization') || '');
+    if (!isV1Bearer) {
+      const origin = c.req.header('origin');
+      if (origin !== undefined) {
+        if (APP_URL ? origin !== APP_URL : !sameHost(origin, requestOrigin(c))) return fail(c, 'origin', 403);
+      } else {
+        const site = c.req.header('sec-fetch-site');
+        if (site === 'cross-site' || site === 'same-site') return fail(c, 'origin', 403);
+      }
     }
   }
   await next();
@@ -523,6 +528,125 @@ app.get('/ics/:file', (c) => {
   return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks, new Date(), { busy: !!feed.busy, lang: user.lang }), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });
 });
 
+// ---------------- scoped task API (/api/v1/*, bearer tokens only, cookies ignored) ----------------
+
+const validIsoDate = (s) => {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+};
+
+app.use('/api/v1/*', bodyLimit({ maxSize: 16 * 1024, onError: (c) => fail(c, 'too-large', 413) }));
+app.use('/api/v1/*', async (c, next) => {
+  const m = (c.req.header('authorization') || '').match(/^Bearer\s+(\S+)$/i);
+  if (!m) return fail(c, 'unauthorized', 401);
+  const tok = db.apiTokens.byHash(sha256(m[1]));
+  if (!tok) return fail(c, 'unauthorized', 401);
+  const user = db.users.byId(tok.user_id);
+  if (!user || user.suspended) return fail(c, 'unauthorized', 401);
+  if (limited(`api-tok:${tok.id}`, 60, 60_000)) return fail(c, 'too-many', 429);
+  db.apiTokens.use(tok.id);
+  c.set('apiToken', { token: tok, user });
+  await next();
+});
+
+app.post('/api/v1/tasks', async (c) => {
+  const { token, user } = c.get('apiToken');
+  if (token.scope !== 'capture') return fail(c, 'forbidden', 403);
+  let b;
+  try { b = await c.req.json(); } catch { return fail(c, 'invalid-json', 400); }
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return fail(c, 'invalid', 400);
+  if (typeof b.text !== 'string') return fail(c, 'text', 400);
+  const text = b.text.trim();
+  if (!text || text.length > 500) return fail(c, 'text', 400);
+  let listName = '';
+  if (b.list !== undefined && b.list !== null) {
+    if (typeof b.list !== 'string') return fail(c, 'list', 400);
+    listName = b.list.trim();
+    if (listName.length > 80) return fail(c, 'list', 400);
+  }
+  let due;
+  if (b.due !== undefined && b.due !== null && b.due !== '') {
+    if (!validIsoDate(b.due)) return fail(c, 'due', 400);
+    due = b.due;
+  }
+  let priority;
+  if (b.priority !== undefined && b.priority !== null) {
+    if (![1, 5, 9].includes(b.priority)) return fail(c, 'priority', 400);
+    priority = b.priority;
+  }
+  let tags;
+  if (b.tags !== undefined && b.tags !== null) {
+    if (!Array.isArray(b.tags) || b.tags.length > 20) return fail(c, 'tags', 400);
+    tags = [];
+    for (const raw of b.tags) {
+      if (typeof raw !== 'string') return fail(c, 'tags', 400);
+      const tag = raw.trim();
+      if (!tag || tag.length > 40) return fail(c, 'tags', 400);
+      if (!tags.includes(tag)) tags.push(tag);
+    }
+  }
+  const id = randomUUID();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const currentDoc = db.docs.get(user.id, 'inbox');
+    const doc = currentDoc?.value && typeof currentDoc.value === 'object' ? structuredClone(currentDoc.value) : { items: [] };
+    if (!Array.isArray(doc.items)) doc.items = [];
+    let listId;
+    if (listName && listName.toLowerCase() !== 'inbox') {
+      if (!Array.isArray(doc.lists)) doc.lists = [];
+      const existing = doc.lists.find((l) => l.id === listName || l.name.toLowerCase() === listName.toLowerCase());
+      if (existing) listId = existing.id;
+      else { listId = randomUUID(); doc.lists.push({ id: listId, name: listName }); }
+    }
+    const item = { id, text, done: false, createdAt: new Date().toISOString() };
+    if (listId) item.list = listId;
+    if (due) item.due = due;
+    if (priority !== undefined) item.priority = priority;
+    if (tags?.length) item.tags = tags;
+    doc.items.push(item);
+    let validated;
+    try { validated = validateDocument('inbox', doc, currentDoc?.fmt ?? 1); }
+    catch (e) { if (e instanceof DocumentValidationError) return fail(c, 'invalid-document', e.status); throw e; }
+    const res = db.docs.put(user.id, 'inbox', validated.value, currentDoc?.version ?? 0, validated.fmt);
+    if (!res.conflict) { syncer.schedule(user.id); return c.json({ id }, 201); }
+  }
+  return fail(c, 'conflict', 409);
+});
+
+app.get('/api/v1/tasks', (c) => {
+  const { token, user } = c.get('apiToken');
+  if (token.scope !== 'read') return fail(c, 'forbidden', 403);
+  const listFilter = (c.req.query('list') || '').trim();
+  const dueFilter = (c.req.query('due') || '').trim();
+  if (dueFilter && !validIsoDate(dueFilter)) return fail(c, 'due', 400);
+  const doc = db.docs.get(user.id, 'inbox')?.value;
+  const lists = Array.isArray(doc?.lists) ? doc.lists : [];
+  const listNameById = new Map(lists.map((l) => [l.id, l.name]));
+  const rawItems = Array.isArray(doc?.items) ? doc.items : [];
+  const tasks = [];
+  for (const t of rawItems) {
+    if (t.done || t.cancelled) continue;
+    const resolvedList = t.list ? (listNameById.get(t.list) ?? t.list) : null;
+    if (listFilter) {
+      const lf = listFilter.toLowerCase();
+      const matchesList = lf === 'inbox' ? !t.list : (t.list === listFilter || (resolvedList && resolvedList.toLowerCase() === lf));
+      if (!matchesList) continue;
+    }
+    if (dueFilter && t.due !== dueFilter) continue;
+    tasks.push({
+      id: t.id,
+      text: t.text,
+      list: resolvedList,
+      due: t.due ?? null,
+      priority: t.priority ?? null,
+      tags: Array.isArray(t.tags) ? t.tags : [],
+      done: false,
+    });
+  }
+  return c.json({ tasks });
+});
+
 // ---------------- everything below needs a session ----------------
 
 app.use('/api/*', async (c, next) => {
@@ -771,6 +895,35 @@ app.put('/api/account/nextcloud', async (c) => {
 app.post('/api/account/nextcloud/sync', async (c) => { if (limited(`nextcloud-sync:${uid(c)}`, 30, 60_000)) return fail(c, 'too-many', 429); const result = await syncer.sync(uid(c)); return c.json({ ...syncer.status(uid(c)), result }); });
 app.delete('/api/account/nextcloud', (c) => { syncer.disconnect(uid(c)); return c.json(null); });
 app.delete('/api/account/app-passwords/:id', (c) => { dav.remove(uid(c), c.req.param('id')); return c.json(davInfo(c)); });
+
+// scoped API tokens for self-hosted automations: listed, made (shown once), revoked
+const API_TOKEN_SCOPES = new Set(['capture', 'read']);
+const apiTokensInfo = (c) => ({
+  tokens: db.apiTokens.of(uid(c)).map((t) => ({ id: t.id, name: t.name, scope: t.scope, created: t.created_at, lastUsed: t.last_used })),
+  url: `${baseUrl(c)}/api/v1/tasks`,
+});
+app.get('/api/account/api-tokens', (c) => c.json(apiTokensInfo(c)));
+app.delete('/api/account/api-tokens', (c) => {
+  db.apiTokens.revokeAll(uid(c));
+  securityEvent(c, 'account.api-tokens-revoke', uid(c));
+  return c.json(apiTokensInfo(c));
+});
+app.post('/api/account/api-tokens', async (c) => {
+  if (limited(`api-tok-add:${uid(c)}`, 20, 3600_000)) return fail(c, 'too-many', 429);
+  const b = await body(c);
+  const name = String(b.name || '').trim().slice(0, 80);
+  const scope = String(b.scope || '').trim();
+  if (!name) return fail(c, 'name');
+  if (!API_TOKEN_SCOPES.has(scope)) return fail(c, 'scope');
+  const token = `sc_${randomToken()}`;
+  db.apiTokens.add(uid(c), name, scope, sha256(token));
+  securityEvent(c, 'account.api-token-add', uid(c));
+  return c.json({ ...apiTokensInfo(c), token }, 201);
+});
+app.delete('/api/account/api-tokens/:id', (c) => {
+  db.apiTokens.remove(c.req.param('id'), uid(c));
+  return c.json(apiTokensInfo(c));
+});
 teamRoutes(app, { db, uid, fail, body, limited });
 
 app.use('/api/admin/*', async (c, next) => { if (!['GET', 'HEAD'].includes(c.req.method) && c.req.header('content-type')?.includes('application/json')) await body(c); if (!db.users.byId(uid(c))?.is_admin || db.users.byId(uid(c))?.suspended) return fail(c, 'forbidden', 403); await next(); });

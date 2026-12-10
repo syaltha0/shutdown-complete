@@ -168,6 +168,26 @@ Keep `./data` unchanged for rollback. The account UI and legacy `restore <backup
 stage recovery for the next restart instead; they preserve a before-restore backup, and startup
 also saves the current database before replacing it. Do not manually delete SQLite WAL files.
 
+## Task API
+
+Create scoped bearer tokens in **Settings → Account → API tokens** for scripts and self-hosted automations (Home Assistant, shortcuts, cron). Each token is shown once and stored only as a SHA-256 hash. Cookies are ignored on `/api/v1/*`, requests are rate-limited to 60/min per token, and request bodies are limited to 16 KB.
+
+- `capture` scope — add a task (`POST /api/v1/tasks`, `text` ≤ 500 chars; optional `list`, `due` `YYYY-MM-DD`, `priority` `1|5|9`, `tags`):
+
+```sh
+curl -X POST https://planner.example.com/api/v1/tasks \
+  -H "Authorization: Bearer $CAPTURE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Renew domain","list":"Admin","due":"2026-12-20","priority":1,"tags":["ops"]}'
+```
+
+- `read` scope — list open tasks (`GET /api/v1/tasks`, optional `?list=` and `?due=YYYY-MM-DD`):
+
+```sh
+curl -H "Authorization: Bearer $READ_TOKEN" \
+  "https://planner.example.com/api/v1/tasks?list=Admin"
+```
+
 Uploads in the account UI are streamed to a private staging file. Two limits apply; exceeding either answers
 413 and stores nothing:
 

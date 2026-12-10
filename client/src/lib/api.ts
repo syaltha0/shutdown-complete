@@ -117,6 +117,9 @@ export interface WeekReviewData {
 }
 export interface BackupState { list: { name: string; size: number; at: string; kind: 'auto' | 'manual' | 'before-restore' | 'upload' }[]; keep: number; hour: number }
 export interface DavInfo { url: string; user: string; passwords: { id: string; name: string; created: string; lastUsed: string | null }[] }
+export type ApiTokenScope = 'capture' | 'read';
+export interface ApiTokenRow { id: string; name: string; scope: ApiTokenScope; created: string; lastUsed: string | null }
+export interface ApiTokensInfo { url: string; tokens: ApiTokenRow[] }
 export interface SyncRun { at: string; durationMs: number; ok: boolean; error: string | null; lists: { id: string; name: string; received: number; sent: number; deleted: number; skipped: number }[]; errors: { listId: string | null; title: string; status: number | null; reason: string }[] }
 export interface NextcloudLink { history: SyncRun[]; url: string; username: string; lastSync: string | null; error: string | null; lists: number; routes: { id: string; name: string; published: boolean }[] }
 
@@ -218,6 +221,11 @@ export const api = {
   appPasswordsRevoke: () => request<DavInfo>('/api/account/app-passwords', { method: 'DELETE' }),
   appPasswordAdd: (name: string) => post<DavInfo & { password: string }>('/api/account/app-passwords', { name }),
   appPasswordRemove: (id: string) => request<DavInfo>(`/api/account/app-passwords/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  // scoped API tokens for self-hosted automations
+  apiTokens: () => request<ApiTokensInfo>('/api/account/api-tokens'),
+  apiTokensRevoke: () => request<ApiTokensInfo>('/api/account/api-tokens', { method: 'DELETE' }),
+  apiTokenAdd: (name: string, scope: ApiTokenScope) => post<ApiTokensInfo & { token: string }>('/api/account/api-tokens', { name, scope }),
+  apiTokenRemove: (id: string) => request<ApiTokensInfo>(`/api/account/api-tokens/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   nextcloud: () => request<NextcloudLink | null>('/api/account/nextcloud'),
   nextcloudPublish: (id: string, published: boolean) => request<NextcloudLink>(`/api/account/nextcloud/lists/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ published }) }),
   nextcloudLink: (b: { url: string; username: string; password: string }) => request<NextcloudLink>('/api/account/nextcloud', { method: 'PUT', body: JSON.stringify(b) }),

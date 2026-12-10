@@ -37,6 +37,7 @@ test('empty database migrates to latest schema and reopens idempotently', () => 
   assert.equal(db.prepare('PRAGMA user_version').get().user_version, SCHEMA_VERSION);
   assert.equal(db.prepare('PRAGMA table_info(user_docs)').all().find(c => c.name === 'fmt').dflt_value, '1');
   assert.equal(db.prepare('PRAGMA table_info(calendar_feeds)').all().find(c => c.name === 'busy').dflt_value, '0');
+  assert.ok(db.prepare('PRAGMA table_info(api_tokens)').all().some(c => c.name === 'scope'));
   db.close();
 });
 test('existing calendar_feeds rows default to full details (busy = 0) on migration', () => {
