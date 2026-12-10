@@ -51,6 +51,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !rootRef.current?.contains(e.target as Node)) return;
       const target = e.target as HTMLElement;
       if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !target?.isContentEditable && !target?.closest('input, textarea, select, button') && a) {
         const k = e.key.toLowerCase();
