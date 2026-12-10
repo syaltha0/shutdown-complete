@@ -90,3 +90,41 @@ test('manual sort respects inbound sortOrder, breaks ties by created, and keeps 
     ['p', 't1', 't2', 'b', 'u1'],
   );
 });
+
+test('filtered reorder against full list order never collides with hidden siblings', () => {
+  // Hidden task sits at 1500 between visible a (1000) and b (2000); moving c after a must not collide with 1500
+  const withGap = [
+    { id: 'a', sortOrder: 1000 },
+    { id: 'c', sortOrder: 3000 },
+    { id: 'hidden', sortOrder: 1500 },
+    { id: 'b', sortOrder: 2000 },
+  ];
+  const gapChanges = assignSortOrder(withGap, 'c');
+  assert.deepEqual(gapChanges, { c: 1250 });
+  const gapRanks = withGap.map((t) => gapChanges[t.id] ?? t.sortOrder);
+  assert.equal(new Set(gapRanks).size, withGap.length);
+
+  // When hidden sibling leaves no integer gap, the full list renumbers cleanly with no duplicate ranks
+  const noGap = [
+    { id: 'a', sortOrder: 1000 },
+    { id: 'c', sortOrder: 3000 },
+    { id: 'hidden', sortOrder: 1001 },
+    { id: 'b', sortOrder: 2000 },
+  ];
+  const renumbered = assignSortOrder(noGap, 'c');
+  assert.deepEqual(renumbered, { c: 2000, hidden: 3000, b: 4000 });
+  const renumberedRanks = noGap.map((t) => renumbered[t.id] ?? t.sortOrder);
+  assert.equal(new Set(renumberedRanks).size, noGap.length);
+
+  // Even if another task already holds the computed midpoint, collision detection triggers a renumber
+  const colliding = [
+    { id: 'a', sortOrder: 1000 },
+    { id: 'c', sortOrder: 3000 },
+    { id: 'b', sortOrder: 2000 },
+    { id: 'stray', sortOrder: 1500 },
+  ];
+  const resolved = assignSortOrder(colliding, 'c');
+  const resolvedRanks = colliding.map((t) => resolved[t.id] ?? t.sortOrder);
+  assert.equal(new Set(resolvedRanks).size, colliding.length);
+});
+

@@ -49,5 +49,7 @@ export function assignSortOrder(ordered, movedId, step = ORDER_STEP) {
     else return renumber();
   }
 
+  if (group.some((t) => t.id !== movedId && t.sortOrder === nextVal)) return renumber();
+
   return moved.sortOrder === nextVal ? {} : { [movedId]: nextVal };
 }

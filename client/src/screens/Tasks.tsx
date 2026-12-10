@@ -254,20 +254,33 @@ function InboxTasks({ view: asked }: { view?: string }) {
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', cancel);
   };
-  /** One's own order: the shown tasks take their new sequence in the places they held among all tasks. */
+  /** One's own order: compute the rank against the full list order so hidden siblings never collide. */
   const reorder = (id: string, target: string, after: boolean) => {
     const ids = shown.map((x) => x.id).filter((x) => x !== id);
     ids.splice(ids.indexOf(target) + (after ? 1 : 0), 0, id);
     update((b) => {
       const byId = new Map(b.items.map((x) => [x.id, x]));
-      const ordered = ids.map((x) => byId.get(x)).filter((x): x is Item => !!x);
-      const changes = assignSortOrder(ordered, id);
+      const moved = byId.get(id);
+      if (!moved) return b;
+      const list = listOf(moved);
+      const visibleSet = new Set(ids);
+      const visibleItems = ids.map((x) => byId.get(x)).filter((x): x is Item => !!x);
+      const hidden = b.items.filter((x) => !visibleSet.has(x.id) && listOf(x) === list);
+      let fullOrder: Item[];
+      if (sort === 'manual') {
+        fullOrder = sortTasks([...visibleItems, ...hidden], 'manual').filter((x) => x.id !== id);
+        const targetIdx = fullOrder.findIndex((x) => x.id === target);
+        fullOrder.splice(targetIdx >= 0 ? targetIdx + (after ? 1 : 0) : fullOrder.length, 0, moved);
+      } else {
+        fullOrder = [...visibleItems, ...sortTasks(hidden, 'manual')];
+      }
+      const changes = assignSortOrder(fullOrder, id);
       const at = b.items.map((x, i) => (ids.includes(x.id) ? i : -1)).filter((i) => i >= 0);
       const next = [...b.items];
-      at.forEach((i, k) => {
-        const item = byId.get(ids[k])!;
-        next[i] = ids[k] in changes ? { ...item, sortOrder: changes[ids[k]] } : item;
-      });
+      at.forEach((i, k) => { next[i] = byId.get(ids[k])!; });
+      for (let i = 0; i < next.length; i++) {
+        if (next[i].id in changes) next[i] = { ...next[i], sortOrder: changes[next[i].id] };
+      }
       return { ...b, items: next };
     });
     if (sort !== 'manual') { setSort('manual'); store.set('sc-tasks-sort', 'manual'); }

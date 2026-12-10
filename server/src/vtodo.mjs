@@ -340,7 +340,7 @@ export function upsert(doc, list, name, ics, today) {
     id: v.uid, text: v.text ?? '', done: v.done, cancelled: v.cancelled, list: list === DEFAULT_LIST ? undefined : list,
     due: v.due, dueTime: v.due ? v.dueTime : undefined, remind: v.due && v.dueTime ? v.remind : undefined, start: v.start, startTime: v.startTime, priority: v.priority, percent: v.done ? undefined : v.percent,
     tags: v.categories.length ? v.categories : undefined, after: v.after?.length ? v.after : undefined, notes: v.notes || undefined, location: v.location || undefined, url: v.url || undefined, privacy: v.privacy, repeat: v.repeat,
-    deferCount: v.deferCount, waiting: v.waiting, pinned: v.pinned || undefined, sortOrder: v.sortOrder, someday: v.someday || undefined, waitingNote: v.waitingNote, review: v.review,
+    deferCount: v.deferCount, waiting: v.waiting, pinned: v.pinned || undefined, sortOrder: v.sortOrder ?? old?.sortOrder, someday: v.someday || undefined, waitingNote: v.waitingNote, review: v.review,
     estimate: v.estimate ?? old?.estimate, spent: v.spent ?? old?.spent, doneCount: v.doneCount ?? old?.doneCount, lastDone: v.lastDone ?? old?.lastDone,
     created: old?.created ?? v.created ?? new Date().toISOString(), doneAt: v.done ? (old?.doneAt ?? v.completed ?? today) : undefined,
     ...(href ? { href } : {}),
@@ -352,7 +352,7 @@ export function upsert(doc, list, name, ics, today) {
   if (complex) t.repeat = undefined;
   if (t.done && t.repeat && !complex) { const p = rollOn(t, today); t = { ...t, ...p, done: !!p.done, doneAt: p.done ? today : undefined }; }
   t.davRaw = ics;
-  t.davBase = { ...t, due: v.due, dueTime: v.dueTime, start: v.start, done: v.done, doneAt: v.done ? v.completed ?? today : undefined, repeat: complex ? undefined : v.repeat };
+  t.davBase = { ...t, due: v.due, dueTime: v.dueTime, start: v.start, done: v.done, doneAt: v.done ? v.completed ?? today : undefined, repeat: complex ? undefined : v.repeat, sortOrder: v.sortOrder };
   delete t.davBase.davRaw;
   delete t.davBase.davBase;
   for (const k of Object.keys(t)) if (t[k] === undefined) delete t[k];

@@ -153,3 +153,29 @@ test('X-APPLE-SORT-ORDER round-trips, preserves foreign properties, and local or
   assert.match(localMoved, /\r\nX-OTHER-APP:opaque\r\n/);
   assert.equal(parseTodo(localMoved).sortOrder, 500);
 });
+
+test('title-only CalDAV edit omitting X-APPLE-SORT-ORDER keeps existing sortOrder', () => {
+  const initial = { items: [{ id: 'ord2', text: 'Original', done: false, sortOrder: 1500 }] };
+  const titleOnlyIcs = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'BEGIN:VTODO',
+    'UID:ord2',
+    'SUMMARY:Renamed',
+    'STATUS:NEEDS-ACTION',
+    'END:VTODO',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
+
+  const updated = upsert(initial, 'inbox', 'ord2.ics', titleOnlyIcs, '2026-12-10').doc.items[0];
+  assert.equal(updated.text, 'Renamed');
+  assert.equal(updated.sortOrder, 1500);
+  assert.match(taskIcs(updated), /\r\nX-APPLE-SORT-ORDER:1500\r\n/);
+
+  // Explicit X-APPLE-SORT-ORDER still updates the rank (including 0)
+  const explicitZero = titleOnlyIcs.replace('END:VTODO', 'X-APPLE-SORT-ORDER:0\r\nEND:VTODO');
+  const zeroed = upsert({ items: [updated] }, 'inbox', 'ord2.ics', explicitZero, '2026-12-10').doc.items[0];
+  assert.equal(zeroed.sortOrder, 0);
+});
+
