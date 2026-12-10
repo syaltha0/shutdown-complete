@@ -952,6 +952,9 @@ app.use('/api/admin/*', async (c, next) => {
   if (!user.is_admin || user.suspended) return fail(c, 'forbidden', 403);
   await next();
 });
+function adminWrite(c, write) {
+  return db.adminWrite(uid(c), me(c).session.id, write) ?? fail(c, 'forbidden', 403);
+}
 const inviteRow = (i) => ({ id: i.id, created: i.created_at, expires: i.expires_at, maxUses: i.max_uses, uses: i.uses, note: i.note, email: i.email || '',
   live: (!i.expires_at || i.expires_at > new Date().toISOString()) && (i.max_uses == null || i.uses < i.max_uses) });
 const userRows = () => db.users.list(true).map((u) => ({ id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin, verified: !!u.email_verified,
@@ -974,46 +977,53 @@ app.get('/api/admin/state', (c) => c.json({
  * meets the rules is accepted then without a change). Going back to the basic rules lets everyone be.
  */
 app.put('/api/admin/password-policy', async (c) => {
-  const { user, session } = me(c);
+  const { session } = me(c);
   const b = await body(c);
-  if (b.policy !== 'strong') {
-    db.meta.set('password_policy', 'basic');
-    db.users.forgetPolicyFlags();
-    return c.json({ policy: 'basic' });
-  }
-  if (limited(`pw:${user.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
-  if (!verifyPassword(b.current || '', user.password)) return fail(c, 'wrong', 401);
-  const fits = !passwordProblem(b.current, user.email, user.name, 'strong');
-  if (!fits) {
-    if (!b.password) return fail(c, 'own-password', 409);
-    const weak = passwordProblem(b.password, user.email, user.name, 'strong');
-    if (weak) return fail(c, `weak-${weak}`);
-    db.tx(() => {
+  let changedUser;
+  const result = adminWrite(c, (user) => {
+    if (b.policy !== 'strong') {
+      db.meta.set('password_policy', 'basic');
+      db.users.forgetPolicyFlags();
+      return c.json({ policy: 'basic' });
+    }
+    if (limited(`pw:${user.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
+    if (!verifyPassword(b.current || '', user.password)) return fail(c, 'wrong', 401);
+    const fits = !passwordProblem(b.current, user.email, user.name, 'strong');
+    if (!fits) {
+      if (!b.password) return fail(c, 'own-password', 409);
+      const weak = passwordProblem(b.password, user.email, user.name, 'strong');
+      if (weak) return fail(c, `weak-${weak}`);
       db.users.set(user.id, { password: hashPassword(b.password) });
       db.sessions.removeOthers(user.id, session.id);
       db.apiTokens.revokeAll(user.id);
-    });
-    sendPasswordChanged(user);
-  }
-  db.meta.set('password_policy', 'strong');
-  db.users.askNewPasswords(user.id);
-  return c.json({ policy: 'strong', changed: !fits });
+      changedUser = user;
+    }
+    db.meta.set('password_policy', 'strong');
+    db.users.askNewPasswords(user.id);
+    return c.json({ policy: 'strong', changed: !fits });
+  });
+  if (changedUser) sendPasswordChanged(changedUser);
+  return result;
 });
 app.put('/api/admin/announcement', async (c) => {
   const b = await body(c);
   if (typeof b.text !== 'string' || b.text.length > 200 || (b.until != null && (typeof b.until !== 'string' || !Number.isFinite(Date.parse(b.until))))) return fail(c, 'invalid');
   const text = b.text.replace(/[\r\n]+/g, ' ').trim();
   const value = text ? { text, until: b.until ? new Date(b.until).toISOString() : null } : null;
-  db.meta.set('announcement', JSON.stringify(value));
-  return c.json({ announcement: value });
+  return adminWrite(c, () => {
+    db.meta.set('announcement', JSON.stringify(value));
+    return c.json({ announcement: value });
+  });
 });
 app.put('/api/admin/state', async (c) => {
   const b = await body(c);
-  if (typeof b.signups === 'boolean') db.meta.set('signups', b.signups ? 'open' : 'closed');
-  if (MODES.has(b.mode)) db.meta.set('signups', b.mode);
-  if (b.domains !== undefined) db.meta.set('signup_domains', domainsFrom(b.domains).join(','));
-  if (typeof b.note === 'string') db.meta.set('signup_note', b.note.replace(/\r/g, '').trim().slice(0, 400));
-  return c.json({ signups: signupsOpen(), mode: signupMode(), domains: signupDomains(), note: signupNote() });
+  return adminWrite(c, () => {
+    if (typeof b.signups === 'boolean') db.meta.set('signups', b.signups ? 'open' : 'closed');
+    if (MODES.has(b.mode)) db.meta.set('signups', b.mode);
+    if (b.domains !== undefined) db.meta.set('signup_domains', domainsFrom(b.domains).join(','));
+    if (typeof b.note === 'string') db.meta.set('signup_note', b.note.replace(/\r/g, '').trim().slice(0, 400));
+    return c.json({ signups: signupsOpen(), mode: signupMode(), domains: signupDomains(), note: signupNote() });
+  });
 });
 const requestRows = () => db.requests.list().map((r) => ({ id: r.id, email: r.email, note: r.note, created: r.created_at }));
 /** Say yes to an invite request: an invite for that address (one use, a week), sent by e-mail when it is set up. */
@@ -1044,8 +1054,8 @@ app.post('/api/admin/users/:id/approve', async (c) => {
 function adminAction(c, kind, actor, target) { securityEvent(c, 'admin.' + kind, actor, target); }
 async function manageAccount(c, kind) {
   const b = await body(c);
-  const actor = db.users.byId(uid(c)), target = db.users.byId(c.req.param('id'));
-  if (!actor?.is_admin || actor.suspended) return fail(c, 'forbidden', 403);
+  const actor = db.users.adminSession(uid(c), me(c).session.id), target = db.users.byId(c.req.param('id'));
+  if (!actor) return fail(c, 'forbidden', 403);
   if (!target) return fail(c, 'gone', 404);
   if (kind === 'delete' && !target.approved && !target.is_admin && !db.docs.all(target.id).length) {
     db.users.remove(target.id);
@@ -1077,17 +1087,22 @@ app.post('/api/admin/invites', async (c) => {
   const days = Number(b.days), uses = Number(b.uses);
   const email = String(b.email || '').trim().toLowerCase();
   if (email && !validEmail(email)) return fail(c, 'invalid-email');
-  if (email && db.users.byEmail(email)) return fail(c, 'taken', 409);
   const token = randomToken();
-  const id = db.invites.create({
-    tokenHash: sha256(token), createdBy: uid(c), note: b.note || '', email,
-    expiresAt: days > 0 ? new Date(Date.now() + Math.min(days, 365) * 24 * 3600_000).toISOString() : null,
-    maxUses: uses > 0 ? Math.min(Math.floor(uses), 1000) : null,
+  const result = db.adminWrite(uid(c), me(c).session.id, (user) => {
+    if (email && db.users.byEmail(email)) return { error: fail(c, 'taken', 409) };
+    const id = db.invites.create({
+      tokenHash: sha256(token), createdBy: user.id, note: b.note || '', email,
+      expiresAt: days > 0 ? new Date(Date.now() + Math.min(days, 365) * 24 * 3600_000).toISOString() : null,
+      maxUses: uses > 0 ? Math.min(Math.floor(uses), 1000) : null,
+    });
+    return { id, name: user.name };
   });
+  if (!result) return fail(c, 'forbidden', 403);
+  if (result.error) return result.error;
   const link = `${baseUrl(c)}/register?invite=${token}`;
   // with e-mail set up, an invite for an address goes out by itself
-  const sent = !!(email && mailEnabled && await sendInvite(email, lang(b.lang), me(c).user.name, token, days > 0 ? Math.min(days, 365) : 0));
-  return c.json({ id, link, sent, invites: db.invites.list().map(inviteRow) });
+  const sent = !!(email && mailEnabled && await sendInvite(email, lang(b.lang), result.name, token, days > 0 ? Math.min(days, 365) : 0));
+  return c.json({ id: result.id, link, sent, invites: db.invites.list().map(inviteRow) });
 });
 const runningVersion = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const fetchRelease = releaseChecker(SOURCE_URL, runningVersion);
@@ -1151,8 +1166,10 @@ app.post('/api/admin/backups/upload', async (c) => {
 // a restore replaces everything, so it asks for the owner's password; the server stops and starts again on the copy
 app.post('/api/admin/backups/:name/restore', async (c) => {
   const b = await body(c);
-  if (limited(`pw:${uid(c)}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
-  if (!verifyPassword(b.password || '', db.users.byId(uid(c)).password)) return fail(c, 'wrong', 403);
+  const actor = db.users.adminSession(uid(c), me(c).session.id);
+  if (!actor) return fail(c, 'forbidden', 403);
+  if (limited(`pw:${actor.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
+  if (!verifyPassword(b.password || '', actor.password)) return fail(c, 'wrong', 403);
   const r = await bk.restore(c.req.param('name'));
   if (r.error) return fail(c, r.error, r.error === 'not-found' ? 404 : r.error === 'too-large' ? 413 : 400);
   console.log(`Restore of ${c.req.param('name')} asked for by account ${uid(c)}: stopping so it is put in place at the next start.`);
@@ -1283,7 +1300,8 @@ app.put('/api/doc/:key', async (c) => {
     throw error;
   }
   if (team) {
-    const res = db.teams.put(team[1], value, b.version, fmt);
+    const res = db.teams.putAsMember(team[1], uid(c), me(c).session.id, value, b.version, fmt);
+    if (!res) return fail(c, 'not-a-member', 403);
     if (res.conflict) return c.json({ error: 'Changed by someone else', current: res.conflict }, 409);
     return c.json(res.doc);
   }

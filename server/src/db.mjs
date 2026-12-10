@@ -36,6 +36,7 @@ export function openDb(file) {
 
     sessionInsert: db.prepare('INSERT INTO user_sessions (id, token_hash, user_id, created_at, last_seen, expires_at, remember, ua, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'),
     sessionByHash: db.prepare('SELECT * FROM user_sessions WHERE token_hash = ?'),
+    sessionActive: db.prepare('SELECT 1 FROM user_sessions WHERE id = ? AND user_id = ? AND expires_at >= ?'),
     sessionTouch: db.prepare('UPDATE user_sessions SET last_seen = ?, expires_at = ?, ip = ? WHERE id = ?'),
     sessionsOf: db.prepare('SELECT id, created_at, last_seen, expires_at, remember, ua, ip FROM user_sessions WHERE user_id = ? ORDER BY last_seen DESC'),
     sessionDelete: db.prepare('DELETE FROM user_sessions WHERE id = ? AND user_id = ?'),
@@ -69,7 +70,8 @@ export function openDb(file) {
     reqDeleteEmail: db.prepare('DELETE FROM invite_requests WHERE email = ?'),
     reqCount: db.prepare('SELECT COUNT(*) AS n FROM invite_requests'),
     frOf: db.prepare(`SELECT f.status, f.requested_by, CASE WHEN f.a = ?1 THEN f.b ELSE f.a END AS other, u.name, u.email
-      FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END WHERE f.a = ?1 OR f.b = ?1 ORDER BY u.name`),
+      FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END
+      WHERE (f.a = ?1 OR f.b = ?1) AND u.suspended = 0 ORDER BY u.name`),
     frGet: db.prepare('SELECT * FROM friends WHERE a = ? AND b = ?'),
     frInsert: db.prepare('INSERT INTO friends (a, b, status, requested_by, created_at) VALUES (?, ?, ?, ?, ?)'),
     frAccept: db.prepare("UPDATE friends SET status = 'accepted' WHERE a = ? AND b = ? AND status = 'pending' AND requested_by != ?"),
@@ -79,9 +81,9 @@ export function openDb(file) {
       ON CONFLICT(user_id) DO UPDATE SET state = excluded.state, label = excluded.label, ends_at = excluded.ends_at, room_id = excluded.room_id, updated_at = excluded.updated_at`),
     prDelete: db.prepare('DELETE FROM presence WHERE user_id = ?'),
     roomInsert: db.prepare('INSERT INTO rooms (id, host, minutes, starts_at, label, created_at) VALUES (?, ?, ?, ?, ?, ?)'),
-    roomGet: db.prepare('SELECT * FROM rooms WHERE id = ?'),
+    roomGet: db.prepare('SELECT r.* FROM rooms r JOIN users host ON host.id = r.host WHERE r.id = ? AND host.suspended = 0'),
     rpInsert: db.prepare('INSERT OR IGNORE INTO room_people (room_id, user_id, joined) VALUES (?, ?, ?)'),
-    rpOf: db.prepare('SELECT * FROM room_people WHERE room_id = ?'),
+    rpOf: db.prepare('SELECT p.* FROM room_people p JOIN users u ON u.id = p.user_id WHERE p.room_id = ? AND u.suspended = 0'),
     rpGet: db.prepare('SELECT * FROM room_people WHERE room_id = ? AND user_id = ?'),
     rpJoin: db.prepare('UPDATE room_people SET joined = 1 WHERE room_id = ? AND user_id = ?'),
     rpDelete: db.prepare('DELETE FROM room_people WHERE room_id = ? AND user_id = ? AND joined = 0'),
@@ -94,7 +96,8 @@ export function openDb(file) {
     tmGet: db.prepare('SELECT role FROM team_members WHERE team_id = ? AND user_id = ?'),
     tmOf: db.prepare('SELECT m.user_id AS id, m.role, u.name, u.email FROM team_members m JOIN users u ON u.id = m.user_id WHERE m.team_id = ? ORDER BY m.added_at'),
     tmDelete: db.prepare('DELETE FROM team_members WHERE team_id = ? AND user_id = ?'),
-    rpInvites: db.prepare('SELECT r.* FROM rooms r JOIN room_people p ON p.room_id = r.id WHERE p.user_id = ? AND p.joined = 0 ORDER BY r.starts_at DESC'),
+    rpInvites: db.prepare(`SELECT r.* FROM rooms r JOIN room_people p ON p.room_id = r.id JOIN users host ON host.id = r.host
+      WHERE p.user_id = ? AND p.joined = 0 AND host.suspended = 0 ORDER BY r.starts_at DESC`),
     apInsert: db.prepare('INSERT INTO app_passwords (id, user_id, name, hash, created_at) VALUES (?, ?, ?, ?, ?)'),
     apOf: db.prepare('SELECT id, name, created_at, last_used FROM app_passwords WHERE user_id = ? ORDER BY created_at'),
     apByHash: db.prepare('SELECT * FROM app_passwords WHERE hash = ?'),
@@ -124,9 +127,21 @@ export function openDb(file) {
   // Upgrades are pure reads: counters and timestamps change only on a user write.
   const row = (r) => r ? { key: r.key, ...upgradeDocument(r.key, JSON.parse(r.value), r.fmt), version: r.version, updatedAt: r.updated_at } : null;
   const tx = (fn, immediate = false) => { db.exec(immediate ? 'BEGIN IMMEDIATE' : 'BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
+  const activeUser = (id, sessionId) => {
+    const user = q.userById.get(id);
+    return user && !user.suspended && !user.must_change && q.sessionActive.get(sessionId, id, now()) ? user : null;
+  };
+  const adminSession = (id, sessionId) => {
+    const user = activeUser(id, sessionId);
+    return user?.is_admin ? user : null;
+  };
 
   return {
     transaction: tx,
+    adminWrite: (id, sessionId, write) => tx(() => {
+      const user = adminSession(id, sessionId);
+      return user ? write(user) : null;
+    }, true),
     securityLog: {
       add({kind, actor = null, target = null, ip = '', ua = ''}) {
         const at = now();
@@ -170,6 +185,7 @@ export function openDb(file) {
       count: () => q.userCount.get().n,
       byId: (id) => q.userById.get(id) ?? null,
       byEmail: (email) => q.userByEmail.get(String(email).trim()) ?? null,
+      adminSession,
       list: (withBytes = false) => withBytes ? q.users.all() : db.prepare('SELECT id, email, name, is_admin, email_verified, totp_enabled, approved, must_change, suspended, last_seen, created_at FROM users ORDER BY created_at').all(),
       create({ email, name, password, isAdmin = false, verified = false, approved = true, lang = 'en' }) {
         const id = randomUUID();
@@ -243,9 +259,10 @@ export function openDb(file) {
     // friendships are stored once per pair, the smaller id first
     social: {
       heartbeat: (u) => db.prepare('INSERT INTO social_online VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET seen=excluded.seen').run(u, Date.now()),
-      online: (u) => db.prepare('SELECT u.id, u.name FROM users u JOIN social_online o ON o.user_id=u.id WHERE u.share_online=1 AND u.approved=1 AND o.seen>? AND u.id!=? ORDER BY u.name LIMIT 100').all(Date.now()-70000,u),
+      online: (u) => db.prepare('SELECT u.id, u.name FROM users u JOIN social_online o ON o.user_id=u.id WHERE u.share_online=1 AND u.approved=1 AND u.suspended=0 AND o.seen>? AND u.id!=? ORDER BY u.name LIMIT 100').all(Date.now()-70000,u),
       link: (hash, room, expires) => db.prepare('INSERT INTO room_links VALUES (?,?,?)').run(hash,room,expires),
       redeem: (hash, u) => tx(() => {
+        if (q.userById.get(u)?.suspended !== 0) return null;
         const l = db.prepare('SELECT * FROM room_links WHERE hash=? AND expires>?').get(hash,Date.now());
         if (!l) return null;
         const r = q.roomGet.get(l.room_id);
@@ -306,6 +323,12 @@ export function openDb(file) {
         ({ value, fmt } = upgradeDocument(`team:${id}`, value, fmt));
         if (q.teamUpdate.run(JSON.stringify(value), now(), fmt, id, version).changes === 0) return { conflict: this.doc(id) };
         return { doc: this.doc(id) };
+      },
+      putAsMember(id, userId, sessionId, value, version, fmt) {
+        return tx(() => {
+          if (!activeUser(userId, sessionId) || !q.tmGet.get(id, userId)) return null;
+          return this.put(id, value, version, fmt);
+        }, true);
       },
       add: (id, u) => q.tmInsert.run(id, u, 'member', now()),
       drop: (id, u) => q.tmDelete.run(id, u),
