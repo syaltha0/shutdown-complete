@@ -635,22 +635,28 @@ app.post('/api/account/totp/start', async (c) => {
 });
 
 app.post('/api/account/totp/enable', async (c) => {
-  const { user } = me(c);
+  const { user, session } = me(c);
   const b = await body(c);
   if (user.totp_enabled || !user.totp_secret) return fail(c, 'not-started', 409);
   const step = verifyTotp(user.totp_secret, b.code);
   if (step == null) return fail(c, 'bad-code', 401);
   const { codes, hashes } = newRecoveryCodes();
-  db.users.set(user.id, { totp_enabled: 1, totp_last_step: step, recovery: JSON.stringify(hashes) });
+  db.transaction(() => {
+    db.users.set(user.id, { totp_enabled: 1, totp_last_step: step, recovery: JSON.stringify(hashes) });
+    db.sessions.removeOthers(user.id, session.id);
+  });
   return c.json({ ok: true, recoveryCodes: codes });
 });
 
 app.post('/api/account/totp/disable', async (c) => {
-  const { user } = me(c);
+  const { user, session } = me(c);
   const b = await body(c);
   if (limited(`pw:${user.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
   if (!verifyPassword(b.password || '', user.password)) return fail(c, 'wrong', 401);
-  db.users.set(user.id, { totp_enabled: 0, totp_secret: null, recovery: '[]', totp_last_step: 0 });
+  db.transaction(() => {
+    db.users.set(user.id, { totp_enabled: 0, totp_secret: null, recovery: '[]', totp_last_step: 0 });
+    db.sessions.removeOthers(user.id, session.id);
+  });
   return c.json({ ok: true });
 });
 
