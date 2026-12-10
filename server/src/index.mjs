@@ -634,6 +634,8 @@ app.post('/api/account/totp/start', async (c) => {
   return c.json({ secret, uri, qr });
 });
 
+const stillSignedIn = (userId, sessionId) => db.sessions.of(userId).some((s) => s.id === sessionId);
+
 app.post('/api/account/totp/enable', async (c) => {
   const { user, session } = me(c);
   const b = await body(c);
@@ -641,10 +643,14 @@ app.post('/api/account/totp/enable', async (c) => {
   const step = verifyTotp(user.totp_secret, b.code);
   if (step == null) return fail(c, 'bad-code', 401);
   const { codes, hashes } = newRecoveryCodes();
-  db.transaction(() => {
+  // the body was awaited: another request may have revoked this session or finished the same change meanwhile
+  const done = db.transaction(() => {
+    if (!stillSignedIn(user.id, session.id) || db.users.byId(user.id)?.totp_enabled) return false;
     db.users.set(user.id, { totp_enabled: 1, totp_last_step: step, recovery: JSON.stringify(hashes) });
     db.sessions.removeOthers(user.id, session.id);
+    return true;
   });
+  if (!done) return fail(c, 'not-started', 409);
   return c.json({ ok: true, recoveryCodes: codes });
 });
 
@@ -653,10 +659,13 @@ app.post('/api/account/totp/disable', async (c) => {
   const b = await body(c);
   if (limited(`pw:${user.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
   if (!verifyPassword(b.password || '', user.password)) return fail(c, 'wrong', 401);
-  db.transaction(() => {
+  const done = db.transaction(() => {
+    if (!stillSignedIn(user.id, session.id)) return false;
     db.users.set(user.id, { totp_enabled: 0, totp_secret: null, recovery: '[]', totp_last_step: 0 });
     db.sessions.removeOthers(user.id, session.id);
+    return true;
   });
+  if (!done) return fail(c, 'signed-out', 401);
   return c.json({ ok: true });
 });
 
