@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useSettings } from '../App';
 import { useT } from '../lib/i18n';
 import { notifyView } from '../lib/notify';
-import { pushSupported, setPush, usePush } from '../lib/push';
+import { pushErrorKey, pushSupported, setPush, usePush } from '../lib/push';
 import { isIOS, isStandalone } from '../lib/pwa';
 import type { NotifyChoices } from '../lib/model';
 import { SettingRow, Switch, SwitchRow } from './SettingRow';
@@ -14,7 +14,8 @@ export function NotificationSettings() {
   const T = useT(), N = T.notif, W = T.settingsUi;
   const { settings, update } = useSettings();
   const enabled = usePush();
-  const [busy, setBusy] = useState(false), [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ReturnType<typeof pushErrorKey> | null>(null);
   const [sent, setSent] = useState(false);
   const n = notifyView(settings);
   const set = (patch: Partial<NotifyChoices>) => update((s) => ({ ...s, notify: { ...s.notify, ...patch } }));
@@ -26,10 +27,10 @@ export function NotificationSettings() {
   const on = supported && !blocked && enabled === true;
   const about = !supported ? (isIOS() && !isStandalone() ? N.ios : N.unavailable) : blocked ? N.blocked : on ? W.pushOn : W.pushOff;
   const toggle = async (v: boolean) => {
-    setBusy(true); setError(false);
-    try { await setPush(v, T); } catch { setError(true); } finally { setBusy(false); }
+    setBusy(true); setError(null);
+    try { await setPush(v, T); } catch (error) { setError(pushErrorKey(error)); } finally { setBusy(false); }
   };
-  const test = async () => { setError(false); try { await (await navigator.serviceWorker.ready).showNotification(N.test); setSent(true); window.setTimeout(() => setSent(false), 3000); } catch { setError(true); } };
+  const test = async () => { setError(null); try { await (await navigator.serviceWorker.ready).showNotification(N.test); setSent(true); window.setTimeout(() => setSent(false), 3000); } catch { setError('pushError'); } };
   const timed = (id: string, title: string, about: string, key: 'morning' | 'evening', at: string, atKey: 'morningAt' | 'eveningAt') => (
     <SettingRow id={id} title={title} about={about} inline>
       <TimeSelect aria-label={`${title}: ${N.at}`} value={at} disabled={!on || !n[key]} onChange={(v) => set({ [atKey]: v || undefined })} />
@@ -42,7 +43,7 @@ export function NotificationSettings() {
       <SettingRow id="s-push" title={settingMetadata()['s-push'].title} about={about} inline
         body={(blocked || error) && <>
           {blocked && <details className="set-help"><summary>{N.help}</summary><p>{help}</p><button type="button" className="btn" onClick={() => recheck(v => v + 1)}>{N.recheck}</button></details>}
-          {error && <p className="err-line" role="alert">{T.pushError}</p>}
+          {error && <p className="err-line" role="alert">{T[error]}</p>}
         </>}>
         {on && <><span role="status">{sent ? T.settingsSuggestions.sent : ''}</span><button type="button" className="btn" onClick={() => void test()}>{W.pushTest}</button></>}
         <Switch aria-labelledby="s-push" checked={on} disabled={!supported || blocked || enabled == null || busy} onChange={(e) => void toggle(e.target.checked)} />

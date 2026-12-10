@@ -516,7 +516,7 @@ app.post('/api/push', async (c) => {
   const b = await body(c);
   if (!validSubscription(b)) return fail(c, 'subscription');
   if (db.push.all().filter((s) => s.user_id === uid(c)).length >= 20 && !db.push.has(uid(c), b.endpoint)) return fail(c, 'too-many', 429);
-  db.push.put(uid(c), b);
+  if (db.push.put(uid(c), b).changes === 0) return fail(c, 'subscription-owned', 409);
   return c.json({ ok: true });
 });
 app.delete('/api/push', async (c) => { const b = await body(c); db.push.remove(uid(c), String(b.endpoint || '')); return c.json({ ok: true }); });
