@@ -88,6 +88,8 @@ export interface Item {
   someday?: boolean;
   /** cancelled without completing the task (CalDAV STATUS:CANCELLED) */
   cancelled?: boolean;
+  /** prerequisite task ids that must finish before this task (CalDAV RELATED-TO;RELTYPE=DEPENDS-ON) */
+  after?: string[];
   /** visibility (CalDAV CLASS: PUBLIC default, PRIVATE, CONFIDENTIAL) */
   privacy?: 'PUBLIC' | 'PRIVATE' | 'CONFIDENTIAL';
   /** place or room (CalDAV LOCATION) */

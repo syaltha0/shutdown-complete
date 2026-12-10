@@ -21,7 +21,7 @@ import { navigate, onLinkClick } from '../lib/router';
 import { useSettings } from '../App';
 import { settingsFocus, startFocus } from '../lib/focus';
 import {
-  matchesFilter, COLLECTIONS, DEFAULT_LIST, PRESETS, SORTS, TAG, daysTo, inView, isActive, isOpen, listOf, listsOf, onRuleDay, presetOf, recurWords, rollOn, sortTasks, type Sort,
+  matchesFilter, COLLECTIONS, DEFAULT_LIST, PRESETS, SORTS, TAG, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, onRuleDay, presetOf, recurWords, rollOn, sortTasks, wouldCycle, type Sort,
 } from '../lib/tasks';
 import { insertAt, offerUndo } from '../lib/undo';
 import { InboxTriage } from '../components/InboxTriage';
@@ -153,10 +153,10 @@ function InboxTasks({ view: asked }: { view?: string }) {
     update((b) => ({ ...b, items: b.items.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
   };
   const matches = (t: Item) => taskMatches(t, q);
-  const shown = sortTasks(items.filter((t) => (filter ? matchesFilter(t, filter) : inView(t, view)) && matches(t)), sort);
+  const shown = sortTasks(items.filter((t) => (filter ? matchesFilter(t, filter) : inView(t, view, items)) && matches(t)), sort);
   // in a list, its done tasks fold away under the open ones
   const doneHere = isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view && matches(t)), sort) : [];
-  const count = (v: string) => items.filter((t) => inView(t, v)).length;
+  const count = (v: string) => items.filter((t) => inView(t, v, items)).length;
   const open = items.find((t) => t.id === openId) ?? null;
   const waitingInInbox = items.filter((t) => isActive(t) && !t.list && !t.due && !t.start && !t.waiting && !t.repeat);
 
@@ -362,6 +362,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             {(t.percent ?? 0) > 0 && active && <span className="tk-pc"><i><b style={{ width: `${t.percent}%` }} /></i>{t.percent}%</span>}
             {(t.spent || t.estimate) && <span className={t.spent && t.estimate && t.spent > t.estimate ? 'over' : ''}>{t.spent ? T.tkSpent(duration(t.spent), t.estimate ? duration(t.estimate) : '') : duration(t.estimate!)}</span>}
             {t.waiting && <span>{T.tkWaiting}{t.waitingNote ? ` · ${t.waitingNote}` : ''}{t.review ? ` · ${T.tkReview}: ${shortDate(t.review)}` : ''}</span>}
+            {(() => { const bs = isOpen(t) ? blockedBy(t, items) : []; return bs.length > 0 ? <span className="tk-blocked-by">{T.tkWaitsForRow(bs.map((b) => b.text).join(', '))}</span> : null; })()}
             {t.notes && <span className="tk-has" aria-label={T.tkNotes}><IconNotes /></span>}
             {t.location && <span className="tk-has" aria-label={T.tkLocation} title={t.location}><IconMapPin /></span>}
             {safeUrl(t.url) && <span className="tk-has" aria-label={T.tkUrl} title={safeUrl(t.url)}><IconLink /></span>}
@@ -543,7 +544,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
           )}
         </section>
 
-        {open && <Detail key={open.id} t={open} lists={lists} tags={allTags} set={(p) => set(open.id, p)} tick={() => tick(open)} remove={() => remove(open)} close={() => setOpenId(null)} />}
+        {open && <Detail key={open.id} t={open} lists={lists} tags={allTags} allItems={items} set={(p) => set(open.id, p)} tick={() => tick(open)} remove={() => remove(open)} close={() => setOpenId(null)} />}
       </div>
       {triage && <InboxTriage ids={triage} items={items} lists={lists.filter((l) => l.id !== DEFAULT_LIST)} update={update}
         onPlan={(t, date, onUndone) => planOn(t, date, T.triage.plannedOn(t.text, shortDate(date)), T, onUndone)} onRemove={remove} onClose={() => setTriage(null)} />}
@@ -678,8 +679,8 @@ function ListsPart({ lists, view, count, go, doc, update, target }: {
 }
 
 /** A task's details beside the list (over it on narrow screens): everything it can hold, changed as typed. */
-function Detail({ t, lists, tags, set, tick, remove, close }: {
-  t: Item; lists: TaskList[]; tags: string[]; set: (p: Partial<Item>) => void; tick: () => void; remove: () => void; close: () => void;
+function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
+  t: Item; lists: TaskList[]; tags: string[]; allItems?: Item[]; set: (p: Partial<Item>) => void; tick: () => void; remove: () => void; close: () => void;
 }) {
   const T = useT();
   const { settings } = useSettings();
@@ -699,6 +700,25 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
     }
   }
   const [tag, setTag] = useState('');
+  const [depQ, setDepQ] = useState('');
+  const [depOpen, setDepOpen] = useState(false);
+  const depPool = allItems ?? inbox?.items ?? [];
+  const selectedDeps = (t.after ?? []).map((id) => depPool.find((x) => x.id === id)).filter((x): x is Item => !!x);
+  const depQuery = depQ.trim().toLocaleLowerCase();
+  const depCandidates = depPool.filter((cand) =>
+    isOpen(cand) && cand.id !== t.id && !(t.after ?? []).includes(cand.id) && !wouldCycle(t.id, cand.id, depPool)
+    && (!depQuery || cand.text.toLocaleLowerCase().includes(depQuery))
+  );
+  const addDep = (id: string) => {
+    if (wouldCycle(t.id, id, depPool) || t.after?.includes(id)) return;
+    set({ after: [...(t.after ?? []), id] });
+    setDepQ('');
+    setDepOpen(false);
+  };
+  const removeDep = (id: string) => {
+    const next = (t.after ?? []).filter((x) => x !== id);
+    set({ after: next.length ? next : undefined });
+  };
   const preset = presetOf(t.repeat);
   const [custom, setCustom] = useState(preset === 'custom');
   const ref = useRef<HTMLElement>(null);
@@ -904,6 +924,42 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
           </div>
         </div>
 
+        {lists.length > 0 && (
+          <div className="field">
+            <label htmlFor="tk-deps-search">{T.tkWaitsFor}</label>
+            <div className="tk-deps">
+              {selectedDeps.length > 0 && (
+                <div className="tk-deps-chips">
+                  {selectedDeps.map((dep) => (
+                    <span key={dep.id} className="lbl lb-grey tk-dep-chip">
+                      <span>{dep.text}</span>
+                      <button type="button" aria-label={T.tkWaitsForRemove(dep.text)} onClick={() => removeDep(dep.id)}>×</button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <input
+                id="tk-deps-search"
+                type="search"
+                className="input"
+                placeholder={T.tkWaitsForPh}
+                value={depQ}
+                onFocus={() => setDepOpen(true)}
+                onBlur={() => setTimeout(() => setDepOpen(false), 150)}
+                onChange={(e) => { setDepQ(e.target.value); setDepOpen(true); }}
+              />
+              {(depOpen || depQuery.length > 0) && (
+                <div className="tk-deps-list" role="listbox" aria-label={T.tkWaitsFor}>
+                  {depCandidates.length > 0 ? depCandidates.slice(0, 8).map((cand) => (
+                    <button key={cand.id} type="button" role="option" className="tk-deps-opt" onMouseDown={(e) => e.preventDefault()} onClick={() => addDep(cand.id)}>
+                      {cand.text}
+                    </button>
+                  )) : <span className="tk-deps-empty">{T.tkWaitsForEmpty}</span>}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         {lists.length > 0 && <label className="field"><span><input type="checkbox" checked={!!t.someday} onChange={e => set({ someday: e.target.checked || undefined })} />{T.tkViews.someday}</span></label>}
         <label className="field"><span><input type="checkbox" checked={!!t.waiting} onChange={e => set({ waiting: e.target.checked })} />{T.tkWaiting}</span></label>
         {t.waiting && <><label className="field"><span>{T.tkWaitingNote}</span><input className="input" value={t.waitingNote ?? ''} onChange={e => set({ waitingNote: e.target.value })} /></label><label className="field"><span>{T.tkReview}</span><input className="input" type="date" value={t.review ?? ''} onChange={e => set({ review: e.target.value || undefined })} /></label></>}

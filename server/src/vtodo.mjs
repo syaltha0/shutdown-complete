@@ -76,7 +76,7 @@ export function parseTodo(ics) {
   const from = ls.findIndex((l) => l.name === 'BEGIN' && l.value.toUpperCase() === 'VTODO');
   if (from < 0) return null;
   const t = { categories: [] };
-  let depth = 0;
+  let depth = 0, repeatAfter = false;
   for (const l of ls.slice(from + 1)) {
     if (l.name === 'BEGIN') { depth++; continue; }
     if (l.name === 'END') { if (depth-- === 0) break; continue; }
@@ -99,7 +99,15 @@ export function parseTodo(ics) {
       case 'COMPLETED': t.completed = day(v); break;
       case 'CATEGORIES': t.categories.push(...v.split(/(?<!\\),/).map((x) => unescape(x).trim()).filter(Boolean)); break;
       case 'CREATED': t.created = /^\d{8}T\d{6}/.test(v) ? `${day(v)}T${v.slice(9, 11)}:${v.slice(11, 13)}:${v.slice(13, 15)}Z` : undefined; break;
-      case 'RELATED-TO': if (!l.params.RELTYPE || l.params.RELTYPE.toUpperCase() === 'PARENT') t.parent = v; break;
+      case 'RELATED-TO': {
+        const rel = l.params.RELTYPE?.toUpperCase();
+        if (!rel || rel === 'PARENT') t.parent = v;
+        else if (rel === 'DEPENDS-ON' && v) {
+          if (!t.after) t.after = [];
+          if (!t.after.includes(v)) t.after.push(v);
+        }
+        break;
+      }
       case 'RRULE': {
         const r = Object.fromEntries(v.split(';').map((p) => p.split('=')).map(([k, x]) => [k.toUpperCase(), x]));
         const unit = UNITS[r.FREQ?.toUpperCase()];
@@ -123,12 +131,12 @@ export function parseTodo(ics) {
       case 'X-SC-REVIEW': t.review = day(v); break;
       case 'X-SC-ESTIMATE': t.estimate = Number(v) || undefined; break;
       case 'X-SC-SPENT': t.spent = Number(v) || undefined; break;
-      case 'X-SC-AFTER': t.after = v === '1'; break;
+      case 'X-SC-AFTER': repeatAfter = v === '1'; break;
       case 'X-SC-DONE-COUNT': t.doneCount = Number(v) || undefined; break;
       case 'X-SC-LAST-DONE': t.lastDone = day(v); break;
     }
   }
-  if (t.repeat && t.after) t.repeat.after = true;
+  if (t.repeat && repeatAfter) t.repeat.after = true;
   if (t.status === 'CANCELLED') t.cancelled = true;
   t.done = t.status === 'COMPLETED' || (!t.cancelled && !!t.completed && t.status !== 'NEEDS-ACTION' && t.status !== 'IN-PROCESS');
   return t.uid ? t : null;
@@ -180,6 +188,7 @@ export function taskIcs(t) {
   else if (t.cancelled) L.push('STATUS:CANCELLED');
   else L.push(`STATUS:${t.percent ? 'IN-PROCESS' : 'NEEDS-ACTION'}`);
   if (t.tags?.length) L.push(`CATEGORIES:${t.tags.map(esc).join(',')}`);
+  for (const dep of t.after ?? []) if (dep) L.push(`RELATED-TO;RELTYPE=DEPENDS-ON:${dep}`);
   if (t.repeat) L.push(`RRULE:${rrule(t.repeat)}`);
   if (t.deferCount) L.push(`X-SC-DEFER-COUNT:${t.deferCount}`);
   if (t.waiting) L.push('X-SC-WAITING:1');
@@ -228,8 +237,16 @@ function preserved(t, generated) {
       if (begin >= 0) original.splice(original.findIndex(l => l.name === 'END' && l.value === 'VTODO'), 0, ...lines(generated.slice(begin, generated.indexOf('END:VALARM') + 1).join('\n')));
     }
   }
-  const fields = { 'X-SC-DEFER-COUNT': ['deferCount'], 'X-SC-WAITING': ['waiting'], 'X-PINNED': ['pinned'], 'X-SC-SOMEDAY': ['someday'], 'X-SC-WAITING-NOTE': ['waitingNote'], 'X-SC-REVIEW': ['review'], UID: ['id'], SUMMARY: ['text'], DESCRIPTION: ['notes'], LOCATION: ['location'], URL: ['url'], CLASS: ['privacy'], DUE: ['due', 'dueTime'], DTSTART: ['start', 'startTime'], PRIORITY: ['priority'], 'PERCENT-COMPLETE': ['percent', 'done'], STATUS: ['done', 'cancelled', 'percent'], COMPLETED: ['done', 'doneAt', 'cancelled'], CATEGORIES: ['tags'], RRULE: ['repeat'], 'RELATED-TO': ['parent'], 'X-SC-ESTIMATE': ['estimate'], 'X-SC-SPENT': ['spent'], 'X-SC-AFTER': ['repeat'], 'X-SC-DONE-COUNT': ['doneCount'], 'X-SC-LAST-DONE': ['lastDone'] };
+  const fields = { 'X-SC-DEFER-COUNT': ['deferCount'], 'X-SC-WAITING': ['waiting'], 'X-PINNED': ['pinned'], 'X-SC-SOMEDAY': ['someday'], 'X-SC-WAITING-NOTE': ['waitingNote'], 'X-SC-REVIEW': ['review'], UID: ['id'], SUMMARY: ['text'], DESCRIPTION: ['notes'], LOCATION: ['location'], URL: ['url'], CLASS: ['privacy'], DUE: ['due', 'dueTime'], DTSTART: ['start', 'startTime'], PRIORITY: ['priority'], 'PERCENT-COMPLETE': ['percent', 'done'], STATUS: ['done', 'cancelled', 'percent'], COMPLETED: ['done', 'doneAt', 'cancelled'], CATEGORIES: ['tags'], RRULE: ['repeat'], 'RELATED-TO': ['parent', 'after'], 'X-SC-ESTIMATE': ['estimate'], 'X-SC-SPENT': ['spent'], 'X-SC-AFTER': ['repeat'], 'X-SC-DONE-COUNT': ['doneCount'], 'X-SC-LAST-DONE': ['lastDone'] };
   const changed = new Set(Object.entries(fields).filter(([, keys]) => keys.some(k => JSON.stringify(t[k]) !== JSON.stringify(t.davBase?.[k]))).map(([k]) => k));
+  const parentChanged = JSON.stringify(t.parent) !== JSON.stringify(t.davBase?.parent);
+  const afterChanged = JSON.stringify(t.after) !== JSON.stringify(t.davBase?.after);
+  const relDropped = (l) => {
+    const rel = l.params.RELTYPE?.toUpperCase();
+    if (rel === 'DEPENDS-ON') return afterChanged;
+    if (!rel || rel === 'PARENT') return parentChanged;
+    return false;
+  };
   const out = []; let todo = false, depth = 0;
   for (const l of original) {
     if (l.name === 'BEGIN' && l.value === 'VTODO') { todo = true; out.push(l.raw); continue; }
@@ -239,7 +256,9 @@ function preserved(t, generated) {
         const n = g.split(/[;:]/)[0];
         if (n === 'BEGIN') nested++;
         if (!nested && changed.has(n)) {
-          if (n === 'RRULE') {
+          if (n === 'RELATED-TO') {
+            if (g.startsWith('RELATED-TO;RELTYPE=DEPENDS-ON:') ? afterChanged : parentChanged) out.push(g);
+          } else if (n === 'RRULE') {
             const oldParts = original.find(l => l.name === 'RRULE')?.value.split(';') ?? [];
             const keys = { FREQ: 'unit', INTERVAL: 'every', BYDAY: 'days', BYMONTHDAY: 'monthDay', COUNT: 'count', UNTIL: 'until' };
             const keep = oldParts.filter(p => {
@@ -255,7 +274,7 @@ function preserved(t, generated) {
       todo = false;
     }
     if (todo && l.name === 'BEGIN') depth++;
-    if (!todo || depth || !changed.has(l.name)) out.push(l.raw);
+    if (!todo || depth || !changed.has(l.name) || (l.name === 'RELATED-TO' && !relDropped(l))) out.push(l.raw);
     if (todo && l.name === 'END') depth--;
   }
   return out.map(fold).join('\r\n') + '\r\n';
@@ -313,7 +332,7 @@ export function upsert(doc, list, name, ics, today) {
     ...(old ?? {}),
     id: v.uid, text: v.text ?? '', done: v.done, cancelled: v.cancelled, list: list === DEFAULT_LIST ? undefined : list,
     due: v.due, dueTime: v.due ? v.dueTime : undefined, remind: v.due && v.dueTime ? v.remind : undefined, start: v.start, startTime: v.startTime, priority: v.priority, percent: v.done ? undefined : v.percent,
-    tags: v.categories.length ? v.categories : undefined, notes: v.notes || undefined, location: v.location || undefined, url: v.url || undefined, privacy: v.privacy, repeat: v.repeat,
+    tags: v.categories.length ? v.categories : undefined, after: v.after?.length ? v.after : undefined, notes: v.notes || undefined, location: v.location || undefined, url: v.url || undefined, privacy: v.privacy, repeat: v.repeat,
     deferCount: v.deferCount, waiting: v.waiting, pinned: v.pinned || undefined, someday: v.someday || undefined, waitingNote: v.waitingNote, review: v.review,
     estimate: v.estimate ?? old?.estimate, spent: v.spent ?? old?.spent, doneCount: v.doneCount ?? old?.doneCount, lastDone: v.lastDone ?? old?.lastDone,
     created: old?.created ?? v.created ?? new Date().toISOString(), doneAt: v.done ? (old?.doneAt ?? v.completed ?? today) : undefined,

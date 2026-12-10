@@ -7,7 +7,7 @@ import type { Words } from './words/en';
 /** The list every task without one belongs to (the old inbox), always there. */
 export const DEFAULT_LIST = 'inbox';
 /** Collections: tasks gathered from every list by what they are. */
-export const COLLECTIONS = ['all', 'today', 'week', 'important', 'current', 'waiting', 'someday', 'completed'] as const;
+export const COLLECTIONS = ['all', 'today', 'week', 'important', 'current', 'waiting', 'blocked', 'someday', 'completed'] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 export type Sort = 'due' | 'priority' | 'start' | 'created' | 'title' | 'manual';
 export const SORTS: Sort[] = ['due', 'priority', 'start', 'created', 'title', 'manual'];
@@ -21,16 +21,51 @@ export const isOpen = (t: Item) => !t.done && !t.cancelled;
 export const isActive = (t: Item) => isOpen(t) && !t.someday;
 const daysTo = (d: string) => Math.round((parseISODate(d).getTime() - parseISODate(today()).getTime()) / 86400000);
 
+/** Open prerequisites that still block a task (derived: completed, cancelled, or deleted prerequisites clear it). */
+export function blockedBy(t: Item, items: readonly Item[]): Item[] {
+  if (!t.after?.length) return [];
+  const byId = new Map(items.map((x) => [x.id, x]));
+  const out: Item[] = [];
+  const seen = new Set<string>();
+  for (const id of t.after) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const dep = byId.get(id);
+    if (dep && isOpen(dep)) out.push(dep);
+  }
+  return out;
+}
+
+export const isBlocked = (t: Item, items: readonly Item[]): boolean => isOpen(t) && blockedBy(t, items).length > 0;
+
+/** True if making `taskId` wait for `prereqId` would introduce a direct or indirect dependency cycle. */
+export function wouldCycle(taskId: string, prereqId: string, items: readonly Item[]): boolean {
+  if (taskId === prereqId) return true;
+  const byId = new Map(items.map((x) => [x.id, x]));
+  const seen = new Set<string>();
+  const stack = [prereqId];
+  while (stack.length) {
+    const cur = stack.pop()!;
+    if (cur === taskId) return true;
+    if (seen.has(cur)) continue;
+    seen.add(cur);
+    const next = byId.get(cur)?.after;
+    if (next) for (const id of next) stack.push(id);
+  }
+  return false;
+}
+
 /** Whether a task belongs in a collection (or a list, by its id). */
-export function inView(t: Item, view: string): boolean {
+export function inView(t: Item, view: string, items: readonly Item[] = []): boolean {
   const now = today();
   switch (view) {
     case 'all': return !t.done;
     case 'someday': return isOpen(t) && !!t.someday;
     // due or started by today, late ones too
     case 'waiting': return isOpen(t) && !!t.waiting;
-    case 'today': return isActive(t) && (!t.waiting || (!!t.review && t.review <= now)) && ((!!t.waiting && !!t.review && t.review <= now) || (!!t.due && t.due <= now) || (!!t.start && t.start <= now));
-    case 'week': return isActive(t) && !!t.due && daysTo(t.due) <= 7;
+    case 'blocked': return isBlocked(t, items);
+    case 'today': return !isBlocked(t, items) && isActive(t) && (!t.waiting || (!!t.review && t.review <= now)) && ((!!t.waiting && !!t.review && t.review <= now) || (!!t.due && t.due <= now) || (!!t.start && t.start <= now));
+    case 'week': return !isBlocked(t, items) && isActive(t) && !!t.due && daysTo(t.due) <= 7;
     case 'important': return isActive(t) && t.priority === 1;
     // begun: started, partly done, or some of its steps ticked
     case 'current': return isActive(t) && ((!!t.start && t.start <= now) || (t.percent ?? 0) > 0 || !!t.steps?.some((s) => s.done));
