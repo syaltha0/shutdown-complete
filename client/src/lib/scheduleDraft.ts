@@ -518,3 +518,25 @@ export function applyScheduleDraft(day: DayDoc, plan: ScheduleDraftPlan, at: num
 
   return { ...day, columns: nextCols };
 }
+
+/**
+ * Computes the revision point (in minutes since midnight) for drafting a schedule on `date`.
+ * Today: `nowMinutes` snapped down to 15 min, at least `floor + 15`, at most `dayEnd - 15`.
+ * Later day: the day's start (`r0`), or `col.from + 15` if the active column already has a revision floor.
+ */
+export function draftRevisionPoint(
+  date: string,
+  todayDate: string,
+  nowMinutes: number,
+  col: Pick<Column, 'from'>,
+  settings: Pick<Settings, 'startHour' | 'endHour' | 'wholeDay'>,
+): number {
+  const r0 = settings.wholeDay ? 0 : settings.startHour * 60;
+  const r1 = settings.wholeDay ? 1440 : settings.endHour * 60;
+  const floor = col.from ?? r0;
+  if (date === todayDate) {
+    const snapped = Math.floor(nowMinutes / STEP) * STEP;
+    return Math.min(r1 - STEP, Math.max(floor + STEP, snapped));
+  }
+  return Math.max(r0, col.from != null ? col.from + STEP : r0);
+}

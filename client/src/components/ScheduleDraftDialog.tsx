@@ -57,6 +57,7 @@ export function ScheduleDraftDialog({
   events,
   settings,
   atColumnLimit,
+  initialSelectedIds,
   triggerRef,
   onApply,
   onClose,
@@ -71,17 +72,20 @@ export function ScheduleDraftDialog({
   events: readonly BusyCalendarEvent[];
   settings: DraftSettings;
   atColumnLimit: boolean;
+  initialSelectedIds?: readonly string[];
   triggerRef?: RefObject<HTMLElement | null>;
   onApply: (plan: ScheduleDraftPlan) => void;
   onClose: () => void;
 }) {
   const T = useT();
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set(eligibleTasks.map((t) => t.task.id)));
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(
+    () => (initialSelectedIds ? new Set(initialSelectedIds) : new Set(eligibleTasks.map((t) => t.task.id))),
+  );
   const [estimateOverrides, setEstimateOverrides] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (open) {
-      setSelectedIds(new Set(eligibleTasks.map((t) => t.task.id)));
+      setSelectedIds(initialSelectedIds ? new Set(initialSelectedIds) : new Set(eligibleTasks.map((t) => t.task.id)));
       setEstimateOverrides({});
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps

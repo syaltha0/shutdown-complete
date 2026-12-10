@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 
 const { outputFiles } = await build({ entryPoints: ['client/src/lib/scheduleDraft.ts'], bundle: true, platform: 'node', format: 'esm', write: false });
 globalThis.document ??= { documentElement: {} };
-const { planScheduleDraft, applyScheduleDraft } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+const { planScheduleDraft, applyScheduleDraft, draftRevisionPoint } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
 
 const date = '2026-12-14';
 // closing 17:00 (setup done, end hour 17)
@@ -105,4 +105,21 @@ test('applying closes the active column at the revision time and adds one new co
   const full = { ...day, columns: Array.from({ length: 4 }, (_, i) => ({ from: i ? 500 + i : null, closedAt: i < 3 ? 501 + i : null, blocks: [] })) };
   assert.equal(applyScheduleDraft(full, p, 540), full, 'no-op at the column limit');
   assert.equal(applyScheduleDraft(day, plan(), 540), day, 'no-op when nothing is placed');
+});
+
+test('draftRevisionPoint computes today (snapped, >= floor+15) and later days (day start or from+15)', () => {
+  // Today, fresh column: snaps 10:22 (622) down to 10:15 (615)
+  assert.equal(draftRevisionPoint('2026-12-14', '2026-12-14', 622, { from: null }, settings), 615);
+  // Today, before startHour: clamped to r0 + 15 (9:15 = 555)
+  assert.equal(draftRevisionPoint('2026-12-14', '2026-12-14', 480, { from: null }, settings), 555);
+  // Today, existing revision column from 660: not before 660 + 15 = 675
+  assert.equal(draftRevisionPoint('2026-12-14', '2026-12-14', 665, { from: 660 }, settings), 675);
+  // Today, past endHour: clamped to r1 - 15 (16:45 = 1005)
+  assert.equal(draftRevisionPoint('2026-12-14', '2026-12-14', 1100, { from: null }, settings), 1005);
+  // Later day, fresh column: starts at day start (9:00 = 540)
+  assert.equal(draftRevisionPoint('2026-12-15', '2026-12-14', 622, { from: null }, settings), 540);
+  // Later day, already revised column from 600: 600 + 15 = 615
+  assert.equal(draftRevisionPoint('2026-12-15', '2026-12-14', 622, { from: 600 }, settings), 615);
+  // Whole day: later day starts at 0
+  assert.equal(draftRevisionPoint('2026-12-15', '2026-12-14', 622, { from: null }, { ...settings, wholeDay: true }), 0);
 });

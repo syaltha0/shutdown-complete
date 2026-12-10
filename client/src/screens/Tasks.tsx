@@ -16,7 +16,10 @@ import { Segmented } from '../components/Segmented';
 import { ESTIMATES, dueWords } from '../components/TaskMeta';
 import { addDays, clockText, duration, longDate, shortDate, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { emptyDay, emptyInbox, uid, type DayDoc, type InboxDoc, type Item, type LabelColor, type Recur, type TaskList, type TaskTemplate, type TaskTemplateItem } from '../lib/model';
+import { activeColumn, emptyDay, emptyInbox, MAX_COLUMNS, uid, type DayDoc, type InboxDoc, type Item, type LabelColor, type Recur, type TaskList, type TaskTemplate, type TaskTemplateItem } from '../lib/model';
+import { api } from '../lib/api';
+import { applyScheduleDraft, draftRevisionPoint, type ScheduleDraftPlan } from '../lib/scheduleDraft';
+import { collectEligibleDraftTasks, ScheduleDraftDialog } from '../components/ScheduleDraftDialog';
 import { navigate, onLinkClick } from '../lib/router';
 import { useSettings } from '../App';
 import { settingsFocus, startFocus } from '../lib/focus';
@@ -331,6 +334,46 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const planPicked = async (date: string) => { setPlanning(true); setPlanError(false); try { await toDay(openPicked, date, T); setSel(new Set()); } catch { setPlanError(true); } finally { setPlanning(false); } };
   const [bulkTag, setBulkTag] = useState('');
 
+  // ---- Draft selected tasks into a day ----
+  const [draftStage, setDraftStage] = useState<'pick-day' | 'preview' | null>(null);
+  const [draftDate, setDraftDate] = useState(today());
+  const [draftDay, setDraftDay] = useState<DayDoc | null>(null);
+  const [draftLoading, setDraftLoading] = useState(false);
+  const [draftSelectedIds, setDraftSelectedIds] = useState<string[]>([]);
+  const [draftNow, setDraftNow] = useState(0);
+  const openDraftPreview = async (date: string) => {
+    setDraftLoading(true);
+    try {
+      const res = await api.get<DayDoc>(`day:${date}`);
+      const d = res.value ?? emptyDay();
+      const now = new Date();
+      setDraftNow(now.getHours() * 60 + now.getMinutes());
+      setDraftDay(d);
+      setDraftSelectedIds(openPicked.map((t) => t.id));
+      setDraftStage('preview');
+    } finally {
+      setDraftLoading(false);
+    }
+  };
+  const draftCol = draftDay ? activeColumn(draftDay) : null;
+  const draftAt = draftCol ? draftRevisionPoint(draftDate, today(), draftNow, draftCol, settings) : 0;
+  const draftDayEnd = settings.wholeDay ? 1440 : settings.endHour * 60;
+  const draftData = useMemo(() => {
+    if (!draftDay || !draftCol) return { eligible: [], allTasks: [] as Item[] };
+    const { eligible, allTasks } = collectEligibleDraftTasks(draftDate, draftDay.tasks, items, draftCol.blocks);
+    const eligibleIds = new Set(eligible.map((r) => r.task.id));
+    const selectedSet = new Set(draftSelectedIds);
+    const extraSelected = items
+      .filter((t) => selectedSet.has(t.id) && isOpen(t) && !eligibleIds.has(t.id))
+      .map((task) => ({ task, list: 'inbox' as const }));
+    return { eligible: [...extraSelected, ...eligible], allTasks };
+  }, [draftDay, draftCol, draftDate, items, draftSelectedIds]);
+  const applyDraftIntoDay = async (plan: ScheduleDraftPlan) => {
+    await updateKey<DayDoc>(`day:${draftDate}`, emptyDay, (d) => applyScheduleDraft(d, plan, draftAt));
+    setDraftStage(null);
+    setSel(null);
+  };
+
   const row = (t: Item) => {
     const list = lists.find((l) => l.id === listOf(t));
     const steps = t.steps?.length ? `${t.steps.filter((s) => s.done).length}/${t.steps.length}` : '';
@@ -519,6 +562,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
                 <button className="btn" disabled={!openPicked.length || planning} onClick={() => planPicked(addDays(today(), 1))}>{T.tkPlanTomorrow}</button>
                 <input type="date" className="input" aria-label={T.tkPlanDate} value={planDate} onChange={(e) => setPlanDate(e.target.value)} />
                 <button className="btn" disabled={!openPicked.length || planning || !planDate} onClick={() => planPicked(planDate)}>{T.tkPlanDate}</button>
+                <button type="button" className="btn" disabled={!openPicked.length || draftLoading} onClick={() => { setDraftDate(today()); setDraftStage('pick-day'); }}>{T.tkDraftIntoDay}</button>
                 {planError && <span role="alert">{T.tkPlanError}</span>}
                 <select className="input" value="" disabled={!picked.length} aria-label={T.tkMoveTo} onChange={(e) => { const v = e.target.value; if (v) bulk(() => ({ list: v === DEFAULT_LIST ? undefined : v }), T.tkMovedN(picked.length, lists.find((l) => l.id === v)!.name)); }}>
                   <option value="">{T.tkMoveTo}</option>
@@ -558,6 +602,51 @@ function InboxTasks({ view: asked }: { view?: string }) {
       {templateDialog && <TaskTemplatesDialog mode={templateDialog} templates={doc?.templates ?? []}
         lists={lists} destination={isList ? view : DEFAULT_LIST} onSave={saveTemplate} onApply={applyTemplate}
         onDelete={deleteTemplate} onClose={() => setTemplateDialog(null)} />}
+      {draftStage === 'pick-day' && (
+        <OverlayDialog
+          open
+          title={T.tkDraftDayTitle}
+          onClose={() => setDraftStage(null)}
+          className="sheet"
+          footer={
+            <>
+              <button type="button" className="btn ghost" onClick={() => setDraftStage(null)}>{T.cancel}</button>
+              <button type="submit" form="tk-draft-day-form" className="btn primary" disabled={!draftDate || draftDate < today() || draftLoading}>{T.tkDraftContinue}</button>
+            </>
+          }
+        >
+          <form id="tk-draft-day-form" onSubmit={(e) => { e.preventDefault(); if (draftDate && draftDate >= today()) void openDraftPreview(draftDate); }}>
+            <label>
+              {T.tkDraftDayLabel}
+              <input
+                type="date"
+                className="input"
+                min={today()}
+                value={draftDate}
+                onChange={(e) => setDraftDate(e.target.value)}
+                required
+              />
+            </label>
+          </form>
+        </OverlayDialog>
+      )}
+      {draftDay && draftCol && (
+        <ScheduleDraftDialog
+          open={draftStage === 'preview'}
+          date={draftDate}
+          from={draftAt}
+          dayEnd={draftDayEnd}
+          blocks={draftCol.blocks}
+          eligibleTasks={draftData.eligible}
+          allTasks={draftData.allTasks}
+          events={[]}
+          settings={settings}
+          atColumnLimit={draftDay.columns.length >= MAX_COLUMNS}
+          initialSelectedIds={draftSelectedIds}
+          onApply={(plan) => { void applyDraftIntoDay(plan); }}
+          onClose={() => setDraftStage(null)}
+        />
+      )}
       {drag && <div className="drag-chip" style={{ transform: `translate(${drag.x + 12}px, ${drag.y + 10}px)` }} aria-hidden="true">{drag.t.text}</div>}
     </>
   );
