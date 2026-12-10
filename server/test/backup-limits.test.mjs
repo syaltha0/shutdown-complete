@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -117,4 +117,19 @@ test('a failed make() leaves no listed or hidden file and the next one succeeds'
   assert.equal(bk.list().length, 0);
   assert.deepEqual(readdirSync(join(dataDir, 'backups')), []);
   assert.equal(JSON.parse(meta.get('backup_attempt')).ok, false);
+});
+
+test('oversized chunked uploads always return 413 JSON across 20 iterations and leave no artifacts', async (t) => {
+  // Batch across two fresh server instances to stay within the 12/hour upload rate limit per account.
+  for (let batch = 0; batch < 2; batch++) {
+    const s = await start(t);
+    for (let i = 0; i < 10; i++) {
+      const res = await s.chunked(3 * 1024 * 1024);
+      assert.equal(res.status, 413, `iteration ${batch * 10 + i}: expected 413, got ${res.status}`);
+      assert.equal(res.body?.error, 'too-large');
+    }
+    assert.deepEqual(s.backups(), [], 'no staging or backup files left behind');
+    assert.equal((await s.api.call('/api/admin/backups')).body.list.length, 0);
+    assert.equal(existsSync(join(s.dir, 'restore-pending.db')), false);
+  }
 });
