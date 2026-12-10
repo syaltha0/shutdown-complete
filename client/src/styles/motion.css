@@ -16,9 +16,10 @@
 .canvas [data-stagger] { animation: surface-in var(--t-ui) var(--ease-out) calc(var(--entry-index) * var(--t-press) / 6) backwards; }
 .canvas .settings-frame [data-stagger] { animation: none; }
 @keyframes surface-in { from { opacity: 0; translate: 0 6px; } }
-.notice, .draft { animation: fade-in var(--t-hover) var(--ease-out); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
+.notice, .draft, .announcement-bar { animation: fade-in var(--t-hover) var(--ease-out); }
 /* reduced motion: screens appear without the card entrance (a small press scale on controls stays: it is feedback, not travel) */
-:root[data-motion="reduce"] :is(.canvas [data-stagger], .notice, .draft) { animation: none; }
+:root[data-motion="reduce"] :is(.canvas [data-stagger], .notice, .draft, .announcement-bar, .undo-note) { animation: none; }
 /* blocks pop in, the dragged one lifts, a revision column slides in and its crossed blocks are struck through */
 .block { animation: pop-in 380ms var(--ease-out) both; }
 .block.dragging { transform: scale(1.02); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14); z-index: 4; transition: none; } /* taste-skill-ignore: a block in the hand floats */
