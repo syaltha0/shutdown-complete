@@ -19,7 +19,7 @@ const freePort = () => new Promise((res) => {
   s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); });
 });
 
-/** Builds a valid planner DB large enough that integrity_check + foreign_key_check takes >300 ms. */
+/** Builds a valid planner DB large enough that integrity_check + foreign_key_check takes well over 150 ms. */
 function buildLargeDb(file, rowCount = 240_000) {
   const db = new DatabaseSync(file);
   try {
@@ -65,7 +65,8 @@ test('prepareRestoreInWorker validates a large backup without blocking the event
   }
   const elapsed = performance.now() - started;
 
-  assert.ok(elapsed >= 300, `expected validation to take >=300 ms so the test exercises real work, took ${elapsed.toFixed(1)} ms`);
+  // long enough that running it on the main thread would itself break the gap limit below (fast CI machines finish in ~250 ms)
+  assert.ok(elapsed >= 150, `expected validation to take >=150 ms so the test exercises real work, took ${elapsed.toFixed(1)} ms`);
   assert.ok(ticks >= 5, `expected interval ticks during validation, got ${ticks}`);
   assert.ok(maxGap < 150, `expected max event-loop gap <150 ms during validation, got ${maxGap.toFixed(1)} ms`);
 });
