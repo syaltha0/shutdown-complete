@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { plannerIcs } from '../src/publication.mjs';
 const now = new Date('2026-11-12T23:00:00Z');
 const day = (blocks) => ({ columns: [{ closedAt: null, blocks }], tasks: [] });
@@ -39,7 +40,8 @@ test('busy-only feed hides block details, sets private/opaque, localizes summary
   const b2 = { id: 'b2', label: 'Salary review', start: 600, end: 660, kind: 'shallow', note: 'Confidential' };
   const d = { columns: [{ closedAt: null, blocks: [b1, b2] }], tasks: [{ id: 't1', text: 'Secret task', due: '2026-11-13' }] };
   const docs = [{ key: 'day:2026-11-13', value: d }, { key: 'inbox', value: { items: [{ id: 't2', text: 'Inbox task', due: '2026-11-13' }] } }];
-  const en = plannerIcs(docs, 'Europe/Istanbul', true, now, { busy: true, lang: 'en' });
+  const options = { busy: true, uidSecret: 'fixture-feed-one' };
+  const en = plannerIcs(docs, 'Europe/Istanbul', true, now, options);
   assert.equal((en.match(/BEGIN:VEVENT/g) ?? []).length, 2);
   assert.ok(!en.includes('VTODO'));
   for (const leaked of ['Secret therapy', 'Salary review', 'Private note', 'Confidential', 'Health', 'deep', 'shallow', 'Secret task', 'Inbox task', 'DESCRIPTION:', 'CATEGORIES:']) {
@@ -48,11 +50,61 @@ test('busy-only feed hides block details, sets private/opaque, localizes summary
   assert.ok(en.includes('SUMMARY:Busy'));
   assert.ok(en.includes('CLASS:PRIVATE'));
   assert.ok(en.includes('TRANSP:OPAQUE'));
-  assert.ok(en.includes('UID:day:2026-11-13-b1@'));
-  assert.ok(en.includes('UID:day:2026-11-13-b2@'));
+  const uids = (ics) => [...ics.matchAll(/^UID:(.+)$/gm)].map(([, uid]) => uid);
+  const detailedUids = uids(plannerIcs(docs, 'Europe/Istanbul', false, now));
+  assert.deepEqual(detailedUids, ['day:2026-11-13-b1@shutdown-complete', 'day:2026-11-13-b2@shutdown-complete']);
+  const expected = detailedUids.map((uid) => createHmac('sha256', options.uidSecret).update(uid).digest('base64url') + '@shutdown-complete');
+  assert.deepEqual(uids(en), expected);
+  assert.ok(!en.includes('day:2026-11-13'));
+  assert.deepEqual(uids(plannerIcs(docs, 'Europe/Istanbul', true, now, options)), expected);
+  b1.label = 'Edited title';
+  assert.deepEqual(uids(plannerIcs(docs, 'Europe/Istanbul', true, now, options)), expected);
+  const otherUids = uids(plannerIcs(docs, 'Europe/Istanbul', true, now, { ...options, uidSecret: 'fixture-feed-two' }));
+  assert.equal(otherUids.length, expected.length);
+  assert.ok(otherUids.every((uid) => !expected.includes(uid)));
   assert.ok(en.includes('DTSTART:20261113T060000Z'));
   assert.ok(en.includes('DTEND:20261113T070000Z'));
-  const tr = plannerIcs(docs, 'Europe/Istanbul', true, now, { busy: true, lang: 'tr' });
+  const tr = plannerIcs(docs, 'Europe/Istanbul', true, now, { ...options, lang: 'tr' });
   assert.ok(tr.includes('SUMMARY:Meşgul'));
   assert.ok(!tr.includes('SUMMARY:Busy'));
+});
+
+test('detailed publication hides private and confidential tasks and their linked block details', () => {
+  const due = '2026-11-13';
+  const fixtures = ['PUBLIC', 'PRIVATE', 'CONFIDENTIAL', undefined].map((privacy, i) => ({
+    id: `task-${i}`, text: `Dated title ${i}`, notes: `Task note ${i}`, location: `Task location ${i}`,
+    url: `https://example.test/task-${i}`, due, privacy,
+  }));
+  const [publicTask, privateTask, confidentialTask, unclassifiedTask] = fixtures;
+  const linkedBlock = (task, id) => ({
+    ...block, id: `block-${id}`, label: `Block title ${id}`, note: `Block note ${id}`, task: { id: task.id },
+  });
+  const repeat = { id: 'repeat-copy', text: 'Repeat title', due, plannedRepeat: { id: privateTask.id } };
+  const d = day([...fixtures.map(linkedBlock), linkedBlock(repeat, 'repeat')]);
+  d.tasks = [confidentialTask, unclassifiedTask, repeat];
+  const docs = [{ key: `day:${due}`, value: d }, { key: 'inbox', value: { items: [publicTask, privateTask] } }];
+  const events = (ics) => ics.split('BEGIN:VEVENT\r\n').slice(1);
+  const detailed = events(plannerIcs(docs, 'UTC', true, now));
+  assert.equal(detailed.length, 7);
+  for (const [i, task] of fixtures.entries()) {
+    const blockEvent = detailed.find((e) => e.startsWith(`UID:day:${due}-block-${i}@`));
+    const datedEvent = detailed.find((e) => e.startsWith(`UID:task-${task.id}@`));
+    assert.ok(blockEvent);
+    if (i === 1 || i === 2) {
+      assert.ok(blockEvent.includes('SUMMARY:Busy\r\n'));
+      assert.ok(blockEvent.includes('DTSTART:20261113T090000Z'));
+      assert.doesNotMatch(blockEvent, /DESCRIPTION:|CATEGORIES:|Block title/);
+      assert.equal(datedEvent, undefined);
+    } else {
+      assert.ok(blockEvent.includes(`SUMMARY:Block title ${i}\r\n`));
+      assert.ok(blockEvent.includes(`DESCRIPTION:Block note ${i}\r\n`));
+      assert.ok(datedEvent?.includes(`SUMMARY:${task.text}\r\n`));
+    }
+    assert.ok(detailed.every((e) => !e.includes(task.notes) && !e.includes(task.location) && !e.includes(task.url)));
+  }
+  assert.ok(detailed.find((e) => e.startsWith(`UID:day:${due}-block-repeat@`))?.includes('SUMMARY:Busy\r\n'));
+  assert.ok(detailed.every((e) => !e.includes('Repeat title')));
+  const blocksOnly = events(plannerIcs(docs, 'UTC', false, now));
+  assert.equal(blocksOnly.length, 5);
+  assert.equal(blocksOnly.filter((e) => e.includes('SUMMARY:Busy\r\n')).length, 3);
 });

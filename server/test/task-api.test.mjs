@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,8 +25,24 @@ const memberEmail = 'member@example.test';
 
 async function start(t, appUrl = 'https://planner.example.test:8443') {
   const dir = mkdtempSync(join(tmpdir(), 'task-api-'));
-  const child = spawn(process.execPath, ['server/src/index.mjs'], {
-    cwd: join(import.meta.dirname, '../..'), stdio: ['ignore', 'pipe', 'pipe'],
+  const reads = join(dir, 'body-reads');
+  writeFileSync(reads, '');
+  const probe = `
+    import { appendFileSync } from 'node:fs';
+    const read = ReadableStreamDefaultReader.prototype.read;
+    ReadableStreamDefaultReader.prototype.read = async function () {
+      // Count request reads by Hono's size limiter, excluding the HTTP adapter's response reads.
+      const isRequestRead = new Error().stack.includes('/hono/dist/middleware/body-limit/');
+      const result = await read.call(this);
+      if (isRequestRead && result.value?.byteLength) {
+        appendFileSync(${JSON.stringify(reads)}, result.value.byteLength + '\\n');
+        process.send('body-read');
+      }
+      return result;
+    };
+  `;
+  const child = spawn(process.execPath, ['--import', 'data:text/javascript;base64,' + Buffer.from(probe).toString('base64'), 'server/src/index.mjs'], {
+    cwd: join(import.meta.dirname, '../..'), stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     env: { ...process.env, PORT: '0', HOST: '127.0.0.1', DATA_DIR: dir, STATIC_DIR: join(dir, 'unused'), NODE_ENV: 'development', SMTP_URL: '', APP_URL: appUrl, COOKIE_SECURE: 'false', BACKUP_HOUR: '-1' },
   });
   const closed = once(child, 'close');
@@ -56,7 +72,36 @@ async function start(t, appUrl = 'https://planner.example.test:8443') {
   const api = client(url);
   const setup = await api.call('/api/auth/setup', { email: ownerEmail, name: 'Owner', password: 'Password1!' });
   assert.equal(setup.status, 200, JSON.stringify(setup.body));
-  return { url, dir, api, appUrl };
+  return { url, dir, api, appUrl, child, reads };
+}
+
+function openCapture(t, server, token, prefix) {
+  let req;
+  const response = new Promise((resolve, reject) => {
+    req = request(server.url + '/api/v1/tasks', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'transfer-encoding': 'chunked' },
+    }, async (res) => {
+      try {
+        const chunks = [];
+        for await (const chunk of res) chunks.push(chunk);
+        resolve({ status: res.statusCode, body: JSON.parse(Buffer.concat(chunks)) });
+      } catch (error) { reject(error); }
+    });
+    req.on('error', reject);
+    req.write(prefix);
+  });
+  t.after(() => req.destroy());
+  return { req, response };
+}
+
+function storedInbox(server, userId) {
+  const db = new DatabaseSync(join(server.dir, 'planner.db'), { readOnly: true });
+  try {
+    return db.prepare("SELECT value, version FROM user_docs WHERE user_id = ? AND key = 'inbox'").get(userId);
+  } finally {
+    db.close();
+  }
 }
 
 async function rawReq(baseUrl, path, { method = 'GET', headers = {}, body = null } = {}) {
@@ -131,12 +176,12 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
   assert.equal(created1.status, 201, created1.text);
   assert.ok(created1.body.id);
 
-  const created2 = await rawReq(server.url, '/api/v1/tasks', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${captureToken}` },
-    body: { text: 'Call dentist' },
-  });
-  assert.equal(created2.status, 201, created2.text);
+  const committing = once(server.child, 'message');
+  const accepted = openCapture(t, server, captureToken, '{"text":"Call');
+  assert.equal((await committing)[0], 'body-read');
+  accepted.req.end(' dentist"}');
+  const created2 = await accepted.response;
+  assert.equal(created2.status, 201);
 
   // Normal doc GET sees both tasks in inbox
   const inboxDoc = await rawReq(server.url, '/api/doc/inbox', {
@@ -144,6 +189,7 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
   });
   assert.equal(inboxDoc.status, 200, inboxDoc.text);
   assert.equal(inboxDoc.body.value.items.length, 2);
+  assert.equal(inboxDoc.body.value.items.filter((item) => item.id === created2.body.id).length, 1);
   const milk = inboxDoc.body.value.items.find((i) => i.id === created1.body.id);
   assert.equal(milk.text, 'Buy milk');
   assert.equal(milk.due, '2026-12-15');
@@ -182,6 +228,20 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
   assert.equal(byDue.status, 200);
   assert.equal(byDue.body.tasks.length, 1);
   assert.equal(byDue.body.tasks[0].id, created1.body.id);
+
+  const fixtures = ['PUBLIC', 'PRIVATE', 'CONFIDENTIAL', undefined].map((privacy, i) => ({
+    id: `privacy-${i}`, text: `Task title ${i}`, notes: `Task note ${i}`, location: `Task location ${i}`,
+    url: `https://example.test/task-${i}`, due: '2026-12-16', list: milk.list, done: false, privacy,
+  }));
+  await server.api.put('inbox', { ...inboxDoc.body.value, items: [...inboxDoc.body.value.items, ...fixtures] });
+  const privacyResult = await rawReq(server.url, '/api/v1/tasks?list=Errands&due=2026-12-16', {
+    headers: { authorization: `Bearer ${readToken}` },
+  });
+  assert.equal(privacyResult.status, 200);
+  assert.deepEqual(privacyResult.body.tasks, fixtures.map((item, i) => ({
+    id: item.id, text: i === 1 || i === 2 ? 'Private task' : item.text, list: 'Errands',
+    due: item.due, done: false, priority: null, tags: [],
+  })));
 
   // 4. Wrong scope -> 403
   const capRead = await rawReq(server.url, '/api/v1/tasks', {
@@ -255,6 +315,22 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
   });
   assert.equal(oversize.status, 413);
 
+  const beforeDenied = readFileSync(server.reads, 'utf8');
+  for (const [token, status] of [['sc_doesnotexist', 401], [readToken, 403]]) {
+    const denied = openCapture(t, server, token, '{"text":"Incomplete');
+    assert.equal((await denied.response).status, status);
+    denied.req.destroy();
+    assert.equal(readFileSync(server.reads, 'utf8'), beforeDenied);
+  }
+  const beforeOversize = await server.api.call('/api/doc/inbox');
+  const oversizedStream = openCapture(t, server, captureToken, '{"text":"ok","pad":"');
+  oversizedStream.req.write('a'.repeat(9 * 1024));
+  oversizedStream.req.end('b'.repeat(8 * 1024) + '"}');
+  assert.equal((await oversizedStream.response).status, 413);
+  assert.notEqual(readFileSync(server.reads, 'utf8'), beforeDenied);
+  const afterOversize = await server.api.call('/api/doc/inbox');
+  assert.deepEqual(afterOversize.body, beforeOversize.body);
+
   // 9. Unknown & revoked token -> 401
   const unknown = await rawReq(server.url, '/api/v1/tasks', {
     headers: { authorization: 'Bearer sc_doesnotexist' },
@@ -262,11 +338,17 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
   assert.equal(unknown.status, 401);
 
   const capId = capRes.body.tokens[0].id;
+  const revokeRead = once(server.child, 'message');
+  const revoked = openCapture(t, server, captureToken, '{"text":"Revoke');
+  assert.equal((await revokeRead)[0], 'body-read');
   const delRes = await rawReq(server.url, `/api/account/api-tokens/${capId}`, {
     method: 'DELETE',
     headers: { ...originHeaders, cookie: server.api.cookie },
   });
   assert.equal(delRes.status, 200);
+  revoked.req.end(' before commit"}');
+  assert.equal((await revoked.response).status, 401);
+  assert.deepEqual((await server.api.call('/api/doc/inbox')).body, beforeOversize.body);
   const afterRevoke = await rawReq(server.url, '/api/v1/tasks', {
     method: 'POST',
     headers: { authorization: `Bearer ${captureToken}` },
@@ -306,12 +388,26 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
   });
   const memberUser = adminState.body.users.find((u) => u.email === memberEmail);
   assert.ok(memberUser);
+  const memberCapture = await rawReq(server.url, '/api/account/api-tokens', {
+    method: 'POST', headers: { ...originHeaders, cookie: memberApi.cookie },
+    body: { name: 'Member capture', scope: 'capture' },
+  });
+  assert.equal(memberCapture.status, 201);
+  await memberApi.put('inbox', { items: [{ id: 'existing', text: 'Existing task', done: false }] });
+  const beforeSuspend = storedInbox(server, memberUser.id);
+  assert.ok(beforeSuspend.version > 0);
+  const suspendRead = once(server.child, 'message');
+  const suspended = openCapture(t, server, memberCapture.body.token, '{"text":"Suspend');
+  assert.equal((await suspendRead)[0], 'body-read');
   const suspendRes = await rawReq(server.url, `/api/admin/users/${memberUser.id}/suspend`, {
     method: 'POST',
     headers: { ...originHeaders, cookie: server.api.cookie },
     body: { suspended: true },
   });
   assert.equal(suspendRes.status, 200, suspendRes.text);
+  suspended.req.end(' before commit"}');
+  assert.equal((await suspended.response).status, 401);
+  assert.deepEqual(storedInbox(server, memberUser.id), beforeSuspend);
 
   const afterSuspend = await rawReq(server.url, '/api/v1/tasks', {
     headers: { authorization: `Bearer ${memberToken}` },
@@ -328,6 +424,11 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
     assert.equal(r.status, 200);
   }
   assert.ok(hit429, 'expected 429 after 60 requests in a minute');
+  const beforeLimited = readFileSync(server.reads, 'utf8');
+  const limited = openCapture(t, server, readToken, '{"text":"Incomplete');
+  assert.equal((await limited.response).status, 429);
+  limited.req.destroy();
+  assert.equal(readFileSync(server.reads, 'utf8'), beforeLimited);
 
   // 12. Changing your password revokes your own tokens.
   const newPassword = 'Fjord!Quartz57-Hammock';
