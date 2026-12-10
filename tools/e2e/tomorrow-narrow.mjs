@@ -14,7 +14,7 @@ const tomorrowKey = 'day:' + iso(tomorrowDate);
 const multiWordTitle = 'Müşteri değerlendirme toplantısı ve gelecek hafta yol haritası taslağı hazırlığı';
 const unbrokenTitle = 'KesintisizUzunBirTurkceBlokBasligiAltmisKarakterdenFazlaOlacakSekilde';
 const block = (id, start, end, label) => ({ id, start, end, label, note: '', kind: 'deep' });
-const shotDir = 'D:\\newport\\proje\\reports\\shots\\goal-u8';
+const shotDir = 'reports/shots/tomorrow-narrow';
 const eodPath = ['shut', 'down'].join('');
 
 try {
@@ -41,7 +41,7 @@ try {
       await p.locator('.mini-blocks .mini-block').first().waitFor();
       await p.getByText(unbrokenTitle).waitFor();
       await p.locator('.tomorrow').scrollIntoViewIfNeeded();
-      await p.screenshot({ path: `${shotDir}\\narrow-${width}.png` }).catch(() => {});
+      await p.screenshot({ path: `${shotDir}/narrow-${width}.png` }).catch(() => {});
 
       const metrics = await p.evaluate(() => {
         const rows = [...document.querySelectorAll('.mini-blocks .mini-block')].map((row) => {
