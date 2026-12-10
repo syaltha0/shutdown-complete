@@ -257,6 +257,9 @@
 .focus-setup .btn.big { height: 44px; font-size: 15px; }
 .focus-go { display: grid; }
 .focus-intent { font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
+.focus-resume-note { font-size: 13px; line-height: 18px; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus-resume-form { width: 100%; max-width: 320px; }
+.focus-resume-form .input { width: 100%; }
 .focus-controls { display: flex; gap: 4px 8px; flex-wrap: wrap; justify-content: center; }
 .focus-note { font-size: 13px; text-align: center; }
 .focus-sessions > header { gap: 16px; align-items: baseline; }

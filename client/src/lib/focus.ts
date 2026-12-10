@@ -151,6 +151,51 @@ export function cancelFocus(key = dayKey()) {
   return updateKey<DayDoc>(key, emptyDay, (d) => (d.focus ? { ...d, focus: { ...d.focus, active: null } } : d));
 }
 
+/** Save or clear the one-line resume note on a block in the day document. */
+export function setBlockResumeNote(blockId: string, note: string, key = dayKey()) {
+  const trimmed = note.trim();
+  return updateKey<DayDoc>(key, emptyDay, (d) => {
+    let changed = false;
+    const columns = d.columns.map((c) => ({
+      ...c,
+      blocks: c.blocks.map((b) => {
+        if (b.id !== blockId) return b;
+        if ((b.resumeNote ?? '') === trimmed) return b;
+        changed = true;
+        if (!trimmed) {
+          const { resumeNote: _, ...rest } = b;
+          return rest;
+        }
+        return { ...b, resumeNote: trimmed };
+      }),
+    }));
+    return changed ? { ...d, columns } : d;
+  });
+}
+
+/** Return the block's own resume note, or one left on an earlier block with the same task or label in the same day. */
+export function findResumeNote(block: Block | null | undefined, day?: DayDoc | null): string | undefined {
+  if (!block) return undefined;
+  const own = block.resumeNote?.trim();
+  if (own) return own;
+  if (!day) return undefined;
+  const label = block.label.trim().toLowerCase();
+  const taskId = block.task?.id;
+  if (!label && !taskId) return undefined;
+  for (let ci = day.columns.length - 1; ci >= 0; ci--) {
+    const blocks = day.columns[ci].blocks;
+    for (let bi = blocks.length - 1; bi >= 0; bi--) {
+      const other = blocks[bi];
+      if (other.id === block.id) continue;
+      const note = other.resumeNote?.trim();
+      if (!note) continue;
+      if (taskId && other.task?.id === taskId) return note;
+      if (label && other.label.trim().toLowerCase() === label) return note;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Ends the running phase. A focus phase that ran at least a minute is logged (early or on time) and the right break
  * starts; a break simply ends. Returns what happened so the caller can chime.

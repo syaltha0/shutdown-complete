@@ -3,7 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { useSettings } from '../App';
 import { AMBIENTS, ambientPlaying, ambientPref, onAmbient, playAmbient, setAmbientVolume, type Ambient } from '../lib/ambient';
 import { clock, today } from '../lib/dates';
-import { cycleDone, cancelFocus, extendFocus, finishPhase, MAX_PLANNED, mmss, pauseFocus, resumeFocus, resetFocus, secondsLeft, settingsFocus, startFocus, useFocusDay } from '../lib/focus';
+import { cycleDone, cancelFocus, extendFocus, findResumeNote, finishPhase, MAX_PLANNED, mmss, pauseFocus, resumeFocus, resetFocus, secondsLeft, setBlockResumeNote, settingsFocus, startFocus, useFocusDay } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import { emptyDay, uid, type DayDoc } from '../lib/model';
 import { useDoc } from '../lib/useDoc';
@@ -99,6 +99,9 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   useEffect(() => { const t = window.setInterval(() => tick((x) => x + 1), 15_000); return () => window.clearInterval(t); }, []);
   const endsAt = a && a.pausedLeft == null ? (() => { const d = new Date(Date.now() + secondsLeft(a) * 1000); return clock(d.getHours() * 60 + d.getMinutes()); })() : null;
   const linked = day?.columns.flatMap(c => c.blocks).find(b => b.id === (a?.blockId ?? start.blockId));
+  const roomResumeNote = phase === 'focus' ? findResumeNote(linked, day) : undefined;
+  const [resumePrompt, setResumePrompt] = useState<{ blockId: string; key: string; value: string; initial: string } | null>(null);
+  useEffect(() => { if (a) setResumePrompt(null); }, [a]);
   const tasks = (day?.tasks ?? []).filter(t => !t.done).sort((x,y) => Number(y.id === a?.task?.id || (linked?.task ? y.id === linked.task.id : y.text === linked?.label)) - Number(x.id === a?.task?.id || (linked?.task ? x.id === linked.task.id : x.text === linked?.label)));
   return (
     <dialog ref={rootRef} className={`focus-room${a ? ` phase-${a.phase}` : ' phase-focus'}`} aria-label={T.roomTitle}
@@ -124,6 +127,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
         </div></div>
       </section>
       <div className="room-stage">
+        {roomResumeNote && <p className="muted focus-resume-note" data-resume-note-display>{roomResumeNote}</p>}
         <div className="focus-ring room-ring">
           {a ? <RingLive a={a} size={340} stroke={8} /> : <svg width={340} height={340} viewBox="0 0 340 340" aria-hidden="true"><circle cx={170} cy={170} r={166} fill="none" stroke="var(--raised)" strokeWidth={8} /></svg>}
           <div className="focus-read">
@@ -141,10 +145,38 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
                 : <button type="button" className="btn primary focus-act" disabled={!!f.strict && a.phase === 'focus'} onClick={() => resumeFocus(key)}>{T.resume}</button>}
               <button type="button" className="btn focus-act num" disabled={a.plannedMin >= MAX_PLANNED} onClick={() => extendFocus(5, key)}>{T.plusFive}</button>
               <button type="button" className={`btn focus-act${a.phase === 'focus' ? '' : ' primary'}`} disabled={skip.locked} onClick={skip.request}>{T.skip}</button>
-              <button type="button" className="btn focus-act" disabled={!!f.strict && a.phase === 'focus'} onClick={() => cancelFocus(key)}>{T.stop}</button>
+              <button type="button" className="btn focus-act" disabled={!!f.strict && a.phase === 'focus'} onClick={() => {
+                if (a.phase === 'focus' && a.blockId) {
+                  const prev = day?.columns.flatMap((c) => c.blocks).find((b) => b.id === a.blockId)?.resumeNote ?? '';
+                  setResumePrompt({ blockId: a.blockId, key, value: prev, initial: prev });
+                }
+                cancelFocus(key);
+              }}>{T.stop}</button>
             </>
           )}
         </div>
+        {!a && resumePrompt && (
+          <form className="focus-resume-form" onSubmit={(e) => {
+            e.preventDefault();
+            void setBlockResumeNote(resumePrompt.blockId, resumePrompt.value, resumePrompt.key);
+            setResumePrompt(null);
+          }}>
+            <input
+              className="input"
+              type="text"
+              data-resume-note
+              aria-label={T.resumeNoteLabel}
+              placeholder={T.resumeNotePh}
+              value={resumePrompt.value}
+              onChange={(e) => setResumePrompt((p) => p ? { ...p, value: e.target.value } : null)}
+              onBlur={() => {
+                if (resumePrompt.value.trim() !== resumePrompt.initial.trim()) {
+                  void setBlockResumeNote(resumePrompt.blockId, resumePrompt.value, resumePrompt.key);
+                }
+              }}
+            />
+          </form>
+        )}
         {skip.asking && a && <SkipChoice a={a} skip={skip} />}
         <div className="room-sound">
           <span className="label" id="room-sound">{T.ambientLabel}</span>

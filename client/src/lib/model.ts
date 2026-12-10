@@ -25,6 +25,8 @@ export interface Block {
   repeatId?: string;
   /** the exam this block is a study sitting for (lib/exam.ts) */
   examId?: string;
+  /** optional one-line bookmark left when a block was stopped early or revised mid-way */
+  resumeNote?: string;
 }
 
 /** A block that comes back every week on `days` (Monday = 0), placed on each day from `since` on (lib/repeat.ts). */

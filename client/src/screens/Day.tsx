@@ -539,15 +539,25 @@ export function Day({ date }: { date: string }) {
         triggerRef={reviseTrigger}
         open={revising} defaultAt={reviseDefault} min={floor + 15} max={r1}
         remaining={MAX_COLUMNS - day.columns.length - 1}
+        blocks={col.blocks}
         onClose={() => setRevising(false)}
         preview={(at) => {
           const r = revise(day.columns, at, 'shift', r1);
           return { moved: r.moved, leftover: r.leftover.filter(b => !sourceDayTask(b, day, date)).length };
         }}
-        onConfirm={(at, mode) => {
+        onConfirm={(at, mode, resumeNote) => {
           // what no longer fits in the day comes back as tasks, with the time it needed, so nothing is lost
           update((d) => {
-            const r = revise(d.columns, at, mode, r1);
+            const cols = resumeNote === undefined ? d.columns : d.columns.map((c, idx) => idx !== d.columns.length - 1 ? c : {
+              ...c,
+              blocks: c.blocks.map((b) => {
+                if (!(b.start < at && b.end > at)) return b;
+                const trimmed = resumeNote.trim();
+                if (!trimmed) { const { resumeNote: _, ...rest } = b; return rest; }
+                return { ...b, resumeNote: trimmed };
+              }),
+            });
+            const r = revise(cols, at, mode, r1);
             const back = r.leftover.filter(b => !sourceDayTask(b, d, date)).map((b) => ({ id: uid(), text: b.label || T.untitledBlock, done: false, estimate: b.end - b.start }));
             return { ...d, columns: r.cols, tasks: [...d.tasks, ...back] };
           });

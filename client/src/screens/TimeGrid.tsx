@@ -7,6 +7,7 @@ import { useT } from '../lib/i18n';
 import { IconRepeat } from '../components/Icons';
 import { lockSwipe } from '../lib/swipe';
 import { MAX_COLUMNS, uid, type Block, type Column, type DayDoc, type FocusSession, type Kind } from '../lib/model';
+import { findResumeNote } from '../lib/focus';
 import { eventUid, type CalEvent } from '../lib/calendar';
 import { Pop } from '../components/Pop';
 import { useSettings } from '../App';
@@ -335,6 +336,7 @@ export function TimeGrid({
                       <span className="bl">{b.repeatId && <span className="rep" title={T.repeatsWeekly}><IconRepeat /></span>}{b.label || T.untitled}{day.tasks.find(t => b.task ? t.id === b.task.id : t.text === b.label)?.done && <span aria-label={T.taskBlock.done}> {T.taskBlock.done}</span>}{b.task?.list === 'day' && b.task.day && !day.tasks.some(t => t.id === b.task!.id) && <span>{T.taskBlock.deleted}</span>}</span>
                       <span className="bt">{lanes === 1 && b.subject && <span className="subj">{b.subject} · </span>}{clock(start)}–{clock(end)}{short || lanes > 1 ? '' : ` · ${duration(end - start)}`}</span>
                       {!short && b.note && h >= 64 && <span className="bn">{b.note}</span>}
+                      {(() => { const rn = !tiny ? findResumeNote(b, day) : undefined; return rn ? <span className="br" data-resume-note-display title={rn}>{rn}</span> : null; })()}
                       {driftText && !tiny && <span className="bd">{driftText}</span>}
                       {isActive && <><span className="grip grip-start" data-edge="start" aria-hidden="true" /><span className="grip" data-edge="end" aria-hidden="true" /></>}
                       {live && <span className="block-drag-time" role="status">{clock(start)}–{clock(end)}</span>}

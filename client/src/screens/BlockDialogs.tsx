@@ -198,14 +198,15 @@ function DriftNote({ drift, onAct }: { drift: Drift; onAct: (act: 'update' | 'ke
 
 /** The move when the day breaks: cross out the rest and redraw from now in the next column. */
 export function ReviseDialog({
-  open, defaultAt, min, max, remaining, onConfirm, onClose, preview, triggerRef,
+  open, defaultAt, min, max, remaining, blocks, onConfirm, onClose, preview, triggerRef,
 }: {
   open: boolean;
   defaultAt: number;
   min: number;
   max: number;
   remaining: number; // columns left after this one
-  onConfirm: (at: number, mode: ReviseMode) => void;
+  blocks?: Block[];
+  onConfirm: (at: number, mode: ReviseMode, resumeNote?: string) => void;
   onClose: () => void;
   triggerRef?: RefObject<HTMLElement | null>;
   /** what pushing the rest later would do from a time: blocks moved, blocks that no longer fit */
@@ -214,11 +215,14 @@ export function ReviseDialog({
   const T = useT();
   const [at, setAt] = useState(defaultAt);
   const [mode, setMode] = useState<ReviseMode>('cut');
+  const underWay = blocks?.find((b) => b.start < at && b.end > at) ?? null;
+  const [resumeNote, setResumeNote] = useState('');
   useEffect(() => { if (open) { setAt(defaultAt); setMode('cut'); } }, [open, defaultAt]);
+  useEffect(() => { if (open) setResumeNote(underWay?.resumeNote ?? ''); }, [open, underWay?.id]);
   const p = mode === 'shift' && preview ? preview(at) : null;
   return (
     <OverlayDialog open={open} className="sheet" labelledBy="rv-title" title={T.reviseTitle} onClose={onClose} triggerRef={triggerRef}
-      form={{ onSubmit: event => { event.preventDefault(); onConfirm(at, mode); } }}
+      form={{ onSubmit: event => { event.preventDefault(); onConfirm(at, mode, underWay ? resumeNote : undefined); } }}
       footer={<>
           <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>
           <div className="right"><button type="submit" className="btn primary">{T.reviseFrom(clock(at))}</button></div>
@@ -233,6 +237,12 @@ export function ReviseDialog({
             {times(min, max - 15).map((m) => <option key={m} value={m}>{clock(m)}</option>)}
           </select>
         </div>
+        {underWay && (
+          <div className="field">
+            <label htmlFor="rv-resume">{T.resumeNoteLabel}</label>
+            <input id="rv-resume" className="input" type="text" data-resume-note value={resumeNote} onChange={(e) => setResumeNote(e.target.value)} placeholder={T.resumeNotePh} />
+          </div>
+        )}
         <div className="field">
           <span className="label" id="rv-mode">{T.reviseRest}</span>
           <Segmented role="group" aria-labelledby="rv-mode">

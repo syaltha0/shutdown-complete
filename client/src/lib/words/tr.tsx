@@ -677,6 +677,8 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   currentRun: (d) => `Şu anki seri ${d}`,
   habitRates: 'Bu ay yapılanlar', allDoneDays: 'Bütün alışkanlıkların yapıldığı günler, haftalık',
   focusRunning: 'Odak zamanlayıcı',
+  resumeNoteLabel: 'Dönünce nereden devam?',
+  resumeNotePh: 'Dönünce nereden devam?',
   focusBackTimer: '← Sayaç',
   focusSettings: 'Odak ayarları',
   focusAbout: 'Pomodoro tarzı oturumlar zaman bloklarının içinde çalışır. Biten oturum güne kaydedilir; derin odak bloklarında geçen süre seçtiğin metriğe eklenir.',

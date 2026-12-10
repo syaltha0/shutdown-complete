@@ -12,8 +12,8 @@ import { BlockChip, BlockSheet } from '../components/BlockPicker';
 import { addDays, clock, duration, nowMinutes, shortDate, today } from '../lib/dates';
 import { Chart, themeColor } from '../components/Chart';
 import {
-  dayFocus, cancelFocus, cycleDone, linkSession, extendFocus, MAX_PLANNED, mmss,  pauseFocus, resumeFocus, secondsLeft,
-  resetCycle, settingsFocus, startFocus, resetFocus, useFocusDay,
+  dayFocus, cancelFocus, cycleDone, findResumeNote, linkSession, extendFocus, MAX_PLANNED, mmss, pauseFocus, resumeFocus, secondsLeft,
+  resetCycle, setBlockResumeNote, settingsFocus, startFocus, resetFocus, useFocusDay,
 } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import { activeColumn, type DayDoc, type FocusActive, featureOn } from '../lib/model';
@@ -233,13 +233,21 @@ export function Focus() {
 
   // Stop throws the running session away: once it has run a minute, the first press asks, the second discards
   const [stopAsk, setStopAsk] = useState<'stop' | 'reset' | null>(null);
+  const [resumePrompt, setResumePrompt] = useState<{ blockId: string; key: string; value: string; initial: string } | null>(null);
   useEffect(() => { if (!stopAsk) return; const t = window.setTimeout(() => setStopAsk(null), 4000); return () => window.clearTimeout(t); }, [stopAsk]);
   useEffect(() => setStopAsk(null), [a?.startedAt]);
+  useEffect(() => { if (a) setResumePrompt(null); }, [a]);
   function stop(reset = false) {
     if (a && ranMinutes(a) >= 1 && stopAsk !== (reset ? 'reset' : 'stop')) { setStopAsk(reset ? 'reset' : 'stop'); return; }
     setStopAsk(null);
-    if (reset) resetFocus(key); else cancelFocus(key);
+    if (reset) { resetFocus(key); return; }
+    if (a && a.phase === 'focus' && a.blockId) {
+      const prev = day?.columns.flatMap((c) => c.blocks).find((b) => b.id === a.blockId)?.resumeNote ?? '';
+      setResumePrompt({ blockId: a.blockId, key, value: prev, initial: prev });
+    }
+    cancelFocus(key);
   }
+  const activeResumeNote = phase === 'focus' ? findResumeNote(shownBlock, day) : undefined;
 
   // Skip: a break goes at once, a focus phase asks what to count unless it has only just begun (see useSkip)
   const skip = useSkip(a, key);
@@ -305,6 +313,7 @@ export function Focus() {
           <div className="focus-config-anchor"><button ref={configButton} type="button" className="btn sm" aria-expanded={config} aria-controls="focus-settings-view" onClick={() => config ? closeConfig() : setConfig(true)}>{config ? T.focusBackTimer : T.nav.settings}</button></div>
           </div></header>
           <div className={`focus-card-body${config ? ' is-config' : ''}`}><div className="focus-stage" inert={config || skip.asking || picking} aria-hidden={config || skip.asking || picking || undefined}>
+            {activeResumeNote && <p className="muted focus-resume-note" data-resume-note-display>{activeResumeNote}</p>}
             <div className="focus-ring">
               {a ? <RingLive a={a} size={248} stroke={5} /> : <svg width={248} height={248} viewBox="0 0 248 248" aria-hidden="true"><circle cx={124} cy={124} r={121.5} fill="none" stroke="var(--phase-color)" strokeWidth={5} /></svg>}
               <div className="focus-read">
@@ -328,6 +337,28 @@ export function Focus() {
             {!a && <form className="focus-setup" onSubmit={(e) => { e.preventDefault(); if (day) startFocus(begin); }}>
               <div className="focus-go"><button type="submit" className="btn primary big focus-act" disabled={!day}>{phase === 'focus' ? T.startFocus : T.focusStartBreak}</button></div>
             </form>}
+            {!a && resumePrompt && (
+              <form className="focus-resume-form" onSubmit={(e) => {
+                e.preventDefault();
+                void setBlockResumeNote(resumePrompt.blockId, resumePrompt.value, resumePrompt.key);
+                setResumePrompt(null);
+              }}>
+                <input
+                  className="input"
+                  type="text"
+                  data-resume-note
+                  aria-label={T.resumeNoteLabel}
+                  placeholder={T.resumeNotePh}
+                  value={resumePrompt.value}
+                  onChange={(e) => setResumePrompt((p) => p ? { ...p, value: e.target.value } : null)}
+                  onBlur={() => {
+                    if (resumePrompt.value.trim() !== resumePrompt.initial.trim()) {
+                      void setBlockResumeNote(resumePrompt.blockId, resumePrompt.value, resumePrompt.key);
+                    }
+                  }}
+                />
+              </form>
+            )}
 
             {a && (
               <div className="focus-run">
