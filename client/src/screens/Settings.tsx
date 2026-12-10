@@ -4,7 +4,7 @@ import { confirmAction } from '../components/ConfirmDialog';
 import { TimeSelect } from '../components/TimeSelect';
 import { ActionRow, MenuButton, SettingDisclosure, SettingRow, Switch, SwitchRow } from '../components/SettingRow';
 import { SettingsGroup } from '../components/SettingsGroup';
-import { DayChips } from './Templates';
+import { DayChips } from '../components/TemplatesDialog';
 import { SettingsIndex } from '../components/SettingsIndex';
 import { TaskImport } from './TaskImport';
 

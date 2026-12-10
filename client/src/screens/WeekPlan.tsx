@@ -10,7 +10,7 @@ import { useT } from '../lib/i18n';
 import { emptyDay, emptyMonth, emptyQuarter, emptyWeek, uid, type DayDoc, type Item, type MonthDoc, type QuarterDoc, type WeekDoc } from '../lib/model';
 import { navigate, onLinkClick } from '../lib/router';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
-import { DayChips } from './Templates';
+import { DayChips } from '../components/TemplatesDialog';
 
 /**
  * Weekly planning, step by step: look back at last week, look up at the month and the season (and the

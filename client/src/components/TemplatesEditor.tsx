@@ -3,7 +3,7 @@ import { useT } from '../lib/i18n';
 import { IconX } from './Icons';
 import { insertAt, offerUndo } from '../lib/undo';
 import { type DayTemplate } from '../lib/model';
-import { DayChips } from '../screens/Templates';
+import { DayChips } from './TemplatesDialog';
 import { clock } from '../lib/dates';
 export function TemplatesEditor() {
 const T=useT(); const {settings,update}=useSettings(); 
