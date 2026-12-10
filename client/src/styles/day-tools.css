@@ -246,7 +246,7 @@
 .day-notes { padding: var(--card-pad); border-left: 1px solid var(--border); }
 .day-notes > h2 { font-size: var(--fs-section); font-weight: 500; margin: 0 0 16px; }
 @media (max-width: 860px) {
-  .day-title .title-actions { flex-wrap: nowrap; align-items: center; }
+  .day-title .title-actions { flex-wrap: wrap; align-items: center; }
   .day-title .day-view, .day-title .stamp { display: none; }
   .day-actions-toggle { display: flex; list-style: none; }
   .day-actions-toggle::-webkit-details-marker { display: none; }
