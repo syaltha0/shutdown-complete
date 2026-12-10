@@ -111,3 +111,11 @@ test('a stored day always gets the fields readers dereference', () => {
   assert.deepEqual(validateDocument(dayKey, {}).value.columns, [{ from: null, closedAt: null, blocks: [] }]);
   assert.throws(() => validateDocument(dayKey, { columns: 'x' }), withStatus(400));
 });
+
+test('nested day defaults: a column without blocks and a shutdown without steps', () => {
+  const { value } = validateDocument(dayKey, { columns: [{}], shutdown: { done: true } });
+  assert.deepEqual(value.columns, [{ from: null, closedAt: null, blocks: [] }]);
+  assert.deepEqual(value.shutdown, { done: true, at: null, steps: {} });
+  assert.deepEqual(validateDocument(dayKey, value).value, value);
+  assert.throws(() => validateDocument(dayKey, { shutdown: { steps: [] } }), withStatus(400));
+});

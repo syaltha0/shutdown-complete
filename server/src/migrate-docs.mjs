@@ -25,5 +25,9 @@ export function completeEmptyDay(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
   const day = { tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} }, ...value };
   if (day.columns === undefined || (Array.isArray(day.columns) && day.columns.length === 0)) day.columns = [{ from: null, closedAt: null, blocks: [] }];
+  // one level deeper too: a column without blocks or a shutdown without steps is dereferenced the same way
+  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  if (Array.isArray(day.columns)) day.columns = day.columns.map((col) => (isObject(col) ? { from: null, closedAt: null, blocks: [], ...col } : col));
+  if (isObject(day.shutdown)) day.shutdown = { done: false, at: null, steps: {}, ...day.shutdown };
   return day;
 }
