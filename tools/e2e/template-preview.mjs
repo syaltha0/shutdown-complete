@@ -49,4 +49,12 @@ try {
   await p.waitForTimeout(1200);
   const after = (await api.get(key)).value.columns.at(-1).blocks.map((x) => x.label).sort();
   check(JSON.stringify(after) === JSON.stringify(['Existing meeting', 'Valid block']), 'Confirm adds exactly the eligible block');
+
+  // a day-off exception for this template: the preview says so and offers nothing to confirm
+  const s2 = (await api.get('settings')).value;
+  await api.put('settings', { ...s2, exceptions: [...(s2.exceptions ?? []), { id: 'off-e2e', from: iso(target), to: iso(target), label: 'Off', applies: ['tpl-preview'] }] });
+  await p.reload(); await p.getByText('Existing meeting').first().waitFor();
+  await open();
+  check(await p.locator('dialog[open] button.btn.primary').isDisabled(), 'a template switched off for the date cannot be confirmed');
+  check(/switched off/.test(await p.locator('dialog[open] [data-testid=tpl-preview-summary]').innerText()), 'the preview says the template is off for this date');
 } finally { await b.close(); s.stop(); }

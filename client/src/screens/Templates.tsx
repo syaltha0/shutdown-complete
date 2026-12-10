@@ -90,9 +90,11 @@ export function DayChips({ days, onChange, label }: { days: number[]; onChange: 
 
 /** Apply a template to the day (with a per-block preview before writing), or save the day as a new one. */
 export function TemplatesDialog({
-  open, templates, column, floor, canSave, weekday, onApply, onSave, onClose,
+  open, templates, column, floor, canSave, weekday, isOff, onApply, onSave, onClose,
 }: {
   open: boolean;
+  /** the template is switched off for this date (a day-off exception): applying it does nothing */
+  isOff?: (t: DayTemplate) => boolean;
   templates: DayTemplate[];
   column: Column;
   floor: number;
@@ -123,13 +125,13 @@ export function TemplatesDialog({
       <OverlayDialog open={open} className="sheet" labelledBy="tp-title" title={T.tplApplyNamed(previewTpl.name)} onClose={onClose} footer={<>
         <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>
         <div className="right">
-          <button type="button" className="btn primary" disabled={plan.toAdd.length === 0}
+          <button type="button" className="btn primary" disabled={plan.toAdd.length === 0 || !!isOff?.(previewTpl)}
             onClick={() => { onApply(previewTpl); setPreviewId(null); }}>
             {T.tplConfirmApply(plan.toAdd.length)}
           </button>
         </div>
       </>}>
-        <p className="muted" data-testid="tpl-preview-summary">{T.tplPreviewSummary(plan.toAdd.length, plan.outcomes.length - plan.toAdd.length)}</p>
+        <p className="muted" data-testid="tpl-preview-summary">{isOff?.(previewTpl) ? T.tplOffToday : T.tplPreviewSummary(plan.toAdd.length, plan.outcomes.length - plan.toAdd.length)}</p>
         <div className="tpl-list" data-testid="tpl-preview-list">
           {plan.outcomes.map((o, i) => (
             <div className="tpl-row" key={`${o.block.start}-${o.block.end}-${i}`} data-outcome={o.status}>

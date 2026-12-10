@@ -493,7 +493,7 @@ export function Day({ date }: { date: string }) {
         onClose={closeEditor}
       />
       <TemplatesDialog
-        open={tplOpen} templates={templates} column={col} floor={floor} canSave={col.blocks.length > 0} weekday={weekday}
+        open={tplOpen} templates={templates} column={col} floor={floor} isOff={(t) => isExcepted(settings.exceptions, date, t.id)} canSave={col.blocks.length > 0} weekday={weekday}
         onApply={applyTpl} onClose={() => setTplOpen(false)}
         onSave={(name, days) => {
           updateSettings((s) => ({ ...s, templates: [...(s.templates ?? []), templateFromBlocks(name, days, col.blocks)] }));

@@ -537,6 +537,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   tplOutcomeBeforeRevision: 'Atlandı: revizyon noktasından önce',
   tplOutcomeBeforeStart: 'Atlandı: günün başlangıcından önce',
   tplOutcomeOverlap: 'Atlandı: mevcut bir blokla çakışıyor',
+  tplOffToday: 'Bu şablon bu tarih için kapalı; hiçbir blok eklenmeyecek.',
   tplConfirmApply: (n) => (n === 0 ? 'Uygula' : `${n} blok ekle`),
   tplSaveTitle: 'Bu günü şablon olarak kaydet', tplName: 'Ad', tplNamePh: 'Okul günü', tplDays: 'Şu günlerde öner',
   tplSave: 'Şablonu kaydet', tplNothingToSave: 'Önce bu güne birkaç blok ekle.',
