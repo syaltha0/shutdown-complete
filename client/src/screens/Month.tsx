@@ -17,7 +17,8 @@ import { useSwipeNav } from '../lib/swipe';
 import { useDoc, useRange } from '../lib/useDoc';
 import { BrokenDown, PartOf, whereOf } from '../components/Links';
 import { aboveKeys, belowRange, choicesOf, servingOf } from '../lib/links';
-import { emptyQuarter, type QuarterDoc, type WeekDoc } from '../lib/model';
+import { emptyQuarter, type Item, type QuarterDoc, type WeekDoc } from '../lib/model';
+import { computeGoalProgress, type GoalProgress } from '../lib/goalProgress';
 import { insertAt, offerUndo } from '../lib/undo';
 import { ExamPlanner } from './ExamPlanner';
 import type { Exam } from '../lib/exam';
@@ -122,6 +123,17 @@ export function Month({ id }: { id: string }) {
   const [wFrom, wTo] = belowRange(mkey)!;
   const { docs: weekDocs } = useRange<WeekDoc>(wFrom, wTo);
   const servingFor = (g: { id: string }) => [...(weekDocs?.entries() ?? [])].flatMap(([k, d]) => servingOf(d.items ?? [], mkey, g.id).map((item) => ({ key: k, item })));
+  const curWeek = weekOf(t);
+  const progressFor = (g: Item): GoalProgress | null =>
+    computeGoalProgress({ goalKey: mkey, goalId: g.id, weeks, currentWeek: curWeek, weekDocs, dayDocs: docs });
+  const [editingIfThen, setEditingIfThen] = useState<string | null>(null);
+  const [ifThenDraft, setIfThenDraft] = useState('');
+  function openIfThen(g: Item) { setEditingIfThen(g.id); setIfThenDraft(g.ifThen ?? ''); }
+  function saveIfThen(change: (patch: Partial<Item>) => void) {
+    const val = ifThenDraft.trim();
+    change({ ifThen: val || undefined });
+    setEditingIfThen(null);
+  }
   const dates = [...(month?.dates ?? [])].sort((a, b) => a.date.localeCompare(b.date));
 
   // the month in numbers, from the days themselves
@@ -165,10 +177,34 @@ export function Month({ id }: { id: string }) {
           <section className="panel" aria-labelledby="mg-h" data-anim>
             <header><h2 id="mg-h">{T.mustDeliverMonth}</h2></header>
             <MonthList>{month ? <Checklist label={T.monthGoals} items={goals} placeholder={T.addMonthGoal} onChange={(goals) => update((m) => ({ ...m, goals }))} steps
-              line={(g, change) => <>
-                <PartOf up={g.up} choices={seasonChoices} onChange={(up) => change({ up })} level={T.levels.quarter} place="line" />
-                <BrokenDown parent={{ key: mkey, item: g }} serving={servingFor(g)} place="line" />
-              </>}
+              line={(g, change) => {
+                const prog = progressFor(g);
+                return <>
+                  <PartOf up={g.up} choices={seasonChoices} onChange={(up) => change({ up })} level={T.levels.quarter} place="line" />
+                  <BrokenDown parent={{ key: mkey, item: g }} serving={servingFor(g)} place="line" />
+                  {prog && (
+                    <div className="goal-progress">
+                      <span className="goal-progress-text">{T.goalProgress(prog.done, prog.total, prog.weekIndex, prog.totalWeeks)}</span>
+                      <div className="goal-pace" role="img" aria-label={T.goalPaceLabel(prog.donePct, prog.elapsedPct)}>
+                        <i className="goal-pace-done" style={{ width: `${prog.donePct}%` }} />
+                        {prog.elapsedPct > 0 && <span className="goal-pace-elapsed" style={{ left: `${prog.elapsedPct}%` }} />}
+                      </div>
+                    </div>
+                  )}
+                  <div className="goal-ifthen">
+                    {editingIfThen === g.id ? (
+                      <input className="goal-ifthen-input" aria-label={T.ifThenLabel} placeholder={T.ifThenPh} autoFocus
+                        value={ifThenDraft} onChange={(e) => setIfThenDraft(e.target.value)}
+                        onBlur={() => saveIfThen(change)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveIfThen(change); } else if (e.key === 'Escape') setEditingIfThen(null); }} />
+                    ) : g.ifThen?.trim() ? (
+                      <button type="button" className="goal-ifthen-text" onClick={() => openIfThen(g)}>{g.ifThen}</button>
+                    ) : (
+                      <button type="button" className="goal-ifthen-toggle" onClick={() => openIfThen(g)}>{T.ifThenAdd}</button>
+                    )}
+                  </div>
+                </>;
+              }}
               tools={(g, change) => <>
                 <PartOf up={g.up} choices={seasonChoices} onChange={(up) => change({ up })} level={T.levels.quarter} place="tool" />
                 <BrokenDown parent={{ key: mkey, item: g }} serving={servingFor(g)} place="tool" />

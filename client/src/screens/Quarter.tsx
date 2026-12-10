@@ -6,7 +6,8 @@ import { IconLeft, IconRight } from '../components/Icons';
 import {
   addQuarters, monthName, quarterMonths, quarterOf, quarterRange, quarterWeeks, rangeLabel, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
-import { emptyQuarter, YEAR_INTENTION, type DayDoc, type QuarterDoc, type WeekDoc, type YearDoc } from '../lib/model';
+import { emptyQuarter, YEAR_INTENTION, type DayDoc, type Item, type QuarterDoc, type WeekDoc, type YearDoc } from '../lib/model';
+import { computeGoalProgress, type GoalProgress } from '../lib/goalProgress';
 import { useT } from '../lib/i18n';
 import { onLinkClick } from '../lib/router';
 import { useDoc, useRange } from '../lib/useDoc';
@@ -32,6 +33,16 @@ export function Quarter({ id }: { id: string }) {
   const [mFrom, mTo] = belowRange(qkey)!;
   const { docs: monthDocs } = useRange<MonthDoc>(mFrom, mTo);
   const servingFor = (g: { id: string }) => [...(monthDocs?.entries() ?? [])].flatMap(([k, d]) => servingOf(d.goals ?? [], qkey, g.id).map((item) => ({ key: k, item })));
+  const progressFor = (g: Item): GoalProgress | null =>
+    computeGoalProgress({ goalKey: qkey, goalId: g.id, weeks, currentWeek: cur, monthDocs, weekDocs, dayDocs });
+  const [editingIfThen, setEditingIfThen] = useState<string | null>(null);
+  const [ifThenDraft, setIfThenDraft] = useState('');
+  function openIfThen(g: Item) { setEditingIfThen(g.id); setIfThenDraft(g.ifThen ?? ''); }
+  function saveIfThen(change: (patch: Partial<Item>) => void) {
+    const val = ifThenDraft.trim();
+    change({ ifThen: val || undefined });
+    setEditingIfThen(null);
+  }
   const [yy, qq] = id.split('-Q');
   const { value: yearDoc } = useDoc<YearDoc>(`year:${yy}`, () => ({ good: '', change: '' }));
   const [checkin, setCheckin] = useState(false);
@@ -77,10 +88,34 @@ export function Quarter({ id }: { id: string }) {
         <section className="panel span-6 fill" aria-labelledby="goals-h">
           <header><h2 id="goals-h">{T.seasonFor}</h2><span className="meta hide-phone">{T.goalsMeta}</span></header>
           {q ? <Checklist label={T.quarterGoals} items={goals} placeholder={T.addGoal} onChange={(goals) => update((x) => ({ ...x, goals }))} steps
-            line={(g, change) => <>
-              <PartOf up={g.up} choices={yearChoices} onChange={(up) => change({ up })} level={T.levels.year} place="line" />
-              <BrokenDown parent={{ key: qkey, item: g }} serving={servingFor(g)} place="line" />
-            </>}
+            line={(g, change) => {
+              const prog = progressFor(g);
+              return <>
+                <PartOf up={g.up} choices={yearChoices} onChange={(up) => change({ up })} level={T.levels.year} place="line" />
+                <BrokenDown parent={{ key: qkey, item: g }} serving={servingFor(g)} place="line" />
+                {prog && (
+                  <div className="goal-progress">
+                    <span className="goal-progress-text">{T.goalProgress(prog.done, prog.total, prog.weekIndex, prog.totalWeeks)}</span>
+                    <div className="goal-pace" role="img" aria-label={T.goalPaceLabel(prog.donePct, prog.elapsedPct)}>
+                      <i className="goal-pace-done" style={{ width: `${prog.donePct}%` }} />
+                      {prog.elapsedPct > 0 && <span className="goal-pace-elapsed" style={{ left: `${prog.elapsedPct}%` }} />}
+                    </div>
+                  </div>
+                )}
+                <div className="goal-ifthen">
+                  {editingIfThen === g.id ? (
+                    <input className="goal-ifthen-input" aria-label={T.ifThenLabel} placeholder={T.ifThenPh} autoFocus
+                      value={ifThenDraft} onChange={(e) => setIfThenDraft(e.target.value)}
+                      onBlur={() => saveIfThen(change)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveIfThen(change); } else if (e.key === 'Escape') setEditingIfThen(null); }} />
+                  ) : g.ifThen?.trim() ? (
+                    <button type="button" className="goal-ifthen-text" onClick={() => openIfThen(g)}>{g.ifThen}</button>
+                  ) : (
+                    <button type="button" className="goal-ifthen-toggle" onClick={() => openIfThen(g)}>{T.ifThenAdd}</button>
+                  )}
+                </div>
+              </>;
+            }}
             tools={(g, change) => <>
               <PartOf up={g.up} choices={yearChoices} onChange={(up) => change({ up })} level={T.levels.year} place="tool" />
               <BrokenDown parent={{ key: qkey, item: g }} serving={servingFor(g)} place="tool" />

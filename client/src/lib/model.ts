@@ -69,6 +69,8 @@ export interface Item {
   remind?: number;
   /** what it serves one scale up: a month goal serves a quarter goal, a week's item a month goal, a day's task a week's item */
   up?: ItemLink;
+  /** optional one-line implementation intention ("If..., then...") for a goal */
+  ifThen?: string;
   /** its smaller steps (one level) */
   steps?: Item[];
   /** the board card this task was put on a day from (it moves to the board's last list when the task is done) */

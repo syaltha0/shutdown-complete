@@ -317,6 +317,19 @@
 .focus-rounds i { width: 10px; height: 10px; border: 1px solid var(--control); background: var(--raised); border-radius: 50%; }
 .focus-rounds i.done { background: var(--phase-color); border-color: var(--phase-color); }
 .focus-rounds i.current { background: var(--surface); border: 2px solid var(--phase-color); outline: 1px solid var(--phase-color); outline-offset: 2px; }
+
+/* Goal progress line, pace bar, and optional if-then plan on month/quarter goals */
+.goal-progress { flex: 1 0 100%; display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.goal-progress-text { font-size: var(--fs-small); color: var(--muted); font-variant-numeric: tabular-nums; }
+.goal-pace { position: relative; height: 3px; width: min(220px, 100%); background: var(--rule); border-radius: 2px; overflow: visible; }
+.goal-pace-done { display: block; height: 100%; background: var(--hue); border-radius: 2px; }
+.goal-pace-elapsed { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--muted); transform: translateX(-1px); pointer-events: none; }
+.goal-ifthen { flex: 1 0 100%; margin-top: 2px; }
+.goal-ifthen-toggle { background: none; border: 0; padding: 0; font: inherit; font-size: var(--fs-small); color: var(--muted); cursor: pointer; text-align: left; }
+.goal-ifthen-toggle:hover { color: var(--text); text-decoration: underline; }
+.goal-ifthen-text { font-size: var(--fs-small); color: var(--muted); cursor: pointer; background: none; border: 0; padding: 0; font-family: inherit; text-align: left; }
+.goal-ifthen-text:hover { color: var(--text); }
+.goal-ifthen-input { width: 100%; max-width: 420px; font-size: var(--fs-small); padding: 3px 6px; border: 1px solid var(--control); border-radius: 4px; background: var(--surface); color: var(--text); font-family: inherit; }
 .focus-config-hint { font-size: 13px; line-height: 1.5; margin: 0; }
 .focus-setup { display: grid; gap: 16px; width: min(220px, 100%); }
 @media (max-width: 860px) {
