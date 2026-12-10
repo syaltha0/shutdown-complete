@@ -82,6 +82,8 @@ export interface Item {
   priority?: 1 | 5 | 9;
   /** kept at the top of its list whatever the sort (CalDAV X-PINNED, as Nextcloud Tasks writes it) */
   pinned?: boolean;
+  /** cancelled without completing the task (CalDAV STATUS:CANCELLED) */
+  cancelled?: boolean;
   /** how far along, 0-100 */
   percent?: number;
   tags?: string[];

@@ -50,6 +50,7 @@ export function onRuleDay(r, s) {
  * A rule that ends (after `count` times, or `until` a day) is done for good once that is reached.
  */
 export function rollOn(t, now = todayIso()) {
+  if (t.cancelled) return {};
   const base = t.repeat.after ? now : t.due ?? t.start ?? now;
   // a monthly or yearly rule keeps the day it began on
   const r = (t.repeat.unit === 'month' || t.repeat.unit === 'year') && !t.repeat.after && t.repeat.monthDay == null

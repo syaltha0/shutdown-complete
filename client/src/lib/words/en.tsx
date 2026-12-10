@@ -901,6 +901,7 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
   tkProgress: 'Progress', tkRepeat: 'Repeat',
   tkRepeats: { none: 'Does not repeat', daily: 'Every day', every2: 'Every 2 days', weekdays: 'Every weekday (Mon–Fri)', weekly: 'Every week', biweekly: 'Every 2 weeks', monthly: 'Every month', yearly: 'Every year', custom: 'Every N days, weeks or months…' },
   tkPin: 'Pin to the top of the list', tkPinned: 'Pinned',
+  tkCancelled: 'Cancelled',
   tkEveryWord: 'Every', tkUnitLabel: 'Unit', tkOnDays: 'On these days',
   /** the custom repeat row reads "Every [4] [days]": the word before the number, and the unit after it */
   tkEveryLead: 'Every', tkEveryUnits: { day: (n: number) => s(n, 'day', 'days'), week: (n: number) => s(n, 'week', 'weeks'), month: (n: number) => s(n, 'month', 'months'), year: (n: number) => s(n, 'year', 'years') },

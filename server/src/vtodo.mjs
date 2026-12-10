@@ -115,7 +115,8 @@ export function parseTodo(ics) {
     }
   }
   if (t.repeat && t.after) t.repeat.after = true;
-  t.done = t.status === 'COMPLETED' || (!!t.completed && t.status !== 'NEEDS-ACTION' && t.status !== 'IN-PROCESS');
+  if (t.status === 'CANCELLED') t.cancelled = true;
+  t.done = t.status === 'COMPLETED' || (!t.cancelled && !!t.completed && t.status !== 'NEEDS-ACTION' && t.status !== 'IN-PROCESS');
   return t.uid ? t : null;
 }
 
@@ -158,6 +159,7 @@ export function taskIcs(t) {
   if (t.priority) L.push(`PRIORITY:${t.priority}`);
   if (t.percent && !t.done) L.push(`PERCENT-COMPLETE:${t.percent}`);
   if (t.done) L.push('STATUS:COMPLETED', 'PERCENT-COMPLETE:100', `COMPLETED:${dateVal(t.doneAt ?? '2026-01-01')}T120000Z`);
+  else if (t.cancelled) L.push('STATUS:CANCELLED');
   else L.push(`STATUS:${t.percent ? 'IN-PROCESS' : 'NEEDS-ACTION'}`);
   if (t.tags?.length) L.push(`CATEGORIES:${t.tags.map(esc).join(',')}`);
   if (t.repeat) L.push(`RRULE:${rrule(t.repeat)}`);
@@ -207,7 +209,7 @@ function preserved(t, generated) {
       if (begin >= 0) original.splice(original.findIndex(l => l.name === 'END' && l.value === 'VTODO'), 0, ...lines(generated.slice(begin, generated.indexOf('END:VALARM') + 1).join('\n')));
     }
   }
-  const fields = { 'X-SC-DEFER-COUNT': ['deferCount'], 'X-SC-WAITING': ['waiting'], 'X-PINNED': ['pinned'], 'X-SC-WAITING-NOTE': ['waitingNote'], 'X-SC-REVIEW': ['review'], UID: ['id'], SUMMARY: ['text'], DESCRIPTION: ['notes'], DUE: ['due', 'dueTime'], DTSTART: ['start', 'startTime'], PRIORITY: ['priority'], 'PERCENT-COMPLETE': ['percent', 'done'], STATUS: ['done'], COMPLETED: ['done', 'doneAt'], CATEGORIES: ['tags'], RRULE: ['repeat'], 'RELATED-TO': ['parent'], 'X-SC-ESTIMATE': ['estimate'], 'X-SC-SPENT': ['spent'], 'X-SC-AFTER': ['repeat'], 'X-SC-DONE-COUNT': ['doneCount'], 'X-SC-LAST-DONE': ['lastDone'] };
+  const fields = { 'X-SC-DEFER-COUNT': ['deferCount'], 'X-SC-WAITING': ['waiting'], 'X-PINNED': ['pinned'], 'X-SC-WAITING-NOTE': ['waitingNote'], 'X-SC-REVIEW': ['review'], UID: ['id'], SUMMARY: ['text'], DESCRIPTION: ['notes'], DUE: ['due', 'dueTime'], DTSTART: ['start', 'startTime'], PRIORITY: ['priority'], 'PERCENT-COMPLETE': ['percent', 'done'], STATUS: ['done', 'cancelled', 'percent'], COMPLETED: ['done', 'doneAt', 'cancelled'], CATEGORIES: ['tags'], RRULE: ['repeat'], 'RELATED-TO': ['parent'], 'X-SC-ESTIMATE': ['estimate'], 'X-SC-SPENT': ['spent'], 'X-SC-AFTER': ['repeat'], 'X-SC-DONE-COUNT': ['doneCount'], 'X-SC-LAST-DONE': ['lastDone'] };
   const changed = new Set(Object.entries(fields).filter(([, keys]) => keys.some(k => JSON.stringify(t[k]) !== JSON.stringify(t.davBase?.[k]))).map(([k]) => k));
   const out = []; let todo = false, depth = 0;
   for (const l of original) {
@@ -290,7 +292,7 @@ export function upsert(doc, list, name, ics, today) {
   const old = at?.task;
   let t = {
     ...(old ?? {}),
-    id: v.uid, text: v.text ?? '', done: v.done, list: list === DEFAULT_LIST ? undefined : list,
+    id: v.uid, text: v.text ?? '', done: v.done, cancelled: v.cancelled, list: list === DEFAULT_LIST ? undefined : list,
     due: v.due, dueTime: v.due ? v.dueTime : undefined, remind: v.due && v.dueTime ? v.remind : undefined, start: v.start, startTime: v.startTime, priority: v.priority, percent: v.done ? undefined : v.percent,
     tags: v.categories.length ? v.categories : undefined, notes: v.notes || undefined, repeat: v.repeat,
     deferCount: v.deferCount, waiting: v.waiting, pinned: v.pinned || undefined, waitingNote: v.waitingNote, review: v.review,

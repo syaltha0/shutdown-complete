@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {taskIcs,parseTodo} from '../src/vtodo.mjs';
+import {taskIcs,parseTodo,upsert} from '../src/vtodo.mjs';
+import {rollOn} from '../src/recur.mjs';
 test('waiting fields round trip without changing due or status',()=>{const t={id:'waiting',text:'Wait',done:false,due:'2026-12-01',waiting:true,waitingNote:'Ali; reply\nsoon',review:'2026-11-18'};const ics=taskIcs(t),p=parseTodo(ics);for(const k of ['due','waiting','waitingNote','review'])assert.equal(p[k],t[k]);assert.ok(!ics.includes('STATUS:IN-PROCESS'));});
 import ts from 'typescript';
 import {readFileSync} from 'node:fs';
@@ -16,4 +17,33 @@ test('a pinned task round-trips as X-PINNED', async () => {
   assert.equal(parseTodo(ics).pinned, true);
   assert.equal(parseTodo(taskIcs({ id: 'q', text: 'Plain', done: false })).pinned, undefined);
   assert.equal(parseTodo(ics.replace('X-PINNED:TRUE', 'X-PINNED:FALSE')).pinned, false);
+});
+
+test('cancelled tasks round-trip and reopen with their original progress', () => {
+  const due = '2026-12-10';
+  for (const percent of [undefined, 35]) {
+    const task = { id: 'cancel', text: 'Repeat', done: false, due, percent, repeat: { every: 1, unit: 'day' } };
+    const ics = taskIcs(task).replace('END:VTODO', 'X-OTHER-APP:opaque\r\nEND:VTODO');
+    const importTask = (raw, items = []) => upsert({ items }, 'inbox', 'cancel.ics', raw, due).doc.items[0];
+    const cancelled = { ...importTask(ics), cancelled: true };
+    const cancelledIcs = taskIcs(cancelled);
+    assert.match(cancelledIcs, /\r\nSTATUS:CANCELLED\r\n/);
+    assert.equal(parseTodo(taskIcs({ ...task, cancelled: true })).cancelled, true);
+    assert.equal(parseTodo(taskIcs({ ...task, cancelled: true, done: true })).status, 'COMPLETED');
+
+    const imported = importTask(cancelledIcs.replace('END:VTODO', 'COMPLETED:20261210T120000Z\r\nEND:VTODO'));
+    assert.equal(imported.cancelled, true);
+    assert.equal(imported.done, false);
+    assert.equal(imported.doneAt, undefined);
+    assert.equal(imported.due, due);
+    assert.equal(imported.doneCount, undefined);
+    assert.deepEqual(rollOn(imported, due), {});
+
+    const restored = taskIcs({ ...imported, cancelled: undefined });
+    assert.match(restored, /X-OTHER-APP:opaque/);
+    assert.doesNotMatch(restored, /\r\nCOMPLETED:/);
+    assert.equal(parseTodo(restored).status, percent ? 'IN-PROCESS' : 'NEEDS-ACTION');
+    assert.equal(parseTodo(restored).percent, percent);
+    assert.equal(importTask(restored, [imported]).cancelled, undefined);
+  }
 });
