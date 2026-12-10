@@ -80,7 +80,8 @@ try {
     await p.keyboard.press('Alt+Shift+ArrowUp'); await saved(940, 1010);
     check(true, 'Alt arrows move and Alt Shift arrows resize by five minutes');
     if (width === 390) {
-      await a.scrollIntoViewIfNeeded(); const r = await a.boundingBox();
+      // centre the block: at the bottom edge a floating phone button can sit over it and take the touch
+      await a.evaluate((el) => el.scrollIntoView({ block: 'center' })); const r = await a.boundingBox();
       const session = await c.newCDPSession(p), x = r.x + r.width / 2, y = r.y + r.height / 2;
       await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
       await p.waitForTimeout(420);
