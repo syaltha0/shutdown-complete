@@ -30,7 +30,7 @@ interface Entry {
   lastRefresh?: number;
   refreshQueued?: boolean;
   listeners: Set<() => void>;
-  snap: { value: unknown; status: SaveStatus; error: string | null };
+  snap: { value: unknown; version: number | null; status: SaveStatus; error: string | null };
 }
 
 const entries = new Map<string, Entry>();
@@ -88,7 +88,7 @@ export function usePendingCount() {
 function entry(key: string): Entry {
   let e = entries.get(key);
   if (!e) {
-    e = { value: null, version: 0, loaded: false, status: 'loading', error: null, pending: null, inflight: false, listeners: new Set(), snap: { value: null, status: 'loading', error: null } };
+    e = { value: null, version: 0, loaded: false, status: 'loading', error: null, pending: null, inflight: false, listeners: new Set(), snap: { value: null, version: null, status: 'loading', error: null } };
     entries.set(key, e);
   }
   return e;
@@ -96,7 +96,7 @@ function entry(key: string): Entry {
 
 function emit(e: Entry) {
   queueListeners.forEach((l) => l());
-  e.snap = { value: e.value, status: e.status, error: e.error };
+  e.snap = { value: e.value, version: e.loaded ? e.version : null, status: e.status, error: e.error };
   e.listeners.forEach((l) => l());
 }
 
@@ -126,11 +126,12 @@ function load(key: string, force = false, background = false): Promise<void> {
   return e.loading;
 }
 
-async function flush(key: string, keepalive = false) {
+async function flush(key: string, keepalive = false, restore?: { value: unknown; version: number }) {
   const e = entry(key);
   window.clearTimeout(e.timer);
-  if (e.inflight || e.pending == null) return;
-  const v = e.pending;
+  if (e.inflight || (!restore && e.pending == null)) return;
+  const v = restore ? restore.value : e.pending;
+  const previousStatus = e.status;
   e.pending = null;
   e.inflight = true;
   e.sentAt = Date.now();
@@ -138,23 +139,30 @@ async function flush(key: string, keepalive = false) {
   emit(e);
   judgeOutage(); // a save that never answers counts too
   try {
-    const doc: Doc<unknown> = await api.put(key, v, e.version, keepalive);
+    const doc: Doc<unknown> = await api.put(key, v, restore?.version ?? e.version, keepalive);
     saveWorked();
     if (readDrafts(key).some((d) => same(d.value, v))) clearDrafts(key);
     e.version = doc.version;
+    if (restore && e.pending == null) e.value = doc.value;
     e.status = e.pending != null ? 'unsaved' : 'saved';
     e.error = null;
+    return 'saved';
   } catch (err) {
     if (err instanceof ApiError && err.status === 409 && err.body?.current) {
       saveWorked(); // the server answered
       const cur = err.body.current as Doc<unknown>;
       const mine = e.pending ?? v; // the newest local text (edits made while the save was out sit on top of it)
-      if (!same(v, mine) && !same(v, cur.value)) saveDraft(key, v, cur.version);
-      if (!same(mine, cur.value)) saveDraft(key, mine, cur.version);
+      if (!restore && !same(v, mine) && !same(v, cur.value)) saveDraft(key, v, cur.version);
+      if ((!restore || e.pending != null) && !same(mine, cur.value)) saveDraft(key, mine, cur.version);
       e.version = cur.version;
       e.value = cur.value;
       e.pending = null;
       e.status = 'conflict';
+      return 'changed';
+    } else if (restore) {
+      // The draft is already stored. A replacement must be retried explicitly.
+      e.status = e.pending != null ? 'unsaved' : previousStatus;
+      return 'failed';
     } else {
       if (e.pending == null) e.pending = v; // keep it for the retry
       const offline = err instanceof ApiError && err.status === 0;
@@ -216,10 +224,13 @@ function refreshOpen() {
   entries.forEach((e, key) => { if (e.listeners.size) refreshKey(key, REFRESH_INTERVAL); });
 }
 
-/** Put a kept draft back as the document's next version (written over the server's, which the person confirmed). */
-export async function restoreDraft(key: string, value: unknown) {
-  await updateKey(key, () => value, () => value);
-  await flush(key);
+/** Replace only the server revision shown when the person opened the confirmation. */
+export async function restoreDraft(key: string, value: unknown, reviewedVersion: number) {
+  const e = entry(key);
+  if (e.version !== reviewedVersion) return 'changed';
+  if (!e.loaded || e.pending != null || e.inflight) return 'failed';
+  e.edits = (e.edits ?? 0) + 1;
+  return (await flush(key, false, { value, version: reviewedVersion })) ?? 'failed';
 }
 
 /** Forget a document (a team project one has left): the next use loads it anew. */
@@ -242,14 +253,14 @@ export const hasPending = () => [...entries.values()].some((e) => e.pending != n
 
 /** One document, loaded from the server and saved back a moment after each change. */
 export function useDoc<T>(key: string, fallback: () => T) {
-  const e = entry(key);
   const subscribe = useCallback((l: () => void) => { const en = entry(key); en.listeners.add(l); return () => { en.listeners.delete(l); }; }, [key]);
   const snap = useSyncExternalStore(subscribe, () => entry(key).snap);
   useEffect(() => { load(key); }, [key]);
   const update = useCallback((fn: (v: T) => T) => updateKey(key, fallback, fn), [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const value = e.loaded ? ((snap.value as T | null) ?? fallback()) : null;
+  const value = snap.version != null ? ((snap.value as T | null) ?? fallback()) : null;
   return {
     value,
+    version: snap.version,
     update,
     status: snap.status,
     error: snap.error,

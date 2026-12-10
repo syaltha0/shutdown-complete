@@ -279,6 +279,8 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     notice: 'Bu sayfa başka bir cihazda değişti. Senin değişikliklerin saklandı.',
     show: 'Değişikliklerimi göster', hide: 'Gizle', dismiss: 'Yok say',
     restore: 'Benimkini geri yükle', restoreAsk: 'Senin sürümün, sunucudaki sürümün üzerine yazılacak.', restoreYes: 'Evet, geri yükle', cancel: 'Vazgeç',
+    comparisonChanged: 'Sunucudaki sürüm değişti. Geri yüklemeden önce güncellenen karşılaştırmayı incele.',
+    restoreFailed: 'Taslağın geri yüklenemedi. Taslağı burada bulabilirsin.',
     copy: 'Metni kopyala', copied: 'Kopyalandı',
     server: 'Sunucu', mine: 'Benim', none: '—', hiddenDiff: 'Fark, burada gösterilmeyen alanlarda.',
     words: { blocks: 'Bloklar', tasks: 'Görevler', notes: 'Notlar', goals: 'Hedefler', dates: 'Tarihler', items: 'Maddeler', lists: 'Listeler', workday: 'Çalışma günü', metrics: 'Metrikler', ritual: 'Kapanış adımları', schedule: 'Haftalık çizelge', templates: 'Gün şablonları', other: 'Metin' },
