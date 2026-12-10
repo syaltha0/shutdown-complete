@@ -486,7 +486,7 @@ try {
           }
           await page.goto(destination.href);
           await page.locator('main h1').first().waitFor();
-          if (id === 'focus-block') await page.locator('.focus-setup button:enabled').waitFor();
+          if (id === 'focus-block') await page.locator('.focus-setup button[type=submit]:enabled').waitFor();
           await page.evaluate(() => document.fonts.ready);
           await page.evaluate(() => {
             window.overlayOpener = document.activeElement;
