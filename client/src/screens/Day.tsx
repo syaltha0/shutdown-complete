@@ -296,10 +296,15 @@ export function Day({ date }: { date: string }) {
 
   function applyTpl(t: DayTemplate) {
     if (isExcepted(settings.exceptions, date, t.id)) return;
-    const res = applyTemplate(col, t, floor);
-    setCols((cols) => cols.map((c, i) => (i === cols.length - 1 ? { ...c, blocks: res.blocks } : c)));
+    let added = 0;
+    setCols((cols) => {
+      const last = cols[cols.length - 1];
+      const res = applyTemplate(last, t, Math.max(r0, last.from ?? r0));
+      added = res.added;
+      return cols.map((c, i) => (i === cols.length - 1 ? { ...c, blocks: res.blocks } : c));
+    });
     setTplOpen(false);
-    setFlash(T.tplApplied(res.added));
+    setFlash(T.tplApplied(added));
   }
 
   // where on the active column a pointer is, as a quarter-hour slot of half an hour
@@ -488,7 +493,7 @@ export function Day({ date }: { date: string }) {
         onClose={closeEditor}
       />
       <TemplatesDialog
-        open={tplOpen} templates={templates} canSave={col.blocks.length > 0} weekday={weekday}
+        open={tplOpen} templates={templates} column={col} floor={floor} canSave={col.blocks.length > 0} weekday={weekday}
         onApply={applyTpl} onClose={() => setTplOpen(false)}
         onSave={(name, days) => {
           updateSettings((s) => ({ ...s, templates: [...(s.templates ?? []), templateFromBlocks(name, days, col.blocks)] }));
