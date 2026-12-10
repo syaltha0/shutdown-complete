@@ -939,12 +939,11 @@ app.post('/api/admin/backups', async (c) => {
   await bk.make('manual');
   return c.json({ list: bk.list(), keep: bk.keep, hour: bk.hour });
 });
-app.get('/api/admin/backups/:name', (c) => {
+app.get('/api/admin/backups/:name', async (c) => {
   const name = c.req.param('name');
-  if (name.includes('..') || /[%/\\]/.test(name)) return fail(c, 'not-found', 404);
-  const f = bk.file(name);
-  if (!f) return fail(c, 'not-found', 404);
-  return new Response(bk.stream(f), { headers: { 'Cache-Control': 'no-store', 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${c.req.param('name')}"` } });
+  const stream = await bk.open(name);
+  if (!stream) return fail(c, 'not-found', 404);
+  return new Response(stream, { headers: { 'Cache-Control': 'no-store', 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${name}"` } });
 });
 app.post('/api/admin/backups/upload', async (c) => {
   if (limited(`backup:${uid(c)}`, 12, 3600_000)) return fail(c, 'too-many', 429);
