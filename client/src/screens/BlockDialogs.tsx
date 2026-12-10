@@ -71,7 +71,7 @@ export function BlockEditor({
         <BlockTaskLink block={block} day={day} date={date} />
         <div className="field">
           <label htmlFor="be-label">{T.whatFor}</label>
-          <input id="be-label" className="input" autoFocus value={block.label} placeholder={T.labelPh}
+          <input id="be-label" className="input" data-overlay-focus value={block.label} placeholder={T.labelPh}
             onChange={(e) => onChange({ label: e.target.value, taskLabelCustom: true })} />
         </div>
         <div className="row2">
@@ -208,7 +208,7 @@ export function ReviseDialog({
         </p>
         <div className="field">
           <label htmlFor="rv-at">{T.redrawFromLabel}</label>
-          <select id="rv-at" className="input num" value={at} onChange={(e) => setAt(Number(e.target.value))}>
+          <select id="rv-at" className="input num" data-overlay-focus value={at} onChange={(e) => setAt(Number(e.target.value))}>
             {times(min, max - 15).map((m) => <option key={m} value={m}>{clock(m)}</option>)}
           </select>
         </div>

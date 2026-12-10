@@ -212,7 +212,7 @@ function CountdownForm({ initial, onSave, onRemove, onCancel }: { initial?: Coun
   const fields = <>
     <div className="field">
       <label htmlFor="cd-name">{T.cdName}</label>
-      <input id="cd-name" className="input" value={name} placeholder={T.cdNamePh} onChange={(e) => setName(e.target.value)} />
+      <input id="cd-name" className="input" data-overlay-focus={onCancel ? true : undefined} value={name} placeholder={T.cdNamePh} onChange={(e) => setName(e.target.value)} />
     </div>
     <div className="field">
       <span className="label" id="cd-kind">{T.cdKind}</span>

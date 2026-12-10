@@ -105,7 +105,7 @@ export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClos
         </Segmented>
         {mode === 'file' ? (
           <label className="field"><span>{W.fileLabel}</span>
-            <input type="file" accept=".ics,text/calendar" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) readFile(f); }} />
+            <input type="file" data-overlay-focus accept=".ics,text/calendar" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) readFile(f); }} />
             <span className="hint">{W.fileHint}</span>
           </label>
         ) : (

@@ -237,7 +237,7 @@ function ProjectDialog({ value, onClose, onSave }: { value: { kind: 'personal' |
           {!value.edit && <p className="muted">{team ? T.kbTeamNote : T.kbPersonalNote}</p>}
           <div className="field">
             <label htmlFor="kp-name">{T.kbProjectTitle}</label>
-            <input id="kp-name" className="input" autoFocus maxLength={120} value={name} placeholder={T.kbProjectTitlePh} onChange={(e) => setName(e.target.value)} />
+            <input id="kp-name" className="input" data-overlay-focus maxLength={120} value={name} placeholder={T.kbProjectTitlePh} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="field">
             <label htmlFor="kp-desc">{T.kbProjectDesc} <span className="muted">{T.kbOptional}</span></label>

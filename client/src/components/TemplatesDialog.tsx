@@ -78,7 +78,7 @@ export function TemplatesDialog({
   }
 
   return (
-    <OverlayDialog open={open} className="sheet" labelledBy="tp-title" title={T.tplTitle} onClose={onClose}
+    <OverlayDialog open={open} className="sheet" labelledBy="tp-title" focusTitle={!canSave} title={T.tplTitle} onClose={onClose}
       form={{ onSubmit: (e) => { e.preventDefault(); if (name.trim()) onSave(name.trim(), days); } }} footer={<>
         <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>
           <div className="right"><button type="submit" className="btn primary" disabled={!canSave || !name.trim()}>{T.tplSave}</button></div>
@@ -103,7 +103,7 @@ export function TemplatesDialog({
             <>
               <div className="field">
                 <label htmlFor="tp-name">{T.tplName}</label>
-                <input id="tp-name" className="input" value={name} placeholder={T.tplNamePh} onChange={(e) => setName(e.target.value)} />
+                <input id="tp-name" className="input" data-overlay-focus value={name} placeholder={T.tplNamePh} onChange={(e) => setName(e.target.value)} />
               </div>
               <div className="field">
                 <span className="label">{T.tplDays}</span>

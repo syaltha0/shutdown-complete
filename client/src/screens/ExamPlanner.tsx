@@ -89,7 +89,7 @@ export function ExamPlanner({ open, exam, onClose, start }: { open: boolean; exa
         <div className="row2">
           <div className="field">
             <label htmlFor="ex-name">{T.examName}</label>
-            <input id="ex-name" className="input" value={e.name} placeholder={T.examNamePh} autoFocus={!exam} onChange={(ev) => set({ name: ev.target.value })} />
+            <input id="ex-name" className="input" data-overlay-focus value={e.name} placeholder={T.examNamePh} onChange={(ev) => set({ name: ev.target.value })} />
           </div>
           <div className="field">
             <label htmlFor="ex-date">{T.examDate}</label>
