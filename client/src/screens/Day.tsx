@@ -6,6 +6,7 @@ import { ListedRows } from '../components/overview/Today';
 import { inView } from '../lib/tasks';
 import { confirmAction } from '../components/ConfirmDialog';
 import { busyCalendarIntervals, suggestBlockStart } from '../lib/layout';
+import { splitBlock } from '../lib/blockSplit';
 import { closeShutdown, emptyInbox, type InboxDoc } from '../lib/model';
 import { decideMoves } from '../lib/taskDeferral';
 import { FocusLog } from '../components/FocusLog';
@@ -186,6 +187,19 @@ export function Day({ date }: { date: string }) {
     setCols((cols) => cols.map((c, i) => (i === cols.length - 1 ? { ...c, blocks: c.blocks.filter((b) => b.id !== gone.id) } : c)));
     offerUndo(T.deleted(gone.label || T.untitledBlock), () =>
       setCols((cols) => cols.map((c, i) => (i === cols.length - 1 ? { ...c, blocks: [...c.blocks, gone].sort((a, z) => a.start - z.start) } : c))));
+  }
+  function splitOpenBlock(target: Block, at: number) {
+    const parts = splitBlock(target, at, uid());
+    if (!parts) return;
+    const [first, second] = parts;
+    setCols((cols) => cols.map((c, i) => (i === cols.length - 1
+      ? { ...c, blocks: c.blocks.flatMap((b) => (b.id === target.id ? [first, second] : [b])).sort((a, z) => a.start - z.start) }
+      : c)));
+    offerUndo(T.blockSplitDone(target.label || T.untitledBlock), () =>
+      setCols((cols) => cols.map((c, i) => (i === cols.length - 1
+        ? { ...c, blocks: c.blocks.filter((b) => b.id !== second.id).map((b) => (b.id === first.id ? target : b)).sort((a, z) => a.start - z.start) }
+        : c))));
+    closeEditor();
   }
   // The calendar moved or dropped the event behind a block. Only the plan changes, and only its active column, never before
   // that column's start (as with every other edit); nothing is written to the calendar.
@@ -497,6 +511,7 @@ export function Day({ date }: { date: string }) {
           setDraft(null);
           setOpenId(null);
         }}
+        onSplit={!draft && openBlock ? (at) => splitOpenBlock(openBlock, at) : undefined}
         onClose={closeEditor}
       />
       <TemplatesDialog

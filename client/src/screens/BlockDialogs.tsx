@@ -7,6 +7,7 @@ import { clock, duration, shortDate } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import type { Drift } from '../lib/drift';
 import { activeColumn, KIND_IDS, type Block, type DayDoc } from '../lib/model';
+import { canSplitBlock, defaultSplitAt, splitOptions } from '../lib/blockSplit';
 import { kindSwatch, type ReviseMode } from './TimeGrid';
 import { Segmented } from '../components/Segmented';
 import { DayChips } from '../components/TemplatesDialog';
@@ -20,7 +21,7 @@ function times(min: number, max: number) {
 
 /** Edits one block of the active column. Every change applies at once; Done closes. */
 export function BlockEditor({
-  onSave, date, day, block, min, max, onChange, onDelete, onClose, subjects = [], repeatDays = [], onRepeat, estimate, repeatEvery = 1, onRepeatEvery, drift, onDrift, noFreeSlot,
+  onSave, date, day, block, min, max, onChange, onDelete, onSplit, onClose, subjects = [], repeatDays = [], onRepeat, estimate, repeatEvery = 1, onRepeatEvery, drift, onDrift, noFreeSlot,
 }: {
   onSave?: () => void;
   noFreeSlot?: boolean;
@@ -31,6 +32,7 @@ export function BlockEditor({
   max: number;
   onChange: (patch: Partial<Block>) => void;
   onDelete: () => void;
+  onSplit?: (at: number) => void;
   onClose: () => void;
   /** subjects given before, offered as suggestions */
   subjects?: string[];
@@ -48,6 +50,12 @@ export function BlockEditor({
 }) {
   const T = useT();
   const kind = block ? T.kinds[block.kind] : null;
+  const canSplit = !!block && !!onSplit && canSplitBlock(block);
+  const splitChoices = canSplit ? splitOptions(block) : [];
+  const defaultAt = canSplit ? defaultSplitAt(block) : null;
+  const [splitAt, setSplitAt] = useState<number | null>(defaultAt);
+  useEffect(() => { setSplitAt(defaultAt); }, [block?.id, block?.start, block?.end, defaultAt]);
+  const effectiveSplitAt = splitAt !== null && splitChoices.includes(splitAt) ? splitAt : (defaultAt ?? splitChoices[0]);
   return (
     block && kind && <OverlayDialog className="sheet block-editor-sheet" labelledBy="be-title"
       title={block.label ? T.editBlock : T.newBlock} onClose={onClose}
@@ -86,6 +94,17 @@ export function BlockEditor({
             {T.estHint(Math.round((estimate.ratio - 1) * 100), estimate.n)}{' '}
             <button type="button" className="card-link" onClick={() => onChange({ end: Math.min(max, block.start + estimate.suggested) })}>{T.estApply(duration(estimate.suggested))}</button>
           </p>
+        )}
+        {canSplit && splitChoices.length > 0 && (
+          <div className="field">
+            <label htmlFor="be-split-at">{T.splitBlockAt}</label>
+            <div className="row2">
+              <select id="be-split-at" className="input num" value={effectiveSplitAt} onChange={(e) => setSplitAt(Number(e.target.value))}>
+                {splitChoices.map((m) => <option key={m} value={m}>{clock(m)}</option>)}
+              </select>
+              <button type="button" className="btn" onClick={() => onSplit!(effectiveSplitAt)}>{T.splitBlock}</button>
+            </div>
+          </div>
         )}
         <div className="field">
           <span className="label" id="be-kind">{T.kind}</span>
