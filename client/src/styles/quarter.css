@@ -31,3 +31,15 @@
 
 /* the quarter's review date sits in the title meta row as a quiet chip */
 .quarter-review input { height: 24px; padding: 0 2px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-small); cursor: pointer; }
+
+@media (max-width: 860px) {
+  .quarter-periods { flex-wrap: wrap; }
+  .quarter-layout > .panel { overflow-x: auto; }
+}
+
+@media (max-width: 480px) {
+  .quarter-weeks th, .quarter-weeks td { padding-inline: 8px; }
+  .quarter-weeks th, .quarter-weeks td:first-child { white-space: normal; }
+  .quarter-weeks th:first-child, .quarter-weeks td:first-child { padding-left: 12px; }
+  .quarter-weeks th:last-child, .quarter-weeks td:last-child { padding-right: 12px; }
+}
