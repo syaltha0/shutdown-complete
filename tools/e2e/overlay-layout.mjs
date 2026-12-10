@@ -65,24 +65,44 @@ try {
     await c.close();
   }
 
-  // 3. Task templates sheet at 390x844
+  // 3. Task templates sheet at 390x844 with simulated on-screen keyboard height
   {
+    const inboxDoc = (await api.get('inbox')).value ?? {};
+    const longItems = Array.from({ length: 24 }, (_, i) => ({ text: `Template checklist step ${i + 1}`, estimate: 15 }));
+    await api.put('inbox', {
+      items: [],
+      ...inboxDoc,
+      templates: [{ id: 'tpl-long', name: 'Long checklist', items: longItems }],
+    });
     const { c, p } = await makePage({ width: 390, height: 844 }, 'en');
     await p.goto(`${s.url}/tasks`);
     const tplBtn = p.getByRole('button', { name: /Templates/i }).first();
     await tplBtn.waitFor();
     await tplBtn.click();
-    const dlg = p.locator('dialog[open]').first();
+    const dlg = p.locator('dialog.tk-template-dialog.overlay-surface[open]').first();
     await dlg.waitFor();
-    const buttons = await dlg.locator('button').evaluateAll(els =>
-      els.filter(el => el.offsetParent !== null).map(el => {
-        const r = el.getBoundingClientRect();
-        return { top: r.top, bottom: r.bottom };
-      })
+    const kbHeight = 420;
+    const metrics = await dlg.evaluate((el, vh) => {
+      el.style.setProperty('--overlay-viewport-height', `${vh}px`);
+      el.style.setProperty('--overlay-viewport-top', '0px');
+      el.style.setProperty('--overlay-viewport-bottom', `${window.innerHeight - vh}px`);
+      const body = el.querySelector('.overlay-body');
+      const footerBtns = Array.from(el.querySelectorAll('.overlay-footer button')).map(btn => {
+        const r = btn.getBoundingClientRect();
+        return { text: btn.textContent?.trim() ?? '', primary: btn.classList.contains('primary'), top: r.top, bottom: r.bottom };
+      });
+      return {
+        bodyScrolls: !!body && body.scrollHeight > body.clientHeight,
+        footerBtns,
+      };
+    }, kbHeight);
+    check(
+      metrics.bodyScrolls && metrics.footerBtns.length >= 2 && metrics.footerBtns.every(r => r.top >= 0 && r.bottom <= kbHeight + 1),
+      `task templates sheet body scrolls internally and footer stays inside ${kbHeight}px visual viewport at 390x844 (${JSON.stringify(metrics)})`
     );
     check(
-      buttons.length > 0 && buttons.every(r => r.top >= 0 && r.bottom <= 845),
-      'task templates sheet controls are visible inside 390x844 viewport'
+      !metrics.footerBtns[0].primary && metrics.footerBtns[metrics.footerBtns.length - 1].primary,
+      'task templates sheet footer puts Cancel before primary action'
     );
     await c.close();
   }

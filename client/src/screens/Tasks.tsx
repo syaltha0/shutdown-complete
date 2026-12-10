@@ -570,46 +570,45 @@ function TaskTemplatesDialog({ mode, templates, lists, destination, onSave, onAp
 }) {
   const T = useT();
   const W = T.tkTemplates;
-  const dialog = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState('');
   const [chosen, setChosen] = useState('');
   const [target, setTarget] = useState(destination);
   const template = templates.find((entry) => entry.id === chosen) ?? templates[0];
   const list = lists.find((entry) => entry.id === target) ?? lists[0];
   const saving = mode === 'save';
-  useEffect(() => {
-    const previous = document.activeElement;
-    const modal = dialog.current;
-    modal?.showModal();
-    modal?.querySelector<HTMLElement>('input, select')?.focus();
-    return () => {
-      modal?.close();
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
-    };
-  }, []);
-  return <dialog ref={dialog} className="quick-capture tk-template-dialog" aria-labelledby="tk-template-title"
-    onCancel={(e) => { e.preventDefault(); onClose(); }}>
-    <header className="tk-template-actions">
-      <h2 id="tk-template-title">{saving ? W.saveAs : W.title}</h2>
-      <button type="button" className="btn ghost icon" aria-label={T.close} onClick={onClose}><IconX /></button>
-    </header>
-    {saving ? <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) onSave(name.trim()); }}>
-      <label>{W.name}<input className="input" value={name} onChange={(e) => setName(e.target.value)} required /></label>
-      <button type="submit" className="btn primary" disabled={!name.trim()}>{W.saveAs}</button>
-    </form> : template ? <form onSubmit={(e) => { e.preventDefault(); onApply(template, list.id); }}>
-      <label>{W.choose}<select className="input" value={template.id} onChange={(e) => setChosen(e.target.value)}>
-        {templates.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-      </select></label>
-      <div className="tk-template-preview" tabIndex={0}><TemplatePreview items={template.items} /></div>
-      <label>{W.target}<select className="input" value={list.id} onChange={(e) => setTarget(e.target.value)}>
-        {lists.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-      </select></label>
-      <div className="tk-template-actions">
-        <button type="submit" className="btn primary">{W.addTo(list.name)}</button>
-        <button type="button" className="btn ghost danger" onClick={() => onDelete(template)}>{W.delete}</button>
-      </div>
-    </form> : <p className="muted">{W.empty}</p>}
-  </dialog>;
+  const form = saving
+    ? { onSubmit: (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); if (name.trim()) onSave(name.trim()); } }
+    : template
+      ? { onSubmit: (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); onApply(template, list.id); } }
+      : undefined;
+  const footer = saving ? <>
+    <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
+    <button type="submit" className="btn primary" disabled={!name.trim()}>{W.saveAs}</button>
+  </> : template ? <>
+    <button type="button" className="btn ghost danger" onClick={() => onDelete(template)}>{W.delete}</button>
+    <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
+    <button type="submit" className="btn primary">{W.addTo(list.name)}</button>
+  </> : <button type="button" className="btn ghost" onClick={onClose}>{T.close}</button>;
+  return <OverlayDialog className="tk-template-dialog" labelledBy="tk-template-title"
+    title={saving ? W.saveAs : W.title} onClose={onClose} form={form} footer={footer}>
+    {saving ? (
+      <label className="field"><span>{W.name}</span>
+        <input className="input" data-overlay-focus="" value={name} onChange={(e) => setName(e.target.value)} required />
+      </label>
+    ) : template ? <>
+      <label className="field"><span>{W.choose}</span>
+        <select className="input" data-overlay-focus="" value={template.id} onChange={(e) => setChosen(e.target.value)}>
+          {templates.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+        </select>
+      </label>
+      <div className="tk-template-preview"><TemplatePreview items={template.items} /></div>
+      <label className="field"><span>{W.target}</span>
+        <select className="input" value={list.id} onChange={(e) => setTarget(e.target.value)}>
+          {lists.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+        </select>
+      </label>
+    </> : <p className="muted">{W.empty}</p>}
+  </OverlayDialog>;
 }
 
 /** The lists of one's own in the side column: pick, rename, colour, delete (with its tasks, undoable), add. */

@@ -325,3 +325,4 @@ label.btn { cursor: pointer; }
 }
 
 :root[data-theme="dark"] .week-focus-blocks i { background: var(--hue); }
+.tk-template-dialog .tk-template-preview { max-height: none; overflow: visible; }
