@@ -153,7 +153,7 @@ try {
 const smtp = await startSmtpSink();
 let mailServer;
 try {
- mailServer = await startServer({env:{SMTP_URL:smtp.url}});
+ mailServer = await startServer({env:{SMTP_URL:smtp.url,APP_URL:'https://planner.example.test'}});
  const owner = client(mailServer.url);
  assert.equal((await owner.call('/api/auth/setup',{email:'mailowner@example.test',password})).status,200);
  const mailDb = openDb(join(mailServer.dir,'planner.db'));
