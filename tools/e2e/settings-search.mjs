@@ -1,10 +1,12 @@
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 ﻿import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { launch } from '../lib/browser.mjs';
 import { client, startServer } from '../lib/server.mjs';
 import { demoAccount } from '../lib/demo.mjs';
 const srv = await startServer(), browser = await launch();
-const dir = process.env.LOCALAPPDATA + '/Temp/settings-review/savebar';
+const dir = join(tmpdir(), 'settings-review', '') + 'savebar';
 mkdirSync(dir, {recursive:true});
 let passed = 0;
 try {

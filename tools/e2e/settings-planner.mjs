@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os';
 import { saveSettings } from '../lib/settings.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +12,7 @@ const ctx = await browser.newContext({viewport:{width:1440,height:900}, reducedM
 await ctx.addCookies([{name:'sc_session', value:api.cookie.split('=')[1], url:srv.url}]);
 const page = await ctx.newPage();
 const stage = process.argv.includes('--before') ? 'before' : 'after';
-const dir = join(process.env.LOCALAPPDATA, 'Temp/settings-review/planner');
+const dir = join(tmpdir(), 'settings-review/planner');
 mkdirSync(dir,{recursive:true});
 let passed=0;
 const check=(name,ok)=>{if(!ok) throw new Error(name); passed++; console.log('PASS '+name);};

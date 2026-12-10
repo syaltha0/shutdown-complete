@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os';
 import { saveSettings } from '../lib/settings.mjs';
 import { createHmac } from 'node:crypto';
 import { base32Decode } from '../../server/src/auth.mjs';
@@ -21,7 +22,7 @@ const page = await ctx.newPage();
 // exercises the live status endpoint; reuse one real snapshot here to avoid its refresh rate limit.
 await page.route('**/api/admin/server-status', route => route.fulfill({ json: statusFixture.body }));
 const stage = process.argv.includes('--before') ? 'before' : 'after';
-const dir = join(process.env.LOCALAPPDATA, 'Temp/settings-review/account');
+const dir = join(tmpdir(), 'settings-review/account');
 mkdirSync(dir, { recursive: true });
 let passed = 0;
 const check = (name, ok) => { assert.ok(ok, name); passed++; console.log('PASS ' + name); };

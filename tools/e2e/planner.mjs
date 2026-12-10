@@ -383,7 +383,7 @@ try {
   {
     await page.goto(`${srv.url}/`);
     check('the overview opens at /', await page.getByRole('heading', { name: 'Overview', level: 1 }).waitFor({ timeout: 6000 }).then(() => true, () => false));
-    check('it draws today\'s plan as a line through the hours', (await page.locator('.b-track i').count()) > 0);
+    check('it draws today\'s plan as a line through the hours', await page.locator('.b-track i').first().waitFor({ timeout: 6000 }).then(() => true, () => false));
     check('it shows the week day by day', (await page.locator('.b-calendar a').count()) === 14 && (await page.locator('.b-calendar .today').count()) === 1);
     await page.locator('.b-open .b-round-action').click();
     await page.locator('dialog.quick-capture input').fill('Buy a notebook');
