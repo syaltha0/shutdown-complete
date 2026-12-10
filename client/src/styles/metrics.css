@@ -64,7 +64,15 @@
 /* the weekly table: figures sit together at the right, not spread across the card */
 .byweek th.n, .byweek td.n { width: 112px; font-variant-numeric: tabular-nums; }
 .byweek th:first-child, .byweek td:first-child { width: auto; }
-@media (max-width: 860px) { .byweek th.n, .byweek td.n { width: auto; } }
+@media (max-width: 860px) {
+  .byweek th.n, .byweek td.n { width: auto; }
+  .metric-weeks .metric-table-scroll { overflow-x: auto; }
+}
+@media (max-width: 480px) {
+  .byweek th, .byweek td { padding-inline: 8px; }
+  .byweek th:first-child, .byweek td:first-child { padding-left: 12px; }
+  .byweek th:last-child, .byweek td:last-child { padding-right: 12px; }
+}
 
 :root[data-motion="reduce"] .wd-track i, :root[data-motion="reduce"] .metric-kpis .kpi-value { animation: none; }
 
