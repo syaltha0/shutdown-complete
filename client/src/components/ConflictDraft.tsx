@@ -2,8 +2,7 @@ import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useT } from '../lib/i18n';
 import { today } from '../lib/dates';
 import { clearDrafts, describe, draftKeys, draftRevision, keysForPath, liveKeys, readDrafts, same, subscribeDrafts, toText, type Draft, type Section } from '../lib/drafts';
-import { restoreDraft } from '../lib/useDoc';
-import { useDoc } from '../lib/useDoc';
+import { restoreDraft, useDoc } from '../lib/useDoc';
 
 /**
  * Shown when a save lost to another device (409): the local version was kept as a draft. A quiet note, then on request
@@ -25,9 +24,13 @@ export function ConflictDraft({ path }: { path: string }) {
 function Note({ docKey, draft }: { docKey: string; draft: Draft }) {
   const T = useT(), D = T.draft;
   const [open, setOpen] = useState(false);
-  const [ask, setAsk] = useState(false);
+  const [reviewedVersion, setReviewedVersion] = useState<number | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreResult, setRestoreResult] = useState<'changed' | 'failed' | null>(null);
   const [copied, setCopied] = useState(false);
-  const { value: server } = useDoc<unknown>(docKey, () => null);
+  const { value: server, version } = useDoc<unknown>(docKey, () => null);
+  const comparisonChanged = reviewedVersion != null && reviewedVersion !== version;
+  const ask = reviewedVersion != null && !comparisonChanged;
   const sides = useMemo(() => {
     const a = describe(docKey, server, D.words), b = describe(docKey, draft.value, D.words);
     return { a, b, hidden: !same(server, draft.value) && a.every((s, i) => same(s.lines, b[i].lines)) };
@@ -35,13 +38,20 @@ function Note({ docKey, draft }: { docKey: string; draft: Draft }) {
   const copy = () => {
     navigator.clipboard?.writeText(sides.hidden ? JSON.stringify(draft.value, null, 2) : toText(sides.b)).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); }, () => { /* the clipboard is not available */ });
   };
+  const confirmRestore = async (reviewed: number) => {
+    setRestoring(true);
+    const result = await restoreDraft(docKey, draft.value, reviewed);
+    setRestoring(false);
+    setReviewedVersion(null);
+    setRestoreResult(result === 'saved' ? null : result);
+  };
   return (
     <div className="draft" role="status">
       <div className="draft-head">
         <span>{D.notice}</span>
         <span className="draft-actions">
-          <button type="button" className="btn ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? D.hide : D.show}</button>
-          <button type="button" className="btn ghost" onClick={() => clearDrafts(docKey)}>{D.dismiss}</button>
+          <button type="button" className="btn ghost" aria-expanded={open} onClick={() => { setReviewedVersion(null); setOpen(!open); }}>{open ? D.hide : D.show}</button>
+          <button type="button" className="btn ghost" disabled={restoring} onClick={() => clearDrafts(docKey)}>{D.dismiss}</button>
         </span>
       </div>
       {open && (
@@ -53,15 +63,17 @@ function Note({ docKey, draft }: { docKey: string; draft: Draft }) {
           </div>
           {sides.hidden && <><p className="muted draft-hidden">{D.hiddenDiff}</p><div className="draft-cols"><Row server={{ title: D.server, lines: [JSON.stringify(server, null, 2)], prose: true }} mine={{ title: D.mine, lines: [JSON.stringify(draft.value, null, 2)], prose: true }} none={D.none} /></div></>}
           <div className="draft-foot">
+            {(comparisonChanged || restoreResult === 'changed') && <span>{D.comparisonChanged}</span>}
+            {restoreResult === 'failed' && <span>{D.restoreFailed}</span>}
             {ask ? (
               <>
                 <span>{D.restoreAsk}</span>
-                <button type="button" className="btn primary" onClick={() => { void restoreDraft(docKey, draft.value); }}>{D.restoreYes}</button>
-                <button type="button" className="btn ghost" onClick={() => setAsk(false)}>{D.cancel}</button>
+                <button type="button" className="btn primary" disabled={restoring} onClick={() => { void confirmRestore(reviewedVersion); }}>{D.restoreYes}</button>
+                <button type="button" className="btn ghost" disabled={restoring} onClick={() => setReviewedVersion(null)}>{D.cancel}</button>
               </>
             ) : (
               <>
-                <button type="button" className="btn" onClick={() => setAsk(true)}>{D.restore}</button>
+                <button type="button" className="btn" disabled={restoring || version == null} onClick={() => { setRestoreResult(null); setReviewedVersion(version); }}>{D.restore}</button>
                 <button type="button" className="btn ghost" onClick={copy}>{copied ? D.copied : D.copy}</button>
               </>
             )}

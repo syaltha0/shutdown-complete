@@ -34,7 +34,34 @@ try {
   }
   const settings=await api.get('settings'); await api.put('settings',{...settings.value,lang:'en'}); await p.reload();
   await p.getByRole('button',{name:'Show my changes'}).click();
-  await p.getByRole('button',{name:'Restore mine',exact:true}).click(); await p.getByRole('button',{name:'Yes, restore'}).click();
+  const restore = p.getByRole('button', { name: 'Restore mine', exact: true });
+  const confirm = p.getByRole('button', { name: 'Yes, restore' });
+  const comparison = p.locator('.draft-cols');
+  const changedNotice = p.getByText('The server version changed. Review the updated comparison before restoring.');
+  await restore.click();
+  await confirm.waitFor();
+  await a.locator('.notes-area').fill('Server notes after background refresh');
+  await wait(async () => (await api.get(key)).value.notes === 'Server notes after background refresh');
+  await p.clock.fastForward(31_000);
+  await wait(async () => (await comparison.textContent()).includes('Server notes after background refresh'));
+  check(await confirm.count() === 0 && await changedNotice.isVisible() && (await comparison.textContent()).includes('My kept notes'), 'a background refresh invalidates the open confirmation and keeps the draft');
+
+  // Hold the comparison at the reviewed version until the PUT gets a real 409.
+  const dayDoc = `/api/doc/${encodeURIComponent(key)}`;
+  await p.route(`**${dayDoc}`, (r) => r.request().method() === 'GET' ? r.abort() : r.continue());
+  await restore.click();
+  await confirm.waitFor();
+  await a.locator('.notes-area').fill('Server notes after confirmation opened again');
+  await wait(async () => (await api.get(key)).value.notes === 'Server notes after confirmation opened again');
+  const rejected = p.waitForResponse((r) => r.url().endsWith(dayDoc) && r.request().method() === 'PUT' && r.status() === 409);
+  await confirm.click();
+  await rejected;
+  await changedNotice.waitFor();
+  const refreshed = await comparison.textContent();
+  check(await confirm.count() === 0 && refreshed.includes('Server notes after confirmation opened again') && refreshed.includes('My kept notes') && (await api.get(key)).value.notes === 'Server notes after confirmation opened again', 'a restore rejected with 409 preserves the newer server revision and refreshes the comparison');
+  await p.unroute(`**${dayDoc}`);
+  await restore.click();
+  await confirm.click();
   await wait(async()=> (await api.get(key)).value.notes==='My kept notes'); await p.locator('.draft').waitFor({state:'detached'});
   await a.reload(); check(await a.locator('.notes-area').inputValue()==='My kept notes','restored version reaches other context');
   await a.locator('.notes-area').fill('New server notes'); await wait(async()=> (await api.get(key)).value.notes==='New server notes');
