@@ -9,6 +9,16 @@ const from = process.env.MAIL_FROM || 'Shutdown Complete <no-reply@localhost>';
 
 export const mailEnabled = !!transport;
 
+function configuredOrigin(value) {
+  if (!/^https?:\/\/[^/?#\\@\s]+\/?$/i.test(value)) return '';
+  return URL.parse(value)?.origin || '';
+}
+
+export const appOrigin = configuredOrigin((process.env.APP_URL || '').trim());
+if (mailEnabled && !appOrigin) {
+  console.error('[mail] SMTP_URL is configured but APP_URL is missing or invalid. Set APP_URL to an HTTP(S) origin to enable e-mail confirmation, password reset, e-mail change and invite messages.');
+}
+
 const T = {
   en: {
     testSubject: 'Test e-mail', testBody: 'This is a test e-mail from Shutdown Complete',
@@ -68,13 +78,19 @@ async function send(to, subject, text) {
 const t = (lang) => T[lang] || T.en;
 /** Any message (the weekly review). */
 export const sendMail = (to, subject, text) => send(to, subject, text);
-export const sendVerify = (u, link) => send(u.email, t(u.lang).verifySubject, t(u.lang).verifyBody(u.name, link));
-export const sendReset = (u, link) => send(u.email, t(u.lang).resetSubject, t(u.lang).resetBody(u.name, link));
-export const sendEmailChange = (u, address, link) => send({ address, name: '' }, t(u.lang).emailChangeSubject, t(u.lang).emailChangeBody(u.name, link));
+
+async function sendTokenMail(to, subject, path, render) {
+  if (!appOrigin) return false;
+  return send(to, subject, render(appOrigin + path));
+}
+
+export const sendVerify = (u, token) => sendTokenMail(u.email, t(u.lang).verifySubject, `/verify?token=${token}`, (link) => t(u.lang).verifyBody(u.name, link));
+export const sendReset = (u, token) => sendTokenMail(u.email, t(u.lang).resetSubject, `/reset?token=${token}`, (link) => t(u.lang).resetBody(u.name, link));
+export const sendEmailChange = (u, address, token) => sendTokenMail({ address, name: '' }, t(u.lang).emailChangeSubject, `/api/auth/email-change?token=${token}`, (link) => t(u.lang).emailChangeBody(u.name, link));
 export const sendEmailChanged = (u) => send({ address: u.email, name: '' }, t(u.lang).emailChangedSubject, t(u.lang).emailChangedBody(u.name));
 export const sendPasswordChanged = (u) => send(u.email, t(u.lang).changedSubject, t(u.lang).changedBody(u.name));
 export const sendApproved = (u, link) => send(u.email, t(u.lang).approvedSubject, t(u.lang).approvedBody(u.name, link));
-export const sendInvite = (to, lang, who, link, days) => send(to, t(lang).inviteSubject(who), t(lang).inviteBody(who, link, days));
+export const sendInvite = (to, lang, who, token, days) => sendTokenMail(to, t(lang).inviteSubject(who), `/register?invite=${token}`, (link) => t(lang).inviteBody(who, link, days));
 export const sendRequest = (admin, who, note, link) => send(admin.email, t(admin.lang).requestSubject(who), t(admin.lang).requestBody(admin.name, who, note, link));
 export const sendWaiting = (admin, who, link) => send(admin.email, t(admin.lang).waitingSubject, t(admin.lang).waitingBody(admin.name, who, link));
 

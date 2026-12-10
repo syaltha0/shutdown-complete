@@ -26,15 +26,15 @@ import { davRoutes } from './caldav.mjs';
 import { davSync } from './davsync.mjs';
 import { applyPendingRestore, backups } from './backup.mjs';
 import { review, WEEK, weeklyMails } from './weekly.mjs';
-import { mailEnabled, sendTestMail, sendMail, sendApproved, sendEmailChange, sendEmailChanged, sendInvite, sendPasswordChanged, sendRequest, sendReset, sendVerify, sendWaiting } from './mail.mjs';
+import { appOrigin as APP_URL, mailEnabled, sendTestMail, sendMail, sendApproved, sendEmailChange, sendEmailChanged, sendInvite, sendPasswordChanged, sendRequest, sendReset, sendVerify, sendWaiting } from './mail.mjs';
 import { b64url, newChallenge, verifyAssertion, verifyRegistration } from './webauthn.mjs';
 import { eventsBetween, feedProblem, feedState, forgetFeed, loadFeed, parseFeed, RANGE_DAYS } from './calendar.mjs';
 
 const PROD = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT || 3000);
+const mailBaseUrl = APP_URL || `http://localhost:${PORT}`;
 const DATA_DIR = process.env.DATA_DIR || resolve('data');
 const STATIC_DIR = process.env.STATIC_DIR || resolve('client/dist');
-const APP_URL = (process.env.APP_URL || '').replace(/\/$/, '');
 const COOKIE = 'sc_session';
 const SHORT = 12 * 3600_000; // a session without "remember me": twelve hours from the last use
 const LONG = 30 * 24 * 3600_000; // with "remember me": thirty days from the last use
@@ -103,7 +103,6 @@ const body = (c) => c.req.json().catch(() => ({}));
 
 // ---------------- passkeys: the site they belong to, and short-lived challenges ----------------
 const rpIdOf = (c) => (APP_URL ? new URL(APP_URL).hostname : (c.req.header('x-forwarded-host') || c.req.header('host') || 'localhost').replace(/:\d+$/, ''));
-const originOf = (c) => (APP_URL ? new URL(APP_URL).origin : baseUrl(c));
 const challenges = new Map(); // challenge -> { userId, until }
 function rememberChallenge(userId = null) {
   const ch = newChallenge();
@@ -170,7 +169,7 @@ app.use('/api/*', async (c, next) => {
     const origin = c.req.header('origin');
     if (origin) {
       const host = c.req.header('x-forwarded-host') || c.req.header('host');
-      const ok = (() => { try { const o = new URL(origin); return o.host === host || (APP_URL && o.origin === new URL(APP_URL).origin); } catch { return false; } })();
+      const ok = (() => { try { const o = new URL(origin); return o.host === host || o.origin === APP_URL; } catch { return false; } })();
       if (!ok) return fail(c, 'origin', 403);
     }
   }
@@ -230,7 +229,7 @@ app.post('/api/auth/request-invite', async (c) => {
   if (!db.users.byEmail(email)) {
     db.requests.add(email, b.note, lang(b.lang));
     if (mailEnabled) {
-      for (const a of db.users.list().filter((x) => x.is_admin)) await sendRequest(db.users.byId(a.id), email, String(b.note || '').trim().slice(0, 200), `${baseUrl(c)}/settings/server`);
+      for (const a of db.users.list().filter((x) => x.is_admin)) await sendRequest(db.users.byId(a.id), email, String(b.note || '').trim().slice(0, 200), `${mailBaseUrl}/settings/server`);
     }
   }
   return c.json({ ok: true, mail: mailEnabled });
@@ -284,12 +283,12 @@ app.post('/api/auth/register', async (c) => {
   const approved = mode !== 'approve' || !!invite;
   const user = db.users.create({ email: b.email, name: b.name, password: hashPassword(b.password), verified: !mailEnabled, approved, lang: lang(b.lang) });
   if (!approved && mailEnabled) {
-    for (const a of db.users.list().filter((x) => x.is_admin)) await sendWaiting(db.users.byId(a.id), `${user.name} <${user.email}>`, `${baseUrl(c)}/settings/server`);
+    for (const a of db.users.list().filter((x) => x.is_admin)) await sendWaiting(db.users.byId(a.id), `${user.name} <${user.email}>`, `${mailBaseUrl}/settings/server`);
   }
   if (mailEnabled) {
     const token = randomToken();
     db.tokens.create(sha256(token), 'verify', user.id, new Date(Date.now() + 24 * 3600_000).toISOString());
-    await sendVerify(user, `${baseUrl(c)}/verify?token=${token}`);
+    await sendVerify(user, token);
     return c.json({ verify: true, pending: !approved });
   }
   db.requests.removeEmail(user.email);
@@ -318,7 +317,7 @@ app.post('/api/auth/resend', async (c) => {
     db.tokens.clear(u.id, 'verify');
     const token = randomToken();
     db.tokens.create(sha256(token), 'verify', u.id, new Date(Date.now() + 24 * 3600_000).toISOString());
-    await sendVerify(u, `${baseUrl(c)}/verify?token=${token}`);
+    await sendVerify(u, token);
   }
   return c.json({ ok: true });
 });
@@ -384,7 +383,7 @@ app.post('/api/auth/passkey', async (c) => {
   const stored = db.passkeys.get(String(b.credential?.id || ''));
   if (!stored) return fail(c, 'unknown-passkey', 401);
   try {
-    const count = verifyAssertion(b.credential, stored, { challenge: ch.challenge, origin: originOf(c), rpId: rpIdOf(c) });
+    const count = verifyAssertion(b.credential, stored, { challenge: ch.challenge, origin: baseUrl(c), rpId: rpIdOf(c) });
     db.passkeys.use(stored.id, count);
   } catch {
     return fail(c, 'bad-passkey', 401);
@@ -415,7 +414,7 @@ app.post('/api/auth/forgot', async (c) => {
     db.tokens.clear(u.id, 'reset');
     const token = randomToken();
     db.tokens.create(sha256(token), 'reset', u.id, recoveryExpiry());
-    await sendReset({ ...u, lang: lang(b.lang || u.lang) }, `${baseUrl(c)}/reset?token=${token}`);
+    await sendReset({ ...u, lang: lang(b.lang || u.lang) }, token);
   }
   // the same answer whether or not the address has an account
   return c.json({ ok: true, mail: mailEnabled });
@@ -564,7 +563,7 @@ app.post('/api/account/email', async (c) => {
       email, from: user.email, password: sha256(user.password),
     });
   });
-  if (!await sendEmailChange(user, email, `${baseUrl(c)}/api/auth/email-change?token=${token}`)) {
+  if (!await sendEmailChange(user, email, token)) {
     db.tokens.remove(hash);
     return fail(c, 'email-send-failed', 502);
   }
@@ -659,7 +658,7 @@ app.post('/api/account/passkeys', async (c) => {
   const ch = takeChallenge(b.credential?.response?.clientDataJSON);
   if (!ch || ch.userId !== user.id) return fail(c, 'expired', 410);
   try {
-    const p = verifyRegistration(b.credential, { challenge: ch.challenge, origin: originOf(c), rpId: rpIdOf(c) });
+    const p = verifyRegistration(b.credential, { challenge: ch.challenge, origin: baseUrl(c), rpId: rpIdOf(c) });
     if (db.passkeys.get(p.id)) return fail(c, 'already', 409);
     db.passkeys.add(user.id, p, String(b.name || '').trim() || 'Passkey');
     return c.json({ ok: true });
@@ -694,7 +693,7 @@ app.post('/api/account/delete', async (c) => {
 socialRoutes(app, { db, me, uid, fail, body, limited });
 
 // app passwords for CalDAV apps: listed, made (shown once), revoked
-const davInfo = (c) => ({ passwords: dav.list(uid(c)), url: `${originOf(c)}/dav/`, user: me(c).user.email });
+const davInfo = (c) => ({ passwords: dav.list(uid(c)), url: `${baseUrl(c)}/dav/`, user: me(c).user.email });
 app.get('/api/account/app-passwords', (c) => c.json(davInfo(c)));
 app.delete('/api/account/app-passwords', (c) => {
   db.appPasswords.revokeAll(uid(c));
@@ -798,7 +797,7 @@ app.post('/api/admin/requests/:id/invite', async (c) => {
   db.invites.create({ tokenHash: sha256(token), createdBy: uid(c), note: '', email: r.email, maxUses: 1, expiresAt: new Date(Date.now() + 7 * 24 * 3600_000).toISOString() });
   db.requests.remove(r.id);
   const link = `${baseUrl(c)}/register?invite=${token}`;
-  const sent = !!(mailEnabled && await sendInvite(r.email, r.lang, me(c).user.name, link, 7));
+  const sent = !!(mailEnabled && await sendInvite(r.email, r.lang, me(c).user.name, token, 7));
   return c.json({ link, sent, email: r.email, requests: requestRows(), invites: db.invites.list().map(inviteRow) });
 });
 app.delete('/api/admin/requests/:id', (c) => { db.requests.remove(c.req.param('id')); return c.json({ requests: requestRows() }); });
@@ -810,7 +809,7 @@ app.post('/api/admin/users/:id/approve', async (c) => {
   if (!u.approved) {
     db.users.set(u.id, { approved: 1 });
     adminAction(c, 'approve', uid(c), u.id);
-    if (mailEnabled) await sendApproved(u, `${baseUrl(c)}/login`);
+    if (mailEnabled) await sendApproved(u, `${mailBaseUrl}/login`);
   }
   return c.json({ users: userRows() });
 });
@@ -857,7 +856,7 @@ app.post('/api/admin/invites', async (c) => {
   });
   const link = `${baseUrl(c)}/register?invite=${token}`;
   // with e-mail set up, an invite for an address goes out by itself
-  const sent = !!(email && mailEnabled && await sendInvite(email, lang(b.lang), me(c).user.name, link, days > 0 ? Math.min(days, 365) : 0));
+  const sent = !!(email && mailEnabled && await sendInvite(email, lang(b.lang), me(c).user.name, token, days > 0 ? Math.min(days, 365) : 0));
   return c.json({ id, link, sent, invites: db.invites.list().map(inviteRow) });
 });
 const runningVersion = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
@@ -877,7 +876,7 @@ app.get('/api/admin/server-status', async (c) => {
  const result = { version: runningVersion, release: await checkRelease(), uptime: Math.floor(process.uptime()),
  backup: { last: list[0] ? {at:list[0].at,size:list[0].size} : null, attempt: bk.status(), count:list.length, keep:bk.keep, next:bk.hour>=0?next.toISOString():null },
  storage:await storage(DATA_DIR), accounts:users.length, pending:db.requests.count()+users.filter(u=>!u.approved).length,
- push:db.push.all().length, config:{vapid:!!push.publicKey,smtp:mailEnabled,appUrl:!!process.env.APP_URL},
+ push:db.push.all().length, config:{vapid:!!push.publicKey,smtp:mailEnabled,appUrl:!!APP_URL},
  nextcloud:{count:links.length, last:links.map(x=>x.lastSync).filter(Boolean).sort().at(-1)??null,errors:links.filter(x=>x.error).length}, calendars:feedStatus() };
  return c.json({...result,warnings:warnings(result)});
 });
@@ -1016,7 +1015,7 @@ app.post('/api/schedule/ics', async (c) => {
 
 // a week in review (weekly.mjs), and every Sunday by e-mail to those who ask for it
 app.get('/api/review/:week', (c) => (WEEK.test(c.req.param('week')) ? c.json({ ...review(db, uid(c), c.req.param('week')), mail: mailEnabled }) : fail(c, 'week')));
-if (mailEnabled) weeklyMails({ db, send: sendMail, baseUrl: () => APP_URL || `http://localhost:${PORT}` });
+if (mailEnabled) weeklyMails({ db, send: sendMail, baseUrl: () => mailBaseUrl });
 
 // ---------------- the planner's documents, one set per account ----------------
 
@@ -1092,6 +1091,5 @@ if (existsSync(STATIC_DIR)) {
 
 serve({ fetch: app.fetch, port: PORT, hostname: process.env.HOST || '0.0.0.0' }, (info) => {
   console.log(`Shutdown Complete listening on :${info.port}${db.users.count() === 0 ? ' — open it in a browser to create the first account' : ''}`);
-  if (mailEnabled && !APP_URL) console.warn('WARNING: SMTP_URL is set but APP_URL is not. Links in e-mails (password reset, address confirmation, invites) are then built from the request\'s Host header, which a visitor can choose. Set APP_URL to your public address.');
   if (!mailEnabled) console.log('E-mail is off (no SMTP_URL): sign-ups are not verified, and passwords are reset with: node server/src/cli.mjs reset-password <email>');
 });
