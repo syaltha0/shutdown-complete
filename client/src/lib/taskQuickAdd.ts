@@ -26,6 +26,16 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
   });
   take(/(?:^|\s)@([^\s#@]+)/gu, (m) => { result.tags = [...new Set([...(result.tags ?? []), m[1]])]; });
   take(/(?:^|\s)!([159])(?=\s|$)/g, (m) => { result.priority = Number(m[1]) as 1 | 5 | 9; });
+  // an interval: "4 günde bir", "her 4 günde", "her 4 gün", "every 4 days", "2 haftada bir", "every 3 months"
+  const unitOf = (w: string) => (/^(gün|günde|day|days)$/.test(w) ? 'day' : /^(hafta|haftada|week|weeks)$/.test(w) ? 'week' : /^(ay|ayda|month|months)$/.test(w) ? 'month' : null);
+  const interval = (n: string, w: string) => {
+    const every = Number(n), unit = unitOf(fold(w));
+    if (!unit || !(every >= 1 && every <= 365)) return false;
+    result.repeat = { every, unit };
+    result.due ??= base;
+  };
+  take(/(?:^|\s)(\d{1,3})\s+(günde|haftada|ayda)\s+(?:bir|1)(?=\s|$)/giu, (m) => interval(m[1], m[2]));
+  take(/(?:^|\s)(?:her|every)\s+(\d{1,3})\s+([\p{L}]+)(?=\s|$)/giu, (m) => interval(m[1], m[2]));
   take(/(?:^|\s)(her|every)\s+([\p{L}]+)(?=\s|$)/giu, (m) => {
     const word = fold(m[2]);
     const day = weekdays.findIndex((names) => names.includes(word));

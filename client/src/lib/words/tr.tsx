@@ -857,7 +857,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   defaultTaskReminder: 'Saatli görevler için varsayılan hatırlatma', defaultTaskReminderAbout: 'Göreve saat eklediğinde kurulur; her görevde değiştirebilirsin.',
   smartTaskSyntax: 'Yazıdan tarih ve saat tanıma', smartTaskSyntaxAbout: 'Görev yazarken tarih, saat, liste ve etiketleri algıla.',
   tkTools: 'Görünüm ve ayarlar', tkFilterEmptyHint: 'Sık kullandığın görünümü burada sakla.', tkQuickExamples: ['yarın 9', '#İş', '!1'],
-  tkQuickHelp: 'Örnek: Yaz yarın 9 #İş !1 @inceleme · her pazartesi',
+  tkQuickHelp: 'Örnek: Yaz yarın 9 #İş !1 @inceleme · her pazartesi · 4 günde bir',
   tkSearch: 'Görevlerde ara', tkSortLabel: 'Sıralama',
   tkSorts: { due: 'Teslim tarihine göre', priority: 'Önceliğe göre', start: 'Başlangıca göre', created: 'En yeni önce', title: 'Ada göre', manual: 'Kendi sıram' },
   tkFromLists: 'Listelerinden', tkDragHint: 'blok için saatlere sürükle', tkDragToDay: (t) => `${t}: saatlere sürükle`, tkAddToDay: (t) => `${t}: bu günün görevlerine ekle`, tkMoreInLists: (n) => `Listelerinde ${n} tane daha`,
@@ -884,8 +884,9 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   tkTaskLabel: 'Görev', tkClose: 'Kapat', tkList: 'Liste', tkStart: 'Başlangıç', tkDue: 'Teslim', tkPriority: 'Öncelik',
   tkPrios: { 0: 'Yok', 9: 'Düşük', 5: 'Orta', 1: 'Yüksek' },
   tkProgress: 'İlerleme', tkRepeat: 'Tekrar',
-  tkRepeats: { none: 'Tekrarlanmıyor', daily: 'Her gün', every2: '2 günde bir', weekdays: 'Hafta içi her gün (Pzt–Cum)', weekly: 'Her hafta', biweekly: '2 haftada bir', monthly: 'Her ay', yearly: 'Her yıl', custom: 'Özel…' },
+  tkRepeats: { none: 'Tekrarlanmıyor', daily: 'Her gün', every2: '2 günde bir', weekdays: 'Hafta içi her gün (Pzt–Cum)', weekly: 'Her hafta', biweekly: '2 haftada bir', monthly: 'Her ay', yearly: 'Her yıl', custom: 'N günde, haftada ya da ayda bir…' },
   tkEveryWord: 'Her', tkUnitLabel: 'Birim', tkOnDays: 'Şu günlerde',
+  tkEveryLead: '', tkEveryUnits: { day: () => 'günde bir', week: () => 'haftada bir', month: () => 'ayda bir', year: () => 'yılda bir' },
   tkUnits: { day: () => 'gün', week: () => 'hafta', month: () => 'ay', year: () => 'yıl' },
   tkEvery: (n, unit, days) => {
     const one = { day: 'her gün', week: 'her hafta', month: 'her ay', year: 'her yıl' }[unit];

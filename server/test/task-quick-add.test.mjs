@@ -63,3 +63,23 @@ test('unknown Turkish lists are previewed and resolve after creation', () => {
   assert.deepEqual(unknownTaskLists(text, lists), []);
   assert.equal(parseTaskDraft(text, lists, '2026-11-20').list, 'work');
 });
+
+for (const [input, every, unit] of [
+  ['Sula 4 günde bir', 4, 'day'], ['Sula her 4 günde', 4, 'day'], ['Water every 4 days', 4, 'day'],
+  ['Rapor 2 haftada bir', 2, 'week'], ['Invoice every 3 months', 3, 'month'], ['Koş her 2 gün', 2, 'day'],
+]) {
+  test(`quick add reads an interval: ${input}`, () => {
+    const parsed = parseTaskDraft(input, lists, '2026-12-10');
+    assert.deepEqual(parsed.repeat, { every, unit });
+    assert.equal(parsed.due, '2026-12-10');
+    assert.ok(!/\d/.test(parsed.text), parsed.text);
+    const read = parseTodo(taskIcs({ id: 'r', done: false, ...parsed }));
+    assert.equal(read.repeat.every, every);
+    assert.equal(read.repeat.unit, unit);
+  });
+}
+test('an interval keeps an explicit date and leaves odd numbers as text', () => {
+  assert.equal(parseTaskDraft('Sula 4 günde bir yarın', lists, '2026-12-10').due, '2026-12-11');
+  assert.equal(parseTaskDraft('Read 0 days', lists, '2026-12-10').repeat, undefined);
+  assert.equal(parseTaskDraft('Sula her 900 gün', lists, '2026-12-10').repeat, undefined);
+});

@@ -774,11 +774,11 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
             <div className="tk-rule">
               {custom && (
                 <span className="tk-every">
-                  <span>{T.tkEveryWord}</span>
+                  {T.tkEveryLead && <span>{T.tkEveryLead}</span>}
                   <input type="number" className="input num" min={1} max={365} value={r.every} aria-label={T.tkEveryWord}
                     onChange={(e) => setRepeat({ ...r, every: Math.max(1, Math.min(365, Number(e.target.value) || 1)) })} />
                   <select className="input" value={r.unit} aria-label={T.tkUnitLabel} onChange={(e) => setRepeat({ ...r, unit: e.target.value as Recur['unit'], days: e.target.value === 'week' ? r.days : undefined })}>
-                    {(['day', 'week', 'month', 'year'] as const).map((u) => <option key={u} value={u}>{T.tkUnits[u](r.every)}</option>)}
+                    {(['day', 'week', 'month', 'year'] as const).map((u) => <option key={u} value={u}>{T.tkEveryUnits[u](r.every)}</option>)}
                   </select>
                 </span>
               )}
