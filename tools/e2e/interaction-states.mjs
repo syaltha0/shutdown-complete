@@ -227,6 +227,30 @@ try {
         await page.locator('.focus-panel[role=dialog]').waitFor({ state: 'hidden' });
         assert.ok(await page.locator('.focus-config-anchor > button').evaluate(el => el === document.activeElement));
       }
+      if (path.startsWith('/review/')) {
+        const ratios = await page.evaluate(() => {
+          const rgb = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
+          const lum = value => {
+            const [r, g, b] = rgb(value).map(c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+          const panel = getComputedStyle(document.querySelector('.wr-chart')).backgroundColor;
+          const bar = [...document.querySelectorAll('.wr-cols i.pl, .wr-legend i.pl')].map(el => getComputedStyle(el).backgroundColor);
+          const focused = getComputedStyle(document.querySelector('.wr-legend i.fo')).backgroundColor;
+          return { bars: bar.map(c => ({ c, r: ratio(c, panel), chroma: Math.max(...rgb(c)) - Math.min(...rgb(c)), vsFocused: ratio(c, focused) })), n: bar.length };
+        });
+        assert.ok(ratios.n >= 2, 'planned bars and legend render');
+        for (const b of ratios.bars) {
+          assert.ok(b.r >= 3, theme + ' planned series contrast ' + b.r.toFixed(2) + ' >= 3:1 (' + b.c + ')');
+          assert.equal(b.chroma, 0, theme + ' planned series stays neutral grey');
+          assert.ok(b.vsFocused >= 1.2 || b.chroma === 0, 'planned series stays distinct from focused');
+        }
+        const day = page.locator('.wr-day').first();
+        await day.focus();
+        assert.notEqual(await day.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', theme + ' focused day link is visibly marked');
+        if (shots) await page.screenshot({ path: join(shots, theme + '-review.png') });
+      }
       if (path.startsWith('/year/')) {
         const day = page.locator('.year-cell[tabindex="0"]');
         const before = await day.getAttribute('href');

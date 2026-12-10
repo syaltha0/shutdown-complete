@@ -17,7 +17,7 @@
 .wr-axis span:last-child::after { border-color: var(--border); }
 .wr .wr-name { line-height: 16px; }
 .wr .wr-cols { position: relative; border-bottom: 0; }
-.wr .wr-cols i.pl, .wr .wr-legend i.pl { background: var(--control); }
+.wr .wr-cols i.pl, .wr .wr-legend i.pl { background: var(--line-strong); }
 .wr .wr-cols i[hidden] { visibility: hidden; }
 .wr-breakdown > .muted { padding: 8px 12px; border-radius: var(--radius-control); background: var(--ground); }
 .wr-loading { display: grid; gap: 16px; max-height: 320px; }
