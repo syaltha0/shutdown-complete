@@ -101,3 +101,13 @@ test('mixed imports roll back updates, inserts and optimistic versions', () => {
     assert.deepEqual(db.docs.all(user), before);
   }
 });
+
+test('a stored day always gets the fields readers dereference', () => {
+  const { value } = validateDocument(dayKey, { columns: [{ blocks: [] }] });
+  assert.deepEqual(value.tasks, []);
+  assert.equal(value.notes, '');
+  assert.deepEqual(value.metrics, {});
+  assert.deepEqual(value.shutdown, { done: false, at: null, steps: {} });
+  assert.deepEqual(validateDocument(dayKey, {}).value.columns, [{ from: null, closedAt: null, blocks: [] }]);
+  assert.throws(() => validateDocument(dayKey, { columns: 'x' }), withStatus(400));
+});

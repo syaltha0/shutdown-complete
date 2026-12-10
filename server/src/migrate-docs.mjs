@@ -19,11 +19,11 @@ export function upgradeDocument(key, value, fmt = 1, registry = documentMigratio
   return { value: next, fmt: current };
 }
 
-// Older writes could represent a day with tasks and no plan using an empty column list.
+// Older writes could leave a day without a plan (an empty column list) or without fields added later. Readers
+// dereference all of them, so the stored day always gets the defaults; existing values are kept as they are.
 export function completeEmptyDay(value) {
-  if (!Array.isArray(value?.columns) || value.columns.length !== 0) return value;
-  return {
-    notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} }, ...value,
-    columns: [{ from: null, closedAt: null, blocks: [] }],
-  };
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
+  const day = { tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} }, ...value };
+  if (day.columns === undefined || (Array.isArray(day.columns) && day.columns.length === 0)) day.columns = [{ from: null, closedAt: null, blocks: [] }];
+  return day;
 }
