@@ -1,0 +1,91 @@
+import { completeEmptyDay, DocumentFormatError, upgradeDocument } from './migrate-docs.mjs';
+
+const MAX_DOCUMENT_BYTES = 512 * 1024;
+const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const string = (value) => typeof value === 'string';
+const number = Number.isFinite;
+const boolean = (value) => typeof value === 'boolean';
+const array = (check) => (value) => Array.isArray(value) && value.every(check);
+const optional = (check) => (value) => value === undefined || check(value);
+const nullable = (check) => (value) => value === null || check(value);
+const shape = (fields) => {
+  const entries = Object.entries(fields);
+  return (value) => object(value) && entries.every(([field, check]) => check(value[field]));
+};
+
+// Check fields used by readers and leave other fields intact for round trips.
+const strings = array(string);
+const named = shape({ id: string, name: string });
+const textItem = { id: string, text: string };
+const item = shape({
+  ...textItem, done: boolean, notes: optional(string), tags: optional(strings),
+  steps: optional(array((step) => item(step))), repeat: optional(object), plannedRepeat: optional(object),
+});
+const items = array(item);
+const blockFields = { start: number, end: number, label: string, note: string, kind: string };
+const column = shape({ blocks: array(shape({ id: string, ...blockFields })) });
+const shutdown = shape({ done: boolean, at: nullable(string), steps: object });
+const focus = shape({ active: optional(nullable(object)), sessions: array(shape({ id: string, label: string, start: string, end: string, minutes: number })) });
+
+const card = shape({ id: string, title: string, description: string, labels: strings, checklist: items });
+const board = shape({ id: string, name: string, lists: array(shape({ id: string, name: string, cards: array(card) })), labels: array(named) });
+const project = { name: string, description: optional(string), boards: array(board) };
+const templateCard = shape({ title: string, description: optional(string), labels: optional(strings), checklist: optional(strings) });
+const boardTemplate = shape({
+  id: string, name: string, labels: array(shape({ name: string })),
+  lists: array(shape({ name: string, cards: optional(array(templateCard)) })),
+});
+const taskTemplateItem = shape({ text: string, tags: optional(strings), steps: optional(array((step) => taskTemplateItem(step))) });
+
+const validators = {
+  day: shape({
+    columns: array(column), tasks: items, notes: string, metrics: object, shutdown,
+    focus: optional(nullable(focus)), skippedHabits: optional(strings), habitNotes: optional(object), repeats: optional(strings),
+  }),
+  week: shape({ items, notes: string, experiment: optional(string) }),
+  month: shape({ goals: items, notes: string, dates: optional(array(shape({ ...textItem, date: string }))) }),
+  quarter: shape({ goals: items, notes: string, checkin: optional(shape({ choices: object })), carried: optional(object) }),
+  year: shape({ good: string, change: string, less: optional(string), intention: optional(string) }),
+  settings: shape({
+    // The client overlays settings on the defaults, including the original metric and ritual lists.
+    metrics: optional(array(shape({ id: string, name: string, unit: string, kind: string }))),
+    ritual: optional(array(shape(textItem))), focus: optional(nullable(shape({ breaks: optional(array(object)) }))),
+    workDays: optional(array(number)), subjects: optional(strings), calendars: optional(array(shape({ id: string, name: string, url: string }))),
+    schedule: optional(array(shape({ id: string, ...blockFields, days: array(number), since: string }))),
+    templates: optional(array(shape({ id: string, name: string, days: array(number), blocks: array(shape(blockFields)) }))),
+    exceptions: optional(array(object)), countdowns: optional(array(object)), exams: optional(array(object)),
+    profile: optional(shape({ uses: strings, activities: strings })),
+  }),
+  inbox: shape({
+    items, lists: optional(array(named)), filters: optional(array(named)),
+    trash: optional(array(shape({ item, deletedAt: string }))),
+    templates: optional(array(shape({ id: string, name: string, items: array(taskTemplateItem) }))),
+  }),
+  boards: shape({ projects: optional(array(shape({ id: string, ...project }))), boards: optional(array(board)), favorites: optional(strings), templates: optional(array(boardTemplate)) }),
+  team: shape(project),
+};
+
+export class DocumentValidationError extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function validateDocument(key, value, fmt) {
+  const type = key.split(':')[0];
+  try {
+    const upgraded = upgradeDocument(key, value, fmt);
+    if (type === 'day') upgraded.value = completeEmptyDay(upgraded.value);
+    const json = JSON.stringify(upgraded.value);
+    if (json !== undefined && Buffer.byteLength(json, 'utf8') > MAX_DOCUMENT_BYTES) {
+      throw new DocumentValidationError('Document too large', 413);
+    }
+    if (!validators[type](upgraded.value)) throw new DocumentValidationError(`Invalid document shape: ${key}`);
+    return { ...upgraded, json };
+  } catch (error) {
+    if (error instanceof DocumentFormatError) throw new DocumentValidationError(error.message);
+    if (error instanceof RangeError) throw new DocumentValidationError(`Invalid document shape: ${key}`);
+    throw error;
+  }
+}

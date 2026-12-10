@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { fillDemo } from '../../tools/lib/demo.mjs';
+import { openDb } from '../src/db.mjs';
+import { DocumentValidationError, validateDocument } from '../src/doc-validate.mjs';
+import { upsert } from '../src/vtodo.mjs';
+
+const dayKey = 'day:2026-12-10';
+const teamKey = 'team:0123456789abcdef';
+const task = { id: 'task', text: 'Read', done: false };
+const day = {
+  columns: [{ from: null, closedAt: null, blocks: [{ id: 'block', start: 540, end: 570, label: 'Read', note: '', kind: 'deep' }] }],
+  tasks: [task], notes: '', metrics: { deep: 0.5 }, shutdown: { done: false, at: null, steps: {} },
+};
+const board = {
+  id: 'board', name: 'Board', created: '', labels: [],
+  lists: [{ id: 'todo', name: 'To do', cards: [{ id: 'card', title: 'Read', description: '', labels: [], checklist: [task], created: '' }] }],
+};
+const team = { name: 'Team', boards: [board], created: '' };
+const withStatus = (status) => (error) => error instanceof DocumentValidationError && error.status === status;
+
+test('accepts current documents by key and preserves additive fields', () => {
+  for (const [key, value] of Object.entries({
+    [dayKey]: day,
+    'week:2026-W50': { items: [task], notes: '' },
+    'month:2026-12': { goals: [task], notes: '', dates: [{ id: 'date', date: '2026-12-11', text: 'Due' }] },
+    'quarter:2026-Q4': { goals: [task], notes: '' },
+    'year:2026': { good: '', change: '', less: '', intention: 'Read more' },
+    settings: { weekStart: 1, startHour: 9, endHour: 17, metrics: [], ritual: [] },
+    inbox: { items: [task], lists: [{ id: 'list', name: 'Reading' }] },
+    boards: { projects: [{ id: 'project', ...team }] },
+    [teamKey]: team,
+  })) {
+    const extended = { ...value, extra: { nested: [true, null] } };
+    const checked = validateDocument(key, extended, 1);
+    assert.deepEqual(checked.value, extended, key);
+    assert.equal(checked.fmt, 1);
+  }
+});
+
+test('imports unversioned demo, legacy boards and Tasks.org fixture documents', async () => {
+  const db = openDb(':memory:');
+  const { id: user } = db.users.create({ email: 'demo@example.test', name: 'Demo', password: 'unused-test-hash' });
+  const docs = [];
+  await fillDemo({ put: (key, value) => docs.push({ key, value }) }, { today: new Date(2026, 11, 10), lang: 'tr' });
+  const fixture = readFileSync(new URL('./fixtures/tasks-org.ics', import.meta.url), 'utf8');
+  const inbox = JSON.parse(JSON.stringify(upsert({ items: [] }, 'inbox', 'task.ics', fixture, '2026-11-13').doc));
+  const sparseDay = { columns: [], tasks: [task] };
+  docs.push({ key: 'inbox', value: inbox }, { key: 'boards', value: { boards: [board] } }, { key: 'day:2026-12-11', value: sparseDay });
+  db.docs.importAll(user, docs);
+  assert.equal(db.docs.all(user).length, docs.length);
+  for (const { key, value } of docs) {
+    const saved = db.docs.get(user, key);
+    assert.equal(saved.fmt, 1, key);
+    assert.deepEqual(saved.value, value === sparseDay ? { ...day, columns: [{ from: null, closedAt: null, blocks: [] }], metrics: {} } : value, key);
+  }
+});
+
+test('rejects invalid root, fields and formats with 400', () => {
+  for (const [key, value, fmt] of [
+    ['settings', []], ['settings', null], ['settings', { ritual: {} }], ['settings', { templates: [{ days: {} }] }],
+    [dayKey, { ...day, columns: [{ blocks: {} }] }], [dayKey, { ...day, shutdown: null }],
+    [dayKey, { ...day, shutdown: { ...day.shutdown, steps: [] } }], [dayKey, { ...day, focus: { sessions: {} } }],
+    ['week:2026-W50', { notes: '' }], ['month:2026-12', { goals: [], dates: {}, notes: '' }],
+    ['quarter:2026-Q4', { goals: [], notes: [] }], ['year:2026', { good: '', change: '', intention: 42 }],
+    ['inbox', { items: [null] }], ['boards', { boards: [{ ...board, lists: {} }] }], [teamKey, { ...team, boards: {} }],
+    ['settings', {}, 2], ['settings', {}, null],
+  ]) assert.throws(() => validateDocument(key, value, fmt), withStatus(400), key);
+});
+
+test('enforces exactly 512 KiB of UTF-8 document JSON', () => {
+  const overhead = Buffer.byteLength(JSON.stringify({ extra: '' }));
+  const extra = 'é'.repeat((512 * 1024 - overhead) / 2);
+  assert.equal(Buffer.byteLength(validateDocument('settings', { extra }).json), 512 * 1024);
+  assert.throws(() => validateDocument('settings', { extra: extra + 'é' }), withStatus(413));
+});
+
+test('mixed imports roll back updates, inserts and optimistic versions', () => {
+  const db = openDb(':memory:');
+  const { id: user } = db.users.create({ email: 'test@example.test', name: 'Test', password: 'unused-test-hash' });
+  db.docs.importAll(user, [{ key: 'settings', value: { ritual: [] } }, { key: 'inbox', value: { items: [task] } }]);
+  const before = db.docs.all(user);
+  for (const [rejected, status] of [
+    [{ key: 'inbox', value: { items: {} } }, 400],
+    [{ key: 'inbox', value: { items: [] }, fmt: 2 }, 400],
+    [{ key: 'inbox', value: { items: [], extra: 'é'.repeat(270_000) } }, 413],
+  ]) {
+    assert.throws(() => db.docs.importAll(user, [
+      { key: 'settings', value: { ritual: [], extra: true } }, { key: dayKey, value: day }, rejected,
+    ]), withStatus(status));
+    assert.deepEqual(db.docs.all(user), before);
+  }
+});
