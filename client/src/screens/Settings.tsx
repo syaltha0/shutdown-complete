@@ -8,7 +8,7 @@ import { DayChips } from '../components/TemplatesDialog';
 import { SettingsIndex } from '../components/SettingsIndex';
 import { TaskImport } from './TaskImport';
 
-import { useExportDownload } from './Publication';
+import { FocusSessionsExport, useExportDownload } from './Publication';
 import { useEffect, useRef, useState } from 'react';
 import { SettingsContext, useSettings } from '../App';
 import { SettingsDrafts, useSettingsDraft, useSettingsDraftStatus } from '../lib/settingsDraft';
@@ -425,6 +425,7 @@ function DataRows() {
           ...(['markdown', 'blocks', 'metrics'] as const).map((f) => ({ key: f, label: { markdown: W.downloadMarkdown, blocks: W.downloadBlocks, metrics: W.downloadMetrics }[f], hint: W.downloadHints[f], onSelect: () => void exporter.download(f) })),
         ]} />
       </SettingRow>
+      <FocusSessionsExport />
       <SettingRow id="s-import" {...settingMetadata()['s-import']} inline body={body}>
         <MenuButton label={W.importMenu} title={W.importTitle} disabled={busy} items={[
           { key: 'tasks', label: W.importApps, hint: W.importAppsHint, onSelect: () => setTasks(true) },

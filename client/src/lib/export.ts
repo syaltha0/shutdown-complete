@@ -44,6 +44,81 @@ export function exportText(docs: ExportDoc[], format: 'markdown' | 'blocks' | 'm
   return format === 'markdown' ? out.join('\n') : csv(format === 'blocks' ? blocks : metrics);
 }
 
+const clock = (v?: string) => {
+  if (!v) return '';
+  if (/^\d{2}:\d{2}$/.test(v)) return v;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '' : time(d.getHours() * 60 + d.getMinutes());
+};
+
+export interface FocusCsvHeaders {
+  date: string;
+  start: string;
+  end: string;
+  minutes: string;
+  label: string;
+  subject: string;
+  task: string;
+  source: string;
+  reason: string;
+}
+
+/** Builds tabular rows for individual focus sessions in an inclusive YYYY-MM-DD date range. */
+export function focusSessionsRows(
+  docs: ExportDoc[],
+  range: { from?: string; to?: string },
+  headers: FocusCsvHeaders,
+): unknown[][] {
+  const rows: unknown[][] = [[
+    headers.date, headers.start, headers.end, headers.minutes,
+    headers.label, headers.subject, headers.task, headers.source, headers.reason,
+  ]];
+  const from = range.from?.trim() || '';
+  const to = range.to?.trim() || '';
+  for (const { key, value } of [...docs].sort((a, b) => a.key.localeCompare(b.key))) {
+    if (!value || !key.startsWith('day:')) continue;
+    const date = key.slice(4);
+    if (from && date < from) continue;
+    if (to && date > to) continue;
+    const d = value as DayDoc;
+    for (const s of d.focus?.sessions ?? []) {
+      const manual = s.source === 'manual';
+      rows.push([
+        date,
+        manual ? '' : clock(s.start),
+        manual ? '' : clock(s.end),
+        s.minutes,
+        s.label ?? '',
+        s.subject ?? '',
+        s.taskText ?? '',
+        manual ? 'manual' : 'timer',
+        s.reason ?? '',
+      ]);
+    }
+  }
+  return rows;
+}
+
+/** Serialises individual focus sessions in a date range as a formula-safe CSV string. */
+export function focusSessionsCsv(
+  docs: ExportDoc[],
+  range: { from?: string; to?: string },
+  T: { publication: FocusCsvHeaders },
+) {
+  const P = T.publication;
+  return csv(focusSessionsRows(docs, range, {
+    date: P.date,
+    start: P.start,
+    end: P.end,
+    minutes: P.minutes,
+    label: P.label,
+    subject: P.subject,
+    task: P.task,
+    source: P.source,
+    reason: P.reason,
+  }));
+}
+
 /** Saves text as a file in the browser; nothing leaves the device. */
 export function downloadText(name: string, text: string, type = 'text/markdown;charset=utf-8') {
   const url = URL.createObjectURL(new Blob([text], { type }));

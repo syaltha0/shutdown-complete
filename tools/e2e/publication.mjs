@@ -9,7 +9,19 @@ const check = (name, ok) => { assert.ok(ok, name); count++; console.log('PASS ' 
 try {
   const api = await demoAccount(client(srv.url), { lang: 'en' });
   const d = iso(new Date());
-  await api.put('day:' + d, { columns: [{ from: null, closedAt: null, blocks: [{ id: 'one', label: 'Export study', start: 540, end: 600, kind: 'deep', subject: 'Maths', note: '' }] }], tasks: [{ id: 'task', text: 'Dated task', due: d, done: false }], notes: 'Export notes', metrics: { deep: 2 } });
+  await api.put('day:' + d, {
+    columns: [{ from: null, closedAt: null, blocks: [{ id: 'one', label: 'Export study', start: 540, end: 600, kind: 'deep', subject: 'Maths', note: '' }] }],
+    tasks: [{ id: 'task', text: 'Dated task', due: d, done: false }],
+    notes: 'Export notes',
+    metrics: { deep: 2 },
+    focus: {
+      active: null,
+      sessions: [
+        { id: 'f1', blockId: 'one', label: 'Export study', kind: 'deep', subject: 'Maths', taskText: 'Dated task', start: '09:00', end: '09:45', minutes: 45 },
+        { id: 'f2', blockId: 'one', label: 'Manual review', kind: 'deep', subject: 'Maths', start: '2026-12-11T10:00:00.000Z', end: '2026-12-11T10:00:00.000Z', minutes: 20, source: 'manual', reason: 'interrupted' },
+      ],
+    },
+  });
   await api.put('week:2026-W46', { items: [{ id: 'goal', text: 'Weekly goal', done: false }], notes: '' });
   const make = async () => (await api.call('/api/account/calendar-feed', { timezone: 'Europe/Istanbul', tasks: true })).body.path;
   const path = await make();
@@ -31,6 +43,12 @@ try {
     const content = await readFile(await download.path(), 'utf8');
     check(name, expected.every((s) => content.includes(s)));
   }
+  await page.locator('section[aria-labelledby=s-focus-csv] .set-toggle').click();
+  await page.locator('#focus-csv-from').fill(d);
+  await page.locator('#focus-csv-to').fill(d);
+  const [focusDl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download focus CSV', exact: true }).click()]);
+  const focusCsv = await readFile(await focusDl.path(), 'utf8');
+  check('Focus sessions (CSV)', ['Export study', '09:00', 'timer', 'Manual review', 'manual', 'interrupted'].every((s) => focusCsv.includes(s)));
   await page.goto(srv.url + '/settings/account');
   await page.locator('section[aria-labelledby=publication-title] .set-toggle').click();
   check('existing full feed shows Full details in summary', (await page.locator('section[aria-labelledby=publication-title]').innerText()).includes('Full details'));

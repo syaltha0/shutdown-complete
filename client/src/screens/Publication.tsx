@@ -1,8 +1,10 @@
 ﻿import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useT } from '../lib/i18n';
-import { exportText } from '../lib/export';
+import { downloadText, exportText, focusSessionsCsv } from '../lib/export';
 import { SettingDisclosure, Switch } from '../components/SettingRow';
+
+const localIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** A private, read-only calendar address of the account's plans, for other calendar apps. */
 export function CalendarPublication() {
@@ -43,10 +45,40 @@ export function useExportDownload() {
       const res = await fetch('/api/export');
       if (!res.ok) throw new Error();
       const data = await res.json();
-      const url = URL.createObjectURL(new Blob([exportText(data.docs, format, T)], { type: format === 'markdown' ? 'text/markdown;charset=utf-8' : 'text/csv;charset=utf-8' }));
-      const a = document.createElement('a'); a.href = url; a.download = `shutdown-complete-${format}.${format === 'markdown' ? 'md' : 'csv'}`;
-      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadText(`shutdown-complete-${format}.${format === 'markdown' ? 'md' : 'csv'}`, exportText(data.docs, format, T),
+        format === 'markdown' ? 'text/markdown;charset=utf-8' : 'text/csv;charset=utf-8');
     } catch { setError(true); } finally { setBusy(false); }
   }
-  return { busy, error, download };
+  async function downloadFocus(from: string, to: string) {
+    setBusy(true); setError(false);
+    try {
+      const res = await fetch('/api/export');
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      const suffix = from && to ? `-${from}-to-${to}` : from ? `-from-${from}` : to ? `-to-${to}` : '';
+      downloadText(`shutdown-complete-focus${suffix}.csv`, focusSessionsCsv(data.docs, { from, to }, T), 'text/csv;charset=utf-8');
+    } catch { setError(true); } finally { setBusy(false); }
+  }
+  return { busy, error, download, downloadFocus };
+}
+
+/** Individual focus sessions (timer and added afterwards) of a date range, as CSV. */
+export function FocusSessionsExport() {
+  const T = useT(), P = T.publication, W = T.settingsUi;
+  const exporter = useExportDownload();
+  const [from, setFrom] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 30); return localIso(d); });
+  const [to, setTo] = useState(() => localIso(new Date()));
+  const invalid = Boolean(from && to && from > to);
+  return (
+    <SettingDisclosure id="s-focus-csv" title={P.focusCsvTitle} about={P.focusCsvAbout} action={W.downloadMenu}
+      list={exporter.error && <p role="alert" className="err-line">{P.error}</p>}>
+      <div className="set-fields">
+        <div className="field"><label htmlFor="focus-csv-from">{P.focusCsvFrom}</label><input id="focus-csv-from" type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+        <div className="field"><label htmlFor="focus-csv-to">{P.focusCsvTo}</label><input id="focus-csv-to" type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+      </div>
+      <div className="row-actions">
+        <button type="button" className="btn primary" disabled={exporter.busy || invalid} onClick={() => void exporter.downloadFocus(from, to)}>{P.focusCsvDownload}</button>
+      </div>
+    </SettingDisclosure>
+  );
 }
