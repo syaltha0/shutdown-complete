@@ -39,6 +39,7 @@ export function BoardView({ board, setBoard, onDelete, card, status, error, retr
   const [naming, setNaming] = useState<string | null>(null);
   const [quick, setQuick] = useState<{ id: string; text: string } | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
+  const boardMenu = useRef<HTMLButtonElement>(null);
   const [drag, setDrag] = useState<{ card: Card; from: string; x: number; y: number; over: Over } | null>(null);
   const [listDrag, setListDrag] = useState<{ id: string; name: string; x: number; y: number; to: number } | null>(null);
   const [tplFrom, setTplFrom] = useState<Board | null>(null);
@@ -204,8 +205,8 @@ export function BoardView({ board, setBoard, onDelete, card, status, error, retr
         <div className="kb-bar-end">
           <SaveStamp status={status} />
           <div className="kb-pop-wrap">
-            <button type="button" className="btn kb-bar-btn" aria-label={T.kbMenu} aria-expanded={menu === 'board'} onClick={() => setMenu(menu === 'board' ? null : 'board')}><IconMore /><span>{T.kbMenu}</span></button>
-            <Pop open={menu === 'board'} onClose={() => setMenu(null)} title={T.kbBoardActions} align="right">
+            <button ref={boardMenu} type="button" className="btn kb-bar-btn" aria-label={T.kbMenu} aria-expanded={menu === 'board'} onClick={() => setMenu(menu === 'board' ? null : 'board')}><IconMore /><span>{T.kbMenu}</span></button>
+            <Pop open={menu === 'board'} triggerRef={boardMenu} onClose={() => setMenu(null)} title={T.kbBoardActions} align="right">
               <div className="kb-mobile-project">{projectActions}</div><label className="kb-pop-label" htmlFor="kb-board-name">{T.kbName}</label>
               <input id="kb-board-name" className="input kb-board-name" value={board.name} onChange={(e) => setBoard((b) => ({ ...b, name: e.target.value }))}
                 onKeyDown={(e) => { if (e.key === 'Enter') setMenu(null); }} />
@@ -332,7 +333,7 @@ export function BoardView({ board, setBoard, onDelete, card, status, error, retr
       {drag && <div className="drag-chip kb-chip" style={{ transform: `translate(${drag.x + 10}px, ${drag.y + 8}px)` }} aria-hidden="true">{drag.card.title}</div>}
       {listDrag && <div className="drag-chip kb-chip" style={{ transform: `translate(${listDrag.x + 10}px, ${listDrag.y + 8}px)` }} aria-hidden="true">{listDrag.name}</div>}
       <CardDialog project={project} board={board} entry={openCard} onClose={() => setOpen(null)} setBoard={setBoard} onRemove={removeCard} />
-      <TemplateDialog value={tplFrom ? { board: tplFrom } : null} onClose={() => setTplFrom(null)}
+      <TemplateDialog value={tplFrom ? { board: tplFrom } : null} triggerRef={boardMenu} onClose={() => setTplFrom(null)}
         onSaved={(id) => { const n = tplFrom?.name ?? ''; setTplFrom(null); offerUndo(T.kbTplSaved(n), () => tpl.remove(id)); }} />
     </>
   );

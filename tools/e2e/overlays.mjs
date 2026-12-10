@@ -76,6 +76,23 @@ async function checkBackdrop(page, surface) {
   assert(await surface.isVisible(), 'backdrop click dismissed the modal');
 }
 
+async function focused(locator) {
+  assert(await locator.evaluate(el => el === document.activeElement), 'expected focus on ' + locator);
+}
+
+async function inertBackground(background) {
+  assert(await background.evaluate(el => {
+    el.focus();
+    return document.activeElement !== el && getComputedStyle(document.documentElement).overflowY === 'hidden';
+  }), 'background accepts focus or can scroll');
+}
+
+async function closeWithEscape(page, surface, opener) {
+  await page.keyboard.press('Escape');
+  await surface.waitFor({ state: 'hidden' });
+  if (opener) await focused(opener);
+}
+
 const staticDir = process.env.OVERLAY_STATIC_DIR ?? process.env.OVERLAY_BASE_BUILD;
 const server = await startServer(staticDir ? { env: { STATIC_DIR: resolve(staticDir) } } : undefined);
 let browser;
@@ -89,7 +106,11 @@ try {
   for (const lang of ['en','tr']) {
     const api = await demoAccount(client(server.url), {lang,email:lang+'@overlay.test',history:5});
     const settings = (await api.get('settings')).value;
-    await api.put('settings', {...settings, setupDone:true, metrics:settings.metrics.map(m=>({...m,trackAsHabit:true})), countdowns:[countdown]});
+    const exam = {
+      ...countdown, id: 'planned-exam', name: 'Planned exam', subject: 'Research', topics: ['Methods'],
+      review: 3, daily: 60, session: 30, days: [0, 1, 2, 3, 4, 5, 6], from: 540, to: 1020,
+    };
+    await api.put('settings', {...settings, setupDone:true, metrics:settings.metrics.map(m=>({...m,trackAsHabit:true})), countdowns:[countdown], exams:[exam]});
     const inbox = (await api.get('inbox')).value ?? {};
     await api.put('inbox', {...inbox, lists:[{id:'audit-tasks',name:'Research tasks'}],items:[{id:'audit-task',text:'Book flights for the workshop',done:false},{id:'deferred-task',text:'Review the manuscript',list:'audit-tasks',done:false,due:date,deferCount:3}],trash:[{item:{id:'trash',text:'Old task',done:false},deletedAt:new Date().toISOString()}]});
     await api.put('boards', {
@@ -199,13 +220,6 @@ try {
      await page.locator('.focus-secondary').getByRole('button', { name: lang === 'tr' ? 'Atla' : 'Skip', exact: true }).click();
    }, '.focus-card-body .skip-choice'],
    ['focus-room','/focus','.focus-room-btn','.focus-room'],
-   ['focus-room-tasks', '/focus', async page => {
-     await click(page, '.focus-room-btn');
-     const trigger = page.locator('.room-task-tab');
-     await trigger.evaluate(el => { window.overlayOpener = el; });
-     await trigger.press('Space');
-     await page.waitForFunction(() => document.activeElement?.closest('.room-task-drawer'));
-   }, '.room-tasks.open .room-task-drawer'],
    ['tour',day,async (p, lang) => {
      await welcome.put('settings', { ...welcomeSettings, lang, setupDone: true, tourDone: false });
      await p.context().addCookies([{ name: 'sc_session', value: welcome.cookie.slice('sc_session='.length), url: server.url }]);
@@ -238,16 +252,141 @@ try {
    ['admin-decline', '/settings/server#server-signups', async page => { await decline(page).click(); }, '.confirm-dialog'],
    ['day-copy',day,async()=>{},'.day-tasks','desktop'],
   ];
+  const keyboardCases = [
+    ['room-escape-stack', '/focus', async page => {
+      const opener = page.locator('.focus-room-btn');
+      await opener.click();
+      const room = page.locator('.focus-room');
+      const start = room.locator('.room-controls .primary');
+      await focused(start);
+      await page.keyboard.press('Control+k');
+      const palette = page.locator('dialog.command-palette[open]');
+      await focused(palette.getByRole('combobox'));
+      await closeWithEscape(page, palette, start);
+      await inertBackground(opener);
+      await closeWithEscape(page, room, opener);
+      assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).overflowY), 'visible');
+    }],
+    ['tour-modality', day, async (page, lang) => {
+      const account = accounts[lang];
+      const settings = (await account.get('settings')).value;
+      await account.put('settings', { ...settings, tourDone: false });
+      await page.reload();
+      try {
+        const tour = page.locator('.tour');
+        const background = page.locator('main button:visible').first();
+        await focused(tour.locator('.tour-card'));
+        await inertBackground(background);
+        await page.keyboard.press('Control+k');
+        await closeWithEscape(page, page.locator('dialog.command-palette[open]'), tour.locator('.tour-card'));
+        await inertBackground(background);
+        const saved = page.waitForResponse(res => res.url() === server.url + '/api/doc/settings'
+          && res.request().method() === 'PUT' && res.ok());
+        await Promise.all([saved, closeWithEscape(page, tour)]);
+      } finally {
+        const current = (await account.get('settings')).value;
+        if (!current.tourDone) await account.put('settings', { ...current, tourDone: true });
+      }
+    }],
+    ['focus-room-tasks', '/focus', async page => {
+      await click(page, '.focus-room-btn');
+      const toggle = page.locator('.room-task-tab');
+      const drawer = page.locator('.room-task-drawer');
+      const roomControls = page.locator('.room-controls button').first();
+      await toggle.focus();
+      await page.keyboard.press('Space');
+      assert.equal(await toggle.getAttribute('aria-controls'), await drawer.getAttribute('id'));
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+      await focused(toggle);
+      await closeWithEscape(page, page.locator('.room-tasks.open'), toggle);
+      await page.keyboard.press('Space');
+      await page.keyboard.press('Tab');
+      assert(await drawer.evaluate(el => el.contains(document.activeElement)), 'Tab did not enter the drawer');
+      const submit = drawer.locator('button[type=submit]');
+      await submit.focus();
+      await page.keyboard.press('Control+k');
+      await closeWithEscape(page, page.locator('dialog.command-palette[open]'), submit);
+      await page.keyboard.press('Tab');
+      await focused(roomControls);
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+      if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
+        await toggle.hover();
+        await page.locator('.room-tasks.open').waitFor();
+        await closeWithEscape(page, page.locator('.room-tasks.open'), roomControls);
+      }
+      await closeWithEscape(page, page.locator('.focus-room'), page.locator('.focus-room-btn'));
+    }],
+    ['day-template-keyboard', day, async page => {
+      const opener = page.locator('.tpl-btn:visible');
+      const guide = page.locator('.plan-guide summary');
+      if (!(await opener.isVisible()) && await guide.isVisible()) await guide.click();
+      await opener.click();
+      const sheet = page.locator('dialog[open]:has(.tpl-list)');
+      await focused(sheet.locator('#tp-name'));
+      await sheet.locator('.tpl-row button').first().press('Enter');
+      await focused(sheet.locator('.overlay-header h2'));
+      await page.keyboard.press('Shift+Tab');
+      await focused(sheet.locator('.overlay-footer button:enabled').last());
+      await closeWithEscape(page, sheet, opener);
+    }],
+    ['board-menu-template', board, async page => {
+      const opener = page.locator('.kb-bar-end button.kb-bar-btn');
+      await opener.click();
+      await page.locator('.kb-bar-end .kb-pop button:has(svg)').nth(1).press('Enter');
+      const sheet = page.locator('dialog.kt-sheet[open]');
+      await focused(sheet.locator('#kt-name'));
+      await closeWithEscape(page, sheet, opener);
+      const add = page.locator('.kb-tab.add');
+      await add.click();
+      const parent = page.locator('dialog.kb-board-sheet[open]');
+      const make = parent.locator('.kb-tpl-make');
+      await make.press('Enter');
+      await closeWithEscape(page, sheet, make);
+      await closeWithEscape(page, parent, add);
+    }],
+    ['nested-habit-confirmation', '/habits', async page => {
+      const opener = page.locator('.hv-disclosure').first();
+      await opener.click();
+      const drawer = page.locator('dialog.hv-drawer[open]');
+      const remove = drawer.locator('.hv-actions button').last();
+      await remove.press('Enter');
+      const confirm = page.locator('dialog.confirm-dialog[open]');
+      await focused(confirm.locator('.overlay-footer button').first());
+      await inertBackground(remove);
+      await closeWithEscape(page, confirm, remove);
+      await inertBackground(opener);
+      await closeWithEscape(page, drawer, opener);
+    }],
+    ['edit-form-focus', '/countdown', async page => {
+      const countdownEdit = page.locator('.cd-card').filter({ hasText: countdown.name }).locator('button.ghost');
+      await countdownEdit.press('Enter');
+      const countdownSheet = page.locator('dialog.cd-dialog[open]');
+      await focused(countdownSheet.locator('#cd-name'));
+      await closeWithEscape(page, countdownSheet, countdownEdit);
+      await page.goto(server.url + '/month/' + countdown.date.slice(0, 7));
+      const examEdit = page.locator('.exam-row').filter({ hasText: 'Planned exam' }).locator('button.card-link');
+      await examEdit.press('Enter');
+      const examSheet = page.locator('dialog.exam-sheet[open]');
+      await focused(examSheet.locator('#ex-name'));
+      await closeWithEscape(page, examSheet, examEdit);
+    }],
+  ];
+  const initialField = {
+    block: '#be-label', revise: '#rv-at', 'project-form': '#kp-name', countdown: '#cd-name',
+    exam: '#ex-name', 'schedule-import': 'input[type=file]', confirm: '.overlay-footer button:first-child',
+  };
   const screenshotDir = process.env.OVERLAY_SHOTS;
   if (screenshotDir) await mkdir(screenshotDir, { recursive: true });
   browser = await launch({args:['--mute-audio']});
   const combinations = [ [390,844], [1366,768], [1440,900] ].flatMap(([width,height])=>['light','dark'].flatMap(theme=>['en','tr'].map(lang=>({width,height,theme,lang}))));
-  const requested = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const keyboardOnly = args.includes('--keyboard');
+  const requested = args.filter(arg => arg !== '--keyboard');
   const failures = [];
   let checked = 0;
   const viewport = Number(process.env.OVERLAY_WIDTH) || null;
   for (const { width, height, theme, lang } of combinations) {
-    if (viewport && width !== viewport) continue;
+    if (viewport && width !== viewport || keyboardOnly && width === 1440) continue;
     const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme,
       reducedMotion: 'reduce', locale: lang === 'tr' ? 'tr-TR' : 'en-US', isMobile: width === 390, hasTouch: width === 390 });
     try {
@@ -262,8 +401,29 @@ try {
         await dialog.dismiss();
       });
       if (process.env.OVERLAY_DETAILS) page.on('pageerror', error => console.error(error.stack));
+      if (width !== 1440 && (!requested.length || keyboardOnly)) {
+        page.setDefaultTimeout(8000);
+        for (const [id, path, run] of keyboardCases) {
+          if (requested.length && !requested.includes(id)) continue;
+          await context.addCookies([cookie(accounts[lang])]);
+          await page.goto(server.url + path);
+          try {
+            await run(page, lang);
+            console.log(`PASS ${id} ${width}x${height} ${theme}/${lang}`);
+            checked++;
+          } catch (error) {
+            const failure = `${id} ${width}x${height} ${theme}/${lang} ${error.message.split('\n')[0]}`;
+            failures.push(failure);
+            console.error(failure);
+            if (process.env.OVERLAY_DETAILS) {
+              console.error(error.message);
+              console.error(new URL(page.url()).pathname, (await page.locator('body').innerText().catch(() => '')).slice(0, 400));
+            }
+          }
+        }
+      }
       for (const [id, path, trigger, selector, scope] of cases) {
-        if (requested.length && !requested.includes(id)) continue;
+        if (keyboardOnly && !initialField[id] || requested.length && !requested.includes(id)) continue;
         if (scope === 'phone' && width !== 390 || scope === 'desktop' && width === 390) continue;
         if (['admin-actions', 'admin-decline'].includes(id) && lang !== 'en') continue; // The first demo account is the server administrator.
         const slowPhoneCase = width === 390 && slowPhoneCases.has(id);
@@ -346,6 +506,17 @@ try {
 
           const surface = page.locator(selector).filter({ visible: true }).first();
           await surface.waitFor();
+          if (initialField[id]) await focused(surface.locator(initialField[id]).first());
+          if (width === 390 && ['block', 'revise'].includes(id)) {
+            await page.locator('.day-actions-toggle').evaluate(el => { window.overlayOpener = el; });
+          }
+          if (keyboardOnly) {
+            await closeWithEscape(page, surface);
+            assert(await page.evaluate(() => window.overlayOpener === document.activeElement), 'focus did not return to opener');
+            console.log(`PASS ${id} ${width}x${height} ${theme}/${lang}`);
+            checked++;
+            continue;
+          }
           await page.evaluate(() => document.fonts.ready);
           if (slowPhoneCase) {
             // A visible surface may still be getting positioned by ResizeObserver or the mobile viewport.

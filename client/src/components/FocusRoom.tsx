@@ -1,5 +1,5 @@
-import { containOverlayTab, focusOverlay } from './OverlayDialog';
-import { useEffect, useRef, useState } from 'react';
+import { useModalSurface } from './OverlayDialog';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useSettings } from '../App';
 import { AMBIENTS, ambientPlaying, ambientPref, onAmbient, playAmbient, setAmbientVolume, type Ambient } from '../lib/ambient';
 import { clock, today } from '../lib/dates';
@@ -28,7 +28,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   const [volume, setVolume] = useState(ambientPref().volume);
   const [tasksOpen, setTasksOpenRaw] = useState(false);
   const taskToggle = useRef<HTMLButtonElement>(null);
-  const taskDrawer = useRef<HTMLDivElement>(null);
+  const taskDrawerId = useId();
   // the pointer resting on the bar opens it after a moment and leaving closes it after a moment, so a pointer passing
   // across does not flick it open and shut; a click or the keyboard acts at once
   const hoverTimer = useRef(0);
@@ -41,32 +41,35 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   const social = useSocial(true);
   const together = a?.roomId && social?.room?.id === a.roomId ? social.room.people : [];
   // a modal: keyboard focus moves into the room and goes back to where it was on leaving
-  const rootRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const back = document.activeElement as HTMLElement | null;
-    (rootRef.current?.querySelector<HTMLElement>('.room-controls .btn') ?? rootRef.current)?.focus();
-    return () => { if (back?.isConnected) back.focus(); };
+  const rootRef = useRef<HTMLDialogElement>(null);
+  useModalSurface(rootRef, true);
+  useLayoutEffect(() => {
+    rootRef.current?.querySelector<HTMLElement>('.room-controls button:enabled')?.focus({ preventScroll: true });
   }, []);
   useEffect(() => onAmbient(() => setSound(ambientPlaying() ?? ambientPref().sound)), []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !target?.isContentEditable && !target?.closest('input, textarea, select, button') && a) {
-        const k = e.key.toLowerCase();
-        if (k === '+' || k === '=') { e.preventDefault(); void extendFocus(5, key); }
-        if (!(f.strict && a.phase === 'focus')) {
-          if (k === 's') { e.preventDefault(); skip.request(); }
-          if (k === 'r' && !a.roomId) { e.preventDefault(); void resetFocus(key); }
-        }
+  function onKeyDown(e: KeyboardEvent<HTMLDialogElement>) {
+    const target = e.target as HTMLElement;
+    if (e.defaultPrevented || !e.currentTarget.contains(target)) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (!e.repeat) dismiss();
+    }
+    if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !target.isContentEditable && !target.closest('input, textarea, select, button') && a) {
+      const k = e.key.toLowerCase();
+      if (k === '+' || k === '=') { e.preventDefault(); void extendFocus(5, key); }
+      if (!(f.strict && a.phase === 'focus')) {
+        if (k === 's') { e.preventDefault(); skip.request(); }
+        if (k === 'r' && !a.roomId) { e.preventDefault(); void resetFocus(key); }
       }
-      if (e.key === 'Escape') { e.preventDefault(); leave(); }
-      if (rootRef.current) containOverlayTab(rootRef.current, e);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+    }
+  }
 
+  function dismiss() {
+    if (!tasksOpen) { leave(); return; }
+    setTasksOpen(false);
+    if (document.activeElement?.closest('.room-task-drawer')) taskToggle.current?.focus({ preventScroll: true });
+  }
   function leave() {
     try { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); } catch { /* not in full screen */ }
     onClose();
@@ -98,29 +101,24 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   const linked = day?.columns.flatMap(c => c.blocks).find(b => b.id === (a?.blockId ?? start.blockId));
   const tasks = (day?.tasks ?? []).filter(t => !t.done).sort((x,y) => Number(y.id === a?.task?.id || (linked?.task ? y.id === linked.task.id : y.text === linked?.label)) - Number(x.id === a?.task?.id || (linked?.task ? x.id === linked.task.id : x.text === linked?.label)));
   return (
-    <div ref={rootRef} tabIndex={-1} className={`focus-room${a ? ` phase-${a.phase}` : ' phase-focus'}`} role="dialog" aria-modal="true" aria-label={T.roomTitle}>
+    <dialog ref={rootRef} className={`focus-room${a ? ` phase-${a.phase}` : ' phase-focus'}`} aria-label={T.roomTitle}
+      onKeyDown={onKeyDown} onCancel={event => {
+        if (event.target !== event.currentTarget || event.defaultPrevented) return;
+        event.preventDefault();
+        dismiss();
+      }}>
       <div className="room-top">
         <div className="room-cycle"><span className="focus-rounds" aria-hidden="true">{Array.from({ length: f.longEvery }, (_, i) => <i key={i} className={i < roundsDone ? 'done' : phase === 'focus' && i === roundsDone ? 'current' : ''} />)}</span><span className="muted num">{T.sessionN(cycleNo, f.longEvery)}</span></div>
         <button type="button" className="btn ghost room-leave" onClick={leave}><IconX />{T.roomLeave}</button>
       </div>
-      <section className={`room-tasks${tasksOpen ? ' open' : ''}`} onPointerEnter={e => {if (e.pointerType === 'mouse') hoverTasks(true);}} onPointerLeave={e => {if (e.pointerType === 'mouse' && !e.currentTarget.contains(document.activeElement)) hoverTasks(false);}} onBlur={e => {if (!e.currentTarget.contains(e.relatedTarget)) setTasksOpen(false);}}>
-        <button ref={taskToggle} className="room-task-tab btn ghost" aria-expanded={tasksOpen} onClick={() => {
-          setTasksOpen(!tasksOpen);
-          if (!tasksOpen) requestAnimationFrame(() => {
-            if (taskDrawer.current && !taskDrawer.current.inert) focusOverlay(taskDrawer.current);
-          });
-        }}>{T.tasks} ({tasks.length})</button>
+      <section className={`room-tasks${tasksOpen ? ' open' : ''}`} onPointerEnter={e => {if (e.pointerType === 'mouse') hoverTasks(true);}} onPointerLeave={e => {if (e.pointerType === 'mouse' && !e.currentTarget.contains(document.activeElement)) hoverTasks(false);}}
+        onBlur={e => {
+          if (rootRef.current?.contains(e.relatedTarget) && !e.currentTarget.contains(e.relatedTarget)) setTasksOpen(false);
+        }}>
+        <button ref={taskToggle} type="button" className="room-task-tab btn ghost" aria-expanded={tasksOpen} aria-controls={taskDrawerId}
+          onClick={() => setTasksOpen(!tasksOpen)}>{T.tasks} ({tasks.length})</button>
         {/* always there, so it can slide: closed it folds to nothing and is out of the tab order */}
-        <div ref={taskDrawer} className="room-task-drawer" role="dialog" aria-label={T.tasks} inert={!tasksOpen} aria-hidden={!tasksOpen || undefined}
-          onKeyDown={event => {
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              event.stopPropagation();
-              setTasksOpen(false);
-              taskToggle.current?.focus({ preventScroll: true });
-            }
-            containOverlayTab(event.currentTarget, event);
-          }}><div className="room-task-body">
+        <div id={taskDrawerId} className="room-task-drawer" inert={!tasksOpen}><div className="room-task-body">
           {tasks.map(t => <div className="room-task-row" key={t.id}><label><input className="check" type="checkbox" checked={false} onChange={() => update(d => ({...d, tasks: d.tasks.map(x => x.id === t.id ? {...x, done: true} : x)}))} />{t.text}</label><button className="btn ghost" aria-pressed={(a?.task ?? pickedTask)?.id === t.id} onClick={() => focusTask(t)}>{T.roomTaskFocus}</button></div>)}
           <form onSubmit={e => {e.preventDefault(); if (draft.trim()) {update(d => ({...d, tasks: [...d.tasks, {id: uid(), text: draft.trim(), done: false}]})); setDraft('');}}}><input className="input" aria-label={T.captureTask} placeholder={T.captureTask} value={draft} onChange={e => setDraft(e.target.value)} /><button className="btn" type="submit">{T.roomTaskAdd}</button></form>
         </div></div>
@@ -163,6 +161,6 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
         {together.length > 0 && <p className="room-people"><i className="dot" aria-hidden="true" />{T.roomPeople(together.join(', '))}</p>}
         <p className="muted room-hint">{T.roomHint}</p>
       </div>
-    </div>
+    </dialog>
   );
 }
