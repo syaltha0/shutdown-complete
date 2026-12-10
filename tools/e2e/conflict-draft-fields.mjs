@@ -183,6 +183,9 @@ try {
       if (w < 560) check(geo.length > 0 && geo.every((g) => g.stacked) && labels.length === geo.length * 2, `${w}px tr: every field stacks its server and local value, each labelled`);
       else check(geo.length > 0 && geo.every((g) => g.side) && labels.length === 0, `${w}px tr: server and local stay side by side`);
       if (w < 560) {
+        const namedLists = await n.getByRole('list', { name: 'Sunucu', exact: true }).count()
+          + await n.getByRole('list', { name: 'Benim', exact: true }).count();
+        check(namedLists > 0 && namedLists === await n.locator('.draft-lines').count(), `${w}px tr: every value list has an accessible source name`);
         await n.getByRole('button', { name: T.hide }).focus();
         const order = []; for (let i = 0; i < 4; i++) { await B.keyboard.press('Tab'); order.push(await B.evaluate(() => { const e = document.activeElement; return e && e.closest('.draft') ? { t: e.textContent.trim(), ring: getComputedStyle(e).outlineStyle !== 'none' || getComputedStyle(e).boxShadow !== 'none' } : null; })); }
         check(order[0] && order[0].t === T.ignore && order.some((o) => o && o.t === T.restore) && order.filter(Boolean).every((o) => o.ring), `${w}px tr: the actions are reachable by keyboard in reading order, with a focus ring`);
