@@ -106,7 +106,8 @@ export const tr: Words = {
     statusTitle: 'Sunucu durumu',
   },
   settingGroups: { profile: 'Profil', security: 'Giriş ve güvenlik', sessions: 'Cihazlar ve oturumlar', apps: 'Görev uygulamaları', danger: 'Hassas işlemler', signups: 'Kayıtlar', users: 'Hesaplar' },
-  settingDescriptions: { startScreen: 'Uygulamayı açtığında göreceğin sayfayı seç.', blockLength: 'Yeni zaman bloklarının başlangıç süresini seç.', weekStart: 'Haftalık takvimin hangi gün başlayacağını seç.', quietHours: 'Her gün bu saatler arasında hatırlatmaları duraklat.', exceptions: 'Tatillerde ve izin günlerinde tekrarlayan blokları atla.' },
+  settingDescriptions: { startScreen: 'Uygulamayı açtığında göreceğin sayfayı seç.', blockLength: 'Yeni zaman bloklarının başlangıç süresini seç.', weekStart: 'Haftalık takvimin hangi gün başlayacağını seç.', quietHours: 'Her gün bu saatler arasında hatırlatmaları duraklat.', quietAfterShutdown: 'Günü kapattıktan sonra hatırlatmalar yarın sabaha kadar bekler.', exceptions: 'Tatillerde ve izin günlerinde tekrarlayan blokları atla.' },
+  quietAfterShutdown: 'Gün kapanınca sessiz',
   blockLength: 'Varsayılan blok süresi', startScreen: 'Açılış ekranı', moveUp: 'Yukarı taşı', moveDown: 'Aşağı taşı',
   firstDayOfWeek: "Haftanın ilk günü",
   emailChange: {

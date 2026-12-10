@@ -41,6 +41,7 @@ export function settingMetadata() {
     's-focus-durations': { title: T.settingsSuggestions.focus, about: T.settingsSuggestions.focusAbout, path: '/settings/' + settingsGroupForSection('s-focus-durations') },
     's-remind': { title: T.remindTitle, about: W.remindAbout, path: '/settings/' + settingsGroupForSection('s-remind') },
     's-quiet': { title: T.quietHours, about: T.settingDescriptions.quietHours, path: '/settings/' + settingsGroupForSection('s-quiet') },
+    's-quiet-closed': { title: T.quietAfterShutdown, about: T.settingDescriptions.quietAfterShutdown, path: '/settings/' + settingsGroupForSection('s-quiet-closed') },
     's-reset-settings': { title: T.settingsSuggestions.reset, about: T.settingsSuggestions.resetAbout, path: '/settings/' + settingsGroupForSection('s-reset-settings') },
     's-getting-started': { title: T.gettingStarted, about: T.tourAbout, path: '/settings/' + settingsGroupForSection('s-getting-started') },
     's-keys': { title: W.keysTitle, about: T.keysHint, path: '/settings/' + settingsGroupForSection('s-keys') },

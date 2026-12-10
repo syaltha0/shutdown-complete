@@ -108,7 +108,8 @@ export const en = {
     statusTitle: 'Server status',
   },
   settingGroups: { profile: 'Profile', security: 'Sign-in & security', sessions: 'Devices & sessions', apps: 'Task apps', danger: 'Danger zone', signups: 'Sign-ups', users: 'Users' },
-  settingDescriptions: { startScreen: 'Choose the page you see when you open the app.', blockLength: 'Choose the initial duration of a new time block.', weekStart: 'Choose which day begins your weekly calendar.', quietHours: 'Pause reminders during these hours each day.', exceptions: 'Skip repeating blocks on holidays and other days off.' },
+  settingDescriptions: { startScreen: 'Choose the page you see when you open the app.', blockLength: 'Choose the initial duration of a new time block.', weekStart: 'Choose which day begins your weekly calendar.', quietHours: 'Pause reminders during these hours each day.', quietAfterShutdown: 'Reminders wait until tomorrow morning once you close the day.', exceptions: 'Skip repeating blocks on holidays and other days off.' },
+  quietAfterShutdown: 'Quiet after the day is closed',
   blockLength: 'Default block length', startScreen: 'Start screen', moveUp: 'Move up', moveDown: 'Move down',
   firstDayOfWeek: "First day of week",
   emailChange: {

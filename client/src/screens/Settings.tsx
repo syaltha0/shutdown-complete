@@ -293,6 +293,9 @@ function PlannerSettings() {
             )}>
             <Switch aria-labelledby="s-quiet" checked={settings.quietHours?.enabled ?? false} onChange={e => update(s => ({ ...s, quietHours: { from: '22:00', to: '07:00', ...s.quietHours, enabled: e.target.checked } }))} />
           </SettingRow>
+          <SettingRow id="s-quiet-closed" {...settingMetadata()['s-quiet-closed']} inline>
+            <Switch aria-labelledby="s-quiet-closed" checked={!!settings.quietAfterShutdown} onChange={e => update(s => ({ ...s, quietAfterShutdown: e.target.checked || undefined }))} />
+          </SettingRow>
           <NotificationSettings />
         </SettingsGroup>
 
@@ -521,7 +524,7 @@ function useCalendarErrors() {
 /** Reset preferences through an allowlist so new content fields are preserved by default. */
 function resetPreferences(s: ReturnType<typeof defaultSettings>) {
   const next = { ...s }, defaults = defaultSettings(s.lang);
-  const keys = ['smartTaskSyntax', 'newTaskPosition', 'dateFormat', 'dailyWorkloadHours', 'warnTimeZoneChange', 'spellcheckNotes', 'quietHours', 'defaultBlockMinutes', 'startScreen', 'weekStart', 'reviewDay', 'timeFormat', 'workDays', 'phoneQuickCapture', 'weeklyMail', 'features', 'startHour', 'endHour', 'wholeDay', 'defaultTaskReminder', 'reminders', 'notify', 'unifiedTasks', 'carryTasks', 'dayStart'] as const;
+  const keys = ['smartTaskSyntax', 'newTaskPosition', 'dateFormat', 'dailyWorkloadHours', 'warnTimeZoneChange', 'spellcheckNotes', 'quietHours', 'quietAfterShutdown', 'defaultBlockMinutes', 'startScreen', 'weekStart', 'reviewDay', 'timeFormat', 'workDays', 'phoneQuickCapture', 'weeklyMail', 'features', 'startHour', 'endHour', 'wholeDay', 'defaultTaskReminder', 'reminders', 'notify', 'unifiedTasks', 'carryTasks', 'dayStart'] as const;
   for (const key of keys) { delete next[key]; Object.assign(next, key in defaults ? { [key]: defaults[key] } : {}); }
   return next;
 }

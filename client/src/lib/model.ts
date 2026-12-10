@@ -419,6 +419,8 @@ export interface Settings {
   carryTasks?: 'ask' | 'auto';
   /** minutes after midnight the planning day begins (0..360; missing = midnight): working past midnight still counts as the day before */
   dayStart?: number;
+  /** suppress non-urgent push reminders once today's day is closed until next dayStart (fallback 04:00) */
+  quietAfterShutdown?: boolean;
   metrics: MetricDef[];
   ritual: { id: string; text: string }[];
 }

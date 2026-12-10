@@ -212,6 +212,8 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
       const settings = db.docs.get(sub.user_id, 'settings')?.value;
       if (inQuietHours(settings, at, sub.timezone)) return;
       const local = planningLocal(at, sub.timezone, settings);
+      // the day is closed and the person chose quiet: until the next planning day begins, only a running focus or break may speak
+      if (settings?.quietAfterShutdown && dayDoc(sub.user_id, local.date)?.shutdown?.done) { await focus(sub, settings, local, at); return; }
       await blocks(sub, settings, local, at);
       await focus(sub, settings, local, at);
       await daily(sub, settings, local, at);
