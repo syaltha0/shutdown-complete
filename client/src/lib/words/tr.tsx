@@ -374,6 +374,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   notePhOverflow: 'Gerekmezse: …',
   notePh: 'Ayrıntı ya da blok boşa çıkarsa ne yapılacağı',
   deleteBlock: 'Bloğu sil', done: 'Tamam',
+  splitBlock: 'Böl', splitBlockAt: 'Bölme saati', blockSplitDone: (what) => `Bölündü: ${what}`,
   reviseTitle: 'Günün kalanını revize et',
   reviseBody: 'Bu saatten sonraki blokların üstü çizilir ve gün bir sonraki sütunda yeniden çizilir.',
   columnsLeft: (n) => (n === 1 ? ' Bu, bugünün son sütunu.' : ` Bugün için ${n} sütun kaldı.`),
