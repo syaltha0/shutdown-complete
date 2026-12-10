@@ -278,6 +278,8 @@ app.post('/api/auth/register', async (c) => {
   const weak = weakness(b.password, b.email, b.name);
   if (weak) return fail(c, `weak-${weak}`);
   if (db.users.byEmail(b.email)) return fail(c, 'taken', 409);
+  // with SMTP on, the account needs a confirmation link; without a usable APP_URL none can be sent
+  if (mailEnabled && !APP_URL) return fail(c, 'mail-setup', 503);
   // the invite is spent when the account is made; a link used up a moment ago by someone else turns this one away
   if (invite && !db.invites.use(invite.id) && mode === 'invite') return fail(c, 'invite-invalid', 403);
   const approved = mode !== 'approve' || !!invite;

@@ -14,7 +14,11 @@ function configuredOrigin(value) {
   return URL.parse(value)?.origin || '';
 }
 
-export const appOrigin = configuredOrigin((process.env.APP_URL || '').trim());
+const rawAppUrl = (process.env.APP_URL || '').trim();
+export const appOrigin = configuredOrigin(rawAppUrl);
+if (rawAppUrl && !appOrigin) {
+  console.error('[config] APP_URL is not a bare HTTP(S) origin (no path, query or credentials) and is ignored. Origin checks, passkeys and links fall back to the request host.');
+}
 if (mailEnabled && !appOrigin) {
   console.error('[mail] SMTP_URL is configured but APP_URL is missing or invalid. Set APP_URL to an HTTP(S) origin to enable e-mail confirmation, password reset, e-mail change and invite messages.');
 }

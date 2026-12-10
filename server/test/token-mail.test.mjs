@@ -52,9 +52,15 @@ async function start(t, appUrl) {
   const port = await responseFrom(child);
   const api = client(`http://127.0.0.1:${port}`);
   const email = 'owner@example.test';
-  const setup = await api.call('/api/auth/setup', { email, password: 'Example-Test-Password!' });
+  const setup = await api.call('/api/auth/setup', { email, password: 'Example-Test-Password!', signupMode: 'open' });
   assert.equal(setup.status, 200);
   return {
+    register: async () => {
+      const guest = client(`http://127.0.0.1:${port}`);
+      const { form } = (await guest.call('/api/auth/state')).body;
+      await new Promise((resolve) => setTimeout(resolve, 3100));
+      return guest.call('/api/auth/register', { email: 'new@example.test', password: 'Another-Test-Password!7', form });
+    },
     forgot: (address = email) => new Promise((resolve, reject) => {
       const req = request(`http://127.0.0.1:${port}/api/auth/forgot`, {
         method: 'POST',
@@ -108,3 +114,17 @@ for (const [label, appUrl] of [['missing', undefined], ['invalid', 'https://plan
     assert.ok(errors.some((error) => /SMTP_URL.*APP_URL.*missing or invalid/.test(error)));
   });
 }
+
+test('sign-up with SMTP but no usable APP_URL is refused before an account is made', async (t) => {
+  const server = await start(t, undefined);
+  const first = await server.register();
+  assert.deepEqual(first, { status: 503, body: { error: 'mail-setup' } });
+  const { messages } = await server.capture();
+  assert.deepEqual(messages, []);
+});
+
+test('an APP_URL with a path is reported as ignored at startup', async (t) => {
+  const server = await start(t, 'https://planner.example.test/path');
+  const { errors } = await server.capture();
+  assert.ok(errors.some((error) => /\[config\] APP_URL/.test(error)));
+});
