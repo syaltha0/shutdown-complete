@@ -128,3 +128,28 @@ test('RELATED-TO;RELTYPE=DEPENDS-ON round-trips without breaking RELTYPE=PARENT'
   assert.equal(subParsed.parent, 'parent1');
   assert.equal(subParsed.after, undefined);
 });
+
+test('X-APPLE-SORT-ORDER round-trips, preserves foreign properties, and local order wins on write', () => {
+  const task = { id: 'ord1', text: 'Ordered', done: false, sortOrder: 1500 };
+  const ics = taskIcs(task);
+  assert.match(ics, /\r\nX-APPLE-SORT-ORDER:1500\r\n/);
+  assert.equal(parseTodo(ics).sortOrder, 1500);
+
+  // Zero is a valid integer sortOrder; non-integers are ignored
+  const zeroIcs = taskIcs({ id: 'ord0', text: 'Zero', done: false, sortOrder: 0 });
+  assert.match(zeroIcs, /\r\nX-APPLE-SORT-ORDER:0\r\n/);
+  assert.equal(parseTodo(zeroIcs).sortOrder, 0);
+  assert.equal(parseTodo(ics.replace('X-APPLE-SORT-ORDER:1500', 'X-APPLE-SORT-ORDER:abc')).sortOrder, undefined);
+  assert.equal(parseTodo(taskIcs({ id: 'plain', text: 'Plain', done: false })).sortOrder, undefined);
+
+  // Upsert inbound X-APPLE-SORT-ORDER, then local reorder overwrites it while preserving opaque properties
+  const raw = ics.replace('END:VTODO', 'X-OTHER-APP:opaque\r\nEND:VTODO');
+  const imported = upsert({ items: [] }, 'inbox', 'ord1.ics', raw, '2026-12-10').doc.items[0];
+  assert.equal(imported.sortOrder, 1500);
+
+  const localMoved = taskIcs({ ...imported, sortOrder: 500 });
+  assert.match(localMoved, /\r\nX-APPLE-SORT-ORDER:500\r\n/);
+  assert.doesNotMatch(localMoved, /X-APPLE-SORT-ORDER:1500/);
+  assert.match(localMoved, /\r\nX-OTHER-APP:opaque\r\n/);
+  assert.equal(parseTodo(localMoved).sortOrder, 500);
+});

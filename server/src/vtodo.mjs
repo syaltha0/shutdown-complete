@@ -126,6 +126,12 @@ export function parseTodo(ics) {
       case 'X-SC-WAITING': t.waiting = v === '1'; break;
       // Nextcloud Tasks pins a task to the top of its list with X-PINNED:TRUE
       case 'X-PINNED': t.pinned = v.toUpperCase() === 'TRUE'; break;
+      // Nextcloud Tasks and Apple Reminders store manual list order as an integer in X-APPLE-SORT-ORDER
+      case 'X-APPLE-SORT-ORDER': {
+        const s = v.trim();
+        if (s !== '') { const n = Number(s); if (Number.isInteger(n)) t.sortOrder = n; }
+        break;
+      }
       case 'X-SC-SOMEDAY': t.someday = v.toUpperCase() === 'TRUE'; break;
       case 'X-SC-WAITING-NOTE': t.waitingNote = unescape(v); break;
       case 'X-SC-REVIEW': t.review = day(v); break;
@@ -193,6 +199,7 @@ export function taskIcs(t) {
   if (t.deferCount) L.push(`X-SC-DEFER-COUNT:${t.deferCount}`);
   if (t.waiting) L.push('X-SC-WAITING:1');
   if (t.pinned) L.push('X-PINNED:TRUE');
+  if (Number.isInteger(t.sortOrder)) L.push(`X-APPLE-SORT-ORDER:${t.sortOrder}`);
   if (t.someday) L.push('X-SC-SOMEDAY:TRUE');
   if (t.waitingNote) L.push(`X-SC-WAITING-NOTE:${esc(t.waitingNote)}`);
   if (t.review) L.push(`X-SC-REVIEW;VALUE=DATE:${dateVal(t.review)}`);
@@ -237,7 +244,7 @@ function preserved(t, generated) {
       if (begin >= 0) original.splice(original.findIndex(l => l.name === 'END' && l.value === 'VTODO'), 0, ...lines(generated.slice(begin, generated.indexOf('END:VALARM') + 1).join('\n')));
     }
   }
-  const fields = { 'X-SC-DEFER-COUNT': ['deferCount'], 'X-SC-WAITING': ['waiting'], 'X-PINNED': ['pinned'], 'X-SC-SOMEDAY': ['someday'], 'X-SC-WAITING-NOTE': ['waitingNote'], 'X-SC-REVIEW': ['review'], UID: ['id'], SUMMARY: ['text'], DESCRIPTION: ['notes'], LOCATION: ['location'], URL: ['url'], CLASS: ['privacy'], DUE: ['due', 'dueTime'], DTSTART: ['start', 'startTime'], PRIORITY: ['priority'], 'PERCENT-COMPLETE': ['percent', 'done'], STATUS: ['done', 'cancelled', 'percent'], COMPLETED: ['done', 'doneAt', 'cancelled'], CATEGORIES: ['tags'], RRULE: ['repeat'], 'RELATED-TO': ['parent', 'after'], 'X-SC-ESTIMATE': ['estimate'], 'X-SC-SPENT': ['spent'], 'X-SC-AFTER': ['repeat'], 'X-SC-DONE-COUNT': ['doneCount'], 'X-SC-LAST-DONE': ['lastDone'] };
+  const fields = { 'X-SC-DEFER-COUNT': ['deferCount'], 'X-SC-WAITING': ['waiting'], 'X-PINNED': ['pinned'], 'X-APPLE-SORT-ORDER': ['sortOrder'], 'X-SC-SOMEDAY': ['someday'], 'X-SC-WAITING-NOTE': ['waitingNote'], 'X-SC-REVIEW': ['review'], UID: ['id'], SUMMARY: ['text'], DESCRIPTION: ['notes'], LOCATION: ['location'], URL: ['url'], CLASS: ['privacy'], DUE: ['due', 'dueTime'], DTSTART: ['start', 'startTime'], PRIORITY: ['priority'], 'PERCENT-COMPLETE': ['percent', 'done'], STATUS: ['done', 'cancelled', 'percent'], COMPLETED: ['done', 'doneAt', 'cancelled'], CATEGORIES: ['tags'], RRULE: ['repeat'], 'RELATED-TO': ['parent', 'after'], 'X-SC-ESTIMATE': ['estimate'], 'X-SC-SPENT': ['spent'], 'X-SC-AFTER': ['repeat'], 'X-SC-DONE-COUNT': ['doneCount'], 'X-SC-LAST-DONE': ['lastDone'] };
   const changed = new Set(Object.entries(fields).filter(([, keys]) => keys.some(k => JSON.stringify(t[k]) !== JSON.stringify(t.davBase?.[k]))).map(([k]) => k));
   const parentChanged = JSON.stringify(t.parent) !== JSON.stringify(t.davBase?.parent);
   const afterChanged = JSON.stringify(t.after) !== JSON.stringify(t.davBase?.after);
@@ -333,7 +340,7 @@ export function upsert(doc, list, name, ics, today) {
     id: v.uid, text: v.text ?? '', done: v.done, cancelled: v.cancelled, list: list === DEFAULT_LIST ? undefined : list,
     due: v.due, dueTime: v.due ? v.dueTime : undefined, remind: v.due && v.dueTime ? v.remind : undefined, start: v.start, startTime: v.startTime, priority: v.priority, percent: v.done ? undefined : v.percent,
     tags: v.categories.length ? v.categories : undefined, after: v.after?.length ? v.after : undefined, notes: v.notes || undefined, location: v.location || undefined, url: v.url || undefined, privacy: v.privacy, repeat: v.repeat,
-    deferCount: v.deferCount, waiting: v.waiting, pinned: v.pinned || undefined, someday: v.someday || undefined, waitingNote: v.waitingNote, review: v.review,
+    deferCount: v.deferCount, waiting: v.waiting, pinned: v.pinned || undefined, sortOrder: v.sortOrder, someday: v.someday || undefined, waitingNote: v.waitingNote, review: v.review,
     estimate: v.estimate ?? old?.estimate, spent: v.spent ?? old?.spent, doneCount: v.doneCount ?? old?.doneCount, lastDone: v.lastDone ?? old?.lastDone,
     created: old?.created ?? v.created ?? new Date().toISOString(), doneAt: v.done ? (old?.doneAt ?? v.completed ?? today) : undefined,
     ...(href ? { href } : {}),

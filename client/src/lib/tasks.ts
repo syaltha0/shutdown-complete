@@ -78,8 +78,16 @@ export function inView(t: Item, view: string, items: readonly Item[] = []): bool
 export function sortTasks(items: Item[], by: Sort): Item[] {
   // pinned tasks lead the list in every sort, keeping their own order among themselves
   const pinnedFirst = (list: Item[]) => [...list.filter((t) => t.pinned), ...list.filter((t) => !t.pinned)];
-  // one's own order is the order they are kept in, changed by dragging
-  if (by === 'manual') return pinnedFirst(items);
+  // one's own order: tasks with an explicit sortOrder (from dragging or CalDAV X-APPLE-SORT-ORDER) lead in that order, ties by created
+  if (by === 'manual') {
+    const has = (t: Item) => Number.isInteger(t.sortOrder);
+    return pinnedFirst([...items].sort((a, b) => {
+      const ha = has(a), hb = has(b);
+      if (ha && hb) return (a.sortOrder! - b.sortOrder!) || (a.created ?? '').localeCompare(b.created ?? '');
+      if (ha !== hb) return ha ? -1 : 1;
+      return 0;
+    }));
+  }
   const key = (t: Item): string => {
     switch (by) {
       case 'due': return `${t.due ?? '9999'} ${t.dueTime ?? '99:99'}`;

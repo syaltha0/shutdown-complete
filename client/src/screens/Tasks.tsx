@@ -23,6 +23,7 @@ import { settingsFocus, startFocus } from '../lib/focus';
 import {
   matchesFilter, COLLECTIONS, DEFAULT_LIST, PRESETS, SORTS, TAG, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, onRuleDay, presetOf, recurWords, rollOn, sortTasks, wouldCycle, type Sort,
 } from '../lib/tasks';
+import { assignSortOrder } from '../../../server/src/task-order.mjs';
 import { insertAt, offerUndo } from '../lib/undo';
 import { InboxTriage } from '../components/InboxTriage';
 import { DayChips } from '../components/TemplatesDialog';
@@ -255,9 +256,15 @@ function InboxTasks({ view: asked }: { view?: string }) {
     const ids = shown.map((x) => x.id).filter((x) => x !== id);
     ids.splice(ids.indexOf(target) + (after ? 1 : 0), 0, id);
     update((b) => {
+      const byId = new Map(b.items.map((x) => [x.id, x]));
+      const ordered = ids.map((x) => byId.get(x)).filter((x): x is Item => !!x);
+      const changes = assignSortOrder(ordered, id);
       const at = b.items.map((x, i) => (ids.includes(x.id) ? i : -1)).filter((i) => i >= 0);
       const next = [...b.items];
-      at.forEach((i, k) => { next[i] = b.items.find((x) => x.id === ids[k])!; });
+      at.forEach((i, k) => {
+        const item = byId.get(ids[k])!;
+        next[i] = ids[k] in changes ? { ...item, sortOrder: changes[ids[k]] } : item;
+      });
       return { ...b, items: next };
     });
     if (sort !== 'manual') { setSort('manual'); store.set('sc-tasks-sort', 'manual'); }

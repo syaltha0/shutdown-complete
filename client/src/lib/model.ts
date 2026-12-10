@@ -84,6 +84,8 @@ export interface Item {
   priority?: 1 | 5 | 9;
   /** kept at the top of its list whatever the sort (CalDAV X-PINNED, as Nextcloud Tasks writes it) */
   pinned?: boolean;
+  /** manual position in its list (CalDAV X-APPLE-SORT-ORDER, as Nextcloud Tasks writes it) */
+  sortOrder?: number;
   /** shelved in the Someday collection (CalDAV X-SC-SOMEDAY) */
   someday?: boolean;
   /** cancelled without completing the task (CalDAV STATUS:CANCELLED) */
