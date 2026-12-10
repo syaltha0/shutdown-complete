@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+
+const { outputFiles } = await build({ entryPoints: ['client/src/lib/scheduleDraft.ts'], bundle: true, platform: 'node', format: 'esm', write: false });
+globalThis.document ??= { documentElement: {} };
+const { planScheduleDraft, applyScheduleDraft } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+
+const date = '2026-12-14';
+// closing 17:00 (setup done, end hour 17)
+const settings = { startHour: 9, endHour: 17, wholeDay: false, setupDone: true, interruptionReserve: 0, appointmentBuffer: 0 };
+const task = (id, estimate, extra = {}) => ({ id, text: `Task ${id}`, done: false, estimate, created: `2026-12-01T00:00:0${id.length}Z`, ...extra });
+const ref = (t) => ({ task: t, list: 'inbox' });
+const block = (id, start, end, extra = {}) => ({ id, start, end, label: id, note: '', kind: 'shallow', ...extra });
+const plan = (over = {}) => planScheduleDraft({ date, from: 540, blocks: [], tasks: [], settings, ...over });
+const overlaps = (a, b) => a.start < b.end && b.start < a.end;
+
+test('orders by priority, then due date, then longer first', () => {
+  const p = plan({ tasks: [ref(task('low', 30, { priority: 9 })), ref(task('high', 30, { priority: 1 })), ref(task('mid-late', 30, { priority: 5, due: '2026-12-20' })), ref(task('mid-soon', 30, { priority: 5, due: '2026-12-15' }))] });
+  assert.deepEqual(p.placed.map((x) => x.task.id), ['high', 'mid-soon', 'mid-late', 'low']);
+  assert.equal(p.placed[0].start, 540);
+});
+
+test('never overlaps fixed blocks or buffered calendar events', () => {
+  const fixed = block('meeting', 600, 660, { kind: 'meeting' });
+  const events = [{ start: 720, end: 780, allDay: false, status: 'confirmed', uid: 'e1' }];
+  const p = plan({ blocks: [fixed], events, tasks: [ref(task('a', 60)), ref(task('b', 60)), ref(task('c', 60))], settings: { ...settings, appointmentBuffer: 15 } });
+  for (const x of p.placed) {
+    assert.ok(!overlaps(x, fixed), `${x.task.id} overlaps the meeting`);
+    assert.ok(!overlaps(x, { start: 705, end: 795 }), `${x.task.id} overlaps the buffered event`);
+  }
+  assert.equal(p.placed.length, 3);
+});
+
+test('reports a task without an estimate', () => {
+  const p = plan({ tasks: [ref(task('none', undefined))] });
+  assert.equal(p.unplaced[0].reason, 'no-estimate');
+});
+
+test('reports a task blocked by an unselected open prerequisite', () => {
+  const pre = task('pre', 30);
+  const p = plan({ tasks: [ref(task('dep', 30, { after: ['pre'] }))], allTasks: [pre, task('dep', 30, { after: ['pre'] })] });
+  assert.equal(p.unplaced[0].reason, 'blocked');
+});
+
+test('places a selected prerequisite before its dependent', () => {
+  const pre = task('pre', 60, { priority: 9 }), dep = task('dep', 30, { priority: 1, after: ['pre'] });
+  const p = plan({ tasks: [ref(dep), ref(pre)] });
+  const a = p.placed.find((x) => x.task.id === 'pre'), b = p.placed.find((x) => x.task.id === 'dep');
+  assert.ok(a && b && b.start >= a.end);
+});
+
+test('a dependent whose prerequisite does not fit is reported', () => {
+  const pre = task('pre', 600), dep = task('dep', 30, { after: ['pre'] });
+  const p = plan({ tasks: [ref(pre), ref(dep)] });
+  assert.equal(p.unplaced.find((x) => x.task.id === 'dep')?.reason, 'prereq-unplaced');
+});
+
+test('a task longer than every gap is too long', () => {
+  const p = plan({ blocks: [block('m1', 600, 660, { kind: 'meeting' }), block('m2', 720, 780, { kind: 'meeting' })], tasks: [ref(task('big', 400))] });
+  const u = p.unplaced[0];
+  assert.equal(u.reason, 'too-long');
+});
+
+test('after closing time nothing is placed', () => {
+  const p = plan({ from: 1030, tasks: [ref(task('late', 30))] });
+  assert.equal(p.placed.length, 0);
+  assert.equal(p.unplaced[0].reason, 'past-closing');
+});
+
+test('a task already on the plan is not scheduled again', () => {
+  const p = plan({ blocks: [block('b1', 900, 930, { task: { id: 'dup', list: 'inbox' } })], tasks: [ref(task('dup', 30))] });
+  assert.equal(p.unplaced[0].reason, 'already-scheduled');
+});
+
+test('the interruption reserve trims the end of the window', () => {
+  const p = plan({ settings: { ...settings, interruptionReserve: 20 } });
+  assert.ok(p.reserveMinutes > 0);
+  assert.equal(p.windowEnd, 1020 - p.reserveMinutes);
+  assert.equal(plan({ settings: { ...settings, interruptionReserve: 20 }, options: { applyReserve: false } }).windowEnd, 1020);
+});
+
+test('keepExisting false keeps only meetings and calendar blocks as anchors', () => {
+  const blocks = [block('soft', 540, 600), block('meet', 600, 660, { kind: 'meeting' })];
+  const kept = plan({ blocks, options: { keepExisting: false } }).fixed.map((b) => b.id);
+  assert.deepEqual(kept, ['meet']);
+  assert.deepEqual(plan({ blocks }).fixed.map((b) => b.id).sort(), ['meet', 'soft']);
+});
+
+test('the deep threshold decides the block kind', () => {
+  const p = plan({ tasks: [ref(task('long', 60)), ref(task('short', 30))] });
+  assert.equal(p.placed.find((x) => x.task.id === 'long').kind, 'deep');
+  assert.equal(p.placed.find((x) => x.task.id === 'short').kind, 'shallow');
+  assert.equal(plan({ tasks: [ref(task('long', 60))], options: { deepThreshold: 90 } }).placed[0].kind, 'shallow');
+});
+
+test('applying closes the active column at the revision time and adds one new column', () => {
+  const day = { columns: [{ from: null, closedAt: null, blocks: [block('early', 480, 510)] }], tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} } };
+  const p = plan({ blocks: day.columns[0].blocks, tasks: [ref(task('a', 30))] });
+  const next = applyScheduleDraft(day, p, 540);
+  assert.equal(next.columns.length, 2);
+  assert.equal(next.columns[0].closedAt, 540);
+  assert.equal(next.columns[1].from, 540);
+  assert.ok(next.columns[1].blocks.some((b) => b.task?.id === 'a'));
+  const full = { ...day, columns: Array.from({ length: 4 }, (_, i) => ({ from: i ? 500 + i : null, closedAt: i < 3 ? 501 + i : null, blocks: [] })) };
+  assert.equal(applyScheduleDraft(full, p, 540), full, 'no-op at the column limit');
+  assert.equal(applyScheduleDraft(day, plan(), 540), day, 'no-op when nothing is placed');
+});
