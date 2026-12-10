@@ -244,6 +244,12 @@ dialog.hv-drawer { --overlay-shift: 16px 0; }
   }
   :is(dialog.overlay-surface, dialog.hv-drawer)[open]::backdrop { opacity: 0; }
 }
+/* reduced motion: overlays appear and leave at once, without the fade or the shift */
+:root[data-motion="reduce"] :is(dialog.overlay-surface, dialog.hv-drawer, .kb-pop.overlay-pop[popover]),
+:root[data-motion="reduce"] :is(dialog.overlay-surface, dialog.hv-drawer)::backdrop { transition: none; translate: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(dialog.overlay-surface, dialog.hv-drawer, .kb-pop.overlay-pop[popover]), :is(dialog.overlay-surface, dialog.hv-drawer)::backdrop { transition: none; translate: none; }
+}
 @media (max-width: 699px) {
   dialog.hv-drawer { --overlay-shift: 0 16px; }
 }
