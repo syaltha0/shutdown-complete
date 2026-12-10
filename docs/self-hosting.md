@@ -159,11 +159,18 @@ Keep `./data` unchanged for rollback. The account UI and legacy `restore <backup
 stage recovery for the next restart instead; they preserve a before-restore backup, and startup
 also saves the current database before replacing it. Do not manually delete SQLite WAL files.
 
-Uploads in the account UI are streamed to a private staging file and refused with 413 once they pass
-`BACKUP_UPLOAD_MAX_MB`, or once a gzip expands past `BACKUP_EXPAND_MAX_MB`; nothing is stored then. For a
-backup larger than that, skip the upload: stop the server and use the offline `restore-new` route above
-(it honours `BACKUP_EXPAND_MAX_MB` too; raise it for that command if needed), or put the file into
-`data/backups` by hand under a `planner-upload-*.db.gz` name.
+Uploads in the account UI are streamed to a private staging file. Two limits apply; exceeding either answers
+413 and stores nothing:
+
+- `BACKUP_UPLOAD_MAX_MB` caps the bytes sent, for a `.db.gz` and for a raw `.db` alike.
+- `BACKUP_EXPAND_MAX_MB` caps the uncompressed database. A gzip may not expand past it; a raw `.db` is its
+  own expanded size, so a raw file larger than this is refused too, even if it is under the upload limit.
+
+Restoring a stored backup from the account UI applies the expand limit as well (413 if over). The offline
+`restore-new` route above has no upload limit but honours `BACKUP_EXPAND_MAX_MB` for gzip and raw files
+alike; raise it for that command if needed. Uploads are stored as `planner-upload-<time>-<random>.db.gz`, so
+two finishing in the same second never overwrite each other. You can also put a file into `data/backups` by
+hand under a `planner-upload-*.db.gz` name.
 
 Run `node tools/e2e/backup-restore.mjs` after `npm run build` for an isolated recovery rehearsal.
 

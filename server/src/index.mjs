@@ -925,7 +925,7 @@ app.post('/api/admin/backups/:name/restore', async (c) => {
   if (limited(`pw:${uid(c)}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
   if (!verifyPassword(b.password || '', db.users.byId(uid(c)).password)) return fail(c, 'wrong', 403);
   const r = await bk.restore(c.req.param('name'));
-  if (r.error) return fail(c, r.error, r.error === 'not-found' ? 404 : 400);
+  if (r.error) return fail(c, r.error, r.error === 'not-found' ? 404 : r.error === 'too-large' ? 413 : 400);
   console.log(`Restore of ${c.req.param('name')} asked for by account ${uid(c)}: stopping so it is put in place at the next start.`);
   setTimeout(() => process.exit(0), 800);
   return c.json({ ok: true, restarting: true });

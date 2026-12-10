@@ -138,19 +138,24 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
 
   /** A copy now: `kind` names it (auto, manual, before-restore). The oldest beyond `keep` go. */
   async function make(kind = 'manual') {
-    const tmp = join(dir, `.tmp-${Date.now()}.db`);
+    const id = `${Date.now()}-${randomBytes(4).toString('hex')}`;
+    const tmp = join(dir, `.tmp-${id}.db`), tmpGz = join(dir, `.tmp-${id}.gz`);
     try {
       db.backupTo(tmp);
       writeManifest(tmp);
-      const name = `planner-${kind}-${stampOf()}.db.gz`;
-      await gzipFile(tmp, join(dir, name));
+      // compressed under a hidden name and published only once complete: a failure never leaves a listed partial file
+      await gzipFile(tmp, tmpGz);
+      const base = `planner-${kind}-${stampOf()}`;
+      let name = `${base}.db.gz`;
+      if (existsSync(join(dir, name))) name = `${base}-${randomBytes(3).toString('hex')}.db.gz`;
+      renameSync(tmpGz, join(dir, name));
       // the ones kept apart from the count: those made before a restore and uploaded ones
       const counted = list().filter((b) => b.kind === 'auto' || b.kind === 'manual');
       for (const old of counted.slice(keep)) rmSync(join(dir, old.name), { force: true });
       log(`Backup made: ${name}`);
       record(true);
       return name;
-    } catch (e) { record(false); throw e; } finally { remove(tmp); }
+    } catch (e) { record(false); throw e; } finally { remove(tmp); remove(tmpGz); }
   }
 
   /** The chosen copy checked and set to be put in place at the next start; what is there now is backed up first. */
@@ -174,14 +179,17 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
     try {
       try { await stage(Buffer.isBuffer(source) ? Readable.from([source]) : source, raw, uploadLimit()); }
       catch (e) { return { error: tooLarge(e) ? 'too-large' : 'damaged' }; }
-      if (!statSync(raw).size) return { error: 'damaged' };
+      const rawSize = statSync(raw).size;
+      if (!rawSize) return { error: 'damaged' };
       try {
-        if (await isGzipFile(raw)) await gunzipFile(raw, tmp); else renameSync(raw, tmp);
+        if (await isGzipFile(raw)) await gunzipFile(raw, tmp);
+        else if (rawSize > expandLimit()) return { error: 'too-large' }; // a raw file is its own expanded size
+        else renameSync(raw, tmp);
       } catch (e) { return { error: tooLarge(e) ? 'too-large' : 'damaged' }; }
       try { prepareRestore(tmp); writeManifest(tmp); }
       catch (error) { return { error: error.message.startsWith('Unsupported database schema version') ? error.message : 'damaged' }; }
       await gzipFile(tmp, out);
-      const name = `planner-upload-${stampOf()}.db.gz`;
+      const name = `planner-upload-${stampOf()}-${randomBytes(3).toString('hex')}.db.gz`;
       renameSync(out, join(dir, name));
       return { name };
     } finally { remove(raw); remove(tmp); remove(out); }
