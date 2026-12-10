@@ -5,7 +5,7 @@ import { addDays } from './dates';
 import { dayStartOf } from '../../../server/src/planday.mjs';
 
 /** One calendar event on one day, in this device's time zone (minutes since midnight). */
-export interface CalEvent { uid?: string; location?: string; description?: string; title: string; start: number; end: number; allDay: boolean; cal: string }
+export interface CalEvent { uid?: string; location?: string; description?: string; title: string; start: number; end: number; allDay: boolean; cal: string; declined?: boolean }
 
 export const viewerZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
 

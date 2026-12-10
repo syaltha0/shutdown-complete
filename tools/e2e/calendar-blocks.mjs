@@ -19,11 +19,18 @@ check('a feed on a private network is refused', (await feedProblem('http://10.0.
 check('only web addresses are feeds', (await feedProblem('ftp://example.org/cal.ics')) === 'url' && (await feedProblem('not a url')) === 'url');
 
 // ---------- a calendar for today, in Istanbul time ----------
-const day = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).replace(/-/g, '');
+const fmtDay = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+const dayIso = fmtDay(Date.now());
+const day = dayIso.replace(/-/g, '');
+const tmrwIso = fmtDay(Date.now() + 86_400_000);
+const tmrw = tmrwIso.replace(/-/g, '');
+const afterTmrw = fmtDay(Date.now() + 2 * 86_400_000).replace(/-/g, '');
 const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0',
   'BEGIN:VEVENT', 'UID:review@test', 'SUMMARY:Design review', 'LOCATION:Room 2', 'DESCRIPTION:Agenda review', `DTSTART;TZID=${TZ}:${day}T160000`, `DTEND;TZID=${TZ}:${day}T163000`, 'END:VEVENT',
   'BEGIN:VEVENT', 'UID:lunch@test', 'SUMMARY:Lunch with Ece', `DTSTART;TZID=${TZ}:${day}T120000`, `DTEND;TZID=${TZ}:${day}T123000`, 'END:VEVENT',
-  'BEGIN:VEVENT', 'UID:conf@test', 'SUMMARY:Conference week', `DTSTART;VALUE=DATE:${day}`, `DTEND;VALUE=DATE:${String(Number(day) + 1)}`, 'END:VEVENT',
+  'BEGIN:VEVENT', 'UID:conf@test', 'SUMMARY:Conference week', `DTSTART;VALUE=DATE:${day}`, `DTEND;VALUE=DATE:${tmrw}`, 'END:VEVENT',
+  'BEGIN:VEVENT', 'UID:morning@test', 'SUMMARY:Morning sync', `DTSTART;TZID=${TZ}:${tmrw}T080000`, `DTEND;TZID=${TZ}:${tmrw}T100000`, 'END:VEVENT',
+  'BEGIN:VEVENT', 'UID:offsite@test', 'SUMMARY:Offsite day', `DTSTART;VALUE=DATE:${tmrw}`, `DTEND;VALUE=DATE:${afterTmrw}`, 'END:VEVENT',
   'END:VCALENDAR'].join('\r\n');
 const feed = createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/calendar' }); res.end(ics); }).listen(0, '127.0.0.1');
 await new Promise((ok) => feed.once('listening', ok));
@@ -79,6 +86,27 @@ try {
  await lunch.click(); await page.getByRole('button',{name:'Make block',exact:true}).click(); await wait(1000);
  const revised=await doc('day:'+D);
  check('new import uses active revision',revised.columns[1].blocks.some(b=>b.source?.uid==='lunch@test') && !revised.columns[0].blocks.some(b=>b.source?.uid==='lunch@test'));
+
+ // Task slot suggestion avoids busy calendar appointments and ignores all-day events.
+ const tmrwDoc = await doc('day:' + tmrwIso);
+ await api.put('day:' + tmrwIso, {
+   ...(tmrwDoc ?? { tasks: [], notes: '', metrics: {}, columns: [] }),
+   tasks: [{ id: 'cal-task', text: 'Write spec', done: false, estimate: 45 }],
+   columns: [{ id: 'plan', from: 480, blocks: [] }],
+ });
+ await page.goto(srv.url + '/day/' + tmrwIso);
+ await page.locator('.cal-event', { hasText: 'Morning sync' }).waitFor();
+ const grip = page.locator('.check-row .grip').first();
+ await grip.focus();
+ await page.keyboard.press('Enter');
+ await page.locator('dialog[open] #be-start').waitFor();
+ const suggestedStart = await page.locator('dialog[open] #be-start').inputValue();
+ const suggestedEnd = await page.locator('dialog[open] #be-end').inputValue();
+ check('task slot suggestion avoids busy calendar event', suggestedStart === '600' && suggestedEnd === '645', `${suggestedStart}-${suggestedEnd}`);
+ await page.keyboard.press('Escape');
+ await page.goto(srv.url + '/day/' + D);
+ await review.waitFor();
+
  for (const width of [1440,390]) for (const lang of ['en','tr']) for (const theme of ['light','dark']) {
    await api.put('settings',{...(await doc('settings')),lang});
    await page.setViewportSize({width,height:900}); await page.reload(); await review.waitFor();
