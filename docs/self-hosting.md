@@ -25,8 +25,11 @@ sign-ups (optionally only some e-mail domains), sign-ups you approve, invite lin
 links to send.
 
 For API writes (`POST`, `PUT`, `PATCH`, and `DELETE`), send an `Origin` that matches the scheme, host, and port
-of `APP_URL` when configured, or the request origin otherwise. Non-browser clients such as curl can omit both
-`Origin` and `Sec-Fetch-Site`. With `Origin` absent, `Sec-Fetch-Site: cross-site` or `same-site` yields a 403.
+of `APP_URL` when configured, or the request host and port otherwise (without `APP_URL` the scheme is not compared,
+so a proxy that ends TLS works even without `X-Forwarded-Proto`). With `APP_URL` set, opening the planner under
+another name (a LAN address or a Tailscale name) can read but not save; leave `APP_URL` empty if you need several
+names. Non-browser clients such as curl can omit both `Origin` and `Sec-Fetch-Site`. With `Origin` absent,
+`Sec-Fetch-Site: cross-site` or `same-site` yields a 403.
 
 Data lives in `./data/planner.db` (SQLite). The server keeps a daily copy in `./data/backups` (see `BACKUP_HOUR`); copy that folder somewhere else too.
 

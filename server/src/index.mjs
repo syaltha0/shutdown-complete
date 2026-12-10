@@ -183,12 +183,19 @@ const headers = securityHeaders({ appUrl: APP_URL });
 app.use('*', headers);
 app.use('*', bodyLimits());
 
+// Without APP_URL the scheme is not compared: a proxy that ends TLS and sends no X-Forwarded-Proto would make
+// every https Origin look foreign. The host (with port) still has to match.
+const sameHost = (origin, expected) => {
+  const o = URL.parse(origin), e = expected && URL.parse(expected);
+  return !!o && !!e && (o.protocol === 'http:' || o.protocol === 'https:') && o.host === e.host;
+};
+
 // Check write origins in addition to the SameSite session cookie.
 app.use('/api/*', async (c, next) => {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
     const origin = c.req.header('origin');
     if (origin !== undefined) {
-      if (origin !== (APP_URL || requestOrigin(c))) return fail(c, 'origin', 403);
+      if (APP_URL ? origin !== APP_URL : !sameHost(origin, requestOrigin(c))) return fail(c, 'origin', 403);
     } else {
       const site = c.req.header('sec-fetch-site');
       if (site === 'cross-site' || site === 'same-site') return fail(c, 'origin', 403);

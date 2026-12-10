@@ -35,8 +35,10 @@ export function requestOrigin(c) {
   const url = new URL(c.req.url);
   if (!isProxyPeer(c.env?.incoming?.socket?.remoteAddress)) return url.origin;
 
-  const protocol = c.req.header('x-forwarded-proto') || url.protocol.slice(0, -1);
+  // a chain of proxies sends lists ("https, http"); the first entry is what the browser used
+  const first = (name) => (c.req.header(name) || '').split(',')[0].trim();
+  const protocol = first('x-forwarded-proto') || url.protocol.slice(0, -1);
   if (protocol !== 'http' && protocol !== 'https') return undefined;
-  const host = c.req.header('x-forwarded-host') || c.req.header('host') || url.host;
+  const host = first('x-forwarded-host') || c.req.header('host') || url.host;
   return URL.parse(`${protocol}://${host}`)?.origin;
 }

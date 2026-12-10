@@ -111,7 +111,15 @@ test('Without APP_URL, API writes use the direct or trusted proxy origin', { tim
   const server = await start(t, '');
   await assertWrite(server, { origin: server.url }, true);
   await assertWrite(server, { origin: 'http://localhost:5173', host: 'localhost:5173' }, true);
-  await assertWrite(server, { origin: server.url.replace('http:', 'https:') }, false);
+  // a proxy that ends TLS without X-Forwarded-Proto: same host, https Origin, plain http upstream
+  await assertWrite(server, { origin: server.url.replace('http:', 'https:') }, true);
+  await assertWrite(server, { origin: 'https://planner.example.test', host: 'planner.example.test' }, true);
+  await assertWrite(server, { origin: 'https://evil.example.test', host: 'planner.example.test' }, false);
+  await assertWrite(server, { origin: 'https://planner.example.test:9443', host: 'planner.example.test' }, false);
+  // a chain of proxies sends comma-separated lists; the first entry counts
+  await assertWrite(server, {
+    origin: 'https://planner.example.test', 'x-forwarded-host': 'planner.example.test, inner.local', 'x-forwarded-proto': 'https, http',
+  }, true);
   await assertWrite(server, {
     origin: 'https://planner.example.test:8443',
     'x-forwarded-host': 'planner.example.test:8443',
