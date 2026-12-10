@@ -6,8 +6,9 @@ const clock = (d, min, zone) => {
   const day = shift(d, Math.floor(min / 1440));
   return new Date(zonedToUtc({ y: +day.slice(0, 4), mo: +day.slice(5, 7), d: +day.slice(8), h: Math.floor(min % 1440 / 60), mi: min % 60 }, zone)).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 };
+const busyTitle = (lang) => (lang === 'tr' ? 'Meşgul' : 'Busy');
 /** Active plans in the account's zone; stable UIDs survive edits and token rotation. */
-export function plannerIcs(docs, zone, tasks = false, now = new Date()) {
+export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy = false, lang = 'en' } = {}) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
   const part = (k) => parts.find((p) => p.type === k).value;
   const today = `${part('year')}-${part('month')}-${part('day')}`, from = shift(today, -7), to = shift(today, 30);
@@ -20,12 +21,12 @@ export function plannerIcs(docs, zone, tasks = false, now = new Date()) {
     const d = key.slice(4);
     if (key.startsWith('day:') && d >= from && d <= to) {
       const col = v.columns?.findLast((c) => c.closedAt == null);
-      for (const b of col?.blocks ?? []) event(`${key}-${b.id}@shutdown-complete`, b.label, [
+      for (const b of col?.blocks ?? []) event(`${key}-${b.id}@shutdown-complete`, busy ? busyTitle(lang) : b.label, [
         `DTSTART:${clock(d, b.start, zone)}`, `DTEND:${clock(d, b.end, zone)}`,
-        `CATEGORIES:${esc(b.kind)}`, ...(b.note ? [`DESCRIPTION:${esc(b.note)}`] : []),
+        ...(busy ? ['CLASS:PRIVATE', 'TRANSP:OPAQUE'] : [`CATEGORIES:${esc(b.kind)}`, ...(b.note ? [`DESCRIPTION:${esc(b.note)}`] : [])]),
       ]);
     }
-    if (tasks && (key === 'inbox' || key.startsWith('day:'))) for (const t of v.tasks ?? v.items ?? []) {
+    if (!busy && tasks && (key === 'inbox' || key.startsWith('day:'))) for (const t of v.tasks ?? v.items ?? []) {
       if (!t.due || t.due < from || t.due > to || seen.has(t.id)) continue;
       seen.add(t.id);
       event(`task-${t.id}@shutdown-complete`, t.text, [`DTSTART;VALUE=DATE:${date(t.due)}`, `DTEND;VALUE=DATE:${date(shift(t.due, 1))}`]);

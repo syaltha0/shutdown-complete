@@ -36,6 +36,17 @@ test('empty database migrates to latest schema and reopens idempotently', () => 
   migrate(db); migrate(db);
   assert.equal(db.prepare('PRAGMA user_version').get().user_version, SCHEMA_VERSION);
   assert.equal(db.prepare('PRAGMA table_info(user_docs)').all().find(c => c.name === 'fmt').dflt_value, '1');
+  assert.equal(db.prepare('PRAGMA table_info(calendar_feeds)').all().find(c => c.name === 'busy').dflt_value, '0');
+  db.close();
+});
+test('existing calendar_feeds rows default to full details (busy = 0) on migration', () => {
+  const file = join(dir(), 'feeds.db');
+  const db = new DatabaseSync(file);
+  migrate(db, migrations.slice(0, migrations.length - 1));
+  db.prepare("INSERT INTO users(id,email,name,password,created_at) VALUES ('u','a@b.c','Test','h','2026-01-01')").run();
+  db.prepare("INSERT INTO calendar_feeds(user_id,token_hash,timezone,tasks) VALUES ('u','tok','UTC',1)").run();
+  migrate(db);
+  assert.deepEqual({ ...db.prepare('SELECT timezone, tasks, busy FROM calendar_feeds WHERE user_id = ?').get('u') }, { timezone: 'UTC', tasks: 1, busy: 0 });
   db.close();
 });
 test('0.8.4 documents retain exact content, counters and timestamps on migration and reads', () => {

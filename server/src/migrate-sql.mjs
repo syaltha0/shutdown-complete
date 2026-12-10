@@ -185,6 +185,7 @@ export const migrations = [
   id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL,
   actor_id TEXT, target_id TEXT, ip TEXT NOT NULL, ua TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '{}'
 ); CREATE INDEX security_log_rate ON security_log(ip, kind, at);`); },
+(db) => { db.exec('ALTER TABLE calendar_feeds ADD COLUMN busy INTEGER NOT NULL DEFAULT 0'); },
 ];
 export const SCHEMA_VERSION = migrations.length;
 export function assertSchemaVersion(db) {

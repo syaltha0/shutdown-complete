@@ -126,8 +126,8 @@ export interface SecurityEvent {id: number; at: string; kind: string; actor_id: 
 export const api = {
   securityLog: (group: string, before?: number, signal?: AbortSignal) => request<{items: SecurityEvent[]}>('/api/admin/security-log?limit=50&group=' + encodeURIComponent(group) + (before ? '&before=' + before : ''), {signal}),
   search: (q: string, signal?: AbortSignal) => request<import('./historySearch').SearchResult[]>('/api/search?q='+encodeURIComponent(q), {signal}),
-  calendarFeed: () => request<{ timezone: string; tasks: number } | null>('/api/account/calendar-feed'),
-  createCalendarFeed: (timezone: string, tasks: boolean) => post<{ path: string }>('/api/account/calendar-feed', { timezone, tasks }),
+  calendarFeed: () => request<{ timezone: string; tasks: number; busy?: number } | null>('/api/account/calendar-feed'),
+  createCalendarFeed: (timezone: string, tasks: boolean, busy = false) => post<{ path: string }>('/api/account/calendar-feed', { timezone, tasks, busy }),
   disableCalendarFeed: () => request('/api/account/calendar-feed', { method: 'DELETE' }),
   pushInfo: (endpoint = '') => request<{ publicKey: string; subscribed: boolean }>(`/api/push?endpoint=${encodeURIComponent(endpoint)}`),
   pushSubscribe: (subscription: PushSubscription) => post('/api/push', { ...subscription.toJSON(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),

@@ -8,22 +8,23 @@ import { SettingDisclosure, Switch } from '../components/SettingRow';
 export function CalendarPublication() {
   const T = useT(), P = T.publication, W = T.settingsUi;
   const [active, setActive] = useState(false), [busy, setBusy] = useState(true), [error, setError] = useState(false);
-  const [zone, setZone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone), [tasks, setTasks] = useState(false), [url, setUrl] = useState('');
-  useEffect(() => { api.calendarFeed().then((s) => { setActive(!!s); if (s) { setZone(s.timezone); setTasks(!!s.tasks); } }).catch(() => setError(true)).finally(() => setBusy(false)); }, []);
+  const [zone, setZone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone), [tasks, setTasks] = useState(false), [busyOnly, setBusyOnly] = useState(false), [savedBusy, setSavedBusy] = useState(false), [url, setUrl] = useState('');
+  useEffect(() => { api.calendarFeed().then((s) => { setActive(!!s); if (s) { setZone(s.timezone); setTasks(!!s.tasks); setBusyOnly(!!s.busy); setSavedBusy(!!s.busy); } }).catch(() => setError(true)).finally(() => setBusy(false)); }, []);
   async function run(disable = false) {
     setBusy(true); setError(false); setUrl('');
     try {
-      if (disable) { await api.disableCalendarFeed(); setActive(false); }
-      else { const r = await api.createCalendarFeed(zone, tasks); setUrl(location.origin + r.path); setActive(true); }
+      if (disable) { await api.disableCalendarFeed(); setActive(false); setSavedBusy(false); }
+      else { const r = await api.createCalendarFeed(zone, !busyOnly && tasks, busyOnly); setUrl(location.origin + r.path); setActive(true); setSavedBusy(busyOnly); }
     } catch { setError(true); } finally { setBusy(false); }
   }
   return (
-    <SettingDisclosure id="publication-title" title={P.title} about={W.publishAbout} summary={active ? W.on : W.off} action={active ? W.edit : W.setUp}
+    <SettingDisclosure id="publication-title" title={P.title} about={W.publishAbout} summary={active ? `${W.on} · ${savedBusy ? P.busyOnly : P.fullDetails}` : W.off} action={active ? W.edit : W.setUp}
       list={error && <p role="alert" className="err-line">{P.error}</p>}>
       <p className="set-note">{P.about}</p>
       <div className="set-fields">
         <div className="field"><label htmlFor="pub-zone">{P.zone}</label><input id="pub-zone" className="input" value={zone} onChange={(e) => setZone(e.target.value)} /></div>
-        <label className="switch-line"><Switch checked={tasks} onChange={(e) => setTasks(e.target.checked)} />{P.tasks}</label>
+        <div className="field"><label htmlFor="pub-mode">{P.detail}</label><select id="pub-mode" className="input" value={busyOnly ? 'busy' : 'full'} onChange={(e) => setBusyOnly(e.target.value === 'busy')}><option value="full">{P.fullDetails}</option><option value="busy">{P.busyOnly}</option></select></div>
+        {!busyOnly && <label className="switch-line"><Switch checked={tasks} onChange={(e) => setTasks(e.target.checked)} />{P.tasks}</label>}
       </div>
       <div className="row-actions"><button type="button" className="btn primary" disabled={busy || !zone} onClick={() => run()}>{active ? P.renew : P.create}</button>
         {active && <button type="button" className="btn" disabled={busy} onClick={() => run(true)}>{P.disable}</button>}</div>

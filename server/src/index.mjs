@@ -516,10 +516,11 @@ app.get('/ics/:file', (c) => {
   const file = c.req.param('file');
   if (!/^[A-Za-z0-9_-]{43}\.ics$/.test(file)) return c.notFound();
   const feed = db.feeds.find(sha256(file.slice(0, -4)));
-  if (!feed || db.users.byId(feed.user_id)?.suspended) return c.notFound();
+  const user = feed && db.users.byId(feed.user_id);
+  if (!feed || !user || user.suspended) return c.notFound();
   c.header('Cache-Control', 'no-store');
   c.header('Referrer-Policy', 'no-referrer');
-  return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });
+  return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks, new Date(), { busy: !!feed.busy, lang: user.lang }), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });
 });
 
 // ---------------- everything below needs a session ----------------
@@ -555,7 +556,7 @@ app.post('/api/account/calendar-feed', async (c) => {
   try { new Intl.DateTimeFormat('en', { timeZone: b.timezone }).format(); } catch { return fail(c, 'invalid-timezone'); }
   if (typeof b.timezone !== 'string' || !/^[A-Za-z0-9_+\-/]+$/.test(b.timezone)) return fail(c, 'invalid-timezone');
   const token = randomBytes(32).toString('base64url');
-  db.feeds.set(uid(c), sha256(token), b.timezone, !!b.tasks);
+  db.feeds.set(uid(c), sha256(token), b.timezone, !b.busy && !!b.tasks, !!b.busy);
   c.header('Cache-Control', 'no-store');
   return c.json({ path: `/ics/${token}.ics` });
 });

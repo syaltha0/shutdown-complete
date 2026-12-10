@@ -138,9 +138,9 @@ export function openDb(file) {
     close: () => db.close(),
     tx,
     feeds: {
-      get: (u) => db.prepare('SELECT timezone, tasks FROM calendar_feeds WHERE user_id = ?').get(u),
+      get: (u) => db.prepare('SELECT timezone, tasks, busy FROM calendar_feeds WHERE user_id = ?').get(u),
       find: (h) => db.prepare('SELECT * FROM calendar_feeds WHERE token_hash = ?').get(h),
-      set: (u, h, z, t) => db.prepare('INSERT OR REPLACE INTO calendar_feeds VALUES (?, ?, ?, ?)').run(u, h, z, t ? 1 : 0),
+      set: (u, h, z, t, b = false) => db.prepare('INSERT OR REPLACE INTO calendar_feeds (user_id, token_hash, timezone, tasks, busy) VALUES (?, ?, ?, ?, ?)').run(u, h, z, t ? 1 : 0, b ? 1 : 0),
       remove: (u) => db.prepare('DELETE FROM calendar_feeds WHERE user_id = ?').run(u),
     },
     push: {
