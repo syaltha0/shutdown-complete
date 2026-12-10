@@ -39,7 +39,8 @@ export function securityHeaders({ appUrl = '' } = {}) {
     c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     c.header('Cross-Origin-Opener-Policy', 'same-origin');
     if (/^text\/html/i.test(c.res.headers.get('content-type') || '')) c.header('Content-Security-Policy', csp);
-    if (c.req.path.startsWith('/api/') && !c.res.headers.has('cache-control')) c.header('Cache-Control', 'no-store');
+    // API answers and CalDAV task data are private; ETags still let DAV clients sync without a cache
+    if ((c.req.path.startsWith('/api/') || c.req.path.startsWith('/dav/')) && !c.res.headers.has('cache-control')) c.header('Cache-Control', 'no-store');
     const https = (c.req.header('x-forwarded-proto') || '').split(',')[0].trim() === 'https' || c.req.url.startsWith('https:') || appUrl.startsWith('https:');
     if (https) c.header('Strict-Transport-Security', 'max-age=15552000');
   };

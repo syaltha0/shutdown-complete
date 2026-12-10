@@ -44,7 +44,9 @@ try {
   const login = (await api.call('/api/auth/login', { email, password: 'x' })).status;
   check('the account password does not work for apps', (await dav('PROPFIND', '/dav/', '', { authorization: auth('Demo-password-1') })).status === 401, String(login));
 
-  const root = await text(await dav('PROPFIND', '/dav/', '<d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>', { depth: '0' }));
+  const rootRes = await dav('PROPFIND', '/dav/', '<d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>', { depth: '0' });
+  check('private DAV answers are not cached', rootRes.headers.get('cache-control') === 'no-store');
+  const root = await text(rootRes);
   const principal = /<d:current-user-principal><d:href>([^<]+)</.exec(root)?.[1];
   check('the root names the account', !!principal && principal.startsWith('/dav/principals/'));
   const pr = await text(await dav('PROPFIND', principal, '<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-home-set/><d:displayname/></d:prop></d:propfind>', { depth: '0' }));
