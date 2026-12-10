@@ -770,6 +770,8 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   experiment: { label: 'Gelecek hafta değiştireceğim tek şey (isteğe bağlı)', previous: 'Geçen haftanın deneyi', current: 'Bu haftanın deneyi', worked: 'İşe yaradı', change: 'Değiştir', drop: 'Bırak' },
   review: {
     focusNotes: 'Odak notları', focusBlocks: 'Blok / konu bazında odak',
+    download: 'Markdown olarak indir', file: (week) => `haftalik-inceleme-${week}.md`,
+    md: { focused: 'Odak', deepPlanned: 'planlanan derin odak', planned: 'Planlanan', day: 'Gün', closed: 'Kapandı' },
     open: 'Haftanın özeti', home: 'Haftanın özeti', title: (n) => `${n}. haftanın özeti`, prev: 'Önceki hafta', next: 'Sonraki hafta', toWeek: 'Hafta',
     focused: 'Odak', ofDeep: (d) => `planlanan derin odak ${d}`, shutdowns: 'Kapanan gün', tasksDone: 'Biten görev', ofDayTasks: (d, n) => (n ? `günlerdeki ${n} görevin ${d} tanesi` : ''),
     weekPlan: 'Haftalık plan', noPlan: 'planlanmadı', byDay: 'Gün gün', planned: 'planlanan', focusedShort: 'odak',

@@ -785,6 +785,8 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
   experiment: { label: 'The one thing I will change next week (optional)', previous: 'Last week’s experiment', current: 'This week’s experiment', worked: 'It worked', change: 'Change', drop: 'Drop' },
   review: {
     focusNotes: 'Focus notes', focusBlocks: 'Focus by block / subject',
+    download: 'Download as Markdown', file: (week: string) => `week-review-${week}.md`,
+    md: { focused: 'Focused', deepPlanned: 'deep focus planned', planned: 'Planned', day: 'Day', closed: 'Closed' },
     open: 'Week in review', home: 'Your week in review', title: (n: number) => `Week ${n} in review`, prev: 'The week before', next: 'The week after', toWeek: 'The week',
     focused: 'Focused', ofDeep: (d: string) => `deep focus planned ${d}`, shutdowns: 'Days closed', tasksDone: 'Tasks done', ofDayTasks: (d: number, n: number) => (n ? `${d} of ${n} on the days` : ''),
     weekPlan: 'Weekly plan', noPlan: 'not planned', byDay: 'Day by day', planned: 'planned', focusedShort: 'focused',

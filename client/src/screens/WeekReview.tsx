@@ -14,6 +14,7 @@ import { emptyWeek, type WeekDoc } from '../lib/model';
 import { useDoc } from '../lib/useDoc';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { onLinkClick } from '../lib/router';
+import { downloadText, weekReviewMarkdown } from '../lib/export';
 
 /** A change against last week, as "+1 h 20 m" / "−2", in the hue when it went up. */
 function Delta({ now, before, fmt }: { now: number; before: number; fmt: (n: number) => string }) {
@@ -61,6 +62,9 @@ export function WeekReview({ id }: { id: string }) {
           <p className="sub num">{r ? rangeLabel(r.from, r.to) : ' '}</p>
         </div>
         <div className="title-actions">
+          <button type="button" className="btn ghost" disabled={!r} onClick={() => r && downloadText(W.file(id), weekReviewMarkdown(r, {
+            title: W.title(weekNumber(id)), span: rangeLabel(r.from, r.to), experiment: week?.experiment, day: weekdayShort, hours,
+          }, T))}>{W.download}</button>
           <a className="btn" href={`/week/${id}`} onClick={onLinkClick}>{W.toWeek}</a>
           <div className="stepper">
             <a className="btn icon" href={`/review/${addWeeks(id, -1)}`} onClick={onLinkClick} aria-label={W.prev}><IconLeft /></a>
