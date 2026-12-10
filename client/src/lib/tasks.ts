@@ -17,14 +17,14 @@ export const TAG = 'tag:';
 export const listOf = (t: Item) => t.list ?? DEFAULT_LIST;
 export const listsOf = (doc: InboxDoc, words: Words): TaskList[] => [{ id: DEFAULT_LIST, name: words.tkInbox }, ...(doc.lists ?? [])];
 
-const isOpen = (t: Item) => !t.done;
+export const isOpen = (t: Item) => !t.done && !t.cancelled;
 const daysTo = (d: string) => Math.round((parseISODate(d).getTime() - parseISODate(today()).getTime()) / 86400000);
 
 /** Whether a task belongs in a collection (or a list, by its id). */
 export function inView(t: Item, view: string): boolean {
   const now = today();
   switch (view) {
-    case 'all': return isOpen(t);
+    case 'all': return !t.done;
     // due or started by today, late ones too
     case 'waiting': return isOpen(t) && !!t.waiting;
     case 'today': return isOpen(t) && (!t.waiting || (!!t.review && t.review <= now)) && ((!!t.waiting && !!t.review && t.review <= now) || (!!t.due && t.due <= now) || (!!t.start && t.start <= now));
@@ -33,7 +33,7 @@ export function inView(t: Item, view: string): boolean {
     // begun: started, partly done, or some of its steps ticked
     case 'current': return isOpen(t) && ((!!t.start && t.start <= now) || (t.percent ?? 0) > 0 || !!t.steps?.some((s) => s.done));
     case 'completed': return !!t.done;
-    default: return isOpen(t) && (view.startsWith(TAG) ? !!t.tags?.includes(view.slice(TAG.length)) : listOf(t) === view);
+    default: return !t.done && (view.startsWith(TAG) ? !!t.tags?.includes(view.slice(TAG.length)) : listOf(t) === view);
   }
 }
 
@@ -88,5 +88,5 @@ export { daysTo };
 export function matchesFilter(t: Item, f: import('./model').SavedTaskFilter): boolean {
   const now = today();
   return (!f.list || listOf(t) === f.list) && (!f.tag || !!t.tags?.includes(f.tag)) && (!f.priority || String(t.priority ?? '') === f.priority)
-    && (!!t.done === (f.status === 'completed')) && (!f.date || (f.date === 'none' ? !t.due : !!t.due && (f.date === 'today' ? t.due === now : f.date === 'week' ? displayWeekOf(t.due) === displayWeekOf(now) : f.date === 'late' ? t.due < now : (!f.from || t.due >= f.from) && (!f.to || t.due <= f.to))));
+    && (f.status === 'completed' ? !!t.done : isOpen(t)) && (!f.date || (f.date === 'none' ? !t.due : !!t.due && (f.date === 'today' ? t.due === now : f.date === 'week' ? displayWeekOf(t.due) === displayWeekOf(now) : f.date === 'late' ? t.due < now : (!f.from || t.due >= f.from) && (!f.to || t.due <= f.to))));
 }

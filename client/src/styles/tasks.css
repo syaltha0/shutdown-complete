@@ -73,7 +73,8 @@
 .tk-row.on { background: var(--raised); }
 .tk-open { display: grid; gap: 3px; min-width: 0; padding: 9px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .tk-title { overflow-wrap: anywhere; font-size: 16px; line-height: 21px; }
-.tk-row.done .tk-title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+.tk-row.done .tk-title, .tk-row.cancelled .tk-title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+.tk-row.cancelled .tk-open { opacity: .75; }
 .tk-line { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; color: var(--muted); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
 .tk-line:empty { display: none; }
 .tk-line .late { color: var(--negative); font-weight: 500; }
