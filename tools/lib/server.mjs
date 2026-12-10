@@ -18,14 +18,14 @@ export async function startServer({ env = {}, dataDir } = {}) {
   if (!existsSync(join(ROOT, 'client/dist/index.html'))) throw new Error('Build the client first: npm run build');
   const dir = dataDir ?? mkdtempSync(join(tmpdir(), 'shutdown-complete-tool-'));
   const port = await freePort();
+  const url = `http://localhost:${port}`;
   const proc = spawn(process.execPath, ['server/src/index.mjs'], {
     cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dir, STATIC_DIR: join(ROOT, 'client/dist'), NODE_ENV: 'development', SMTP_URL: '', APP_URL: '', ...env },
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dir, STATIC_DIR: join(ROOT, 'client/dist'), NODE_ENV: 'development', SMTP_URL: '', APP_URL: '', ...(typeof env === 'function' ? env(url) : env) },
   });
   let log = '';
   proc.stdout.on('data', (d) => { log += d; });
   proc.stderr.on('data', (d) => { log += d; });
-  const url = `http://localhost:${port}`;
   for (let i = 0; i < 50; i++) {
     try { if ((await fetch(`${url}/api/health`)).ok) break; } catch { /* not yet */ }
     await new Promise((r) => setTimeout(r, 100));
