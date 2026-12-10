@@ -21,13 +21,14 @@ export function useCalendar(from: string, to: string, enabled = true) {
   const [revision, setRevision] = useState(0);
   useEffect(() => { const refresh = () => setRevision(n => n + 1); window.addEventListener('sc:calendars', refresh); return () => window.removeEventListener('sc:calendars', refresh); }, []);
   const sig = cals.map((c) => `${c.id}:${c.url}`).join('|');
-  const [data, setData] = useState<{ days: Record<string, CalEvent[]>; errors: { id: string; error: string }[] } | null>(null);
+  const [data, setData] = useState<{ days: Record<string, CalEvent[]>; errors: { id: string; error: string }[]; failed?: boolean } | null>(null);
   useEffect(() => {
     if (!cals.length || !enabled) { setData(null); return; }
     let live = true;
     const key = `${from}|${to}|${sig}|${dayStart}`;
     let hit = cache.get(key);
     if (!hit || Date.now() - hit.at > FRESH) {
+      setData(null);
       hit = { at: Date.now(), p: api.calendar(from, dayStart ? addDays(to, 1) : to, viewerZone()).then(data => {
         if (!dayStart) return data;
         const days: Record<string, CalEvent[]> = {};
@@ -42,7 +43,7 @@ export function useCalendar(from: string, to: string, enabled = true) {
       cache.set(key, hit);
       hit.p.catch(() => cache.delete(key));
     }
-    hit.p.then((d) => { if (live) setData(d); }, () => { if (live) setData(null); });
+    hit.p.then((d) => { if (live) setData(d); }, () => { if (live) setData({ days: {}, errors: [], failed: true }); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from, to, sig, enabled, dayStart, revision]);

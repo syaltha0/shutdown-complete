@@ -576,12 +576,16 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   draftButton: 'Program taslağı',
   draftTitle: 'Program taslağı',
   draftApply: 'Revizyon olarak uygula',
+  draftApplying: 'Taslak uygulanıyor…',
+  draftRetry: 'Yeniden dene',
   draftApplied: (n) => `Taslak uygulandı (${n} blok)`,
   draftDayChanged: 'Gün değişti. Taslağı yeniden incele.',
   draftSaveFailed: 'Taslak kaydedilemedi. Yeniden dene.',
   draftLoadFailed: 'Gün yüklenemedi. Yeniden dene.',
   draftUndoUnavailable: 'Taslak revizyonu artık geri alınamıyor.',
   draftCalendarLoading: 'Takvim etkinlikleri bekleniyor…',
+  draftCalendarFailed: 'Bağlı takvimler yüklenemedi. Etkinlikleri hesaba katmak için yeniden dene.',
+  draftCalendarRetry: 'Takvimi yeniden dene',
   draftWindow: (from, to, reserve = 0) => reserve > 0 ? `${from}–${to} (${reserve} dk pay)` : `${from}–${to}`,
   draftSummary: (placed, unplaced, finish) => {
     const parts = [`${placed} yerleşti`];

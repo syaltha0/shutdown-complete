@@ -20,7 +20,7 @@ import { activeColumn, emptyDay, emptyInbox, MAX_COLUMNS, uid, type DayDoc, type
 import { api } from '../lib/api';
 import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/scheduleDraft';
 import { applyReviewedDraft, ScheduleDraftDialog, updateDraftDay, type DraftReview } from '../components/ScheduleDraftDialog';
-import { useCalendar } from '../lib/calendar';
+import { refreshCalendars, useCalendar } from '../lib/calendar';
 import { navigate, onLinkClick } from '../lib/router';
 import { useSettings } from '../App';
 import { settingsFocus, startFocus } from '../lib/focus';
@@ -349,6 +349,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const [bulkTag, setBulkTag] = useState('');
 
   // ---- Draft selected tasks into a day ----
+  const draftTrigger = useRef<HTMLButtonElement>(null);
   const [draftStage, setDraftStage] = useState<'pick-day' | 'preview' | null>(null);
   const [draftDate, setDraftDate] = useState(today());
   const [draftTarget, setDraftTarget] = useState<{ date: string; day: DayDoc; selectedIds: string[] } | null>(null);
@@ -585,7 +586,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
                 <button className="btn" disabled={!openPicked.length || planning} onClick={() => planPicked(addDays(today(), 1))}>{T.tkPlanTomorrow}</button>
                 <input type="date" className="input" aria-label={T.tkPlanDate} value={planDate} onChange={(e) => setPlanDate(e.target.value)} />
                 <button className="btn" disabled={!openPicked.length || planning || !planDate} onClick={() => planPicked(planDate)}>{T.tkPlanDate}</button>
-                <button type="button" className="btn" disabled={!openPicked.length || draftLoading} onClick={() => { setDraftTarget(null); setDraftDate(today()); setDraftLoadError(false); setDraftStage('pick-day'); }}>{T.tkDraftIntoDay}</button>
+                <button ref={draftTrigger} type="button" className="btn" disabled={!openPicked.length || draftLoading} onClick={() => { setDraftTarget(null); setDraftDate(today()); setDraftLoadError(false); setDraftStage('pick-day'); }}>{T.tkDraftIntoDay}</button>
                 {planError && <span role="alert">{T.tkPlanError}</span>}
                 <select className="input" value="" disabled={!picked.length} aria-label={T.tkMoveTo} onChange={(e) => { const v = e.target.value; if (v) bulk(() => ({ list: v === DEFAULT_LIST ? undefined : v }), T.tkMovedN(picked.length, lists.find((l) => l.id === v)!.name)); }}>
                   <option value="">{T.tkMoveTo}</option>
@@ -667,7 +668,9 @@ function InboxTasks({ view: asked }: { view?: string }) {
           events={(draftCalendar?.days[draftTarget.date] ?? []).filter((event) => !event.allDay)}
           settings={settings}
           atColumnLimit={draftDay.columns.length >= MAX_COLUMNS}
-          calendarPending={!!settings.calendars?.length && draftCalendar == null}
+          calendarStatus={!settings.calendars?.length ? 'ready' : draftCalendar == null ? 'loading' : draftCalendar.failed || draftCalendar.errors.length > 0 ? 'failed' : 'ready'}
+          onRetryCalendar={refreshCalendars}
+          triggerRef={draftTrigger}
           initialSelectedIds={draftTarget.selectedIds}
           onApply={applyDraftIntoDay}
           onClose={() => setDraftStage(null)}

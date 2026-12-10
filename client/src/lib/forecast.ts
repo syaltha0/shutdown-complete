@@ -4,7 +4,7 @@ import { closingTime } from './notify';
 import { isActive } from './tasks';
 import type { Words } from './words/en';
 
-type ForecastSettings = Pick<Settings, 'endHour' | 'wholeDay' | 'setupDone' | 'interruptionReserve'>;
+type ForecastSettings = Pick<Settings, 'endHour' | 'wholeDay' | 'setupDone' | 'interruptionReserve' | 'appointmentBuffer'>;
 type ForecastBlock = Pick<Block, 'start' | 'end' | 'label' | 'task' | 'source'>;
 
 interface ForecastInput {

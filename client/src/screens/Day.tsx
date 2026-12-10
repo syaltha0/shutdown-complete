@@ -40,7 +40,7 @@ import { applyReviewedDraft, ScheduleDraftDialog, updateDraftDay, type DraftRevi
 import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/scheduleDraft';
 import { applyTemplate, templateFromBlocks, weekdayIndex } from '../lib/templates';
 import { Segmented } from '../components/Segmented';
-import { eventUid, useCalendar, type CalEvent } from '../lib/calendar';
+import { eventUid, refreshCalendars, useCalendar, type CalEvent } from '../lib/calendar';
 import { DRIFT_SPAN, driftOf } from '../lib/drift';
 import { offerUndo } from '../lib/undo';
 import { SHORTCUT, type ShortcutAction } from '../components/Shortcuts';
@@ -270,8 +270,12 @@ export function Day({ date }: { date: string }) {
 
   const suggestedSlot = (task?: Item) => {
     const start = isToday ? floor : Math.max(floor, settings.startHour * 60);
-    const busy = busyCalendarIntervals(calDay, start, r1, col.blocks.flatMap((b) => (b.source ? [b.source] : [])), date, settings.appointmentBuffer ?? 0);
-    return suggestBlockStart(col.blocks, start, r1, isToday ? nowMinutes() : undefined, task?.estimate ?? settings.defaultBlockMinutes, busy);
+    const buffer = settings.appointmentBuffer ?? 0;
+    const busy = busyCalendarIntervals(calDay, start, r1, col.blocks.flatMap((b) => (b.source ? [b.source] : [])), date, buffer);
+    const blocks = buffer > 0
+      ? col.blocks.map((b) => (b.source ? { ...b, start: Math.max(start, b.start - buffer), end: Math.min(r1, b.end + buffer) } : b))
+      : col.blocks;
+    return suggestBlockStart(blocks, start, r1, isToday ? nowMinutes() : undefined, task?.estimate ?? settings.defaultBlockMinutes, busy);
   };
 
   function addBlock(task?: Item, opener?: HTMLButtonElement) {
@@ -575,7 +579,8 @@ export function Day({ date }: { date: string }) {
         events={timedEvents}
         settings={settings}
         atColumnLimit={day.columns.length >= MAX_COLUMNS}
-        calendarPending={linked.length > 0 && cal == null}
+        calendarStatus={linked.length === 0 ? 'ready' : cal == null ? 'loading' : cal.failed || cal.errors.length > 0 ? 'failed' : 'ready'}
+        onRetryCalendar={refreshCalendars}
         triggerRef={draftTrigger}
         onApply={applyDraft}
         onClose={() => setDraftOpen(false)}

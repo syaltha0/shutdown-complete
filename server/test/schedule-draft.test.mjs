@@ -162,3 +162,20 @@ test('draftRevisionPoint computes today (snapped, >= floor+15) and later days (d
   // Whole day: later day starts at 0
   assert.equal(draftRevisionPoint('2026-12-15', '2026-12-14', 622, { from: null }, { ...settings, wholeDay: true }), 0);
 });
+
+test('materialized calendar block preserves appointment buffer and overlapping buffers count once', () => {
+  const mat = block('Standup', 600, 660, { source: { calendar: 'work', uid: 'ev1', date: '2026-12-14' } });
+  const p = plan({
+    blocks: [mat],
+    events: [
+      { cal: 'work', uid: 'ev1', start: 600, end: 660 },
+      { cal: 'work', uid: 'ev2', start: 660, end: 720 },
+    ],
+    tasks: [ref(task('a', 60))],
+    settings: { ...settings, appointmentBuffer: 15 },
+  });
+  // 09:00-09:45 is 45m (too short for 60m); 09:45-11:15 (mat+buf) overlaps 10:45-12:15 (ev2+buf) -> free at 12:15 (735)
+  assert.equal(p.placed.length, 1);
+  assert.equal(p.placed[0].start, 735);
+  assert.equal(p.placed[0].end, 795);
+});

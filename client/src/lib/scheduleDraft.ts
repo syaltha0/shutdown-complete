@@ -404,7 +404,10 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
   const sources = retainedBlocks.flatMap((b) => (b.source ? [b.source] : []));
   const buffer = settings.appointmentBuffer ?? 0;
   const busy = busyCalendarIntervals(events, windowStart, windowEnd, sources, date, buffer);
-  const gaps = computeGaps([...fixed, ...busy], windowStart, windowEnd);
+  const bufferedFixed = buffer > 0
+    ? fixed.map((b) => (b.source ? { start: Math.max(windowStart, b.start - buffer), end: Math.min(windowEnd, b.end + buffer) } : b))
+    : fixed;
+  const gaps = computeGaps([...bufferedFixed, ...busy], windowStart, windowEnd);
 
   const placed: DraftPlacement[] = [];
   for (const c of ordered) {

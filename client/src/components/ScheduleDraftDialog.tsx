@@ -94,7 +94,8 @@ export function ScheduleDraftDialog({
   events,
   settings,
   atColumnLimit,
-  calendarPending,
+  calendarStatus,
+  onRetryCalendar,
   initialSelectedIds,
   triggerRef,
   onApply,
@@ -110,7 +111,8 @@ export function ScheduleDraftDialog({
   events: readonly BusyCalendarEvent[];
   settings: DraftSettings;
   atColumnLimit: boolean;
-  calendarPending: boolean;
+  calendarStatus: 'ready' | 'loading' | 'failed';
+  onRetryCalendar?: () => void;
   initialSelectedIds?: readonly string[];
   triggerRef?: RefObject<HTMLElement | null>;
   onApply: (review: DraftReview) => Promise<DraftWrite['status']>;
@@ -229,6 +231,7 @@ export function ScheduleDraftDialog({
   return (
     <OverlayDialog
       open={open}
+      busy={applying}
       className="sheet draft-sheet"
       labelledBy="draft-title"
       focusTitle
@@ -244,7 +247,7 @@ export function ScheduleDraftDialog({
             <button
               type="button"
               className="btn primary"
-              disabled={applying || calendarPending || plan.placed.length === 0 || atColumnLimit}
+              disabled={applying || calendarStatus !== 'ready' || plan.placed.length === 0 || atColumnLimit}
               onClick={() => { void apply(); }}
             >
               {T.draftApply}
@@ -257,12 +260,37 @@ export function ScheduleDraftDialog({
         <span className="muted num" data-testid="draft-window">
           {windowLine}
         </span>
-        <p className="draft-summary num" data-testid="draft-summary">
+        <p className="draft-summary num" data-testid="draft-summary" role="status" aria-live="polite" aria-atomic="true">
           {summaryLine}
         </p>
         {atColumnLimit && <p className="muted">{T.draftColumnLimit}</p>}
-        {calendarPending && <p role="status">{T.draftCalendarLoading}</p>}
-        {applyNotice && <p role="status">{applyNotice === 'changed' ? T.draftDayChanged : T.draftSaveFailed}</p>}
+        {applying && <p role="status">{T.draftApplying}</p>}
+        {calendarStatus === 'loading' && <p role="status">{T.draftCalendarLoading}</p>}
+        {calendarStatus === 'failed' && (
+          <div className="draft-status-row" role="status">
+            <span>{T.draftCalendarFailed}</span>
+            {onRetryCalendar && (
+              <button type="button" className="btn" disabled={applying} onClick={onRetryCalendar}>
+                {T.draftCalendarRetry}
+              </button>
+            )}
+          </div>
+        )}
+        {applyNotice && (
+          <div className="draft-status-row" role="status">
+            <span>{applyNotice === 'changed' ? T.draftDayChanged : T.draftSaveFailed}</span>
+            {applyNotice === 'failed' && (
+              <button
+                type="button"
+                className="btn"
+                disabled={applying || calendarStatus !== 'ready' || plan.placed.length === 0 || atColumnLimit}
+                onClick={() => { void apply(); }}
+              >
+                {T.draftRetry}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {eligibleTasks.length > 0 && (
