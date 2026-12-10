@@ -14,11 +14,12 @@ export function socialRoutes(app, { db, me, uid, fail, body, limited }) {
   /** What a friend may see of someone right now, or null. */
   function presenceOf(userId) {
     const u = db.users.byId(userId);
-    if (!u || !u.share_focus) return null;
+    if (!u || u.suspended || !u.share_focus) return null;
     const p = db.social.presence(userId);
     if (!p || Date.now() - Date.parse(p.updated_at) > STALE) return null;
     if (p.state !== 'paused' && p.ends_at && Date.parse(p.ends_at) < Date.now()) return null;
-    return { state: p.state, endsAt: p.ends_at, label: u.share_label ? p.label : '', roomId: p.room_id || null };
+    const roomId = p.room_id && db.social.room(p.room_id) ? p.room_id : null;
+    return { state: p.state, endsAt: p.ends_at, label: u.share_label ? p.label : '', roomId };
   }
 
   function roomView(r, viewer) {
@@ -50,11 +51,12 @@ export function socialRoutes(app, { db, me, uid, fail, body, limited }) {
     if (!email.includes('@') || email.length > 254) return fail(c, 'invalid-email');
     if (email === me(c).user.email.toLowerCase()) return fail(c, 'self');
     const other = db.users.byEmail(email);
-    if (other && other.approved) db.social.ask(id, other.id);
+    if (other && other.approved && !other.suspended) db.social.ask(id, other.id);
     return c.json({ ok: true });
   });
   app.post('/api/friends/:id/accept', (c) => {
-    if (!db.social.accept(uid(c), c.req.param('id'))) return fail(c, 'gone', 404);
+    const other = c.req.param('id');
+    if (db.users.byId(other)?.suspended !== 0 || !db.social.accept(uid(c), other)) return fail(c, 'gone', 404);
     return c.json({ ok: true });
   });
   app.delete('/api/friends/:id', (c) => { db.social.remove(uid(c), c.req.param('id')); return c.json({ ok: true }); });

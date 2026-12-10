@@ -1,0 +1,252 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { client } from '../../tools/lib/server.mjs';
+import { openDb } from '../src/db.mjs';
+import { hashPassword } from '../src/password.mjs';
+
+const password = 'Polar-Drift-Canvas-97';
+
+async function response(api, status, path, body, method) {
+  const result = await api.call(path, body, method);
+  assert.equal(result.status, status, `${method ?? ''} ${path}: ${JSON.stringify(result.body)}`);
+  return result.body;
+}
+
+async function fixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'authz-commit-'));
+  const child = spawn(process.execPath, ['server/src/index.mjs'], {
+    cwd: join(import.meta.dirname, '../..'),
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, PORT: '0', HOST: '127.0.0.1', DATA_DIR: dir, STATIC_DIR: join(dir, 'unused'), NODE_ENV: 'development', SMTP_URL: '', APP_URL: '', COOKIE_SECURE: 'false', BACKUP_HOUR: '-1' },
+  });
+  const closed = once(child, 'close');
+  t.after(async () => {
+    child.kill();
+    await closed;
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
+  let errors = '';
+  child.stderr.on('data', (data) => { errors += data; });
+  const url = await Promise.race([
+    new Promise((resolve) => {
+      let output = '';
+      const onData = (data) => {
+        output += data;
+        const port = output.match(/listening on :(\d+)/)?.[1];
+        if (!port) return;
+        child.stdout.off('data', onData);
+        child.stdout.resume();
+        resolve(`http://127.0.0.1:${port}`);
+      };
+      child.stdout.on('data', onData);
+    }),
+    closed.then(() => null),
+  ]);
+  assert.ok(url, errors);
+  const admin = client(url);
+  await response(admin, 200, '/api/auth/setup', { email: 'admin@authz.test', password });
+
+  async function account(name) {
+    const email = `${name.toLowerCase()}@authz.test`;
+    const db = openDb(join(dir, 'planner.db'));
+    let user;
+    try {
+      user = db.users.create({ email, name, password: hashPassword(password), verified: true });
+    } finally {
+      db.close();
+    }
+    const api = client(url);
+    const login = () => response(api, 200, '/api/auth/login', { email, password });
+    await login();
+    return { api, id: user.id, email, login };
+  }
+
+  return { admin, account, anonymous: client(url) };
+}
+
+async function makeFriends(first, second) {
+  await response(first.api, 200, '/api/friends', { email: second.email });
+  await response(second.api, 200, `/api/friends/${first.id}/accept`, {});
+}
+
+test('write guards use current authority even when the caller holds an earlier account snapshot', (t) => {
+  const db = openDb(':memory:');
+  t.after(() => db.close());
+  const owner = db.users.create({ email: 'owner@example.test', name: 'Owner', password: '' });
+  const actor = db.users.create({ email: 'actor@example.test', name: 'Actor', password: '', isAdmin: true });
+  const sessionId = 'fixture-session';
+  db.sessions.create({
+    id: sessionId, tokenHash: 'fixture-hash', userId: actor.id,
+    expiresAt: new Date(Date.now() + 60_000).toISOString(), ua: '', ip: '',
+  });
+  const team = db.teams.create(owner.id, { name: 'Unchanged' });
+  db.teams.add(team, actor.id);
+  const original = db.teams.doc(team);
+  assert.equal(db.teams.role(team, actor.id), 'member');
+  assert.equal(db.users.adminSession(actor.id, sessionId).id, actor.id);
+
+  db.teams.drop(team, actor.id);
+  assert.equal(db.teams.putAsMember(team, actor.id, sessionId, { name: 'Changed' }, original.version), null);
+  assert.equal(db.teams.putAsMember(team, actor.id, sessionId, { name: 'Stale' }, 0), null);
+  assert.deepEqual(db.teams.doc(team), original);
+
+  for (const revoked of [{ is_admin: 0 }, { suspended: 1 }]) {
+    db.users.set(actor.id, { is_admin: 1, suspended: 0 });
+    assert.equal(db.adminWrite(actor.id, sessionId, (user) => user.id), actor.id);
+    db.users.set(actor.id, revoked);
+    assert.equal(db.adminWrite(actor.id, sessionId, () => assert.fail('Unauthorized write')), null);
+  }
+});
+
+test('shared writes require membership and report conflicts only to members', { timeout: 15_000 }, async (t) => {
+  const { account } = await fixture(t);
+  const owner = await account('Owner');
+  const member = await account('Member');
+  await makeFriends(owner, member);
+  const team = await response(owner.api, 200, '/api/teams', { name: 'Shared project' });
+  const members = `/api/teams/${team.id}/members`;
+  const doc = `/api/doc/team:${team.id}`;
+  await response(owner.api, 200, members, { id: member.id });
+  const edit = { value: { ...team.value, name: 'Member edit' }, version: team.version };
+  const saved = await response(member.api, 200, doc, edit, 'PUT');
+  assert.equal(saved.version, team.version + 1);
+  const conflict = await response(member.api, 409, doc, edit, 'PUT');
+  assert.deepEqual(conflict.current, saved);
+  await response(owner.api, 200, `${members}/${member.id}`, null, 'DELETE');
+  for (const version of [team.version, saved.version]) {
+    assert.deepEqual(await response(member.api, 404, doc, { ...edit, version }, 'PUT'), { error: 'not-a-member' });
+  }
+  assert.deepEqual(await response(owner.api, 200, doc), saved);
+});
+
+test('only the current owner can add friends after ownership transfers', { timeout: 15_000 }, async (t) => {
+  const { admin, account } = await fixture(t);
+  const former = await account('Former');
+  const successor = await account('Successor');
+  const friend = await account('Friend');
+  await makeFriends(former, successor);
+  await makeFriends(successor, friend);
+  const team = await response(former.api, 200, '/api/teams', { name: 'Transferred project' });
+  const project = `/api/teams/${team.id}`;
+  const members = `${project}/members`;
+  await response(former.api, 200, members, { id: successor.id });
+  assert.deepEqual(await response(successor.api, 404, members, { id: friend.id }), { error: 'not-the-owner' });
+  await response(admin, 200, `/api/admin/users/${former.id}`, { current: password }, 'DELETE');
+  assert.deepEqual(await response(former.api, 401, members, { id: friend.id }), { error: 'signed-out' });
+  const updated = await response(successor.api, 200, members, { id: friend.id });
+  assert.equal(updated.owner, true);
+  assert.deepEqual(updated.members.map((member) => member.id).sort(), [friend.id, successor.id].sort());
+  await response(successor.api, 400, `${members}/${successor.id}`, null, 'DELETE');
+  await response(friend.api, 200, `${members}/${friend.id}`, null, 'DELETE');
+  await response(successor.api, 200, project, null, 'DELETE');
+});
+
+test('administrator routes require administrator authority and keep protected state after revocation', { timeout: 15_000 }, async (t) => {
+  const { admin, account, anonymous } = await fixture(t);
+  const other = await account('Alternate');
+  const user = (kind) => `/api/admin/users/${other.id}${kind ? '/' + kind : ''}`;
+  const routes = [
+    ['/api/admin/state'], ['/api/admin/security-log'], ['/api/admin/server-status'],
+    ['/api/admin/password-policy', 'PUT', { policy: 'basic' }],
+    ['/api/admin/announcement', 'PUT', { text: 'Protected' }],
+    ['/api/admin/state', 'PUT', { note: 'Protected' }],
+    ['/api/admin/requests/missing/invite', 'POST', {}], ['/api/admin/requests/missing', 'DELETE'],
+    ...['approve', 'suspend', 'resume', 'logout', 'reset-password', 'promote', 'demote'].map((kind) => [user(kind), 'POST', {}]),
+    [user(), 'DELETE', {}], ['/api/admin/invites', 'POST', {}], ['/api/admin/invites/missing', 'DELETE'],
+    ['/api/admin/test-email', 'POST', {}], ['/api/admin/test-push', 'POST', {}],
+    ['/api/admin/backups'], ['/api/admin/backups', 'POST', {}], ['/api/admin/backups/missing'],
+    ['/api/admin/backups/upload', 'POST', {}], ['/api/admin/backups/missing/restore', 'POST', {}],
+  ];
+  for (const [path, method, body] of routes) {
+    await response(anonymous, 401, path, body, method);
+    await response(other.api, 403, path, body, method);
+  }
+
+  await response(admin, 200, user('promote'), { current: password });
+  await response(other.api, 401, '/api/admin/password-policy', { policy: 'strong', current: 'incorrect' }, 'PUT');
+  await response(other.api, 200, '/api/admin/announcement', { text: 'Before revocation' }, 'PUT');
+  const before = await response(admin, 200, '/api/admin/state');
+  await response(admin, 200, user('demote'), { current: password });
+  for (const [path, method, body] of routes.filter(([, method]) => method === 'PUT')) {
+    await response(other.api, 403, path, body, method);
+  }
+  await response(admin, 200, user('promote'), { current: password });
+  await response(admin, 200, user('suspend'), {});
+  await response(other.api, 401, '/api/admin/invites', {});
+  const after = await response(admin, 200, '/api/admin/state');
+  for (const key of ['announcement', 'note', 'policy', 'invites']) assert.deepEqual(after[key], before[key], key);
+});
+
+test('suspension hides online friends, room participants, hosts and invitations until resume', { timeout: 15_000 }, async (t) => {
+  const { admin, account } = await fixture(t);
+  const host = await account('Host');
+  const guest = await account('Guest');
+  const invited = await account('Invited');
+  const outsider = await account('Outsider');
+  await makeFriends(host, guest);
+  await makeFriends(guest, invited);
+  await response(host.api, 200, '/api/friends', { email: outsider.email });
+  const friends = (person) => response(person.api, 200, '/api/friends');
+  for (const person of [host, guest, invited]) {
+    await response(person.api, 200, '/api/friends/share', { online: true, focus: true, label: true }, 'PUT');
+    await friends(person);
+  }
+  const legacyInvite = await response(host.api, 200, '/api/rooms', { minutes: 25, invite: [guest.id] });
+  const room = await response(host.api, 200, '/api/rooms', { minutes: 25, invite: [guest.id] });
+  const path = `/api/rooms/${room.id}`;
+  await response(host.api, 200, `${path}/invite`, { userId: invited.id });
+  const link = await response(host.api, 200, `${path}/link`, {});
+  const token = link.path.split('=')[1];
+  await response(guest.api, 200, `${path}/join`, {});
+  for (const person of [host, guest]) {
+    await response(person.api, 200, '/api/presence', { roomId: room.id, state: 'focus', label: 'Room activity' }, 'PUT');
+  }
+  assert.deepEqual((await friends(host)).room.people, ['Guest']);
+  assert.equal((await friends(guest)).invites[0].id, legacyInvite.id);
+  assert.equal((await friends(invited)).invites[0].id, room.id);
+  assert.equal((await friends(outsider)).incoming[0].id, host.id);
+  await response(outsider.api, 404, `${path}/join`, {});
+  await response(outsider.api, 404, `${path}/invite`, { userId: guest.id });
+  await response(outsider.api, 404, `${path}/link`, {});
+  await response(outsider.api, 200, `${path}/invite`, null, 'DELETE');
+  assert.equal((await friends(invited)).invites[0].id, room.id);
+
+  const setSuspended = (person, suspended) => response(admin, 200, `/api/admin/users/${person.id}/${suspended ? 'suspend' : 'resume'}`, {});
+  await setSuspended(guest, true);
+  const hiddenGuest = await friends(host);
+  assert.deepEqual(hiddenGuest.room.people, []);
+  assert.ok(!hiddenGuest.friends.some(({ id }) => id === guest.id));
+  assert.ok(!hiddenGuest.online.some(({ id }) => id === guest.id));
+  await setSuspended(guest, false);
+  const visibleGuest = await friends(host);
+  assert.deepEqual(visibleGuest.room.people, ['Guest']);
+  assert.equal(visibleGuest.friends.find(({ id }) => id === guest.id).status.roomId, room.id);
+  assert.ok(visibleGuest.online.some(({ id }) => id === guest.id));
+
+  await setSuspended(host, true);
+  await guest.login();
+  const hiddenHost = await friends(guest);
+  assert.equal(hiddenHost.room, null);
+  assert.ok(!hiddenHost.friends.some(({ id }) => id === host.id));
+  assert.deepEqual(hiddenHost.invites, []);
+  const hiddenRoom = await friends(invited);
+  assert.deepEqual(hiddenRoom.invites, []);
+  assert.equal(hiddenRoom.friends.find(({ id }) => id === guest.id).status.roomId, null);
+  assert.deepEqual((await friends(outsider)).incoming, []);
+  await response(invited.api, 404, `${path}/join`, {});
+  await response(outsider.api, 404, '/api/room-links/join', { token });
+  await setSuspended(host, false);
+  const visibleHost = await friends(guest);
+  assert.equal(visibleHost.room.host, 'Host');
+  assert.equal(visibleHost.friends.find(({ id }) => id === host.id).status.roomId, room.id);
+  assert.equal(visibleHost.invites[0].id, legacyInvite.id);
+  assert.equal((await friends(invited)).invites[0].id, room.id);
+  assert.equal((await friends(outsider)).incoming[0].id, host.id);
+  await response(invited.api, 200, `${path}/join`, {});
+  await response(outsider.api, 200, '/api/room-links/join', { token });
+});
