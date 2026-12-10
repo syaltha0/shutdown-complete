@@ -6,7 +6,7 @@ import { viewerZone } from '../lib/calendar';
 import { clock, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { uid, type Kind, type Repeat } from '../lib/model';
-import { weekdayNames } from './Templates';
+import { weekdayNames } from '../lib/templates';
 
 /** A class of a timetable: what, on which weekdays (Monday = 0), from and to (minutes). */
 export interface Slot { title: string; days: number[]; start: number; end: number }

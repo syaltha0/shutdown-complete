@@ -9,7 +9,8 @@ import type { Drift } from '../lib/drift';
 import { activeColumn, KIND_IDS, type Block, type DayDoc } from '../lib/model';
 import { kindSwatch, type ReviseMode } from './TimeGrid';
 import { Segmented } from '../components/Segmented';
-import { DayChips, weekdayNames } from './Templates';
+import { DayChips } from '../components/TemplatesDialog';
+import { weekdayNames } from '../lib/templates';
 
 function times(min: number, max: number) {
   const out: number[] = [];

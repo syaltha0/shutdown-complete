@@ -33,7 +33,8 @@ import { dayFocus, focusCount, settingsFocus, sourceDayTask, startFocus } from '
 import { CapacityNote } from '../components/CapacityNote';
 import { BlockEditor, ReviseDialog } from './BlockDialogs';
 import { kindSwatch, PPM, revise, TimeGrid, undoRevision, useNow } from './TimeGrid';
-import { applyTemplate, templateFromBlocks, TemplatesDialog, weekdayIndex } from './Templates';
+import { TemplatesDialog } from '../components/TemplatesDialog';
+import { applyTemplate, templateFromBlocks, weekdayIndex } from '../lib/templates';
 import { Segmented } from '../components/Segmented';
 import { eventUid, useCalendar, type CalEvent } from '../lib/calendar';
 import { DRIFT_SPAN, driftOf } from '../lib/drift';

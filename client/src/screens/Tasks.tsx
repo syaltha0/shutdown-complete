@@ -25,7 +25,7 @@ import {
 } from '../lib/tasks';
 import { insertAt, offerUndo } from '../lib/undo';
 import { InboxTriage } from '../components/InboxTriage';
-import { DayChips } from './Templates';
+import { DayChips } from '../components/TemplatesDialog';
 import { updateKey, useDoc } from '../lib/useDoc';
 import { SettingRow, SwitchRow } from '../components/SettingRow';
 import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '../lib/taskQuickAdd';

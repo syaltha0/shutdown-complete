@@ -7,7 +7,7 @@ import { useT } from '../lib/i18n';
 import { emptyDay, emptyMonth, uid, type DayDoc, type MonthDoc } from '../lib/model';
 import { placeRepeats } from '../lib/repeat';
 import { updateKey, useRange } from '../lib/useDoc';
-import { DayChips } from './Templates';
+import { DayChips } from '../components/TemplatesDialog';
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
