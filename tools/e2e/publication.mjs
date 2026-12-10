@@ -33,10 +33,16 @@ try {
   }
   await page.goto(srv.url + '/settings/account');
   await page.locator('section[aria-labelledby=publication-title] .set-toggle').click();
+  check('existing full feed shows Full details in summary', (await page.locator('section[aria-labelledby=publication-title]').innerText()).includes('Full details'));
+  await page.getByLabel('Details', { exact: true }).selectOption('busy');
   await page.getByRole('button', { name: 'Renew address', exact: true }).click();
   const address = page.getByRole('textbox', { name: 'Calendar subscription', exact: true });
   await address.waitFor();
-  check('account shows newly created address', (await address.inputValue()).includes('/ics/'));
+  const busyUrl = await address.inputValue();
+  check('account shows newly created address', busyUrl.includes('/ics/'));
+  check('summary updates to Busy only', (await page.locator('section[aria-labelledby=publication-title]').innerText()).includes('Busy only'));
+  const busyIcs = await (await fetch(busyUrl)).text();
+  check('busy-only ICS hides labels and tasks and sets CLASS:PRIVATE', busyIcs.includes('SUMMARY:Busy') && busyIcs.includes('CLASS:PRIVATE') && busyIcs.includes('TRANSP:OPAQUE') && !busyIcs.includes('Export study') && !busyIcs.includes('Dated task') && !busyIcs.includes('CATEGORIES:'));
   await page.getByRole('button', { name: 'Disable subscription', exact: true }).click();
   await page.getByRole('button', { name: 'Create address', exact: true }).waitFor();
   check('disable revokes subscription', (await api.call('/api/account/calendar-feed')).body === null);

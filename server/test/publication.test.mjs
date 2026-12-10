@@ -34,3 +34,25 @@ test('daylight saving conversion follows the selected account zone', () => {
   assert.ok(s.includes('DTSTART:20260328T080000Z'));
   assert.ok(s.includes('DTSTART:20260329T070000Z'));
 });
+test('busy-only feed hides block details, sets private/opaque, localizes summary, and omits tasks', () => {
+  const b1 = { id: 'b1', label: 'Secret therapy', start: 540, end: 600, kind: 'deep', note: 'Private note', subject: 'Health' };
+  const b2 = { id: 'b2', label: 'Salary review', start: 600, end: 660, kind: 'shallow', note: 'Confidential' };
+  const d = { columns: [{ closedAt: null, blocks: [b1, b2] }], tasks: [{ id: 't1', text: 'Secret task', due: '2026-11-13' }] };
+  const docs = [{ key: 'day:2026-11-13', value: d }, { key: 'inbox', value: { items: [{ id: 't2', text: 'Inbox task', due: '2026-11-13' }] } }];
+  const en = plannerIcs(docs, 'Europe/Istanbul', true, now, { busy: true, lang: 'en' });
+  assert.equal((en.match(/BEGIN:VEVENT/g) ?? []).length, 2);
+  assert.ok(!en.includes('VTODO'));
+  for (const leaked of ['Secret therapy', 'Salary review', 'Private note', 'Confidential', 'Health', 'deep', 'shallow', 'Secret task', 'Inbox task', 'DESCRIPTION:', 'CATEGORIES:']) {
+    assert.ok(!en.includes(leaked), `should not leak ${leaked}`);
+  }
+  assert.ok(en.includes('SUMMARY:Busy'));
+  assert.ok(en.includes('CLASS:PRIVATE'));
+  assert.ok(en.includes('TRANSP:OPAQUE'));
+  assert.ok(en.includes('UID:day:2026-11-13-b1@'));
+  assert.ok(en.includes('UID:day:2026-11-13-b2@'));
+  assert.ok(en.includes('DTSTART:20261113T060000Z'));
+  assert.ok(en.includes('DTEND:20261113T070000Z'));
+  const tr = plannerIcs(docs, 'Europe/Istanbul', true, now, { busy: true, lang: 'tr' });
+  assert.ok(tr.includes('SUMMARY:Meşgul'));
+  assert.ok(!tr.includes('SUMMARY:Busy'));
+});
