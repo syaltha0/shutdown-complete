@@ -57,6 +57,21 @@ test('imports unversioned demo, legacy boards and Tasks.org fixture documents', 
   }
 });
 
+test('round-trips valid goal checkpoints and rejects malformed entries', () => {
+  const checkpoint = { date: '2026-12-11', text: 'Narrowed scope to chapters 1–3' };
+  const withProgress = { ...checkpoint, progress: { done: 2, total: 3 } };
+  for (const key of ['month:2026-12', 'quarter:2026-Q4']) {
+    const value = { goals: [task, { ...task, id: 'goal', checkpoints: [withProgress, checkpoint] }], notes: '' };
+    for (const fmt of [undefined, 1]) {
+      assert.deepEqual(validateDocument(key, value, fmt).value, value);
+    }
+    for (const invalid of [null, {}, [{}], [{ date: checkpoint.date }], [{ ...checkpoint, date: '2026-02-30' }],
+      [{ ...checkpoint, text: ' ' }], [{ ...checkpoint, text: 'Two\nlines' }], [{ ...withProgress, progress: { done: 4, total: 3 } }]]) {
+      assert.throws(() => validateDocument(key, { ...value, goals: [{ ...task, checkpoints: invalid }] }), withStatus(400));
+    }
+  }
+});
+
 test('rejects invalid root, fields and formats with 400', () => {
   for (const [key, value, fmt] of [
     ['settings', []], ['settings', null], ['settings', { ritual: {} }], ['settings', { templates: [{ days: {} }] }],

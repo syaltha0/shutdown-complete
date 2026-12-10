@@ -73,6 +73,7 @@ export interface Item {
   up?: ItemLink;
   /** optional one-line implementation intention ("If..., then...") for a goal */
   ifThen?: string;
+  checkpoints?: { date: string; text: string; progress?: { done: number; total: number } }[];
   /** its smaller steps (one level) */
   steps?: Item[];
   /** the board card this task was put on a day from (it moves to the board's last list when the task is done) */

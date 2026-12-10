@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ProseArea } from '../components/ProseArea';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
@@ -16,6 +16,78 @@ import { belowRange, servingOf, type Choice } from '../lib/links';
 import { CarryForward, CheckinDialog, SeasonSelect } from './yearPlanning';
 import type { MonthDoc } from '../lib/model';
 import '../styles/quarter.css';
+
+type Checkpoint = NonNullable<Item['checkpoints']>[number];
+
+export function GoalCheckpoints({ goal, progress, change }: {
+  goal: Item;
+  progress: GoalProgress | null;
+  change: (patch: Partial<Item>) => void;
+}) {
+  const T = useT();
+  const W = T.goalCheckpoints;
+  const checkpoints = goal.checkpoints ?? [];
+  const summary = useRef<HTMLElement>(null);
+  const [draft, setDraft] = useState<{ original?: Checkpoint; date: string; text: string } | null>(null);
+
+  function closeEditor() {
+    setDraft(null);
+    summary.current?.focus();
+  }
+
+  function saveCheckpoint() {
+    if (!draft || !draft.date || !draft.text.trim()) return;
+    const snapshot = draft.original ? draft.original.progress : progress && { done: progress.done, total: progress.total };
+    const checkpoint = { date: draft.date, text: draft.text.trim(), ...(snapshot ? { progress: snapshot } : {}) };
+    change({ checkpoints: draft.original
+      ? checkpoints.map((entry) => entry === draft.original ? checkpoint : entry)
+      : [checkpoint, ...checkpoints] });
+    closeEditor();
+  }
+
+  return (
+    <details className="goal-checkpoints">
+      <summary ref={summary}>{W.label(checkpoints.length)}</summary>
+      {checkpoints.length > 0 && (
+        <ul className="goal-checkpoint-list">
+          {checkpoints.map((entry, index) => ({ entry, index }))
+            .sort((a, b) => b.entry.date.localeCompare(a.entry.date))
+            .map(({ entry, index }) => (
+              <li key={index}>
+                <div><time dateTime={entry.date}>{entry.date}</time>{' · '}{entry.text}</div>
+                {entry.progress && <div className="muted">{W.recorded(entry.progress.done, entry.progress.total)}</div>}
+                <div className="goal-checkpoint-actions">
+                  <button type="button" className="goal-ifthen-toggle" aria-label={W.editEntry(entry.text)}
+                    onClick={() => setDraft({ original: entry, date: entry.date, text: entry.text })}>{W.edit}</button>
+                  <button type="button" className="goal-ifthen-toggle" aria-label={T.remove(entry.text)} onClick={() => {
+                    const remaining = checkpoints.filter((_, i) => i !== index);
+                    change({ checkpoints: remaining.length ? remaining : undefined });
+                    if (draft?.original === entry) closeEditor();
+                    else summary.current?.focus();
+                  }}>{W.remove}</button>
+                </div>
+              </li>
+            ))}
+        </ul>
+      )}
+      {draft ? (
+        <form className="goal-checkpoint-form" onSubmit={(e) => { e.preventDefault(); saveCheckpoint(); }}
+          onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); closeEditor(); } }}>
+          <input className="goal-ifthen-input" type="date" aria-label={W.date} min="0001-01-01" max="9999-12-31" required
+            value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+          <input className="goal-ifthen-input" aria-label={W.note} placeholder={W.note} required autoFocus
+            value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} />
+          <div className="goal-checkpoint-actions">
+            <button type="submit" className="btn" disabled={!draft.date || !draft.text.trim()}>{T.saveBlock}</button>
+            <button type="button" className="btn ghost" onClick={closeEditor}>{T.cancel}</button>
+          </div>
+        </form>
+      ) : (
+        <button type="button" className="goal-ifthen-toggle" onClick={() => setDraft({ date: today(), text: '' })}>{W.add}</button>
+      )}
+    </details>
+  );
+}
 
 export function Quarter({ id }: { id: string }) {
   const T = useT();
@@ -102,17 +174,20 @@ export function Quarter({ id }: { id: string }) {
                     </div>
                   </div>
                 )}
-                <div className="goal-ifthen">
-                  {editingIfThen === g.id ? (
-                    <input className="goal-ifthen-input" aria-label={T.ifThenLabel} placeholder={T.ifThenPh} autoFocus
-                      value={ifThenDraft} onChange={(e) => setIfThenDraft(e.target.value)}
-                      onBlur={() => saveIfThen(change)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveIfThen(change); } else if (e.key === 'Escape') setEditingIfThen(null); }} />
-                  ) : g.ifThen?.trim() ? (
-                    <button type="button" className="goal-ifthen-text" onClick={() => openIfThen(g)}>{g.ifThen}</button>
-                  ) : (
-                    <button type="button" className="goal-ifthen-toggle" onClick={() => openIfThen(g)}>{T.ifThenAdd}</button>
-                  )}
+                <div className="goal-row-notes">
+                  <div className="goal-ifthen">
+                    {editingIfThen === g.id ? (
+                      <input className="goal-ifthen-input" aria-label={T.ifThenLabel} placeholder={T.ifThenPh} autoFocus
+                        value={ifThenDraft} onChange={(e) => setIfThenDraft(e.target.value)}
+                        onBlur={() => saveIfThen(change)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveIfThen(change); } else if (e.key === 'Escape') setEditingIfThen(null); }} />
+                    ) : g.ifThen?.trim() ? (
+                      <button type="button" className="goal-ifthen-text" onClick={() => openIfThen(g)}>{g.ifThen}</button>
+                    ) : (
+                      <button type="button" className="goal-ifthen-toggle" onClick={() => openIfThen(g)}>{T.ifThenAdd}</button>
+                    )}
+                  </div>
+                  <GoalCheckpoints goal={g} progress={prog} change={change} />
                 </div>
               </>;
             }}

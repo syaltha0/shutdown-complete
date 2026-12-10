@@ -19,12 +19,23 @@ const shape = (fields) => {
 const strings = array(string);
 const named = shape({ id: string, name: string });
 const textItem = { id: string, text: string };
+const checkpoint = (value) => {
+  if (!object(value) || !string(value.date) || !/^\d{4}-\d{2}-\d{2}$/.test(value.date)
+    || !string(value.text) || !value.text.trim() || /[\r\n]/.test(value.text)) return false;
+  const date = new Date(value.date);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value.date) return false;
+  const { progress } = value;
+  return progress === undefined || (object(progress) && Number.isSafeInteger(progress.done)
+    && Number.isSafeInteger(progress.total) && progress.done >= 0 && progress.total > 0 && progress.done <= progress.total);
+};
 const item = shape({
   ...textItem, done: boolean, notes: optional(string), tags: optional(strings),
   privacy: optional(string), location: optional(string), url: optional(string),
   steps: optional(array((step) => item(step))), repeat: optional(object), plannedRepeat: optional(object),
 });
 const items = array(item);
+const checkpoints = optional(array(checkpoint));
+const goals = array((value) => item(value) && checkpoints(value.checkpoints));
 const blockFields = { start: number, end: number, label: string, note: string, kind: string };
 const column = shape({ blocks: array(shape({ id: string, ...blockFields })) });
 const shutdown = shape({ done: boolean, at: nullable(string), steps: object });
@@ -46,8 +57,8 @@ const validators = {
     focus: optional(nullable(focus)), skippedHabits: optional(strings), habitNotes: optional(object), repeats: optional(strings),
   }),
   week: shape({ items, notes: string, experiment: optional(string) }),
-  month: shape({ goals: items, notes: string, dates: optional(array(shape({ ...textItem, date: string }))) }),
-  quarter: shape({ goals: items, notes: string, checkin: optional(shape({ choices: object })), carried: optional(object) }),
+  month: shape({ goals, notes: string, dates: optional(array(shape({ ...textItem, date: string }))) }),
+  quarter: shape({ goals, notes: string, checkin: optional(shape({ choices: object })), carried: optional(object) }),
   year: shape({ good: string, change: string, less: optional(string), intention: optional(string) }),
   settings: shape({
     // The client overlays settings on the defaults, including the original metric and ritual lists.

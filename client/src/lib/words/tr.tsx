@@ -481,6 +481,12 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   ifThenAdd: 'Eğer… o zaman… planı ekle',
   ifThenPh: 'Eğer [engel], o zaman [adım]…',
   ifThenLabel: 'Eğer-o zaman planı',
+  goalCheckpoints: {
+    label: count => count ? `Ara notlar (${count})` : 'Ara notlar',
+    add: 'Ara not ekle', date: 'Ara not tarihi', note: 'Ara not', edit: 'Düzenle', remove: 'Kaldır',
+    editEntry: text => `Ara notu düzenle: ${text}`,
+    recorded: (done, total) => `Not eklenirken bağlı ${total} işin ${done} tanesi tamamlanmıştı`,
+  },
   seasonFor: 'Bu sezon ne için',
   goalsMeta: 'Haftaların planlandığı üç ila beş hedef',
   addGoal: 'Sezona bir hedef ekle',
