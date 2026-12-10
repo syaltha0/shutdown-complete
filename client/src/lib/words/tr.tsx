@@ -784,7 +784,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     download: (w) => `${w} yedeğini indir`, restore: 'Geri yükle',
     sure: (w) => `Bu sunucudaki her şey ${w} tarihindeki hâline döner: o tarihten sonra yapılan her hesap, plan ve ayar değişir. Şu anki hâl önce yedek olarak saklanır. Sunucu durup yeniden başlar.`,
     password: 'Parolan', restoreNow: 'Bu yedeği geri yükle', restarting: 'Geri yükleniyor. Sunucu yeniden başlıyor; döndüğünde bu sayfa kendiliğinden yenilenir.',
-    errors: { wrong: 'Parolan bu değil.', damaged: 'Bu dosya bu planlayıcının yedeği değil ya da bozuk.', 'not-found': 'Bu yedek artık yok.', 'too-many': 'Çok fazla deneme. Biraz bekle.', failed: 'Olmadı. Yeniden dene.' },
+    errors: { wrong: 'Parolan bu değil.', damaged: 'Bu dosya bu planlayıcının yedeği değil ya da bozuk.', 'not-found': 'Bu yedek artık yok.', 'too-many': 'Çok fazla deneme. Biraz bekle.', 'too-large': 'Bu yedek sunucunun izin verdiğinden büyük.', failed: 'Olmadı. Yeniden dene.' },
   },
   schedImport: {
     open: 'Ders programı içe aktar', title: 'Ders programı içe aktar', fromFile: 'Takvim dosyası', fromText: 'Tablo yapıştır',

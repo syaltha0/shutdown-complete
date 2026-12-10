@@ -799,7 +799,7 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
     download: (w: string) => `Download the backup of ${w}`, restore: 'Restore',
     sure: (w: string) => `Everything on this server goes back to how it was on ${w}: every account, plan and setting made since is replaced. What is there now is kept as a backup first. The server stops and starts again.`,
     password: 'Your password', restoreNow: 'Restore this backup', restarting: 'Restoring. The server is starting again; this page reloads by itself when it is back.',
-    errors: { wrong: 'That is not your password.', damaged: 'That file is not a backup of this planner, or it is damaged.', 'not-found': 'That backup is gone.', 'too-many': 'Too many tries. Wait a while.', failed: 'That did not work. Try again.' } as Record<string, string>,
+    errors: { wrong: 'That is not your password.', damaged: 'That file is not a backup of this planner, or it is damaged.', 'not-found': 'That backup is gone.', 'too-many': 'Too many tries. Wait a while.', 'too-large': 'That backup is larger than this server allows.', failed: 'That did not work. Try again.' } as Record<string, string>,
   },
   schedImport: {
     open: 'Import a timetable', title: 'Import a timetable', fromFile: 'Calendar file', fromText: 'Paste a table',

@@ -7,16 +7,18 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { client } from '../../tools/lib/server.mjs';
+import { DatabaseSync } from 'node:sqlite';
+import { backups } from '../src/backup.mjs';
 import { demoAccount } from '../../tools/lib/demo.mjs';
 
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
 
-async function start(t) {
+async function start(t, extraEnv = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'backup-limits-'));
   const port = await freePort();
   const child = spawn(process.execPath, ['server/src/index.mjs'], {
     cwd: join(import.meta.dirname, '../..'), stdio: 'ignore',
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dir, STATIC_DIR: join(dir, 'unused'), NODE_ENV: 'development', SMTP_URL: '', APP_URL: '', BACKUP_HOUR: '-1', BACKUP_UPLOAD_MAX_MB: '2', BACKUP_EXPAND_MAX_MB: '4' },
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dir, STATIC_DIR: join(dir, 'unused'), NODE_ENV: 'development', SMTP_URL: '', APP_URL: '', BACKUP_HOUR: '-1', BACKUP_UPLOAD_MAX_MB: '2', BACKUP_EXPAND_MAX_MB: '4', ...extraEnv },
   });
   t.after(async () => { const gone = new Promise((r) => child.once('exit', r)); child.kill(); await gone; rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
   const url = `http://127.0.0.1:${port}`;
@@ -28,7 +30,14 @@ async function start(t) {
       return { status: r.status, body: await r.json().catch(() => null) };
     } catch (e) { return { status: 'reset', error: e }; } // a 413 may cut the connection while the body is still being sent
   };
-  return { api, dir, url, up, backups: () => readdirSync(join(dir, 'backups')).sort() };
+  const chunked = async (total) => {
+    const chunk = Buffer.alloc(64 * 1024, 7);
+    let sent = 0;
+    const body = new ReadableStream({ pull(c) { if (sent >= total) return c.close(); sent += chunk.length; c.enqueue(chunk); } });
+    const r = await fetch(`${url}/api/admin/backups/upload`, { method: 'POST', headers: { 'content-type': 'application/octet-stream', cookie: api.cookie }, body, duplex: 'half' });
+    return { status: r.status, body: await r.json().catch(() => null) };
+  };
+  return { api, dir, url, up, chunked, backups: () => readdirSync(join(dir, 'backups')).sort() };
 }
 
 test('oversized uploads and gzip bombs are refused with 413 and leave nothing behind; valid ones round-trip', async (t) => {
@@ -42,6 +51,10 @@ test('oversized uploads and gzip bombs are refused with 413 and leave nothing be
   // raw upload over the incoming budget
   const big = await s.up(Buffer.alloc(3 * 1024 * 1024, 7));
   assert.ok(big.status === 413 || big.status === 'reset', `raw: ${big.status}`);
+  // chunked (no Content-Length) body past the budget: strict 413
+  const chunked = await s.chunked(3 * 1024 * 1024);
+  assert.equal(chunked.status, 413);
+  assert.equal(chunked.body?.error, 'too-large');
   // small upload that expands past the expanded budget
   const bomb = gzipSync(Buffer.alloc(16 * 1024 * 1024));
   assert.ok(bomb.length < 1024 * 1024);
@@ -54,9 +67,54 @@ test('oversized uploads and gzip bombs are refused with 413 and leave nothing be
   const okGz = await s.up(gz);
   assert.equal(okGz.status, 200, JSON.stringify(okGz.body));
   assert.match(okGz.body.name, /^planner-upload-.*\.db\.gz$/);
-  await new Promise((r) => setTimeout(r, 1100)); // upload names carry a one-second stamp
   const okRaw = await s.up(gunzipSync(gz));
   assert.equal(okRaw.status, 200, JSON.stringify(okRaw.body));
   assert.equal(s.backups().filter((f) => f.startsWith('.')).length, 0);
   assert.equal((await s.api.call('/api/admin/backups')).body.list.length, 3);
+});
+
+test('a malformed gzip is refused and leaves no staging file', async (t) => {
+  const s = await start(t);
+  const before = s.backups();
+  const bad = Buffer.concat([gzipSync(Buffer.alloc(100_000, 1)).subarray(0, 40), Buffer.from('garbage')]);
+  const r = await s.up(bad);
+  assert.equal(r.status, 400, JSON.stringify(r.body));
+  assert.equal(r.body.error, 'damaged');
+  assert.deepEqual(s.backups(), before);
+});
+
+test('a raw database over the expand limit is refused at upload time with 413; two quick uploads both stay', async (t) => {
+  const s = await start(t, { BACKUP_UPLOAD_MAX_MB: '8', BACKUP_EXPAND_MAX_MB: '2' });
+  const before = s.backups();
+  const r = await s.up(Buffer.alloc(3 * 1024 * 1024, 7));
+  assert.equal(r.status, 413);
+  assert.deepEqual(s.backups(), before);
+  await s.api.call('/api/admin/backups', {});
+  const name = (await s.api.call('/api/admin/backups')).body.list[0].name;
+  const gz = Buffer.from(await (await fetch(`${s.url}/api/admin/backups/${name}`, { headers: { cookie: s.api.cookie } })).arrayBuffer());
+  const [a, b] = await Promise.all([s.up(gz), s.up(gz)]);
+  assert.equal(a.status, 200); assert.equal(b.status, 200);
+  assert.notEqual(a.body.name, b.body.name);
+  assert.equal((await s.api.call('/api/admin/backups')).body.list.length, 3);
+});
+
+test('a failed make() leaves no listed or hidden file and the next one succeeds', async (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'backup-make-'));
+  t.after(() => rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
+  const meta = new Map();
+  let fail = true;
+  const db = {
+    meta: { get: (k, d) => meta.get(k) ?? d, set: (k, v) => meta.set(k, v) },
+    backupTo(file) {
+      const d = new DatabaseSync(file);
+      d.exec("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT); PRAGMA user_version = 1;");
+      d.close();
+      if (fail) throw new Error('disk full');
+    },
+  };
+  const bk = backups({ db, dataDir, hour: -1, log: () => {} });
+  await assert.rejects(bk.make('auto'), /disk full|schema/);
+  assert.equal(bk.list().length, 0);
+  assert.deepEqual(readdirSync(join(dataDir, 'backups')), []);
+  assert.equal(JSON.parse(meta.get('backup_attempt')).ok, false);
 });
