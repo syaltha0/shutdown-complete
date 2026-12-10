@@ -1,4 +1,4 @@
-import { containOverlayTab, focusOverlay, OverlayDialog } from '../components/OverlayDialog';
+import { focusOverlay, OverlayDialog } from '../components/OverlayDialog';
 import { ProseArea } from '../components/ProseArea';
 import { RoundAction } from '../components/overview/RoundAction';
 import { confirmAction } from '../components/ConfirmDialog';
@@ -923,7 +923,6 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
   return <aside className="panel tk-detail overlay-surface" ref={ref} aria-label={t.text}
     onKeyDown={event => {
       if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); close(); }
-      containOverlayTab(event.currentTarget, event);
     }}>
     <div className="tk-detail-header overlay-header">
       <h2>{T.tkTaskLabel}</h2>

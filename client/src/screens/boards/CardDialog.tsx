@@ -62,14 +62,24 @@ export function CardDialog({ board, entry, onClose, setBoard, onRemove, project 
   const [pop, setPop] = useState<string | null>(null);
   const [desc, setDesc] = useState<string | null>(null);
   const descriptionButton = useRef<HTMLButtonElement>(null);
+  const descriptionEditButton = useRef<HTMLButtonElement>(null);
+  const descriptionOpener = useRef<'edit' | 'body' | null>(null);
   const restoreDescription = useRef(false);
   const tasksRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (desc == null && restoreDescription.current) {
       restoreDescription.current = false;
-      descriptionButton.current?.focus();
+      const target = descriptionOpener.current === 'edit'
+        ? (descriptionEditButton.current ?? descriptionButton.current)
+        : descriptionButton.current;
+      descriptionOpener.current = null;
+      target?.focus();
     }
   }, [desc]);
+  const openDescription = (value: string, from: 'edit' | 'body') => {
+    descriptionOpener.current = from;
+    setDesc(value);
+  };
   const closeDescription = () => {
     restoreDescription.current = true;
     setDesc(null);
@@ -120,7 +130,10 @@ export function CardDialog({ board, entry, onClose, setBoard, onRemove, project 
   return (
     <dialog ref={ref} className="sheet kb-sheet kb-card-sheet" onClose={onClose}
       aria-labelledby="kc-title"
-      onCancel={(e) => { if (pop || desc != null) { e.preventDefault(); setPop(null); } }}>
+      onCancel={(e) => {
+        if (pop) { e.preventDefault(); setPop(null); return; }
+        if (desc != null) { e.preventDefault(); closeDescription(); }
+      }}>
       {c && entry && <div className="kc" tabIndex={-1}>
         <header className="kc-head overlay-header">
           <span className="kc-icon" aria-hidden="true"><IconBoard /></span>
@@ -190,7 +203,7 @@ export function CardDialog({ board, entry, onClose, setBoard, onRemove, project 
             <section className="kc-sec" aria-labelledby="kc-desc-h">
               <div className="kc-sec-h">
                 <IconNotes /><h3 id="kc-desc-h">{T.kbDescription}</h3>
-                {desc == null && c.description && <button type="button" className="btn ghost sm" onClick={() => setDesc(c.description)}>{T.kbEdit}</button>}
+                {desc == null && c.description && <button type="button" ref={descriptionEditButton} className="btn ghost sm" onClick={() => openDescription(c.description, 'edit')}>{T.kbEdit}</button>}
               </div>
               {desc != null ? (
                 <div className="kc-desc-edit">
@@ -206,9 +219,9 @@ export function CardDialog({ board, entry, onClose, setBoard, onRemove, project 
                   </div>
                 </div>
               ) : c.description ? (
-                <button type="button" ref={descriptionButton} className="kc-desc" onClick={() => setDesc(c.description)}>{c.description}</button>
+                <button type="button" ref={descriptionButton} className="kc-desc" onClick={() => openDescription(c.description, 'body')}>{c.description}</button>
               ) : (
-                <button type="button" ref={descriptionButton} className="kc-desc-empty" onClick={() => setDesc('')}>{T.kbDescEmpty}</button>
+                <button type="button" ref={descriptionButton} className="kc-desc-empty" onClick={() => openDescription('', 'body')}>{T.kbDescEmpty}</button>
               )}
             </section>
 
