@@ -62,18 +62,27 @@ test('rejects invalid root, fields and formats with 400', () => {
     ['settings', []], ['settings', null], ['settings', { ritual: {} }], ['settings', { templates: [{ days: {} }] }],
     [dayKey, { ...day, columns: [{ blocks: {} }] }], [dayKey, { ...day, shutdown: null }],
     [dayKey, { ...day, shutdown: { ...day.shutdown, steps: [] } }], [dayKey, { ...day, focus: { sessions: {} } }],
-    ['week:2026-W50', { notes: '' }], ['month:2026-12', { goals: [], dates: {}, notes: '' }],
+    ['week:2026-W50', { items: {}, notes: '' }], ['month:2026-12', { goals: [], dates: {}, notes: '' }],
     ['quarter:2026-Q4', { goals: [], notes: [] }], ['year:2026', { good: '', change: '', intention: 42 }],
     ['inbox', { items: [null] }], ['boards', { boards: [{ ...board, lists: {} }] }], [teamKey, { ...team, boards: {} }],
     ['settings', {}, 2], ['settings', {}, null],
   ]) assert.throws(() => validateDocument(key, value, fmt), withStatus(400), key);
 });
 
-test('enforces exactly 512 KiB of UTF-8 document JSON', () => {
-  const overhead = Buffer.byteLength(JSON.stringify({ extra: '' }));
-  const extra = 'é'.repeat((512 * 1024 - overhead) / 2);
-  assert.equal(Buffer.byteLength(validateDocument('settings', { extra }).json), 512 * 1024);
+test('enforces 512 Ki characters of document JSON, as before validation existed', () => {
+  const overhead = JSON.stringify({ extra: '' }).length;
+  const extra = 'é'.repeat(512 * 1024 - overhead);
+  assert.equal(validateDocument('settings', { extra }).json.length, 512 * 1024);
   assert.throws(() => validateDocument('settings', { extra: extra + 'é' }), withStatus(413));
+});
+
+test('older documents missing later fields are still accepted', () => {
+  for (const [key, value] of [
+    [dayKey, { columns: [{ blocks: [{ id: 'b', start: 540, end: 600, label: 'Write' }] }] }],
+    ['week:2026-W50', { items: [{ id: 'w', text: 'Plan' }] }],
+    ['boards', { boards: [{ id: 'b', name: 'Board', lists: [{ id: 'l', name: 'List', cards: [{ id: 'c', title: 'Card' }] }] }] }],
+    ['settings', { profile: { uses: ['work'] } }],
+  ]) assert.doesNotThrow(() => validateDocument(key, value), key);
 });
 
 test('mixed imports roll back updates, inserts and optimistic versions', () => {
@@ -84,7 +93,7 @@ test('mixed imports roll back updates, inserts and optimistic versions', () => {
   for (const [rejected, status] of [
     [{ key: 'inbox', value: { items: {} } }, 400],
     [{ key: 'inbox', value: { items: [] }, fmt: 2 }, 400],
-    [{ key: 'inbox', value: { items: [], extra: 'é'.repeat(270_000) } }, 413],
+    [{ key: 'inbox', value: { items: [], extra: 'é'.repeat(530_000) } }, 413],
   ]) {
     assert.throws(() => db.docs.importAll(user, [
       { key: 'settings', value: { ritual: [], extra: true } }, { key: dayKey, value: day }, rejected,

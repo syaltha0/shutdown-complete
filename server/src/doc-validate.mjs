@@ -1,6 +1,6 @@
 import { completeEmptyDay, DocumentFormatError, upgradeDocument } from './migrate-docs.mjs';
 
-const MAX_DOCUMENT_BYTES = 512 * 1024;
+const MAX_DOCUMENT_CHARS = 512 * 1024;
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const string = (value) => typeof value === 'string';
 const number = Number.isFinite;
@@ -8,9 +8,11 @@ const boolean = (value) => typeof value === 'boolean';
 const array = (check) => (value) => Array.isArray(value) && value.every(check);
 const optional = (check) => (value) => value === undefined || check(value);
 const nullable = (check) => (value) => value === null || check(value);
+// A missing field passes: older stored documents may lack fields added later, and the server never required them.
+// A present field must have the type readers dereference, so a wrong type cannot reach other devices.
 const shape = (fields) => {
   const entries = Object.entries(fields);
-  return (value) => object(value) && entries.every(([field, check]) => check(value[field]));
+  return (value) => object(value) && entries.every(([field, check]) => value[field] === undefined || check(value[field]));
 };
 
 // Check fields used by readers and leave other fields intact for round trips.
@@ -78,7 +80,8 @@ export function validateDocument(key, value, fmt) {
     const upgraded = upgradeDocument(key, value, fmt);
     if (type === 'day') upgraded.value = completeEmptyDay(upgraded.value);
     const json = JSON.stringify(upgraded.value);
-    if (json !== undefined && Buffer.byteLength(json, 'utf8') > MAX_DOCUMENT_BYTES) {
+    // counted in UTF-16 units as before, so documents with non-ASCII text keep the same allowance
+    if (json !== undefined && json.length > MAX_DOCUMENT_CHARS) {
       throw new DocumentValidationError('Document too large', 413);
     }
     if (!validators[type](upgraded.value)) throw new DocumentValidationError(`Invalid document shape: ${key}`);
