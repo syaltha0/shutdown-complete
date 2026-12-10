@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from 'react';
 import { dragBlock, type BlockDragMode } from '../lib/blockDrag';
 import { offerUndo } from '../lib/undo';
 import { layoutBlocks } from '../lib/layout';
@@ -19,8 +19,19 @@ const floorSnap = (m: number) => Math.floor(m / SNAP) * SNAP;
 type EditDrag = { mode: BlockDragMode; id: string; original: Block; start: number; end: number; moved: boolean; x0: number; y0: number; pointerId: number };
 type Drag = { mode: 'create'; anchor: number; start: number; end: number; pointerId: number } | EditDrag;
 
+// Edits replace a column's blocks array, so unchanged columns can reuse their lanes.
+const columnLayouts = new WeakMap<Block[], ReturnType<typeof layoutBlocks>>();
+function columnLayout(blocks: Block[]) {
+  let layout = columnLayouts.get(blocks);
+  if (!layout) {
+    layout = layoutBlocks(blocks);
+    columnLayouts.set(blocks, layout);
+  }
+  return layout;
+}
+
 export function TimeGrid({
-  day, range, now, onColumns, onOpen, onChange, shownCol, preview, events = [], onEvent, focusAt = null, fitFocusAt = null, focusKey, sessions = [], drifts,
+  day, range, isToday, onColumns, onOpen, onChange, shownCol, preview, events = [], onEvent, focusAt = null, fitFocusAt = null, focusKey, sessions = [], drifts,
 }: {
   /** blocks whose calendar event changed since they were made (by block id): marked, and told of when opened */
   drifts?: Map<string, 'moved' | 'gone'>;
@@ -36,7 +47,7 @@ export function TimeGrid({
   preview?: { start: number; end: number; label: string } | null;
   day: DayDoc;
   range: [number, number];
-  now: number | null; // minutes, only when the day is today
+  isToday: boolean;
   onColumns: (fn: (cols: Column[]) => Column[]) => void;
   onOpen: (blockId: string) => void;
   onChange: (id: string, times: { start: number; end: number }) => void;
@@ -52,6 +63,7 @@ export function TimeGrid({
   const touchStart = useRef<{ y: number; x: number; t: number } | null>(null);
   const focusRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const hoursRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const grid = gridRef.current, body = bodyRef.current;
     if (fitFocusAt == null || !grid || !body) return;
@@ -97,6 +109,12 @@ export function TimeGrid({
   }, [focusKey, focusAt != null, fitFocusAt != null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const active = day.columns[last];
+  const move = drag && 'id' in drag && drag.moved ? drag : null;
+  const moveId = move?.id, moveStart = move?.start, moveEnd = move?.end;
+  const activeLayout = useMemo(() => {
+    if (moveId === undefined || moveStart === undefined || moveEnd === undefined) return columnLayout(active.blocks);
+    return layoutBlocks(active.blocks.map(block => block.id === moveId ? { ...block, start: moveStart, end: moveEnd } : block));
+  }, [active.blocks, moveId, moveStart, moveEnd]);
   const floor = Math.max(r0, active.from ?? r0);
   const minuteAt = (clientY: number) => {
     const rect = bodyRef.current!.getBoundingClientRect();
@@ -224,11 +242,9 @@ export function TimeGrid({
   const hourLabels: number[] = [];
   for (let m = Math.ceil(r0 / 60) * 60; m <= r1; m += 60) hourLabels.push(m);
 
-  const nowTop = now != null && now >= r0 && now <= r1 ? (now - r0) * PPM : null;
-
   return (
     <div className="grid-wrap" ref={gridRef}>
-      <div className="hours" aria-hidden="true">
+      <div className="hours" aria-hidden="true" ref={hoursRef}>
         <div className="hours-head" style={{ height: 36, borderBottom: '1px solid var(--border)' }} />
         <div style={{ position: 'relative', height }}>
           {hourLabels.map((m) => (m === r1
@@ -240,7 +256,7 @@ export function TimeGrid({
       <div className="cols">
         {day.columns.map((col, ci) => {
           const isActive = ci === last;
-          const layout = layoutBlocks(col.blocks.map(b => isActive && drag && 'id' in drag && drag.id === b.id && drag.moved ? { ...b, start: drag.start, end: drag.end } : b));
+          const layout = isActive ? activeLayout : columnLayout(col.blocks);
           const name = ci === 0 ? T.plan : T.revisionN(ci);
           const before = col.from != null && col.from > r0 ? (col.from - r0) * PPM : 0;
           const ghost = drag && drag.mode === 'create' && isActive ? drag : null;
@@ -280,7 +296,6 @@ export function TimeGrid({
                   const live = drag && 'id' in drag && drag.id === b.id && isActive && drag.moved ? drag : null;
                   const start = live ? live.start : b.start, end = live ? live.end : b.end;
                   const crossed = col.closedAt != null && b.end > col.closedAt;
-                  const current = isActive && now != null && now >= b.start && now < b.end;
                   const h = (end - start) * PPM;
                   const short = h < 44;
                   // a quarter hour is 16px tall: one line of smaller type, centred
@@ -288,13 +303,14 @@ export function TimeGrid({
                   const drift = isActive ? drifts?.get(b.id) : undefined;
                   const driftText = drift ? (drift === 'gone' ? T.calDrift.goneMark : T.calDrift.mark) : '';
                   return (
-                    <div
+                    <GridBlock
                       key={b.id}
+                      trackCurrent={isActive && isToday} start={b.start} end={b.end}
                       role={isActive ? 'button' : undefined}
                       tabIndex={isActive ? 0 : undefined}
                       aria-label={T.blockAria(b.label || T.untitledBlock, clock(start), clock(end), T.kinds[b.kind].name, crossed) + (driftText ? `. ${driftText}` : '') + (isActive ? `. ${T.blockDragHelp}` : '')}
                       title={driftText || undefined}
-                      className={`block k-${b.kind}${crossed ? ' crossed' : ''}${current ? ' current' : ''}${short ? ' short' : ''}${tiny ? ' tiny' : ''}${b.label ? '' : ' untitled'}${drift ? ' drifted' : ''}${live && (live.mode !== 'move' || live.moved) ? ' dragging' : ''}`}
+                      className={`block k-${b.kind}${crossed ? ' crossed' : ''}${short ? ' short' : ''}${tiny ? ' tiny' : ''}${b.label ? '' : ' untitled'}${drift ? ' drifted' : ''}${live && (live.mode !== 'move' || live.moved) ? ' dragging' : ''}`}
                       data-lanes={lanes}
                       style={{ top: (start - r0) * PPM + 1, height: Math.max(14, h - 2), left: `calc(var(--block-space, 100%) * ${lane / lanes} + 6px)`, right: 'auto', width: `calc(var(--block-space, 100%) / ${lanes} - 12px)` }}
                       onPointerDown={isActive ? (e) => onBlockDown(e, b) : undefined}
@@ -310,7 +326,7 @@ export function TimeGrid({
                       {driftText && !tiny && <span className="bd">{driftText}</span>}
                       {isActive && <><span className="grip grip-start" data-edge="start" aria-hidden="true" /><span className="grip" data-edge="end" aria-hidden="true" /></>}
                       {live && <span className="block-drag-time" role="status">{clock(start)}–{clock(end)}</span>}
-                    </div>
+                    </GridBlock>
                   );
                 })}
                 {isActive && preview && (
@@ -331,17 +347,77 @@ export function TimeGrid({
                   </div>
                 )}
                 {isActive && sessions.map((s) => <ActualStrip key={s.id} session={s} r0={r0} r1={r1} />)}
-                {nowTop != null && isActive && <div className="now-line" style={{ top: nowTop }} />}
+                {isToday && isActive && <NowLine r0={r0} r1={r1} />}
               </div>
             </section>
           );
         })}
       </div>
-      {nowTop != null && (
-        <span className="now-tag" style={{ left: 2, right: 'auto', top: nowTop + 36 }} aria-hidden="true">{clock(now!)}</span>
-      )}
+      {isToday && <NowTag r0={r0} r1={r1} hoursRef={hoursRef} />}
     </div>
   );
+}
+
+function GridBlock({ trackCurrent, start, end, className, ...props }: ComponentProps<'div'> & {
+  trackCurrent: boolean; start: number; end: number;
+}) {
+  const current = useDayClock(trackCurrent, now => now >= start && now < end);
+  return <div {...props} className={`${className}${current ? ' current' : ''}`} />;
+}
+
+function NowLine({ r0, r1 }: { r0: number; r1: number }) {
+  const now = useDayClock(true);
+  return now != null && now >= r0 && now <= r1 ? <div className="now-line" style={{ top: (now - r0) * PPM }} /> : null;
+}
+
+function NowTag({ r0, r1, hoursRef }: { r0: number; r1: number; hoursRef: RefObject<HTMLDivElement | null> }) {
+  const now = useDayClock(true);
+  const shown = now != null && now >= r0 && now <= r1;
+  const T = useT();
+  const { settings } = useSettings();
+  useLayoutEffect(() => {
+    if (!shown) return;
+    const labels = hoursRef.current?.querySelectorAll<HTMLElement>('span');
+    labels?.forEach(label => {
+      const [hour, minute] = (label.textContent ?? '').split(':').map(Number);
+      label.style.visibility = Math.abs(hour * 60 + minute - now) <= 15 ? 'hidden' : '';
+    });
+    return () => labels?.forEach(label => { label.style.visibility = ''; });
+  }, [shown, now, r0, r1, hoursRef, T, settings]);
+  return shown ? <span className="now-tag" style={{ left: 2, right: 'auto', top: (now - r0) * PPM + 36 }} aria-hidden="true">{clock(now)}</span> : null;
+}
+
+// Share a timer while Day is open. Each subscriber renders only when its selection changes.
+const clockListeners = new Set<() => void>();
+let clockSample: Date | null = null;
+let clockTimer: number;
+function subscribeDayClock(listener: () => void) {
+  if (!clockListeners.size) {
+    clockSample = new Date();
+    clockTimer = window.setInterval(() => {
+      clockSample = new Date();
+      clockListeners.forEach(notify => notify());
+    }, 30_000);
+  }
+  clockListeners.add(listener);
+  return () => {
+    clockListeners.delete(listener);
+    if (!clockListeners.size) {
+      window.clearInterval(clockTimer);
+      clockSample = null;
+    }
+  };
+}
+
+const noClockSubscription = () => () => {};
+export function useDayClock(enabled: boolean): number | null;
+export function useDayClock<T>(enabled: boolean, select: (now: number) => T): T | null;
+export function useDayClock<T>(enabled: boolean, select?: (now: number) => T) {
+  return useSyncExternalStore(enabled ? subscribeDayClock : noClockSubscription, () => {
+    if (!enabled) return null;
+    const now = minutesOf(clockSample ?? new Date());
+    return select ? select(now) : now;
+  });
 }
 
 /**
