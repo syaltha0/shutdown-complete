@@ -84,6 +84,12 @@ export interface Item {
   pinned?: boolean;
   /** cancelled without completing the task (CalDAV STATUS:CANCELLED) */
   cancelled?: boolean;
+  /** visibility (CalDAV CLASS: PUBLIC default, PRIVATE, CONFIDENTIAL) */
+  privacy?: 'PUBLIC' | 'PRIVATE' | 'CONFIDENTIAL';
+  /** place or room (CalDAV LOCATION) */
+  location?: string;
+  /** http(s) link (CalDAV URL) */
+  url?: string;
   /** how far along, 0-100 */
   percent?: number;
   tags?: string[];

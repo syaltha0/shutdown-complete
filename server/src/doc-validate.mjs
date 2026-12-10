@@ -21,6 +21,7 @@ const named = shape({ id: string, name: string });
 const textItem = { id: string, text: string };
 const item = shape({
   ...textItem, done: boolean, notes: optional(string), tags: optional(strings),
+  privacy: optional(string), location: optional(string), url: optional(string),
   steps: optional(array((step) => item(step))), repeat: optional(object), plannedRepeat: optional(object),
 });
 const items = array(item);

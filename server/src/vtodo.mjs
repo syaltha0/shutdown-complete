@@ -59,6 +59,16 @@ function beforeMinutes(v) {
 }
 const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 const UNITS = { DAILY: 'day', WEEKLY: 'week', MONTHLY: 'month', YEARLY: 'year' };
+function safeUrl(v) {
+  const s = String(v ?? '').trim();
+  if (!s) return undefined;
+  try {
+    const u = new URL(s);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? s : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** The first VTODO of a calendar object, read into the planner's terms (null when there is none). */
 export function parseTodo(ics) {
@@ -78,6 +88,9 @@ export function parseTodo(ics) {
       case 'UID': t.uid = v; break;
       case 'SUMMARY': t.text = unescape(v); break;
       case 'DESCRIPTION': t.notes = unescape(v); break;
+      case 'LOCATION': { const loc = unescape(v); if (loc) t.location = loc; break; }
+      case 'URL': { const u = safeUrl(v); if (u) t.url = u; break; }
+      case 'CLASS': { const c = v.trim().toUpperCase(); if (c === 'PRIVATE' || c === 'CONFIDENTIAL') t.privacy = c; break; }
       case 'DUE': t.due = day(v); t.dueTime = time(v, l.params); break;
       case 'DTSTART': t.start = day(v); t.startTime = time(v, l.params); break;
       case 'PRIORITY': { const p = Number(v); t.priority = p >= 1 && p <= 4 ? 1 : p === 5 ? 5 : p >= 6 && p <= 9 ? 9 : undefined; break; }
@@ -154,6 +167,10 @@ export function taskIcs(t) {
   if (t.created) L.push(`CREATED:${stamp(t.created)}`);
   L.push(`SUMMARY:${esc(t.text)}`);
   if (t.notes) L.push(`DESCRIPTION:${esc(t.notes)}`);
+  if (t.location) L.push(`LOCATION:${esc(t.location)}`);
+  const url = safeUrl(t.url);
+  if (url) L.push(`URL:${url}`);
+  if (t.privacy === 'PRIVATE' || t.privacy === 'CONFIDENTIAL') L.push(`CLASS:${t.privacy}`);
   if (t.start) L.push(t.startTime ? `DTSTART:${stamp(new Date(`${t.start}T${t.startTime}:00`).toISOString())}` : `DTSTART;VALUE=DATE:${dateVal(t.start)}`);
   if (t.due) L.push(t.dueTime ? `DUE:${stamp(new Date(`${t.due}T${t.dueTime}:00`).toISOString())}` : `DUE;VALUE=DATE:${dateVal(t.due)}`);
   if (t.priority) L.push(`PRIORITY:${t.priority}`);
@@ -209,7 +226,7 @@ function preserved(t, generated) {
       if (begin >= 0) original.splice(original.findIndex(l => l.name === 'END' && l.value === 'VTODO'), 0, ...lines(generated.slice(begin, generated.indexOf('END:VALARM') + 1).join('\n')));
     }
   }
-  const fields = { 'X-SC-DEFER-COUNT': ['deferCount'], 'X-SC-WAITING': ['waiting'], 'X-PINNED': ['pinned'], 'X-SC-WAITING-NOTE': ['waitingNote'], 'X-SC-REVIEW': ['review'], UID: ['id'], SUMMARY: ['text'], DESCRIPTION: ['notes'], DUE: ['due', 'dueTime'], DTSTART: ['start', 'startTime'], PRIORITY: ['priority'], 'PERCENT-COMPLETE': ['percent', 'done'], STATUS: ['done', 'cancelled', 'percent'], COMPLETED: ['done', 'doneAt', 'cancelled'], CATEGORIES: ['tags'], RRULE: ['repeat'], 'RELATED-TO': ['parent'], 'X-SC-ESTIMATE': ['estimate'], 'X-SC-SPENT': ['spent'], 'X-SC-AFTER': ['repeat'], 'X-SC-DONE-COUNT': ['doneCount'], 'X-SC-LAST-DONE': ['lastDone'] };
+  const fields = { 'X-SC-DEFER-COUNT': ['deferCount'], 'X-SC-WAITING': ['waiting'], 'X-PINNED': ['pinned'], 'X-SC-WAITING-NOTE': ['waitingNote'], 'X-SC-REVIEW': ['review'], UID: ['id'], SUMMARY: ['text'], DESCRIPTION: ['notes'], LOCATION: ['location'], URL: ['url'], CLASS: ['privacy'], DUE: ['due', 'dueTime'], DTSTART: ['start', 'startTime'], PRIORITY: ['priority'], 'PERCENT-COMPLETE': ['percent', 'done'], STATUS: ['done', 'cancelled', 'percent'], COMPLETED: ['done', 'doneAt', 'cancelled'], CATEGORIES: ['tags'], RRULE: ['repeat'], 'RELATED-TO': ['parent'], 'X-SC-ESTIMATE': ['estimate'], 'X-SC-SPENT': ['spent'], 'X-SC-AFTER': ['repeat'], 'X-SC-DONE-COUNT': ['doneCount'], 'X-SC-LAST-DONE': ['lastDone'] };
   const changed = new Set(Object.entries(fields).filter(([, keys]) => keys.some(k => JSON.stringify(t[k]) !== JSON.stringify(t.davBase?.[k]))).map(([k]) => k));
   const out = []; let todo = false, depth = 0;
   for (const l of original) {
@@ -294,7 +311,7 @@ export function upsert(doc, list, name, ics, today) {
     ...(old ?? {}),
     id: v.uid, text: v.text ?? '', done: v.done, cancelled: v.cancelled, list: list === DEFAULT_LIST ? undefined : list,
     due: v.due, dueTime: v.due ? v.dueTime : undefined, remind: v.due && v.dueTime ? v.remind : undefined, start: v.start, startTime: v.startTime, priority: v.priority, percent: v.done ? undefined : v.percent,
-    tags: v.categories.length ? v.categories : undefined, notes: v.notes || undefined, repeat: v.repeat,
+    tags: v.categories.length ? v.categories : undefined, notes: v.notes || undefined, location: v.location || undefined, url: v.url || undefined, privacy: v.privacy, repeat: v.repeat,
     deferCount: v.deferCount, waiting: v.waiting, pinned: v.pinned || undefined, waitingNote: v.waitingNote, review: v.review,
     estimate: v.estimate ?? old?.estimate, spent: v.spent ?? old?.spent, doneCount: v.doneCount ?? old?.doneCount, lastDone: v.lastDone ?? old?.lastDone,
     created: old?.created ?? v.created ?? new Date().toISOString(), doneAt: v.done ? (old?.doneAt ?? v.completed ?? today) : undefined,

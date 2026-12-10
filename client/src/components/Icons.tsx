@@ -225,4 +225,15 @@ export const IconRefresh = () => (
 );
 export const IconPause = () => <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M7 4v12M13 4v12"/></svg>;
 export const IconSkip = () => <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="m5 4 8 6-8 6zM15 4v12"/></svg>;
+export const IconMapPin = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
+    <path d="M10 17s5.5-4.6 5.5-8.5a5.5 5.5 0 1 0-11 0C4.5 12.4 10 17 10 17z" />
+    <circle cx="10" cy="8.5" r="2" />
+  </svg>
+);
+export const IconLink = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
+    <path d="M8.5 11.5l3-3M10.5 6.5l1.8-1.8a2.8 2.8 0 0 1 4 4l-1.8 1.8M9.5 13.5l-1.8 1.8a2.8 2.8 0 0 1-4-4l1.8-1.8" />
+  </svg>
+);
 export const IconInfo = () => <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6v.2"/></svg>;

@@ -246,6 +246,11 @@ label.btn { cursor: pointer; }
 .dav-linked details th, .dav-linked details td { padding: 6px; font-size: 12px; }
 
 .tk-advanced summary { cursor:pointer; padding:12px 0; color:var(--muted); } .tk-advanced[open] summary { margin-bottom:12px; }
+.tk-url-row { display: flex; gap: 6px; align-items: center; }
+.tk-url-row .input { flex: 1; min-width: 0; }
+.tk-url-open { flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); text-decoration: none; padding: 6px 8px; border-radius: var(--r-s); }
+.tk-url-open:hover { color: var(--text); background: var(--surface-2); }
+.tk-url-open svg { width: 14px; height: 14px; }
 
 /* Keep a task and its priority within the reading column. */
 .tk-main { width: 100%; min-width: 0; }
