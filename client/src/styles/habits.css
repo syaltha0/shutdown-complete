@@ -619,6 +619,8 @@ button.hv-progress:disabled { cursor: default; }
 :root[data-theme="dark"] .hv-week-bar.is-current i { opacity: 1; }
 
 :root[data-theme="dark"] .hv-drawer :is(.hv-bar-track i, .hv-map-cell[data-partial="true"]) { background: var(--chart-2); }
-:root[data-theme="dark"] .hv-drawer :is(.hv-bar-track .is-current, .hv-map-cell:is([data-state="done"], [data-level="4"]):not([data-partial="true"])) {
+:root[data-theme="dark"] .hv-drawer :is(.hv-map-cell:is([data-state="done"], [data-level="4"]):not([data-partial="true"])) {
   background: var(--chart-1);
 }
+/* the current week is the drawer's main data element: it keeps the data hue in the dark theme too */
+:root[data-theme="dark"] .hv-drawer .hv-bar-track .is-current { background: var(--hue); }

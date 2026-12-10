@@ -34,7 +34,7 @@ try {
   await shot(`${layout}-${width}-${theme}-amount-detail`);
   await p.locator('#detail-motion0 .hv-edit > summary').click();
   const currentBar=p.locator('#detail-motion0 .hv-bar-track .is-current');
-  assert.equal(await currentBar.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(29, 95, 191)');
+  assert.equal(await currentBar.evaluate(el=>getComputedStyle(el).backgroundColor),await p.evaluate(()=>{const probe=document.createElement('i');probe.style.background='var(--hue)';document.body.append(probe);const value=getComputedStyle(probe).backgroundColor;probe.remove();return value;}),'current week bar keeps the theme data hue');
   // weekday breakdown: seven rows in week-start order, each labelled with its share of planned days
   const weekday=p.locator('#detail-motion0 .hv-weekday');await weekday.waitFor();
   assert.equal(await weekday.locator('.hv-wd-row').count(),7);

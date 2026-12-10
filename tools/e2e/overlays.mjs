@@ -23,7 +23,7 @@ function inspectSurface(surface) {
       ? hex.slice(1).match(/../g).map(channel => parseInt(channel, 16))
       : hex.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/)?.slice(1).map(Number);
     if (!rgb || rgb[3] === 0 || rgb[0] === rgb[1] && rgb[1] === rgb[2]
-      || rgb[0] === 29 && rgb[1] === 95 && rgb[2] === 191) return;
+      || rgb[0] === 29 && rgb[1] === 95 && rgb[2] === 191 || rgb[0] === 91 && rgb[1] === 147 && rgb[2] === 239) return; // the data hue, light and dark
     if ((surface.matches('.confirm-dialog') && el.closest('.overlay-footer button.danger')
       || el.closest('button.permanent-delete'))
       && rgb[0] > rgb[1] && rgb[0] > rgb[2]) return;
