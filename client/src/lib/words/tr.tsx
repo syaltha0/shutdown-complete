@@ -195,6 +195,8 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     focusCsvDownload: 'Odak CSV indir'
   },
   calendarViews: {planDay: 'Günü planla', month: 'Ay', week: 'Hafta', day: 'Gün', agenda: 'Ajanda', jump: 'Tarihe git', more: 'Daha fazla göster', empty: 'Henüz plan yok'}, roomTaskFocus: 'Buna odaklan',
+  roomTaskFocusLabel: (t) => `${t} görevine odaklan`,
+  roomTimerLabel: (phase, countUp) => countUp ? `${phase} geçen süre` : `${phase} zamanlayıcı`,
   roomTaskAdd: 'Görev ekle',
   pushClosed: 'Uygulama kapalıyken de',
   pushBody: 'Planladığın bir blok başlamak üzere. Planını aç.',
@@ -378,6 +380,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   blockAria: (label, a, b, kind, crossed) => `${label}, ${a}–${b}, ${kind}${crossed ? ', üstü çizili' : ''}`,
   blockDragHelp: 'Taşımak için sürükle; süreyi değiştirmek için kenarları sürükle. Alt+Yukarı/Aşağı 5 dakika taşır; Alt+Shift+Yukarı/Aşağı bitişi değiştirir. Dokunmatik ekranda basılı tut. Escape iptal eder.',
   blockChanged: 'Blok saati değiştirildi',
+  blockMoved: (label, a, b) => `${label}, ${a}–${b}`,
   dragHint: 'Zaman ayırmak için bu sütunda aşağı doğru sürükle',
   redrawFrom: (t) => `Günün kalanını ${t} itibarıyla yeniden çiz`,
 
@@ -972,6 +975,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   tkFromLists: 'Listelerinden', tkDragHint: 'blok için saatlere sürükle', tkDragToDay: (t) => `${t}: saatlere sürükle`, tkAddToDay: (t) => `${t}: bu günün görevlerine ekle`, tkMoreInLists: (n) => `Listelerinde ${n} tane daha`,
   tkDrag: (t) => `${t}: sıralamak için sürükle, ya da bir listeye, etikete, koleksiyona bırak`, tkMovedTo: (t, where) => `${t}: ${where}`,
   tkKeyboardMove: (t) => `“${t}” görevini ok tuşlarıyla taşı veya ayrıntılarını aç`,
+  tkReorderedTo: (t, pos, total) => `“${t}” görevi ${pos}/${total} konumuna taşındı`,
   tkAddPh: (where) => `${where} listesine görev ekle…`, tkAddPhAny: 'Görev ekle…', tkAdd: 'Ekle',
   tkCompletedN: (n, shown) => `Tamamlanan ${n} görevi ${shown ? 'gizle' : 'göster'}`, tkDeleteDone: 'Tamamlananları sil', tkReopenDone: 'Tamamlananları yeniden aç', tkReopen: 'Yeniden aç',
   triage: {

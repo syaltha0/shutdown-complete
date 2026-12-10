@@ -94,6 +94,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const tagView = wanted.startsWith(TAG) ? wanted.slice(TAG.length) : null;
   const filter = doc?.filters?.find((f) => f.id === wanted);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [reorderMsg, setReorderMsg] = useState('');
   const [editingFilter, setEditingFilter] = useState<import('../lib/model').SavedTaskFilter | null>(null);
   const view = wanted === 'trash' ? 'trash' : filter ? wanted : (COLLECTIONS as readonly string[]).includes(wanted) || lists.some((l) => l.id === wanted) || (tagView && allTags.includes(tagView)) ? wanted : 'all';
   const isList = view !== 'trash' && !filter && !(COLLECTIONS as readonly string[]).includes(view) && !view.startsWith(TAG);
@@ -423,8 +424,14 @@ function InboxTasks({ view: asked }: { view?: string }) {
                 if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
                 e.preventDefault();
                 const after = e.key === 'ArrowDown';
-                const target = shown[shown.findIndex(item => item.id === t.id) + (after ? 1 : -1)];
-                if (target) reorder(t.id, target.id, after);
+                const toIdx = shown.findIndex(item => item.id === t.id) + (after ? 1 : -1);
+                const target = shown[toIdx];
+                if (target) {
+                  const grip = e.currentTarget;
+                  reorder(t.id, target.id, after);
+                  setReorderMsg(T.tkReorderedTo(t.text, toIdx + 1, shown.length));
+                  window.requestAnimationFrame(() => grip.focus());
+                }
               }}><IconGrip /></button>}
         <input type="checkbox" className="check" checked={!!t.done} disabled={t.cancelled} aria-label={T.doneLabel(t.text)} onChange={() => tick(t)} />
         <button type="button" className="tk-open" aria-expanded={sel ? undefined : t.id === openId} aria-pressed={sel ? sel.has(t.id) : undefined}
@@ -513,6 +520,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
         </label>
 
         <section className="panel tk-main" aria-labelledby="tk-h">
+          <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{reorderMsg}</div>
           {view !== 'trash' && view !== 'completed' && (
             <form className="tk-add" onSubmit={(e) => { e.preventDefault(); const t = draft.trim(); if (t) { add(t); setDraft(''); setSmartAdd(true); } }}>
               <label htmlFor="tk-new" className="sr-only">{isList ? T.tkAddPh(viewName) : T.tkAddPhAny}</label>

@@ -82,6 +82,17 @@ try {
  const revised = await waitForDay(doc => doc.columns.length === 2);
  assert.deepEqual(revised.tasks.map(t => t.text), [task.text, free.label]);
  assert.deepEqual(revised.columns[1].blocks, []);
+ await p.getByRole('region', { name: /Revision 1, from 16:45/ }).waitFor();
+
+ // Verify Focus Room task buttons have unique task-specific names and timer has role="timer".
+ await p.goto(s.url + '/focus');
+ await p.getByRole('button', { name: 'Focus room' }).click();
+ await p.locator('.focus-room').getByRole('timer', { name: /Focus timer/ }).waitFor();
+ await p.locator('.room-task-tab').click();
+ await p.locator('.focus-room').getByRole('button', { name: `Focus on ${task.text}` }).waitFor();
+ await p.locator('.focus-room').getByRole('button', { name: `Focus on ${free.label}` }).waitFor();
+ await p.locator('.room-leave').click();
+ console.log('PASS revision column start time and Focus Room accessible names');
 
  // Finish a carried timer after midnight and open its original day from Shutdown.
  await api.put('day:' + date, { ...revised, focus: { ...revised.focus, active: { ...revised.focus.active, startedAt: new Date(`${date}T23:53:00`).toISOString() } } });
