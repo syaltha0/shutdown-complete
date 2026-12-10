@@ -7,7 +7,7 @@ import type { Words } from './words/en';
 /** The list every task without one belongs to (the old inbox), always there. */
 export const DEFAULT_LIST = 'inbox';
 /** Collections: tasks gathered from every list by what they are. */
-export const COLLECTIONS = ['all', 'today', 'week', 'important', 'current', 'waiting', 'completed'] as const;
+export const COLLECTIONS = ['all', 'today', 'week', 'important', 'current', 'waiting', 'someday', 'completed'] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 export type Sort = 'due' | 'priority' | 'start' | 'created' | 'title' | 'manual';
 export const SORTS: Sort[] = ['due', 'priority', 'start', 'created', 'title', 'manual'];
@@ -18,6 +18,7 @@ export const listOf = (t: Item) => t.list ?? DEFAULT_LIST;
 export const listsOf = (doc: InboxDoc, words: Words): TaskList[] => [{ id: DEFAULT_LIST, name: words.tkInbox }, ...(doc.lists ?? [])];
 
 export const isOpen = (t: Item) => !t.done && !t.cancelled;
+export const isActive = (t: Item) => isOpen(t) && !t.someday;
 const daysTo = (d: string) => Math.round((parseISODate(d).getTime() - parseISODate(today()).getTime()) / 86400000);
 
 /** Whether a task belongs in a collection (or a list, by its id). */
@@ -25,13 +26,14 @@ export function inView(t: Item, view: string): boolean {
   const now = today();
   switch (view) {
     case 'all': return !t.done;
+    case 'someday': return isOpen(t) && !!t.someday;
     // due or started by today, late ones too
     case 'waiting': return isOpen(t) && !!t.waiting;
-    case 'today': return isOpen(t) && (!t.waiting || (!!t.review && t.review <= now)) && ((!!t.waiting && !!t.review && t.review <= now) || (!!t.due && t.due <= now) || (!!t.start && t.start <= now));
-    case 'week': return isOpen(t) && !!t.due && daysTo(t.due) <= 7;
-    case 'important': return isOpen(t) && t.priority === 1;
+    case 'today': return isActive(t) && (!t.waiting || (!!t.review && t.review <= now)) && ((!!t.waiting && !!t.review && t.review <= now) || (!!t.due && t.due <= now) || (!!t.start && t.start <= now));
+    case 'week': return isActive(t) && !!t.due && daysTo(t.due) <= 7;
+    case 'important': return isActive(t) && t.priority === 1;
     // begun: started, partly done, or some of its steps ticked
-    case 'current': return isOpen(t) && ((!!t.start && t.start <= now) || (t.percent ?? 0) > 0 || !!t.steps?.some((s) => s.done));
+    case 'current': return isActive(t) && ((!!t.start && t.start <= now) || (t.percent ?? 0) > 0 || !!t.steps?.some((s) => s.done));
     case 'completed': return !!t.done;
     default: return !t.done && (view.startsWith(TAG) ? !!t.tags?.includes(view.slice(TAG.length)) : listOf(t) === view);
   }

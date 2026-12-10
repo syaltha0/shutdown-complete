@@ -241,8 +241,13 @@
 .handoff-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; } /* under the tasks they act on */
 .handoff-actions .btn { white-space: normal; text-align: left; }
 .handoff-actions .input { flex-basis: 100%; min-width: 0; }
-.shutdown-grid label.carry { justify-content: flex-start; cursor: pointer; }
+.open-loop { padding-block: 6px 12px; border-bottom: 1px solid var(--rule); }
+.shutdown-grid label.carry { justify-content: flex-start; cursor: pointer; flex-wrap: wrap; border-bottom: 0; }
 .shutdown-grid label.carry span { white-space: normal; }
+.open-loop-marker { color: var(--muted); font-size: 12px; }
+.open-loop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.open-loop-actions .btn { white-space: normal; }
+.open-loop-actions .input { min-width: 0; max-width: 100%; }
 .day-notes { padding: var(--card-pad); border-left: 1px solid var(--border); }
 .day-notes > h2 { font-size: var(--fs-section); font-weight: 500; margin: 0 0 16px; }
 @media (max-width: 860px) {

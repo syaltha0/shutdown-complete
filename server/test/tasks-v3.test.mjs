@@ -19,6 +19,26 @@ test('a pinned task round-trips as X-PINNED', async () => {
   assert.equal(parseTodo(ics.replace('X-PINNED:TRUE', 'X-PINNED:FALSE')).pinned, false);
 });
 
+test('Someday round-trips through CalDAV and preserves the original due date', () => {
+  const due = '2026-12-10';
+  const task = { id: 'someday', text: 'Later', done: false, due };
+  const raw = taskIcs(task).replace('END:VTODO', 'X-OTHER-APP:opaque\r\nEND:VTODO');
+  const importTask = (ics, items = []) => upsert({ items }, 'inbox', 'someday.ics', ics, due).doc.items[0];
+
+  assert.equal(parseTodo(raw).someday, undefined);
+  assert.match(taskIcs({ ...task, someday: true }), /\r\nX-SC-SOMEDAY:TRUE\r\n/);
+  const shelved = taskIcs({ ...importTask(raw), someday: true });
+  assert.match(shelved, /\r\nX-OTHER-APP:opaque\r\n/);
+  assert.equal(parseTodo(shelved).someday, true);
+  const imported = importTask(shelved);
+  assert.equal(imported.someday, true);
+  assert.equal(imported.due, due);
+
+  const restored = taskIcs({ ...imported, someday: undefined });
+  assert.doesNotMatch(restored, /X-SC-SOMEDAY/);
+  assert.equal(importTask(restored, [imported]).someday, undefined);
+});
+
 test('cancelled tasks round-trip and reopen with their original progress', () => {
   const due = '2026-12-10';
   for (const percent of [undefined, 35]) {
