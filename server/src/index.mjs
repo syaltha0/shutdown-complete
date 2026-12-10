@@ -1,5 +1,5 @@
 import { search } from './search.mjs';
-import { upgradeDocument } from './migrate-docs.mjs';
+import { DocumentValidationError, validateDocument } from './doc-validate.mjs';
 import { releaseChecker, storage, warnings } from './server-status.mjs';
 import { feedStatus } from './calendar.mjs';
 import { plannerIcs } from './publication.mjs';
@@ -1041,18 +1041,21 @@ app.put('/api/doc/:key', async (c) => {
   const key = c.req.param('key');
   const team = TEAM_KEY.exec(key);
   if (!team && !KEY.test(key)) return fail(c, 'Unknown key');
+  if (team && !db.teams.role(team[1], uid(c))) return fail(c, 'not-a-member', 404);
   const b = await c.req.json().catch(() => null);
-  if (!b || typeof b.value !== 'object' || b.value === null || !Number.isInteger(b.version)) return fail(c, 'Expected { value, version }');
-  try { const upgraded = upgradeDocument(key, b.value, b.fmt); b.value = upgraded.value; b.fmt = upgraded.fmt; }
-  catch (error) { return fail(c, error.message); }
-  if (JSON.stringify(b.value).length > 512 * 1024) return fail(c, 'Document too large', 413);
+  if (!b || !Number.isInteger(b.version)) return fail(c, 'Expected { value, version }');
+  let value, fmt;
+  try { ({ value, fmt } = validateDocument(key, b.value, b.fmt)); }
+  catch (error) {
+    if (error instanceof DocumentValidationError) return fail(c, error.message, error.status);
+    throw error;
+  }
   if (team) {
-    if (!db.teams.role(team[1], uid(c))) return fail(c, 'not-a-member', 404);
-    const res = db.teams.put(team[1], b.value, b.version, b.fmt);
+    const res = db.teams.put(team[1], value, b.version, fmt);
     if (res.conflict) return c.json({ error: 'Changed by someone else', current: res.conflict }, 409);
     return c.json(res.doc);
   }
-  const res = db.docs.put(uid(c), key, b.value, b.version, b.fmt);
+  const res = db.docs.put(uid(c), key, value, b.version, fmt);
   if (res.conflict) return c.json({ error: 'Changed on another device', current: res.conflict }, 409);
   if (key === 'inbox') syncer.schedule(uid(c));
   // a focus timer or the notification choices changed: send what is due and plan the push for the new end time
@@ -1074,8 +1077,12 @@ app.get('/api/export', (c) => {
 app.post('/api/import', async (c) => {
   const b = await c.req.json().catch(() => null);
   const docs = b?.docs;
-  if (!Array.isArray(docs) || !docs.every((d) => d && KEY.test(d.key) && typeof d.value === 'object' && d.value)) return fail(c, 'not-an-export');
-  db.docs.importAll(uid(c), docs);
+  if (!Array.isArray(docs) || !docs.every((d) => typeof d?.key === 'string' && KEY.test(d.key))) return fail(c, 'not-an-export');
+  try { db.docs.importAll(uid(c), docs); }
+  catch (error) {
+    if (error instanceof DocumentValidationError) return fail(c, error.message, error.status);
+    throw error;
+  }
   return c.json({ ok: true, count: docs.length });
 });
 

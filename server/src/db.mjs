@@ -1,5 +1,6 @@
 import { migrate, assertSchemaVersion } from './migrate-sql.mjs';
 import { upgradeDocument } from './migrate-docs.mjs';
+import { validateDocument } from './doc-validate.mjs';
 import { planningDay, dayStartOf } from './planday.mjs';
 import { rollOn } from './recur.mjs';
 import { DatabaseSync } from 'node:sqlite';
@@ -367,7 +368,12 @@ export function openDb(file) {
         return { doc: row(q.docGet.get(u, key)) };
         });
       },
-      importAll: (u, docs) => tx(() => { for (const d of docs) { const upgraded = upgradeDocument(d.key, d.value, d.fmt); q.docUpsert.run(u, d.key, JSON.stringify(upgraded.value), now(), upgraded.fmt); } }),
+      importAll: (u, docs) => tx(() => {
+        for (const { key, value, fmt } of docs) {
+          const checked = validateDocument(key, value, fmt);
+          q.docUpsert.run(u, key, checked.json, now(), checked.fmt);
+        }
+      }),
     },
     /** A consistent copy of the whole database into a new file, while it is in use. */
     backupTo: (file) => db.exec(`VACUUM INTO '${String(file).replace(/'/g, "''")}'`),
