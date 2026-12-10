@@ -61,7 +61,8 @@ function fetchAhead(skip: (need: Feature | 'signedOut') => boolean) {
   const next = (i: number) => { if (i < wanted.length) idle(() => { wanted[i]().catch(() => {}).finally(() => next(i + 1)); }); };
   window.setTimeout(() => next(0), 2500);
 }
-const CommandPalette = lazy(() => import('./components/CommandPalette'));
+// the palette stays in the main bundle: Ctrl+K is pressed and typed into at once, before a lazy chunk could arrive
+import CommandPalette from './components/CommandPalette';
 import { flushSync } from 'react-dom';
 const Agenda = lazy(() => import('./screens/Agenda').then(m => ({default: m.Agenda})));
 
@@ -360,7 +361,7 @@ function Shell() {
       <Shortcuts paletteOpen={palette} />
       {capture && <QuickCapture onClose={() => setCapture(false)} onSaved={() => { setCaptured(true); setCapture(false); }} />}
       <span className="capture-stamp" role="status">{captured ? T.save.saved : ''}</span>
-      {palette && <Suspense fallback={null}><CommandPalette onClose={() => setPalette(false)} /></Suspense>}
+      {palette && <CommandPalette onClose={() => setPalette(false)} />}
       {r?.nav === 'day' && <Tour onDismiss={returnFromTour} />}
     </div>
   );
