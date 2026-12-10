@@ -19,6 +19,8 @@ import { openDb } from './db.mjs';
 import { hashPassword } from './password.mjs';
 import { backups, restoreInto } from './backup.mjs';
 
+const SIGNUP_MODES = new Set(['open', 'approve', 'invite', 'closed']);
+
 const [cmd, arg, arg2] = process.argv.slice(2);
 // Dispatch before openDb: recovery must not create or migrate a database in the destination.
 if (cmd === 'restore-new') {
@@ -54,7 +56,8 @@ switch (cmd) {
     for (const u of list) console.log(`${u.email}\t${u.name}${u.is_admin ? '\t(admin)' : ''}${u.totp_enabled ? '\t2FA' : ''}${u.email_verified ? '' : '\tunverified'}${u.approved ? '' : '\twaiting for approval'}`);
     const domains = db.meta.get('signup_domains', '');
     for (const r of db.requests.list()) console.log(`${r.email}\tasks for an invite${r.note ? `: ${r.note}` : ''}`);
-    const mode = db.meta.get('signups', 'open');
+    // the server treats a missing or invalid stored mode as invite-only, so report it the same way
+    const mode = SIGNUP_MODES.has(db.meta.get('signups', '')) ? db.meta.get('signups', '') : 'invite';
     console.log(`Sign-up mode: ${mode}${domains && mode === 'open' ? ` (only ${domains.split(',').join(', ')})` : ''}.`);
     break;
   }
@@ -106,7 +109,7 @@ switch (cmd) {
     const base = (process.env.APP_URL || '').replace(/\/$/, '');
     console.log(`${base || '<your planner address>'}/register?invite=${token}`);
     console.log(`${uses ? `${uses} sign-up${uses > 1 ? 's' : ''}` : 'Any number of sign-ups'}, ${days ? `for ${days} day${days > 1 ? 's' : ''}` : 'until revoked'}. This link is shown only once.`);
-    if (db.meta.get('signups', 'open') === 'closed') console.log('Sign-ups are closed: run "signups invite" so the link works.');
+    if (db.meta.get('signups', '') === 'closed') console.log('Sign-ups are closed: run "signups invite" so the link works.');
     break;
   }
   default:

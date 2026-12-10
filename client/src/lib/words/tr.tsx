@@ -146,7 +146,8 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   issues: {
     backupOld: { title: 'Yakın tarihli yedek yok', about: 'Son iki günde başarılı yedek alınmadı; disk arızasında son değişiklikler kaybolur.' },
     backupFailed: { title: 'Son yedek başarısız oldu', about: 'Bir yedek başarılı olana kadar son değişiklikler korunmuyor.' },
-    appUrlMissing: { title: 'Sunucunun web adresi ayarlanmamış', about: 'Parola sıfırlama ve davet bağlantıları yanlış adrese gidebilir.' },
+    appUrlMissing: { title: 'Sunucunun web adresi ayarlanmamış', about: 'APP_URL ayarlanana kadar doğrulama, parola sıfırlama ve davet e-postaları gönderilmez.' },
+    signupModeInvalid: { title: 'Kayıt ayarı okunamadı', about: 'Kayıtlı kayıt modu eksik ya da geçersiz; bu yüzden yalnız davetliler katılabilir. Düzeltmek için Kayıtlar bölümünden bir mod seç.' },
     diskFull: { title: 'Disk neredeyse dolu', about: 'Disk dolunca kayıtlar ve yedekler başarısız olabilir.' },
     syncFailed: { title: 'Bazı eşitlemeler başarısız', about: 'Bazı Nextcloud hesapları ya da takvim abonelikleri güncel değil.' },
   },
