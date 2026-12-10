@@ -201,8 +201,8 @@ export function CardDialog({ board, entry, onClose, setBoard, onRemove, project 
                       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDescription(); }
                     }} />
                   <div className="kb-quick-row">
-                    <button type="button" className="btn primary sm" onClick={() => { set({ description: desc }); closeDescription(); }}>{T.kbSave}</button>
                     <button type="button" className="btn ghost sm" onClick={closeDescription}>{T.cancel}</button>
+                    <button type="button" className="btn primary sm" onClick={() => { set({ description: desc }); closeDescription(); }}>{T.kbSave}</button>
                   </div>
                 </div>
               ) : c.description ? (

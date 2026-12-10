@@ -58,9 +58,9 @@ export function SkipChoice({ a, skip, className = '' }: { a: FocusActive; skip: 
       <strong id={id}>{T.skipTitle}</strong>
       <p className="muted num">{T.skipRan(plan.elapsedMin, plan.fullMin)}</p>
       <div className="skip-actions">
+        <button type="button" className="btn ghost" onClick={skip.cancel}>{T.skipCancel}</button>
         <button type="button" className="btn" onClick={() => skip.pick('elapsed')}>{T.skipElapsed(plan.elapsedMin)}</button>
         <button type="button" className="btn" onClick={() => skip.pick('full')}>{T.skipFull(plan.fullMin)}</button>
-        <button type="button" className="btn ghost" onClick={skip.cancel}>{T.skipCancel}</button>
       </div>
     </div>
   );

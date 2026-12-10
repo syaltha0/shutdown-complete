@@ -128,6 +128,11 @@ dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
 .settings-search-results { overflow: auto; overscroll-behavior: contain; max-height: min(50dvh, 360px); }
 .overlay-surface.sched-import .sched-slots { max-height: none; overflow: visible; }
 .tour-card.overlay-surface { display: flex; flex-direction: column; }
+.tour-card.overlay-surface > :not(.overlay-body) { flex: none; }
+.tour-card.overlay-surface > .overlay-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.tour-card.overlay-surface .tour-foot { flex-wrap: wrap; align-items: center; }
+.tour-card.overlay-surface .tour-foot .right { flex-wrap: wrap; }
+.triage-step-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 :root[data-motion="reduce"] :is(.tour-card, .tour-spot) { animation: none; transition: none; }
 
 :is(.overlay-surface, .kb-card-sheet, .overlay-pop) {
@@ -251,7 +256,9 @@ dialog.hv-drawer { --overlay-shift: 16px 0; }
   :is(dialog.overlay-surface, dialog.hv-drawer, .kb-pop.overlay-pop[popover]), :is(dialog.overlay-surface, dialog.hv-drawer)::backdrop { transition: none; translate: none; }
 }
 @media (max-width: 699px) {
-  dialog.hv-drawer { --overlay-shift: 0 16px; }
+  dialog.overlay-surface.overlay-sheet,
+  dialog.overlay-surface.quick-capture,
+  dialog.hv-drawer { --overlay-shift: 0 0; }
 }
 :root[data-motion="reduce"] :is(dialog.overlay-surface, dialog.hv-drawer, .kb-pop.overlay-pop[popover]) {
   translate: none;

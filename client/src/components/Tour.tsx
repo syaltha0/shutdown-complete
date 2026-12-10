@@ -18,7 +18,8 @@ export function Tour({ onDismiss }: { onDismiss: () => void }) {
   const { settings, update } = useSettings();
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
-  const [vw, setVw] = useState(window.innerWidth);
+  const [vw, setVw] = useState(() => window.visualViewport?.width ?? window.innerWidth);
+  const [vh, setVh] = useState(() => window.visualViewport?.height ?? window.innerHeight);
   const card = useRef<HTMLDivElement>(null);
   const [cardHeight, setCardHeight] = useState(260);
   const steps = T.tour;
@@ -26,7 +27,8 @@ export function Tour({ onDismiss }: { onDismiss: () => void }) {
   const step = steps[Math.min(i, steps.length - 1)];
 
   const measure = useCallback(() => {
-    setVw(window.innerWidth);
+    setVw(window.visualViewport?.width ?? window.innerWidth);
+    setVh(window.visualViewport?.height ?? window.innerHeight);
     const el = findTarget(step.target);
     if (!el) { setRect(null); return; }
     const r = el.getBoundingClientRect();
@@ -45,7 +47,13 @@ export function Tour({ onDismiss }: { onDismiss: () => void }) {
     const t = window.setTimeout(measure, 450); // after a smooth scroll
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
-    return () => { window.clearTimeout(t); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
+    window.visualViewport?.addEventListener('resize', measure);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+      window.visualViewport?.removeEventListener('resize', measure);
+    };
   }, [open, step.target, measure]);
 
   const close = useCallback(() => {
@@ -89,30 +97,31 @@ export function Tour({ onDismiss }: { onDismiss: () => void }) {
   const phone = vw <= 860;
   const W = 360;
   const width = phone ? vw - 24 : W;
-  const vh = window.innerHeight;
+  const maxCardHeight = Math.max(160, vh - 24);
+  const effectiveHeight = Math.min(cardHeight, maxCardHeight);
   const clampX = (x: number) => Math.max(12, Math.min(vw - width - 12, x));
-  const clampY = (y: number) => Math.max(12, Math.min(vh - cardHeight - 12, y));
-  let left = (vw - width) / 2, top = clampY((vh - cardHeight) / 2);
+  const clampY = (y: number) => Math.max(12, Math.min(vh - effectiveHeight - 12, y));
+  let left = (vw - width) / 2, top = clampY((vh - effectiveHeight) / 2);
   let spot = rect && { left: Math.max(0, rect.left), top: Math.max(0, rect.top),
     width: Math.max(0, Math.min(vw, rect.left + rect.width) - Math.max(0, rect.left)),
     height: Math.max(0, Math.min(vh, rect.top + rect.height) - Math.max(0, rect.top)) };
   if (spot) {
     const candidates = [
       { left: clampX(spot.left), top: spot.top + spot.height + 16 },
-      { left: clampX(spot.left), top: spot.top - cardHeight - 16 },
+      { left: clampX(spot.left), top: spot.top - effectiveHeight - 16 },
       { left: spot.left + spot.width + 16, top: clampY(spot.top) },
       { left: spot.left - width - 16, top: clampY(spot.top) },
     ];
-    const free = candidates.find((p) => p.left >= 12 && p.left + width <= vw - 12 && p.top >= 12 && p.top + cardHeight <= vh - 12);
+    const free = candidates.find((p) => p.left >= 12 && p.left + width <= vw - 12 && p.top >= 12 && p.top + effectiveHeight <= vh - 12);
     if (free) ({ left, top } = free);
     else {
       // A full-height grid has no outside space. Dock the card and expose only
       // the target above it, keeping the highlighted part clear of the card.
-      left = clampX(spot.left); top = clampY(vh - cardHeight - 12);
+      left = clampX(spot.left); top = clampY(vh - effectiveHeight - 12);
       spot = { ...spot, height: Math.max(0, Math.min(spot.height, top - spot.top - 16)) };
     }
   }
-  const style: React.CSSProperties = { left, top, bottom: 'auto', right: 'auto', width, translate: 'none', maxHeight: 'calc(100dvh - 24px)', overflow: 'hidden' };
+  const style: React.CSSProperties = { left, top, bottom: 'auto', right: 'auto', width, translate: 'none', maxHeight: `${maxCardHeight}px`, overflow: 'hidden' };
 
   return (
     <div className={`tour${phone ? ' phone' : ''}`} role="dialog" aria-modal="true" aria-labelledby="tour-title"

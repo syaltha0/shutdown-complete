@@ -128,8 +128,10 @@ export function InboxTriage({ ids, items, lists, update, onPlan, onRemove, onClo
         {step === 'date' && <form className="triage-step" onSubmit={(e) => { e.preventDefault(); if (date) plan(date); }}>
           <label className="sr-only" htmlFor="triage-date">{W.pickDate}</label>
           <input id="triage-date" type="date" className="input" value={date} min={today()} onChange={(e) => setDate(e.target.value)} autoFocus />
-          <button type="submit" className="btn primary" disabled={!date}>{W.setDate}{date ? ` · ${shortDate(date)}` : ''}</button>
-          <button type="button" className="btn ghost" onClick={() => stepTo('main')}>{W.back}</button>
+          <div className="triage-step-actions">
+            <button type="button" className="btn ghost" onClick={() => stepTo('main')}>{W.back}</button>
+            <button type="submit" className="btn primary" disabled={!date}>{W.setDate}{date ? ` · ${shortDate(date)}` : ''}</button>
+          </div>
         </form>}
         {step === 'list' && <div className="triage-step" role="group" aria-label={W.pickList}>
           <p className="muted">{W.pickList}</p>

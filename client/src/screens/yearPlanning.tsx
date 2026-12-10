@@ -134,15 +134,15 @@ function CarryDialog({ year, defaultQuarter, found, triggerRef, onClose }: {
   };
   return <OverlayDialog variant="utility" className="year-dialog year-carry" title={Y.carryTitle} onClose={onClose} triggerRef={triggerRef}
     footer={<>
-      <label className="year-carry-target">{Y.carryTarget}{' '}
-        <select value={target} onChange={event => setTarget(event.target.value)}>
-          {[1, 2, 3, 4].map(number => <option key={number} value={`${year}-Q${number}`}>{T.quarterShort(`${year}-Q${number}`)}</option>)}
-        </select>
-      </label>
       <button type="button" className="btn" onClick={onClose}>{Y.cancel}</button>
       <button type="button" className="btn primary" disabled={!chosen.length} onClick={() => void confirm()}>{Y.carryConfirm(chosen.length)}</button>
     </>}>
     <p className="meta">{Y.carryHelp(year - 1)}</p>
+    <label className="year-carry-target">{Y.carryTarget}{' '}
+      <select value={target} onChange={event => setTarget(event.target.value)}>
+        {[1, 2, 3, 4].map(number => <option key={number} value={`${year}-Q${number}`}>{T.quarterShort(`${year}-Q${number}`)}</option>)}
+      </select>
+    </label>
     <ul className="year-carry-list">
       {found.map(({ key, goal }, index) => {
         const id = `${key}/${goal.id}`;

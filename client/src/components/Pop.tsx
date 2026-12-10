@@ -22,30 +22,38 @@ export function Pop({ open, onClose, title, children, align = 'left', className 
     let restore = true;
     const place = () => {
       const viewport = window.visualViewport;
-      const margin = 12, gap = 8;
+      const margin = 8, gap = 8;
+      const vpW = viewport?.width ?? document.documentElement.clientWidth;
+      const vpH = viewport?.height ?? innerHeight;
       const leftEdge = (viewport?.offsetLeft ?? 0) + margin;
       const topEdge = (viewport?.offsetTop ?? 0) + margin;
-      const rightEdge = leftEdge + (viewport?.width ?? document.documentElement.clientWidth) - 2 * margin;
+      const rightEdge = leftEdge + vpW - 2 * margin;
       const tab = el.closest('dialog[open]') ? null : document.querySelector('.tabbar')?.getBoundingClientRect();
-      const bottomEdge = Math.max(topEdge, Math.min(topEdge + (viewport?.height ?? innerHeight) - 2 * margin,
+      const bottomEdge = Math.max(topEdge, Math.min(topEdge + vpH - 2 * margin,
         tab?.height ? tab.top - gap : Infinity));
+      const availW = Math.max(0, rightEdge - leftEdge);
+      const availH = Math.max(0, bottomEdge - topEdge);
       const r = anchor.getBoundingClientRect();
-      el.style.maxWidth = `${rightEdge - leftEdge}px`;
-      if (beside) el.style.width = `${r.width}px`;
-      if (floating) el.style.width = `${compact ? 240 : innerWidth < 600 ? rightEdge - leftEdge : 320}px`;
-      const width = el.offsetWidth;
-      const height = el.offsetHeight - body.clientHeight + body.scrollHeight;
+      el.style.maxWidth = `${availW}px`;
+      if (beside) el.style.width = `${Math.min(availW, Math.max(160, r.width))}px`;
+      if (floating) el.style.width = `${Math.min(availW, compact ? 240 : vpW < 600 ? availW : 320)}px`;
+      const width = Math.min(availW, el.offsetWidth);
+      const chromeHeight = Math.max(0, el.offsetHeight - body.clientHeight);
+      const height = chromeHeight + body.scrollHeight;
       const below = Math.max(0, bottomEdge - Math.max(topEdge, r.bottom + gap));
       const above = Math.max(0, Math.min(bottomEdge, r.top - gap) - topEdge);
       const flip = height > below && above > below;
       const sideX = r.right + gap + width <= rightEdge ? r.right + gap : r.left - gap - width;
       const side = beside && sideX >= leftEdge && sideX + width <= rightEdge;
-      const capacity = side || Math.max(below, above) === 0 ? bottomEdge - topEdge : flip ? above : below;
+      const minUsable = Math.min(height, chromeHeight + 120, availH);
+      const verticalFits = Math.max(below, above) >= minUsable;
+      const centerFallback = !side && !verticalFits;
+      const capacity = side || centerFallback ? availH : flip ? above : below;
       const panelHeight = Math.min(height, capacity);
-      const desiredX = side ? sideX : align === 'right' ? r.right - width : r.left;
-      const desiredY = side ? r.top : flip ? r.top - gap - panelHeight : r.bottom + gap;
-      el.style.left = `${Math.max(leftEdge, Math.min(desiredX, rightEdge - width))}px`;
-      el.style.top = `${Math.max(topEdge, Math.min(desiredY, bottomEdge - panelHeight))}px`;
+      const desiredX = side ? sideX : centerFallback ? leftEdge + (availW - width) / 2 : align === 'right' ? r.right - width : r.left;
+      const desiredY = side ? r.top : centerFallback ? topEdge + (availH - panelHeight) / 2 : flip ? r.top - gap - panelHeight : r.bottom + gap;
+      el.style.left = `${Math.max(leftEdge, Math.min(desiredX, Math.max(leftEdge, rightEdge - width)))}px`;
+      el.style.top = `${Math.max(topEdge, Math.min(desiredY, Math.max(topEdge, bottomEdge - panelHeight)))}px`;
       el.style.maxHeight = `${capacity}px`;
     };
     el.showPopover?.();
@@ -53,7 +61,10 @@ export function Pop({ open, onClose, title, children, align = 'left', className 
     focusOverlay(el);
     const observer = new ResizeObserver(place);
     observer.observe(el);
+    observer.observe(body);
     observer.observe(anchor);
+    const mutations = new MutationObserver(place);
+    mutations.observe(body, { childList: true, subtree: true });
     const down = (event: PointerEvent) => {
       if (el.contains(event.target as Node) || trigger?.contains(event.target as Node)) return;
       restore = false;
@@ -66,6 +77,7 @@ export function Pop({ open, onClose, title, children, align = 'left', className 
     window.visualViewport?.addEventListener('scroll', place);
     return () => {
       observer.disconnect();
+      mutations.disconnect();
       window.removeEventListener('pointerdown', down, true);
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
