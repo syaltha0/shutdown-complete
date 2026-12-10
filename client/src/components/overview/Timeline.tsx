@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { CardHead } from "./CardHead";
 import { clock, duration } from "../../lib/dates";
 import { onLinkClick } from "../../lib/router";
@@ -10,11 +11,22 @@ export function Timeline({ T, settings, t, now, day, plan, B }: OverviewData) {
     Math.max(0, Math.min(100, ((n - from) / (to - from)) * 100));
   const tick =
     [60, 120, 180, 240, 360].find((m) => (to - from) / m <= 4) ?? 360;
+  const showNow = now >= from && now <= to;
+  // how wide the axis is, so an hour label too close to the current time (in pixels, not percent) can step aside
+  const axis = useRef<HTMLDivElement>(null);
+  const [axisWidth, setAxisWidth] = useState(0);
+  useEffect(() => {
+    const el = axis.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setAxisWidth(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const nearNow = (n: number) => showNow && (Math.abs(at(n) - at(now)) / 100) * (axisWidth || 1000) < 44;
   return (
     <section className="panel b-timeline">
       <CardHead title={B.timeline} aside={<>
         {(day?.columns.length ?? 0) > 1 && <span>{B.timelineRevision(day!.columns.length - 1)}</span>}
-        {now >= from && now <= to && <time className="b-timeline-now">{clock(now)}</time>}
       </>} />
       <div className={`b-track${plan.length ? "" : " is-empty"}`} role="group" aria-label={B.timeline}>
         {Array.from({ length: Math.floor(to / tick) - Math.ceil(from / tick) + 1 }, (_, i) => (Math.ceil(from / tick) + i) * tick).map(n => <span key={n} className="b-time-grid" aria-hidden="true" style={{ left: `${at(n)}%` }} />)}
@@ -44,15 +56,18 @@ export function Timeline({ T, settings, t, now, day, plan, B }: OverviewData) {
           ) : null;
         })}
       </div>
-      <div className="b-ticks">
+      <div className="b-ticks" ref={axis}>
         {Array.from(
           { length: Math.floor(to / tick) - Math.ceil(from / tick) + 1 },
           (_, i) => (Math.ceil(from / tick) + i) * tick,
         ).map((n) => (
-          <span key={n} style={{ left: `${at(n)}%` }}>
+          // an hour label right beside the current time steps aside for it
+          <span key={n} style={{ left: `${at(n)}%` }} className={nearNow(n) ? "is-hidden" : undefined}>
             {clock(Math.round(n))}
           </span>
         ))}
+        {/* the current time sits under its line, where the eye already is, not in the card's corner */}
+        {showNow && <time className={`b-ticks-now${at(now) < 4 ? " at-start" : at(now) > 96 ? " at-end" : ""}`} style={{ left: `${at(now)}%` }}>{clock(now)}</time>}
       </div>
     </section>
   );
