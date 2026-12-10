@@ -12,11 +12,11 @@ import { closeShutdown, emptyInbox, type InboxDoc } from '../lib/model';
 import { decideMoves } from '../lib/taskDeferral';
 import { FocusLog } from '../components/FocusLog';
 import { CalendarView } from '../components/CalendarView';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { MenuButton } from '../components/SettingRow';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
-import { DocNotice, SaveStamp } from '../components/Common';
+import { DocNotice, SaveStamp, ScreenLoading } from '../components/Common';
 import { IconCalendar, IconLeft, IconPrint, IconRevise, IconRight, IconTemplate } from '../components/Icons';
 import { addDays, clock, duration, gridHours, longDate, nowMinutes, parseISODate, shortDate, today, weekNumber, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
@@ -36,8 +36,8 @@ import { CapacityNote } from '../components/CapacityNote';
 import { BlockEditor, ReviseDialog } from './BlockDialogs';
 import { kindSwatch, PPM, revise, TimeGrid, undoRevision, useDayClock } from './TimeGrid';
 import { TemplatesDialog } from '../components/TemplatesDialog';
-import { applyReviewedDraft, ScheduleDraftDialog, updateDraftDay, type DraftReview } from '../components/ScheduleDraftDialog';
-import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/scheduleDraft';
+import type { DraftReview } from '../components/ScheduleDraftDialog';
+import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/draftEligibility';
 import { applyTemplate, templateFromBlocks, weekdayIndex } from '../lib/templates';
 import { Segmented } from '../components/Segmented';
 import { eventUid, refreshCalendars, useCalendar, type CalEvent } from '../lib/calendar';
@@ -45,9 +45,12 @@ import { DRIFT_SPAN, driftOf } from '../lib/drift';
 import { offerUndo } from '../lib/undo';
 import { SHORTCUT, type ShortcutAction } from '../components/Shortcuts';
 import { TaskMeta } from '../components/TaskMeta';
-import { FromLists, InboxPicker, toDay } from './Tasks';
+import { FromLists, InboxPicker, toDay } from './DayTaskLists';
 import { CardChip, PartOf, whereOf } from '../components/Links';
 import { choicesOf, syncCards } from '../lib/links';
+
+const loadScheduleDraft = () => import('../components/ScheduleDraftDialog');
+const ScheduleDraftDialog = lazy(() => loadScheduleDraft().then((m) => ({ default: m.ScheduleDraftDialog })));
 
 const FIT_DAY = 'screen and (width > 860px) and (min-height: 600px)';
 
@@ -93,9 +96,10 @@ export function Day({ date }: { date: string }) {
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('block'));
   useEffect(() => { const on = () => setOpenId(new URLSearchParams(location.search).get('block')); window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
   const [revising, setRevising] = useState(false);
-  const [draftOpen, setDraftOpen] = useState(false);
+  // Load on the first open, then keep the dialog mounted for its exit animation.
+  const [draftOpen, setDraftOpen] = useState<boolean | null>(null);
   const revisionMinute = useDayClock(isToday && revising, now => Math.floor(now / 15) * 15);
-  const draftMinute = useDayClock(isToday && draftOpen);
+  const draftMinute = useDayClock(isToday && draftOpen === true);
   const addTrigger = useRef<HTMLButtonElement>(null);
   const reviseTrigger = useRef<HTMLButtonElement>(null);
   const draftTrigger = useRef<HTMLButtonElement>(null);
@@ -306,6 +310,7 @@ export function Day({ date }: { date: string }) {
   const { eligible: eligibleDraftTasks, allTasks: allDraftTasks } = collectEligibleDraftTasks(date, day.tasks, inbox?.items ?? [], col.blocks);
   const canDraft = date >= t && !day.shutdown.done && eligibleDraftTasks.length > 0;
   async function applyDraft(review: DraftReview) {
+    const { applyReviewedDraft, updateDraftDay } = await loadScheduleDraft();
     const result = await updateDraftDay(review.input.date, retry, (d) => applyReviewedDraft(d, review, inbox?.items ?? []));
     if (result.status !== 'saved') return result.status;
     setDraftOpen(false);
@@ -568,23 +573,27 @@ export function Day({ date }: { date: string }) {
           setTplOpen(false);
         }}
       />
-      <ScheduleDraftDialog
-        open={draftOpen}
-        date={date}
-        from={draftAt}
-        dayEnd={r1}
-        blocks={col.blocks}
-        eligibleTasks={eligibleDraftTasks}
-        allTasks={allDraftTasks}
-        events={timedEvents}
-        settings={settings}
-        atColumnLimit={day.columns.length >= MAX_COLUMNS}
-        calendarStatus={linked.length === 0 ? 'ready' : cal == null ? 'loading' : cal.failed || cal.errors.length > 0 ? 'failed' : 'ready'}
-        onRetryCalendar={refreshCalendars}
-        triggerRef={draftTrigger}
-        onApply={applyDraft}
-        onClose={() => setDraftOpen(false)}
-      />
+      {draftOpen !== null && (
+        <Suspense fallback={<ScreenLoading />}>
+          <ScheduleDraftDialog
+            open={draftOpen}
+            date={date}
+            from={draftAt}
+            dayEnd={r1}
+            blocks={col.blocks}
+            eligibleTasks={eligibleDraftTasks}
+            allTasks={allDraftTasks}
+            events={timedEvents}
+            settings={settings}
+            atColumnLimit={day.columns.length >= MAX_COLUMNS}
+            calendarStatus={linked.length === 0 ? 'ready' : cal == null ? 'loading' : cal.failed || cal.errors.length > 0 ? 'failed' : 'ready'}
+            onRetryCalendar={refreshCalendars}
+            triggerRef={draftTrigger}
+            onApply={applyDraft}
+            onClose={() => setDraftOpen(false)}
+          />
+        </Suspense>
+      )}
       {drag && <div className="drag-chip" style={{ transform: `translate(${drag.x + 12}px, ${drag.y + 10}px)` }} aria-hidden="true">{drag.item.text}</div>}
       <ReviseDialog
         triggerRef={reviseTrigger}

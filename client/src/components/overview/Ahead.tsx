@@ -3,7 +3,7 @@ import { addDays, addMonths, clock, fmtDay, monthOf } from "../../lib/dates";
 import { activeColumn, emptyMonth, featureOn, type MonthDoc } from "../../lib/model";
 import { onLinkClick } from "../../lib/router";
 import { useDoc } from "../../lib/useDoc";
-import { nextDate } from "../../screens/Countdown";
+import { nextCountdownDate } from "../../lib/countdown";
 import { RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
 export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
@@ -37,7 +37,7 @@ export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
       : []
     ).map((x) => ({
       id: `c${x.id}`,
-      date: nextDate(x, t),
+      date: nextCountdownDate(x, t),
       text: x.name,
       href: "/countdown",
     })),

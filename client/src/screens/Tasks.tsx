@@ -5,12 +5,13 @@ import { confirmAction } from '../components/ConfirmDialog';
 import { decideMoves, postponed } from '../lib/taskDeferral';
 import { PlannedBlocks } from '../components/TaskBlockLink';
 import './TasksExtras.css';
+import { toDay } from './DayTaskLists';
 import { useWholeRows } from './useWholeRows';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TimeSelect } from '../components/TimeSelect';
 import { Checklist } from '../components/Checklist';
-import { DocNotice, SaveStamp } from '../components/Common';
-import { IconBell, IconExternal, IconGrip, IconLink, IconMapPin, IconMore, IconPlus, IconNotes, IconRepeat, IconSearch, IconTag, IconX, IconCaret } from '../components/Icons';
+import { DocNotice, SaveStamp, ScreenLoading } from '../components/Common';
+import { IconBell, IconExternal, IconGrip, IconLink, IconMapPin, IconMore, IconNotes, IconRepeat, IconSearch, IconTag, IconX, IconCaret } from '../components/Icons';
 import { Pop } from '../components/Pop';
 import { Segmented } from '../components/Segmented';
 import { ESTIMATES, dueWords } from '../components/TaskMeta';
@@ -18,10 +19,10 @@ import { addDays, clockText, duration, longDate, nowMinutes, shortDate, today } 
 import { useT } from '../lib/i18n';
 import { activeColumn, emptyDay, emptyInbox, MAX_COLUMNS, uid, type DayDoc, type InboxDoc, type Item, type LabelColor, type Recur, type TaskList, type TaskTemplate, type TaskTemplateItem } from '../lib/model';
 import { api } from '../lib/api';
-import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/scheduleDraft';
-import { applyReviewedDraft, ScheduleDraftDialog, updateDraftDay, type DraftReview } from '../components/ScheduleDraftDialog';
+import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/draftEligibility';
+import type { DraftReview } from '../components/ScheduleDraftDialog';
 import { refreshCalendars, useCalendar } from '../lib/calendar';
-import { navigate, onLinkClick } from '../lib/router';
+import { navigate } from '../lib/router';
 import { useSettings } from '../App';
 import { settingsFocus, startFocus } from '../lib/focus';
 import {
@@ -38,6 +39,9 @@ import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '.
 import { cleanTrash, trashTasks, restoreTasks } from '../lib/taskTrash';
 import { taskMatches } from '../lib/taskSearch';
 
+const loadScheduleDraft = () => import('../components/ScheduleDraftDialog');
+const ScheduleDraftDialog = lazy(() => loadScheduleDraft().then((m) => ({ default: m.ScheduleDraftDialog })));
+
 const TINTS: LabelColor[] = ['blue', 'green', 'amber', 'red', 'grey'];
 /** reminders, in minutes before the due time */
 const REMINDS = [0, 5, 15, 30, 60, 120, 1440];
@@ -53,23 +57,6 @@ function safeUrl(v?: string): string | undefined {
 }
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
 
-/** What a day's task list gets of a task: the task without what only the lists need. */
-const forDay = (t: Item): Item => ({ id: uid(), text: t.text, done: false, ...(t.privacy && t.privacy !== 'PUBLIC' ? { privacy: t.privacy } : {}), list: t.list, waiting: t.waiting, waitingNote: t.waitingNote, review: t.review, deferCount: t.deferCount, due: t.due, dueTime: t.dueTime, remind: t.remind, estimate: t.estimate, steps: t.steps?.map((s) => ({ ...s, done: false })), card: t.card, plannedRepeat: t.repeat ? { id: t.id, due: t.due, start: t.start, doneCount: t.doneCount ?? 0 } : undefined });
-
-/**
- * Tasks put on a day: a one-off task moves there (it leaves the lists); a repeating one is copied and comes back on
- * its next date.
- */
-export async function toDay(items: Item[], date: string, T?: import('../lib/words/en').Words) {
-  items = items.filter(isOpen);
-  if (!items.length) return [];
-  if(T){const candidates=items.filter(t=>postponed(t,t.due,date));if(candidates.length){const r=await decideMoves(candidates,T);if(!r)return [];await updateKey<InboxDoc>('inbox',emptyInbox,b=>({...trashTasks(b,r.deleted.map(t=>t.id)),items:b.items.map(t=>r.back.find(x=>x.id===t.id)??t)}));items=[...items.filter(t=>!candidates.includes(t)),...r.moving];}}
-
-  const copies = items.map(forDay);
-  await updateKey<DayDoc>(`day:${date}`, emptyDay, (d) => ({ ...d, tasks: [...d.tasks, ...copies] }));
-  await updateKey<InboxDoc>('inbox', emptyInbox, (b) => takeOut(b, items.map((x) => x.id)));
-  return copies.map((c) => c.id);
-}
 /** One task put on a day, with an undo that takes it back off and returns the task as it was. */
 async function planOn(t: Item, date: string, message: string, T: import('../lib/words/en').Words, onUndone?: () => void) {
   const ids = await toDay([t], date, T);
@@ -80,11 +67,6 @@ async function planOn(t: Item, date: string, message: string, T: import('../lib/
     onUndone?.();
   });
 }
-const takeOut = (b: InboxDoc, ids: string[]): InboxDoc => ({
-  ...b,
-  items: b.items.flatMap((x) => (!ids.includes(x.id) ? [x] : x.repeat ? [x] : [])),
-});
-
 const forTemplate = ({ text, estimate, tags, notes, priority, steps }: Item): TaskTemplateItem => ({
   text, estimate, tags: tags?.slice(), notes, priority, steps: steps?.map(forTemplate),
 });
@@ -388,6 +370,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
     return { eligible: [...extraSelected, ...eligible], allTasks };
   }, [draftTarget, draftCol, items]);
   const applyDraftIntoDay = async (review: DraftReview) => {
+    const { applyReviewedDraft, updateDraftDay } = await loadScheduleDraft();
     const result = await updateDraftDay(review.input.date, refreshDraftDay, (d) => applyReviewedDraft(d, review, items));
     if (result.status !== 'saved') {
       if (result.status === 'changed') setDraftTarget((target) => target && { ...target, day: result.day });
@@ -657,24 +640,26 @@ function InboxTasks({ view: asked }: { view?: string }) {
         </OverlayDialog>
       )}
       {draftTarget && draftDay && draftCol && (
-        <ScheduleDraftDialog
-          open={draftStage === 'preview'}
-          date={draftTarget.date}
-          from={draftAt}
-          dayEnd={draftDayEnd}
-          blocks={draftCol.blocks}
-          eligibleTasks={draftData.eligible}
-          allTasks={draftData.allTasks}
-          events={(draftCalendar?.days[draftTarget.date] ?? []).filter((event) => !event.allDay)}
-          settings={settings}
-          atColumnLimit={draftDay.columns.length >= MAX_COLUMNS}
-          calendarStatus={!settings.calendars?.length ? 'ready' : draftCalendar == null ? 'loading' : draftCalendar.failed || draftCalendar.errors.length > 0 ? 'failed' : 'ready'}
-          onRetryCalendar={refreshCalendars}
-          triggerRef={draftTrigger}
-          initialSelectedIds={draftTarget.selectedIds}
-          onApply={applyDraftIntoDay}
-          onClose={() => setDraftStage(null)}
-        />
+        <Suspense fallback={<ScreenLoading />}>
+          <ScheduleDraftDialog
+            open={draftStage === 'preview'}
+            date={draftTarget.date}
+            from={draftAt}
+            dayEnd={draftDayEnd}
+            blocks={draftCol.blocks}
+            eligibleTasks={draftData.eligible}
+            allTasks={draftData.allTasks}
+            events={(draftCalendar?.days[draftTarget.date] ?? []).filter((event) => !event.allDay)}
+            settings={settings}
+            atColumnLimit={draftDay.columns.length >= MAX_COLUMNS}
+            calendarStatus={!settings.calendars?.length ? 'ready' : draftCalendar == null ? 'loading' : draftCalendar.failed || draftCalendar.errors.length > 0 ? 'failed' : 'ready'}
+            onRetryCalendar={refreshCalendars}
+            triggerRef={draftTrigger}
+            initialSelectedIds={draftTarget.selectedIds}
+            onApply={applyDraftIntoDay}
+            onClose={() => setDraftStage(null)}
+          />
+        </Suspense>
       )}
       {drag && <div className="drag-chip" style={{ transform: `translate(${drag.x + 12}px, ${drag.y + 10}px)` }} aria-hidden="true">{drag.t.text}</div>}
     </>
@@ -1133,86 +1118,6 @@ function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
     <div className="overlay-body">{body}</div>
     {footer}
   </aside>;
-}
-
-/**
- * On a day: the tasks of the lists that ask for it (due or started by then, or starred), each with a grip to drag onto
- * the hours (a block of its estimate; the task joins the day's tasks) and a + to add it to the day's tasks.
- */
-export function FromLists({ date, onGrab, onSchedule }: {
-  date: string;
-  onGrab: (task: Item, from: Item, e: React.PointerEvent) => void;
-  onSchedule: (task: Item, from: Item) => void;
-}) {
-  const T = useT();
-  const { value: doc } = useDoc<InboxDoc>('inbox', emptyInbox);
-  const all = sortTasks((doc?.items ?? []).filter((t) => isActive(t) && ((t.due && t.due <= date) || (t.start && t.start <= date) || t.priority === 1)), 'due');
-  if (!all.length) return null;
-  const shown = all.slice(0, 6);
-  return (
-    <div className="from-lists">
-      <span className="from-lists-h">{T.tkFromLists}<span className="muted"> · {T.tkDragHint}</span></span>
-      <ul>
-        {shown.map((t) => (
-          <li key={t.id}>
-            <button type="button" className="tk-grip" aria-label={T.scheduleTask(t.text)} title={T.tkDragToDay(t.text)}
-              onClick={(e) => { if (e.detail === 0) onSchedule(forDay(t), t); }}
-              onPointerDown={(e) => { if (e.button === 0) { e.preventDefault(); onGrab(forDay(t), t, e); } }}><IconGrip /></button>
-            <span className="text">{t.text}</span>
-            <span className="task-meta num">
-              {t.waiting && <span title={t.waitingNote}>{T.tkWaiting}</span>}
-              {t.repeat && <span className="tk-rep"><IconRepeat /></span>}
-              {t.priority === 1 && <span className="tk-starred" role="img" aria-label={T.tkViews.important}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" /></svg></span>}
-              {t.due && <span className={`due${t.due < today() ? ' late' : t.due === today() ? ' today' : ''}`}>{dueWords(T, t.due)}</span>}
-            </span>
-            <button type="button" className="btn ghost icon sm" aria-label={T.tkAddToDay(t.text)} title={T.tkAddToDay(t.text)} onClick={() => toDay([t], date, T)}><IconPlus /></button>
-          </li>
-        ))}
-      </ul>
-      {all.length > shown.length && <a className="card-link quiet" href="/tasks/today" onClick={onLinkClick}>{T.tkMoreInLists(all.length - shown.length)}</a>}
-    </div>
-  );
-}
-
-/** On a day: pick open tasks from the lists to add to its tasks (a one-off moves, a repeating one is copied and rolls on). */
-export function InboxPicker({ open, onClose, onTake }: { open: boolean; onClose: () => void; onTake: (items: Item[]) => void }) {
-  const T = useT();
-  const { value: doc, update } = useDoc<InboxDoc>('inbox', emptyInbox);
-  const [chosen, setChosen] = useState<string[]>([]);
-  useEffect(() => { if (open) setChosen([]); }, [open]);
-  const lists = listsOf(doc ?? emptyInbox(), T);
-  const items = sortTasks((doc?.items ?? []).filter(isOpen), 'due');
-  const take = items.filter((x) => chosen.includes(x.id));
-  return (
-    <OverlayDialog open={open} className="sheet" labelledBy="ip-title" title={T.fromInbox} onClose={onClose}
-      form={{ onSubmit: (e) => {
-        e.preventDefault();
-        onTake(take.map(forDay));
-        update((b) => takeOut(b, take.map((x) => x.id)));
-        onClose();
-      } }} footer={<>
-        <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
-          <div className="right"><button type="submit" className="btn primary" disabled={!take.length}>{T.addToToday(take.length)}</button></div>
-      </>}>
-        {items.length === 0 ? <p className="muted">{T.tkEmpty.all}</p> : (
-          <ul className="inbox-list pick-list">
-            {items.map((x) => (
-              <li key={x.id}>
-                <label>
-                  <input type="checkbox" className="check" checked={chosen.includes(x.id)} onChange={(e) => setChosen((c) => (e.target.checked ? [...c, x.id] : c.filter((y) => y !== x.id)))} />
-                  <span className="text">{x.text}</span>
-                  <span className="task-meta num">
-                    {lists.length > 1 && <span className="tk-in"><i className={`tk-dot c-${lists.find((l) => l.id === listOf(x))?.color ?? 'none'}`} />{lists.find((l) => l.id === listOf(x))?.name}</span>}
-                    {x.repeat && <span className="tk-rep"><IconRepeat /></span>}
-                    {x.due && <span className={`due${daysTo(x.due) < 0 ? ' late' : x.due === today() ? ' today' : ''}`}>{dueWords(T, x.due)}</span>}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-    </OverlayDialog>
-  );
 }
 
 export function Tasks(props: { view?: string }) {
