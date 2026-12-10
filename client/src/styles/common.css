@@ -85,9 +85,10 @@ td a { font-weight: 500; }
 .ritual-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 20px; flex-wrap: wrap; }
 .complete-stamp { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 500; }
 .complete-stamp .check { pointer-events: none; }
-.mini-blocks { display: grid; }
-.mini-block { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
-.mini-block .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+.mini-blocks { display: grid; min-width: 0; }
+.mini-block { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); min-width: 0; }
+.mini-block .t { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mini-block > span:not(.t) { min-width: 0; overflow-wrap: anywhere; }
 .carry { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--rule); }
 .carry span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
