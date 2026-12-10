@@ -6,12 +6,13 @@ import {
   addDays, addWeeks, quarterOf, quarterWeeks, rangeLabel, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf, weekdayLong, weekdayShort, shortDate,
 } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { effectivePlan, emptyDay, type DayDoc, type MetricDef } from '../lib/model';
+import { effectivePlan, emptyDay, emptyInbox, type DayDoc, type InboxDoc, type MetricDef } from '../lib/model';
 import { clock, duration } from '../lib/dates';
 import { insights } from '../lib/insights';
 import { focusMinutes } from '../lib/focus';
 import { onLinkClick } from '../lib/router';
-import { updateKey, useRange } from '../lib/useDoc';
+import { updateKey, useDoc, useRange } from '../lib/useDoc';
+import { calibrateEstimates, calibrationStart, type EstimateSample } from '../lib/calibration';
 import { Segmented } from '../components/Segmented';
 
 type Span = '8w' | 'quarter';
@@ -37,7 +38,11 @@ export function Metrics() {
     : quarterWeeks(quarterOf(t)).filter((w) => w <= cur);
   // one week more than shown, for the comparison with the week before the first one
   const fetchFrom = weekDays(addWeeks(allWeeks[0], -1))[0], to = weekDays(allWeeks[allWeeks.length - 1])[6];
-  const { docs, error, retry } = useRange<DayDoc>(`day:${fetchFrom}`, `day:${to}`);
+  const historyFrom = calibrationStart(t);
+  const { docs, error, retry } = useRange<DayDoc>(`day:${fetchFrom < historyFrom ? fetchFrom : historyFrom}`, `day:${to}`);
+  const { value: inbox } = useDoc<InboxDoc>('inbox', emptyInbox);
+  const calibrationTags = docs && inbox ? [...calibrateEstimates(inbox.items, docs, t).tags]
+    .sort(([a, x], [b, y]) => y.count - x.count || a.localeCompare(b, T.locale)).slice(0, 5) : [];
   const m = defs.find((d) => d.id === metricId) ?? defs[0];
 
   const val = (d: string): number | null => {
@@ -170,7 +175,7 @@ export function Metrics() {
         <div className="metric-breakdown">
           {shown && <Weekdays weeks={weeks} val={val} today={t} cur={cur} isCheck={isCheck} fmt={(v) => fmtVal(v, m)} nf1={nf1} />}
           <Subjects docs={shown} from={from} to={to} />
-          <PlanReality docs={shown} />
+          <PlanReality docs={shown} calibrationTags={calibrationTags} />
         </div>
 
         <section className="panel flush metric-weeks" aria-labelledby="byweek-h">
@@ -399,7 +404,7 @@ function Subjects({ docs, from, to }: { docs: Map<string, DayDoc> | null; from: 
 }
 
 /** How the plans held up over the period: a few plain findings from the revision columns (lib/insights.ts). */
-function PlanReality({ docs }: { docs: Map<string, DayDoc> | null }) {
+function PlanReality({ docs, calibrationTags }: { docs: Map<string, DayDoc> | null; calibrationTags: [string, EstimateSample][] }) {
   const T = useT();
   if (!docs) return null;
   const ins = insights(docs.values());
@@ -412,11 +417,26 @@ function PlanReality({ docs }: { docs: Map<string, DayDoc> | null }) {
     if (ins.morning.total >= 3 && ins.afternoon.total >= 3 && Math.abs(pct(ins.morning.kept, ins.morning.total) - pct(ins.afternoon.kept, ins.afternoon.total)) >= 10) lines.push(<>{T.halves(pct(ins.morning.kept, ins.morning.total), pct(ins.afternoon.kept, ins.afternoon.total))}</>);
     if (ins.deep.planned >= 60) lines.push(<>{T.deepDone(pct(ins.deep.done, ins.deep.planned), duration(ins.deep.done), duration(ins.deep.planned))}</>);
   }
-  if (lines.length === 0) return <p className="empty-line"><b>{T.planReal}</b>{T.planRealEmpty}</p>;
+  if (lines.length === 0 && calibrationTags.length === 0) return <p className="empty-line"><b>{T.planReal}</b>{T.planRealEmpty}</p>;
+  const format = new Intl.NumberFormat(T.locale, { maximumFractionDigits: 1 });
   return (
     <section className="panel" aria-labelledby="pr-h">
       <div className="chart-head"><h2 id="pr-h">{T.planReal}</h2></div>
-      <ul className="findings">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+      {lines.length > 0 && <ul className="findings">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+      {calibrationTags.length > 0 && <table className="byweek" aria-label={T.estimateCalibration}>
+        <thead><tr>
+          <th scope="col">{T.tkTags}</th>
+          <th scope="col" className="n">{T.estimateRatio}</th>
+          <th scope="col" className="n">{T.tasks}</th>
+        </tr></thead>
+        <tbody>
+          {calibrationTags.map(([tag, { ratio, count }]) => <tr key={tag}>
+            <th scope="row">{tag}</th>
+            <td className="n num">{format.format(ratio)}×</td>
+            <td className="n num">{format.format(count)}</td>
+          </tr>)}
+        </tbody>
+      </table>}
     </section>
   );
 }
