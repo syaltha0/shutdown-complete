@@ -464,9 +464,12 @@ app.post('/api/auth/reset', async (c) => {
   if (!u || u.suspended) return fail(c, 'expired', 410);
   const weak = weakness(b.password, u.email, u.name);
   if (weak) return fail(c, `weak-${weak}`);
-  db.tokens.take(hash, 'reset');
-  db.users.set(u.id, { password: hashPassword(b.password), email_verified: 1, must_change: 0 });
-  db.sessions.removeAll(u.id);
+  db.tx(() => {
+    db.tokens.take(hash, 'reset');
+    db.users.set(u.id, { password: hashPassword(b.password), email_verified: 1, must_change: 0 });
+    db.sessions.removeAll(u.id);
+    db.apiTokens.revokeAll(u.id);
+  });
   sendPasswordChanged(u);
   securityEvent(c, 'account.password-reset', u.id, u.id);
   return c.json({ ok: true });
@@ -544,7 +547,7 @@ app.use('/api/v1/*', async (c, next) => {
   const tok = db.apiTokens.byHash(sha256(m[1]));
   if (!tok) return fail(c, 'unauthorized', 401);
   const user = db.users.byId(tok.user_id);
-  if (!user || user.suspended) return fail(c, 'unauthorized', 401);
+  if (!user || user.suspended || user.must_change) return fail(c, 'unauthorized', 401);
   if (limited(`api-tok:${tok.id}`, 60, 60_000)) return fail(c, 'too-many', 429);
   db.apiTokens.use(tok.id);
   c.set('apiToken', { token: tok, user });
@@ -556,7 +559,7 @@ app.post('/api/v1/tasks', async (c) => {
   if (token.scope !== 'capture') return fail(c, 'forbidden', 403);
   let b;
   try { b = await c.req.json(); } catch { return fail(c, 'invalid-json', 400); }
-  if (!b || typeof b !== 'object' || Array.isArray(b)) return fail(c, 'invalid', 400);
+  if (!b || typeof b !== 'object' || Array.isArray(b) || Object.hasOwn(b, 'createdAt')) return fail(c, 'invalid', 400);
   if (typeof b.text !== 'string') return fail(c, 'text', 400);
   const text = b.text.trim();
   if (!text || text.length > 500) return fail(c, 'text', 400);
@@ -599,7 +602,7 @@ app.post('/api/v1/tasks', async (c) => {
       if (existing) listId = existing.id;
       else { listId = randomUUID(); doc.lists.push({ id: listId, name: listName }); }
     }
-    const item = { id, text, done: false, createdAt: new Date().toISOString() };
+    const item = { id, text, done: false, created: new Date().toISOString() };
     if (listId) item.list = listId;
     if (due) item.due = due;
     if (priority !== undefined) item.priority = priority;
@@ -733,8 +736,11 @@ app.post('/api/account/password', async (c) => {
   const weak = weakness(b.password, user.email, user.name);
   if (weak) return fail(c, `weak-${weak}`);
   if (user.must_change && verifyPassword(b.password, user.password)) return fail(c, 'same');
-  db.users.set(user.id, { password: hashPassword(b.password), must_change: 0 });
-  db.sessions.removeOthers(user.id, session.id);
+  db.tx(() => {
+    db.users.set(user.id, { password: hashPassword(b.password), must_change: 0 });
+    db.sessions.removeOthers(user.id, session.id);
+    db.apiTokens.revokeAll(user.id);
+  });
   sendPasswordChanged(user);
   return c.json({ ok: true });
 });
@@ -963,8 +969,11 @@ app.put('/api/admin/password-policy', async (c) => {
     if (!b.password) return fail(c, 'own-password', 409);
     const weak = passwordProblem(b.password, user.email, user.name, 'strong');
     if (weak) return fail(c, `weak-${weak}`);
-    db.users.set(user.id, { password: hashPassword(b.password) });
-    db.sessions.removeOthers(user.id, session.id);
+    db.tx(() => {
+      db.users.set(user.id, { password: hashPassword(b.password) });
+      db.sessions.removeOthers(user.id, session.id);
+      db.apiTokens.revokeAll(user.id);
+    });
     sendPasswordChanged(user);
   }
   db.meta.set('password_policy', 'strong');
@@ -1032,7 +1041,10 @@ async function manageAccount(c, kind) {
   else db.tx(() => {
     if (kind === 'suspend' || kind === 'resume') db.users.set(target.id, { suspended: kind === 'suspend' ? 1 : 0 });
     if (kind === 'promote' || kind === 'demote') db.users.set(target.id, { is_admin: kind === 'promote' ? 1 : 0 });
-    if (kind === 'reset-password') db.users.set(target.id, { must_change: 2 });
+    if (kind === 'reset-password') {
+      db.users.set(target.id, { must_change: 2 });
+      db.apiTokens.revokeAll(target.id);
+    }
     if (['suspend', 'logout', 'reset-password'].includes(kind)) db.sessions.removeAll(target.id);
   });
   adminAction(c, kind, actor.id, target.id);

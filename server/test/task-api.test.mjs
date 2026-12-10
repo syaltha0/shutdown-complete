@@ -7,8 +7,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import { client } from '../../tools/lib/server.mjs';
 import { sha256 } from '../src/auth.mjs';
+import { taskIcs } from '../src/vtodo.mjs';
+
+const { outputFiles } = await build({
+  entryPoints: [fileURLToPath(new URL('../../client/src/lib/tasks.ts', import.meta.url))],
+  bundle: true, platform: 'node', format: 'esm', write: false,
+});
+globalThis.document ??= { documentElement: {} };
+const { sortTasks } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
 
 const ownerEmail = 'owner@example.test';
 const memberEmail = 'member@example.test';
@@ -141,6 +151,12 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
   assert.deepEqual(milk.tags, ['home', 'shop']);
   assert.equal(milk.done, false);
   assert.equal(inboxDoc.body.value.lists.find((l) => l.id === milk.list)?.name, 'Errands');
+  assert.equal(milk.created, new Date(milk.created).toISOString());
+  assert.equal(Object.hasOwn(milk, 'createdAt'), false);
+  const older = { id: 'older', text: 'Older task', created: '2000-01-01T00:00:00.000Z' };
+  assert.deepEqual(sortTasks([older, milk], 'created').map((item) => item.id), [milk.id, older.id]);
+  const stamp = milk.created.slice(0, 19).replace(/[-:]/g, '') + 'Z';
+  assert.ok(taskIcs(milk).includes(`\r\nCREATED:${stamp}\r\n`));
 
   // 3. Read lists open tasks and supports ?list= and ?due= filters
   const readAll = await rawReq(server.url, '/api/v1/tasks', {
@@ -224,6 +240,13 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
   });
   assert.equal(badPriority.status, 400);
 
+  const legacyTimestamp = await rawReq(server.url, '/api/v1/tasks', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${captureToken}` },
+    body: { text: 'Client-supplied timestamp', createdAt: older.created },
+  });
+  assert.equal(legacyTimestamp.status, 400);
+
   // 8. Oversize payload (> 16 KB) -> 413
   const oversize = await rawReq(server.url, '/api/v1/tasks', {
     method: 'POST',
@@ -305,4 +328,53 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
     assert.equal(r.status, 200);
   }
   assert.ok(hit429, 'expected 429 after 60 requests in a minute');
+
+  // 12. Changing your password revokes your own tokens.
+  const newPassword = 'Fjord!Quartz57-Hammock';
+  const change = await rawReq(server.url, '/api/account/password', {
+    method: 'POST',
+    headers: { ...originHeaders, cookie: server.api.cookie },
+    body: { current: 'Password1!', password: newPassword },
+  });
+  assert.equal(change.status, 200, change.text);
+  const afterChange = await rawReq(server.url, '/api/v1/tasks', {
+    headers: { authorization: `Bearer ${readToken}` },
+  });
+  assert.equal(afterChange.status, 401);
+
+  // 13. The strong password policy gates members' existing tokens.
+  const resume = await rawReq(server.url, `/api/admin/users/${memberUser.id}/resume`, {
+    method: 'POST',
+    headers: { ...originHeaders, cookie: server.api.cookie },
+    body: {},
+  });
+  assert.equal(resume.status, 200, resume.text);
+  const afterResume = await rawReq(server.url, '/api/v1/tasks', {
+    headers: { authorization: `Bearer ${memberToken}` },
+  });
+  assert.equal(afterResume.status, 200);
+  const policy = await rawReq(server.url, '/api/admin/password-policy', {
+    method: 'PUT',
+    headers: { ...originHeaders, cookie: server.api.cookie },
+    body: { policy: 'strong', current: newPassword },
+  });
+  assert.equal(policy.status, 200, policy.text);
+  const gated = await rawReq(server.url, '/api/v1/tasks', {
+    headers: { authorization: `Bearer ${memberToken}` },
+  });
+  assert.equal(gated.status, 401);
+
+  // 14. An admin-forced reset removes the gated tokens permanently.
+  const reset = await rawReq(server.url, `/api/admin/users/${memberUser.id}/reset-password`, {
+    method: 'POST',
+    headers: { ...originHeaders, cookie: server.api.cookie },
+    body: {},
+  });
+  assert.equal(reset.status, 200, reset.text);
+  const tokensDb = new DatabaseSync(join(server.dir, 'planner.db'), { readOnly: true });
+  try {
+    assert.equal(tokensDb.prepare('SELECT COUNT(*) AS count FROM api_tokens WHERE user_id = ?').get(memberUser.id).count, 0);
+  } finally {
+    tokensDb.close();
+  }
 });
