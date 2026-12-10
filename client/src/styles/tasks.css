@@ -158,6 +158,8 @@
 .from-lists .task-meta { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
 .tk-starred { display: inline-grid; color: var(--text); }
 .tk-starred svg { width: 13px; height: 13px; fill: currentColor; }
+.tk-pinned { display: inline-grid; color: var(--muted); }
+.tk-pinned svg { width: 13px; height: 13px; fill: currentColor; }
 .from-lists .btn.icon { width: 30px; height: 30px; }
 .from-lists > .card-link { margin-top: 4px; font-size: 13px; }
 

@@ -333,6 +333,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
           }}>
           <span className="tk-title">{t.text}</span>
           <span className="tk-line num">
+            {t.pinned && <span className="tk-pinned" role="img" aria-label={T.tkPinned}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3h6l-1 5 3 3v1h-4v5l-1 1-1-1v-5H5v-1l3-3z" /></svg></span>}
             {!isList && list && <span className="tk-in"><i className={`tk-dot c-${list.color ?? 'none'}`} />{list.name}</span>}
             {t.start && !t.done && t.start > today() && <span>{T.tkStarts(shortDate(t.start))}</span>}
             {t.due && <span className={late ? 'late' : t.due === today() ? 'today' : ''}>{dueWords(T, t.due)}{t.dueTime ? ` ${clockText(t.dueTime)}` : ''}</span>}
@@ -752,6 +753,7 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
             ))}
           </Segmented>
         </div>
+        <label className="tk-check-row"><input type="checkbox" className="check" checked={!!t.pinned} onChange={(e) => set({ pinned: e.target.checked || undefined })} />{T.tkPin}</label>
         <label className="field"><span>{T.tkProgress} <b className="num">{t.percent ?? 0}%</b></span>
           <input type="range" className="tk-range" min={0} max={100} step={5} value={t.percent ?? 0}
             style={{ '--v': `${t.percent ?? 0}%` } as React.CSSProperties} onChange={(e) => set({ percent: Number(e.target.value) || undefined })} />

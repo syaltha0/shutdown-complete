@@ -80,6 +80,8 @@ export interface Item {
   start?: string;
   /** 1 high, 5 medium, 9 low (as in iCalendar); none when not set */
   priority?: 1 | 5 | 9;
+  /** kept at the top of its list whatever the sort (CalDAV X-PINNED, as Nextcloud Tasks writes it) */
+  pinned?: boolean;
   /** how far along, 0-100 */
   percent?: number;
   tags?: string[];

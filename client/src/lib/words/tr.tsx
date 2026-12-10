@@ -885,6 +885,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   tkPrios: { 0: 'Yok', 9: 'Düşük', 5: 'Orta', 1: 'Yüksek' },
   tkProgress: 'İlerleme', tkRepeat: 'Tekrar',
   tkRepeats: { none: 'Tekrarlanmıyor', daily: 'Her gün', every2: '2 günde bir', weekdays: 'Hafta içi her gün (Pzt–Cum)', weekly: 'Her hafta', biweekly: '2 haftada bir', monthly: 'Her ay', yearly: 'Her yıl', custom: 'N günde, haftada ya da ayda bir…' },
+  tkPin: 'Listenin başına sabitle', tkPinned: 'Sabitlendi',
   tkEveryWord: 'Her', tkUnitLabel: 'Birim', tkOnDays: 'Şu günlerde',
   tkEveryLead: '', tkEveryUnits: { day: () => 'günde bir', week: () => 'haftada bir', month: () => 'ayda bir', year: () => 'yılda bir' },
   tkUnits: { day: () => 'gün', week: () => 'hafta', month: () => 'ay', year: () => 'yıl' },

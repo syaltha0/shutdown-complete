@@ -138,7 +138,7 @@ try {
   // after it is done: counted from today
   await open('Pay the rent');
   await detail.locator('#tk-rep').selectOption('weekly');
-  await detail.locator('.tk-check-row input').check();
+  await detail.getByLabel('Count from the day it is done', { exact: true }).check();
   await wait(900);
   await row('Pay the rent').locator('.check').click();
   await wait(900);

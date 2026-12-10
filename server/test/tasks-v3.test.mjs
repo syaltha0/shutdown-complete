@@ -10,3 +10,10 @@ const {deferred,postponed,decideMoves}=await import('data:text/javascript;base64
 test('deferral counts three moves and preserves task and block identity',async()=>{let t={id:'stable',text:'Task',done:false};for(let i=1;i<=3;i++){const r=await decideMoves([t],{});t=r.moving[0];assert.equal(t.deferCount,i);assert.equal(t.id,'stable');}assert.equal(postponed(t,'2026-11-01','2026-11-02'),true);assert.equal(postponed(t,'2026-11-02','2026-11-01'),false);assert.equal(deferred(t).deferCount,4);});
 test('deferral count survives CalDAV',()=>assert.equal(parseTodo(taskIcs({id:'d',text:'Task',done:false,deferCount:3})).deferCount,3));
 test('waiting edits preserve foreign calendar properties',()=>{const original={id:'foreign',text:'Task',done:false};const raw=taskIcs(original).replace('END:VTODO','X-OTHER-APP:opaque\r\nEND:VTODO');const changed=taskIcs({...original,davRaw:raw,davBase:original,waiting:true,waitingNote:'Reply',review:'2026-11-18'});assert.ok(changed.includes('X-OTHER-APP:opaque'));assert.equal(parseTodo(changed).waiting,true);});
+test('a pinned task round-trips as X-PINNED', async () => {
+  const ics = taskIcs({ id: 'p', text: 'Pinned', done: false, pinned: true });
+  assert.ok(ics.includes('X-PINNED:TRUE'));
+  assert.equal(parseTodo(ics).pinned, true);
+  assert.equal(parseTodo(taskIcs({ id: 'q', text: 'Plain', done: false })).pinned, undefined);
+  assert.equal(parseTodo(ics.replace('X-PINNED:TRUE', 'X-PINNED:FALSE')).pinned, false);
+});

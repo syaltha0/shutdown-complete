@@ -39,8 +39,10 @@ export function inView(t: Item, view: string): boolean {
 
 /** The order of a view; tasks without the field sorted by come last, then by when they were written down. */
 export function sortTasks(items: Item[], by: Sort): Item[] {
+  // pinned tasks lead the list in every sort, keeping their own order among themselves
+  const pinnedFirst = (list: Item[]) => [...list.filter((t) => t.pinned), ...list.filter((t) => !t.pinned)];
   // one's own order is the order they are kept in, changed by dragging
-  if (by === 'manual') return [...items];
+  if (by === 'manual') return pinnedFirst(items);
   const key = (t: Item): string => {
     switch (by) {
       case 'due': return `${t.due ?? '9999'} ${t.dueTime ?? '99:99'}`;
@@ -50,7 +52,7 @@ export function sortTasks(items: Item[], by: Sort): Item[] {
       case 'title': return t.text.toLocaleLowerCase();
     }
   };
-  return [...items].sort((a, b) => key(a).localeCompare(key(b)) || (a.created ?? '').localeCompare(b.created ?? ''));
+  return pinnedFirst([...items].sort((a, b) => key(a).localeCompare(key(b)) || (a.created ?? '').localeCompare(b.created ?? '')));
 }
 
 // the dates rules come back on live with the server, which rolls a task on when a phone app marks it done
