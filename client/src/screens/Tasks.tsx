@@ -54,7 +54,7 @@ function safeUrl(v?: string): string | undefined {
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
 
 /** What a day's task list gets of a task: the task without what only the lists need. */
-const forDay = (t: Item): Item => ({ id: uid(), text: t.text, done: false, list: t.list, waiting: t.waiting, waitingNote: t.waitingNote, review: t.review, deferCount: t.deferCount, due: t.due, dueTime: t.dueTime, remind: t.remind, estimate: t.estimate, steps: t.steps?.map((s) => ({ ...s, done: false })), card: t.card, plannedRepeat: t.repeat ? { id: t.id, due: t.due, start: t.start, doneCount: t.doneCount ?? 0 } : undefined });
+const forDay = (t: Item): Item => ({ id: uid(), text: t.text, done: false, ...(t.privacy && t.privacy !== 'PUBLIC' ? { privacy: t.privacy } : {}), list: t.list, waiting: t.waiting, waitingNote: t.waitingNote, review: t.review, deferCount: t.deferCount, due: t.due, dueTime: t.dueTime, remind: t.remind, estimate: t.estimate, steps: t.steps?.map((s) => ({ ...s, done: false })), card: t.card, plannedRepeat: t.repeat ? { id: t.id, due: t.due, start: t.start, doneCount: t.doneCount ?? 0 } : undefined });
 
 /**
  * Tasks put on a day: a one-off task moves there (it leaves the lists); a repeating one is copied and comes back on
