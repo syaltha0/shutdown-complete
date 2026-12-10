@@ -76,7 +76,7 @@ export function parseTodo(ics) {
   const from = ls.findIndex((l) => l.name === 'BEGIN' && l.value.toUpperCase() === 'VTODO');
   if (from < 0) return null;
   const t = { categories: [] };
-  let depth = 0, repeatAfter = false;
+  let depth = 0;
   for (const l of ls.slice(from + 1)) {
     if (l.name === 'BEGIN') { depth++; continue; }
     if (l.name === 'END') { if (depth-- === 0) break; continue; }
@@ -102,9 +102,9 @@ export function parseTodo(ics) {
       case 'RELATED-TO': {
         const rel = l.params.RELTYPE?.toUpperCase();
         if (!rel || rel === 'PARENT') t.parent = v;
-        else if (rel === 'DEPENDS-ON' && v) {
+        else if (rel === 'DEPENDS-ON') {
           if (!t.after) t.after = [];
-          if (!t.after.includes(v)) t.after.push(v);
+          if (v && !t.after.includes(v)) t.after.push(v);
         }
         break;
       }
@@ -129,7 +129,8 @@ export function parseTodo(ics) {
       // Nextcloud Tasks and Apple Reminders store manual list order as an integer in X-APPLE-SORT-ORDER
       case 'X-APPLE-SORT-ORDER': {
         const s = v.trim();
-        if (s !== '') { const n = Number(s); if (Number.isInteger(n)) t.sortOrder = n; }
+        if (s === '') t.sortOrder = null;
+        else { const n = Number(s); if (Number.isInteger(n)) t.sortOrder = n; }
         break;
       }
       case 'X-SC-SOMEDAY': t.someday = v.toUpperCase() === 'TRUE'; break;
@@ -137,12 +138,12 @@ export function parseTodo(ics) {
       case 'X-SC-REVIEW': t.review = day(v); break;
       case 'X-SC-ESTIMATE': t.estimate = Number(v) || undefined; break;
       case 'X-SC-SPENT': t.spent = Number(v) || undefined; break;
-      case 'X-SC-AFTER': repeatAfter = v === '1'; break;
+      case 'X-SC-AFTER': t.repeatAfter = v === '1'; break;
       case 'X-SC-DONE-COUNT': t.doneCount = Number(v) || undefined; break;
       case 'X-SC-LAST-DONE': t.lastDone = day(v); break;
     }
   }
-  if (t.repeat && repeatAfter) t.repeat.after = true;
+  if (t.repeat && t.repeatAfter) t.repeat.after = true;
   if (t.status === 'CANCELLED') t.cancelled = true;
   t.done = t.status === 'COMPLETED' || (!t.cancelled && !!t.completed && t.status !== 'NEEDS-ACTION' && t.status !== 'IN-PROCESS');
   return t.uid ? t : null;
@@ -176,6 +177,21 @@ function rrule(r) {
 }
 const wrap = (body) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Shutdown Complete//Tasks//EN', ...body, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
 
+// Omission preserves these fields on update. A supplied value replaces the field,
+// including the explicit empty, false or zero forms below.
+const plannerClears = {
+  after: 'RELATED-TO;RELTYPE=DEPENDS-ON:', deferCount: 'X-SC-DEFER-COUNT:0',
+  waiting: 'X-SC-WAITING:0', pinned: 'X-PINNED:FALSE', sortOrder: 'X-APPLE-SORT-ORDER:',
+  someday: 'X-SC-SOMEDAY:FALSE', waitingNote: 'X-SC-WAITING-NOTE:', review: 'X-SC-REVIEW:',
+  estimate: 'X-SC-ESTIMATE:0', spent: 'X-SC-SPENT:0', doneCount: 'X-SC-DONE-COUNT:0',
+  lastDone: 'X-SC-LAST-DONE:',
+};
+function plannerValue(key, value) {
+  if (key === 'sortOrder') return value ?? undefined;
+  if (key === 'after') return value?.length ? value : undefined;
+  return value || undefined;
+}
+
 /** A task as a calendar object. */
 export function taskIcs(t) {
   const L = ['BEGIN:VTODO', `UID:${t.id}`, `DTSTAMP:${stamp(t.created ?? '2026-01-01T00:00:00Z')}`];
@@ -206,8 +222,12 @@ export function taskIcs(t) {
   if (t.estimate) L.push(`X-SC-ESTIMATE:${t.estimate}`);
   if (t.spent) L.push(`X-SC-SPENT:${t.spent}`);
   if (t.repeat?.after) L.push('X-SC-AFTER:1');
+  else if (t.repeat && t.davBase?.repeat?.after) L.push('X-SC-AFTER:0');
   if (t.doneCount) L.push(`X-SC-DONE-COUNT:${t.doneCount}`);
   if (t.lastDone) L.push(`X-SC-LAST-DONE;VALUE=DATE:${dateVal(t.lastDone)}`);
+  for (const [key, clear] of Object.entries(plannerClears)) {
+    if (plannerValue(key, t[key]) === undefined && plannerValue(key, t.davBase?.[key]) !== undefined) L.push(clear);
+  }
   if (t.remind != null && t.dueTime && !t.done) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(t.text)}`, `TRIGGER;RELATED=END:${t.remind ? `-PT${t.remind}M` : 'PT0S'}`, 'END:VALARM');
   L.push('END:VTODO');
   return preserved(t, L);
@@ -327,32 +347,40 @@ export function upsert(doc, list, name, ics, today) {
   const parent = v.parent && items.find((x) => x.id === v.parent && listOf(x) === list);
   if (parent || at?.step) {
     const owner = at?.step ? at.task : parent;
-    const step = { id: v.uid, text: v.text ?? '', done: v.done, ...(href ? { href } : {}) };
+    const done = v.status || v.completed ? v.done : at?.step?.done ?? v.done;
+    const step = { id: v.uid, text: v.text ?? '', done, ...(href ? { href } : {}) };
     step.davRaw = ics;
-    step.davBase = { ...step, parent: v.parent };
+    step.davBase = { ...step, done: v.done, parent: v.parent };
     delete step.davBase.davRaw;
     const steps = owner.steps?.some((s) => s.id === v.uid) ? owner.steps.map((s) => (s.id === v.uid ? step : s)) : [...(owner.steps ?? []), step];
     return { doc: { ...doc, items: items.map((x) => (x.id === owner.id ? { ...x, steps } : x)) } };
   }
   const old = at?.task;
+  const hasStatus = v.status || v.completed;
+  const done = hasStatus ? v.done : old?.done ?? v.done;
+  const repeat = v.repeat && v.repeatAfter === undefined && old?.repeat?.after ? { ...v.repeat, after: true } : v.repeat;
   let t = {
     ...(old ?? {}),
-    id: v.uid, text: v.text ?? '', done: v.done, cancelled: v.cancelled, list: list === DEFAULT_LIST ? undefined : list,
-    due: v.due, dueTime: v.due ? v.dueTime : undefined, remind: v.due && v.dueTime ? v.remind : undefined, start: v.start, startTime: v.startTime, priority: v.priority, percent: v.done ? undefined : v.percent,
-    tags: v.categories.length ? v.categories : undefined, after: v.after?.length ? v.after : undefined, notes: v.notes || undefined, location: v.location || undefined, url: v.url || undefined, privacy: v.privacy, repeat: v.repeat,
-    deferCount: v.deferCount, waiting: v.waiting, pinned: v.pinned || undefined, sortOrder: v.sortOrder ?? old?.sortOrder, someday: v.someday || undefined, waitingNote: v.waitingNote, review: v.review,
-    estimate: v.estimate ?? old?.estimate, spent: v.spent ?? old?.spent, doneCount: v.doneCount ?? old?.doneCount, lastDone: v.lastDone ?? old?.lastDone,
-    created: old?.created ?? v.created ?? new Date().toISOString(), doneAt: v.done ? (old?.doneAt ?? v.completed ?? today) : undefined,
+    id: v.uid, text: v.text ?? '', done, cancelled: hasStatus ? v.cancelled : old?.cancelled, list: list === DEFAULT_LIST ? undefined : list,
+    due: v.due, dueTime: v.due ? v.dueTime : undefined, remind: v.due && v.dueTime ? v.remind : undefined, start: v.start, startTime: v.startTime, priority: v.priority,
+    percent: done ? undefined : !hasStatus && !Object.hasOwn(v, 'percent') ? old?.percent : v.percent,
+    tags: v.categories.length ? v.categories : undefined, notes: v.notes || undefined, location: v.location || undefined, url: v.url || undefined, privacy: v.privacy, repeat,
+    created: old?.created ?? v.created ?? new Date().toISOString(), doneAt: done ? (old?.doneAt ?? v.completed ?? today) : undefined,
     ...(href ? { href } : {}),
   };
+  const incomingPlannerFields = {};
+  for (const key of Object.keys(plannerClears)) {
+    incomingPlannerFields[key] = plannerValue(key, v[key]);
+    if (Object.hasOwn(v, key)) t[key] = incomingPlannerFields[key];
+  }
   // The planner cannot calculate arbitrary RFC recurrence sets. Keep their completion and
   // full recurrence untouched rather than moving them to an incorrect date.
   const complex = /^(?:EXDATE|EXRULE|RDATE|RECURRENCE-ID)[;:]/m.test(ics) || /(?:BYSETPOS|BYMONTH|BYYEARDAY|BYWEEKNO|BYHOUR|BYMINUTE|BYSECOND|WKST)=/.test(ics) || /BYDAY=[^;\r\n]*\d/.test(ics) || (t.repeat?.unit !== 'week' && /BYDAY=/.test(ics));
   // Do not expose a lossy approximation to the UI's recurrence calculator either.
   if (complex) t.repeat = undefined;
-  if (t.done && t.repeat && !complex) { const p = rollOn(t, today); t = { ...t, ...p, done: !!p.done, doneAt: p.done ? today : undefined }; }
+  if (v.done && t.repeat && !complex) { const p = rollOn(t, today); t = { ...t, ...p, done: !!p.done, doneAt: p.done ? today : undefined }; }
   t.davRaw = ics;
-  t.davBase = { ...t, due: v.due, dueTime: v.dueTime, start: v.start, done: v.done, doneAt: v.done ? v.completed ?? today : undefined, repeat: complex ? undefined : v.repeat, sortOrder: v.sortOrder };
+  t.davBase = { ...t, ...incomingPlannerFields, due: v.due, dueTime: v.dueTime, start: v.start, done: v.done, cancelled: v.cancelled, percent: v.done ? undefined : v.percent, doneAt: v.done ? v.completed ?? today : undefined, repeat: complex ? undefined : v.repeat };
   delete t.davBase.davRaw;
   delete t.davBase.davBase;
   for (const k of Object.keys(t)) if (t[k] === undefined) delete t[k];

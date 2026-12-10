@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { build } from 'esbuild';
 import ts from 'typescript';
 
 const code = ts.transpileModule(readFileSync('client/src/lib/calibration.ts', 'utf8'), {
@@ -55,4 +56,30 @@ test('prefers the first tag and otherwise uses the task list, including the defa
     assert.deepEqual(estimateCalibration(samples, firstTag, 'inbox'), { source: 'list', key: 'inbox', ratio: 2, count: 5 });
   }
   assert.equal(estimateCalibration(samples, 'Unknown', 'writing'), undefined);
+});
+
+test('a duplicate cannot qualify a group, and an eligible Inbox copy wins a conflict', async () => {
+  const items = [10, 20, 30, 40].map((spent, i) => task(i, { spent }));
+  const copies = [task(0, { spent: 100 })];
+  const days = new Map([[`day:${today}`, { tasks: copies }]]);
+  assert.equal(calibrate(items, days).tags.size, 0);
+  copies.push(task(4, { spent: 50 }));
+  const samples = calibrate(items, days);
+  assert.deepEqual([...samples.tags], [['Essay', { ratio: 3, count: 5 }]]);
+  assert.deepEqual([...samples.lists], [['writing', { ratio: 3, count: 5 }]]);
+  assert.deepEqual(estimateCalibration(samples, 'Essay', 'writing'), { source: 'tag', key: 'Essay', ratio: 3, count: 5 });
+  copies[0] = task(0, { spent: 100, list: 'other', tags: ['Other'] });
+  assert.deepEqual(calibrate(items, days), samples);
+
+  const { outputFiles } = await build({ entryPoints: ['client/src/lib/scheduleDraft.ts'], bundle: true, platform: 'node', format: 'esm', write: false });
+  globalThis.document ??= { documentElement: {} };
+  const { planScheduleDraft } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+  const draft = planScheduleDraft({
+    date: today, from: 540, blocks: [],
+    settings: { startHour: 9, endHour: 17, wholeDay: false, setupDone: true, interruptionReserve: 0, appointmentBuffer: 0 },
+    tasks: [{ task: task(10, { done: false }), list: 'inbox' }],
+    options: { useCalibration: true },
+    calibration: samples,
+  });
+  assert.equal(draft.placed[0].end - draft.placed[0].start, 30);
 });

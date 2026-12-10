@@ -35,7 +35,7 @@ test('Someday round-trips through CalDAV and preserves the original due date', (
   assert.equal(imported.due, due);
 
   const restored = taskIcs({ ...imported, someday: undefined });
-  assert.doesNotMatch(restored, /X-SC-SOMEDAY/);
+  assert.match(restored, /\r\nX-SC-SOMEDAY:FALSE\r\n/);
   assert.equal(importTask(restored, [imported]).someday, undefined);
 });
 
@@ -177,5 +177,56 @@ test('title-only CalDAV edit omitting X-APPLE-SORT-ORDER keeps existing sortOrde
   const explicitZero = titleOnlyIcs.replace('END:VTODO', 'X-APPLE-SORT-ORDER:0\r\nEND:VTODO');
   const zeroed = upsert({ items: [updated] }, 'inbox', 'ord2.ics', explicitZero, '2026-12-10').doc.items[0];
   assert.equal(zeroed.sortOrder, 0);
+});
+
+test('CalDAV planner fields survive omission, support explicit clears and accept replacements', () => {
+  const fields = {
+    after: ['build', 'test'], someday: true, cancelled: true, pinned: true, sortOrder: 1500,
+    waiting: true, waitingNote: 'Reply', review: '2026-12-11', deferCount: 3,
+    estimate: 40, spent: 20, doneCount: 2, lastDone: '2026-12-09',
+  };
+  const original = { id: 'matrix', text: 'Original', done: false, ...fields };
+  const ics = taskIcs({ id: original.id, text: 'Renamed', done: false }).replace('STATUS:NEEDS-ACTION\r\n', '');
+  const apply = (old, body) => upsert({ items: [old] }, 'inbox', 'matrix.ics', body, '2026-12-10').doc.items[0];
+  const pick = t => Object.fromEntries(Object.keys(fields).map(k => [k, t[k]]));
+
+  const unchanged = apply(original, ics);
+  assert.equal(unchanged.text, 'Renamed');
+  assert.equal(unchanged.done, false);
+  assert.deepEqual(pick(unchanged), fields);
+  assert.deepEqual(pick(parseTodo(taskIcs(unchanged))), fields);
+
+  const clear = [
+    'STATUS:NEEDS-ACTION', 'RELATED-TO;RELTYPE=DEPENDS-ON:', 'X-SC-SOMEDAY:FALSE', 'X-PINNED:FALSE',
+    'X-APPLE-SORT-ORDER:', 'X-SC-WAITING:0', 'X-SC-WAITING-NOTE:', 'X-SC-REVIEW:', 'X-SC-DEFER-COUNT:0',
+    'X-SC-ESTIMATE:0', 'X-SC-SPENT:0', 'X-SC-DONE-COUNT:0', 'X-SC-LAST-DONE:',
+  ];
+  const cleared = apply(unchanged, ics.replace('END:VTODO', [...clear, 'END:VTODO'].join('\r\n')));
+  assert.deepEqual(pick(cleared), Object.fromEntries(Object.keys(fields).map(k => [k, undefined])));
+
+  const replacement = { ...fields, after: ['new-parent'], sortOrder: 0, deferCount: 1, waitingNote: 'New note' };
+  const updated = apply(cleared, taskIcs({ ...original, ...replacement, text: 'Replacement' }));
+  assert.deepEqual(pick(updated), replacement);
+  assert.equal(updated.text, 'Replacement');
+});
+
+test('missing STATUS preserves a completed task and explicit STATUS can reopen it', () => {
+  const original = { id: 'completed', text: 'Done', done: true, doneAt: '2026-12-08' };
+  const renamed = taskIcs({ ...original, text: 'Renamed', done: false });
+  const apply = ics => upsert({ items: [original] }, 'inbox', 'completed.ics', ics, '2026-12-10').doc.items[0];
+  const preserved = apply(renamed.replace('STATUS:NEEDS-ACTION\r\n', ''));
+  assert.equal(preserved.doneAt, original.doneAt);
+  assert.equal(parseTodo(taskIcs(preserved)).done, true);
+  assert.equal(apply(renamed).done, false);
+});
+
+test('a supplied recurrence preserves the omitted planner repeat timing flag', () => {
+  const original = { id: 'repeat', text: 'Repeat', done: false, repeat: { every: 1, unit: 'day', after: true } };
+  const ics = taskIcs(original);
+  const apply = raw => upsert({ items: [original] }, 'inbox', 'repeat.ics', raw, '2026-12-10').doc.items[0];
+  const kept = apply(ics.replace('X-SC-AFTER:1\r\n', ''));
+  assert.deepEqual(kept.repeat, original.repeat);
+  assert.match(taskIcs(kept), /X-SC-AFTER:1/);
+  assert.equal(apply(ics.replace('X-SC-AFTER:1', 'X-SC-AFTER:0')).repeat.after, undefined);
 });
 
