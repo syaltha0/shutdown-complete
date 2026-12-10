@@ -65,18 +65,19 @@
 /* dark: true neutral greys, elevation by lightness, the hue lifted so it reads on dark (taste-skill app-screens §9.3) */
 :root[data-theme="dark"] {
   --ground: #0b0b0b;
-  --surface: #141414;
-  --raised: #222222;
-  --active: #262626;
-  --border: #2a2a2a;
-  --rule: #1f1f1f;
-  --control: #444444;
+  --surface: #171717;
+  --raised: #242424;
+  --floating: #2c2c2c;
+  --active: #343434;
+  --border: #444444;
+  --rule: #303030;
+  --control: #666666;
   --text: #f2f2f2;
-  --muted: #a8a8a8;
-  --faint: #ababab;
+  --muted: #b5b5b5;
+  --faint: #a8a8a8;
   --accent: #f2f2f2;
   --hue: #5b93ef;
-  --kb-list: #131313; --kb-card: #1f1f1f; --kb-dim: 38%;
+  --kb-list: var(--surface); --kb-card: var(--raised); --kb-dim: 38%;
   --primary: #f2f2f2;
   --primary-ink: #0b0b0b;
   --primary-hover: #d9d9d9;
@@ -87,15 +88,21 @@
   --pill-negative-bg: #2c1a1a; --pill-negative-ink: #ff8a8a;
   --pill-warning-bg: #2b2414; --pill-warning-ink: #e5a93b;
   --pill-neutral-bg: #262626; --pill-neutral-ink: #d6d6d6;
-  --chart-1: #b5b5b5; --chart-2: #8a8a8a; --chart-3: #5b93ef; --chart-muted: #4a4a4a;
-  --line-strong: #8a8a8a; --line-mid: #6b6b6b; --line-soft: #4a4a4a;
+  --chart-1: #b5b5b5; --chart-2: #929292; --chart-3: var(--hue); --chart-muted: #666666;
+  --line-strong: #939393; --line-mid: #747474; --line-soft: #555555;
   --ghost: rgba(255, 255, 255, 0.05);
+  --overlay-shadow: 0 16px 48px rgb(0 0 0 / 48%);
+  --overlay-scrim: rgb(0 0 0 / 54%);
   --notice-border: #5c4a1c; --error-border: #5a2a2a;
   --hatch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 2 2-2M0 8 8 0M6 10 10 6' stroke='%23333333' stroke-width='1'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 :root[data-theme="dark"] .qr-box .qr { background: #ffffff; }
-:root[data-theme="dark"] .mini-timer, :root[data-theme="dark"] .tour-card, :root[data-theme="dark"] dialog.sheet { box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6); } /* taste-skill-ignore: these float */
+/* taste-skill-ignore: these surfaces float over the page */
+:root[data-theme="dark"] :is(.mini-timer, .tour-card, dialog.sheet) {
+  background: var(--floating);
+  box-shadow: var(--overlay-shadow);
+}
 :root[data-theme="dark"] .tour-spot { box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.7); } /* taste-skill-ignore: the tour's dimmer */
 :root { --focus-long: #6b4fbb; } :root[data-theme="dark"] { --focus-long: #b59aef; }
 /* short windows give the cards back the room their padding takes */

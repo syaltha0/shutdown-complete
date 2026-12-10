@@ -417,3 +417,14 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
   .settings-search.is-open .settings-search-field { display: block; }
   .settings-search-results { width: 100%; }
 }
+
+:root[data-theme="dark"] .settings-draft-bar {
+  background: var(--floating);
+  box-shadow: var(--overlay-shadow);
+}
+:root[data-theme="dark"] .notif-child:has(input:disabled) > .about { opacity: .85; }
+:root[data-theme="dark"] .confirm-dialog .btn.danger {
+  background: var(--pill-negative-bg);
+  border-color: var(--pill-negative-ink);
+  color: var(--pill-negative-ink);
+}

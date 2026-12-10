@@ -256,3 +256,12 @@ dialog.hv-drawer { --overlay-shift: 16px 0; }
 :root[data-motion="reduce"] :is(dialog.overlay-surface, dialog.hv-drawer, .kb-pop.overlay-pop[popover]) {
   translate: none;
 }
+
+:root[data-theme="dark"] :is(.overlay-surface, .kb-pop, .settings-search-results, dialog.hv-drawer) {
+  background: var(--floating);
+  box-shadow: var(--overlay-shadow);
+}
+:root[data-theme="dark"] :is(dialog.overlay-surface, dialog.hv-drawer, dialog.sheet)::backdrop {
+  background: var(--overlay-scrim);
+}
+:root[data-theme="dark"] .settings-search-results button[aria-selected="true"] { background: var(--raised); }
