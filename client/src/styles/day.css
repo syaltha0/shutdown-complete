@@ -117,6 +117,7 @@
 
 .cal-event-wrap .ct { flex-shrink: 0; }
 .cal-event-wrap .cw { white-space: nowrap; }
+.cal-buffer { position: absolute; left: 73%; right: 6px; z-index: 1; pointer-events: none; border-radius: 2px; background-image: repeating-linear-gradient(-45deg, transparent 0 4px, var(--line-mid) 4px 5px); opacity: .6; } /* taste-skill-ignore: hatched buffer band beside calendar appointments, not a painted gradient */
 
 /* plan and actual: where focus really ran, a thin strip on the edge of the active column (the one data hue, the focus phase) */
 .actual { position: absolute; right: 0; width: 6px; padding-left: 2px; box-sizing: border-box; background: var(--hue); background-clip: content-box; z-index: 2; cursor: default; }

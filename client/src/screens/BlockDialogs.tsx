@@ -8,6 +8,7 @@ import { useT } from '../lib/i18n';
 import type { Drift } from '../lib/drift';
 import { activeColumn, KIND_IDS, type Block, type DayDoc } from '../lib/model';
 import { canSplitBlock, defaultSplitAt, splitOptions } from '../lib/blockSplit';
+import { shiftTouchingBlocks } from '../lib/layout';
 import { kindSwatch, type ReviseMode } from './TimeGrid';
 import { Segmented } from '../components/Segmented';
 import { DayChips } from '../components/TemplatesDialog';
@@ -21,7 +22,7 @@ function times(min: number, max: number) {
 
 /** Edits one block of the active column. Every change applies at once; Done closes. */
 export function BlockEditor({
-  onSave, date, day, block, min, max, onChange, onDelete, onSplit, onClose, subjects = [], repeatDays = [], onRepeat, estimate, repeatEvery = 1, onRepeatEvery, drift, onDrift, noFreeSlot, triggerRef,
+  onSave, date, day, block, min, max, onChange, onDelete, onSplit, onInsertBreak, onClose, subjects = [], repeatDays = [], onRepeat, estimate, repeatEvery = 1, onRepeatEvery, drift, onDrift, noFreeSlot, triggerRef,
 }: {
   onSave?: () => void;
   noFreeSlot?: boolean;
@@ -33,6 +34,7 @@ export function BlockEditor({
   onChange: (patch: Partial<Block>) => void;
   onDelete: () => void;
   onSplit?: (at: number) => void;
+  onInsertBreak?: (laterBlockId: string) => void;
   onClose: () => void;
   triggerRef?: RefObject<HTMLElement | null>;
   /** subjects given before, offered as suggestions */
@@ -57,6 +59,19 @@ export function BlockEditor({
   const [splitAt, setSplitAt] = useState<number | null>(defaultAt);
   useEffect(() => { setSplitAt(defaultAt); }, [block?.id, block?.start, block?.end, defaultAt]);
   const effectiveSplitAt = splitAt !== null && splitChoices.includes(splitAt) ? splitAt : (defaultAt ?? splitChoices[0]);
+  const colBlocks = day ? activeColumn(day).blocks : [];
+  const topicOf = (b: Block) => (b.subject?.trim() || b.label.trim()).toLowerCase();
+  const touchingLater = block && onInsertBreak && block.kind === 'deep'
+    ? (() => {
+        const t = topicOf(block);
+        const diffTopic = (o: Block) => { const ot = topicOf(o); return (t !== '' || ot !== '') && t !== ot; };
+        const next = colBlocks.find((b) => b.id !== block.id && b.kind === 'deep' && b.start === block.end && diffTopic(b));
+        if (next) return next;
+        const prev = colBlocks.find((b) => b.id !== block.id && b.kind === 'deep' && b.end === block.start && diffTopic(b));
+        return prev ? block : null;
+      })()
+    : null;
+  const breakFits = touchingLater ? shiftTouchingBlocks(colBlocks, touchingLater.id, 15, max).ok : false;
   return (
     block && kind && <OverlayDialog className="sheet block-editor-sheet" labelledBy="be-title"
       title={block.label ? T.editBlock : T.newBlock} onClose={onClose} triggerRef={triggerRef}
@@ -105,6 +120,12 @@ export function BlockEditor({
               </select>
               <button type="button" className="btn" onClick={() => onSplit!(effectiveSplitAt)}>{T.splitBlock}</button>
             </div>
+          </div>
+        )}
+        {touchingLater && (
+          <div className="field">
+            <button type="button" className="btn" disabled={!breakFits} onClick={() => onInsertBreak!(touchingLater.id)}>{T.insertBreakBetween}</button>
+            {!breakFits && <span className="kind-hint">{T.insertBreakNoRoom}</span>}
           </div>
         )}
         <div className="field">

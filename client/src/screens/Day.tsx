@@ -5,7 +5,7 @@ import { ReviewPrompt } from '../components/ReviewPrompt';
 import { ListedRows } from '../components/overview/Today';
 import { inView } from '../lib/tasks';
 import { confirmAction } from '../components/ConfirmDialog';
-import { busyCalendarIntervals, suggestBlockStart } from '../lib/layout';
+import { busyCalendarIntervals, shiftTouchingBlocks, suggestBlockStart } from '../lib/layout';
 import { splitBlock } from '../lib/blockSplit';
 import { closeShutdown, emptyInbox, type InboxDoc } from '../lib/model';
 import { decideMoves } from '../lib/taskDeferral';
@@ -198,6 +198,15 @@ export function Day({ date }: { date: string }) {
         : c))));
     closeEditor();
   }
+  function insertBreakBetween(laterId: string) {
+    const prev = col.blocks;
+    const res = shiftTouchingBlocks(prev, laterId, 15, r1);
+    if (!res.ok) return;
+    setCols((cols) => cols.map((c, i) => (i === cols.length - 1 ? { ...c, blocks: res.blocks.sort((a, z) => a.start - z.start) } : c)));
+    offerUndo(T.insertBreakDone, () =>
+      setCols((cols) => cols.map((c, i) => (i === cols.length - 1 ? { ...c, blocks: prev } : c))));
+    closeEditor();
+  }
   // The calendar moved or dropped the event behind a block. Only the plan changes, and only its active column, never before
   // that column's start (as with every other edit); nothing is written to the calendar.
   function driftAct(act: 'update' | 'keep' | 'remove') {
@@ -255,7 +264,7 @@ export function Day({ date }: { date: string }) {
 
   const suggestedSlot = (task?: Item) => {
     const start = isToday ? floor : Math.max(floor, settings.startHour * 60);
-    const busy = busyCalendarIntervals(calDay, start, r1, col.blocks.flatMap((b) => (b.source ? [b.source] : [])), date);
+    const busy = busyCalendarIntervals(calDay, start, r1, col.blocks.flatMap((b) => (b.source ? [b.source] : [])), date, settings.appointmentBuffer ?? 0);
     return suggestBlockStart(col.blocks, start, r1, isToday ? nowMinutes() : undefined, task?.estimate ?? settings.defaultBlockMinutes, busy);
   };
 
@@ -492,7 +501,7 @@ export function Day({ date }: { date: string }) {
           )}
           <TimeGrid day={day} range={[r0, r1]} isToday={isToday} onColumns={setCols} onOpen={setOpenId} onChange={patchBlock} shownCol={shownCol}
             focusAt={focusAt} fitFocusAt={fitFocusAt} focusKey={date} sessions={actual} drifts={driftKinds}
-            preview={drag?.slot ? { ...drag.slot, label: drag.item.text } : null} events={timedEvents} onEvent={blockOutEvent} />
+            preview={drag?.slot ? { ...drag.slot, label: drag.item.text } : null} events={timedEvents} buffer={settings.appointmentBuffer ?? 0} onEvent={blockOutEvent} />
         </section>
       </div>
 
@@ -513,6 +522,7 @@ export function Day({ date }: { date: string }) {
           setOpenId(null);
         }}
         onSplit={!draft && openBlock ? (at) => splitOpenBlock(openBlock, at) : undefined}
+        onInsertBreak={!draft && openBlock ? insertBreakBetween : undefined}
         onClose={closeEditor}
       />
       <TemplatesDialog

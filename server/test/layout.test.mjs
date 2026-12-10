@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 const code = ts.transpileModule(readFileSync('client/src/lib/layout.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { layoutBlocks, suggestBlockStart: slot, busyCalendarIntervals } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { layoutBlocks, suggestBlockStart: slot, busyCalendarIntervals, shiftTouchingBlocks } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 const b = (id, start, end) => ({ id, start, end });
 test('touching blocks and isolated groups use full width without mutating input', () => {
   const blocks = [b('b', 60, 90), b('a', 0, 60)];
@@ -59,4 +59,33 @@ test('busyCalendarIntervals ignores all-day, declined, cancelled, free and alrea
   const busy = busyCalendarIntervals(events, 540, 1080, [{ calendar: 'work', uid: 'mat', date: '2026-12-10' }], '2026-12-10');
   assert.deepEqual(busy, [{ start: 540, end: 660 }]);
   assert.deepEqual(slot([], 540, 1080, undefined, 45, busy), { start: 660, end: 705 });
+});
+test('busyCalendarIntervals widens intervals by buffer, clips to day bounds, and leaves zero buffer unchanged', () => {
+  const events = [
+    { cal: 'work', uid: 'mid', title: 'Mid', start: 600, end: 660, allDay: false },
+    { cal: 'work', uid: 'edge', title: 'Edge', start: 545, end: 570, allDay: false },
+    { cal: 'work', uid: 'late', title: 'Late', start: 1070, end: 1100, allDay: false },
+  ];
+  assert.deepEqual(busyCalendarIntervals(events, 540, 1080, [], '2026-12-10', 0), [
+    { start: 600, end: 660 },
+    { start: 545, end: 570 },
+    { start: 1070, end: 1080 },
+  ]);
+  assert.deepEqual(busyCalendarIntervals(events, 540, 1080, [], '2026-12-10', 15), [
+    { start: 585, end: 675 },
+    { start: 540, end: 585 },
+    { start: 1055, end: 1080 },
+  ]);
+  const midBusy = busyCalendarIntervals([events[0]], 540, 1080, [], '2026-12-10', 15);
+  assert.deepEqual(slot([], 630, 1080, undefined, 45, midBusy), { start: 675, end: 720 });
+});
+test('shiftTouchingBlocks shifts a block and following touching chain when it fits before dayEnd', () => {
+  const blocks = [b('a', 540, 600), b('b', 600, 660), b('c', 660, 720), b('d', 780, 840)];
+  const ok = shiftTouchingBlocks(blocks, 'b', 15, 1080);
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.shiftedIds.sort(), ['b', 'c']);
+  assert.deepEqual(ok.blocks, [b('a', 540, 600), b('b', 615, 675), b('c', 675, 735), b('d', 780, 840)]);
+  // Does not fit before dayEnd
+  const noRoom = shiftTouchingBlocks([b('a', 960, 1020), b('b', 1020, 1080)], 'b', 15, 1080);
+  assert.equal(noRoom.ok, false);
 });

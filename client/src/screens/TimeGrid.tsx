@@ -31,7 +31,7 @@ function columnLayout(blocks: Block[]) {
 }
 
 export function TimeGrid({
-  day, range, isToday, onColumns, onOpen, onChange, shownCol, preview, events = [], onEvent, focusAt = null, fitFocusAt = null, focusKey, sessions = [], drifts,
+  day, range, isToday, onColumns, onOpen, onChange, shownCol, preview, events = [], buffer = 0, onEvent, focusAt = null, fitFocusAt = null, focusKey, sessions = [], drifts,
 }: {
   /** blocks whose calendar event changed since they were made (by block id): marked, and told of when opened */
   drifts?: Map<string, 'moved' | 'gone'>;
@@ -43,6 +43,8 @@ export function TimeGrid({
   focusKey?: string;
   /** the linked calendars' timed events of this day, drawn faintly behind the blocks; a click blocks one out */
   events?: CalEvent[];
+  /** optional buffer in minutes drawn before and after each calendar event */
+  buffer?: number;
   onEvent?: (e: CalEvent, edit?: boolean) => void;
   preview?: { start: number; end: number; label: string } | null;
   day: DayDoc;
@@ -284,6 +286,16 @@ export function TimeGrid({
                 {before > 0 && <div className="before" style={{ height: before }} />}
                 {isActive && focusAt != null && <div ref={focusRef} className="grid-focus" style={{ top: (Math.min(r1, Math.max(r0, focusAt)) - r0) * PPM }} aria-hidden="true" />}
                 {lines.map((l) => <div key={l.top} className={`line${l.hour ? ' hour' : ''}`} style={{ top: l.top }} />)}
+                {isActive && buffer > 0 && events.filter((ev) => ev.end + buffer > r0 && ev.start - buffer < r1).map((ev, k) => {
+                  const bs = Math.max(r0, ev.start - buffer), be = Math.min(r1, ev.start);
+                  const as = Math.max(r0, ev.end), ae = Math.min(r1, ev.end + buffer);
+                  return (
+                    <span key={`buf-${ev.cal}-${k}`}>
+                      {be > bs && <div className="cal-buffer" aria-hidden="true" style={{ top: (bs - r0) * PPM, height: (be - bs) * PPM }} />}
+                      {ae > as && <div className="cal-buffer" aria-hidden="true" style={{ top: (as - r0) * PPM, height: (ae - as) * PPM }} />}
+                    </span>
+                  );
+                })}
                 {isActive && events.filter((ev) => ev.end > r0 && ev.start < r1).map((ev, k) => {
                   const s = Math.max(r0, ev.start), e = Math.min(r1, ev.end);
                   return (

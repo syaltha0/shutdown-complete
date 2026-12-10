@@ -371,6 +371,7 @@ export interface Settings {
   spellcheckNotes?: boolean;
   quietHours?: { enabled: boolean; from: string; to: string };
   defaultBlockMinutes?: 15 | 30 | 45 | 60 | 90;
+  appointmentBuffer?: number;
   startScreen?: "home" | "day";
   weekStart: 1 | 0 | 6;
   /** how times are shown: the 24-hour clock (missing) or the 12-hour one with AM/PM; stored times stay "HH:MM" */

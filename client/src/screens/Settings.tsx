@@ -219,6 +219,11 @@ function PlannerSettings() {
               {[15, 30, 45, 60, 90].map(n => <option key={n} value={n}>{n} {T.serverStatus.minutes}</option>)}
             </select>
           </SettingRow>
+          <SettingRow id="s-appointment-buffer" {...settingMetadata()['s-appointment-buffer']}>
+            <select className="input" aria-labelledby="s-appointment-buffer" value={settings.appointmentBuffer ?? 0} onChange={e => update(s => ({ ...s, appointmentBuffer: Number(e.target.value) }))}>
+              {[0, 5, 10, 15].map(n => <option key={n} value={n}>{n === 0 ? W.off : `${n} ${T.serverStatus.minutes}`}</option>)}
+            </select>
+          </SettingRow>
           <SettingRow id="s-week-start" {...settingMetadata()['s-week-start']}>
             <Segmented role="group" aria-labelledby="s-week-start">
               {([1, 0, 6] as const).map(day => <button key={day} type="button" aria-pressed={(settings.weekStart ?? 1) === day} onClick={() => update(s => ({ ...s, weekStart: day }))}>{new Intl.DateTimeFormat(T.locale, { weekday: 'long' }).format(new Date(2026, 10, 22 + day))}</button>)}
@@ -524,7 +529,7 @@ function useCalendarErrors() {
 /** Reset preferences through an allowlist so new content fields are preserved by default. */
 function resetPreferences(s: ReturnType<typeof defaultSettings>) {
   const next = { ...s }, defaults = defaultSettings(s.lang);
-  const keys = ['smartTaskSyntax', 'newTaskPosition', 'dateFormat', 'dailyWorkloadHours', 'warnTimeZoneChange', 'spellcheckNotes', 'quietHours', 'quietAfterShutdown', 'defaultBlockMinutes', 'startScreen', 'weekStart', 'reviewDay', 'timeFormat', 'workDays', 'phoneQuickCapture', 'weeklyMail', 'features', 'startHour', 'endHour', 'wholeDay', 'defaultTaskReminder', 'reminders', 'notify', 'unifiedTasks', 'carryTasks', 'dayStart'] as const;
+  const keys = ['smartTaskSyntax', 'newTaskPosition', 'dateFormat', 'dailyWorkloadHours', 'warnTimeZoneChange', 'spellcheckNotes', 'quietHours', 'quietAfterShutdown', 'defaultBlockMinutes', 'appointmentBuffer', 'startScreen', 'weekStart', 'reviewDay', 'timeFormat', 'workDays', 'phoneQuickCapture', 'weeklyMail', 'features', 'startHour', 'endHour', 'wholeDay', 'defaultTaskReminder', 'reminders', 'notify', 'unifiedTasks', 'carryTasks', 'dayStart'] as const;
   for (const key of keys) { delete next[key]; Object.assign(next, key in defaults ? { [key]: defaults[key] } : {}); }
   return next;
 }
