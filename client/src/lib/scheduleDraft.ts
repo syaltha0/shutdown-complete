@@ -181,6 +181,53 @@ function isFixedAnchor(b: Block, keepExisting: boolean): boolean {
   return keepExisting || b.kind === 'meeting' || Boolean(b.source);
 }
 
+export function scheduledDraftEnd(
+  task: Item,
+  date: string,
+  blocks: readonly Block[],
+): number | undefined {
+  const label = task.text.trim().toLocaleLowerCase();
+  let end: number | undefined;
+  for (const b of blocks) {
+    const matches = b.task?.id
+      ? b.task.id === task.id && (b.task.list === 'inbox' || !b.task.day || b.task.day === date)
+      : label !== '' && b.label.trim().toLocaleLowerCase() === label;
+    if (matches) end = Math.max(end ?? b.end, b.end);
+  }
+  return end;
+}
+
+export function collectEligibleDraftTasks(
+  date: string,
+  dayTasks: readonly Item[],
+  inboxItems: readonly Item[],
+  blocks: readonly Block[],
+  pickedIds: readonly string[] = [],
+): { eligible: DraftTaskRef[]; allTasks: Item[] } {
+  const allTasks = [...dayTasks, ...inboxItems];
+  const picked = new Set(pickedIds);
+  const scheduled = new Set(allTasks
+    .filter((task) => scheduledDraftEnd(task, date, blocks) !== undefined)
+    .map((task) => task.id));
+  const candidates: DraftTaskRef[] = [
+    ...dayTasks.filter(isOpen).map((task) => ({ task, list: 'day' as const, day: date })),
+    ...inboxItems
+      .filter((task) => isOpen(task) && (picked.has(task.id) || (!!task.due && task.due <= date)))
+      .map((task) => ({ task, list: 'inbox' as const })),
+  ].filter((ref) => !scheduled.has(ref.task.id));
+  const blockers = candidates.map(({ task }) => blockedBy(task, allTasks));
+  const eligibleIds = new Set(scheduled);
+  let previousSize = -1;
+  while (eligibleIds.size !== previousSize) {
+    previousSize = eligibleIds.size;
+    candidates.forEach(({ task }, i) => {
+      if (blockers[i].every((blocker) => eligibleIds.has(blocker.id))) eligibleIds.add(task.id);
+    });
+  }
+  const eligible = candidates.filter(({ task }) => eligibleIds.has(task.id));
+  return { eligible, allTasks };
+}
+
 /**
  * Pure, deterministic schedule draft planner.
  * Places selected open tasks into 15-minute-aligned free gaps without splitting blocks.
@@ -242,35 +289,20 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
 
   // Blocks that remain part of the day (past blocks + kept fixed anchors) count as already scheduled.
   const retainedBlocks = blocks.filter((b) => b.end <= windowStart || isFixedAnchor(b, keepExisting));
-  const scheduledTaskEnd = new Map<string, number>();
-  const scheduledLabels = new Map<string, number>();
-  for (const b of retainedBlocks) {
-    if (b.task?.id) {
-      const matchesDay = b.task.list === 'inbox' || !b.task.day || b.task.day === date;
-      if (matchesDay) {
-        const prev = scheduledTaskEnd.get(b.task.id) ?? 0;
-        if (b.end > prev) scheduledTaskEnd.set(b.task.id, b.end);
-      }
-    } else if (b.label) {
-      const key = b.label.trim().toLocaleLowerCase();
-      if (key) {
-        const prev = scheduledLabels.get(key) ?? 0;
-        if (b.end > prev) scheduledLabels.set(key, b.end);
-      }
-    }
-  }
-
   const allTasks = input.allTasks ?? tasks.map((r) => r.task);
   const selectedIds = new Set(openRefs.map((r) => r.task.id));
   const placedEndById = new Map<string, number>();
+  for (const task of allTasks) {
+    const end = scheduledDraftEnd(task, date, retainedBlocks);
+    if (end !== undefined) placedEndById.set(task.id, end);
+  }
   const unplaced: DraftUnplaced[] = [];
   const unplacedIds = new Set<string>();
   const candidates: Candidate[] = [];
 
   for (const ref of openRefs) {
     const { task } = ref;
-    const labelKey = task.text.trim().toLocaleLowerCase();
-    const existingEnd = scheduledTaskEnd.get(task.id) ?? (labelKey ? scheduledLabels.get(labelKey) : undefined);
+    const existingEnd = scheduledDraftEnd(task, date, retainedBlocks);
     if (existingEnd !== undefined) {
       placedEndById.set(task.id, existingEnd);
       unplaced.push({
@@ -283,7 +315,7 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
     }
 
     const blockers = blockedBy(task, allTasks);
-    const unselectedBlockers = blockers.filter((b) => !selectedIds.has(b.id) && !scheduledTaskEnd.has(b.id));
+    const unselectedBlockers = blockers.filter((b) => !selectedIds.has(b.id) && !placedEndById.has(b.id));
     if (unselectedBlockers.length > 0) {
       unplacedIds.add(task.id);
       unplaced.push({
@@ -521,7 +553,7 @@ export function applyScheduleDraft(day: DayDoc, plan: ScheduleDraftPlan, at: num
 
 /**
  * Computes the revision point (in minutes since midnight) for drafting a schedule on `date`.
- * Today: `nowMinutes` snapped down to 15 min, at least `floor + 15`, at most `dayEnd - 15`.
+ * Today: `nowMinutes` snapped up to 15 min, at least `floor + 15`.
  * Later day: the day's start (`r0`), or `col.from + 15` if the active column already has a revision floor.
  */
 export function draftRevisionPoint(
@@ -529,14 +561,11 @@ export function draftRevisionPoint(
   todayDate: string,
   nowMinutes: number,
   col: Pick<Column, 'from'>,
-  settings: Pick<Settings, 'startHour' | 'endHour' | 'wholeDay'>,
+  settings: Pick<Settings, 'startHour' | 'wholeDay'>,
 ): number {
   const r0 = settings.wholeDay ? 0 : settings.startHour * 60;
-  const r1 = settings.wholeDay ? 1440 : settings.endHour * 60;
-  const floor = col.from ?? r0;
   if (date === todayDate) {
-    const snapped = Math.floor(nowMinutes / STEP) * STEP;
-    return Math.min(r1 - STEP, Math.max(floor + STEP, snapped));
+    return Math.max((col.from ?? r0) + STEP, r0, ceilStep(nowMinutes));
   }
   return Math.max(r0, col.from != null ? col.from + STEP : r0);
 }

@@ -591,6 +591,11 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
   draftTitle: 'Draft schedule',
   draftApply: 'Apply as revision',
   draftApplied: (n: number) => `Draft applied (${n} ${s(n, 'block', 'blocks')})`,
+  draftDayChanged: 'The day changed — review the draft again',
+  draftSaveFailed: 'Could not save the draft. Try again.',
+  draftLoadFailed: 'Could not load the day. Try again.',
+  draftUndoUnavailable: 'The draft revision is no longer available to undo.',
+  draftCalendarLoading: 'Waiting for calendar events…',
   draftWindow: (from: string, to: string, reserve = 0) => reserve > 0 ? `${from}–${to} (${reserve}m reserve)` : `${from}–${to}`,
   draftSummary: (placed: number, unplaced: number, finish: string | null) => {
     const parts = [`${placed} placed`];

@@ -91,11 +91,27 @@ try {
   check(linked.length === 2, 'revision column contains linked blocks for placed tasks');
 
   // Undo restores the original single column
-  await p.getByRole('button', { name: 'Undo revision', exact: true }).click();
-  await p.waitForTimeout(1000);
+  const toastUndo = p.getByRole('button', { name: 'Undo', exact: true });
+  await toastUndo.click();
+  await p.getByRole('button', { name: 'Undo revision', exact: true }).waitFor({ state: 'hidden' });
   const afterUndo = (await api.get(key)).value;
   check(afterUndo.columns.length === 1, 'Undo restores original column count');
   check(afterUndo.columns[0].blocks.length === 1 && afterUndo.columns[0].blocks[0].label === 'Team sync', 'Undo restores original blocks');
+
+  await openDraft();
+  await p.locator('dialog[open] button.btn.primary').click();
+  await toastUndo.waitFor();
+  const drafted = (await api.get(key)).value;
+  const later = { from: 600, closedAt: null, blocks: [{ id: 'later', start: 600, end: 645, label: 'Later revision', kind: 'deep', note: '' }] };
+  const changed = await api.put(key, {
+    ...drafted,
+    columns: [drafted.columns[0], { ...drafted.columns[1], closedAt: later.from }, later],
+  });
+  await toastUndo.click();
+  await p.getByText('The draft revision is no longer available to undo.', { exact: true }).waitFor();
+  const afterLateUndo = await api.get(key);
+  check(afterLateUndo.version === changed.version, 'draft Undo does not write over a later revision');
+  check(afterLateUndo.value.columns.at(-1).blocks[0].id === 'later', 'later revision stays active');
 } finally {
   await b.close();
   s.stop();
