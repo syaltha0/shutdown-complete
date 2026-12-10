@@ -1,5 +1,27 @@
+import { useEffect, useState } from 'react';
 import { useT } from '../lib/i18n';
 import type { SaveStatus } from '../lib/useDoc';
+
+/** Quiet placeholder for a lazy-loaded screen while its chunk arrives. */
+export function ScreenLoading({ label, full }: { label?: string; full?: boolean }) {
+  const T = useT();
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setShown(true), 150);
+    return () => window.clearTimeout(t);
+  }, []);
+  return (
+    <div className={full ? 'loading-screen screen-loading' : 'screen-wait screen-loading'} role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">{label ?? T.save.loading}</span>
+      {shown && (
+        <div className="screen-loading-body" aria-hidden="true">
+          <div className="skeleton screen-loading-title" />
+          <div className="skeleton screen-loading-card" />
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** The stamp in the title row speaks only when something is wrong; a normal save stays silent. */
 export function SaveStamp({ status }: { status: SaveStatus }) {

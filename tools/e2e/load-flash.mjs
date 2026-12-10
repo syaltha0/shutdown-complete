@@ -22,5 +22,81 @@ try {
     if (gone.length) flashes.push(`${n}: ${gone.join(' | ')}`);
   }
   assert.deepEqual(flashes, [], 'empty states that flash while loading');
-  console.log(`PASS load-flash ${Object.keys(routes).length} screens`);
+
+  // Lazy-loaded signed-in route (/settings): consistent status + placeholder while chunk loads, no focus jump or overflow.
+  {
+    const sc = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    await sc.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: s.url }]);
+    const sp = await sc.newPage();
+    let release;
+    const gate = new Promise(r => { release = r; });
+    await sp.route('**/assets/Settings-*.js', async r => { await gate; await r.continue(); });
+    await sp.goto(s.url + '/');
+    await sp.locator('a[href="/settings"]').first().waitFor({ state: 'visible' });
+    await sp.evaluate(() => {
+      const link = document.querySelector('a[href="/settings"]');
+      link.focus();
+      window.__beforeActive = document.activeElement;
+    });
+    await sp.keyboard.press('Enter');
+    await sp.locator('.screen-loading[role="status"]').waitFor({ state: 'attached' });
+    await sp.locator('.screen-loading-body .skeleton').first().waitFor({ state: 'visible' });
+    const during = await sp.evaluate(() => {
+      const el = document.querySelector('.screen-loading[role="status"]');
+      return {
+        text: (el?.textContent || '').trim(),
+        live: el?.getAttribute('aria-live'),
+        focusSame: document.activeElement === window.__beforeActive,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        emptyVisible: [...document.querySelectorAll('main .empty')].some(e => e.getClientRects().length > 0),
+      };
+    });
+    assert.equal(during.text, 'Loading…', 'signed-in lazy route status text');
+    assert.equal(during.live, 'polite', 'signed-in lazy route aria-live');
+    assert.equal(during.focusSame, true, 'signed-in lazy route must not jump focus');
+    assert.equal(during.overflow, false, 'signed-in lazy route must not overflow horizontally');
+    assert.equal(during.emptyVisible, false, 'signed-in lazy route must not show false empty state');
+    release();
+    await sp.locator('.screen-loading').waitFor({ state: 'detached' });
+    await sp.locator('.settings, h1').first().waitFor({ state: 'visible' });
+    const after = await sp.evaluate(() => [...document.querySelectorAll('[role="status"]')].some(e => (e.textContent || '').trim() === 'Loading…'));
+    assert.equal(after, false, 'signed-in lazy route status must disappear after load');
+    await sc.close();
+  }
+
+  // Lazy-loaded auth screen (/login) when signed out, in both English and Turkish.
+  for (const [lang, expected] of [['en', 'Loading…'], ['tr', 'Yükleniyor…']]) {
+    const ac = await b.newContext({ viewport: { width: 360, height: 800 }, reducedMotion: 'reduce' });
+    await ac.addInitScript(l => localStorage.setItem('sc-lang', l), lang);
+    const ap = await ac.newPage();
+    let release;
+    const gate = new Promise(r => { release = r; });
+    await ap.route('**/assets/Auth-*.js', async r => { await gate; await r.continue(); });
+    await ap.goto(s.url + '/login', { waitUntil: 'domcontentloaded' });
+    await ap.locator('.screen-loading[role="status"]').waitFor({ state: 'attached' });
+    await ap.locator('.screen-loading-body .skeleton').first().waitFor({ state: 'visible' });
+    const during = await ap.evaluate(() => {
+      const el = document.querySelector('.screen-loading[role="status"]');
+      return {
+        text: (el?.textContent || '').trim(),
+        live: el?.getAttribute('aria-live'),
+        activeTag: document.activeElement?.tagName,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        emptyVisible: [...document.querySelectorAll('.empty')].some(e => e.getClientRects().length > 0),
+      };
+    });
+    assert.equal(during.text, expected, `/login (${lang}) status text`);
+    assert.equal(during.live, 'polite', `/login (${lang}) aria-live`);
+    assert.equal(during.activeTag, 'BODY', `/login (${lang}) must not jump focus`);
+    assert.equal(during.overflow, false, `/login (${lang}) must not overflow horizontally`);
+    assert.equal(during.emptyVisible, false, `/login (${lang}) must not show false empty state`);
+    release();
+    await ap.locator('.screen-loading').waitFor({ state: 'detached' });
+    await ap.locator('form').first().waitFor({ state: 'visible' });
+    const after = await ap.evaluate(exp => [...document.querySelectorAll('[role="status"]')].some(e => (e.textContent || '').trim() === exp), expected);
+    assert.equal(after, false, `/login (${lang}) status must disappear after load`);
+    await ac.close();
+  }
+
+  console.log(`PASS load-flash ${Object.keys(routes).length} screens + lazy loading states`);
 } finally { await b.close(); await s.stop(); }

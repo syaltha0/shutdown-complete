@@ -98,6 +98,12 @@ td a { font-weight: 500; }
 .notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; margin-bottom: var(--gap); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--raised); color: var(--text); font-size: 13px; } /* in the palette: grey, not amber (user, 2026-11-17) */
 .notice.error { border-color: var(--error-border); background: var(--pill-negative-bg); color: var(--pill-negative-ink); }
 .loading-screen { display: grid; place-items: center; min-height: 60vh; color: var(--muted); }
+.screen-loading { position: relative; width: 100%; min-width: 0; }
+.screen-loading-body { display: grid; gap: 16px; width: 100%; min-width: 0; align-content: start; }
+.loading-screen.screen-loading { min-height: 100svh; padding: 16px; }
+.loading-screen.screen-loading .screen-loading-body { width: min(380px, 100%); }
+.screen-loading-title { width: min(160px, 45%); height: 18px; }
+.screen-loading-card { height: 220px; border: 1px solid var(--rule); border-radius: var(--radius-card); background: var(--ground); }
 .unreachable { display: grid; justify-items: center; gap: 16px; max-width: 36ch; padding: 0 16px; text-align: center; }
 .unreachable p { margin: 0; }
 
