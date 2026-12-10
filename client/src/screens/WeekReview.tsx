@@ -62,7 +62,7 @@ export function WeekReview({ id }: { id: string }) {
           <p className="sub num">{r ? rangeLabel(r.from, r.to) : ' '}</p>
         </div>
         <div className="title-actions">
-          <button type="button" className="btn ghost" disabled={!r} onClick={() => r && downloadText(W.file(id), weekReviewMarkdown(r, {
+          <button type="button" className="btn ghost" disabled={!r || !week} onClick={() => r && week && downloadText(W.file(id), weekReviewMarkdown(r, {
             title: W.title(weekNumber(id)), span: rangeLabel(r.from, r.to), experiment: week?.experiment, day: weekdayShort, hours,
           }, T))}>{W.download}</button>
           <a className="btn" href={`/week/${id}`} onClick={onLinkClick}>{W.toWeek}</a>

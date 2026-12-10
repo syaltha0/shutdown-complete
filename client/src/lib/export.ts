@@ -70,6 +70,7 @@ export function weekReviewMarkdown(r: ReviewForExport, labels: { title: string; 
   for (const d of r.days) out.push(`| ${labels.day(d.date)} | ${labels.hours(d.planned)} | ${labels.hours(d.focused)} | ${d.shutdown ? T.yes : '—'} |`);
   if (r.focusOn.length) { out.push('', `## ${W.where}`, ''); for (const x of r.focusOn) out.push(`- ${md(x.name)}: ${labels.hours(x.minutes)}`); }
   if (r.habits.length) { out.push('', `## ${W.habits}`, ''); for (const h of r.habits) out.push(`- ${md(h.name)}: ${h.days}/7`); }
-  if (labels.experiment?.trim()) out.push('', `## ${T.experiment.label}`, '', md(labels.experiment.trim()));
+  // one line, as typed in its field; an imported multi-line value must not turn into Markdown rules or headings
+  if (labels.experiment?.trim()) out.push('', `## ${T.experiment.label}`, '', md(labels.experiment.replace(/\s+/g, ' ').trim()).replace(/^([-+=]|\d+\.)/, '\\$1'));
   return out.join('\n') + '\n';
 }
