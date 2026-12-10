@@ -9,7 +9,7 @@ import { FocusLog, focusLogHref } from '../components/FocusLog';
 import { useEffect, useRef, useState } from 'react';
 import { drawDayCard } from '../lib/daycard';
 import { useSettings } from '../App';
-import { DocNotice, SaveStamp } from '../components/Common';
+import { DocNotice, LoadFailed, SaveStamp } from '../components/Common';
 import { addDays, clock, longDate, today, weekdayLong, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { activeColumn, effectivePlan, emptyDay, emptyWeek, minutesOfKind, type Block, type DayDoc, type Settings, type WeekDoc } from '../lib/model';
@@ -25,8 +25,10 @@ export function Shutdown({ date }: { date: string }) {
   const { settings } = useSettings();
   const { value: day, update, status, error, retry } = useDoc<DayDoc>(`day:${date}`, emptyDay);
   const tomorrow = addDays(date, 1);
-  const { value: next, update: updateNext } = useDoc<DayDoc>(`day:${tomorrow}`, emptyDay);
-  const { value: week } = useDoc<WeekDoc>(`week:${weekOf(date)}`, emptyWeek);
+  const { value: next, update: updateNext, status: nextStatus, retry: retryNext } = useDoc<DayDoc>(`day:${tomorrow}`, emptyDay);
+  const { value: week, status: weekStatus, retry: retryWeek } = useDoc<WeekDoc>(`week:${weekOf(date)}`, emptyWeek);
+  // a side panel that failed to load offers its own retry; the ritual above stays usable
+  const nextFailed = !next && nextStatus === 'error';
   // tomorrow shows its weekly schedule here already, so the first blocks are planned around it
   useEffect(() => {
     if (next && placeRepeats(next, tomorrow, settings.schedule, settings.exceptions)) updateNext((n) => placeRepeats(n, tomorrow, settings.schedule, settings.exceptions) ?? n);
@@ -123,7 +125,7 @@ export function Shutdown({ date }: { date: string }) {
                       <input type="checkbox" className="check lg" checked={!!day.shutdown.steps[s.id]} onChange={(e) => setStep(s.id, e.target.checked)} />
                       <span>{s.text}</span>
                     </label>
-                    {s.id === 'tomorrow' && <Tomorrow date={tomorrow} next={next} blocks={nextBlocks} />}
+                    {s.id === 'tomorrow' && <Tomorrow date={tomorrow} next={next} blocks={nextBlocks} failed={nextFailed} retry={retryNext} />}
                   </div>
                 ))}
               </div>
@@ -169,7 +171,7 @@ export function Shutdown({ date }: { date: string }) {
           {!steps.some((x) => x.id === 'tomorrow') && (
             <section className="panel" aria-labelledby="tom-h">
               <header><h2 id="tom-h">{T.firstBlocks(weekdayLong(tomorrow))}</h2></header>
-              <Tomorrow date={tomorrow} next={next} blocks={nextBlocks} />
+              <Tomorrow date={tomorrow} next={next} blocks={nextBlocks} failed={nextFailed} retry={retryNext} />
             </section>
           )}
 
@@ -188,7 +190,7 @@ export function Shutdown({ date }: { date: string }) {
               <h2 id="wk-h">{T.leftInWeek}</h2>
               <a className="card-link" href={`/week/${weekOf(date)}`} onClick={onLinkClick}>{T.weeklyPlan}</a>
             </header>
-            {!week ? <div className="skeleton" style={{ height: 88 }} /> : openWeek.length ? (
+            {!week ? (weekStatus === 'error' ? <LoadFailed retry={retryWeek} /> : <div className="skeleton" style={{ height: 88 }} />) : openWeek.length ? (
               <div>{openWeek.slice(0, 5).map((i) => <div className="carry" key={i.id}><span>{i.text}</span></div>)}
                 {openWeek.length > 5 && <div className="list-foot">{T.andMore(openWeek.length - 5)}</div>}
               </div>
@@ -200,8 +202,9 @@ export function Shutdown({ date }: { date: string }) {
   );
 }
 
-function Tomorrow({ date, next, blocks }: { date: string; next: DayDoc | null; blocks: Block[] }) {
+function Tomorrow({ date, next, blocks, failed, retry }: { date: string; next: DayDoc | null; blocks: Block[]; failed: boolean; retry: () => void }) {
   const T = useT();
+  if (!next && failed) return <LoadFailed retry={retry} />;
   if (!next) return <div className="skeleton tomorrow" style={{ height: 88 }} />;
   return (
     <div className="tomorrow">
