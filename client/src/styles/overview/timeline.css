@@ -42,3 +42,14 @@
 .b-empty-plan:hover { color:var(--text); }
 .b-empty-plan:focus-visible { outline:2px solid var(--hue); }
 @media (max-width:860px) { .home.bento .b-timeline { min-height:112px; padding-block:14px; } }
+
+:root[data-theme="dark"] .b-track .deep i {
+  background: var(--line-soft);
+  color: var(--text);
+}
+:root[data-theme="dark"] .b-track .past i { opacity: .8; }
+:root[data-theme="dark"] .b-timeline-tip {
+  background: var(--floating);
+  color: var(--text);
+  box-shadow: var(--overlay-shadow);
+}

@@ -49,3 +49,5 @@
   .b-ahead-over .b-round { width: 40px; height: 40px; }
   .b-ahead-over .b-round-text small { display: none; }
 }
+
+:root[data-theme="dark"] .b-ahead .b-calendar .past { opacity: .75; }

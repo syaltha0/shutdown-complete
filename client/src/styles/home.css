@@ -278,3 +278,5 @@ dialog.sheet .kb-dlg form { padding: 0; }
 }
 /* the title over its date is 2px taller than the old inline date; the dashboard gives it back below the title */
 .title-row:has(+ .home.overview) { margin-bottom: 18px; }
+
+:root[data-theme="dark"] :is(.key-task-selected, .key-task[aria-pressed="true"]) { border-inline-start-color: var(--hue); }

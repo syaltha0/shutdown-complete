@@ -607,3 +607,18 @@ button.hv-progress:disabled { cursor: default; }
   .habits-v2 .hv-summary { margin-block: 0 12px; padding-block: 12px; }
   .habits-v2 .hv-toolbar { margin-bottom: 8px; }
 }
+
+:root[data-theme="dark"] :is(.hv-summary-line i, .hv-cell-fill, .hv-week-bar i, .habits-v2 .hcell.on > span, .hv-page-legend .hv-map-cell[data-level="4"]) {
+  background: var(--hue);
+}
+:root[data-theme="dark"] .habits-v2 .hcell:is(.on, .partial) > span,
+:root[data-theme="dark"] .hv-today.on:not(:disabled) { border-color: var(--hue); }
+:root[data-theme="dark"] .hv-today.on:not(:disabled) { color: var(--hue); background: var(--raised); }
+:root[data-theme="dark"] .hcell.on .hv-note-dot { background: var(--primary-ink); }
+:root[data-theme="dark"] :is(.hv-cell-fill, .hv-week-bar i) { opacity: .72; }
+:root[data-theme="dark"] .hv-week-bar.is-current i { opacity: 1; }
+
+:root[data-theme="dark"] .hv-drawer :is(.hv-bar-track i, .hv-map-cell[data-partial="true"]) { background: var(--chart-2); }
+:root[data-theme="dark"] .hv-drawer :is(.hv-bar-track .is-current, .hv-map-cell:is([data-state="done"], [data-level="4"]):not([data-partial="true"])) {
+  background: var(--chart-1);
+}

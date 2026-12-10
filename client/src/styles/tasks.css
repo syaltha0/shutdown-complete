@@ -315,3 +315,5 @@ label.btn { cursor: pointer; }
   .tk .tk-head { margin-bottom: 8px; }
   .tk .tk-quick-help { margin-bottom: 8px; padding-bottom: 8px; }
 }
+
+:root[data-theme="dark"] .week-focus-blocks i { background: var(--hue); }

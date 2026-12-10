@@ -38,3 +38,8 @@
   .b-heatmap { column-gap:4px; row-gap:2px; }
   .b-heatmap a { aspect-ratio:auto; width:100%; height:100%; max-height:none; }
 }
+
+:root[data-theme="dark"] .b-heat .heat-1 { --cell: color-mix(in srgb, var(--hue) 28%, var(--surface)); }
+:root[data-theme="dark"] .b-heat .heat-2 { --cell: color-mix(in srgb, var(--hue) 51%, var(--surface)); }
+:root[data-theme="dark"] .b-heat .heat-3 { --cell: color-mix(in srgb, var(--hue) 75%, var(--surface)); }
+:root[data-theme="dark"] .b-heat .b-heat-future { border-color: var(--line-soft); }

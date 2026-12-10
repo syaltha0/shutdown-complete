@@ -830,3 +830,6 @@ button.bp-chip:hover { background: var(--raised); }
 @media (width > 860px) and (600px <= height <= 700px) and (pointer: fine) {
   .focus-grid .friends :is(.btn, .input, .friends-opt) { min-height: 28px; height: 28px; }
 }
+
+:root[data-theme="dark"] .mini-timer.phase-focus { --phase-color: var(--hue); }
+:root[data-theme="dark"] .focus-panel .btn.primary:not(:disabled, [aria-disabled="true"]) { color: var(--primary-ink); }

@@ -206,3 +206,7 @@
   .year-notes .field { gap: 3px; }
 }
 .year-quarter-strip > .year-quarter-title { display: flex; margin-top: 0; }
+
+:root[data-theme="dark"] .year-view .heat-3 { background: color-mix(in srgb, var(--hue) 65%, var(--surface)); }
+:root[data-theme="dark"] .year-mini.heat-3 { color: var(--text); }
+:root[data-theme="dark"] .year-mini.heat-4 { color: var(--primary-ink); }
