@@ -3,7 +3,7 @@
 // whenever the owner asks; the newest BACKUP_KEEP (default 7) are kept. A restore puts the chosen copy in place at the
 // next start (the copy is checked first, and what is there now is kept as a backup of its own); the server then stops,
 // so Docker's restart policy (or whoever runs it) starts it again.
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, lstatSync } from 'node:fs';
+import { constants as fsConstants, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, lstatSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { Readable, Transform } from 'node:stream';
@@ -106,8 +106,11 @@ const isGzipFile = async (file) => {
   const h = await open(file, 'r');
   try { const b = Buffer.alloc(2); await h.read(b, 0, 2, 0); return b[0] === 0x1f && b[1] === 0x8b; } finally { await h.close(); }
 };
+const OPEN_NOFOLLOW = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW || 0);
+/** Gunzips `source` into `to` while counting what comes out against `max`. */
+const gunzipStream = (source, to, max = expandLimit()) => pipeline(source, createGunzip(), budget(max), createWriteStream(to, { flags: 'wx', mode: 0o600 }));
 /** Gunzips `from` into `to` while counting what comes out against `max`. */
-const gunzipFile = (from, to, max = expandLimit()) => pipeline(createReadStream(from), createGunzip(), budget(max), createWriteStream(to, { flags: 'wx', mode: 0o600 }));
+const gunzipFile = (from, to, max = expandLimit()) => gunzipStream(createReadStream(from), to, max);
 const gzipFile = (from, to) => pipeline(createReadStream(from), createGzip({ level: 6 }), createWriteStream(to, { flags: 'wx', mode: 0o600 }));
 const remove = (f) => { try { rmSync(f, { force: true }); } catch { /* held open a moment longer: left for the next tidy-up */ } };
 
@@ -131,9 +134,35 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
   const dir = join(dataDir, 'backups');
   mkdirSync(dir, { recursive: true });
 
-  const list = () => readdirSync(dir).filter((f) => NAME.test(f) && lstatSync(join(dir, f)).isFile()).map((name) => {
-    const st = statSync(join(dir, name));
-    return { name, size: st.size, at: st.mtime.toISOString(), kind: name.includes('-auto-') ? 'auto' : name.includes('-before-restore-') ? 'before-restore' : name.includes('-upload-') ? 'upload' : 'manual' };
+  /** Single validated lookup: basename matches NAME and lstat confirms a regular file. */
+  function resolveFile(name) {
+    if (typeof name !== 'string' || !NAME.test(name)) return null;
+    const full = join(dir, name);
+    try { return lstatSync(full).isFile() ? full : null; } catch { return null; }
+  }
+
+  /** Opens a validated regular backup file without following symlinks where supported. */
+  async function openRegular(name) {
+    const full = resolveFile(name);
+    if (!full) return null;
+    let handle;
+    try { handle = await open(full, OPEN_NOFOLLOW); } catch { return null; }
+    try {
+      if (!(await handle.stat()).isFile()) { await handle.close(); return null; }
+      return handle;
+    } catch {
+      await handle.close().catch(() => {});
+      return null;
+    }
+  }
+
+  const list = () => readdirSync(dir).flatMap((name) => {
+    const full = resolveFile(name);
+    if (!full) return [];
+    let st;
+    try { st = lstatSync(full); } catch { return []; }
+    if (!st.isFile()) return [];
+    return [{ name, size: st.size, at: st.mtime.toISOString(), kind: name.includes('-auto-') ? 'auto' : name.includes('-before-restore-') ? 'before-restore' : name.includes('-upload-') ? 'upload' : 'manual' }];
   }).sort((a, b) => b.at.localeCompare(a.at));
 
   /** A copy now: `kind` names it (auto, manual, before-restore). The oldest beyond `keep` go. */
@@ -160,16 +189,20 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
 
   /** The chosen copy checked and set to be put in place at the next start; what is there now is backed up first. */
   async function restore(name) {
-    if (!NAME.test(name) || !existsSync(join(dir, name))) return { error: 'not-found' };
+    const handle = await openRegular(name);
+    if (!handle) return { error: 'not-found' };
     const staged = join(dataDir, `.restore-${Date.now()}.db`);
     try {
-      try { await gunzipFile(join(dir, name), staged); }
+      try { await gunzipStream(handle.createReadStream(), staged); }
       catch (e) { return { error: tooLarge(e) ? 'too-large' : 'damaged' }; }
       try { prepareRestore(staged); } catch (error) { return { error: error.message.startsWith('Unsupported database schema version') ? error.message : 'damaged' }; }
       await make('before-restore');
       renameSync(staged, join(dataDir, 'restore-pending.db'));
       return { ok: true };
-    } finally { remove(staged); }
+    } finally {
+      await handle.close().catch(() => {});
+      remove(staged);
+    }
   }
 
   /** A copy brought from elsewhere (a .db.gz of this planner, or a plain .db), streamed in: `source` is a Readable. */
@@ -203,5 +236,10 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
   };
   if (hour >= 0) { setTimeout(daily, 60_000).unref(); setInterval(daily, 30 * 60_000).unref(); }
 
-  return { status: () => attempt, list, make, restore, upload, file: (name) => (list().some(b => b.name === name) ? join(dir, name) : null), stream: (f) => createReadStream(f), keep, hour };
+  async function openStream(name) {
+    const handle = await openRegular(name);
+    return handle ? handle.createReadStream() : null;
+  }
+
+  return { status: () => attempt, list, make, restore, upload, file: resolveFile, open: openStream, keep, hour };
 }
