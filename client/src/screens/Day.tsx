@@ -33,7 +33,7 @@ import { estimateFor, insights } from '../lib/insights';
 import { dayFocus, focusCount, settingsFocus, sourceDayTask, startFocus } from '../lib/focus';
 import { CapacityNote } from '../components/CapacityNote';
 import { BlockEditor, ReviseDialog } from './BlockDialogs';
-import { kindSwatch, PPM, revise, TimeGrid, undoRevision, useNow } from './TimeGrid';
+import { kindSwatch, PPM, revise, TimeGrid, undoRevision, useDayClock } from './TimeGrid';
 import { TemplatesDialog } from '../components/TemplatesDialog';
 import { applyTemplate, templateFromBlocks, weekdayIndex } from '../lib/templates';
 import { Segmented } from '../components/Segmented';
@@ -75,23 +75,22 @@ export function Day({ date }: { date: string }) {
   const dragLen = useRef(30);
   const [pickInbox, setPickInbox] = useState(false);
   const isToday = date === today();
-  const now = useNow(isToday);
-  useEffect(() => {
-    // Keep the current time in the hour gutter without obscuring a nearby tick.
-    const labels = document.querySelectorAll<HTMLElement>('.day-screen .hours span');
-    const marker = document.querySelector('.day-screen .now-tag');
-    labels.forEach(label => {
-      const [hour, minute] = (label.textContent ?? '').split(':').map(Number);
-      label.style.visibility = marker && Math.abs(hour * 60 + minute - now) <= 15 ? 'hidden' : '';
-    });
-    return () => labels.forEach(label => { label.style.visibility = ''; });
-  }, [now, day, settings]);
+  // Settings and blocks define the range. The fitted view may also need room for the current hour.
+  const blocks = day?.columns.flatMap(c => c.blocks) ?? [];
+  const [h0, h1] = gridHours(settings);
+  const planStart = Math.min(h0 * 60, ...blocks.map(b => b.start));
+  const planEnd = Math.max(h1 * 60, ...blocks.map(b => b.end));
+  const extraHour = useDayClock(isToday && fitDay && day != null, now => {
+    const hour = Math.floor(now / 60) * 60;
+    return hour < planStart || hour + 60 > planEnd ? hour : null;
+  });
   const [draftDays, setDraftDays] = useState<number[]>([]);
   const [draft, setDraft] = useState<Block | null>(null);
   const [noGapId, setNoGapId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('block'));
   useEffect(() => { const on = () => setOpenId(new URLSearchParams(location.search).get('block')); window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
   const [revising, setRevising] = useState(false);
+  const revisionMinute = useDayClock(isToday && revising, now => Math.floor(now / 15) * 15);
   const addTrigger = useRef<HTMLButtonElement>(null);
   const reviseTrigger = useRef<HTMLButtonElement>(null);
   const [shownCol, setShownCol] = useState(-1);
@@ -124,7 +123,7 @@ export function Day({ date }: { date: string }) {
     <div className="title-row day-title">
       <div>
         <h1>{title}</h1><time className="meta" dateTime={date}>{numericDate(date)}</time>
-        <p className="sub">{day ? <Finding day={day} isToday={isToday} now={now} past={date < t} /> : ' '}</p>
+        <p className="sub">{day ? <Finding day={day} isToday={isToday} past={date < t} /> : ' '}</p>
       </div>
       <div className="title-actions"><span className="day-view"><CalendarView view="day" date={date} /></span>
         <SaveStamp status={status} />
@@ -155,15 +154,11 @@ export function Day({ date }: { date: string }) {
   }
 
   const col = activeColumn(day);
-  const blocks = day.columns.flatMap((c) => c.blocks);
-  // the grid shows the hours chosen in Settings, or all 24; a block outside them widens it
-  const [h0, h1] = gridHours(settings, isToday ? now : null);
-  const nowHour = fitDay && isToday ? Math.floor(now / 60) * 60 : null;
-  const r0 = Math.min(h0 * 60, nowHour ?? Infinity, ...blocks.map((b) => b.start));
-  const r1 = Math.max(h1 * 60, nowHour == null ? -Infinity : nowHour + 60, ...blocks.map((b) => b.end));
+  const r0 = Math.min(planStart, extraHour ?? Infinity);
+  const r1 = Math.max(planEnd, extraHour == null ? -Infinity : extraHour + 60);
   // a whole day is taller than the screen: it opens at now (today), the first block, or the usual start of the day
-  const focusAt = settings.wholeDay ? (isToday ? now : blocks.length ? Math.min(...blocks.map((b) => b.start)) : settings.startHour * 60) : null;
-  const fitFocusAt = fitDay ? (isToday ? now : blocks.length ? Math.min(...blocks.map((b) => b.start)) : r0) : null;
+  const focusAt = settings.wholeDay ? (isToday ? nowMinutes() : blocks.length ? Math.min(...blocks.map((b) => b.start)) : settings.startHour * 60) : null;
+  const fitFocusAt = fitDay ? (isToday ? nowMinutes() : blocks.length ? Math.min(...blocks.map((b) => b.start)) : r0) : null;
   const floor = Math.max(r0, col.from ?? r0);
   const openBlock = draft ?? col.blocks.find((b) => b.id === openId) ?? null;
   const linked = (settings.calendars ?? []).map((c) => c.id);
@@ -287,12 +282,11 @@ export function Day({ date }: { date: string }) {
     if (a === 'revise' && (col.blocks.length > 0 || day.columns.length > 1) && day.columns.length < MAX_COLUMNS) openRevise();
   };
 
-  const reviseDefault = Math.min(r1 - 15, Math.max(floor + 15, isToday ? Math.floor(now / 15) * 15 : floor + 60));
+  const reviseDefault = Math.min(r1 - 15, Math.max(floor + 15, revisionMinute ?? floor + 60));
   const totals = plannedByKind(col);
   const span = r1 - floor;
   const workMinutes = col.blocks.filter(b => b.kind !== 'personal').reduce((sum,b) => sum + Math.max(0,b.end-b.start),0);
   const planned = col.blocks.reduce((s, b) => s + b.end - b.start, 0);
-  const nowBlock = isToday ? col.blocks.find((b) => now >= b.start && now < b.end && b.kind !== 'personal') ?? null : null;
   const kindsOnScreen = KIND_IDS.filter((k) => blocks.some((b) => b.kind === k));
   // what was really done shows next to the plan on a day that has begun, never on one still to come
   const actual = date <= t ? day.focus?.sessions ?? [] : [];
@@ -410,7 +404,7 @@ export function Day({ date }: { date: string }) {
                 <h2 id="tasks-h">{T.tasks}</h2>
                 <span className="meta num">{(day.tasks.length + incoming.length) ? T.tasksDone(day.tasks.filter((x) => x.done).length, day.tasks.length + incoming.length) : ''}</span>
               </header>
-              <Overload day={day} r0={settings.startHour * 60} r1={settings.endHour * 60} floor={floor} now={isToday ? now : null} past={date < t} />
+              <Overload day={day} r0={settings.startHour * 60} r1={settings.endHour * 60} floor={floor} isToday={isToday} past={date < t} />
               <Checklist label={T.tasks} items={day.tasks} placeholder={T.captureTask} onChange={(tasks) => { syncCards(day.tasks, tasks); update((d) => ({ ...d, tasks })); }} onGrab={grabTask}
                 onSchedule={async (task) => { if (!task.waiting || await confirmAction(T.addBlock, T.waitingBlockConfirm, T.addBlock, T.cancel)) addBlock(task); }}
                 steps
@@ -480,9 +474,7 @@ export function Day({ date }: { date: string }) {
             )}
             {isToday && (day.focus?.active
               ? <a className="card-link" href="/focus" onClick={onLinkClick}>{T.openFocus}</a>
-              : nowBlock && <button type="button" className="btn focus-start" onClick={() => startFocus({ blockId: nowBlock.id, label: nowBlock.label || T.untitledBlock, minutes: settingsFocus(settings).focusMin })}>
-                  <span className="dot" aria-hidden="true" />{T.focusOn(nowBlock.label || T.untitledBlock)}
-                </button>)}
+              : <FocusCurrentBlock blocks={col.blocks} minutes={settingsFocus(settings).focusMin} />)}
             {suggested && <button type="button" className="btn" onClick={() => applyTpl(suggested)}><IconTemplate />{T.tplApplyNamed(suggested.name)}</button>}
             {uncovered.length > 0 && date >= t && <button type="button" className="btn" onClick={blockOutAll}><IconCalendar />{T.calBlockOut(uncovered.length)}</button>}
             {day.columns.length > 1 && (
@@ -498,7 +490,7 @@ export function Day({ date }: { date: string }) {
               {allDayEvents.map((e, k) => <span key={k} className="chip">{e.title}</span>)}
             </div>
           )}
-          <TimeGrid day={day} range={[r0, r1]} now={isToday ? now : null} onColumns={setCols} onOpen={setOpenId} onChange={patchBlock} shownCol={shownCol}
+          <TimeGrid day={day} range={[r0, r1]} isToday={isToday} onColumns={setCols} onOpen={setOpenId} onChange={patchBlock} shownCol={shownCol}
             focusAt={focusAt} fitFocusAt={fitFocusAt} focusKey={date} sessions={actual} drifts={driftKinds}
             preview={drag?.slot ? { ...drag.slot, label: drag.item.text } : null} events={timedEvents} onEvent={blockOutEvent} />
         </section>
@@ -580,8 +572,19 @@ function PlanActions({ day, onAdd, onRevise }: {
   </div>;
 }
 
+function FocusCurrentBlock({ blocks, minutes }: { blocks: Block[]; minutes: number }) {
+  const T = useT();
+  const block = useDayClock(true, now => blocks.find(b => now >= b.start && now < b.end && b.kind !== 'personal'));
+  if (!block) return null;
+  const label = block.label || T.untitledBlock;
+  return <button type="button" className="btn focus-start" onClick={() => startFocus({ blockId: block.id, label, minutes })}>
+    <span className="dot" aria-hidden="true" />{T.focusOn(label)}
+  </button>;
+}
+
 /** The line under the title: the one thing to know about this day. */
-function Finding({ day, isToday, now, past }: { day: DayDoc; isToday: boolean; now: number; past: boolean }) {
+function Finding({ day, isToday, past }: { day: DayDoc; isToday: boolean; past: boolean }) {
+  const now = useDayClock(isToday) ?? 0;
   const T = useT();
   const col = activeColumn(day);
   const rev = day.columns.length > 1 ? T.revisionSuffix(day.columns.length - 1) : '';
@@ -737,7 +740,8 @@ function useCarry(date: string | null, mode: 'ask' | 'auto') {
  * Whether the day's open tasks fit in its free time (Sunsama's workload check): the estimates of tasks not yet on the
  * grid against the time no block takes, from now on for today. Quiet when they fit; a plain warning when they do not.
  */
-function Overload({ day, r0, r1, floor, now, past }: { day: DayDoc; r0: number; r1: number; floor: number; now: number | null; past: boolean }) {
+function Overload({ day, r0, r1, floor, isToday, past }: { day: DayDoc; r0: number; r1: number; floor: number; isToday: boolean; past: boolean }) {
+  const now = useDayClock(isToday);
   const T = useT();
   if (past) return null;
   const col = activeColumn(day);
