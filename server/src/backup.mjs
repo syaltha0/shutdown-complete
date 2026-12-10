@@ -3,10 +3,13 @@
 // whenever the owner asks; the newest BACKUP_KEEP (default 7) are kept. A restore puts the chosen copy in place at the
 // next start (the copy is checked first, and what is there now is kept as a backup of its own); the server then stops,
 // so Docker's restart policy (or whoever runs it) starts it again.
-import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, lstatSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, lstatSync } from 'node:fs';
+import { open } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { Readable, Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { join } from 'node:path';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { createGunzip, createGzip } from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { assertSchemaVersion, migrateFile } from './migrate-sql.mjs';
@@ -83,6 +86,29 @@ function isPlannerDb(file) {
     return d.prepare('PRAGMA foreign_key_check').all().length === 0;
   } catch (error) { if (error.message.startsWith('Unsupported database schema version')) throw error; return false; } finally { try { d?.close(); } catch { /* not open */ } }
 }
+const MB = 1024 * 1024;
+/** Byte budgets: what an upload may send (BACKUP_UPLOAD_MAX_MB) and what a gzip may expand to (BACKUP_EXPAND_MAX_MB). */
+export const uploadLimit = () => (Number(process.env.BACKUP_UPLOAD_MAX_MB) || 512) * MB;
+export const expandLimit = () => (Number(process.env.BACKUP_EXPAND_MAX_MB) || 2048) * MB;
+/** Passes bytes through and fails with code 'too-large' once more than `max` have gone by. */
+function budget(max) {
+  let n = 0;
+  return new Transform({ transform(chunk, _enc, done) {
+    n += chunk.length;
+    if (n > max) { const e = new Error('Backup is larger than the configured limit.'); e.code = 'too-large'; return done(e); }
+    done(null, chunk);
+  } });
+}
+const tooLarge = (e) => e?.code === 'too-large';
+/** Streams `source` into a new private file, within `max` bytes. */
+const stage = (source, file, max) => pipeline(source, budget(max), createWriteStream(file, { flags: 'wx', mode: 0o600 }));
+const isGzipFile = async (file) => {
+  const h = await open(file, 'r');
+  try { const b = Buffer.alloc(2); await h.read(b, 0, 2, 0); return b[0] === 0x1f && b[1] === 0x8b; } finally { await h.close(); }
+};
+/** Gunzips `from` into `to` while counting what comes out against `max`. */
+const gunzipFile = (from, to, max = expandLimit()) => pipeline(createReadStream(from), createGunzip(), budget(max), createWriteStream(to, { flags: 'wx', mode: 0o600 }));
+const gzipFile = (from, to) => pipeline(createReadStream(from), createGzip({ level: 6 }), createWriteStream(to, { flags: 'wx', mode: 0o600 }));
 const remove = (f) => { try { rmSync(f, { force: true }); } catch { /* held open a moment longer: left for the next tidy-up */ } };
 
 /** Offline recovery into an empty directory only. Never opens or replaces an existing server database. */
@@ -91,8 +117,8 @@ export async function restoreInto(source, target) {
   if (readdirSync(target).length) throw new Error('Restore target must be empty; use a new DATA_DIR.');
   const pending = join(target, 'restore-pending.db');
   try {
-    const buf = await readFile(source);
-    await writeFile(pending, buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf) : buf, { flag: 'wx', mode: 0o600 });
+    if (await isGzipFile(source)) await gunzipFile(source, pending);
+    else await pipeline(createReadStream(source), budget(expandLimit()), createWriteStream(pending, { flags: 'wx', mode: 0o600 }));
     prepareRestore(pending);
     renameSync(pending, join(target, 'planner.db'));
   } catch (e) { remove(pending); throw e; }
@@ -117,7 +143,7 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
       db.backupTo(tmp);
       writeManifest(tmp);
       const name = `planner-${kind}-${stampOf()}.db.gz`;
-      await writeFile(join(dir, name), gzipSync(await readFile(tmp), { level: 6 }));
+      await gzipFile(tmp, join(dir, name));
       // the ones kept apart from the count: those made before a restore and uploaded ones
       const counted = list().filter((b) => b.kind === 'auto' || b.kind === 'manual');
       for (const old of counted.slice(keep)) rmSync(join(dir, old.name), { force: true });
@@ -132,8 +158,8 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
     if (!NAME.test(name) || !existsSync(join(dir, name))) return { error: 'not-found' };
     const staged = join(dataDir, `.restore-${Date.now()}.db`);
     try {
-      try { await writeFile(staged, gunzipSync(await readFile(join(dir, name))), { flag: 'wx', mode: 0o600 }); }
-      catch { return { error: 'damaged' }; }
+      try { await gunzipFile(join(dir, name), staged); }
+      catch (e) { return { error: tooLarge(e) ? 'too-large' : 'damaged' }; }
       try { prepareRestore(staged); } catch (error) { return { error: error.message.startsWith('Unsupported database schema version') ? error.message : 'damaged' }; }
       await make('before-restore');
       renameSync(staged, join(dataDir, 'restore-pending.db'));
@@ -141,21 +167,24 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
     } finally { remove(staged); }
   }
 
-  /** A copy brought from elsewhere (a .db.gz of this planner, or a plain .db). */
-  async function upload(buf) {
-    let data = buf;
-    if (buf[0] === 0x1f && buf[1] === 0x8b) { try { data = gunzipSync(buf); } catch { return { error: 'damaged' }; } }
-    const tmp = join(dir, `.up-${Date.now()}.db`);
-    await writeFile(tmp, data);
+  /** A copy brought from elsewhere (a .db.gz of this planner, or a plain .db), streamed in: `source` is a Readable. */
+  async function upload(source) {
+    const id = `${Date.now()}-${randomBytes(4).toString('hex')}`;
+    const raw = join(dir, `.up-${id}.raw`), tmp = join(dir, `.up-${id}.db`), out = join(dir, `.up-${id}.gz`);
     try {
-      prepareRestore(tmp);
-      writeManifest(tmp);
-      data = await readFile(tmp);
-    } catch (error) { return { error: error.message.startsWith('Unsupported database schema version') ? error.message : 'damaged' }; }
-    finally { remove(tmp); }
-    const name = `planner-upload-${stampOf()}.db.gz`;
-    await writeFile(join(dir, name), gzipSync(data));
-    return { name };
+      try { await stage(Buffer.isBuffer(source) ? Readable.from([source]) : source, raw, uploadLimit()); }
+      catch (e) { return { error: tooLarge(e) ? 'too-large' : 'damaged' }; }
+      if (!statSync(raw).size) return { error: 'damaged' };
+      try {
+        if (await isGzipFile(raw)) await gunzipFile(raw, tmp); else renameSync(raw, tmp);
+      } catch (e) { return { error: tooLarge(e) ? 'too-large' : 'damaged' }; }
+      try { prepareRestore(tmp); writeManifest(tmp); }
+      catch (error) { return { error: error.message.startsWith('Unsupported database schema version') ? error.message : 'damaged' }; }
+      await gzipFile(tmp, out);
+      const name = `planner-upload-${stampOf()}.db.gz`;
+      renameSync(out, join(dir, name));
+      return { name };
+    } finally { remove(raw); remove(tmp); remove(out); }
   }
 
   // once a day, after the hour, if today has no automatic copy yet

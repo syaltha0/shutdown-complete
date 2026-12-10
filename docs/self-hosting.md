@@ -159,6 +159,12 @@ Keep `./data` unchanged for rollback. The account UI and legacy `restore <backup
 stage recovery for the next restart instead; they preserve a before-restore backup, and startup
 also saves the current database before replacing it. Do not manually delete SQLite WAL files.
 
+Uploads in the account UI are streamed to a private staging file and refused with 413 once they pass
+`BACKUP_UPLOAD_MAX_MB`, or once a gzip expands past `BACKUP_EXPAND_MAX_MB`; nothing is stored then. For a
+backup larger than that, skip the upload: stop the server and use the offline `restore-new` route above
+(it honours `BACKUP_EXPAND_MAX_MB` too; raise it for that command if needed), or put the file into
+`data/backups` by hand under a `planner-upload-*.db.gz` name.
+
 Run `node tools/e2e/backup-restore.mjs` after `npm run build` for an isolated recovery rehearsal.
 
 ### Settings
@@ -177,6 +183,8 @@ Run `node tools/e2e/backup-restore.mjs` after `npm run build` for an isolated re
 | `PLANNER_PORT` | `3000` | Host port the container is published on (127.0.0.1 only) |
 | `BACKUP_HOUR` | `3` | Hour (server time, 0-23) after which the daily backup is made |
 | `BACKUP_KEEP` | `7` | How many backups are kept |
+| `BACKUP_UPLOAD_MAX_MB` | `512` | Largest backup file the account UI accepts (MB); larger uploads get 413 |
+| `BACKUP_EXPAND_MAX_MB` | `2048` | Largest size an uploaded or restored `.db.gz` may expand to (MB); a bigger one gets 413 |
 | `WEEKLY_HOUR` | `18` | Hour on Sunday the week-in-review e-mail is sent (with e-mail set up) |
 
 
