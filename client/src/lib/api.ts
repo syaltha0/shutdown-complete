@@ -112,6 +112,7 @@ export interface WeekReviewData {
   plan: { done: number; total: number };
   habits: { name: string; days: number }[];
   focusOn: { name: string; minutes: number }[];
+  reasons?: Partial<Record<'interrupted' | 'ranLong' | 'energy' | 'changed', number>>;
   prev: { focused: number; deep: number; shutdowns: number; tasksDone: number };
 }
 export interface BackupState { list: { name: string; size: number; at: string; kind: 'auto' | 'manual' | 'before-restore' | 'upload' }[]; keep: number; hour: number }

@@ -5,6 +5,7 @@ import { clearOpenLoops, handoffTasks, saveHandoffToLists } from '../lib/shutdow
 import { decideMoves } from '../lib/taskDeferral';
 import { isActive } from '../lib/tasks';
 import { FocusLog, focusLogHref } from '../components/FocusLog';
+import { WorkLedger } from '../components/WorkLedger';
 import { useEffect, useRef, useState } from 'react';
 import { drawDayCard } from '../lib/daycard';
 import { useSettings } from '../App';
@@ -231,6 +232,7 @@ export function Shutdown({ date }: { date: string }) {
                 <><FocusLog day={day} date={date} /><p className="focus-line num"><b>{duration(dayFocus(day, settings).minutes)}</b> · {T.focusRow(day.focus!.sessions.length, duration(dayFocus(day, settings).minutes))}</p></>
               )}
               {(minutesOfKind(day, 'deep') > 0 || dayFocus(day, settings).minutes > 0) && <p className="focus-plan muted num">{T.planVsActual(duration(minutesOfKind(day, 'deep')), duration(dayFocus(day, settings).minutes))}</p>}
+              <WorkLedger day={day} update={update} />
             </section>
           )}
 

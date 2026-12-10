@@ -47,10 +47,12 @@ function figures(db, userId, week) {
   const inWeek = (s) => !!s && s >= dates[0] && s <= dates[6];
   const listDone = (inbox.items ?? []).filter((t) => (t.done && inWeek(t.doneAt)) || (!t.done && t.repeat && inWeek(t.lastDone))).length;
   // where the focused time went: a block's subject, else the task, else the session's label
-  const where = new Map();
+  const where = new Map(), reasons = {};
   for (const date of dates) for (const s of docs[date]?.focus?.sessions ?? []) {
     const k = s.subject || s.taskText || s.label || '';
     if (k) where.set(k, (where.get(k) ?? 0) + (s.minutes || 0));
+    // why plans changed, as recorded at the end of each day
+    if (['interrupted', 'ranLong', 'energy', 'changed'].includes(s.reason)) reasons[s.reason] = (reasons[s.reason] ?? 0) + 1;
   }
   const habits = (settings.metrics ?? []).filter((m) => m.kind === 'check').map((m) => ({ name: m.name, days: dates.filter((x) => docs[x]?.metrics?.[m.id] === true).length }));
   const sum = (k) => days.reduce((n, d) => n + d[k], 0);
@@ -58,7 +60,7 @@ function figures(db, userId, week) {
     week, from: dates[0], to: dates[6], days,
     totals: { planned: sum('planned'), deep: sum('deep'), focused: sum('focused'), sessions: sum('sessions'), shutdowns: sum('shutdown'), tasksDone: sum('tasksDone'), tasksAll: sum('tasksAll'), listDone, revisions: sum('revisions') },
     plan: { done: (weekDoc?.items ?? []).filter((x) => x.done && x.text?.trim()).length, total: (weekDoc?.items ?? []).filter((x) => x.text?.trim()).length },
-    habits, focusOn: [...where].map(([name, minutes]) => ({ name, minutes })).sort((a, b) => b.minutes - a.minutes).slice(0, 5),
+    habits, focusOn: [...where].map(([name, minutes]) => ({ name, minutes })).sort((a, b) => b.minutes - a.minutes).slice(0, 5), reasons,
   };
 }
 

@@ -200,7 +200,12 @@ export interface FocusActive {
   sessionId?: string;
 }
 
+/** why a planned block went differently, recorded at the end of the day (optional) */
+export type FocusReason = 'interrupted' | 'ranLong' | 'energy' | 'changed';
 export interface FocusSession {
+  /** 'manual': time worked away from the timer, added afterwards on the end-of-day screen; it counts in every focus total but not in the round cycle */
+  source?: 'manual';
+  reason?: FocusReason;
   id: string;
   blockId: string | null;
   label: string;

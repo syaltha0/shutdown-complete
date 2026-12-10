@@ -203,3 +203,12 @@ input.switch:disabled { opacity: .4; cursor: not-allowed; }
 /* Keep the saved timeline readable when a template has several blocks. */
 .tpl-page .tpl-set-top > .num { font-size: 13px; }
 .tpl-page .tpl-preview { max-width: 68ch; line-height: 1.55; overflow-wrap: anywhere; }
+/* the end-of-day ledger: time worked away from the timer, and why a block went differently */
+.work-ledger { margin-top: 16px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.work-ledger .wl-title { font-size: 14px; font-weight: 500; margin: 0; }
+.work-ledger .wl-about { font-size: 12px; margin: 2px 0 8px; }
+.wl-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.wl-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.wl-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.wl-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.wl-acts .input.sm { max-width: 150px; }

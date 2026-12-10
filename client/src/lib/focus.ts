@@ -19,7 +19,8 @@ export const focusCount = (d: DayDoc) => (d.focus?.sessions ?? []).length;
 
 /** The sessions of the cycle now under way: those logged since the cycle last began (the day's start, or "Reset cycle"). A long break follows every `longEvery` of them. */
 export function cycleDone(f?: { sessions: unknown[]; cycleFrom?: number; skippedRounds?: number } | null): number {
-  const n = f?.sessions?.length ?? 0;
+  // time added afterwards on the end-of-day screen is not a round of the timer
+  const n = (f?.sessions ?? []).filter((s) => (s as { source?: string } | null)?.source !== 'manual').length;
   // a round skipped without counting time still moves the cycle on (the dots and "Session n/N" advance)
   return n - Math.max(0, Math.min(n, Math.floor(f?.cycleFrom ?? 0))) + Math.max(0, Math.floor(f?.skippedRounds ?? 0));
 }

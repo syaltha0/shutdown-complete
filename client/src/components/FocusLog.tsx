@@ -41,7 +41,7 @@ export function FocusLog({ day, date, block, bare, destination }: { day: DayDoc;
     const label = s.label || T.freeFocus;
     const taskLabel = `${T.tkTitle}: ${s.taskText}`;
     return <li key={s.id}>
-      <div>{destination && date !== today() ? label : <a href={date === today() ? '/focus' : focusLogHref(date)} onClick={onLinkClick}>{label}</a>} · <span className="num">{duration(s.minutes)}</span></div>
+      <div>{destination && date !== today() ? label : <a href={date === today() ? '/focus' : focusLogHref(date)} onClick={onLinkClick}>{label}</a>} · <span className="num">{duration(s.minutes)}</span>{s.source === 'manual' && <small className="muted"> · {T.ledger.addedAfter}</small>}</div>
       {s.taskText && <div>{taskHref ? <a href={taskHref} onClick={onLinkClick}>{taskLabel}</a> : taskLabel}</div>}
       {s.intent && <p>{T.intentLabel}: {s.intent}</p>}
       {s.note && <p>{s.note}</p>}

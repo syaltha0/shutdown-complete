@@ -399,6 +399,13 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   shutdownYes: 'Günü kapat',
   shutdownBack: 'Geri dön',
   blockOverlap: (name: string) => `${name} ile çakışıyor`,
+  ledger: {
+    title: 'Gerçekte ne oldu', about: 'Zamanlayıcı dışında çalıştığın süreyi ve bir bloğun neden farklı gittiğini ekle.',
+    logged: (d) => `${d} kayıtlı`, addFor: (m, block) => `${block} için ${m} dakika ekle`,
+    reasonFor: (block) => `${block} neden farklı gitti`, noReason: 'Neden yok',
+    reasons: { interrupted: 'Bölündü', ranLong: 'Uzadı', energy: 'Enerji düşüktü', changed: 'Plan değişti' },
+    addedAfter: 'sonradan eklendi', weekReasons: 'Planlar neden değişti',
+  },
   focusManual: 'elle girildi',
   saveBlock: 'Kaydet',
   cancel: 'Vazgeç',

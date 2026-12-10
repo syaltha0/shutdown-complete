@@ -104,6 +104,7 @@ export function WeekReview({ id }: { id: string }) {
               ))}
             </div>
             {t.revisions > 0 && <p className="muted wr-note">{W.revisions(t.revisions)}</p>}
+            {Object.keys(r.reasons ?? {}).length > 0 && <p className="muted wr-note num">{T.ledger.weekReasons}: {Object.entries(r.reasons!).map(([k, n]) => `${T.ledger.reasons[k as keyof typeof T.ledger.reasons]} ×${n}`).join(', ')}</p>}
           </section>
 
           <section className="panel span-4 wr-breakdown" aria-labelledby="wr-where">
