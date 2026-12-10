@@ -182,7 +182,11 @@ export const api = {
   logout: async () => {
     const reg = await navigator.serviceWorker?.getRegistration();
     const sub = await reg?.pushManager?.getSubscription();
-    if (sub) { await api.pushRemove(sub.endpoint); await sub.unsubscribe(); }
+    // signing out never waits on push cleanup; unsubscribing frees this device for the next account either way
+    if (sub) {
+      await api.pushRemove(sub.endpoint).catch(() => undefined);
+      await sub.unsubscribe().catch(() => false);
+    }
     return post<{ ok: true }>('/api/auth/logout').finally(() => clearOfflineData());
   },
   forgot: (email: string, lang: string) => post<{ ok: true; mail: boolean }>('/api/auth/forgot', { email, lang }),

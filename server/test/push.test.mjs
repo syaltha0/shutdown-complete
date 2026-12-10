@@ -89,3 +89,14 @@ test('only the owner can refresh an endpoint or release it for another account',
   assert.equal(await push.test(other.id), null);
   assert.deepEqual(deliveries, [endpoint, endpoint]);
 });
+
+test('an endpoint held by a suspended account can be taken by the account now using the device', () => {
+  const { db, u: owner } = fixture();
+  const other = db.users.create({ email: 'next@example.org', name: 'Next', password: 'not-used' });
+  const sub = subscription();
+  assert.equal(db.push.put(owner.id, sub).changes, 1);
+  db.users.set(owner.id, { suspended: 1 });
+  assert.equal(db.push.put(other.id, sub).changes, 1);
+  assert.equal(db.push.has(other.id, sub.endpoint), true);
+  assert.equal(db.push.has(owner.id, sub.endpoint), false);
+});
