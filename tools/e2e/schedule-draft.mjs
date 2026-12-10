@@ -1,0 +1,102 @@
+// Schedule draft dialog: shows placed blocks and too-long reason, Cancel writes nothing, Apply adds a revision with linked blocks, Undo restores.
+import { launch } from '../lib/browser.mjs';
+import { startServer, client } from '../lib/server.mjs';
+import { demoAccount, iso } from '../lib/demo.mjs';
+
+const s = await startServer(), api = await demoAccount(client(s.url), { lang: 'en' }), b = await launch();
+const c = await b.newContext({ viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce' });
+await c.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: s.url }]);
+const p = await c.newPage();
+const check = (ok, label) => { if (!ok) throw Error('FAIL ' + label); console.log('PASS ' + label); };
+
+const target = new Date();
+target.setHours(12, 0, 0, 0);
+target.setDate(target.getDate() + 5);
+const dateStr = iso(target);
+const key = 'day:' + dateStr;
+
+try {
+  const settings = (await api.get('settings')).value;
+  await api.put('settings', {
+    ...settings,
+    wholeDay: false,
+    startHour: 9,
+    endHour: 17,
+    interruptionReserve: 0,
+    appointmentBuffer: 0,
+    schedule: [],
+  });
+
+  const baseDay = (await api.get(key)).value;
+  await api.put(key, {
+    ...baseDay,
+    columns: [
+      {
+        from: null,
+        closedAt: null,
+        blocks: [
+          { id: 'mtg-1', start: 660, end: 780, label: 'Team sync', note: '', kind: 'meeting' },
+        ],
+      },
+    ],
+  });
+
+  const baseInbox = (await api.get('inbox')).value;
+  await api.put('inbox', {
+    ...baseInbox,
+    items: [
+      ...(baseInbox?.items ?? []),
+      { id: 'draft-t1', text: 'Write design spec', done: false, due: dateStr, estimate: 60 },
+      { id: 'draft-t2', text: 'Review pull request', done: false, due: dateStr, estimate: 45 },
+      { id: 'draft-t3', text: 'Marathon refactor', done: false, due: dateStr, estimate: 480 },
+    ],
+  });
+
+  const before = (await api.get(key)).value;
+
+  await p.goto(`${s.url}/day/${dateStr}`);
+  await p.getByText('Team sync').first().waitFor();
+
+  const openDraft = async () => {
+    await p.getByRole('button', { name: 'Draft schedule', exact: true }).click();
+    await p.locator('dialog[open] [data-testid=draft-summary]').waitFor();
+  };
+
+  await openDraft();
+  const placedRows = p.locator('dialog[open] [data-testid=draft-blocks] [data-draft-kind=placed]');
+  check(await placedRows.count() === 2, 'two eligible tasks are placed');
+  const placedText = await p.locator('dialog[open] [data-testid=draft-blocks]').innerText();
+  check(placedText.includes('Write design spec') && placedText.includes('Review pull request'), 'placed rows show both tasks');
+  check(placedText.includes('Team sync'), 'fixed meeting anchor is shown');
+
+  const tooLongRow = p.locator('dialog[open] [data-testid=draft-unplaced] [data-reason=too-long]');
+  check(await tooLongRow.count() === 1, 'too-long task is in Did not fit with reason too-long');
+  check((await tooLongRow.innerText()).includes('Marathon refactor'), 'too-long row names the task');
+
+  // Cancel writes nothing
+  await p.locator('dialog[open]').getByRole('button', { name: 'Cancel', exact: true }).click();
+  await p.waitForTimeout(1000);
+  check(JSON.stringify((await api.get(key)).value) === JSON.stringify(before), 'Cancel writes nothing');
+
+  // Apply adds a revision column with linked blocks
+  await openDraft();
+  await p.locator('dialog[open] button.btn.primary').click();
+  await p.getByText('Write design spec').first().waitFor();
+  await p.waitForTimeout(1000);
+
+  const afterApply = (await api.get(key)).value;
+  check(afterApply.columns.length === 2, 'Apply adds a revision column');
+  const activeBlocks = afterApply.columns.at(-1).blocks;
+  const linked = activeBlocks.filter((blk) => blk.task?.id === 'draft-t1' || blk.task?.id === 'draft-t2');
+  check(linked.length === 2, 'revision column contains linked blocks for placed tasks');
+
+  // Undo restores the original single column
+  await p.getByRole('button', { name: 'Undo revision', exact: true }).click();
+  await p.waitForTimeout(1000);
+  const afterUndo = (await api.get(key)).value;
+  check(afterUndo.columns.length === 1, 'Undo restores original column count');
+  check(afterUndo.columns[0].blocks.length === 1 && afterUndo.columns[0].blocks[0].label === 'Team sync', 'Undo restores original blocks');
+} finally {
+  await b.close();
+  s.stop();
+}

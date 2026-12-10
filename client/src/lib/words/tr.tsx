@@ -573,6 +573,31 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   tplSave: 'Şablonu kaydet', tplNothingToSave: 'Önce bu güne birkaç blok ekle.',
   tplSettings: 'Gün şablonları', tplSettingsAbout: 'İdeal hafta gibi tekrar eden günler: 9’da ders, öğlene kadar derin odak, 18’de koşu. Herhangi bir günden kaydet (Zaman blokları → Şablonlar); seçtiğin günlerde boş bir gün onu önerir.',
   tplDelete: (n) => `${n} sil`,
+  draftButton: 'Program taslağı',
+  draftTitle: 'Program taslağı',
+  draftApply: 'Revizyon olarak uygula',
+  draftApplied: (n) => `Taslak uygulandı (${n} blok)`,
+  draftWindow: (from, to, reserve = 0) => reserve > 0 ? `${from}–${to} (${reserve} dk pay)` : `${from}–${to}`,
+  draftSummary: (placed, unplaced, finish) => {
+    const parts = [`${placed} yerleşti`];
+    if (unplaced > 0) parts.push(`${unplaced} sığmadı`);
+    if (finish) parts.push(`${finish}’te biter`);
+    return parts.join(' · ');
+  },
+  draftTasksHeading: 'Yerleştirilecek görevler',
+  draftBlocksHeading: 'Önerilen bloklar',
+  draftUnplacedHeading: 'Sığmadı',
+  draftFixed: 'Sabit',
+  draftNoBlocks: 'Henüz yerleşen blok yok.',
+  draftColumnLimit: 'Bu gün için revizyon sütunu kalmadı.',
+  draftReasonNoEstimate: 'Tahmin yok',
+  draftReasonBlocked: 'Açık ön koşul bekliyor',
+  draftReasonPrereqUnplaced: 'Ön koşul sığmadı',
+  draftReasonTooLong: (req, gap) => `${req} gerekiyor (en büyük boşluk ${gap})`,
+  draftReasonPastClosing: 'Kapanıştan sonra',
+  draftReasonAlreadyScheduled: 'Zaten planda',
+  draftMinutesPh: 'dk',
+  draftEstimateLabel: (text) => `${text} için dakika tahmini`,
   dragTask: (t) => `“${t}” görevini zaman ızgarasına sürükle`,
   scheduleTask: (t) => `“${t}” görevini planla`,
   printDay: 'Yazdır', printTitle: 'Bu günü yazdır ya da PDF olarak kaydet',

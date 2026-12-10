@@ -36,6 +36,8 @@ import { CapacityNote } from '../components/CapacityNote';
 import { BlockEditor, ReviseDialog } from './BlockDialogs';
 import { kindSwatch, PPM, revise, TimeGrid, undoRevision, useDayClock } from './TimeGrid';
 import { TemplatesDialog } from '../components/TemplatesDialog';
+import { collectEligibleDraftTasks, ScheduleDraftDialog } from '../components/ScheduleDraftDialog';
+import { applyScheduleDraft, type ScheduleDraftPlan } from '../lib/scheduleDraft';
 import { applyTemplate, templateFromBlocks, weekdayIndex } from '../lib/templates';
 import { Segmented } from '../components/Segmented';
 import { eventUid, useCalendar, type CalEvent } from '../lib/calendar';
@@ -91,9 +93,11 @@ export function Day({ date }: { date: string }) {
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('block'));
   useEffect(() => { const on = () => setOpenId(new URLSearchParams(location.search).get('block')); window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
   const [revising, setRevising] = useState(false);
-  const revisionMinute = useDayClock(isToday && revising, now => Math.floor(now / 15) * 15);
+  const [draftOpen, setDraftOpen] = useState(false);
+  const revisionMinute = useDayClock(isToday && (revising || draftOpen), now => Math.floor(now / 15) * 15);
   const addTrigger = useRef<HTMLButtonElement>(null);
   const reviseTrigger = useRef<HTMLButtonElement>(null);
+  const draftTrigger = useRef<HTMLButtonElement>(null);
   const [shownCol, setShownCol] = useState(-1);
   const shortcut = useShortcut();
   const swipe = useSwipeNav(`/day/${addDays(date, -1)}`, `/day/${addDays(date, 1)}`);
@@ -293,6 +297,16 @@ export function Day({ date }: { date: string }) {
   };
 
   const reviseDefault = Math.min(r1 - 15, Math.max(floor + 15, revisionMinute ?? floor + 60));
+  // a schedule draft is applied as a revision at the same point "Revise from now" would use (today) or the plan's floor (a later day)
+  const draftAt = isToday ? reviseDefault : Math.max(r0, col.from != null ? col.from + 15 : r0);
+  const { eligible: eligibleDraftTasks, allTasks: allDraftTasks } = collectEligibleDraftTasks(date, day.tasks, inbox?.items ?? [], col.blocks);
+  const canDraft = date >= t && !day.shutdown.done && eligibleDraftTasks.length > 0;
+  function applyDraft(plan: ScheduleDraftPlan) {
+    update((d) => applyScheduleDraft(d, plan, draftAt));
+    setDraftOpen(false);
+    setShownCol(-1);
+    offerUndo(T.draftApplied(plan.placed.length), () => setCols(undoRevision));
+  }
   const totals = plannedByKind(col);
   const span = r1 - floor;
   const workMinutes = col.blocks.filter(b => b.kind !== 'personal').reduce((sum,b) => sum + Math.max(0,b.end-b.start),0);
@@ -453,6 +467,9 @@ export function Day({ date }: { date: string }) {
           <div className="plan-head">
             <h2 id="plan-h">{T.timeBlocks}</h2>
             <button type="button" className="btn ghost tpl-btn" onClick={() => setTplOpen(true)}><IconTemplate />{T.tplButton}</button>
+            {canDraft && (
+              <button ref={draftTrigger} type="button" className="btn ghost draft-btn" onClick={() => setDraftOpen(true)}>{T.draftButton}</button>
+            )}
             <details className="plan-guide">
               <summary>{T.dayGuide}</summary>
               <div className="plan-guide-body">
@@ -533,6 +550,21 @@ export function Day({ date }: { date: string }) {
           updateSettings((s) => ({ ...s, templates: [...(s.templates ?? []), templateFromBlocks(name, days, col.blocks)] }));
           setTplOpen(false);
         }}
+      />
+      <ScheduleDraftDialog
+        open={draftOpen}
+        date={date}
+        from={draftAt}
+        dayEnd={r1}
+        blocks={col.blocks}
+        eligibleTasks={eligibleDraftTasks}
+        allTasks={allDraftTasks}
+        events={timedEvents}
+        settings={settings}
+        atColumnLimit={day.columns.length >= MAX_COLUMNS}
+        triggerRef={draftTrigger}
+        onApply={applyDraft}
+        onClose={() => setDraftOpen(false)}
       />
       {drag && <div className="drag-chip" style={{ transform: `translate(${drag.x + 12}px, ${drag.y + 10}px)` }} aria-hidden="true">{drag.item.text}</div>}
       <ReviseDialog
