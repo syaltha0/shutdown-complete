@@ -1,0 +1,414 @@
+import { useEffect, useRef, useState } from 'react';
+import { dragBlock } from '../lib/blockDrag';
+import { clock, shortDate, weekdayShort } from '../lib/dates';
+import { useT } from '../lib/i18n';
+import { layoutBlocks, moveBlockAcrossDays } from '../lib/layout';
+import { activeColumn, emptyDay, type Block, type DayDoc, type Settings } from '../lib/model';
+import { onLinkClick } from '../lib/router';
+import { updateKey } from '../lib/useDoc';
+import { Pop } from './Pop';
+
+const WEEK_PPM = 0.65;
+const HOLD_MS = 320;
+
+interface DragState {
+  block: Block;
+  sourceDate: string;
+  targetDate: string;
+  start: number;
+  end: number;
+  x0: number;
+  y0: number;
+  pointerId: number;
+  moved: boolean;
+}
+
+interface UndoEntry {
+  sourceDate: string;
+  targetDate: string;
+  prevSourceBlocks: Block[];
+  prevTargetBlocks: Block[];
+}
+
+function replaceActiveBlocks(doc: DayDoc, blocks: Block[]): DayDoc {
+  const cols = doc.columns.length ? doc.columns.slice() : [{ from: null, closedAt: null, blocks: [] }];
+  const last = cols[cols.length - 1];
+  cols[cols.length - 1] = { ...last, blocks };
+  return { ...doc, columns: cols };
+}
+
+export function WeekCalendar({
+  days,
+  dayDocs,
+  todayDate,
+  settings,
+}: {
+  days: string[];
+  dayDocs: Map<string, DayDoc> | null;
+  todayDate: string;
+  settings: Settings;
+}) {
+  const T = useT();
+  const r0 = settings.wholeDay ? 0 : settings.startHour * 60;
+  const r1 = settings.wholeDay ? 24 * 60 : settings.endHour * 60;
+  const hours = Array.from({ length: Math.max(1, Math.floor((r1 - r0) / 60)) }, (_, i) => r0 + i * 60);
+  const bodyHeight = (r1 - r0) * WEEK_PPM;
+
+  const [overrides, setOverrides] = useState<Map<string, Block[]>>(() => new Map());
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const [notice, setNotice] = useState<{ text: string; tone?: 'error' } | null>(null);
+  const [undo, setUndo] = useState<UndoEntry | null>(null);
+  const [selected, setSelected] = useState<{ date: string; block: Block } | null>(null);
+  const selectedRef = useRef<HTMLButtonElement | null>(null);
+  const colRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const holdTimer = useRef<number | undefined>(undefined);
+  const holdStart = useRef<{ x: number; y: number } | null>(null);
+
+  const weekKey = days[0];
+  useEffect(() => {
+    setOverrides(new Map());
+    setSelected(null);
+    setNotice(null);
+    setUndo(null);
+  }, [weekKey]);
+
+  const blocksFor = (d: string): Block[] => {
+    const ov = overrides.get(d);
+    if (ov) return ov;
+    const doc = dayDocs?.get(`day:${d}`);
+    return doc ? activeColumn(doc).blocks : [];
+  };
+
+  function dayAtX(clientX: number, fallback: string): string {
+    for (const d of days) {
+      const el = colRefs.current.get(d);
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (clientX >= rect.left && clientX <= rect.right) return d;
+    }
+    return fallback;
+  }
+
+  function applyMove(sourceDate: string, targetDate: string, blockId: string, desiredStart: number) {
+    const sourceBlocks = blocksFor(sourceDate);
+    const targetBlocks = blocksFor(targetDate);
+    const res = moveBlockAcrossDays({
+      sourceDate,
+      targetDate,
+      todayDate,
+      sourceBlocks,
+      targetBlocks,
+      blockId,
+      desiredStart,
+      dayStart: r0,
+      dayEnd: r1,
+    });
+    if (!res.ok) {
+      setNotice({
+        text: res.reason === 'not-future' ? T.weekCalendar.cantMovePast : T.weekCalendar.noFreeSlot,
+        tone: 'error',
+      });
+      return false;
+    }
+
+    const nextOverrides = new Map(overrides);
+    nextOverrides.set(sourceDate, res.sourceBlocks);
+    nextOverrides.set(targetDate, res.targetBlocks);
+    setOverrides(nextOverrides);
+
+    if (sourceDate === targetDate) {
+      void updateKey<DayDoc>(`day:${sourceDate}`, emptyDay, (doc) => replaceActiveBlocks(doc, res.targetBlocks));
+    } else {
+      void updateKey<DayDoc>(`day:${sourceDate}`, emptyDay, (doc) => replaceActiveBlocks(doc, res.sourceBlocks));
+      void updateKey<DayDoc>(`day:${targetDate}`, emptyDay, (doc) => replaceActiveBlocks(doc, res.targetBlocks));
+    }
+
+    setUndo({
+      sourceDate,
+      targetDate,
+      prevSourceBlocks: sourceBlocks,
+      prevTargetBlocks: targetBlocks,
+    });
+    const label = res.block.label || T.untitled;
+    const dayLabel = `${weekdayShort(targetDate)} ${shortDate(targetDate)}`;
+    const timeLabel = clock(res.start);
+    setNotice({
+      text: res.snapped ? T.weekCalendar.movedSnapped(label, dayLabel, timeLabel) : T.weekCalendar.moved(label, dayLabel, timeLabel),
+    });
+    return true;
+  }
+
+  function performUndo() {
+    if (!undo) return;
+    const { sourceDate, targetDate, prevSourceBlocks, prevTargetBlocks } = undo;
+    const nextOverrides = new Map(overrides);
+    nextOverrides.set(sourceDate, prevSourceBlocks);
+    if (targetDate !== sourceDate) nextOverrides.set(targetDate, prevTargetBlocks);
+    setOverrides(nextOverrides);
+
+    void updateKey<DayDoc>(`day:${sourceDate}`, emptyDay, (doc) => replaceActiveBlocks(doc, prevSourceBlocks));
+    if (targetDate !== sourceDate) {
+      void updateKey<DayDoc>(`day:${targetDate}`, emptyDay, (doc) => replaceActiveBlocks(doc, prevTargetBlocks));
+    }
+    setUndo(null);
+    setNotice({ text: T.weekCalendar.undone });
+  }
+
+  function clearHold() {
+    if (holdTimer.current != null) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = undefined;
+    }
+    holdStart.current = null;
+  }
+
+  function onBlockPointerDown(e: React.PointerEvent<HTMLButtonElement>, date: string, block: Block) {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const isFuture = date > todayDate;
+    if (!isFuture) return;
+
+    const initial: DragState = {
+      block,
+      sourceDate: date,
+      targetDate: date,
+      start: block.start,
+      end: block.end,
+      x0: e.clientX,
+      y0: e.clientY,
+      pointerId: e.pointerId,
+      moved: false,
+    };
+
+    if (e.pointerType === 'touch') {
+      holdStart.current = { x: e.clientX, y: e.clientY };
+      const target = e.currentTarget;
+      holdTimer.current = window.setTimeout(() => {
+        holdTimer.current = undefined;
+        try { target.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+        setDrag({ ...initial, moved: true });
+      }, HOLD_MS);
+      return;
+    }
+
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag(initial);
+  }
+
+  function onBlockPointerMove(e: React.PointerEvent<HTMLButtonElement>) {
+    if (holdStart.current && holdTimer.current != null) {
+      if (Math.hypot(e.clientX - holdStart.current.x, e.clientY - holdStart.current.y) > 8) clearHold();
+      return;
+    }
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const moved = drag.moved || Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 4;
+    if (!moved) return;
+    const targetDate = dayAtX(e.clientX, drag.targetDate);
+    const times = dragBlock(drag.block, 'move', (e.clientY - drag.y0) / WEEK_PPM, r0, r1);
+    setDrag({ ...drag, moved: true, targetDate, start: times.start, end: times.end });
+  }
+
+  function onBlockPointerUp(e: React.PointerEvent<HTMLButtonElement>, date: string, block: Block) {
+    clearHold();
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const d = drag;
+    setDrag(null);
+    if (d.moved) {
+      e.preventDefault();
+      if (d.targetDate !== d.sourceDate || d.start !== d.block.start) {
+        applyMove(d.sourceDate, d.targetDate, d.block.id, d.start);
+      }
+      return;
+    }
+    selectedRef.current = e.currentTarget;
+    setSelected({ date, block });
+  }
+
+  function onBlockPointerCancel() {
+    clearHold();
+    setDrag(null);
+  }
+
+  const futureDays = days.filter((d) => d > todayDate);
+
+  return (
+    <section className="panel flush week-cal-panel" aria-labelledby="wcal-h" data-testid="week-calendar">
+      <header className="week-cal-head">
+        <div>
+          <h2 id="wcal-h">{T.weekCalendar.title}</h2>
+          <span className="meta hide-phone">{T.weekCalendar.hint}</span>
+        </div>
+        <div className="week-cal-actions">
+          {notice && (
+            <span className={`week-cal-notice${notice.tone === 'error' ? ' is-error' : ''}`} role="status" data-testid="week-cal-notice">
+              {notice.text}
+            </span>
+          )}
+          {undo && (
+            <button type="button" className="btn ghost" onClick={performUndo} data-testid="week-cal-undo">
+              {T.undo}
+            </button>
+          )}
+        </div>
+      </header>
+
+      <div className="week-cal-scroll">
+        <div className="week-cal-grid">
+          <div className="week-cal-corner" aria-hidden="true" />
+          {days.map((d) => {
+            const isToday = d === todayDate;
+            const isPast = d < todayDate;
+            const isTarget = drag?.moved && drag.targetDate === d;
+            const targetRefused = isTarget && d <= todayDate;
+            return (
+              <div
+                key={d}
+                className={`week-cal-dayhead${isToday ? ' is-today' : ''}${isPast ? ' is-past' : ''}${isTarget ? ' is-drop' : ''}${targetRefused ? ' is-refused' : ''}`}
+              >
+                <a href={`/day/${d}`} onClick={onLinkClick}>
+                  <b>{weekdayShort(d)}</b>
+                  <small className="num">{shortDate(d)}</small>
+                </a>
+              </div>
+            );
+          })}
+
+          <div className="week-cal-axis" style={{ height: bodyHeight }} aria-hidden="true">
+            {hours.map((m) => (
+              <div key={m} className="week-cal-hour num" style={{ top: (m - r0) * WEEK_PPM }}>
+                {clock(m)}
+              </div>
+            ))}
+          </div>
+
+          {days.map((d) => {
+            const isFuture = d > todayDate;
+            const isToday = d === todayDate;
+            const isPast = d < todayDate;
+            const blocks = blocksFor(d);
+            const lanes = layoutBlocks(blocks);
+            const isTarget = drag?.moved && drag.targetDate === d;
+            const targetRefused = isTarget && !isFuture;
+
+            return (
+              <div
+                key={d}
+                ref={(el) => {
+                  if (el) colRefs.current.set(d, el);
+                  else colRefs.current.delete(d);
+                }}
+                data-week-day={d}
+                data-future={isFuture ? 'true' : 'false'}
+                className={`week-cal-col${isToday ? ' is-today' : ''}${isPast ? ' is-past' : ''}${isTarget ? ' is-drop' : ''}${targetRefused ? ' is-refused' : ''}`}
+                style={{ height: bodyHeight }}
+              >
+                {hours.map((m) => (
+                  <div key={m} className="week-cal-line" style={{ top: (m - r0) * WEEK_PPM }} aria-hidden="true" />
+                ))}
+
+                {isTarget && drag && (
+                  <div
+                    className={`block ghost week-cal-ghost${targetRefused ? ' is-refused' : ''}`}
+                    aria-hidden="true"
+                    style={{
+                      top: (drag.start - r0) * WEEK_PPM + 1,
+                      height: Math.max(18, (drag.end - drag.start) * WEEK_PPM - 2),
+                    }}
+                  >
+                    <span className="bl">{drag.block.label || T.untitled}</span>
+                    <span className="bt num">{clock(drag.start)}–{clock(drag.end)}</span>
+                  </div>
+                )}
+
+                {blocks.map((b) => {
+                  const top = (b.start - r0) * WEEK_PPM + 1;
+                  const height = Math.max(18, (b.end - b.start) * WEEK_PPM - 2);
+                  const pos = lanes.get(b.id) ?? { lane: 0, lanes: 1 };
+                  const isDraggingThis = drag?.moved && drag.sourceDate === d && drag.block.id === b.id;
+                  const widthPct = 100 / pos.lanes;
+                  const leftPct = pos.lane * widthPct;
+
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      data-testid="week-block"
+                      data-block-id={b.id}
+                      data-date={d}
+                      className={`block k-${b.kind} week-cal-block${isFuture ? ' is-movable' : ' is-locked'}${isDraggingThis ? ' is-origin' : ''}${height < 30 ? ' tiny' : ''}`}
+                      style={{
+                        top,
+                        height,
+                        left: `calc(${leftPct}% + 2px)`,
+                        width: `calc(${widthPct}% - 4px)`,
+                      }}
+                      aria-label={`${b.label || T.untitled}, ${weekdayShort(d)} ${clock(b.start)}–${clock(b.end)}`}
+                      onPointerDown={(e) => onBlockPointerDown(e, d, b)}
+                      onPointerMove={onBlockPointerMove}
+                      onPointerUp={(e) => onBlockPointerUp(e, d, b)}
+                      onPointerCancel={onBlockPointerCancel}
+                      onClick={(e) => {
+                        // Keyboard activation (Enter/Space) triggers click without pointer events.
+                        if (e.detail === 0 || !isFuture) {
+                          selectedRef.current = e.currentTarget;
+                          setSelected({ date: d, block: b });
+                        }
+                      }}
+                    >
+                      <span className="bl">{b.label || T.untitled}</span>
+                      {height >= 30 && <span className="bt num">{clock(b.start)}–{clock(b.end)}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <Pop
+        triggerRef={selectedRef}
+        open={selected != null}
+        onClose={() => setSelected(null)}
+        title={selected?.block.label || T.untitled}
+        className="week-cal-pop"
+      >
+        {selected && (
+          <div className="week-cal-pop-body" data-testid="week-block-pop">
+            <div className="week-cal-pop-meta num">
+              {weekdayShort(selected.date)} {shortDate(selected.date)} · {clock(selected.block.start)}–{clock(selected.block.end)}
+            </div>
+            {selected.date > todayDate ? (
+              <div className="week-cal-move-list">
+                <div className="week-cal-move-label">{T.weekCalendar.moveTo}</div>
+                <div className="day-chips">
+                  {futureDays.map((target) => (
+                    <button
+                      key={target}
+                      type="button"
+                      disabled={target === selected.date}
+                      aria-pressed={target === selected.date}
+                      data-move-to={target}
+                      onClick={() => {
+                        const ok = applyMove(selected.date, target, selected.block.id, selected.block.start);
+                        if (ok) setSelected(null);
+                      }}
+                    >
+                      {weekdayShort(target)} {shortDate(target)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="muted" style={{ margin: 0, fontSize: 13 }}>{T.weekCalendar.pastLocked}</p>
+            )}
+            <div className="week-cal-pop-foot">
+              <a className="card-link" href={`/day/${selected.date}`} onClick={(e) => { setSelected(null); onLinkClick(e); }}>
+                {T.weekCalendar.openDay}
+              </a>
+            </div>
+          </div>
+        )}
+      </Pop>
+    </section>
+  );
+}

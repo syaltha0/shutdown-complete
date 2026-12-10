@@ -122,3 +122,88 @@ export function suggestBlockStart(
   const fallback = Math.max(start, Math.min(end - 30, lastEnd));
   return { start: fallback, end: Math.min(end, fallback + length), noGap: true };
 }
+
+export type MoveBlockResult<T extends Interval & { id: string }> =
+  | { ok: true; block: T; start: number; end: number; snapped: boolean; sourceBlocks: T[]; targetBlocks: T[] }
+  | { ok: false; reason: 'not-future' | 'not-found' | 'no-slot' };
+
+/** Find the nearest free slot of `length` minutes within [dayStart, dayEnd] that does not overlap `occupied`. */
+export function findNearestFreeSlot(
+  occupied: readonly Interval[],
+  desiredStart: number,
+  length: number,
+  dayStart: number,
+  dayEnd: number,
+): { start: number; end: number; snapped: boolean } | null {
+  if (length <= 0 || length > dayEnd - dayStart) return null;
+  const target = Math.max(dayStart, Math.min(dayEnd - length, desiredStart));
+  const overlaps = occupied.some((b) => target < b.end && b.start < target + length);
+  if (!overlaps) return { start: target, end: target + length, snapped: false };
+
+  const sorted = [...occupied]
+    .map((b) => ({ start: Math.max(dayStart, b.start), end: Math.min(dayEnd, b.end) }))
+    .filter((b) => b.end > b.start)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+
+  let best: number | null = null;
+  let bestDist = Infinity;
+  const consider = (gapStart: number, gapEnd: number) => {
+    if (gapEnd - gapStart < length) return;
+    const cand = Math.max(gapStart, Math.min(target, gapEnd - length));
+    const dist = Math.abs(cand - target);
+    if (dist < bestDist || (dist === bestDist && (best == null || cand < best))) {
+      best = cand;
+      bestDist = dist;
+    }
+  };
+
+  let cursor = dayStart;
+  for (const b of sorted) {
+    if (b.start > cursor) consider(cursor, b.start);
+    if (b.end > cursor) cursor = b.end;
+  }
+  if (dayEnd > cursor) consider(cursor, dayEnd);
+  return best == null ? null : { start: best, end: best + length, snapped: true };
+}
+
+/**
+ * Move a future planned block from `sourceDate` to `targetDate` (same week) at `desiredStart`.
+ * Keeps the block's identity and metadata; snaps to the nearest free slot of the same length on overlap,
+ * or refuses if today/past or no free slot exists.
+ */
+export function moveBlockAcrossDays<T extends Interval & { id: string }>(args: {
+  sourceDate: string;
+  targetDate: string;
+  todayDate: string;
+  sourceBlocks: readonly T[];
+  targetBlocks: readonly T[];
+  blockId: string;
+  desiredStart: number;
+  dayStart: number;
+  dayEnd: number;
+}): MoveBlockResult<T> {
+  const { sourceDate, targetDate, todayDate, sourceBlocks, targetBlocks, blockId, desiredStart, dayStart, dayEnd } = args;
+  if (sourceDate <= todayDate || targetDate <= todayDate) return { ok: false, reason: 'not-future' };
+  const block = sourceBlocks.find((b) => b.id === blockId);
+  if (!block) return { ok: false, reason: 'not-found' };
+
+  const sameDay = sourceDate === targetDate;
+  const remainingSource = sourceBlocks.filter((b) => b.id !== blockId);
+  const otherTarget = sameDay ? remainingSource : [...targetBlocks];
+  const length = block.end - block.start;
+  const slot = findNearestFreeSlot(otherTarget, desiredStart, length, dayStart, dayEnd);
+  if (!slot) return { ok: false, reason: 'no-slot' };
+
+  const moved: T = { ...block, start: slot.start, end: slot.end };
+  const nextTarget = [...otherTarget, moved].sort((a, b) => a.start - b.start || a.end - b.end || a.id.localeCompare(b.id));
+  return {
+    ok: true,
+    block: moved,
+    start: slot.start,
+    end: slot.end,
+    snapped: slot.snapped,
+    sourceBlocks: sameDay ? nextTarget : remainingSource,
+    targetBlocks: nextTarget,
+  };
+}
+

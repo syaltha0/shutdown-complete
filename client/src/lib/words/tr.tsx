@@ -1273,6 +1273,18 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     capacityBar: (fixed, planned, estimated, free) => `${fixed} sabit, ${planned} derin iş, ${estimated} görev tahmini, ${free} boş`,
     capacityNoEstimate: (n) => `${n} görevin süresi yok`,
   },
+  weekCalendar: {
+    title: 'Haftalık program',
+    hint: 'Gelecekteki bir bloğu başka bir güne sürükle ya da açıp taşı.',
+    moveTo: 'Şuraya taşı…',
+    openDay: 'Günü aç',
+    pastLocked: 'Bugün ve geçmiş günler Gün ekranında revize edilir.',
+    cantMovePast: 'Burada yalnızca gelecek günlerin blokları taşınabilir.',
+    noFreeSlot: 'O günde bu uzunlukta boş aralık yok.',
+    moved: (label, day, time) => `“${label}” ${day} ${time} saatine taşındı.`,
+    movedSnapped: (label, day, time) => `“${label}” ${day} ${time} saatine taşındı (en yakın boş aralık).`,
+    undone: 'Taşıma geri alındı.',
+  },
   undo: 'Geri al', deleted: (what) => `Silindi: ${what}`, metricWord: 'metrik',
   needsAttention: (n) => `Sunucu ayarlarında seni bekleyen ${n} şey var`,
   keys: {
