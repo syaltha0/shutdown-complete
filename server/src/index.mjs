@@ -24,7 +24,8 @@ import { socialRoutes } from './social.mjs';
 import { teamRoutes } from './teams.mjs';
 import { davRoutes } from './caldav.mjs';
 import { davSync } from './davsync.mjs';
-import { applyPendingRestore, backups } from './backup.mjs';
+import { applyPendingRestore, backups, uploadLimit } from './backup.mjs';
+import { Readable } from 'node:stream';
 import { review, WEEK, weeklyMails } from './weekly.mjs';
 import { appOrigin as APP_URL, mailEnabled, sendTestMail, sendMail, sendApproved, sendEmailChange, sendEmailChanged, sendInvite, sendPasswordChanged, sendRequest, sendReset, sendVerify, sendWaiting } from './mail.mjs';
 import { b64url, newChallenge, verifyAssertion, verifyRegistration } from './webauthn.mjs';
@@ -911,10 +912,11 @@ app.get('/api/admin/backups/:name', (c) => {
 });
 app.post('/api/admin/backups/upload', async (c) => {
   if (limited(`backup:${uid(c)}`, 12, 3600_000)) return fail(c, 'too-many', 429);
-  const buf = Buffer.from(await c.req.arrayBuffer());
-  if (!buf.length || buf.length > 512 * 1024 * 1024) return fail(c, 'damaged');
-  const r = await bk.upload(buf);
-  if (r.error) return fail(c, r.error);
+  const declared = Number(c.req.header('content-length'));
+  if (declared > uploadLimit()) return fail(c, 'too-large', 413);
+  if (!c.req.raw.body) return fail(c, 'damaged');
+  const r = await bk.upload(Readable.fromWeb(c.req.raw.body));
+  if (r.error) return fail(c, r.error, r.error === 'too-large' ? 413 : 400);
   return c.json({ list: bk.list(), keep: bk.keep, hour: bk.hour, name: r.name });
 });
 // a restore replaces everything, so it asks for the owner's password; the server stops and starts again on the copy
