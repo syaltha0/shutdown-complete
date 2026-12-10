@@ -46,12 +46,12 @@ function delivery(index, to) {
 
 try {
   browser = await launch();
-  const { server, owner } = await setup({ SMTP_URL: smtp.url });
+  const { server, owner } = await setup(url => ({ SMTP_URL: smtp.url, APP_URL: url }));
   const signup = client(server.url);
   const { form } = (await signup.call('/api/auth/state')).body;
   await setTimeout(3100);
   assert.equal((await signup.call('/api/auth/register', { email: takenEmail, password, form, lang: 'en' })).status, 200);
-  assert.match(delivery(0, takenEmail), /\/verify\?token=/);
+  assert.ok(delivery(0, takenEmail).includes(`${server.url}/verify?token=`));
 
   assert.equal((await owner.call('/api/auth/forgot', { email: oldEmail })).status, 200);
   const resetToken = delivery(1, oldEmail).match(/\/reset\?token=([\w-]+)/)[1];
