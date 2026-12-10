@@ -5,7 +5,7 @@ import { ReviewPrompt } from '../components/ReviewPrompt';
 import { ListedRows } from '../components/overview/Today';
 import { inView } from '../lib/tasks';
 import { confirmAction } from '../components/ConfirmDialog';
-import { suggestBlockStart } from '../lib/layout';
+import { busyCalendarIntervals, suggestBlockStart } from '../lib/layout';
 import { emptyInbox, type InboxDoc } from '../lib/model';
 import { decideMoves } from '../lib/taskDeferral';
 import { FocusLog } from '../components/FocusLog';
@@ -87,7 +87,7 @@ export function Day({ date }: { date: string }) {
   }, [now, day, settings]);
   const [draftDays, setDraftDays] = useState<number[]>([]);
   const [draft, setDraft] = useState<Block | null>(null);
-  const [draftNoGap, setDraftNoGap] = useState(false);
+  const [noGapId, setNoGapId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('block'));
   useEffect(() => { const on = () => setOpenId(new URLSearchParams(location.search).get('block')); window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
   const [revising, setRevising] = useState(false);
@@ -236,19 +236,24 @@ export function Day({ date }: { date: string }) {
   // a new subject is remembered for the next block once the dialog closes
   function closeEditor() {
     setDraft(null);
+    setNoGapId(null);
     const subj = openBlock?.subject?.trim();
     if (subj && !(settings.subjects ?? []).includes(subj)) updateSettings((s) => ({ ...s, subjects: [...(s.subjects ?? []), subj].slice(-40) }));
     setOpenId(null);
   }
 
-  const suggestedSlot = (task?: Item) => suggestBlockStart(col.blocks, isToday ? floor : Math.max(floor, settings.startHour * 60), r1, isToday ? nowMinutes() : undefined, task?.estimate ?? settings.defaultBlockMinutes);
+  const suggestedSlot = (task?: Item) => {
+    const start = isToday ? floor : Math.max(floor, settings.startHour * 60);
+    const busy = busyCalendarIntervals(calDay, start, r1, col.blocks.flatMap((b) => (b.source ? [b.source] : [])), date);
+    return suggestBlockStart(col.blocks, start, r1, isToday ? nowMinutes() : undefined, task?.estimate ?? settings.defaultBlockMinutes, busy);
+  };
 
   function addBlock(task?: Item) {
     const { noGap, ...slot } = suggestedSlot(task);
-    setDraftNoGap(!!noGap);
     const b: Block = task
       ? { id: uid(), ...slot, label: task.text, taskLabel: task.text, task: { id: task.id, day: date, list: 'day' }, note: '', kind: 'shallow' }
       : { id: uid(), ...slot, label: '', note: '', kind: 'deep' };
+    setNoGapId(noGap ? b.id : null);
     setDraftDays([]);
     setDraft(b);
     setOpenId(b.id);
@@ -320,10 +325,11 @@ export function Day({ date }: { date: string }) {
     return { start, end: start + len };
   }
 
-  async function placeTask(item: Item, slot: { start: number; end: number }, from?: Item) {
+  async function placeTask(item: Item, slot: { start: number; end: number; noGap?: true }, from?: Item) {
     if (item.waiting && !await confirmAction(T.addBlock, T.waitingBlockConfirm, T.addBlock, T.cancel)) return;
     const taskId = from ? (await toDay([from], date))[0] : item.id;
     const b: Block = { id: uid(), start: slot.start, end: slot.end, label: item.text, taskLabel: item.text, task: { id: taskId, list: 'day', day: date }, note: '', kind: 'shallow' };
+    setNoGapId(slot.noGap ? b.id : null);
     setCols((cols) => cols.map((c, i) => (i === cols.length - 1 ? { ...c, blocks: [...c.blocks, b].sort((a, z) => a.start - z.start) } : c)));
     setOpenId(b.id);
   }
@@ -477,7 +483,7 @@ export function Day({ date }: { date: string }) {
       </div>
 
       <BlockEditor
-        noFreeSlot={!!draft && draftNoGap}
+        noFreeSlot={!!openBlock && openBlock.id === noGapId}
         date={date} day={day} block={openBlock} min={floor} max={r1}
         subjects={settings.subjects} repeatDays={draft ? draftDays : repeatOf?.days ?? []} onRepeat={date >= t ? (draft ? setDraftDays : setRepeat) : undefined}
         repeatEvery={repeatOf?.every ?? 1}

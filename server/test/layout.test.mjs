@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 const code = ts.transpileModule(readFileSync('client/src/lib/layout.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { layoutBlocks, suggestBlockStart: slot } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { layoutBlocks, suggestBlockStart: slot, busyCalendarIntervals } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 const b = (id, start, end) => ({ id, start, end });
 test('touching blocks and isolated groups use full width without mutating input', () => {
   const blocks = [b('b', 60, 90), b('a', 0, 60)];
@@ -34,4 +34,29 @@ test('full day and end of day fallback stay in day, including planning minutes b
   assert.deepEqual(slot([b('a', 480, 1080)], 480, 1080, 1090), { start: 1050, end: 1080, noGap: true });
   assert.deepEqual(slot([b('a', 480, 600)], 480, 1080, 1070), { start: 600, end: 660, noGap: true });
   assert.deepEqual(slot([], 240, 1680, 1560), { start: 1560, end: 1620 });
+});
+test('calendar busy intervals are avoided when suggesting task slots', () => {
+  // 10:00-11:00 busy with a 45-min task: fits before from floor 540, or right after when before is too short / at floor 600
+  assert.deepEqual(slot([], 540, 1080, undefined, 45, [{ start: 600, end: 660 }]), { start: 540, end: 585 });
+  assert.deepEqual(slot([], 540, 1080, 580, 45, [{ start: 600, end: 660 }]), { start: 660, end: 705 });
+  assert.deepEqual(slot([], 600, 1080, undefined, 45, [{ start: 600, end: 660 }]), { start: 660, end: 705 });
+  // Half-open: appointment ending at 600 does not overlap [600, 645)
+  assert.deepEqual(slot([], 540, 1080, undefined, 45, [{ start: 540, end: 600 }]), { start: 600, end: 645 });
+  // Busy covering the whole day reports noGap
+  assert.deepEqual(slot([], 540, 1080, undefined, 45, [{ start: 540, end: 1080 }]), { start: 1050, end: 1080, noGap: true });
+});
+test('busyCalendarIntervals ignores all-day, declined, cancelled, free and already-materialized events and clips to bounds', () => {
+  const events = [
+    { cal: 'work', uid: 'allday', title: 'Conf', start: 0, end: 1440, allDay: true },
+    { cal: 'work', uid: 'dec1', title: 'Declined', start: 600, end: 660, allDay: false, declined: true },
+    { cal: 'work', uid: 'dec2', title: 'Declined 2', start: 660, end: 720, allDay: false, partstat: 'DECLINED' },
+    { cal: 'work', uid: 'can', title: 'Cancelled', start: 720, end: 780, allDay: false, status: 'CANCELLED' },
+    { cal: 'work', uid: 'free', title: 'FYI', start: 780, end: 840, allDay: false, free: true },
+    { cal: 'work', uid: 'mat', title: 'Already block', start: 600, end: 660, allDay: false },
+    { cal: 'work', uid: 'keep', title: 'Real meeting', start: 500, end: 660, allDay: false },
+    { cal: 'work', uid: 'late', title: 'After day', start: 1100, end: 1200, allDay: false },
+  ];
+  const busy = busyCalendarIntervals(events, 540, 1080, [{ calendar: 'work', uid: 'mat', date: '2026-12-10' }], '2026-12-10');
+  assert.deepEqual(busy, [{ start: 540, end: 660 }]);
+  assert.deepEqual(slot([], 540, 1080, undefined, 45, busy), { start: 660, end: 705 });
 });
