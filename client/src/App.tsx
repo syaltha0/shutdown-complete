@@ -8,6 +8,8 @@ import { OfflineQueue } from './components/OfflineQueue';
 import { ConflictDraft } from './components/ConflictDraft';
 import { defaultSettings, type Settings } from './lib/model';
 import { dict, getLang, setLang, useT } from './lib/i18n';
+import { useA } from './lib/i18n-auth';
+import { ScreenLoading } from './components/Common';
 import { canonicalDateId, monthOf, quarterOf, setDateFormat, setDayStart, setTimeFormat, setWeekStart, today, displayWeekOf as weekOf } from './lib/dates';
 import {
   IconSearch, IconPlus, IconBoard, IconDay, IconFocus, IconHome, IconHourglass, IconInbox, IconHabits, IconMetrics, IconMonth, IconMore, IconQuarter, IconYear, IconSettings, IconShutdown, IconWeek, IconX, Mark, IconKeyboard } from './components/Icons';
@@ -63,7 +65,6 @@ function fetchAhead(skip: (need: Feature | 'signedOut') => boolean) {
 import CommandPalette from './components/CommandPalette';
 import { flushSync } from 'react-dom';
 const Agenda = lazy(() => import('./screens/Agenda').then(m => ({default: m.Agenda})));
-const Wait = () => <div className="screen-wait" aria-busy="true" />;
 
 /** Stagger the outer screen cards after the route content has committed. */
 function Stagger() {
@@ -121,8 +122,8 @@ export function App() {
   if (!state && unreachable) return <Unreachable onRetry={load} />;
   if (!state) return <div className="loading-screen">{useT().loading}</div>;
   // signing in reloads the page, so no document of a previous account stays in memory
-  if (!state.user) return <Suspense fallback={<div className="loading-screen" />}><Auth state={state} onIn={() => { location.href = sessionStorage.getItem('together') ? '/focus' : '/'; }} /></Suspense>;
-  if (state.user.mustChange) return <Suspense fallback={<div className="loading-screen" />}><MustChange user={state.user} source={state.source} /></Suspense>;
+  if (!state.user) return <Suspense fallback={<ScreenLoading full label={useA().loading} />}><Auth state={state} onIn={() => { location.href = sessionStorage.getItem('together') ? '/focus' : '/'; }} /></Suspense>;
+  if (state.user.mustChange) return <Suspense fallback={<ScreenLoading full label={useA().loading} />}><MustChange user={state.user} source={state.source} /></Suspense>;
   return (
     <AccountContext.Provider value={{ user: state.user, source: state.source, mail: state.mail, attention: state.attention ?? 0, announcement: state.announcement, refresh: load }}>
       <Planner />
@@ -163,7 +164,7 @@ function Planner() {
   return (
     <SettingsContext.Provider value={{ settings: { ...defaultSettings(), ...value }, update }}>
       {/* a new account sets up its workday first; accounts that already took the tour never see this */}
-      {!value.setupDone && !value.tourDone ? <Suspense fallback={<div className="loading-screen">{useT().loading}</div>}><Welcome /></Suspense> : <Shell />}
+      {!value.setupDone && !value.tourDone ? <Suspense fallback={<ScreenLoading full />}><Welcome /></Suspense> : <Shell />}
     </SettingsContext.Provider>
   );
 }
@@ -352,7 +353,7 @@ function Shell() {
 
       <main className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
         <CanvasNotices path={path} grouped={dayCanvas} />
-        <Suspense fallback={<Wait />}>{r?.el}<Stagger key={path} /></Suspense>
+        <Suspense fallback={<ScreenLoading />}>{r?.el}<Stagger key={path} /></Suspense>
       </main>
       <FocusRunner />
       <BlockReminders />
