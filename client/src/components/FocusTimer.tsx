@@ -165,7 +165,7 @@ export function FocusRunner() {
     const t = window.setTimeout(() => {
       api.presence(a && sharing ? {
         state: a.pausedLeft != null ? 'paused' : a.phase, label: a.label, roomId: a.roomId ?? null,
-        endsAt: a.pausedLeft != null || a.countUp ? null : new Date(Date.parse(a.startedAt) + a.plannedMin * 60_000).toISOString(),
+        endsAt: a.pausedLeft != null || (a.countUp && a.phase === 'focus') ? null : new Date(Date.parse(a.startedAt) + a.plannedMin * 60_000).toISOString(),
       } : null).catch(() => {});
     }, 400);
     return () => window.clearTimeout(t);
