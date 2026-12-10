@@ -206,6 +206,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   },
   pushUnavailable: 'Bu tarayıcıda push bildirimleri kullanılamıyor. iPhone’da önce uygulamayı ana ekrana ekle.',
   pushError: 'Bildirim ayarı değiştirilemedi. İzni ve bağlantını kontrol edip yeniden dene.',
+  pushConflict: 'Bu cihazda bildirimler başka bir hesaba bağlı. O hesapta bildirimleri kapatıp yeniden dene.',
   serverDown: (n) => `Sunucuya ulaşılamıyor · ${n} değişiklik bekliyor`,
   lastSavedAt: (t: string) => `son kayıt ${t}`,
   offlineKept: 'Bağlantı gelince kaydedilir.',

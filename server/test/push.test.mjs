@@ -57,3 +57,35 @@ test('expired push subscriptions are removed and ownership is checked', async ()
     assert.equal(db.push.all().length, 0);
   }
 });
+
+test('only the owner can refresh an endpoint or release it for another account', async () => {
+  const { db, u: owner } = fixture();
+  const other = db.users.create({ email: 'other@example.org', name: 'Other', password: 'not-used' });
+  const refreshed = { ...subscription(), timeZone: 'Europe/London' };
+  const attempted = subscription();
+  const { endpoint } = refreshed;
+
+  assert.equal(db.push.put(owner.id, refreshed).changes, 1);
+  assert.equal(db.push.put(other.id, attempted).changes, 0);
+  db.push.remove(other.id, endpoint);
+  const [row] = db.push.all();
+  assert.equal(row.user_id, owner.id);
+  assert.deepEqual(JSON.parse(row.keys), refreshed.keys);
+  assert.equal(row.timezone, refreshed.timeZone);
+
+  const deliveries = [];
+  const push = pushService(db, { send: async (target) => {
+    deliveries.push(target);
+    return new Response(null, { status: 201 });
+  } });
+  assert.equal(await push.test(other.id), 'no-subscriptions');
+  assert.equal(await push.test(owner.id), null);
+  assert.deepEqual(deliveries, [endpoint]);
+
+  db.push.remove(owner.id, endpoint);
+  assert.equal(db.push.put(other.id, attempted).changes, 1);
+  assert.equal(db.push.has(other.id, endpoint), true);
+  assert.equal(await push.test(owner.id), 'no-subscriptions');
+  assert.equal(await push.test(other.id), null);
+  assert.deepEqual(deliveries, [endpoint, endpoint]);
+});

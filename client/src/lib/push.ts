@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { api } from './api';
+import { api, ApiError } from './api';
 import type { Words } from './words/en';
 
 /** What the service worker needs to word each notification, in the language of the app (it cannot load the app's words). */
@@ -64,4 +64,9 @@ export async function setPush(enabled: boolean, T: Words) {
     reg.active?.postMessage({ type: 'push-words', words: pushWords(T) });
   } else if (sub) { await api.pushRemove(sub.endpoint); await sub.unsubscribe(); }
   active = enabled; emit();
+}
+
+export function pushErrorKey(error: unknown) {
+  return error instanceof ApiError && error.status === 409 && error.code === 'subscription-owned'
+    ? 'pushConflict' : 'pushError';
 }

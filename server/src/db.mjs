@@ -146,7 +146,9 @@ export function openDb(file) {
       all: () => db.prepare('SELECT p.* FROM push_subscriptions p JOIN users u ON u.id=p.user_id WHERE u.suspended=0').all(),
       forUser: (u) => db.prepare('SELECT p.* FROM push_subscriptions p JOIN users u ON u.id=p.user_id WHERE p.user_id=? AND u.suspended=0').all(u),
       has: (u, e) => !!db.prepare('SELECT 1 FROM push_subscriptions WHERE user_id=? AND endpoint=?').get(u, e),
-      put: (u, b) => db.prepare('INSERT INTO push_subscriptions VALUES (?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id, keys=excluded.keys, timezone=excluded.timezone').run(b.endpoint, u, JSON.stringify(b.keys), b.timeZone, now()),
+      put: (u, b) => db.prepare(`INSERT INTO push_subscriptions VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(endpoint) DO UPDATE SET keys=excluded.keys, timezone=excluded.timezone
+        WHERE push_subscriptions.user_id=excluded.user_id`).run(b.endpoint, u, JSON.stringify(b.keys), b.timeZone, now()),
       remove: (u, e) => db.prepare('DELETE FROM push_subscriptions WHERE user_id=? AND endpoint=?').run(u, e),
       claim: (e, id, at) => db.prepare('INSERT OR IGNORE INTO push_sent VALUES (?, ?, ?)').run(e, id, at).changes > 0,
       release: (e, id) => db.prepare('DELETE FROM push_sent WHERE endpoint=? AND id=?').run(e, id),
