@@ -36,8 +36,8 @@ import { CapacityNote } from '../components/CapacityNote';
 import { BlockEditor, ReviseDialog } from './BlockDialogs';
 import { kindSwatch, PPM, revise, TimeGrid, undoRevision, useDayClock } from './TimeGrid';
 import { TemplatesDialog } from '../components/TemplatesDialog';
-import { collectEligibleDraftTasks, ScheduleDraftDialog } from '../components/ScheduleDraftDialog';
-import { applyScheduleDraft, type ScheduleDraftPlan } from '../lib/scheduleDraft';
+import { applyReviewedDraft, ScheduleDraftDialog, updateDraftDay, type DraftReview } from '../components/ScheduleDraftDialog';
+import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/scheduleDraft';
 import { applyTemplate, templateFromBlocks, weekdayIndex } from '../lib/templates';
 import { Segmented } from '../components/Segmented';
 import { eventUid, useCalendar, type CalEvent } from '../lib/calendar';
@@ -94,7 +94,8 @@ export function Day({ date }: { date: string }) {
   useEffect(() => { const on = () => setOpenId(new URLSearchParams(location.search).get('block')); window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
   const [revising, setRevising] = useState(false);
   const [draftOpen, setDraftOpen] = useState(false);
-  const revisionMinute = useDayClock(isToday && (revising || draftOpen), now => Math.floor(now / 15) * 15);
+  const revisionMinute = useDayClock(isToday && revising, now => Math.floor(now / 15) * 15);
+  const draftMinute = useDayClock(isToday && draftOpen);
   const addTrigger = useRef<HTMLButtonElement>(null);
   const reviseTrigger = useRef<HTMLButtonElement>(null);
   const draftTrigger = useRef<HTMLButtonElement>(null);
@@ -297,15 +298,27 @@ export function Day({ date }: { date: string }) {
   };
 
   const reviseDefault = Math.min(r1 - 15, Math.max(floor + 15, revisionMinute ?? floor + 60));
-  // a schedule draft is applied as a revision at the same point "Revise from now" would use (today) or the plan's floor (a later day)
-  const draftAt = isToday ? reviseDefault : Math.max(r0, col.from != null ? col.from + 15 : r0);
+  const draftAt = draftRevisionPoint(date, t, draftMinute ?? nowMinutes(), col, settings);
   const { eligible: eligibleDraftTasks, allTasks: allDraftTasks } = collectEligibleDraftTasks(date, day.tasks, inbox?.items ?? [], col.blocks);
   const canDraft = date >= t && !day.shutdown.done && eligibleDraftTasks.length > 0;
-  function applyDraft(plan: ScheduleDraftPlan) {
-    update((d) => applyScheduleDraft(d, plan, draftAt));
+  async function applyDraft(review: DraftReview) {
+    const result = await updateDraftDay(review.input.date, retry, (d) => applyReviewedDraft(d, review, inbox?.items ?? []));
+    if (result.status !== 'saved') return result.status;
     setDraftOpen(false);
     setShownCol(-1);
-    offerUndo(T.draftApplied(plan.placed.length), () => setCols(undoRevision));
+    const revision = activeColumn(result.day);
+    const blockIds = new Set(revision.blocks.map((b) => b.id));
+    offerUndo(T.draftApplied(review.plan.placed.length), () => {
+      void updateDraftDay(review.input.date, retry, (d) => {
+        const current = activeColumn(d);
+        const sameRevision = d.columns.length === result.day.columns.length && current.from === revision.from
+          && current.blocks.some((b) => blockIds.has(b.id));
+        return sameRevision ? { ...d, columns: undoRevision(d.columns) } : d;
+      }).then(({ status }) => {
+        if (status !== 'saved') setFlash(T.draftUndoUnavailable);
+      }, () => setFlash(T.draftUndoUnavailable));
+    });
+    return result.status;
   }
   const totals = plannedByKind(col);
   const span = r1 - floor;
@@ -562,6 +575,7 @@ export function Day({ date }: { date: string }) {
         events={timedEvents}
         settings={settings}
         atColumnLimit={day.columns.length >= MAX_COLUMNS}
+        calendarPending={linked.length > 0 && cal == null}
         triggerRef={draftTrigger}
         onApply={applyDraft}
         onClose={() => setDraftOpen(false)}

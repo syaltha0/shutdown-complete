@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 
 const { outputFiles } = await build({ entryPoints: ['client/src/lib/scheduleDraft.ts'], bundle: true, platform: 'node', format: 'esm', write: false });
 globalThis.document ??= { documentElement: {} };
-const { planScheduleDraft, applyScheduleDraft, draftRevisionPoint } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+const { planScheduleDraft, applyScheduleDraft, collectEligibleDraftTasks, draftRevisionPoint } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
 
 const date = '2026-12-14';
 // closing 17:00 (setup done, end hour 17)
@@ -50,6 +50,32 @@ test('places a selected prerequisite before its dependent', () => {
   assert.ok(a && b && b.start >= a.end);
 });
 
+test('eligibility includes chains with eligible or picked prerequisites and excludes chains with unavailable prerequisites', () => {
+  const pre = task('pre', 30);
+  const mid = task('mid', 30, { due: date, after: ['pre'] });
+  const last = task('last', 30, { due: date, after: ['mid'] });
+  const inbox = [last, mid, pre];
+  assert.deepEqual(collectEligibleDraftTasks(date, [], inbox, []).eligible, []);
+  const { eligible, allTasks } = collectEligibleDraftTasks(date, [], inbox, [], ['pre']);
+  assert.deepEqual(plan({ tasks: eligible, allTasks }).placed.map((x) => x.task.id), ['pre', 'mid', 'last']);
+});
+
+test('a retained prerequisite block allows an unselected prerequisite and sets the earliest start', () => {
+  const pre = task('pre', 30);
+  const dep = task('dep', 30, { due: date, after: ['pre'] });
+  const linked = block('pre-block', 661, 691, { task: { id: pre.id, list: 'inbox' } });
+  const matchingLabel = { ...linked, task: undefined, label: pre.text };
+  for (const retained of [linked, matchingLabel]) {
+    const { eligible, allTasks } = collectEligibleDraftTasks(date, [], [pre, dep], [retained]);
+    assert.deepEqual(eligible.map(({ task }) => task.id), ['dep']);
+    const p = plan({ blocks: [retained], tasks: eligible, allTasks });
+    assert.deepEqual(p.unplaced, []);
+    assert.equal(p.placed[0].start, 705);
+  }
+  const dropped = plan({ blocks: [linked], tasks: [ref(dep)], allTasks: [pre, dep], options: { keepExisting: false } });
+  assert.equal(dropped.unplaced[0].reason, 'blocked');
+});
+
 test('a dependent whose prerequisite does not fit is reported', () => {
   const pre = task('pre', 600), dep = task('dep', 30, { after: ['pre'] });
   const p = plan({ tasks: [ref(pre), ref(dep)] });
@@ -63,9 +89,22 @@ test('a task longer than every gap is too long', () => {
 });
 
 test('after closing time nothing is placed', () => {
-  const p = plan({ from: 1030, tasks: [ref(task('late', 30))] });
+  const from = draftRevisionPoint(date, date, 1021, { from: null }, settings);
+  const p = plan({ from, tasks: [ref(task('late', 15))] });
   assert.equal(p.placed.length, 0);
   assert.equal(p.unplaced[0].reason, 'past-closing');
+});
+
+test("today's draft starts at or after now and works around buffered calendar events", () => {
+  const from = draftRevisionPoint(date, date, 622, { from: null }, settings);
+  const p = plan({
+    from,
+    events: [{ start: 645, end: 675, allDay: false }],
+    tasks: [ref(task('next', 15))],
+    settings: { ...settings, appointmentBuffer: 15 },
+  });
+  assert.equal(p.windowStart, 630);
+  assert.equal(p.placed[0].start, 690);
 });
 
 test('a task already on the plan is not scheduled again', () => {
@@ -108,14 +147,14 @@ test('applying closes the active column at the revision time and adds one new co
 });
 
 test('draftRevisionPoint computes today (snapped, >= floor+15) and later days (day start or from+15)', () => {
-  // Today, fresh column: snaps 10:22 (622) down to 10:15 (615)
-  assert.equal(draftRevisionPoint('2026-12-14', '2026-12-14', 622, { from: null }, settings), 615);
+  // Today, fresh column: snaps 10:22 (622) up to 10:30 (630)
+  assert.equal(draftRevisionPoint('2026-12-14', '2026-12-14', 622, { from: null }, settings), 630);
   // Today, before startHour: clamped to r0 + 15 (9:15 = 555)
   assert.equal(draftRevisionPoint('2026-12-14', '2026-12-14', 480, { from: null }, settings), 555);
   // Today, existing revision column from 660: not before 660 + 15 = 675
   assert.equal(draftRevisionPoint('2026-12-14', '2026-12-14', 665, { from: 660 }, settings), 675);
-  // Today, past endHour: clamped to r1 - 15 (16:45 = 1005)
-  assert.equal(draftRevisionPoint('2026-12-14', '2026-12-14', 1100, { from: null }, settings), 1005);
+  // Today, past endHour: stays past closing.
+  assert.equal(draftRevisionPoint('2026-12-14', '2026-12-14', 1100, { from: null }, settings), 1110);
   // Later day, fresh column: starts at day start (9:00 = 540)
   assert.equal(draftRevisionPoint('2026-12-15', '2026-12-14', 622, { from: null }, settings), 540);
   // Later day, already revised column from 600: 600 + 15 = 615

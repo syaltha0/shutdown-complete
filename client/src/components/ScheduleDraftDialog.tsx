@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { OverlayDialog } from './OverlayDialog';
-import { clock, duration } from '../lib/dates';
+import { clock, duration, nowMinutes, today } from '../lib/dates';
+import { api } from '../lib/api';
 import { useT } from '../lib/i18n';
 import type { BusyCalendarEvent } from '../lib/layout';
-import type { Block, Item } from '../lib/model';
-import { blockedBy, isOpen } from '../lib/tasks';
+import { activeColumn, emptyDay, type Block, type DayDoc, type Item } from '../lib/model';
+import { restoreDraft } from '../lib/useDoc';
 import {
+  applyScheduleDraft,
+  draftRevisionPoint,
   planScheduleDraft,
   type DraftPlacement,
   type DraftSettings,
@@ -13,27 +16,8 @@ import {
   type DraftUnplaced,
   type ScheduleDraftOptions,
   type ScheduleDraftPlan,
+  type ScheduleDraftInput,
 } from '../lib/scheduleDraft';
-
-export function collectEligibleDraftTasks(
-  date: string,
-  dayTasks: readonly Item[],
-  inboxItems: readonly Item[],
-  blocks: readonly Block[],
-): { eligible: DraftTaskRef[]; allTasks: Item[] } {
-  const allTasks = [...dayTasks, ...inboxItems];
-  const scheduledIds = new Set(blocks.flatMap((b) => (b.task?.id ? [b.task.id] : [])));
-  const scheduledLabels = new Set(blocks.map((b) => b.label.trim().toLocaleLowerCase()).filter(Boolean));
-  const isScheduled = (task: Item) =>
-    scheduledIds.has(task.id) || (task.text.trim() !== '' && scheduledLabels.has(task.text.trim().toLocaleLowerCase()));
-  const eligible: DraftTaskRef[] = [
-    ...dayTasks.filter(isOpen).map((task) => ({ task, list: 'day' as const, day: date })),
-    ...inboxItems
-      .filter((task) => isOpen(task) && !!task.due && task.due <= date)
-      .map((task) => ({ task, list: 'inbox' as const })),
-  ].filter((ref) => blockedBy(ref.task, allTasks).length === 0 && !isScheduled(ref.task));
-  return { eligible, allTasks };
-}
 
 export const DEFAULT_DRAFT_OPTIONS: ScheduleDraftOptions = {
   useCalibration: false,
@@ -41,6 +25,59 @@ export const DEFAULT_DRAFT_OPTIONS: ScheduleDraftOptions = {
   deepThreshold: 45,
   keepExisting: true,
 };
+
+type DraftWrite = { status: 'saved' | 'changed' | 'failed'; day: DayDoc };
+export type DraftReview = {
+  input: ScheduleDraftInput;
+  plan: ScheduleDraftPlan;
+  estimates: Readonly<Record<string, string>>;
+};
+
+/** A reviewed revision uses the same compare-and-swap save as restoring a reviewed document. */
+export async function updateDraftDay(
+  date: string,
+  refresh: () => Promise<unknown>,
+  revise: (day: DayDoc) => DayDoc,
+): Promise<DraftWrite> {
+  const key = `day:${date}`;
+  await refresh();
+  const doc = await api.get<DayDoc>(key);
+  const day = doc.value ?? emptyDay();
+  const next = revise(day);
+  if (next === day) {
+    await refresh();
+    return { status: 'changed', day };
+  }
+  const status = await restoreDraft(key, next, doc.version);
+  if (status === 'changed') {
+    await refresh();
+    return { status, day: (await api.get<DayDoc>(key)).value ?? emptyDay() };
+  }
+  return { status, day: status === 'saved' ? next : day };
+}
+
+export function applyReviewedDraft(
+  day: DayDoc,
+  { input, plan, estimates }: DraftReview,
+  inboxItems: readonly Item[],
+): DayDoc {
+  if (day.shutdown.done || input.date < today()) return day;
+  const column = activeColumn(day);
+  const at = draftRevisionPoint(input.date, today(), nowMinutes(), column, input.settings);
+  const tasks = input.tasks.flatMap((ref) => {
+    const task = (ref.list === 'day' ? day.tasks : inboxItems).find((item) => item.id === ref.task.id);
+    if (!task) return [];
+    const estimate = Number(estimates[task.id]);
+    return [{ ...ref, task: Number.isFinite(estimate) && estimate > 0 ? { ...task, estimate } : task }];
+  });
+  const fresh = planScheduleDraft({ ...input, from: at, blocks: column.blocks, tasks, allTasks: [...day.tasks, ...inboxItems] });
+  const unchanged = fresh.placed.length === plan.placed.length && plan.placed.every((p, i) => {
+    const next = fresh.placed[i];
+    return p.task.id === next.task.id && p.list === next.list && p.start === next.start && p.end === next.end
+      && p.kind === next.kind && p.block.label === next.block.label && p.block.subject === next.block.subject;
+  });
+  return unchanged ? applyScheduleDraft(day, fresh, at) : day;
+}
 
 type TimelineRow =
   | { kind: 'fixed'; key: string; start: number; end: number; block: Block }
@@ -57,6 +94,7 @@ export function ScheduleDraftDialog({
   events,
   settings,
   atColumnLimit,
+  calendarPending,
   initialSelectedIds,
   triggerRef,
   onApply,
@@ -72,9 +110,10 @@ export function ScheduleDraftDialog({
   events: readonly BusyCalendarEvent[];
   settings: DraftSettings;
   atColumnLimit: boolean;
+  calendarPending: boolean;
   initialSelectedIds?: readonly string[];
   triggerRef?: RefObject<HTMLElement | null>;
-  onApply: (plan: ScheduleDraftPlan) => void;
+  onApply: (review: DraftReview) => Promise<DraftWrite['status']>;
   onClose: () => void;
 }) {
   const T = useT();
@@ -82,11 +121,14 @@ export function ScheduleDraftDialog({
     () => (initialSelectedIds ? new Set(initialSelectedIds) : new Set(eligibleTasks.map((t) => t.task.id))),
   );
   const [estimateOverrides, setEstimateOverrides] = useState<Record<string, string>>({});
+  const [applying, setApplying] = useState(false);
+  const [applyNotice, setApplyNotice] = useState<'changed' | 'failed' | null>(null);
 
   useEffect(() => {
     if (open) {
       setSelectedIds(initialSelectedIds ? new Set(initialSelectedIds) : new Set(eligibleTasks.map((t) => t.task.id)));
       setEstimateOverrides({});
+      setApplyNotice(null);
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -102,9 +144,8 @@ export function ScheduleDraftDialog({
       });
   }, [eligibleTasks, selectedIds, estimateOverrides]);
 
-  const plan = useMemo(
-    () =>
-      planScheduleDraft({
+  const input = useMemo<ScheduleDraftInput>(
+    () => ({
         date,
         from,
         dayEnd,
@@ -117,6 +158,19 @@ export function ScheduleDraftDialog({
       }),
     [date, from, dayEnd, blocks, selectedTasks, allTasks, events, settings],
   );
+  const plan = useMemo(() => planScheduleDraft(input), [input]);
+  const apply = async () => {
+    setApplying(true);
+    setApplyNotice(null);
+    try {
+      const status = await onApply({ input, plan, estimates: estimateOverrides });
+      if (status !== 'saved') setApplyNotice(status);
+    } catch {
+      setApplyNotice('failed');
+    } finally {
+      setApplying(false);
+    }
+  };
 
   const timeline = useMemo<TimelineRow[]>(() => {
     const rows: TimelineRow[] = [
@@ -180,18 +234,18 @@ export function ScheduleDraftDialog({
       focusTitle
       title={T.draftTitle}
       triggerRef={triggerRef}
-      onClose={onClose}
+      onClose={() => { if (!applying) onClose(); }}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" disabled={applying} onClick={onClose}>
             {T.cancel}
           </button>
           <div className="right">
             <button
               type="button"
               className="btn primary"
-              disabled={plan.placed.length === 0 || atColumnLimit}
-              onClick={() => onApply(plan)}
+              disabled={applying || calendarPending || plan.placed.length === 0 || atColumnLimit}
+              onClick={() => { void apply(); }}
             >
               {T.draftApply}
             </button>
@@ -207,6 +261,8 @@ export function ScheduleDraftDialog({
           {summaryLine}
         </p>
         {atColumnLimit && <p className="muted">{T.draftColumnLimit}</p>}
+        {calendarPending && <p role="status">{T.draftCalendarLoading}</p>}
+        {applyNotice && <p role="status">{applyNotice === 'changed' ? T.draftDayChanged : T.draftSaveFailed}</p>}
       </div>
 
       {eligibleTasks.length > 0 && (
@@ -222,6 +278,7 @@ export function ScheduleDraftDialog({
                   <input
                     type="checkbox"
                     checked={checked}
+                    disabled={applying}
                     onChange={() => toggleTask(ref.task.id)}
                   />
                   <span className="draft-task-text">{ref.task.text}</span>
@@ -286,6 +343,7 @@ export function ScheduleDraftDialog({
                     placeholder={T.draftMinutesPh}
                     aria-label={T.draftEstimateLabel(u.task.text)}
                     value={estimateOverrides[u.task.id] ?? ''}
+                    disabled={applying}
                     onChange={(e) =>
                       setEstimateOverrides((prev) => ({ ...prev, [u.task.id]: e.target.value }))
                     }

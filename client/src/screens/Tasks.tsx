@@ -14,12 +14,13 @@ import { IconBell, IconExternal, IconGrip, IconLink, IconMapPin, IconMore, IconP
 import { Pop } from '../components/Pop';
 import { Segmented } from '../components/Segmented';
 import { ESTIMATES, dueWords } from '../components/TaskMeta';
-import { addDays, clockText, duration, longDate, shortDate, today } from '../lib/dates';
+import { addDays, clockText, duration, longDate, nowMinutes, shortDate, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { activeColumn, emptyDay, emptyInbox, MAX_COLUMNS, uid, type DayDoc, type InboxDoc, type Item, type LabelColor, type Recur, type TaskList, type TaskTemplate, type TaskTemplateItem } from '../lib/model';
 import { api } from '../lib/api';
-import { applyScheduleDraft, draftRevisionPoint, type ScheduleDraftPlan } from '../lib/scheduleDraft';
-import { collectEligibleDraftTasks, ScheduleDraftDialog } from '../components/ScheduleDraftDialog';
+import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/scheduleDraft';
+import { applyReviewedDraft, ScheduleDraftDialog, updateDraftDay, type DraftReview } from '../components/ScheduleDraftDialog';
+import { useCalendar } from '../lib/calendar';
 import { navigate, onLinkClick } from '../lib/router';
 import { useSettings } from '../App';
 import { settingsFocus, startFocus } from '../lib/focus';
@@ -350,41 +351,50 @@ function InboxTasks({ view: asked }: { view?: string }) {
   // ---- Draft selected tasks into a day ----
   const [draftStage, setDraftStage] = useState<'pick-day' | 'preview' | null>(null);
   const [draftDate, setDraftDate] = useState(today());
-  const [draftDay, setDraftDay] = useState<DayDoc | null>(null);
+  const [draftTarget, setDraftTarget] = useState<{ date: string; day: DayDoc; selectedIds: string[] } | null>(null);
   const [draftLoading, setDraftLoading] = useState(false);
-  const [draftSelectedIds, setDraftSelectedIds] = useState<string[]>([]);
-  const [draftNow, setDraftNow] = useState(0);
+  const [draftLoadError, setDraftLoadError] = useState(false);
+  const draftPreviewDate = draftTarget?.date ?? draftDate;
+  const { retry: refreshDraftDay } = useDoc<DayDoc>(`day:${draftPreviewDate || today()}`, emptyDay);
+  const draftCalendar = useCalendar(draftPreviewDate, draftPreviewDate, draftStage === 'preview');
   const openDraftPreview = async (date: string) => {
+    if (draftLoading) return;
     setDraftLoading(true);
+    setDraftLoadError(false);
     try {
       const res = await api.get<DayDoc>(`day:${date}`);
-      const d = res.value ?? emptyDay();
-      const now = new Date();
-      setDraftNow(now.getHours() * 60 + now.getMinutes());
-      setDraftDay(d);
-      setDraftSelectedIds(openPicked.map((t) => t.id));
+      setDraftTarget({ date, day: res.value ?? emptyDay(), selectedIds: openPicked.map((t) => t.id) });
       setDraftStage('preview');
+    } catch {
+      setDraftLoadError(true);
     } finally {
       setDraftLoading(false);
     }
   };
+  const draftDay = draftTarget?.day;
   const draftCol = draftDay ? activeColumn(draftDay) : null;
-  const draftAt = draftCol ? draftRevisionPoint(draftDate, today(), draftNow, draftCol, settings) : 0;
+  const draftAt = draftCol ? draftRevisionPoint(draftPreviewDate, today(), nowMinutes(), draftCol, settings) : 0;
   const draftDayEnd = settings.wholeDay ? 1440 : settings.endHour * 60;
   const draftData = useMemo(() => {
-    if (!draftDay || !draftCol) return { eligible: [], allTasks: [] as Item[] };
-    const { eligible, allTasks } = collectEligibleDraftTasks(draftDate, draftDay.tasks, items, draftCol.blocks);
+    if (!draftTarget || !draftCol) return { eligible: [], allTasks: [] as Item[] };
+    const { date, day, selectedIds } = draftTarget;
+    const { eligible, allTasks } = collectEligibleDraftTasks(date, day.tasks, items, draftCol.blocks, selectedIds);
     const eligibleIds = new Set(eligible.map((r) => r.task.id));
-    const selectedSet = new Set(draftSelectedIds);
+    const selectedSet = new Set(selectedIds);
     const extraSelected = items
       .filter((t) => selectedSet.has(t.id) && isOpen(t) && !eligibleIds.has(t.id))
       .map((task) => ({ task, list: 'inbox' as const }));
     return { eligible: [...extraSelected, ...eligible], allTasks };
-  }, [draftDay, draftCol, draftDate, items, draftSelectedIds]);
-  const applyDraftIntoDay = async (plan: ScheduleDraftPlan) => {
-    await updateKey<DayDoc>(`day:${draftDate}`, emptyDay, (d) => applyScheduleDraft(d, plan, draftAt));
+  }, [draftTarget, draftCol, items]);
+  const applyDraftIntoDay = async (review: DraftReview) => {
+    const result = await updateDraftDay(review.input.date, refreshDraftDay, (d) => applyReviewedDraft(d, review, items));
+    if (result.status !== 'saved') {
+      if (result.status === 'changed') setDraftTarget((target) => target && { ...target, day: result.day });
+      return result.status;
+    }
     setDraftStage(null);
     setSel(null);
+    return result.status;
   };
 
   const row = (t: Item) => {
@@ -575,7 +585,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
                 <button className="btn" disabled={!openPicked.length || planning} onClick={() => planPicked(addDays(today(), 1))}>{T.tkPlanTomorrow}</button>
                 <input type="date" className="input" aria-label={T.tkPlanDate} value={planDate} onChange={(e) => setPlanDate(e.target.value)} />
                 <button className="btn" disabled={!openPicked.length || planning || !planDate} onClick={() => planPicked(planDate)}>{T.tkPlanDate}</button>
-                <button type="button" className="btn" disabled={!openPicked.length || draftLoading} onClick={() => { setDraftDate(today()); setDraftStage('pick-day'); }}>{T.tkDraftIntoDay}</button>
+                <button type="button" className="btn" disabled={!openPicked.length || draftLoading} onClick={() => { setDraftTarget(null); setDraftDate(today()); setDraftLoadError(false); setDraftStage('pick-day'); }}>{T.tkDraftIntoDay}</button>
                 {planError && <span role="alert">{T.tkPlanError}</span>}
                 <select className="input" value="" disabled={!picked.length} aria-label={T.tkMoveTo} onChange={(e) => { const v = e.target.value; if (v) bulk(() => ({ list: v === DEFAULT_LIST ? undefined : v }), T.tkMovedN(picked.length, lists.find((l) => l.id === v)!.name)); }}>
                   <option value="">{T.tkMoveTo}</option>
@@ -619,11 +629,11 @@ function InboxTasks({ view: asked }: { view?: string }) {
         <OverlayDialog
           open
           title={T.tkDraftDayTitle}
-          onClose={() => setDraftStage(null)}
+          onClose={() => { if (!draftLoading) setDraftStage(null); }}
           className="sheet"
           footer={
             <>
-              <button type="button" className="btn ghost" onClick={() => setDraftStage(null)}>{T.cancel}</button>
+              <button type="button" className="btn ghost" disabled={draftLoading} onClick={() => setDraftStage(null)}>{T.cancel}</button>
               <button type="submit" form="tk-draft-day-form" className="btn primary" disabled={!draftDate || draftDate < today() || draftLoading}>{T.tkDraftContinue}</button>
             </>
           }
@@ -636,27 +646,30 @@ function InboxTasks({ view: asked }: { view?: string }) {
                 className="input"
                 min={today()}
                 value={draftDate}
+                disabled={draftLoading}
                 onChange={(e) => setDraftDate(e.target.value)}
                 required
               />
             </label>
+            {draftLoadError && <p role="status">{T.draftLoadFailed}</p>}
           </form>
         </OverlayDialog>
       )}
-      {draftDay && draftCol && (
+      {draftTarget && draftDay && draftCol && (
         <ScheduleDraftDialog
           open={draftStage === 'preview'}
-          date={draftDate}
+          date={draftTarget.date}
           from={draftAt}
           dayEnd={draftDayEnd}
           blocks={draftCol.blocks}
           eligibleTasks={draftData.eligible}
           allTasks={draftData.allTasks}
-          events={[]}
+          events={(draftCalendar?.days[draftTarget.date] ?? []).filter((event) => !event.allDay)}
           settings={settings}
           atColumnLimit={draftDay.columns.length >= MAX_COLUMNS}
-          initialSelectedIds={draftSelectedIds}
-          onApply={(plan) => { void applyDraftIntoDay(plan); }}
+          calendarPending={!!settings.calendars?.length && draftCalendar == null}
+          initialSelectedIds={draftTarget.selectedIds}
+          onApply={applyDraftIntoDay}
           onClose={() => setDraftStage(null)}
         />
       )}
