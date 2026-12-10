@@ -47,3 +47,37 @@ test('cancelled tasks round-trip and reopen with their original progress', () =>
     assert.equal(importTask(restored, [imported]).cancelled, undefined);
   }
 });
+
+test('CLASS, LOCATION and URL round-trip with escaping and reject unsafe URLs', () => {
+  const loc = 'Room 4, Floor 2; East\nWing';
+  const url = 'https://example.com/tasks?a=1&b=2';
+  const task = { id: 'f1', text: 'Fields', done: false, privacy: 'PRIVATE', location: loc, url };
+  const ics = taskIcs(task);
+  assert.match(ics, /\r\nCLASS:PRIVATE\r\n/);
+  assert.match(ics, /\r\nLOCATION:Room 4\\, Floor 2\\; East\\nWing\r\n/);
+  assert.match(ics, /\r\nURL:https:\/\/example\.com\/tasks\?a=1&b=2\r\n/);
+
+  const parsed = parseTodo(ics);
+  assert.equal(parsed.privacy, 'PRIVATE');
+  assert.equal(parsed.location, loc);
+  assert.equal(parsed.url, url);
+
+  // CONFIDENTIAL and PUBLIC (default omitted)
+  assert.equal(parseTodo(taskIcs({ id: 'f2', text: 'Conf', done: false, privacy: 'CONFIDENTIAL' })).privacy, 'CONFIDENTIAL');
+  assert.equal(parseTodo(ics.replace('CLASS:PRIVATE', 'CLASS:PUBLIC')).privacy, undefined);
+
+  // Reject javascript: and data: URLs on read and write
+  assert.equal(parseTodo(ics.replace(url, 'javascript:alert(1)')).url, undefined);
+  assert.equal(parseTodo(ics.replace(url, 'data:text/html,<h1>x</h1>')).url, undefined);
+  assert.doesNotMatch(taskIcs({ id: 'f3', text: 'Bad', done: false, url: 'javascript:alert(1)' }), /\r\nURL:/);
+
+  // Upsert + preserved: editing another field keeps CLASS/LOCATION/URL intact
+  const imported = upsert({ items: [] }, 'inbox', 'f1.ics', ics, '2026-12-10').doc.items[0];
+  assert.equal(imported.privacy, 'PRIVATE');
+  assert.equal(imported.location, loc);
+  assert.equal(imported.url, url);
+  const titleEdited = taskIcs({ ...imported, text: 'Fields renamed' });
+  assert.equal(parseTodo(titleEdited).privacy, 'PRIVATE');
+  assert.equal(parseTodo(titleEdited).location, loc);
+  assert.equal(parseTodo(titleEdited).url, url);
+});

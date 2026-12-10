@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TimeSelect } from '../components/TimeSelect';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
-import { IconBell, IconGrip, IconMore, IconPlus, IconNotes, IconRepeat, IconSearch, IconTag, IconX, IconCaret } from '../components/Icons';
+import { IconBell, IconExternal, IconGrip, IconLink, IconMapPin, IconMore, IconPlus, IconNotes, IconRepeat, IconSearch, IconTag, IconX, IconCaret } from '../components/Icons';
 import { Pop } from '../components/Pop';
 import { Segmented } from '../components/Segmented';
 import { ESTIMATES, dueWords } from '../components/TaskMeta';
@@ -35,6 +35,16 @@ import { taskMatches } from '../lib/taskSearch';
 const TINTS: LabelColor[] = ['blue', 'green', 'amber', 'red', 'grey'];
 /** reminders, in minutes before the due time */
 const REMINDS = [0, 5, 15, 30, 60, 120, 1440];
+function safeUrl(v?: string): string | undefined {
+  const s = (v ?? '').trim();
+  if (!s) return undefined;
+  try {
+    const u = new URL(s);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? s : undefined;
+  } catch {
+    return undefined;
+  }
+}
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
 
 /** What a day's task list gets of a task: the task without what only the lists need. */
@@ -350,6 +360,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
             {(t.spent || t.estimate) && <span className={t.spent && t.estimate && t.spent > t.estimate ? 'over' : ''}>{t.spent ? T.tkSpent(duration(t.spent), t.estimate ? duration(t.estimate) : '') : duration(t.estimate!)}</span>}
             {t.waiting && <span>{T.tkWaiting}{t.waitingNote ? ` · ${t.waitingNote}` : ''}{t.review ? ` · ${T.tkReview}: ${shortDate(t.review)}` : ''}</span>}
             {t.notes && <span className="tk-has" aria-label={T.tkNotes}><IconNotes /></span>}
+            {t.location && <span className="tk-has" aria-label={T.tkLocation} title={t.location}><IconMapPin /></span>}
+            {safeUrl(t.url) && <span className="tk-has" aria-label={T.tkUrl} title={safeUrl(t.url)}><IconLink /></span>}
             {t.tags?.map((g) => <span key={g} className="lbl lb-grey">{g}</span>)}
           </span>
         </button>
@@ -846,6 +858,29 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
             <input id="tk-tag" className="input" list="tk-tag-list" placeholder={T.tkTagPh} value={tag} onChange={(e) => (e.target.value.endsWith(',') ? (setTag(e.target.value), setTimeout(addTag)) : setTag(e.target.value))}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} onBlur={addTag} />
             <datalist id="tk-tag-list">{tags.filter((g) => !t.tags?.includes(g)).map((g) => <option key={g} value={g} />)}</datalist>
+          </div>
+        </div>
+
+        <div className="field">
+          <span id="tk-privacy">{T.tkPrivacy}</span>
+          <Segmented role="group" aria-labelledby="tk-privacy">
+            {(['PUBLIC', 'PRIVATE', 'CONFIDENTIAL'] as const).map((c) => (
+              <button key={c} type="button" aria-pressed={(t.privacy ?? 'PUBLIC') === c} onClick={() => set({ privacy: c === 'PUBLIC' ? undefined : c })}>{T.tkPrivacies[c]}</button>
+            ))}
+          </Segmented>
+        </div>
+        <label className="field"><span>{T.tkLocation}</span>
+          <input type="text" className="input" placeholder={T.tkLocationPh} value={t.location ?? ''} onChange={(e) => set({ location: e.target.value || undefined })} />
+        </label>
+        <div className="field">
+          <label htmlFor="tk-url">{T.tkUrl}</label>
+          <div className="tk-url-row">
+            <input id="tk-url" type="url" className="input" placeholder={T.tkUrlPh} value={t.url ?? ''} onChange={(e) => set({ url: e.target.value || undefined })} />
+            {safeUrl(t.url) && (
+              <a className="tk-url-open" href={safeUrl(t.url)} target="_blank" rel="noopener noreferrer" aria-label={T.tkUrlOpen} title={safeUrl(t.url)}>
+                <IconExternal />
+              </a>
+            )}
           </div>
         </div>
 
