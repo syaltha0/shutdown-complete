@@ -59,9 +59,9 @@ function Note({ docKey, draft }: { docKey: string; draft: Draft }) {
           <div className="draft-cols" role="group">
             <b className="draft-col-head">{D.server}</b>
             <b className="draft-col-head">{D.mine}</b>
-            {sides.a.map((s, i) => (s.lines.length || sides.b[i].lines.length) ? <Row key={i} server={s} mine={sides.b[i]} none={D.none} /> : null)}
+            {sides.a.map((s, i) => (s.lines.length || sides.b[i].lines.length) ? <Row key={i} server={s} mine={sides.b[i]} none={D.none} labels={[D.server, D.mine]} /> : null)}
           </div>
-          {sides.hidden && <><p className="muted draft-hidden">{D.hiddenDiff}</p><div className="draft-cols"><Row server={{ title: D.server, lines: [JSON.stringify(server, null, 2)], prose: true }} mine={{ title: D.mine, lines: [JSON.stringify(draft.value, null, 2)], prose: true }} none={D.none} /></div></>}
+          {sides.hidden && <><p className="muted draft-hidden">{D.hiddenDiff}</p><div className="draft-cols"><Row server={{ title: D.server, lines: [JSON.stringify(server, null, 2)], prose: true }} mine={{ title: D.mine, lines: [JSON.stringify(draft.value, null, 2)], prose: true }} none={D.none} labels={null} /></div></>}
           <div className="draft-foot">
             {(comparisonChanged || restoreResult === 'changed') && <span>{D.comparisonChanged}</span>}
             {restoreResult === 'failed' && <span>{D.restoreFailed}</span>}
@@ -84,10 +84,11 @@ function Note({ docKey, draft }: { docKey: string; draft: Draft }) {
   );
 }
 
-/** One field, the server's lines on the left and the local ones on the right; a line the other side lacks is marked. */
-function Row({ server, mine, none }: { server: Section; mine: Section; none: string }) {
-  const side = (s: Section, other: Section) => (
+/** One field, the server's lines on the left and the local ones on the right (stacked, each labelled, on a phone); a line the other side lacks is marked. */
+function Row({ server, mine, none, labels }: { server: Section; mine: Section; none: string; labels: [string, string] | null }) {
+  const side = (s: Section, other: Section, label: string | undefined) => (
     <div className="draft-cell">
+      {label && <b className="draft-side">{label}</b>}
       <span className="draft-title">{s.title}</span>
       {s.lines.length ? (
         <ul className={s.prose ? 'draft-lines prose' : 'draft-lines'}>
@@ -96,5 +97,5 @@ function Row({ server, mine, none }: { server: Section; mine: Section; none: str
       ) : <span className="muted">{none}</span>}
     </div>
   );
-  return <>{side(server, mine)}{side(mine, server)}</>;
+  return <>{side(server, mine, labels?.[0])}{side(mine, server, labels?.[1])}</>;
 }

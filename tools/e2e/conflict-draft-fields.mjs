@@ -162,6 +162,40 @@ try {
 } finally { await W.end(); }
 
 // ---------------------------------------------------------------------------------------------------------------
+// phones: at 320 and 360 px (Turkish) each field stacks its labelled server and local value with no sideways scroll; at 1200 px they stay side by side
+{
+  const V = await setup('tr');
+  try {
+    const wk = weekOf(addD(iso(new Date()), 2)), key = `week:${wk}`, T = BTN.tr;
+    const base = (await V.api.get(key)).value; await V.api.put(key, { ...base, notes: 'temel' });
+    for (const w of [320, 360, 1200]) {
+      const A = await V.open({ viewport: { width: w, height: 800 } }), B = await V.open({ viewport: { width: w, height: 800 } });
+      for (const p of [A, B]) { await p.goto(`${V.s.url}/week/${wk}`); await p.locator('#wk-notes').waitFor(); }
+      const cur = (await V.api.get(key)).value;
+      await V.api.put(key, { ...cur, notes: 'Diğer cihazdaki oldukça uzun bir not metni, dar ekranda satır kırılmalı ve taşmamalı: ' + 'uzunuzunuzunkelime'.repeat(4) });
+      await B.locator('#wk-notes').fill('Bu cihazdaki not');
+      const n = B.locator('.draft'); await n.waitFor();
+      await n.getByRole('button', { name: T.show }).click();
+      const geo = await n.evaluate((el) => [...el.querySelectorAll('.draft-cols .draft-cell')].reduce((rows, c, i) => { const r = c.getBoundingClientRect(); (i % 2 ? rows[rows.length - 1].mine = r : rows.push({ server: r })); return rows; }, []).map((r) => ({ stacked: r.mine.top >= r.server.bottom - 1, side: r.mine.left > r.server.left + 10 && Math.abs(r.mine.top - r.server.top) < 4 })));
+      const labels = await n.evaluate((el) => [...el.querySelectorAll('.draft-cols .draft-side')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => b.textContent));
+      const over = await B.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+      check(over, `${w}px tr: no page-level horizontal overflow`);
+      if (w < 560) check(geo.length > 0 && geo.every((g) => g.stacked) && labels.length === geo.length * 2, `${w}px tr: every field stacks its server and local value, each labelled`);
+      else check(geo.length > 0 && geo.every((g) => g.side) && labels.length === 0, `${w}px tr: server and local stay side by side`);
+      if (w < 560) {
+        await n.getByRole('button', { name: T.hide }).focus();
+        const order = []; for (let i = 0; i < 4; i++) { await B.keyboard.press('Tab'); order.push(await B.evaluate(() => { const e = document.activeElement; return e && e.closest('.draft') ? { t: e.textContent.trim(), ring: getComputedStyle(e).outlineStyle !== 'none' || getComputedStyle(e).boxShadow !== 'none' } : null; })); }
+        check(order[0] && order[0].t === T.ignore && order.some((o) => o && o.t === T.restore) && order.filter(Boolean).every((o) => o.ring), `${w}px tr: the actions are reachable by keyboard in reading order, with a focus ring`);
+      }
+      if (shotsAt) await B.screenshot({ path: `${shotsAt}/tr-${w}-conflict.png` });
+      await A.context().close(); await B.context().close();
+      await V.api.put(key, { ...base, notes: 'temel' });
+    }
+    console.log('PHONES PASS');
+  } finally { await V.end(); }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // pictures: the notice, the diff and the confirmation, at 1440 and 390, light and dark, English and Turkish
 if (shotsAt) {
   for (const lang of ['en', 'tr']) {
