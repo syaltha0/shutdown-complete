@@ -6,7 +6,7 @@ import { decideMoves, postponed } from '../lib/taskDeferral';
 import { PlannedBlocks } from '../components/TaskBlockLink';
 import './TasksExtras.css';
 import { useWholeRows } from './useWholeRows';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TimeSelect } from '../components/TimeSelect';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
@@ -26,7 +26,8 @@ import {
 import { insertAt, offerUndo } from '../lib/undo';
 import { InboxTriage } from '../components/InboxTriage';
 import { DayChips } from '../components/TemplatesDialog';
-import { updateKey, useDoc } from '../lib/useDoc';
+import { updateKey, useDoc, useRange } from '../lib/useDoc';
+import { calibrateEstimates, calibrationStart, estimateCalibration } from '../lib/calibration';
 import { SettingRow, SwitchRow } from '../components/SettingRow';
 import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '../lib/taskQuickAdd';
 import { cleanTrash, trashTasks, restoreTasks } from '../lib/taskTrash';
@@ -682,6 +683,21 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
 }) {
   const T = useT();
   const { settings } = useSettings();
+  const estimateId = useId();
+  const date = today();
+  const { value: inbox } = useDoc<InboxDoc>('inbox', emptyInbox);
+  const { docs } = useRange<DayDoc>(`day:${calibrationStart(date)}`, `day:${date}`);
+  const sample = inbox && docs && estimateCalibration(calibrateEstimates(inbox.items, docs, date), t.tags?.[0], lists.length ? listOf(t) : t.list);
+  let estimateHint: string | undefined;
+  if (inbox && sample) {
+    const ratio = new Intl.NumberFormat(T.locale, { maximumFractionDigits: 1 }).format(sample.ratio);
+    const count = new Intl.NumberFormat(T.locale).format(sample.count);
+    if (sample.source === 'tag') estimateHint = T.tkEstimateTag(sample.key, ratio, count);
+    else {
+      const list = (lists.length ? lists : listsOf(inbox, T)).find((l) => l.id === sample.key);
+      if (list) estimateHint = T.tkEstimateList(list.name, ratio, count);
+    }
+  }
   const [tag, setTag] = useState('');
   const preset = presetOf(t.repeat);
   const [custom, setCustom] = useState(preset === 'custom');
@@ -841,12 +857,15 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
           )}
         </div>
 
-        <label className="field"><span>{T.tkEstimate}{t.spent ? <b className="num">{T.tkFocusedFor(duration(t.spent))}</b> : null}</span>
-          <select className="input num" value={t.estimate ?? ''} onChange={(e) => set({ estimate: e.target.value ? Number(e.target.value) : undefined })}>
-            <option value="">{T.estimateNone}</option>
-            {ESTIMATES.map((m) => <option key={m} value={m}>{duration(m)}</option>)}
-          </select>
-        </label>
+        <div className="field">
+          <label className="field" htmlFor={estimateId}><span>{T.tkEstimate}{t.spent ? <b className="num">{T.tkFocusedFor(duration(t.spent))}</b> : null}</span>
+            <select id={estimateId} aria-describedby={estimateHint ? `${estimateId}-hint` : undefined} className="input num" value={t.estimate ?? ''} onChange={(e) => set({ estimate: e.target.value ? Number(e.target.value) : undefined })}>
+              <option value="">{T.estimateNone}</option>
+              {ESTIMATES.map((m) => <option key={m} value={m}>{duration(m)}</option>)}
+            </select>
+          </label>
+          {estimateHint && <small id={`${estimateId}-hint`} className="tk-note num">{estimateHint}</small>}
+        </div>
 
         <div className="field">
           <label htmlFor="tk-tag">{T.tkTags}</label>
