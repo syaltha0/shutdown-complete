@@ -21,7 +21,7 @@ import { navigate, onLinkClick } from '../lib/router';
 import { useSettings } from '../App';
 import { settingsFocus, startFocus } from '../lib/focus';
 import {
-  matchesFilter, COLLECTIONS, DEFAULT_LIST, PRESETS, SORTS, TAG, daysTo, inView, isOpen, listOf, listsOf, onRuleDay, presetOf, recurWords, rollOn, sortTasks, type Sort,
+  matchesFilter, COLLECTIONS, DEFAULT_LIST, PRESETS, SORTS, TAG, daysTo, inView, isActive, isOpen, listOf, listsOf, onRuleDay, presetOf, recurWords, rollOn, sortTasks, type Sort,
 } from '../lib/tasks';
 import { insertAt, offerUndo } from '../lib/undo';
 import { InboxTriage } from '../components/InboxTriage';
@@ -48,7 +48,7 @@ function safeUrl(v?: string): string | undefined {
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
 
 /** What a day's task list gets of a task: the task without what only the lists need. */
-const forDay = (t: Item): Item => ({ id: uid(), text: t.text, done: false, waiting: t.waiting, waitingNote: t.waitingNote, review: t.review, deferCount: t.deferCount, due: t.due, dueTime: t.dueTime, remind: t.remind, estimate: t.estimate, steps: t.steps?.map((s) => ({ ...s, done: false })), card: t.card, plannedRepeat: t.repeat ? { id: t.id, due: t.due, start: t.start, doneCount: t.doneCount ?? 0 } : undefined });
+const forDay = (t: Item): Item => ({ id: uid(), text: t.text, done: false, list: t.list, waiting: t.waiting, waitingNote: t.waitingNote, review: t.review, deferCount: t.deferCount, due: t.due, dueTime: t.dueTime, remind: t.remind, estimate: t.estimate, steps: t.steps?.map((s) => ({ ...s, done: false })), card: t.card, plannedRepeat: t.repeat ? { id: t.id, due: t.due, start: t.start, doneCount: t.doneCount ?? 0 } : undefined });
 
 /**
  * Tasks put on a day: a one-off task moves there (it leaves the lists); a repeating one is copied and comes back on
@@ -157,7 +157,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const doneHere = isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view && matches(t)), sort) : [];
   const count = (v: string) => items.filter((t) => inView(t, v)).length;
   const open = items.find((t) => t.id === openId) ?? null;
-  const waitingInInbox = items.filter((t) => isOpen(t) && !t.list && !t.due && !t.start && !t.waiting && !t.repeat);
+  const waitingInInbox = items.filter((t) => isActive(t) && !t.list && !t.due && !t.start && !t.waiting && !t.repeat);
 
   /** Ticked: a repeating task comes back on its next date, any other is done (both can be undone). */
   const tick = (t: Item) => {
@@ -192,6 +192,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
     if (view === 'today' || view === 'week') t.due = today();
     if (view === 'important') t.priority = 1;
     if (view === 'current') t.start = today();
+    if (view === 'someday') t.someday = true;
     if (view.startsWith(TAG)) t.tags = [view.slice(TAG.length)];
     const parsed = smartAdd ? parseTaskDraft(text, availableLists, today()) : { text };
     const tags = [...new Set([...(t.tags ?? []), ...(parsed.tags ?? [])])];
@@ -263,12 +264,13 @@ function InboxTasks({ view: asked }: { view?: string }) {
   /** Dropped on the side column: into a list, given a tag, starred, due today, started, or done. */
   const dropOn = (t: Item, v: string) => {
     if (v === 'completed') { tick(t); return; }
-    const p: Partial<Item> = v === 'today' ? { due: today() } : v === 'important' ? { priority: 1 } : v === 'current' ? { start: today() }
+    const p: Partial<Item> = v === 'someday' ? { someday: true } : v === 'today' ? { due: today(), someday: undefined }
+      : v === 'important' ? { priority: 1, someday: undefined } : v === 'current' ? { start: today(), someday: undefined }
       : v.startsWith(TAG) ? { tags: [...new Set([...(t.tags ?? []), v.slice(TAG.length)])] }
       : { list: v === DEFAULT_LIST ? undefined : v };
     set(t.id, p);
     const name = v.startsWith(TAG) ? `#${v.slice(TAG.length)}` : lists.find((l) => l.id === v)?.name ?? T.tkViews[v as keyof typeof T.tkViews];
-    offerUndo(T.tkMovedTo(t.text, name), () => set(t.id, { due: t.due, priority: t.priority, start: t.start, tags: t.tags, list: t.list }));
+    offerUndo(T.tkMovedTo(t.text, name), () => set(t.id, { due: t.due, priority: t.priority, start: t.start, tags: t.tags, list: t.list, someday: t.someday }));
   };
   const target = (v: string) => (drag?.over?.kind === 'view' && drag.over.view === v ? ' drop' : '');
 
@@ -883,6 +885,7 @@ function Detail({ t, lists, tags, set, tick, remove, close }: {
           </div>
         </div>
 
+        {lists.length > 0 && <label className="field"><span><input type="checkbox" checked={!!t.someday} onChange={e => set({ someday: e.target.checked || undefined })} />{T.tkViews.someday}</span></label>}
         <label className="field"><span><input type="checkbox" checked={!!t.waiting} onChange={e => set({ waiting: e.target.checked })} />{T.tkWaiting}</span></label>
         {t.waiting && <><label className="field"><span>{T.tkWaitingNote}</span><input className="input" value={t.waitingNote ?? ''} onChange={e => set({ waitingNote: e.target.value })} /></label><label className="field"><span>{T.tkReview}</span><input className="input" type="date" value={t.review ?? ''} onChange={e => set({ review: e.target.value || undefined })} /></label></>}
         </details>
@@ -943,7 +946,7 @@ export function FromLists({ date, onGrab, onSchedule }: {
 }) {
   const T = useT();
   const { value: doc } = useDoc<InboxDoc>('inbox', emptyInbox);
-  const all = sortTasks((doc?.items ?? []).filter((t) => isOpen(t) && ((t.due && t.due <= date) || (t.start && t.start <= date) || t.priority === 1)), 'due');
+  const all = sortTasks((doc?.items ?? []).filter((t) => isActive(t) && ((t.due && t.due <= date) || (t.start && t.start <= date) || t.priority === 1)), 'due');
   if (!all.length) return null;
   const shown = all.slice(0, 6);
   return (

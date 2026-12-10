@@ -1,18 +1,17 @@
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { isHabit, planned, habitState } from '../lib/habits';
 import { RitualEditor } from '../components/RitualEditor';
-import { handoffTasks } from '../lib/shutdownHandoff';
+import { clearOpenLoops, handoffTasks, saveHandoffToLists } from '../lib/shutdownHandoff';
 import { decideMoves } from '../lib/taskDeferral';
-import { emptyInbox, type InboxDoc } from '../lib/model';
-import { updateKey } from '../lib/useDoc';
+import { isActive } from '../lib/tasks';
 import { FocusLog, focusLogHref } from '../components/FocusLog';
 import { useEffect, useRef, useState } from 'react';
 import { drawDayCard } from '../lib/daycard';
 import { useSettings } from '../App';
 import { DocNotice, LoadFailed, SaveStamp } from '../components/Common';
-import { addDays, clock, longDate, today, weekdayLong, displayWeekOf as weekOf } from '../lib/dates';
+import { addDays, clock, displayWeekDays, longDate, today, weekdayLong, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { activeColumn, closeShutdown, effectivePlan, emptyDay, emptyWeek, minutesOfKind, type Block, type DayDoc, type Settings, type WeekDoc } from '../lib/model';
+import { activeColumn, closeShutdown, effectivePlan, emptyDay, emptyWeek, minutesOfKind, type Block, type DayDoc, type Item, type Settings, type WeekDoc } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { useDoc } from '../lib/useDoc';
 import { placeRepeats } from '../lib/repeat';
@@ -38,35 +37,65 @@ export function Shutdown({ date }: { date: string }) {
   const [confirmClose, setConfirmClose] = useState(false);
   const [mode, setMode] = useState('tomorrow');
   const [chosenDate, setChosenDate] = useState('');
+  const [weekTask, setWeekTask] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [moving, setMoving] = useState(false);
+  const [moveFailed, setMoveFailed] = useState(false);
   const busy = useRef(false);
   const target = mode === 'tomorrow' ? tomorrow : chosenDate;
   // a closed day keeps the steps it was closed with; an open day (or one closed before snapshots) follows the settings
   const steps = day?.shutdown.done && day.shutdown.ritual?.length ? day.shutdown.ritual : settings.ritual;
   const doneSteps = day ? steps.filter((s) => day.shutdown.steps[s.id]).length : 0;
-  const isToday = date === today();
+  const now = today();
+  const isToday = date === now;
   const at = day?.shutdown.at ? new Date(day.shutdown.at) : null;
-  const openTasks = day?.tasks.filter((t) => !t.done).sort((a, b) => Number(b.id === day.keyTaskId) - Number(a.id === day.keyTaskId)) ?? [];
+  const reviewDue = (t: Item) => !!t.waiting && !!t.review && t.review < now;
+  const repeatedlyDeferred = (t: Item) => (t.deferCount ?? 0) >= 3;
+  const reviewRank = (t: Item) => repeatedlyDeferred(t) ? 2 : Number(reviewDue(t));
+  const dayOpenTasks = day?.tasks.filter(isActive) ?? [];
+  const openTasks = [...dayOpenTasks].sort((a, b) => reviewRank(b) - reviewRank(a)
+    || Number(b.id === day?.keyTaskId) - Number(a.id === day?.keyTaskId));
+  const laterThisWeek = displayWeekDays(weekOf(date)).filter(d => d > date);
   const openWeek = week?.items.filter((i) => !i.done) ?? [];
   const nextBlocks = next ? activeColumn(next).blocks : [];
 
   const setStep = (id: string, v: boolean) => update((d) => ({ ...d, shutdown: { ...d.shutdown, steps: { ...d.shutdown.steps, [id]: v } } }));
   const complete = (v: boolean) => update((d) => ({ ...d, shutdown: closeShutdown(d.shutdown, v, settings.ritual) }));
 
-  async function moveTasks() {
-    if (!day || !target || target <= date || busy.current) return;
+  async function resolveTasks(ids: string[], resolve: () => Promise<boolean>) {
+    if (busy.current) return;
     busy.current = true; setMoving(true);
+    setMoveFailed(false);
     try {
-      const selected = day.tasks.filter(t => !t.done && selectedIds.includes(t.id));
-      const result = await decideMoves(selected, T);
-      if (!result) return;
-      if (result.back.length || result.deleted.length) await updateKey<InboxDoc>('inbox', emptyInbox, b => ({ ...b,
-        items: [...b.items, ...result.back.filter(t => !b.items.some(x => x.id === t.id))],
-        trash: [...(b.trash ?? []), ...result.deleted.filter(t => !(b.trash ?? []).some(x => x.item.id === t.id)).map(item => ({ item, deletedAt: new Date().toISOString() }))],
-      }));
-      await handoffTasks(date, target, result.moving, selected.map(t => t.id));
+      if (await resolve()) {
+        setSelectedIds(current => current.filter(id => !ids.includes(id)));
+        setWeekTask(current => current && ids.includes(current) ? null : current);
+      }
+    } catch {
+      setMoveFailed(true);
     } finally { busy.current = false; setMoving(false); }
+  }
+
+  function moveTasks(selected: Item[], destination: string) {
+    if (!selected.length || destination <= date) return;
+    const ids = selected.map(t => t.id);
+    return resolveTasks(ids, async () => {
+      const result = await decideMoves(selected, T);
+      if (!result) return false;
+      await saveHandoffToLists(result.back, result.deleted);
+      await handoffTasks(date, destination, result.moving, ids);
+      return true;
+    });
+  }
+
+  function resolveToList(task: Item, destination: 'list' | 'someday' | 'drop') {
+    const item = destination === 'list' ? { ...task, due: undefined, dueTime: undefined, start: undefined, startTime: undefined, remind: undefined }
+      : destination === 'someday' ? { ...task, someday: true } : { ...task, cancelled: true };
+    return resolveTasks([task.id], async () => {
+      await saveHandoffToLists([item]);
+      await clearOpenLoops(date, [task.id]);
+      return true;
+    });
   }
 
   return (
@@ -153,20 +182,37 @@ export function Shutdown({ date }: { date: string }) {
           <section className="panel" aria-labelledby="open-h">
             <header>
               <h2 id="open-h">{T.stillOpen}</h2>
+              {day && <span className="muted num" role="status">{T.openLoopCount(openTasks.length)}</span>}
             </header>
             {!day ? <div className="skeleton" style={{ height: 88 }} /> : openTasks.length ? (
               <div>
-                {openTasks.map(t => <label className={`carry${t.id === day.keyTaskId ? " key-task-selected" : ""}`} title={t.id === day.keyTaskId ? T.keyTask : undefined} key={t.id}>
-                  <input type="checkbox" className="check" checked={selectedIds.includes(t.id)} onChange={e => setSelectedIds(ids => e.target.checked ? [...ids, t.id] : ids.filter(id => id !== t.id))} />
-                  <span>{t.text}</span>
-                </label>)}
+                {openTasks.map(t => <div className="open-loop" key={t.id}>
+                  <label className={`carry${t.id === day.keyTaskId ? ' key-task-selected' : ''}`} title={t.id === day.keyTaskId ? T.keyTask : undefined}>
+                    <input type="checkbox" className="check" checked={selectedIds.includes(t.id)} onChange={e => setSelectedIds(ids => e.target.checked ? [...ids, t.id] : ids.filter(id => id !== t.id))} />
+                    <span>{t.text}</span>
+                    {repeatedlyDeferred(t) && <span className="open-loop-marker">{T.openLoopDeferred}</span>}
+                    {reviewDue(t) && <span className="open-loop-marker">{T.openLoopReviewDue}</span>}
+                  </label>
+                  <div className="open-loop-actions" role="group" aria-label={t.text}>
+                    <button type="button" className="btn" disabled={moving} onClick={() => moveTasks([t], tomorrow)}>{T.handoffTomorrow}</button>
+                    <button type="button" className="btn" disabled={moving || !laterThisWeek.length} aria-expanded={weekTask === t.id} onClick={() => setWeekTask(weekTask === t.id ? null : t.id)}>{T.openLoopLaterThisWeek}</button>
+                    <button type="button" className="btn" disabled={moving} onClick={() => resolveToList(t, 'list')}>{T.openLoopTaskList}</button>
+                    <button type="button" className="btn" disabled={moving} onClick={() => resolveToList(t, 'someday')}>{T.tkViews.someday}</button>
+                    <button type="button" className="btn" disabled={moving} onClick={() => resolveToList(t, 'drop')}>{T.openLoopDrop}</button>
+                    {weekTask === t.id && <select className="input" aria-label={T.handoffTarget} disabled={moving} value="" onChange={e => moveTasks([t], e.target.value)}>
+                      <option value="" disabled>{T.handoffDate}</option>
+                      {laterThisWeek.map(d => <option key={d} value={d}>{longDate(d)}</option>)}
+                    </select>}
+                  </div>
+                </div>)}
+                {moveFailed && <p className="muted" role="alert">{T.openLoopMoveFailed}</p>}
                 <div className="field handoff-actions">
-                  <button type="button" className="btn primary" disabled={moving || !target || target <= date || !openTasks.some(t => selectedIds.includes(t.id))} onClick={moveTasks}>{T.moveTo(target ? longDate(target) : T.handoffDate)}</button>
+                  <button type="button" className="btn primary" disabled={moving || !target || target <= date || !openTasks.some(t => selectedIds.includes(t.id))} onClick={() => moveTasks(dayOpenTasks.filter(t => selectedIds.includes(t.id)), target)}>{T.moveTo(target ? longDate(target) : T.handoffDate)}</button>
                   <button type="button" className="btn" aria-expanded={mode === 'date'} onClick={() => setMode(mode === 'date' ? 'tomorrow' : 'date')}>{T.handoffDate}</button>
                   {mode === 'date' && <input type="date" className="input num" aria-label={T.handoffTarget} min={tomorrow} value={chosenDate} onChange={e => setChosenDate(e.target.value)} />}
                 </div>
               </div>
-            ) : <div className="empty">{T.allTasksDone}</div>}
+            ) : <div className="empty">{T.noOpenLoops}</div>}
           </section>
 
           {!steps.some((x) => x.id === 'tomorrow') && (
