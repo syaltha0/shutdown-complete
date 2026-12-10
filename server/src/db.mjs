@@ -123,7 +123,7 @@ export function openDb(file) {
 
   // Upgrades are pure reads: counters and timestamps change only on a user write.
   const row = (r) => r ? { key: r.key, ...upgradeDocument(r.key, JSON.parse(r.value), r.fmt), version: r.version, updatedAt: r.updated_at } : null;
-  const tx = (fn) => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
+  const tx = (fn, immediate = false) => { db.exec(immediate ? 'BEGIN IMMEDIATE' : 'BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
 
   return {
     transaction: tx,
@@ -362,9 +362,11 @@ export function openDb(file) {
       range: (u, from, to) => q.docRange.all(u, from, to).map(row),
       all: (u) => q.docAll.all(u).map(row),
       // write only if the caller saw the latest version (0 = "I believe it does not exist yet")
-      put(u, key, value, version, fmt = 1) {
+      put(u, key, value, version, fmt = 1, authorize) {
         ({ value, fmt } = upgradeDocument(key, value, fmt));
         return tx(() => {
+        // Hold the write lock while checking authorization so it cannot change before commit.
+        if (authorize && !authorize()) return { unauthorized: true };
         const previous = key.startsWith('day:') ? row(q.docGet.get(u, key))?.value : null;
         const json = JSON.stringify(value);
         if (version === 0) {
@@ -383,7 +385,7 @@ export function openDb(file) {
           }
         }
         return { doc: row(q.docGet.get(u, key)) };
-        });
+        }, !!authorize);
       },
       importAll: (u, docs) => tx(() => {
         for (const { key, value, fmt } of docs) {

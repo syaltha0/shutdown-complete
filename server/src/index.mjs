@@ -2,7 +2,7 @@ import { search } from './search.mjs';
 import { DocumentValidationError, validateDocument } from './doc-validate.mjs';
 import { releaseChecker, storage, warnings } from './server-status.mjs';
 import { feedStatus } from './calendar.mjs';
-import { plannerIcs } from './publication.mjs';
+import { isPrivateTask, plannerIcs } from './publication.mjs';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { serve } from '@hono/node-server';
@@ -182,7 +182,9 @@ const app = new Hono();
 
 const headers = securityHeaders({ appUrl: APP_URL });
 app.use('*', headers);
-app.use('*', bodyLimits());
+const isTaskApi = (c) => /^\/api\/v1(?:\/|$)/.test(c.req.path);
+const genericBodyLimit = bodyLimits();
+app.use('*', (c, next) => isTaskApi(c) ? next() : genericBodyLimit(c, next));
 
 // Without APP_URL the scheme is not compared: a proxy that ends TLS and sends no X-Forwarded-Proto would make
 // every https Origin look foreign. The host (with port) still has to match.
@@ -195,7 +197,7 @@ const sameHost = (origin, expected) => {
 // Bearer-authenticated requests on /api/v1/* ignore cookies, so they have no CSRF surface and are exempt here.
 app.use('/api/*', async (c, next) => {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
-    const isV1Bearer = c.req.path.startsWith('/api/v1/') && /^Bearer\s+\S+/i.test(c.req.header('authorization') || '');
+    const isV1Bearer = isTaskApi(c) && /^Bearer\s+\S+/i.test(c.req.header('authorization') || '');
     if (!isV1Bearer) {
       const origin = c.req.header('origin');
       if (origin !== undefined) {
@@ -523,12 +525,13 @@ app.post('/api/auth/email-change', async (c) => {
 app.get('/ics/:file', (c) => {
   const file = c.req.param('file');
   if (!/^[A-Za-z0-9_-]{43}\.ics$/.test(file)) return c.notFound();
-  const feed = db.feeds.find(sha256(file.slice(0, -4)));
+  const feedToken = file.slice(0, -4);
+  const feed = db.feeds.find(sha256(feedToken));
   const user = feed && db.users.byId(feed.user_id);
   if (!feed || !user || user.suspended) return c.notFound();
   c.header('Cache-Control', 'no-store');
   c.header('Referrer-Policy', 'no-referrer');
-  return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks, new Date(), { busy: !!feed.busy, lang: user.lang }), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });
+  return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks, new Date(), { busy: !!feed.busy, lang: user.lang, uidSecret: feedToken }), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });
 });
 
 // ---------------- scoped task API (/api/v1/*, bearer tokens only, cookies ignored) ----------------
@@ -540,23 +543,31 @@ const validIsoDate = (s) => {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 };
 
-app.use('/api/v1/*', bodyLimit({ maxSize: 16 * 1024, onError: (c) => fail(c, 'too-large', 413) }));
+function taskApiAccount(hash) {
+  const token = db.apiTokens.byHash(hash);
+  const user = token && db.users.byId(token.user_id);
+  if (!user || user.suspended || user.must_change) return null;
+  return { token, user };
+}
+
 app.use('/api/v1/*', async (c, next) => {
   const m = (c.req.header('authorization') || '').match(/^Bearer\s+(\S+)$/i);
   if (!m) return fail(c, 'unauthorized', 401);
-  const tok = db.apiTokens.byHash(sha256(m[1]));
-  if (!tok) return fail(c, 'unauthorized', 401);
-  const user = db.users.byId(tok.user_id);
-  if (!user || user.suspended || user.must_change) return fail(c, 'unauthorized', 401);
-  if (limited(`api-tok:${tok.id}`, 60, 60_000)) return fail(c, 'too-many', 429);
-  db.apiTokens.use(tok.id);
-  c.set('apiToken', { token: tok, user });
+  const hash = sha256(m[1]);
+  const account = taskApiAccount(hash);
+  if (!account) return fail(c, 'unauthorized', 401);
+  const { token } = account;
+  if (limited(`api-tok:${token.id}`, 60, 60_000)) return fail(c, 'too-many', 429);
+  db.apiTokens.use(token.id);
+  c.set('apiToken', { ...account, hash });
   await next();
 });
 
-app.post('/api/v1/tasks', async (c) => {
-  const { token, user } = c.get('apiToken');
-  if (token.scope !== 'capture') return fail(c, 'forbidden', 403);
+app.post('/api/v1/tasks', async (c, next) => {
+  if (c.get('apiToken').token.scope !== 'capture') return fail(c, 'forbidden', 403);
+  await next();
+}, bodyLimit({ maxSize: 16 * 1024, onError: (c) => fail(c, 'too-large', 413) }), async (c) => {
+  const { token, user, hash } = c.get('apiToken');
   let b;
   try { b = await c.req.json(); } catch { return fail(c, 'invalid-json', 400); }
   if (!b || typeof b !== 'object' || Array.isArray(b) || Object.hasOwn(b, 'createdAt')) return fail(c, 'invalid', 400);
@@ -611,7 +622,11 @@ app.post('/api/v1/tasks', async (c) => {
     let validated;
     try { validated = validateDocument('inbox', doc, currentDoc?.fmt ?? 1); }
     catch (e) { if (e instanceof DocumentValidationError) return fail(c, 'invalid-document', e.status); throw e; }
-    const res = db.docs.put(user.id, 'inbox', validated.value, currentDoc?.version ?? 0, validated.fmt);
+    const res = db.docs.put(user.id, 'inbox', validated.value, currentDoc?.version ?? 0, validated.fmt, () => {
+      const current = taskApiAccount(hash);
+      return current?.token.id === token.id && current.user.id === user.id && current.token.scope === 'capture';
+    });
+    if (res.unauthorized) return fail(c, 'unauthorized', 401);
     if (!res.conflict) { syncer.schedule(user.id); return c.json({ id }, 201); }
   }
   return fail(c, 'conflict', 409);
@@ -639,7 +654,7 @@ app.get('/api/v1/tasks', (c) => {
     if (dueFilter && t.due !== dueFilter) continue;
     tasks.push({
       id: t.id,
-      text: t.text,
+      text: isPrivateTask(t) ? 'Private task' : t.text,
       list: resolvedList,
       due: t.due ?? null,
       priority: t.priority ?? null,
