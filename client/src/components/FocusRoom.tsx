@@ -18,7 +18,7 @@ import { useSocial } from '../lib/social';
  * background sound if wanted. The controls remain visible for pointer, touch and keyboard use.
  * Space pauses or resumes, Esc leaves (the session goes on outside the room).
  */
-export function FocusRoom({ start, onClose }: { start: { blockId: string | null; label: string; minutes: number; task?: { id: string; text: string; day?: boolean }; intent?: string; breakMin?: number }; onClose: () => void }) {
+export function FocusRoom({ start, onClose }: { start: { blockId: string | null; label: string; minutes: number; task?: { id: string; text: string; day?: boolean }; intent?: string; breakMin?: number; countUp?: true }; onClose: () => void }) {
   const T = useT();
   const { settings } = useSettings();
   const f = settingsFocus(settings);
@@ -57,7 +57,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
     }
     if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !target.isContentEditable && !target.closest('input, textarea, select, button') && a) {
       const k = e.key.toLowerCase();
-      if (k === '+' || k === '=') { e.preventDefault(); void extendFocus(5, key); }
+      if ((k === '+' || k === '=') && !(a.countUp && a.phase === 'focus')) { e.preventDefault(); void extendFocus(5, key); }
       if (!(f.strict && a.phase === 'focus')) {
         if (k === 's') { e.preventDefault(); skip.request(); }
         if (k === 'r' && !a.roomId) { e.preventDefault(); void resetFocus(key); }
@@ -97,7 +97,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   const cycleNo = ((inCycle % f.longEvery) + (a?.phase === 'focus' ? 1 : 0)) || f.longEvery;
   const [, tick] = useState(0);
   useEffect(() => { const t = window.setInterval(() => tick((x) => x + 1), 15_000); return () => window.clearInterval(t); }, []);
-  const endsAt = a && a.pausedLeft == null ? (() => { const d = new Date(Date.now() + secondsLeft(a) * 1000); return clock(d.getHours() * 60 + d.getMinutes()); })() : null;
+  const endsAt = a && a.pausedLeft == null && !(a.countUp && a.phase === 'focus') ? (() => { const d = new Date(Date.now() + secondsLeft(a) * 1000); return clock(d.getHours() * 60 + d.getMinutes()); })() : null;
   const linked = day?.columns.flatMap(c => c.blocks).find(b => b.id === (a?.blockId ?? start.blockId));
   const roomResumeNote = phase === 'focus' ? findResumeNote(linked, day) : undefined;
   const [resumePrompt, setResumePrompt] = useState<{ blockId: string; key: string; value: string; initial: string } | null>(null);
@@ -132,7 +132,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
           {a ? <RingLive a={a} size={340} stroke={8} /> : <svg width={340} height={340} viewBox="0 0 340 340" aria-hidden="true"><circle cx={170} cy={170} r={166} fill="none" stroke="var(--raised)" strokeWidth={8} /></svg>}
           <div className="focus-read">
             <span className="phase-name" role="status">{a ? T.phase[a.phase] : T.phase.focus}{a?.pausedLeft != null && <span className="room-paused"> &middot; {T.focusPaused}</span>}</span>
-            <b className="num" aria-live="off">{a ? <TimeLeft a={a} /> : mmss(start.minutes * 60)}</b>
+            <b className="num" aria-live="off">{a ? <TimeLeft a={a} /> : start.countUp ? mmss(0) : mmss(start.minutes * 60)}</b>
             <span className="muted focus-label">{a ? a.label || T.freeFocus : start.label}</span>
             {endsAt && <span className="muted room-ends num">{T.roomEnds(endsAt)}</span>}
           </div>
@@ -143,8 +143,8 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
               {a.pausedLeft == null
                 ? <button type="button" className="btn primary focus-act" disabled={!!f.strict && a.phase === 'focus'} onClick={() => pauseFocus(key)}>{T.pause}</button>
                 : <button type="button" className="btn primary focus-act" disabled={!!f.strict && a.phase === 'focus'} onClick={() => resumeFocus(key)}>{T.resume}</button>}
-              <button type="button" className="btn focus-act num" disabled={a.plannedMin >= MAX_PLANNED} onClick={() => extendFocus(5, key)}>{T.plusFive}</button>
-              <button type="button" className={`btn focus-act${a.phase === 'focus' ? '' : ' primary'}`} disabled={skip.locked} onClick={skip.request}>{T.skip}</button>
+              {!(a.countUp && a.phase === 'focus') && <button type="button" className="btn focus-act num" disabled={a.plannedMin >= MAX_PLANNED} onClick={() => extendFocus(5, key)}>{T.plusFive}</button>}
+              <button type="button" className={`btn focus-act${a.phase === 'focus' ? '' : ' primary'}`} disabled={skip.locked} onClick={skip.request}>{a.countUp && a.phase === 'focus' ? T.focusFinish : T.skip}</button>
               <button type="button" className="btn focus-act" disabled={!!f.strict && a.phase === 'focus'} onClick={() => {
                 if (a.phase === 'focus' && a.blockId) {
                   const prev = day?.columns.flatMap((c) => c.blocks).find((b) => b.id === a.blockId)?.resumeNote ?? '';

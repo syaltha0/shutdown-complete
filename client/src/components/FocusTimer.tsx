@@ -3,7 +3,7 @@ import { showNotification } from '../lib/pwa';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { clock, clockOf, nowMinutes, today } from '../lib/dates';
-import { chime, cycleDone, extendFocus, resetCycle, MAX_PLANNED, finishPhase, mmss, notify, pauseFocus, refreshFocus, resumeFocus, secondsLeft, settingsFocus, startFocus, useFocusDay } from '../lib/focus';
+import { chime, cycleDone, extendFocus, flowtimeBreakMin, resetCycle, MAX_PLANNED, finishPhase, mmss, notify, pauseFocus, refreshFocus, resumeFocus, secondsElapsed, secondsLeft, settingsFocus, startFocus, useFocusDay } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import { type Block, type FocusActive, activeColumn, featureOn } from '../lib/model';
 import { onLinkClick, usePath } from '../lib/router';
@@ -43,10 +43,10 @@ export function useWatch(read: () => string | number, on = true) {
   }, [on]);
 }
 
-/** The time left, as text: the only thing on the Focus screen, the mini timer and the room that changes every second. */
+/** The time left (or elapsed, for count-up Flowtime), as text: the only thing on the Focus screen, the mini timer and the room that changes every second. */
 export function TimeLeft({ a }: { a: FocusActive }) {
   useTick(a.pausedLeft == null);
-  return <>{mmss(secondsLeft(a))}</>;
+  return <>{mmss(a.countUp && a.phase === 'focus' ? secondsElapsed(a) : secondsLeft(a))}</>;
 }
 
 /** The ring, drawn again every second while its timer runs, so the screen around it does not have to be. */
@@ -55,12 +55,12 @@ export function RingLive({ a, size, stroke }: { a: FocusActive; size: number; st
   return <Ring a={a} size={size} stroke={stroke} />;
 }
 
-/** The time-left ring: full when idle and at the start of a phase, draining to empty as the phase runs. */
+/** The time-left ring: full when idle and at the start of a phase, draining to empty as the phase runs (or filling for count-up). */
 export function Ring({ a, size, stroke }: { a: FocusActive; size: number; stroke: number }) {
   const total = a.plannedMin * 60;
   const left = secondsLeft(a);
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
-  const remaining = total ? Math.min(1, Math.max(0, left / total)) : 1;
+  const remaining = total ? Math.min(1, Math.max(0, (a.countUp && a.phase === 'focus' ? secondsElapsed(a) : left) / total)) : 1;
   return (
     // keyed by the phase's start, so a new phase draws full at once instead of sweeping back up
     <svg key={`${a.phase}:${a.startedAt}`} className={`ring phase-${a.phase}`} width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
@@ -165,7 +165,7 @@ export function FocusRunner() {
     const t = window.setTimeout(() => {
       api.presence(a && sharing ? {
         state: a.pausedLeft != null ? 'paused' : a.phase, label: a.label, roomId: a.roomId ?? null,
-        endsAt: a.pausedLeft != null ? null : new Date(Date.parse(a.startedAt) + a.plannedMin * 60_000).toISOString(),
+        endsAt: a.pausedLeft != null || a.countUp ? null : new Date(Date.parse(a.startedAt) + a.plannedMin * 60_000).toISOString(),
       } : null).catch(() => {});
     }, 400);
     return () => window.clearTimeout(t);
@@ -179,7 +179,7 @@ export function FocusRunner() {
   useEffect(() => {
     if (!a) { document.title = 'Shutdown Complete'; return; }
     const name = a.phase === 'focus' ? a.label || T.freeFocus : T.phase[a.phase];
-    const write = () => { document.title = `${mmss(secondsLeft(a))} · ${name}`; };
+    const write = () => { document.title = `${mmss(a.countUp && a.phase === 'focus' ? secondsElapsed(a) : secondsLeft(a))} · ${name}`; };
     write();
     if (a.pausedLeft != null) return;
     const t = window.setInterval(write, 1000);
@@ -231,14 +231,16 @@ function FocusMiniPanel({ a, docKey, count, blocks }: { a: FocusActive; docKey: 
     const to = el.getBoundingClientRect();
     el.animate([{ translate: `${from.x - to.left}px ${from.y - to.top}px` }, { translate: '0 0' }], { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
   }, [corner]);
-  // the panel renders when the minute of the time left, or of the day, turns; the clock and the ring are leaves
-  useWatch(() => `${Math.ceil(secondsLeft(a) / 60)}:${nowMinutes()}`);
+  // the panel renders when the minute of the time left (or elapsed), or of the day, turns; the clock and the ring are leaves
+  const isCountUp = !!a.countUp && a.phase === 'focus';
+  useWatch(() => `${isCountUp ? Math.floor(secondsElapsed(a) / 60) : Math.ceil(secondsLeft(a) / 60)}:${nowMinutes()}`);
   const left = secondsLeft(a);
+  const elapsed = secondsElapsed(a);
   const skip = useSkip(a, docKey);
   const cycle = Math.max(1, f.longEvery);
   const session = (count % cycle + (a.phase === 'focus' ? 1 : 0)) || cycle;
-  const next = a.phase !== 'focus' ? 'focus' : (count + 1) % cycle === 0 ? 'long' : 'short';
-  const nextMin = next === 'focus' ? f.focusMin : next === 'long' ? f.longMin : a.breakMin ?? f.shortMin;
+  const next = a.phase !== 'focus' ? 'focus' : isCountUp ? 'short' : (count + 1) % cycle === 0 ? 'long' : 'short';
+  const nextMin = next === 'focus' ? f.focusMin : isCountUp ? flowtimeBreakMin(Math.max(1, Math.round(elapsed / 60)), f) : next === 'long' ? f.longMin : a.breakMin ?? f.shortMin;
   const end = clockOf(new Date(Date.now() + left * 1000));
   // the block the next focus belongs to (same pick as the Focus screen): the one running now, else the next deep, else the next that is not personal
   const nowMin = nowMinutes();
@@ -301,12 +303,12 @@ function FocusMiniPanel({ a, docKey, count, blocks }: { a: FocusActive; docKey: 
       <div className="mt-panel-clip"><div className="mt-body">
         <div className="mt-head"><span className="mt-phase">{T.phase[a.phase]}</span><a className="card-link mt-link" href="/focus" onClick={onLinkClick}>{T.miniGoFocus}</a></div>
         <strong className="mt-label">{a.label || T.freeFocus}</strong>
-        <div className="mt-meta"><span>{T.sessionN(session, cycle)}</span><span>{a.pausedLeft == null ? T.miniEnds(end) : T.miniPaused}</span></div>
+        <div className="mt-meta"><span>{T.sessionN(session, cycle)}</span><span>{a.pausedLeft != null ? T.miniPaused : isCountUp ? T.focusModeFlowtime : T.miniEnds(end)}</span></div>
         <p className="mt-next">{T.miniNext(T.phase[next], nextMin)}</p>
         {upNext && <p className="mt-next mt-block">{running ? T.miniBlockNow(upNext.label || T.freeFocus, clock(upNext.end)) : T.miniBlockNext(upNext.label || T.freeFocus, clock(upNext.start))}</p>}
         <div className="mt-actions">
-          <button type="button" className="btn sm ghost focus-act num" disabled={a.plannedMin >= MAX_PLANNED} onClick={() => extendFocus(5, docKey)}>{T.plusFive}</button>
-          <button type="button" className="btn sm ghost focus-act" disabled={skip.locked} onClick={skip.request}>{T.skip}</button>
+          {!isCountUp && <button type="button" className="btn sm ghost focus-act num" disabled={a.plannedMin >= MAX_PLANNED} onClick={() => extendFocus(5, docKey)}>{T.plusFive}</button>}
+          <button type="button" className="btn sm ghost focus-act" disabled={skip.locked} onClick={skip.request}>{isCountUp ? T.focusFinish : T.skip}</button>
           <span className="mt-tools">
             {count % cycle >= 1 && <button type="button" className="btn sm ghost icon mt-cycle" aria-label={T.cycleReset} title={T.cycleReset} onClick={() => void resetCycle(docKey)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4.5h4.5" /></svg></button>}
             <button type="button" className="btn sm ghost icon mt-compact" aria-label={compact ? T.miniExpand : T.miniShrink} title={compact ? T.miniExpand : T.miniShrink} onClick={() => shrink(!compact)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">{compact ? <path d="M5 12h14M12 5v14" /> : <path d="M5 12h14" />}</svg></button>
@@ -338,7 +340,7 @@ function FocusMiniPanel({ a, docKey, count, blocks }: { a: FocusActive; docKey: 
       <RingLive a={a} size={36} stroke={4} />
       {/* shrunk to a ring, the name carries the time left to the minute, so a screen reader is not read the clock every second */}
       <button ref={trigger} type="button" className="mt-text mt-trigger" aria-expanded={open} aria-controls="mini-focus-details"
-        aria-label={T.miniAria(`${T.phase[a.phase]}, ${a.label || T.freeFocus}`, Math.ceil(left / 60), a.pausedLeft != null)}
+        aria-label={T.miniAria(`${T.phase[a.phase]}, ${a.label || T.freeFocus}`, isCountUp ? Math.floor(elapsed / 60) : Math.ceil(left / 60), a.pausedLeft != null)}
         onClick={() => { suppressed.current = false; setOpen(true); }}>
         <b className="num"><TimeLeft a={a} /></b><span className="mt-phase-label">{T.phase[a.phase]}</span><span>{a.label || T.freeFocus}</span>
       </button>

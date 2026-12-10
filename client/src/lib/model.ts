@@ -206,6 +206,8 @@ export interface FocusActive {
   breakMin?: number;
   /** a break phase: the session it follows, so a note written during the break lands on that session */
   sessionId?: string;
+  /** Flowtime count-up focus phase: counts up from 0 with no planned end (auto-finishes at FLOWTIME_MAX_MIN) */
+  countUp?: true;
 }
 
 /** why a planned block went differently, recorded at the end of the day (optional) */
@@ -324,6 +326,10 @@ export interface FocusSettings {
   longEvery: number;
   sound: boolean;
   metricId: string | null; // the number metric that collects focus time spent in deep blocks (hours)
+  /** Flowtime proportional break percentage (default 20) and bounds in minutes (default 5–20) */
+  flowBreakPct?: number;
+  flowBreakMin?: number;
+  flowBreakMax?: number;
 }
 
 /** A day's recurring blocks, suggested on the weekdays in `days` (Monday = 0). */
@@ -440,7 +446,7 @@ export interface Settings {
   ritual: { id: string; text: string }[];
 }
 
-export const defaultFocus = (): FocusSettings => ({ focusMin: 25, shortMin: 5, longMin: 15, longEvery: 4, sound: true, metricId: 'deep' });
+export const defaultFocus = (): FocusSettings => ({ focusMin: 25, shortMin: 5, longMin: 15, longEvery: 4, sound: true, metricId: 'deep', flowBreakPct: 20, flowBreakMin: 5, flowBreakMax: 20 });
 
 export const MAX_COLUMNS = 4;
 

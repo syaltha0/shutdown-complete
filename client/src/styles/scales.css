@@ -254,6 +254,7 @@
 .focus-setup .field > label, .focus-setup .field > .label { font-size: 13px; font-weight: 500; }
 .focus-setup .segmented { display: flex; width: 100%; }
 .focus-setup .segmented button { flex: 1; padding: 0 6px; }
+.focus-setup .segmented button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
 .focus-setup .btn.big { height: 44px; font-size: 15px; }
 .focus-go { display: grid; }
 .focus-intent { font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }

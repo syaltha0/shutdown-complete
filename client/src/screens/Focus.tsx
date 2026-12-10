@@ -12,8 +12,8 @@ import { BlockChip, BlockSheet } from '../components/BlockPicker';
 import { addDays, clock, duration, nowMinutes, shortDate, today } from '../lib/dates';
 import { Chart, themeColor } from '../components/Chart';
 import {
-  dayFocus, cancelFocus, cycleDone, findResumeNote, linkSession, extendFocus, MAX_PLANNED, mmss, pauseFocus, resumeFocus, secondsLeft,
-  resetCycle, setBlockResumeNote, settingsFocus, startFocus, resetFocus, useFocusDay,
+  dayFocus, cancelFocus, cycleDone, findResumeNote, FLOWTIME_MAX_MIN, linkSession, extendFocus, MAX_PLANNED, mmss, pauseFocus, readFocusMode, resumeFocus, saveFocusMode, secondsLeft,
+  resetCycle, setBlockResumeNote, settingsFocus, startFocus, resetFocus, useFocusDay, type FocusMode,
 } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import { activeColumn, type DayDoc, type FocusActive, featureOn } from '../lib/model';
@@ -140,6 +140,8 @@ export function Focus() {
   const running = blocks.find((b) => now >= b.start && now < b.end && b.kind !== 'personal');
   const current = running ?? blocks.find((b) => b.start > now && b.kind === 'deep') ?? blocks.find((b) => b.start > now && b.kind !== 'personal') ?? null;
   const [blockId, setBlockId] = useState<string | null | undefined>(undefined);
+  const [mode, setMode] = useState<FocusMode>(readFocusMode);
+  const pickMode = (m: FocusMode) => { setMode(m); saveFocusMode(m); };
   const [config, setConfig] = useState(location.hash === "#s-focus");
   useEffect(() => { const reveal=()=>{if(location.hash === '#s-focus') setConfig(true);};window.addEventListener('hashchange',reveal);window.addEventListener('popstate',reveal);return ()=>{window.removeEventListener('hashchange',reveal);window.removeEventListener('popstate',reveal);}; }, []);
   const configButton = useRef<HTMLButtonElement>(null);
@@ -190,8 +192,8 @@ export function Focus() {
   const byBlock = (b: { id: string; label: string }) => sessions.filter((x) => x.blockId === b.id || (!!b.label && x.label === b.label)).reduce((n, x) => n + x.minutes, 0);
   const focused = workBlocks.filter((b) => byBlock(b) > 0);
   const phase: FocusPhase = a?.phase ?? 'focus';
-  const minutes = f.focusMin;
-  const begin = { blockId: chosen, label: chosenBlock?.label || T.freeFocus, minutes, breakMin: f.shortMin, phase: 'focus' as const };
+  const minutes = mode === 'flowtime' ? FLOWTIME_MAX_MIN : f.focusMin;
+  const begin = { blockId: chosen, label: chosenBlock?.label || T.freeFocus, minutes, breakMin: f.shortMin, phase: 'focus' as const, ...(mode === 'flowtime' ? { countUp: true as const } : {}) };
   // A timer carried past midnight finishes in its original day's document.
   // The rounds count from where the cycle last began (the day's start, or "Reset cycle"), not from all of today's sessions
   const inCycle = cycleDone(a ? holder?.focus : day?.focus);
@@ -318,7 +320,7 @@ export function Focus() {
               {a ? <RingLive a={a} size={248} stroke={5} /> : <svg width={248} height={248} viewBox="0 0 248 248" aria-hidden="true"><circle cx={124} cy={124} r={121.5} fill="none" stroke="var(--phase-color)" strokeWidth={5} /></svg>}
               <div className="focus-read">
                 <span className="phase-name">{T.phase[phase]}</span>
-                <b className="num" role="timer" aria-live="off">{a ? <TimeLeft a={a} /> : mmss(minutes * 60)}</b>
+                <b className="num" role="timer" aria-live="off">{a ? <TimeLeft a={a} /> : mode === 'flowtime' ? mmss(0) : mmss(minutes * 60)}</b>
                 <span className="muted focus-label">{a ? (a.label || T.freeFocus) : chosenBlock ? chosenBlock.label || T.untitledBlock : T.freeFocus}</span>
               </div>
             </div>
@@ -335,6 +337,10 @@ export function Focus() {
                   open={picking} locked={!!a} onOpen={() => setPicking(true)} chipRef={chipRef}
                   suggest={!a && !chosenBlock && current ? current.label || T.untitledBlock : undefined} />}
             {!a && <form className="focus-setup" onSubmit={(e) => { e.preventDefault(); if (day) startFocus(begin); }}>
+              <div className="segmented sm focus-mode" role="group" aria-label={T.focusMode}>
+                <button type="button" aria-pressed={mode === 'fixed'} onClick={() => pickMode('fixed')}>{T.focusModeFixed}</button>
+                <button type="button" aria-pressed={mode === 'flowtime'} onClick={() => pickMode('flowtime')}>{T.focusModeFlowtime}</button>
+              </div>
               <div className="focus-go"><button type="submit" className="btn primary big focus-act" disabled={!day}>{phase === 'focus' ? T.startFocus : T.focusStartBreak}</button></div>
             </form>}
             {!a && resumePrompt && (
@@ -370,8 +376,8 @@ export function Focus() {
                 </div>
                 <div className="focus-secondary">
                   <button type="button" className={`btn ghost sm focus-act${stopAsk === 'reset' ? ' danger' : ''}`} aria-live="polite" disabled={!!a.roomId || (!!f.strict && a.phase === 'focus')} aria-describedby={a.roomId ? 'focus-reset-hint' : undefined} onClick={() => stop(true)}>{stopAsk === 'reset' && a ? <StopAsk a={a} /> : T.focusReset}</button>
-                  <button type="button" className="btn ghost sm focus-act num" disabled={a.plannedMin >= MAX_PLANNED} onClick={() => extendFocus(5, key)}>{T.plusFive}</button>
-                  <button type="button" className="btn ghost sm focus-act" disabled={skip.locked} onClick={skipPhase}>{T.skip}</button>
+                  {!(a.countUp && a.phase === 'focus') && <button type="button" className="btn ghost sm focus-act num" disabled={a.plannedMin >= MAX_PLANNED} onClick={() => extendFocus(5, key)}>{T.plusFive}</button>}
+                  <button type="button" className="btn ghost sm focus-act" disabled={skip.locked} onClick={skipPhase}>{a.countUp && a.phase === 'focus' ? T.focusFinish : T.skip}</button>
                   <span className="focus-sep" aria-hidden="true" />
                   <button type="button" className={`btn ghost sm focus-act focus-stop${stopAsk === 'stop' ? ' danger' : ''}`} aria-live="polite" disabled={!!f.strict && a.phase === 'focus'} onClick={() => stop()}>{stopAsk === 'stop' && a ? <StopAsk a={a} /> : T.stop}</button>
                 </div>

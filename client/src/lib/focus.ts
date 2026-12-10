@@ -27,6 +27,17 @@ export function cycleDone(f?: { sessions: unknown[]; cycleFrom?: number; skipped
 
 /** The longest a phase can run, +5 min included (a stuck tab or a stray script cannot make it endless). */
 export const MAX_PLANNED = 240;
+/** Soft cap for a Flowtime (count-up) focus session: 3 hours, after which it finishes automatically. */
+export const FLOWTIME_MAX_MIN = 180;
+
+export type FocusMode = 'fixed' | 'flowtime';
+const FOCUS_MODE_KEY = 'sc:focus:mode';
+export function readFocusMode(): FocusMode {
+  try { return localStorage.getItem(FOCUS_MODE_KEY) === 'flowtime' ? 'flowtime' : 'fixed'; } catch { return 'fixed'; }
+}
+export function saveFocusMode(mode: FocusMode) {
+  try { localStorage.setItem(FOCUS_MODE_KEY, mode); } catch { /* ignore */ }
+}
 
 export function secondsLeft(a: FocusActive, now = Date.now()): number {
   const total = a.plannedMin * 60;
@@ -35,6 +46,19 @@ export function secondsLeft(a: FocusActive, now = Date.now()): number {
   if (!Number.isFinite(ran)) return 0;
   // a clock set back (or a start written by a device whose clock runs ahead) never shows more than the phase holds
   return Math.max(0, Math.min(total, Math.round(total - ran)));
+}
+
+/** Elapsed seconds in the running phase (used for count-up Flowtime display and logging). */
+export function secondsElapsed(a: FocusActive, now = Date.now()): number {
+  return Math.max(0, a.plannedMin * 60 - secondsLeft(a, now));
+}
+
+/** Proportional break in whole minutes for a Flowtime session: pct% of elapsed minutes, clamped to [min, max]. */
+export function flowtimeBreakMin(elapsedMin: number, f?: Partial<FocusSettings>): number {
+  const pct = f?.flowBreakPct ?? 20;
+  const min = f?.flowBreakMin ?? 5;
+  const max = Math.max(min, f?.flowBreakMax ?? 20);
+  return Math.max(min, Math.min(max, Math.round((elapsedMin * pct) / 100)));
 }
 
 export const settingsFocus = (s: Settings): FocusSettings => ({ ...defaultFocus(), ...(s.focus || {}) });
@@ -63,7 +87,7 @@ export function useFocusDay() {
 export const refreshFocus = (key = dayKey()) => refreshKey(key);
 const withFocus = (d: DayDoc) => ({ ...d, focus: d.focus ?? { active: null, sessions: [] } });
 
-export function startFocus(opts: { blockId: string | null; label: string; phase?: FocusPhase; minutes: number; startedAt?: string; roomId?: string; task?: FocusActive['task']; intent?: string; breakMin?: number; ifIdle?: boolean }) {
+export function startFocus(opts: { blockId: string | null; label: string; phase?: FocusPhase; minutes: number; startedAt?: string; roomId?: string; task?: FocusActive['task']; intent?: string; breakMin?: number; countUp?: true; ifIdle?: boolean }) {
   askToNotify();
   const date = today();
   return updateKey<DayDoc>(dayKey(date), emptyDay, (d) => {
@@ -73,10 +97,11 @@ export function startFocus(opts: { blockId: string | null; label: string; phase?
     const block = opts.blockId && activeColumn(d).blocks.find(b => b.id === opts.blockId);
     const source = block && !opts.task && (opts.phase ?? 'focus') === 'focus' ? sourceDayTask(block, d, date) : undefined;
     const task = opts.task ?? (source && { id: source.id, text: source.text, day: true });
+    const countUp = opts.countUp && (opts.phase ?? 'focus') === 'focus' ? true : undefined;
     return { ...x, focus: { ...x.focus, active: {
-      phase: opts.phase ?? 'focus', startedAt: opts.startedAt ?? new Date().toISOString(), plannedMin: Math.min(MAX_PLANNED, Math.max(1, Math.round(opts.minutes) || 1)),
+      phase: opts.phase ?? 'focus', startedAt: opts.startedAt ?? new Date().toISOString(), plannedMin: countUp ? FLOWTIME_MAX_MIN : Math.min(MAX_PLANNED, Math.max(1, Math.round(opts.minutes) || 1)),
       pausedLeft: null, blockId: opts.blockId, label: opts.label.slice(0, 200), ...(opts.roomId ? { roomId: opts.roomId } : {}), ...(task ? { task } : {}),
-      ...(opts.intent?.trim() ? { intent: opts.intent.trim().slice(0, INTENT_MAX) } : {}), ...(opts.breakMin ? { breakMin: opts.breakMin } : {}),
+      ...(opts.intent?.trim() ? { intent: opts.intent.trim().slice(0, INTENT_MAX) } : {}), ...(opts.breakMin ? { breakMin: opts.breakMin } : {}), ...(countUp ? { countUp: true as const } : {}),
     } } };
   });
 }
@@ -103,8 +128,9 @@ export function resumeFocus(key = dayKey()) {
 export function extendFocus(min = 5, key = dayKey()) {
   return updateKey<DayDoc>(key, emptyDay, (d) => {
     const a = d.focus?.active;
-    const add = a ? Math.min(min, MAX_PLANNED - a.plannedMin) : 0;
-    if (!a || add <= 0) return d;
+    if (!a || a.countUp) return d;
+    const add = Math.min(min, MAX_PLANNED - a.plannedMin);
+    if (add <= 0) return d;
     return { ...d, focus: { ...d.focus!, active: { ...a, plannedMin: a.plannedMin + add, ...(a.pausedLeft != null ? { pausedLeft: secondsLeft(a) + add * 60 } : {}) } } };
   });
 }
@@ -114,10 +140,10 @@ export const SKIP_FREE_SEC = 60;
 /** What a skipped focus phase counts for: the time run so far, the whole planned session, or nothing. */
 export type SkipCount = 'elapsed' | 'full' | 'none';
 
-/** What skipping the running phase needs: a break (or a focus phase within its first seconds) goes at once, a longer focus phase asks. */
+/** What skipping the running phase needs: a break (or a focus phase within its first seconds, or a count-up phase) goes at once, a longer fixed focus phase asks. */
 export function skipPlan(a: FocusActive, now = Date.now()) {
   const ran = a.plannedMin * 60 - secondsLeft(a, now);
-  return { ask: a.phase === 'focus' && ran > SKIP_FREE_SEC, elapsedMin: Math.max(1, Math.round(ran / 60)), fullMin: a.plannedMin, count: (a.phase === 'focus' && ran <= SKIP_FREE_SEC ? 'none' : 'elapsed') as SkipCount };
+  return { ask: a.phase === 'focus' && !a.countUp && ran > SKIP_FREE_SEC, elapsedMin: Math.max(1, Math.round(ran / 60)), fullMin: a.plannedMin, count: (a.phase === 'focus' && ran <= SKIP_FREE_SEC ? 'none' : 'elapsed') as SkipCount };
 }
 
 /** The longest intent a session keeps. */
@@ -241,13 +267,14 @@ export async function finishPhase(settings: Settings, early = false, opts: { key
     const end = session ? new Date(session.end) : new Date();
     // every finished or skipped focus round moves the cycle on, counted or not
     const skippedRounds = (x.focus.skippedRounds ?? 0) + (session ? 0 : 1);
-    const long = cycleDone({ sessions, cycleFrom: x.focus.cycleFrom, skippedRounds }) % Math.max(1, f.longEvery) === 0;
+    const long = !a.countUp && cycleDone({ sessions, cycleFrom: x.focus.cycleFrom, skippedRounds }) % Math.max(1, f.longEvery) === 0;
+    const breakMin = a.countUp ? flowtimeBreakMin(minutes, f) : long ? f.longMin : (a.breakMin ?? f.shortMin);
     result = session ? 'logged' : 'skipped';
     return {
       ...x, metrics, tasks,
       focus: { ...x.focus, sessions, skippedRounds, active: {
-        phase: long ? 'long' : 'short', startedAt: end.toISOString(), plannedMin: long ? f.longMin : (a.breakMin ?? f.shortMin),
-        pausedLeft: f.autoBreak === false ? (long ? f.longMin : (a.breakMin ?? f.shortMin)) * 60 : null, blockId: a.blockId, label: a.label, ...(session ? { sessionId: session.id } : {}), ...(a.task ? { task: a.task } : {}),
+        phase: long ? 'long' : 'short', startedAt: end.toISOString(), plannedMin: breakMin,
+        pausedLeft: f.autoBreak === false ? breakMin * 60 : null, blockId: a.blockId, label: a.label, ...(session ? { sessionId: session.id } : {}), ...(a.task ? { task: a.task } : {}),
       } },
     };
   });
