@@ -97,8 +97,8 @@ export function WorkLedger({ day, update }: { day: DayDoc; update: (fn: (d: DayD
                             value={editing.minutes}
                             onChange={(e) => setEditing({ id: s.id, minutes: e.target.value })}
                           />
-                          <button type="submit" className="btn sm primary">{T.saveBlock}</button>
                           <button type="button" className="btn sm ghost" onClick={() => setEditing(null)}>{T.cancel}</button>
+                          <button type="submit" className="btn sm primary">{T.saveBlock}</button>
                         </form>
                       ) : (
                         <>
