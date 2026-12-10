@@ -236,9 +236,18 @@ export function Focus() {
   // Stop throws the running session away: once it has run a minute, the first press asks, the second discards
   const [stopAsk, setStopAsk] = useState<'stop' | 'reset' | null>(null);
   const [resumePrompt, setResumePrompt] = useState<{ blockId: string; key: string; value: string; initial: string } | null>(null);
+  const [resumeSaved, setResumeSaved] = useState(false);
+  const resumeInputRef = useRef<HTMLInputElement | null>(null);
+  const startBtnRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => { if (!stopAsk) return; const t = window.setTimeout(() => setStopAsk(null), 4000); return () => window.clearTimeout(t); }, [stopAsk]);
   useEffect(() => setStopAsk(null), [a?.startedAt]);
-  useEffect(() => { if (a) setResumePrompt(null); }, [a]);
+  useEffect(() => { if (a) { setResumePrompt(null); setResumeSaved(false); } }, [a]);
+  useEffect(() => { if (!a && resumePrompt) resumeInputRef.current?.focus(); }, [a, resumePrompt?.blockId]);
+  function closeResumePrompt(saved: boolean) {
+    setResumePrompt(null);
+    setResumeSaved(saved);
+    window.requestAnimationFrame(() => startBtnRef.current?.focus());
+  }
   function stop(reset = false) {
     if (a && ranMinutes(a) >= 1 && stopAsk !== (reset ? 'reset' : 'stop')) { setStopAsk(reset ? 'reset' : 'stop'); return; }
     setStopAsk(null);
@@ -341,15 +350,19 @@ export function Focus() {
                 <button type="button" aria-pressed={mode === 'fixed'} onClick={() => pickMode('fixed')}>{T.focusModeFixed}</button>
                 <button type="button" aria-pressed={mode === 'flowtime'} onClick={() => pickMode('flowtime')}>{T.focusModeFlowtime}</button>
               </div>
-              <div className="focus-go"><button type="submit" className="btn primary big focus-act" disabled={!day}>{phase === 'focus' ? T.startFocus : T.focusStartBreak}</button></div>
+              <div className="focus-go"><button ref={startBtnRef} type="submit" className="btn primary big focus-act" disabled={!day}>{phase === 'focus' ? T.startFocus : T.focusStartBreak}</button></div>
+              {!resumePrompt && resumeSaved && (
+                <p className="muted focus-resume-status" role="status" data-resume-note-status>{T.resumeNoteSaved}</p>
+              )}
             </form>}
             {!a && resumePrompt && (
               <form className="focus-resume-form" onSubmit={(e) => {
                 e.preventDefault();
                 void setBlockResumeNote(resumePrompt.blockId, resumePrompt.value, resumePrompt.key);
-                setResumePrompt(null);
+                closeResumePrompt(!!resumePrompt.value.trim());
               }}>
                 <input
+                  ref={resumeInputRef}
                   className="input"
                   type="text"
                   data-resume-note
@@ -357,12 +370,17 @@ export function Focus() {
                   placeholder={T.resumeNotePh}
                   value={resumePrompt.value}
                   onChange={(e) => setResumePrompt((p) => p ? { ...p, value: e.target.value } : null)}
-                  onBlur={() => {
-                    if (resumePrompt.value.trim() !== resumePrompt.initial.trim()) {
-                      void setBlockResumeNote(resumePrompt.blockId, resumePrompt.value, resumePrompt.key);
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      closeResumePrompt(false);
                     }
                   }}
                 />
+                <div className="focus-resume-actions">
+                  <button type="submit" className="btn sm primary" data-resume-note-save>{T.resumeNoteSave}</button>
+                  <button type="button" className="btn sm ghost" data-resume-note-skip onClick={() => closeResumePrompt(false)}>{T.resumeNoteSkip}</button>
+                </div>
               </form>
             )}
 

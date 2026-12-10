@@ -6,7 +6,7 @@ import ts from 'typescript';
 const code = ts.transpileModule(readFileSync('client/src/lib/layout.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { moveBlockAcrossDays, findNearestFreeSlot, executeCrossDayMove } = await import(
+const { moveBlockAcrossDays, findNearestFreeSlot, executeCrossDayMove, undoCrossDayMove } = await import(
   'data:text/javascript;base64,' + Buffer.from(code).toString('base64')
 );
 
@@ -186,4 +186,87 @@ test('executeCrossDayMove succeeds after destination then source writes confirm'
     { date: '2026-12-17', count: 1 },
     { date: '2026-12-15', count: 0 },
   ]);
+});
+
+test('undoCrossDayMove preserves concurrent edits on both source and target days', async () => {
+  const store = new Map([
+    ['2026-12-15', [{ id: 'src-concurrent', start: 720, end: 780, label: 'Added on source', kind: 'shallow', note: '' }]],
+    [
+      '2026-12-17',
+      [
+        { ...sampleBlock, start: 600, end: 690 },
+        { id: 'tgt-concurrent', start: 780, end: 840, label: 'Added on target', kind: 'deep', note: '' },
+      ],
+    ],
+  ]);
+  const res = await undoCrossDayMove({
+    sourceDate: '2026-12-15',
+    targetDate: '2026-12-17',
+    blockId: 'blk-1',
+    originalStart: 540,
+    originalEnd: 630,
+    movedStart: 600,
+    movedEnd: 690,
+    dayStart: 540,
+    dayEnd: 1020,
+    readDay: async (date) => store.get(date) ?? [],
+    writeDay: async (date, blocks) => {
+      store.set(date, blocks);
+      return true;
+    },
+  });
+  assert.equal(res.ok, true);
+  assert.deepEqual(store.get('2026-12-15').map((b) => b.id), ['blk-1', 'src-concurrent']);
+  assert.equal(store.get('2026-12-15')[0].start, 540);
+  assert.deepEqual(store.get('2026-12-17').map((b) => b.id), ['tgt-concurrent']);
+});
+
+test('undoCrossDayMove reports changed when the moved block was edited after the move', async () => {
+  const store = new Map([
+    ['2026-12-15', []],
+    ['2026-12-17', [{ ...sampleBlock, start: 630, end: 720 }]],
+  ]);
+  const res = await undoCrossDayMove({
+    sourceDate: '2026-12-15',
+    targetDate: '2026-12-17',
+    blockId: 'blk-1',
+    originalStart: 540,
+    originalEnd: 630,
+    movedStart: 600,
+    movedEnd: 690,
+    dayStart: 540,
+    dayEnd: 1020,
+    readDay: async (date) => store.get(date) ?? [],
+    writeDay: async () => {
+      throw new Error('should not write');
+    },
+  });
+  assert.deepEqual(res, { ok: false, reason: 'changed', rolledBack: false });
+});
+
+test('undoCrossDayMove rolls back source write if target removal fails', async () => {
+  const store = new Map([
+    ['2026-12-15', [{ id: 'src-concurrent', start: 720, end: 780 }]],
+    ['2026-12-17', [{ ...sampleBlock, start: 600, end: 690 }]],
+  ]);
+  const res = await undoCrossDayMove({
+    sourceDate: '2026-12-15',
+    targetDate: '2026-12-17',
+    blockId: 'blk-1',
+    originalStart: 540,
+    originalEnd: 630,
+    movedStart: 600,
+    movedEnd: 690,
+    dayStart: 540,
+    dayEnd: 1020,
+    readDay: async (date) => store.get(date) ?? [],
+    writeDay: async (date, blocks) => {
+      if (date === '2026-12-17') return false;
+      store.set(date, blocks);
+      return true;
+    },
+  });
+  assert.deepEqual(res, { ok: false, reason: 'save-failed', rolledBack: true });
+  assert.deepEqual(store.get('2026-12-15').map((b) => b.id), ['src-concurrent']);
+  assert.deepEqual(store.get('2026-12-17').map((b) => b.id), ['blk-1']);
 });

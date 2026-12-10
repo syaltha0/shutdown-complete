@@ -35,9 +35,16 @@ try {
   check(!!moved && (await blocksOf(monday)).length === 0, 'the block left Monday and arrived on Wednesday');
   check(moved.start === 600 && moved.label === 'Move me' && moved.note === 'keep' && moved.subject === 'Thesis' && moved.kind === 'deep', 'it keeps its time, label, note, subject and kind');
 
+  // Simulate a second client adding an unrelated block on each day before undo
+  await putDay(monday, [{ id: 'conc-mon', start: 780, end: 840, label: 'Concurrent Mon', note: '', kind: 'shallow' }]);
+  await putDay(wednesday, [moved, { id: 'conc-wed', start: 780, end: 840, label: 'Concurrent Wed', note: '', kind: 'shallow' }]);
+
   await p.locator('[data-testid=week-cal-undo]').click();
   await p.waitForTimeout(1200);
-  check((await blocksOf(monday)).some((x) => x.id === 'mv-1') && !(await blocksOf(wednesday)).some((x) => x.id === 'mv-1'), 'undo puts it back on Monday');
+  const monAfter = await blocksOf(monday);
+  const wedAfter = await blocksOf(wednesday);
+  check(monAfter.some((x) => x.id === 'mv-1') && !wedAfter.some((x) => x.id === 'mv-1'), 'undo puts it back on Monday');
+  check(monAfter.some((x) => x.id === 'conc-mon') && wedAfter.some((x) => x.id === 'conc-wed'), 'concurrent blocks on both days survive undo');
 
   // a block of the current week's past or today offers no move
   const today = at(0);

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { api } from '../lib/api';
 import { dragBlock } from '../lib/blockDrag';
 import { clock, shortDate, weekdayShort } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { executeCrossDayMove, layoutBlocks, moveBlockAcrossDays } from '../lib/layout';
+import { executeCrossDayMove, layoutBlocks, moveBlockAcrossDays, undoCrossDayMove } from '../lib/layout';
 import { activeColumn, emptyDay, type Block, type DayDoc, type Settings } from '../lib/model';
 import { onLinkClick } from '../lib/router';
-import { saveKey, updateKey } from '../lib/useDoc';
+import { dropKey, saveKey, updateKey } from '../lib/useDoc';
 import { Pop } from './Pop';
 
 const WEEK_PPM = 0.65;
@@ -26,8 +27,11 @@ interface DragState {
 interface UndoEntry {
   sourceDate: string;
   targetDate: string;
-  prevSourceBlocks: Block[];
-  prevTargetBlocks: Block[];
+  blockId: string;
+  originalStart: number;
+  originalEnd: number;
+  movedStart: number;
+  movedEnd: number;
 }
 
 function replaceActiveBlocks(doc: DayDoc, blocks: Block[]): DayDoc {
@@ -141,11 +145,15 @@ export function WeekCalendar({
       return next;
     });
 
+    const originalBlock = sourceBlocks.find((b) => b.id === blockId);
     setUndo({
       sourceDate,
       targetDate,
-      prevSourceBlocks: sourceBlocks,
-      prevTargetBlocks: targetBlocks,
+      blockId,
+      originalStart: originalBlock?.start ?? res.start,
+      originalEnd: originalBlock?.end ?? res.end,
+      movedStart: res.start,
+      movedEnd: res.end,
     });
     const label = res.block.label || T.untitled;
     const dayLabel = `${weekdayShort(targetDate)} ${shortDate(targetDate)}`;
@@ -156,18 +164,63 @@ export function WeekCalendar({
     return true;
   }
 
-  function performUndo() {
+  async function performUndo() {
     if (!undo) return;
-    const { sourceDate, targetDate, prevSourceBlocks, prevTargetBlocks } = undo;
-    const nextOverrides = new Map(overrides);
-    nextOverrides.set(sourceDate, prevSourceBlocks);
-    if (targetDate !== sourceDate) nextOverrides.set(targetDate, prevTargetBlocks);
-    setOverrides(nextOverrides);
+    const { sourceDate, targetDate, blockId, originalStart, originalEnd, movedStart, movedEnd } = undo;
+    const latestDocs = new Map<string, { doc: DayDoc; version: number }>();
 
-    void updateKey<DayDoc>(`day:${sourceDate}`, emptyDay, (doc) => replaceActiveBlocks(doc, prevSourceBlocks));
-    if (targetDate !== sourceDate) {
-      void updateKey<DayDoc>(`day:${targetDate}`, emptyDay, (doc) => replaceActiveBlocks(doc, prevTargetBlocks));
+    const readDay = async (date: string): Promise<Block[]> => {
+      const res = await api.get<DayDoc>(`day:${date}`);
+      const doc = res.value ?? emptyDay();
+      latestDocs.set(date, { doc, version: res.version });
+      return activeColumn(doc).blocks;
+    };
+
+    const writeDay = async (date: string, nextBlocks: Block[]): Promise<boolean> => {
+      const entry = latestDocs.get(date);
+      if (!entry) return false;
+      try {
+        const saved = await api.put<DayDoc>(`day:${date}`, replaceActiveBlocks(entry.doc, nextBlocks), entry.version);
+        latestDocs.set(date, { doc: saved.value ?? replaceActiveBlocks(entry.doc, nextBlocks), version: saved.version });
+        dropKey(`day:${date}`);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    let outcome;
+    try {
+      outcome = await undoCrossDayMove({
+        sourceDate,
+        targetDate,
+        blockId,
+        originalStart,
+        originalEnd,
+        movedStart,
+        movedEnd,
+        dayStart: r0,
+        dayEnd: r1,
+        readDay,
+        writeDay,
+      });
+    } catch {
+      setNotice({ text: T.weekCalendar.moveConflict, tone: 'error' });
+      return;
     }
+
+    if (!outcome.ok) {
+      if (outcome.reason === 'changed') setUndo(null);
+      setNotice({ text: T.weekCalendar.moveConflict, tone: 'error' });
+      return;
+    }
+
+    setOverrides((prev) => {
+      const next = new Map(prev);
+      next.set(sourceDate, outcome.sourceBlocks);
+      if (targetDate !== sourceDate) next.set(targetDate, outcome.targetBlocks);
+      return next;
+    });
     setUndo(null);
     setNotice({ text: T.weekCalendar.undone });
   }

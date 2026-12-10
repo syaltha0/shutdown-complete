@@ -233,3 +233,66 @@ export async function executeCrossDayMove<T extends Interval & { id: string }>(a
   return { ok: false, rolledBack };
 }
 
+/**
+ * Undo a cross-day or same-day block move by ID on the latest documents so concurrent edits on
+ * either day survive. Fails with 'changed' if the moved block was edited or deleted after the move,
+ * 'no-slot' if no free slot remains on the source day, or 'save-failed' if a write fails.
+ */
+export async function undoCrossDayMove<T extends Interval & { id: string }>(args: {
+  sourceDate: string;
+  targetDate: string;
+  blockId: string;
+  originalStart: number;
+  originalEnd: number;
+  movedStart: number;
+  movedEnd: number;
+  dayStart: number;
+  dayEnd: number;
+  readDay: (date: string) => Promise<T[]>;
+  writeDay: (date: string, nextBlocks: T[]) => Promise<boolean>;
+}): Promise<
+  | { ok: true; sourceBlocks: T[]; targetBlocks: T[] }
+  | { ok: false; reason: 'changed' | 'no-slot' | 'save-failed'; rolledBack: boolean }
+> {
+  const { sourceDate, targetDate, blockId, originalStart, originalEnd, movedStart, movedEnd, dayStart, dayEnd, readDay, writeDay } = args;
+  const targetBlocks = await readDay(targetDate);
+  const current = targetBlocks.find((b) => b.id === blockId);
+  if (!current || current.start !== movedStart || current.end !== movedEnd) {
+    return { ok: false, reason: 'changed', rolledBack: false };
+  }
+
+  const length = originalEnd - originalStart;
+  const byTime = (a: T, b: T) => a.start - b.start || a.end - b.end || a.id.localeCompare(b.id);
+
+  if (sourceDate === targetDate) {
+    const other = targetBlocks.filter((b) => b.id !== blockId);
+    const slot = findNearestFreeSlot(other, originalStart, length, dayStart, dayEnd);
+    if (!slot) return { ok: false, reason: 'no-slot', rolledBack: false };
+    const restored: T = { ...current, start: slot.start, end: slot.end };
+    const nextBlocks = [...other, restored].sort(byTime);
+    const ok = await writeDay(sourceDate, nextBlocks);
+    return ok ? { ok: true, sourceBlocks: nextBlocks, targetBlocks: nextBlocks } : { ok: false, reason: 'save-failed', rolledBack: false };
+  }
+
+  const sourceBlocks = await readDay(sourceDate);
+  if (sourceBlocks.some((b) => b.id === blockId)) {
+    return { ok: false, reason: 'changed', rolledBack: false };
+  }
+  const slot = findNearestFreeSlot(sourceBlocks, originalStart, length, dayStart, dayEnd);
+  if (!slot) return { ok: false, reason: 'no-slot', rolledBack: false };
+
+  const restored: T = { ...current, start: slot.start, end: slot.end };
+  const nextSourceBlocks = [...sourceBlocks, restored].sort(byTime);
+  const nextTargetBlocks = targetBlocks.filter((b) => b.id !== blockId);
+
+  const srcOk = await writeDay(sourceDate, nextSourceBlocks);
+  if (!srcOk) return { ok: false, reason: 'save-failed', rolledBack: false };
+
+  const tgtOk = await writeDay(targetDate, nextTargetBlocks);
+  if (tgtOk) return { ok: true, sourceBlocks: nextSourceBlocks, targetBlocks: nextTargetBlocks };
+
+  const latestSource = await readDay(sourceDate);
+  const rolledBack = await writeDay(sourceDate, latestSource.filter((b) => b.id !== blockId));
+  return { ok: false, reason: 'save-failed', rolledBack };
+}
+

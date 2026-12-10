@@ -44,16 +44,28 @@ try {
   const noteInput = p.locator('input[data-resume-note]');
   await noteInput.waitFor();
   check('resume note field appears on early stop with expected placeholder', (await noteInput.getAttribute('placeholder')) === 'Where to pick up next time?');
+  check('resume note input receives focus on early stop', await noteInput.evaluate((el) => document.activeElement === el));
+  check('visible Save and Skip buttons are present', (await p.locator('[data-resume-note-save]').isVisible()) && (await p.locator('[data-resume-note-skip]').isVisible()));
 
   await noteInput.fill('Finish section 3 proof');
-  await noteInput.press('Enter');
+  await p.locator('[data-resume-note-save]').click();
 
   const saved = await until(async () => (await doc()).columns[0].blocks.some((x) => x.resumeNote === 'Finish section 3 proof'));
   check('resume note is saved on the block', !!saved);
+  check('saved confirmation is shown after saving', await p.locator('[data-resume-note-status]').isVisible());
 
   // Shown at top of focus timer when block is selected
   await p.locator('[data-resume-note-display]').waitFor();
   check('resume note shown at top of focus timer', (await p.locator('[data-resume-note-display]').textContent())?.trim() === 'Finish section 3 proof');
+
+  // Skip discards edits without overwriting the saved note
+  await p.locator('.focus-setup button[type="submit"]').click();
+  await p.locator('.focus-stop').waitFor();
+  await p.locator('.focus-stop').click();
+  await noteInput.waitFor();
+  await noteInput.fill('Should be skipped');
+  await p.locator('[data-resume-note-skip]').click();
+  check('skip closes the prompt without overwriting the saved note', (await doc()).columns[0].blocks.some((x) => x.resumeNote === 'Finish section 3 proof'));
 
   // 2. Day grid: shown as muted sub-line under the block (and inherited by same-label block b2)
   await p.goto(s.url + '/day');

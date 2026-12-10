@@ -101,7 +101,16 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   const linked = day?.columns.flatMap(c => c.blocks).find(b => b.id === (a?.blockId ?? start.blockId));
   const roomResumeNote = phase === 'focus' ? findResumeNote(linked, day) : undefined;
   const [resumePrompt, setResumePrompt] = useState<{ blockId: string; key: string; value: string; initial: string } | null>(null);
-  useEffect(() => { if (a) setResumePrompt(null); }, [a]);
+  const [resumeSaved, setResumeSaved] = useState(false);
+  const resumeInputRef = useRef<HTMLInputElement | null>(null);
+  const startBtnRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => { if (a) { setResumePrompt(null); setResumeSaved(false); } }, [a]);
+  useEffect(() => { if (!a && resumePrompt) resumeInputRef.current?.focus(); }, [a, resumePrompt?.blockId]);
+  function closeResumePrompt(saved: boolean) {
+    setResumePrompt(null);
+    setResumeSaved(saved);
+    window.requestAnimationFrame(() => startBtnRef.current?.focus());
+  }
   const tasks = (day?.tasks ?? []).filter(t => !t.done).sort((x,y) => Number(y.id === a?.task?.id || (linked?.task ? y.id === linked.task.id : y.text === linked?.label)) - Number(x.id === a?.task?.id || (linked?.task ? x.id === linked.task.id : x.text === linked?.label)));
   return (
     <dialog ref={rootRef} className={`focus-room${a ? ` phase-${a.phase}` : ' phase-focus'}`} aria-label={T.roomTitle}
@@ -138,7 +147,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
           </div>
         </div>
         <div className="room-controls">
-          {!a ? <button type="button" className="btn primary big" onClick={begin}>{T.startFocus}</button> : (
+          {!a ? <button ref={startBtnRef} type="button" className="btn primary big" onClick={begin}>{T.startFocus}</button> : (
             <>
               {a.pausedLeft == null
                 ? <button type="button" className="btn primary focus-act" disabled={!!f.strict && a.phase === 'focus'} onClick={() => pauseFocus(key)}>{T.pause}</button>
@@ -159,9 +168,10 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
           <form className="focus-resume-form" onSubmit={(e) => {
             e.preventDefault();
             void setBlockResumeNote(resumePrompt.blockId, resumePrompt.value, resumePrompt.key);
-            setResumePrompt(null);
+            closeResumePrompt(!!resumePrompt.value.trim());
           }}>
             <input
+              ref={resumeInputRef}
               className="input"
               type="text"
               data-resume-note
@@ -169,13 +179,22 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
               placeholder={T.resumeNotePh}
               value={resumePrompt.value}
               onChange={(e) => setResumePrompt((p) => p ? { ...p, value: e.target.value } : null)}
-              onBlur={() => {
-                if (resumePrompt.value.trim() !== resumePrompt.initial.trim()) {
-                  void setBlockResumeNote(resumePrompt.blockId, resumePrompt.value, resumePrompt.key);
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  closeResumePrompt(false);
                 }
               }}
             />
+            <div className="focus-resume-actions">
+              <button type="submit" className="btn sm primary" data-resume-note-save>{T.resumeNoteSave}</button>
+              <button type="button" className="btn sm ghost" data-resume-note-skip onClick={() => closeResumePrompt(false)}>{T.resumeNoteSkip}</button>
+            </div>
           </form>
+        )}
+        {!a && !resumePrompt && resumeSaved && (
+          <p className="muted focus-resume-status" role="status" data-resume-note-status>{T.resumeNoteSaved}</p>
         )}
         {skip.asking && a && <SkipChoice a={a} skip={skip} />}
         <div className="room-sound">
