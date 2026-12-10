@@ -2,30 +2,63 @@ import { emptyDay, emptyInbox, type DayDoc, type InboxDoc, type Item } from './m
 import { isActive } from './tasks';
 import { saveKey, updateKey } from './useDoc';
 
-export function clearOpenLoops(date: string, ids: string[]) {
-  return updateKey<DayDoc>(`day:${date}`, emptyDay, day => ({ ...day,
+export async function clearOpenLoops(date: string, ids: string[]) {
+  const key = `day:${date}`;
+  await updateKey<DayDoc>(key, emptyDay, day => ({ ...day,
     tasks: day.tasks.filter(t => !isActive(t) || !ids.includes(t.id)),
   }));
+  await saveKey(key);
 }
 
-export async function saveHandoffToLists(items: Item[], deleted: Item[] = []) {
-  if (!items.length && !deleted.length) return;
+export type ListDestination = 'list' | 'someday' | 'drop';
+
+function triageItem(task: Item, destination?: ListDestination): Item {
+  if (destination === 'list') {
+    const reset = { ...task, someday: undefined, due: undefined, dueTime: undefined, start: undefined,
+      startTime: undefined, remind: undefined, waiting: undefined, waitingNote: undefined, review: undefined };
+    return reset;
+  }
+  if (destination === 'someday') return { ...task, someday: true };
+  if (destination === 'drop') return { ...task, done: false, doneAt: undefined, cancelled: true };
+  return task;
+}
+
+export async function saveHandoffToLists(items: Item[], deleted: Item[] = [], destination?: ListDestination) {
+  if (!items.length && !deleted.length) return [];
   const deletedAt = new Date().toISOString();
-  await updateKey<InboxDoc>('inbox', emptyInbox, inbox => ({ ...inbox,
-    items: [...inbox.items, ...items.filter(t => !inbox.items.some(x => x.id === t.id))],
-    trash: [...(inbox.trash ?? []), ...deleted.filter(t => !(inbox.trash ?? []).some(x => x.item.id === t.id)).map(item => ({ item, deletedAt }))],
-  }));
+  const saved: { task: Item; listName?: string }[] = [];
+  await updateKey<InboxDoc>('inbox', emptyInbox, inbox => {
+    const updated = [...inbox.items];
+    for (const source of items) {
+      const index = updated.findIndex(t => t.id === source.id);
+      const task = triageItem(updated[index] ?? source, destination);
+      if (index < 0) updated.push(task);
+      else updated[index] = task;
+      saved.push({ task, listName: inbox.lists?.find(list => list.id === task.list)?.name });
+    }
+    return { ...inbox, items: updated,
+      trash: [...(inbox.trash ?? []), ...deleted.filter(t => !(inbox.trash ?? []).some(x => x.item.id === t.id)).map(item => ({ item, deletedAt }))],
+    };
+  });
   await saveKey('inbox');
+  return saved;
 }
 
 /** Destination first; retries retain the existing task, including its original due date. */
-export async function handoffTasks(from: string, to: string, tasks: Item[], selected: string[]) {
-  if (to <= from) return;
-  if (tasks.length) {
-    const destination = `day:${to}`;
-    await updateKey<DayDoc>(destination, emptyDay, day => ({ ...day,
-      tasks: [...day.tasks, ...tasks.filter(t => !day.tasks.some(x => x.id === t.id)).map(t => ({ ...t, since: t.since ?? from }))],
-    }));
-  }
-  await clearOpenLoops(from, selected);
+export async function handoffTasks(from: string, to: string, tasks: Item[]) {
+  if (to <= from || !tasks.length) return [];
+  const destination = `day:${to}`;
+  const saved: Item[] = [];
+  await updateKey<DayDoc>(destination, emptyDay, day => {
+    const updated = [...day.tasks];
+    for (const source of tasks) {
+      const existing = updated.find(t => t.id === source.id);
+      const task = existing ?? { ...source, since: source.since ?? from };
+      if (!existing) updated.push(task);
+      saved.push(task);
+    }
+    return { ...day, tasks: updated };
+  });
+  await saveKey(destination);
+  return saved;
 }
