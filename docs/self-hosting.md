@@ -178,7 +178,7 @@ Run `node tools/e2e/backup-restore.mjs` after `npm run build` for an isolated re
 | `SMTP_URL` | empty (e-mail off) | SMTP server for confirmations and password resets |
 | `VAPID_SUBJECT` | `mailto:admin@example.com` | Push service contact URI; set to your HTTPS site or administrator mailto address |
 | `MAIL_FROM` | `Shutdown Complete <no-reply@localhost>` | Sender of those e-mails |
-| `COOKIE_SECURE` | `true` | Send sign-in cookies over HTTPS only |
+| `COOKIE_SECURE` | `true` in production, `false` otherwise when unset or empty | Use `true`, `1`, or `yes` for Secure sign-in cookies. Use `false`, `0`, or `no` for plain HTTP. Values are case-insensitive. Any other nonempty value stops startup. |
 | `SOURCE_URL` | this repository | Link to the source code shown in the app (see License) |
 | `PLANNER_PORT` | `3000` | Host port the container is published on (127.0.0.1 only) |
 | `BACKUP_HOUR` | `3` | Hour (server time, 0-23) after which the daily backup is made |

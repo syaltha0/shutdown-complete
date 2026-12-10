@@ -39,7 +39,12 @@ const STATIC_DIR = process.env.STATIC_DIR || resolve('client/dist');
 const COOKIE = 'sc_session';
 const SHORT = 12 * 3600_000; // a session without "remember me": twelve hours from the last use
 const LONG = 30 * 24 * 3600_000; // with "remember me": thirty days from the last use
-const COOKIE_SECURE = (process.env.COOKIE_SECURE ?? (PROD ? 'true' : 'false')) === 'true';
+const cookieSecureSetting = process.env.COOKIE_SECURE?.toLowerCase();
+if (cookieSecureSetting && !['true', 'false', '1', '0', 'yes', 'no'].includes(cookieSecureSetting)) {
+  console.error('[config] Invalid COOKIE_SECURE: expected true, false, 1, 0, yes, or no (case-insensitive).');
+  process.exit(1);
+}
+const COOKIE_SECURE = cookieSecureSetting ? ['true', '1', 'yes'].includes(cookieSecureSetting) : PROD;
 const LANGS = new Set(['en', 'tr']);
 // AGPL-3.0: people using a modified copy over a network must be offered its source. Point this at your fork.
 const SOURCE_URL = process.env.SOURCE_URL || 'https://github.com/syaltha0/shutdown-complete';
@@ -58,7 +63,21 @@ const KEY = /^(day:\d{4}-\d{2}-\d{2}|week:\d{4}-W\d{2}|month:\d{4}-\d{2}|quarter
 // people with an invite link ('invite'), or nobody ('closed'). An invite link works in every mode but 'closed', and
 // an account made with one needs no approval.
 const MODES = new Set(['open', 'approve', 'invite', 'closed']);
-const signupMode = () => { const m = db.meta.get('signups', 'open'); return MODES.has(m) ? m : 'open'; };
+let signupModeProblem = null;
+function signupMode() {
+  const mode = db.meta.get('signups');
+  if (MODES.has(mode) || db.users.count() === 0) {
+    signupModeProblem = null;
+    return MODES.has(mode) ? mode : 'open';
+  }
+  const problem = mode === null ? 'missing' : 'invalid';
+  if (signupModeProblem !== problem) {
+    console.warn(`[config] Stored signup mode is ${problem}. Using invite-only signups. Choose a mode in Settings > Server.`);
+    signupModeProblem = problem;
+  }
+  return 'invite';
+}
+signupMode();
 /** The password rules: 'basic' (8 characters, a capital, a symbol) unless the owner chose 'strong' in Settings > Server. */
 const passwordPolicy = () => (db.meta.get('password_policy', 'basic') === 'strong' ? 'strong' : 'basic');
 const weakness = (pw, email, name) => passwordProblem(pw, email, name, passwordPolicy());
@@ -881,7 +900,10 @@ app.get('/api/admin/server-status', async (c) => {
  storage:await storage(DATA_DIR), accounts:users.length, pending:db.requests.count()+users.filter(u=>!u.approved).length,
  push:db.push.all().length, config:{vapid:!!push.publicKey,smtp:mailEnabled,appUrl:!!APP_URL},
  nextcloud:{count:links.length, last:links.map(x=>x.lastSync).filter(Boolean).sort().at(-1)??null,errors:links.filter(x=>x.error).length}, calendars:feedStatus() };
- return c.json({...result,warnings:warnings(result)});
+ signupMode();
+ const statusWarnings = warnings(result);
+ if (signupModeProblem) statusWarnings.push('signupModeInvalid');
+ return c.json({...result,warnings:statusWarnings});
 });
 // Both connection tests share one per-account limit, including unsuccessful attempts.
 app.post('/api/admin/test-email', async (c) => {
