@@ -53,6 +53,9 @@ policy, and request bodies are capped (1 MB of JSON, 16 MB for an import, 6 MB f
 ### E-mail (optional)
 
 Set `SMTP_URL` (for example `smtps://user:password@smtp.example.com:465`), `MAIL_FROM` and `APP_URL` in `.env`.
+Use your public HTTPS origin for `APP_URL`, or an explicit HTTP origin such as `http://localhost:3000` for a local trial.
+If SMTP is configured and `APP_URL` is missing or invalid, the server logs a configuration error at startup and
+skips delivery of password reset, address confirmation, address change and invite links.
 With e-mail, new addresses are confirmed and people can reset their own passwords. Without it, sign-ups are not
 confirmed and a forgotten password is reset by the server's owner from the command line.
 
@@ -162,7 +165,7 @@ Run `node tools/e2e/backup-restore.mjs` after `npm run build` for an isolated re
 
 | Variable | Default | What it does |
 |---|---|---|
-| `APP_URL` | taken from the request | Public address used in e-mail links. Set it whenever `SMTP_URL` is set: otherwise a visitor can choose the host in a password-reset link |
+| `APP_URL` | empty | HTTP(S) origin required for sending password reset, address confirmation, address change and invite links. Use only the scheme, host and optional port. |
 | `TZ` | system timezone | IANA timezone for planner task dates and new timed CalDAV exports |
 | `CALENDAR_PRIVATE_HOSTS` | empty | Comma-separated exact hostnames allowed on private networks for ICS and DAV sync |
 | `CALENDAR_ALLOW_PRIVATE` | unset | `on` disables private-address protection globally; isolated tests only |
