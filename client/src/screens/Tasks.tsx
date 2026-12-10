@@ -98,6 +98,32 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const view = wanted === 'trash' ? 'trash' : filter ? wanted : (COLLECTIONS as readonly string[]).includes(wanted) || lists.some((l) => l.id === wanted) || (tagView && allTags.includes(tagView)) ? wanted : 'all';
   const isList = view !== 'trash' && !filter && !(COLLECTIONS as readonly string[]).includes(view) && !view.startsWith(TAG);
   const viewName = view === 'trash' ? T.tkTrash : filter ? filter.name : isList ? lists.find((l) => l.id === view)!.name : view.startsWith(TAG) ? `#${view.slice(TAG.length)}` : T.tkViews[view as keyof typeof T.tkViews];
+  const newFilterDraft = (): import('../lib/model').SavedTaskFilter => filter
+    ? { ...filter, id: uid(), name: '' }
+    : {
+      id: uid(), name: '',
+      ...(isList ? { list: view } : {}),
+      ...(view.startsWith(TAG) ? { tag: view.slice(TAG.length) } : {}),
+      ...(view === 'today' || view === 'week' ? { date: view } : {}),
+      ...(view === 'completed' ? { status: 'completed' } : {}),
+    };
+  const saveFilter = (draftFilter: import('../lib/model').SavedTaskFilter) => {
+    const name = draftFilter.name.trim();
+    if (!name) return;
+    const f: import('../lib/model').SavedTaskFilter = {
+      id: draftFilter.id, name,
+      ...(draftFilter.list ? { list: draftFilter.list } : {}),
+      ...(draftFilter.tag ? { tag: draftFilter.tag } : {}),
+      ...(draftFilter.priority ? { priority: draftFilter.priority } : {}),
+      ...(draftFilter.date ? { date: draftFilter.date } : {}),
+      ...(draftFilter.date === 'range' && draftFilter.from ? { from: draftFilter.from } : {}),
+      ...(draftFilter.date === 'range' && draftFilter.to ? { to: draftFilter.to } : {}),
+      ...(draftFilter.status ? { status: draftFilter.status } : {}),
+    };
+    update((b) => ({ ...b, filters: b.filters?.some((x) => x.id === f.id) ? b.filters.map((x) => x.id === f.id ? f : x) : [...(b.filters ?? []), f] }));
+    setEditingFilter(null);
+    go(f.id);
+  };
   const [sort, setSort] = useState<Sort>(() => (SORTS as string[]).includes(store.get('sc-tasks-sort') ?? '') ? store.get('sc-tasks-sort') as Sort : 'due');
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('task'));
@@ -458,9 +484,9 @@ function InboxTasks({ view: asked }: { view?: string }) {
             ))}
           </ul>
           <ul className="tk-views"><li><button type="button" aria-current={view === 'trash' ? 'page' : undefined} onClick={() => go('trash')}>{T.tkTrash}</button></li></ul><h3 className="tk-side-h">{T.tkFilters}</h3>
-          <ul className="tk-views">{doc?.filters?.map((f) => <li key={f.id}><button type="button" aria-current={view === f.id ? 'page' : undefined} onClick={() => go(f.id)}>{f.name}</button></li>)}</ul>
+          <ul className="tk-views">{doc?.filters?.map((f) => <li key={f.id}><button type="button" aria-current={view === f.id ? 'page' : undefined} onClick={() => go(f.id)}><span>{f.name}</span><span className="num">{items.filter((t) => matchesFilter(t, f)).length || ''}</span></button></li>)}</ul>
 
-          <div className="tk-filter-empty">{!doc?.filters?.length && <RoundAction title={T.tkFilterNew} hint={T.tkFilterEmptyHint} onClick={() => { setToolsOpen(false); setEditingFilter({ id: uid(), name: '' }); }} />}</div>
+          <div className="tk-filter-empty">{!doc?.filters?.length && <RoundAction title={T.tkFilterNew} hint={T.tkFilterEmptyHint} onClick={() => { setToolsOpen(false); setEditingFilter(newFilterDraft()); }} />}</div>
           <ListsPart lists={lists} view={view} count={count} go={go} doc={doc} update={update} target={target} />
           {/* tags: every tag in use, a view of its own */}
           {allTags.length > 0 && (
@@ -518,7 +544,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
 <SettingRow id="s-task-reminder" title={T.defaultTaskReminder} about={T.defaultTaskReminderAbout}><select className="input" aria-labelledby="s-task-reminder" value={settings.defaultTaskReminder ?? ''} onChange={e => updateSettings(s => ({ ...s, defaultTaskReminder: e.target.value === '' ? null : Number(e.target.value) }))}><option value="">{T.tkRemindNone}</option>{[0,5,10,15,30].map(m => <option key={m} value={m}>{m === 0 ? T.tkRemindAt : T.tkRemindBefore(duration(m))}</option>)}</select></SettingRow>
 <SwitchRow id="s-smart-syntax" title={T.smartTaskSyntax} about={T.smartTaskSyntaxAbout} checked={settings.smartTaskSyntax !== false} onChange={v => updateSettings(s => ({...s, smartTaskSyntax:v}))}/>
 <SettingRow id="s-capture-list" title={T.researchSettings.capture} about={T.researchSettings.captureAbout}><select className="input" value={lists.some(l => l.id === settings.defaultCaptureList) ? settings.defaultCaptureList : DEFAULT_LIST} onChange={e => updateSettings(s => ({...s, defaultCaptureList:e.target.value}))}>{lists.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></SettingRow>
-<SettingRow id="s-task-position" title={T.researchSettings.position} about={T.researchSettings.positionAbout} body={<ol className="set-note">{[1, 2, 3].map(n => <li key={n}>{n === ((settings.newTaskPosition ?? 'bottom') === 'top' ? 1 : 3) ? T.settingsUi.taskPreviewNew : T.settingsUi.taskPreviewExisting}</li>)}</ol>}><div className="segmented" role="group" aria-labelledby="s-task-position">{(['top','bottom'] as const).map(p => <button type="button" key={p} aria-pressed={(settings.newTaskPosition ?? 'bottom') === p} onClick={() => updateSettings(s => ({...s,newTaskPosition:p}))}>{T.researchSettings[p]}</button>)}</div></SettingRow></div><button type="button" className="btn ghost" onClick={() => setEditingFilter({ id: uid(), name: '' })}>{T.tkFilterNew}</button><label className="tk-sort">
+<SettingRow id="s-task-position" title={T.researchSettings.position} about={T.researchSettings.positionAbout} body={<ol className="set-note">{[1, 2, 3].map(n => <li key={n}>{n === ((settings.newTaskPosition ?? 'bottom') === 'top' ? 1 : 3) ? T.settingsUi.taskPreviewNew : T.settingsUi.taskPreviewExisting}</li>)}</ol>}><div className="segmented" role="group" aria-labelledby="s-task-position">{(['top','bottom'] as const).map(p => <button type="button" key={p} aria-pressed={(settings.newTaskPosition ?? 'bottom') === p} onClick={() => updateSettings(s => ({...s,newTaskPosition:p}))}>{T.researchSettings[p]}</button>)}</div></SettingRow></div><button type="button" className="btn ghost" onClick={() => { setToolsOpen(false); setEditingFilter(newFilterDraft()); }}>{T.tkFilterNew}</button><label className="tk-sort">
               <span className="sr-only">{T.tkSortLabel}</span>
               <select className="input" value={sort} onChange={(e) => { setSort(e.target.value as Sort); store.set('sc-tasks-sort', e.target.value); setToolsOpen(false); }}>
                 {SORTS.map((s) => <option key={s} value={s}>{T.tkSorts[s]}</option>)}
@@ -526,8 +552,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
             </label></Pop></details>
             </>}
           </header>
-          {filter && <div className="tk-done-bar"><button className="btn ghost" onClick={() => setEditingFilter(filter)}>{T.tkFilterEdit}</button><button className="btn ghost" onClick={() => { update((b) => ({ ...b, filters: b.filters?.filter((f) => f.id !== filter.id) })); go('all'); }}>{T.tkDeleteAll}</button>{[-1, 1].map((delta) => <button key={delta} className="btn ghost" onClick={() => update((b) => { const filters = [...(b.filters ?? [])]; const i = filters.findIndex((f) => f.id === filter.id), j = i + delta; if (j >= 0 && j < filters.length) [filters[i], filters[j]] = [filters[j], filters[i]]; return { ...b, filters }; })}>{delta < 0 ? T.tkFilterUp : T.tkFilterDown}</button>)}</div>}
-          {editingFilter && <form className="panel tk-filter-form" onSubmit={(e) => { e.preventDefault(); const f = { ...editingFilter, name: editingFilter.name.trim() }; if (!f.name) return; update((b) => ({ ...b, filters: b.filters?.some((x) => x.id === f.id) ? b.filters.map((x) => x.id === f.id ? f : x) : [...(b.filters ?? []), f] })); setEditingFilter(null); go(f.id); }}>
+          {filter && <div className="tk-done-bar"><button type="button" className="btn ghost" onClick={() => setEditingFilter(filter)}>{T.tkFilterEdit}</button><button type="button" className="btn ghost" onClick={() => { update((b) => ({ ...b, filters: b.filters?.filter((f) => f.id !== filter.id) })); go('all'); }}>{T.tkDeleteAll}</button>{[-1, 1].map((delta) => <button key={delta} type="button" className="btn ghost" onClick={() => update((b) => { const filters = [...(b.filters ?? [])]; const i = filters.findIndex((f) => f.id === filter.id), j = i + delta; if (j >= 0 && j < filters.length) [filters[i], filters[j]] = [filters[j], filters[i]]; return { ...b, filters }; })}>{delta < 0 ? T.tkFilterUp : T.tkFilterDown}</button>)}</div>}
+          {editingFilter && <form className="panel tk-filter-form" onSubmit={(e) => { e.preventDefault(); saveFilter(editingFilter); }}>
             <label>{T.tkRename}<input className="input" required value={editingFilter.name} onChange={(e) => setEditingFilter({ ...editingFilter, name: e.target.value })} /></label>
             {(['list', 'tag', 'priority', 'date', 'status'] as const).map((key) => <label key={key}>{({ list: T.tkList, tag: T.tkTags, priority: T.tkPriority, date: T.tkDue, status: T.tkFilterStatus })[key]}<select aria-label={({ list: T.tkList, tag: T.tkTags, priority: T.tkPriority, date: T.tkDue, status: T.tkFilterStatus })[key]} className="input" value={editingFilter[key] ?? ''} onChange={(e) => setEditingFilter({ ...editingFilter, [key]: e.target.value })}>
               {key === 'status' ? <><option value="">{T.tkFilterOpen}</option><option value="completed">{T.tkViews.completed}</option></> : <><option value="">{T.tkFilterAny}</option>{(key === 'list' ? lists.map((l) => [l.id, l.name]) : key === 'tag' ? allTags.map((g) => [g, g]) : key === 'priority' ? ['1','5','9'].map((v) => [v,v]) : [['today',T.todayBtn],['week',T.tkFilterWeek],['late',T.tkFilterLate],['none',T.tkNoDue],['range',T.tkFilterRange]]).map(([v,n]) => <option key={v} value={v}>{n}</option>)}</>}
