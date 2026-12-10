@@ -49,7 +49,7 @@ export function securityHeaders({ appUrl = '' } = {}) {
 }
 
 const MB = 1024 * 1024;
-/** How much of a request body is read before it is turned away (413). The backup upload has its own check in its route. */
+/** Generic request-size limits. The backup upload applies its own streaming limit after admin authorization. */
 export const bodyLimitFor = (path) => {
   if (path === '/api/admin/backups/upload') return 0;
   if (path === '/api/import') return 16 * MB;

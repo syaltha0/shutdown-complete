@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -154,4 +154,35 @@ test('HTTP backup download and restore reject traversal names, directories and s
   assert.deepEqual(await rsOk.json(), { ok: true, restarting: true });
   assert.equal(existsSync(join(s.dir, 'restore-pending.db')), true);
   assert.equal(await s.exited, 0);
+});
+
+test('backups rejects a linked directory at startup and after it replaces a regular directory', async (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'backup-dir-unit-'));
+  const outside = mkdtempSync(join(tmpdir(), 'backup-dir-outside-'));
+  const db = openDb(join(dataDir, 'planner.db'));
+  t.after(() => {
+    db.close();
+    for (const dir of [dataDir, outside]) rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
+  const options = { db, dataDir, hour: -1, log: () => {} };
+  const bk = backups(options);
+  const name = await bk.make('manual');
+  const dir = join(dataDir, 'backups');
+  const moved = join(dataDir, 'moved-backups');
+  renameSync(dir, moved);
+
+  for (const target of [moved, join(outside, 'moved-backups')]) {
+    if (target !== moved) renameSync(moved, target);
+    symlinkSync(target, dir, process.platform === 'win32' ? 'junction' : 'dir');
+    try {
+      assert.throws(() => backups(options), /Invalid backup directory/);
+      assert.deepEqual(bk.list(), []);
+      assert.equal(bk.file(name), null);
+      assert.equal(await bk.open(name), null);
+      assert.deepEqual(await bk.restore(name), { error: 'not-found' });
+      assert.equal(existsSync(join(dataDir, 'restore-pending.db')), false);
+    } finally {
+      rmSync(dir);
+    }
+  }
 });

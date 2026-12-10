@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
+import { createConnection, createServer } from 'node:net';
+import { request } from 'node:http';
+import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -12,6 +14,8 @@ import { backups } from '../src/backup.mjs';
 import { demoAccount } from '../../tools/lib/demo.mjs';
 
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
+const MB = 1024 * 1024;
+const uploadPath = '/api/admin/backups/upload';
 
 async function start(t, extraEnv = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'backup-limits-'));
@@ -131,5 +135,80 @@ test('oversized chunked uploads always return 413 JSON across 20 iterations and 
     assert.deepEqual(s.backups(), [], 'no staging or backup files left behind');
     assert.equal((await s.api.call('/api/admin/backups')).body.list.length, 0);
     assert.equal(existsSync(join(s.dir, 'restore-pending.db')), false);
+  }
+});
+
+test('JSON-typed uploads are rejected by role or declared size before the body is sent', async (t) => {
+  const s = await start(t);
+  const member = await demoAccount(client(s.url), { email: 'member@example.test' });
+  assert.ok(member.cookie, 'member is signed in');
+  for (const [cookie, status, error] of [
+    [member.cookie, 403, 'forbidden'],
+    [s.api.cookie, 413, 'too-large'],
+  ]) {
+    const req = request(s.url + uploadPath, {
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/json', 'content-length': 3 * MB },
+      signal: AbortSignal.timeout(5000),
+    });
+    try {
+      req.flushHeaders();
+      const [res] = await once(req, 'response');
+      assert.equal(res.statusCode, status);
+      res.setEncoding('utf8');
+      let body = '';
+      for await (const chunk of res) body += chunk;
+      assert.deepEqual(JSON.parse(body), { error });
+      assert.equal(req.writableEnded, false);
+    } finally {
+      req.destroy();
+    }
+  }
+  assert.deepEqual(s.backups(), []);
+});
+
+test('a valid backup exactly at the incoming upload limit succeeds', async (t) => {
+  const s = await start(t);
+  const { body } = await s.api.call('/api/admin/backups', {});
+  const res = await fetch(`${s.url}/api/admin/backups/${body.list[0].name}`, { headers: { cookie: s.api.cookie } });
+  assert.equal(res.status, 200);
+  const gzip = Buffer.from(await res.arrayBuffer());
+  // Gzip permits trailing zero padding.
+  const exact = Buffer.concat([gzip, Buffer.alloc(2 * MB - gzip.length)]);
+  const uploaded = await s.up(exact);
+  assert.equal(uploaded.status, 200, JSON.stringify(uploaded.body));
+  assert.match(uploaded.body.name, /^planner-upload-.*\.db\.gz$/);
+});
+
+test('chunked upload beyond the drain cap gets 413 and the peer closes the connection', async (t) => {
+  const s = await start(t);
+  const socket = createConnection({ host: '127.0.0.1', port: Number(new URL(s.url).port), allowHalfOpen: true });
+  const deadline = setTimeout(() => socket.destroy(new Error('Expected the server to close the upload connection')), 5000);
+  let response = '';
+  socket.setEncoding('utf8');
+  socket.on('data', (chunk) => { response += chunk; });
+  try {
+    const ended = once(socket, 'end');
+    socket.write([
+      `POST ${uploadPath} HTTP/1.1`,
+      `Host: ${new URL(s.url).host}`,
+      `Cookie: ${s.api.cookie}`,
+      'Content-Type: application/octet-stream',
+      'Transfer-Encoding: chunked',
+      'Connection: keep-alive',
+      '', '',
+    ].join('\r\n'));
+    const chunk = Buffer.concat([Buffer.from('100000\r\n'), Buffer.alloc(MB, 7), Buffer.from('\r\n')]);
+    // Send past the 2 MiB upload limit and 16 MiB drain cap. Leave the request unfinished.
+    for (let i = 0; i < 20; i++) socket.write(chunk);
+    await ended;
+    assert.match(response, /^HTTP\/1\.1 413\b/);
+    assert.match(response, /\r\nConnection: close\r\n/i);
+    assert.match(response, /"error":"too-large"/);
+    assert.equal((await fetch(`${s.url}/api/health`)).status, 200);
+    assert.deepEqual(s.backups(), []);
+  } finally {
+    clearTimeout(deadline);
+    socket.destroy();
   }
 });

@@ -3,12 +3,12 @@
 // whenever the owner asks; the newest BACKUP_KEEP (default 7) are kept. A restore puts the chosen copy in place at the
 // next start (the copy is checked first, and what is there now is kept as a backup of its own); the server then stops,
 // so Docker's restart policy (or whoever runs it) starts it again.
-import { constants as fsConstants, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, lstatSync } from 'node:fs';
+import { constants as fsConstants, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, realpathSync, renameSync, rmSync, statSync, lstatSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { join } from 'node:path';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import { createGunzip, createGzip } from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
@@ -237,7 +237,9 @@ const isGzipFile = async (file) => {
   const h = await open(file, 'r');
   try { const b = Buffer.alloc(2); await h.read(b, 0, 2, 0); return b[0] === 0x1f && b[1] === 0x8b; } finally { await h.close(); }
 };
-const OPEN_NOFOLLOW = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW || 0);
+// Windows has no O_NOFOLLOW; keep both the lstat and the handle's regular-file check.
+// O_NONBLOCK prevents a FIFO swapped in after lstat from blocking open.
+const OPEN_BACKUP = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0);
 /** Gunzips `source` into `to` while counting what comes out against `max`. */
 const gunzipStream = (source, to, max = expandLimit()) => pipeline(source, createGunzip(), budget(max), createWriteStream(to, { flags: 'wx', mode: 0o600 }));
 /** Gunzips `from` into `to` while counting what comes out against `max`. */
@@ -264,10 +266,19 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
   const record = ok => { attempt = { at: new Date().toISOString(), ok }; db.meta.set('backup_attempt', JSON.stringify(attempt)); };
   const dir = join(dataDir, 'backups');
   mkdirSync(dir, { recursive: true });
+  const realDataDir = realpathSync(dataDir);
+  function validDir() {
+    try {
+      if (!lstatSync(dir).isDirectory()) return false;
+      const path = relative(realDataDir, realpathSync(dir));
+      return path !== '' && path !== '..' && !path.startsWith('..' + sep) && !isAbsolute(path);
+    } catch { return false; }
+  }
+  if (!validDir()) throw new Error('Invalid backup directory: expected a regular directory inside DATA_DIR.');
 
   /** Single validated lookup: basename matches NAME and lstat confirms a regular file. */
   function resolveFile(name) {
-    if (typeof name !== 'string' || !NAME.test(name)) return null;
+    if (typeof name !== 'string' || !NAME.test(name) || !validDir()) return null;
     const full = join(dir, name);
     try { return lstatSync(full).isFile() ? full : null; } catch { return null; }
   }
@@ -277,7 +288,7 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
     const full = resolveFile(name);
     if (!full) return null;
     let handle;
-    try { handle = await open(full, OPEN_NOFOLLOW); } catch { return null; }
+    try { handle = await open(full, OPEN_BACKUP); } catch { return null; }
     try {
       if (!(await handle.stat()).isFile()) { await handle.close(); return null; }
       return handle;
@@ -287,7 +298,7 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
     }
   }
 
-  const list = () => readdirSync(dir).flatMap((name) => {
+  const list = () => (validDir() ? readdirSync(dir) : []).flatMap((name) => {
     const full = resolveFile(name);
     if (!full) return [];
     let st;
@@ -298,6 +309,7 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
 
   /** A copy now: `kind` names it (auto, manual, before-restore). The oldest beyond `keep` go. */
   async function make(kind = 'manual') {
+    if (!validDir()) throw new Error('Invalid backup directory: expected a regular directory inside DATA_DIR.');
     const id = `${Date.now()}-${randomBytes(4).toString('hex')}`;
     const tmp = join(dir, `.tmp-${id}.db`), tmpGz = join(dir, `.tmp-${id}.gz`);
     try {
@@ -338,6 +350,7 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
 
   /** A copy brought from elsewhere (a .db.gz of this planner, or a plain .db), streamed in: `source` is a Readable. */
   async function upload(source) {
+    if (!validDir()) return { error: 'damaged' };
     const id = `${Date.now()}-${randomBytes(4).toString('hex')}`;
     const raw = join(dir, `.up-${id}.raw`), tmp = join(dir, `.up-${id}.db`), out = join(dir, `.up-${id}.gz`);
     try {
