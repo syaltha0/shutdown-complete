@@ -214,7 +214,8 @@ export interface DayDoc {
   skippedHabits?: string[];
   habitNotes?: Record<string, string>;
   metrics: Record<string, number | boolean | null>;
-  shutdown: { done: boolean; at: string | null; steps: Record<string, boolean> };
+  /** `ritual`: the steps as they read when the day was closed, so later edits to the ritual do not rewrite the record (absent on days closed before it existed, and on open days) */
+  shutdown: { done: boolean; at: string | null; steps: Record<string, boolean>; ritual?: { id: string; text: string }[] };
   /** `cycleFrom`: how many of the day's sessions were logged before the current cycle of rounds began ("Reset cycle"); the dots, "Session n/N" and the long break count from there */
   /** `skippedRounds`: focus rounds of the current cycle that were skipped without counting any time (they still move the cycle on, like any skip). */
   focus?: { active: FocusActive | null; sessions: FocusSession[]; cycleFrom?: number; skippedRounds?: number };
@@ -486,4 +487,10 @@ export function effectivePlan(d: DayDoc): Block[] {
 
 export function minutesOfKind(d: DayDoc, kind: Kind): number {
   return unionMinutes(effectivePlan(d).filter((b) => b.kind === kind)); // overlapping blocks count a minute once
+}
+
+/** Closes or reopens a day's shutdown. Closing records the ritual as it reads now; reopening drops that record so the day follows the current steps again. */
+export function closeShutdown(s: DayDoc['shutdown'], done: boolean, ritual: { id: string; text: string }[]): DayDoc['shutdown'] {
+  const { ritual: _record, ...rest } = s;
+  return { ...rest, done, at: done ? new Date().toISOString() : null, ...(done ? { ritual: ritual.map(({ id, text }) => ({ id, text })) } : {}) };
 }

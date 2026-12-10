@@ -12,7 +12,7 @@ import { useSettings } from '../App';
 import { DocNotice, LoadFailed, SaveStamp } from '../components/Common';
 import { addDays, clock, longDate, today, weekdayLong, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { activeColumn, effectivePlan, emptyDay, emptyWeek, minutesOfKind, type Block, type DayDoc, type Settings, type WeekDoc } from '../lib/model';
+import { activeColumn, closeShutdown, effectivePlan, emptyDay, emptyWeek, minutesOfKind, type Block, type DayDoc, type Settings, type WeekDoc } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { useDoc } from '../lib/useDoc';
 import { placeRepeats } from '../lib/repeat';
@@ -42,7 +42,8 @@ export function Shutdown({ date }: { date: string }) {
   const [moving, setMoving] = useState(false);
   const busy = useRef(false);
   const target = mode === 'tomorrow' ? tomorrow : chosenDate;
-  const steps = settings.ritual;
+  // a closed day keeps the steps it was closed with; an open day (or one closed before snapshots) follows the settings
+  const steps = day?.shutdown.done && day.shutdown.ritual?.length ? day.shutdown.ritual : settings.ritual;
   const doneSteps = day ? steps.filter((s) => day.shutdown.steps[s.id]).length : 0;
   const isToday = date === today();
   const at = day?.shutdown.at ? new Date(day.shutdown.at) : null;
@@ -51,7 +52,7 @@ export function Shutdown({ date }: { date: string }) {
   const nextBlocks = next ? activeColumn(next).blocks : [];
 
   const setStep = (id: string, v: boolean) => update((d) => ({ ...d, shutdown: { ...d.shutdown, steps: { ...d.shutdown.steps, [id]: v } } }));
-  const complete = (v: boolean) => update((d) => ({ ...d, shutdown: { ...d.shutdown, done: v, at: v ? new Date().toISOString() : null } }));
+  const complete = (v: boolean) => update((d) => ({ ...d, shutdown: closeShutdown(d.shutdown, v, settings.ritual) }));
 
   async function moveTasks() {
     if (!day || !target || target <= date || busy.current) return;

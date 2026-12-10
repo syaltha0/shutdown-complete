@@ -6,7 +6,7 @@ import { ListedRows } from '../components/overview/Today';
 import { inView } from '../lib/tasks';
 import { confirmAction } from '../components/ConfirmDialog';
 import { busyCalendarIntervals, suggestBlockStart } from '../lib/layout';
-import { emptyInbox, type InboxDoc } from '../lib/model';
+import { closeShutdown, emptyInbox, type InboxDoc } from '../lib/model';
 import { decideMoves } from '../lib/taskDeferral';
 import { FocusLog } from '../components/FocusLog';
 import { CalendarView } from '../components/CalendarView';
@@ -634,7 +634,7 @@ function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: string; de
         <label>
           {T.shutdownComplete}
           <input type="checkbox" className="check lg" checked={day.shutdown.done}
-            onChange={(e) => update((d) => ({ ...d, shutdown: { ...d.shutdown, done: e.target.checked, at: e.target.checked ? new Date().toISOString() : null } }))} />
+            onChange={(e) => update((d) => ({ ...d, shutdown: closeShutdown(d.shutdown, e.target.checked, settings.ritual) }))} />
         </label>
       </div>
     </section>
