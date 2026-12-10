@@ -317,7 +317,7 @@ label.btn { cursor: pointer; }
   .tk .tk-detail:not(dialog) { max-height: 100%; }
   .tk .tk-row { scroll-margin-block: 4px; }
 }
-@media (width > 860px) and (600px <= height <= 720px) {
+@media (width > 860px) and (600px <= height <= 920px) {
   .tk .tk-views button:not(.tk-list-menu) { min-height: 32px; }
   .tk .tk-side-h { margin-top: 8px; padding-top: 8px; }
   .tk .tk-head { margin-bottom: 8px; }
@@ -326,3 +326,12 @@ label.btn { cursor: pointer; }
 
 :root[data-theme="dark"] .week-focus-blocks i { background: var(--hue); }
 .tk-template-dialog .tk-template-preview { max-height: none; overflow: visible; }
+.tk-deps { display: grid; gap: 6px; }
+.tk-deps-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tk-dep-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+.tk-dep-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-dep-chip button { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 2px; font: inherit; line-height: 1; }
+.tk-deps-list { display: grid; gap: 2px; max-height: 180px; overflow-y: auto; border: 1px solid var(--rule); border-radius: var(--r-sm); padding: 4px; background: var(--bg); }
+.tk-deps-opt { border: 0; background: transparent; color: var(--text); text-align: left; font: inherit; font-size: 13px; padding: 6px 8px; border-radius: var(--r-xs, 4px); cursor: pointer; }
+.tk-deps-opt:hover, .tk-deps-opt:focus-visible { background: var(--surface-2, var(--rule)); outline: none; }
+.tk-deps-empty { padding: 6px 8px; font-size: 12px; color: var(--muted); }

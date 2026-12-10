@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {taskIcs,parseTodo,upsert} from '../src/vtodo.mjs';
+import {taskIcs,stepIcs,parseTodo,upsert} from '../src/vtodo.mjs';
 import {rollOn} from '../src/recur.mjs';
 test('waiting fields round trip without changing due or status',()=>{const t={id:'waiting',text:'Wait',done:false,due:'2026-12-01',waiting:true,waitingNote:'Ali; reply\nsoon',review:'2026-11-18'};const ics=taskIcs(t),p=parseTodo(ics);for(const k of ['due','waiting','waitingNote','review'])assert.equal(p[k],t[k]);assert.ok(!ics.includes('STATUS:IN-PROCESS'));});
 import ts from 'typescript';
@@ -100,4 +100,31 @@ test('CLASS, LOCATION and URL round-trip with escaping and reject unsafe URLs', 
   assert.equal(parseTodo(titleEdited).privacy, 'PRIVATE');
   assert.equal(parseTodo(titleEdited).location, loc);
   assert.equal(parseTodo(titleEdited).url, url);
+});
+
+test('RELATED-TO;RELTYPE=DEPENDS-ON round-trips without breaking RELTYPE=PARENT', () => {
+  const task = { id: 'dep1', text: 'Deploy', done: false, after: ['build-1', 'test-2'] };
+  const ics = taskIcs(task);
+  assert.match(ics, /\r\nRELATED-TO;RELTYPE=DEPENDS-ON:build-1\r\n/);
+  assert.match(ics, /\r\nRELATED-TO;RELTYPE=DEPENDS-ON:test-2\r\n/);
+
+  const parsed = parseTodo(ics);
+  assert.deepEqual(parsed.after, ['build-1', 'test-2']);
+  assert.equal(parsed.parent, undefined);
+
+  // Upsert and preserved round-trip
+  const rawWithOpaque = ics.replace('END:VTODO', 'RELATED-TO;RELTYPE=SIBLING:sib-1\r\nEND:VTODO');
+  const imported = upsert({ items: [] }, 'inbox', 'dep1.ics', rawWithOpaque, '2026-12-10').doc.items[0];
+  assert.deepEqual(imported.after, ['build-1', 'test-2']);
+
+  const updated = taskIcs({ ...imported, after: ['test-2'] });
+  assert.doesNotMatch(updated, /DEPENDS-ON:build-1/);
+  assert.match(updated, /RELATED-TO;RELTYPE=DEPENDS-ON:test-2/);
+  assert.match(updated, /RELATED-TO;RELTYPE=SIBLING:sib-1/);
+
+  // Existing RELTYPE=PARENT for subtasks remains intact
+  const subIcs = stepIcs({ id: 'sub1', text: 'Step', done: false }, { id: 'parent1', created: '2026-12-10T00:00:00Z' });
+  const subParsed = parseTodo(subIcs);
+  assert.equal(subParsed.parent, 'parent1');
+  assert.equal(subParsed.after, undefined);
 });
