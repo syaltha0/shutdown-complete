@@ -957,10 +957,10 @@ app.get('/api/admin/backups/:name', async (c) => {
 app.post('/api/admin/backups/upload', async (c) => {
   if (limited(`backup:${uid(c)}`, 12, 3600_000)) return fail(c, 'too-many', 429);
   const declared = Number(c.req.header('content-length'));
-  if (declared > uploadLimit()) return fail(c, 'too-large', 413);
+  if (declared > uploadLimit()) return c.json({ error: 'too-large' }, 413, { Connection: 'close' });
   if (!c.req.raw.body) return fail(c, 'damaged');
   const r = await bk.upload(Readable.fromWeb(c.req.raw.body));
-  if (r.error) return fail(c, r.error, r.error === 'too-large' ? 413 : 400);
+  if (r.error) return r.error === 'too-large' ? c.json({ error: r.error }, 413, { Connection: 'close' }) : fail(c, r.error, 400);
   return c.json({ list: bk.list(), keep: bk.keep, hour: bk.hour, name: r.name });
 });
 // a restore replaces everything, so it asks for the owner's password; the server stops and starts again on the copy

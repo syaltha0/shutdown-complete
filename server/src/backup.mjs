@@ -100,8 +100,102 @@ function budget(max) {
   } });
 }
 const tooLarge = (e) => e?.code === 'too-large';
-/** Streams `source` into a new private file, within `max` bytes. */
-const stage = (source, file, max) => pipeline(source, budget(max), createWriteStream(file, { flags: 'wx', mode: 0o600 }));
+const DRAIN_MAX_BYTES = 16 * MB;
+const DRAIN_TIMEOUT_MS = 1000;
+/** Discards remaining bytes from `source` up to a byte/time cap so an HTTP 413 can be sent cleanly without resetting the socket. */
+function drain(source, maxBytes = DRAIN_MAX_BYTES, timeoutMs = DRAIN_TIMEOUT_MS) {
+  if (source.readableEnded || source.destroyed) return Promise.resolve();
+  return new Promise((resolve) => {
+    let seen = 0;
+    let settled = false;
+    const finish = (ended) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      source.off('data', onData);
+      source.off('end', onDone);
+      source.off('close', onDone);
+      source.off('error', onDone);
+      if (!ended && !source.readableEnded && !source.destroyed) {
+        source.pause();
+        source.on('error', () => {});
+      }
+      resolve();
+    };
+    const onDone = () => finish(true);
+    const onData = (chunk) => {
+      seen += chunk.length;
+      if (seen >= maxBytes) finish(false);
+    };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    timer.unref?.();
+    source.on('data', onData);
+    source.on('end', onDone);
+    source.on('close', onDone);
+    source.on('error', onDone);
+    source.resume();
+  });
+}
+/** Streams `source` into a new private file, within `max` bytes, without destroying `source` on overflow. */
+async function stage(source, file, max) {
+  if (source.destroyed) throw new Error('Upload stream closed before staging.');
+  const out = createWriteStream(file, { flags: 'wx', mode: 0o600 });
+  const closed = new Promise((resolve) => out.once('close', resolve));
+  let bytes = 0;
+  let overflow = false;
+  try {
+    await new Promise((resolve, reject) => {
+      let settled = false;
+      const done = (err) => {
+        if (settled) return;
+        settled = true;
+        source.off('data', onData);
+        source.off('end', onEnd);
+        source.off('close', onSourceClose);
+        source.off('error', onSourceError);
+        out.off('drain', onDrain);
+        out.off('error', onOutError);
+        out.off('finish', onFinish);
+        if (err) reject(err);
+        else resolve();
+      };
+      const onDrain = () => source.resume();
+      const onData = (chunk) => {
+        bytes += chunk.length;
+        if (bytes > max) {
+          overflow = true;
+          source.pause();
+          const e = new Error('Backup is larger than the configured limit.');
+          e.code = 'too-large';
+          return done(e);
+        }
+        if (!out.write(chunk)) source.pause();
+      };
+      const onEnd = () => out.end();
+      const onSourceClose = () => { if (!source.readableEnded) done(new Error('Upload stream closed before completing.')); };
+      const onFinish = () => done();
+      const onSourceError = (err) => done(err);
+      const onOutError = (err) => done(err);
+
+      source.on('data', onData);
+      source.on('end', onEnd);
+      source.on('close', onSourceClose);
+      source.on('error', onSourceError);
+      out.on('drain', onDrain);
+      out.on('error', onOutError);
+      out.on('finish', onFinish);
+      if (source.readableEnded) out.end();
+      else source.resume();
+    });
+  } catch (err) {
+    out.on('error', () => {});
+    out.destroy();
+    await closed;
+    if (overflow) await drain(source);
+    throw err;
+  }
+  await closed;
+}
 const isGzipFile = async (file) => {
   const h = await open(file, 'r');
   try { const b = Buffer.alloc(2); await h.read(b, 0, 2, 0); return b[0] === 0x1f && b[1] === 0x8b; } finally { await h.close(); }
