@@ -1322,6 +1322,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     pastLocked: 'Bugün ve geçmiş günler Gün ekranında revize edilir.',
     cantMovePast: 'Burada yalnızca gelecek günlerin blokları taşınabilir.',
     noFreeSlot: 'O günde bu uzunlukta boş aralık yok.',
+    moveConflict: 'Taşınamadı — gün değişti, tekrar deneyin',
     moved: (label, day, time) => `“${label}” ${day} ${time} saatine taşındı.`,
     movedSnapped: (label, day, time) => `“${label}” ${day} ${time} saatine taşındı (en yakın boş aralık).`,
     undone: 'Taşıma geri alındı.',

@@ -128,7 +128,7 @@ export function resumeFocus(key = dayKey()) {
 export function extendFocus(min = 5, key = dayKey()) {
   return updateKey<DayDoc>(key, emptyDay, (d) => {
     const a = d.focus?.active;
-    if (!a || a.countUp) return d;
+    if (!a || (a.countUp && a.phase === 'focus')) return d;
     const add = Math.min(min, MAX_PLANNED - a.plannedMin);
     if (add <= 0) return d;
     return { ...d, focus: { ...d.focus!, active: { ...a, plannedMin: a.plannedMin + add, ...(a.pausedLeft != null ? { pausedLeft: secondsLeft(a) + add * 60 } : {}) } } };
@@ -216,10 +216,25 @@ export function findResumeNote(block: Block | null | undefined, day?: DayDoc | n
       const note = other.resumeNote?.trim();
       if (!note) continue;
       if (taskId && other.task?.id === taskId) return note;
-      if (label && other.label.trim().toLowerCase() === label) return note;
+      if (!taskId && !other.task?.id && label && other.label.trim().toLowerCase() === label) return note;
     }
   }
   return undefined;
+}
+
+/** Build the next auto-started focus phase after a break ends, preserving count-up (Flowtime) mode. */
+export function nextFocusAfterBreak(a: FocusActive, f: FocusSettings, nowIso = new Date().toISOString()): FocusActive {
+  const countUp = a.countUp ? (true as const) : undefined;
+  return {
+    phase: 'focus',
+    startedAt: nowIso,
+    plannedMin: countUp ? FLOWTIME_MAX_MIN : f.focusMin,
+    pausedLeft: null,
+    blockId: a.blockId,
+    label: a.label,
+    ...(a.task ? { task: a.task } : {}),
+    ...(countUp ? { countUp } : {}),
+  };
 }
 
 /**
@@ -240,7 +255,7 @@ export async function finishPhase(settings: Settings, early = false, opts: { key
     if (opts.startedAt && a.startedAt !== opts.startedAt) return d;
     const left = secondsLeft(a);
     if (!early && left > 0) return d; // not finished yet (another device may have resumed or extended it)
-    if (a.phase !== 'focus') { result = 'break-over'; return { ...x, focus: { ...x.focus, active: !early && f.autoFocus ? { phase: 'focus', startedAt: new Date().toISOString(), plannedMin: f.focusMin, pausedLeft: null, blockId: a.blockId, label: a.label, ...(a.task ? { task: a.task } : {}) } : null } }; }
+    if (a.phase !== 'focus') { result = 'break-over'; return { ...x, focus: { ...x.focus, active: !early && f.autoFocus ? nextFocusAfterBreak(a, f) : null } }; }
     // what counts: the time run so far (default), the whole planned session, or nothing (a skip within the first seconds)
     if (early && a.plannedMin * 60 - left <= SKIP_FREE_SEC) { result = 'skipped'; return { ...x, focus: { ...x.focus, active: null } }; }
     const count = opts.count ?? 'elapsed';
@@ -274,7 +289,7 @@ export async function finishPhase(settings: Settings, early = false, opts: { key
       ...x, metrics, tasks,
       focus: { ...x.focus, sessions, skippedRounds, active: {
         phase: long ? 'long' : 'short', startedAt: end.toISOString(), plannedMin: breakMin,
-        pausedLeft: f.autoBreak === false ? breakMin * 60 : null, blockId: a.blockId, label: a.label, ...(session ? { sessionId: session.id } : {}), ...(a.task ? { task: a.task } : {}),
+        pausedLeft: f.autoBreak === false ? breakMin * 60 : null, blockId: a.blockId, label: a.label, ...(session ? { sessionId: session.id } : {}), ...(a.task ? { task: a.task } : {}), ...(a.countUp ? { countUp: true as const } : {}),
       } },
     };
   });

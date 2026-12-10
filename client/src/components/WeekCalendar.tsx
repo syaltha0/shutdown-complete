@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { dragBlock } from '../lib/blockDrag';
 import { clock, shortDate, weekdayShort } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { layoutBlocks, moveBlockAcrossDays } from '../lib/layout';
+import { executeCrossDayMove, layoutBlocks, moveBlockAcrossDays } from '../lib/layout';
 import { activeColumn, emptyDay, type Block, type DayDoc, type Settings } from '../lib/model';
 import { onLinkClick } from '../lib/router';
-import { updateKey } from '../lib/useDoc';
+import { saveKey, updateKey } from '../lib/useDoc';
 import { Pop } from './Pop';
 
 const WEEK_PPM = 0.65;
@@ -89,7 +89,7 @@ export function WeekCalendar({
     return fallback;
   }
 
-  function applyMove(sourceDate: string, targetDate: string, blockId: string, desiredStart: number) {
+  async function applyMove(sourceDate: string, targetDate: string, blockId: string, desiredStart: number): Promise<boolean> {
     const sourceBlocks = blocksFor(sourceDate);
     const targetBlocks = blocksFor(targetDate);
     const res = moveBlockAcrossDays({
@@ -111,17 +111,35 @@ export function WeekCalendar({
       return false;
     }
 
-    const nextOverrides = new Map(overrides);
-    nextOverrides.set(sourceDate, res.sourceBlocks);
-    nextOverrides.set(targetDate, res.targetBlocks);
-    setOverrides(nextOverrides);
+    const writeDay = async (date: string, nextBlocks: Block[]) => {
+      try {
+        await updateKey<DayDoc>(`day:${date}`, emptyDay, (doc) => replaceActiveBlocks(doc, nextBlocks));
+        await saveKey(`day:${date}`);
+        return true;
+      } catch {
+        return false;
+      }
+    };
 
-    if (sourceDate === targetDate) {
-      void updateKey<DayDoc>(`day:${sourceDate}`, emptyDay, (doc) => replaceActiveBlocks(doc, res.targetBlocks));
-    } else {
-      void updateKey<DayDoc>(`day:${sourceDate}`, emptyDay, (doc) => replaceActiveBlocks(doc, res.sourceBlocks));
-      void updateKey<DayDoc>(`day:${targetDate}`, emptyDay, (doc) => replaceActiveBlocks(doc, res.targetBlocks));
+    const outcome = await executeCrossDayMove({
+      sourceDate,
+      targetDate,
+      prevTargetBlocks: targetBlocks,
+      nextSourceBlocks: res.sourceBlocks,
+      nextTargetBlocks: res.targetBlocks,
+      writeDay,
+    });
+    if (!outcome.ok) {
+      setNotice({ text: T.weekCalendar.moveConflict, tone: 'error' });
+      return false;
     }
+
+    setOverrides((prev) => {
+      const next = new Map(prev);
+      next.set(sourceDate, res.sourceBlocks);
+      next.set(targetDate, res.targetBlocks);
+      return next;
+    });
 
     setUndo({
       sourceDate,
@@ -388,8 +406,8 @@ export function WeekCalendar({
                       disabled={target === selected.date}
                       aria-pressed={target === selected.date}
                       data-move-to={target}
-                      onClick={() => {
-                        const ok = applyMove(selected.date, target, selected.block.id, selected.block.start);
+                      onClick={async () => {
+                        const ok = await applyMove(selected.date, target, selected.block.id, selected.block.start);
                         if (ok) setSelected(null);
                       }}
                     >

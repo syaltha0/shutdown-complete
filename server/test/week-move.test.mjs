@@ -6,7 +6,7 @@ import ts from 'typescript';
 const code = ts.transpileModule(readFileSync('client/src/lib/layout.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { moveBlockAcrossDays, findNearestFreeSlot } = await import(
+const { moveBlockAcrossDays, findNearestFreeSlot, executeCrossDayMove } = await import(
   'data:text/javascript;base64,' + Buffer.from(code).toString('base64')
 );
 
@@ -126,4 +126,64 @@ test('findNearestFreeSlot picks closest gap before or after', () => {
   const slot = findNearestFreeSlot([{ start: 660, end: 720 }], 670, 60, 540, 1020);
   // Before gap ends at 660 -> start 600 (dist 70); after gap starts at 720 -> start 720 (dist 50)
   assert.deepEqual(slot, { start: 720, end: 780, snapped: true });
+});
+
+test('executeCrossDayMove writes destination first and leaves source untouched on destination failure', async () => {
+  const calls = [];
+  const res = await executeCrossDayMove({
+    sourceDate: '2026-12-15',
+    targetDate: '2026-12-17',
+    prevTargetBlocks: [],
+    nextSourceBlocks: [],
+    nextTargetBlocks: [sampleBlock],
+    writeDay: async (date, blocks) => {
+      calls.push({ date, count: blocks.length });
+      return false; // destination 409 conflict
+    },
+  });
+  assert.deepEqual(res, { ok: false, rolledBack: false });
+  assert.deepEqual(calls, [{ date: '2026-12-17', count: 1 }]);
+});
+
+test('executeCrossDayMove rolls back destination when source removal fails', async () => {
+  const prevTarget = [{ id: 'other', start: 720, end: 780 }];
+  const calls = [];
+  const res = await executeCrossDayMove({
+    sourceDate: '2026-12-15',
+    targetDate: '2026-12-17',
+    prevTargetBlocks: prevTarget,
+    nextSourceBlocks: [],
+    nextTargetBlocks: [sampleBlock, ...prevTarget],
+    writeDay: async (date, blocks) => {
+      calls.push({ date, ids: blocks.map((b) => b.id) });
+      if (date === '2026-12-15') return false; // source 409 conflict
+      return true;
+    },
+  });
+  assert.deepEqual(res, { ok: false, rolledBack: true });
+  assert.deepEqual(calls, [
+    { date: '2026-12-17', ids: ['blk-1', 'other'] },
+    { date: '2026-12-15', ids: [] },
+    { date: '2026-12-17', ids: ['other'] },
+  ]);
+});
+
+test('executeCrossDayMove succeeds after destination then source writes confirm', async () => {
+  const calls = [];
+  const res = await executeCrossDayMove({
+    sourceDate: '2026-12-15',
+    targetDate: '2026-12-17',
+    prevTargetBlocks: [],
+    nextSourceBlocks: [],
+    nextTargetBlocks: [sampleBlock],
+    writeDay: async (date, blocks) => {
+      calls.push({ date, count: blocks.length });
+      return true;
+    },
+  });
+  assert.deepEqual(res, { ok: true });
+  assert.deepEqual(calls, [
+    { date: '2026-12-17', count: 1 },
+    { date: '2026-12-15', count: 0 },
+  ]);
 });

@@ -66,20 +66,31 @@ export function aggregateFocusHours(
       if (!s.start || !Number.isFinite(s.minutes) || s.minutes <= 0) continue;
       const startMs = Date.parse(s.start);
       if (!Number.isFinite(startMs)) continue;
+      const endMs = s.end ? Date.parse(s.end) : NaN;
 
       sessionCount += 1;
-      let remaining = s.minutes;
+      // FocusSession stores only start, end, and worked minutes (no per-span pause timestamps).
+      // When end > start, cap credited time to the wall-clock span [start, end). If worked minutes
+      // are shorter than the wall-clock span (e.g. a paused session), spread them evenly across
+      // [start, end) rather than concentrating them at the end.
       let curMs = startMs;
+      let remainingWall = s.minutes;
+      let rate = 1;
+      if (Number.isFinite(endMs) && endMs > startMs) {
+        const wallMin = (endMs - startMs) / 60000;
+        remainingWall = wallMin;
+        rate = s.minutes < wallMin ? s.minutes / wallMin : 1;
+      }
 
-      while (remaining > 1e-9) {
+      while (remainingWall > 1e-9) {
         const cur = new Date(curMs);
         const h = cur.getHours();
         const minsIntoHour = cur.getMinutes() + cur.getSeconds() / 60 + cur.getMilliseconds() / 60000;
         const leftInHour = 60 - minsIntoHour;
-        const chunk = Math.min(remaining, leftInHour);
-        hours[h] += chunk;
-        remaining -= chunk;
-        curMs += chunk * 60000;
+        const wallChunk = Math.min(remainingWall, leftInHour);
+        hours[h] += wallChunk * rate;
+        remainingWall -= wallChunk;
+        curMs += wallChunk * 60000;
       }
     }
   }

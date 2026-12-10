@@ -207,3 +207,29 @@ export function moveBlockAcrossDays<T extends Interval & { id: string }>(args: {
   };
 }
 
+/**
+ * Persist a cross-day block move safely without losing or duplicating a block:
+ * write the destination day first; only after it is confirmed, remove from the source day;
+ * if the source write fails (e.g. 409 conflict), roll back the destination insert.
+ */
+export async function executeCrossDayMove<T extends Interval & { id: string }>(args: {
+  sourceDate: string;
+  targetDate: string;
+  prevTargetBlocks: readonly T[];
+  nextSourceBlocks: readonly T[];
+  nextTargetBlocks: readonly T[];
+  writeDay: (date: string, nextBlocks: T[]) => Promise<boolean>;
+}): Promise<{ ok: true } | { ok: false; rolledBack: boolean }> {
+  const { sourceDate, targetDate, prevTargetBlocks, nextSourceBlocks, nextTargetBlocks, writeDay } = args;
+  if (sourceDate === targetDate) {
+    const ok = await writeDay(sourceDate, [...nextTargetBlocks]);
+    return ok ? { ok: true } : { ok: false, rolledBack: false };
+  }
+  const destOk = await writeDay(targetDate, [...nextTargetBlocks]);
+  if (!destOk) return { ok: false, rolledBack: false };
+  const srcOk = await writeDay(sourceDate, [...nextSourceBlocks]);
+  if (srcOk) return { ok: true };
+  const rolledBack = await writeDay(targetDate, [...prevTargetBlocks]);
+  return { ok: false, rolledBack };
+}
+

@@ -51,7 +51,7 @@ try {
     return d.focus?.sessions?.length === 1 && d.focus?.active?.phase === 'short' ? d.focus : null;
   });
   check('40 min session logged', !!afterFinish && afterFinish.sessions[0].minutes === 40);
-  check('proportional break is 8 min with no countUp', !!afterFinish && afterFinish.active.plannedMin === 8 && !afterFinish.active.countUp);
+  check('proportional break is 8 min (carries countUp for auto-focus)', !!afterFinish && afterFinish.active.plannedMin === 8 && afterFinish.active.countUp === true);
 
   // Stop the break
   await p.locator('.focus-stop').click();

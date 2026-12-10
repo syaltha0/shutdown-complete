@@ -117,3 +117,37 @@ test('picks a 2-hour peak window when focus is concentrated in 2 hours and 3-hou
   assert.equal(r3.enough, true);
   assert.deepEqual(r3.peak, { startHour: 9, endHour: 12, minutes: 360 });
 });
+
+test('spreads a paused session evenly across [start, end) instead of concentrating at the end', () => {
+  const paused = {
+    id: 'p1',
+    blockId: null,
+    label: 'Deep work',
+    kind: 'deep',
+    start: localIso('2026-12-10', 9, 0),
+    end: localIso('2026-12-10', 11, 0), // 120m wall-clock span
+    minutes: 60,                        // 60m worked (paused for 60m)
+  };
+  const docs = new Map([['day:2026-12-10', dayDoc([paused])]]);
+  const res = aggregateFocusHours(docs, '2026-12-10');
+  assert.equal(res.totalMinutes, 60);
+  assert.equal(res.hours[9], 30);
+  assert.equal(res.hours[10], 30);
+});
+
+test('caps credited minutes at the wall-clock span [start, end)', () => {
+  const capped = {
+    id: 'c1',
+    blockId: null,
+    label: 'Deep work',
+    kind: 'deep',
+    start: localIso('2026-12-10', 10, 0),
+    end: localIso('2026-12-10', 10, 30), // 30m wall-clock span
+    minutes: 45,
+  };
+  const docs = new Map([['day:2026-12-10', dayDoc([capped])]]);
+  const res = aggregateFocusHours(docs, '2026-12-10');
+  assert.equal(res.totalMinutes, 30);
+  assert.equal(res.hours[10], 30);
+  assert.equal(res.hours[11], 0);
+});
