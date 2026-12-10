@@ -22,19 +22,45 @@ function lines(ics) {
     return { name: name.toUpperCase(), params, value: l.slice(i + 1), raw: l };
   });
 }
-/** A DATE or DATE-TIME as the planner's day; a time in UTC is read in this server's time. */
-const local = (v) => (/^\d{8}T\d{6}Z$/.test(v) ? new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(9, 11), +v.slice(11, 13))) : null);
-const pad2 = (n) => String(n).padStart(2, '0');
-const day = (v) => {
-  const z = local(v);
-  if (z) return `${z.getFullYear()}-${pad2(z.getMonth() + 1)}-${pad2(z.getDate())}`;
+/** Validate an IANA time zone name; fall back to UTC when omitted or unknown. */
+function accountTz(tz) {
+  if (!tz) return 'UTC';
+  try { new Intl.DateTimeFormat('en', { timeZone: tz }); return tz; } catch { return 'UTC'; }
+}
+/** Wall-clock parts of an instant in a specific IANA zone (never the process timezone). */
+function partsInTz(ms, tz) {
+  const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { y: p.year, mo: p.month, d: p.day, h: p.hour, mi: p.minute, s: p.second };
+}
+/** Convert a wall-clock YYYY-MM-DD + HH:MM in an IANA zone to a UTC instant (ms). */
+function wallToUtc(dateStr, timeStr, tz) {
+  const [y, mo, d] = dateStr.split('-').map(Number);
+  const [h, mi] = timeStr.split(':').map(Number);
+  const target = Date.UTC(y, mo - 1, d, h, mi, 0);
+  const zone = accountTz(tz);
+  if (zone === 'UTC') return target;
+  let instant = target;
+  for (let i = 0; i < 3; i++) {
+    const p = partsInTz(instant, zone);
+    instant += target - Date.UTC(+p.y, +p.mo - 1, +p.d, +p.h, +p.mi, +p.s);
+  }
+  return instant;
+}
+/** Parse a UTC DATE-TIME (YYYYMMDDTHHMMSSZ) as epoch ms, or null for floating/DATE values. */
+const utcMs = (v) => (/^\d{8}T\d{6}Z$/.test(v) ? Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(9, 11), +v.slice(11, 13), +v.slice(13, 15)) : null);
+/** A DATE or DATE-TIME as the planner's day in the account's time zone. */
+const day = (v, tz = 'UTC') => {
+  const ms = utcMs(v);
+  if (ms != null) { const p = partsInTz(ms, tz); return `${p.y}-${p.mo}-${p.d}`; }
   return /^\d{8}/.test(v) ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}` : undefined;
 };
-/** The hour of a DATE-TIME (none for a DATE). */
-const time = (v, params) => {
+/** The hour of a DATE-TIME (none for a DATE) in the account's time zone. */
+const time = (v, params, tz = 'UTC') => {
   if (params.VALUE === 'DATE' || !/^\d{8}T\d{4}/.test(v)) return undefined;
-  const z = local(v);
-  return z ? `${pad2(z.getHours())}:${pad2(z.getMinutes())}` : `${v.slice(9, 11)}:${v.slice(11, 13)}`;
+  const ms = utcMs(v);
+  if (ms != null) { const p = partsInTz(ms, tz); return `${p.h}:${p.mi}`; }
+  return `${v.slice(9, 11)}:${v.slice(11, 13)}`;
 };
 // Resolve an IANA TZID without depending on the process's local timezone.
 function zonedValue(v, params) {
@@ -71,7 +97,8 @@ function safeUrl(v) {
 }
 
 /** The first VTODO of a calendar object, read into the planner's terms (null when there is none). */
-export function parseTodo(ics) {
+export function parseTodo(ics, tz = 'UTC') {
+  const zone = accountTz(tz);
   const ls = lines(ics);
   const from = ls.findIndex((l) => l.name === 'BEGIN' && l.value.toUpperCase() === 'VTODO');
   if (from < 0) return null;
@@ -91,14 +118,14 @@ export function parseTodo(ics) {
       case 'LOCATION': { const loc = unescape(v); if (loc) t.location = loc; break; }
       case 'URL': { const u = safeUrl(v); if (u) t.url = u; break; }
       case 'CLASS': { const c = v.trim().toUpperCase(); if (c === 'PRIVATE' || c === 'CONFIDENTIAL') t.privacy = c; break; }
-      case 'DUE': t.due = day(v); t.dueTime = time(v, l.params); break;
-      case 'DTSTART': t.start = day(v); t.startTime = time(v, l.params); break;
+      case 'DUE': t.due = day(v, zone); t.dueTime = time(v, l.params, zone); break;
+      case 'DTSTART': t.start = day(v, zone); t.startTime = time(v, l.params, zone); break;
       case 'PRIORITY': { const p = Number(v); t.priority = p >= 1 && p <= 4 ? 1 : p === 5 ? 5 : p >= 6 && p <= 9 ? 9 : undefined; break; }
       case 'PERCENT-COMPLETE': t.percent = Math.max(0, Math.min(100, Number(v) || 0)) || undefined; break;
       case 'STATUS': t.status = v.toUpperCase(); break;
-      case 'COMPLETED': t.completed = day(v); break;
+      case 'COMPLETED': t.completed = day(v, zone); break;
       case 'CATEGORIES': t.categories.push(...v.split(/(?<!\\),/).map((x) => unescape(x).trim()).filter(Boolean)); break;
-      case 'CREATED': t.created = /^\d{8}T\d{6}/.test(v) ? `${day(v)}T${v.slice(9, 11)}:${v.slice(11, 13)}:${v.slice(13, 15)}Z` : undefined; break;
+      case 'CREATED': t.created = /^\d{8}T\d{6}/.test(v) ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}T${v.slice(9, 11)}:${v.slice(11, 13)}:${v.slice(13, 15)}Z` : undefined; break;
       case 'RELATED-TO': {
         const rel = l.params.RELTYPE?.toUpperCase();
         if (!rel || rel === 'PARENT') t.parent = v;
@@ -119,7 +146,7 @@ export function parseTodo(ics) {
         }
         if ((unit === 'month' || unit === 'year') && /^\d+$/.test(r.BYMONTHDAY || '')) t.repeat.monthDay = Number(r.BYMONTHDAY);
         if (Number(r.COUNT) > 0) t.repeat.count = Number(r.COUNT);
-        if (/^\d{8}/.test(r.UNTIL || '')) t.repeat.until = day(r.UNTIL);
+        if (/^\d{8}/.test(r.UNTIL || '')) t.repeat.until = day(r.UNTIL, zone);
         break;
       }
       case 'X-SC-DEFER-COUNT': t.deferCount = Math.max(0, Number(v) || 0); break;
@@ -193,7 +220,8 @@ function plannerValue(key, value) {
 }
 
 /** A task as a calendar object. */
-export function taskIcs(t) {
+export function taskIcs(t, tz = 'UTC') {
+  const zone = accountTz(tz);
   const L = ['BEGIN:VTODO', `UID:${t.id}`, `DTSTAMP:${stamp(t.created ?? '2026-01-01T00:00:00Z')}`];
   if (t.created) L.push(`CREATED:${stamp(t.created)}`);
   L.push(`SUMMARY:${esc(t.text)}`);
@@ -202,8 +230,8 @@ export function taskIcs(t) {
   const url = safeUrl(t.url);
   if (url) L.push(`URL:${url}`);
   if (t.privacy === 'PRIVATE' || t.privacy === 'CONFIDENTIAL') L.push(`CLASS:${t.privacy}`);
-  if (t.start) L.push(t.startTime ? `DTSTART:${stamp(new Date(`${t.start}T${t.startTime}:00`).toISOString())}` : `DTSTART;VALUE=DATE:${dateVal(t.start)}`);
-  if (t.due) L.push(t.dueTime ? `DUE:${stamp(new Date(`${t.due}T${t.dueTime}:00`).toISOString())}` : `DUE;VALUE=DATE:${dateVal(t.due)}`);
+  if (t.start) L.push(t.startTime ? `DTSTART:${stamp(new Date(wallToUtc(t.start, t.startTime, zone)).toISOString())}` : `DTSTART;VALUE=DATE:${dateVal(t.start)}`);
+  if (t.due) L.push(t.dueTime ? `DUE:${stamp(new Date(wallToUtc(t.due, t.dueTime, zone)).toISOString())}` : `DUE;VALUE=DATE:${dateVal(t.due)}`);
   if (t.priority) L.push(`PRIORITY:${t.priority}`);
   if (t.percent && !t.done) L.push(`PERCENT-COMPLETE:${t.percent}`);
   if (t.done) L.push('STATUS:COMPLETED', 'PERCENT-COMPLETE:100', `COMPLETED:${dateVal(t.doneAt ?? '2026-01-01')}T120000Z`);
@@ -230,7 +258,7 @@ export function taskIcs(t) {
   }
   if (t.remind != null && t.dueTime && !t.done) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(t.text)}`, `TRIGGER;RELATED=END:${t.remind ? `-PT${t.remind}M` : 'PT0S'}`, 'END:VALARM');
   L.push('END:VTODO');
-  return preserved(t, L);
+  return preserved(t, L, zone);
 }
 /** A subtask as a calendar object of its own, pointing at its task. */
 export function stepIcs(step, parent) {
@@ -240,10 +268,10 @@ export function stepIcs(step, parent) {
 
 // Keep opaque properties, parameters and nested components. Only fields actually changed by
 // the planner replace their original lines; a title edit must not rewrite recurrence or alarms.
-function preserved(t, generated) {
+function preserved(t, generated, tz = 'UTC') {
   if (!t.davRaw) return wrap(generated);
   let original = lines(t.davRaw);
-  const parsed = parseTodo(t.davRaw);
+  const parsed = parseTodo(t.davRaw, tz);
   if (!parsed) return wrap(generated);
   if (t.remind !== t.davBase?.remind) {
     let replaced = false;
@@ -309,11 +337,11 @@ function preserved(t, generated) {
 
 // ---------- a list as resources ----------
 /** A list's tasks and subtasks as calendar objects: name (the last part of its address) -> {uid, ics, etag}. */
-export function resources(doc, list) {
+export function resources(doc, list, tz = 'UTC') {
   const out = new Map();
   for (const t of doc?.items ?? []) {
     if (listOf(t) !== list) continue;
-    const ics = taskIcs(t);
+    const ics = taskIcs(t, tz);
     out.set(t.href ?? `${t.id}.ics`, { uid: t.id, ics, etag: `"${hash(ics)}"` });
     for (const s of t.steps ?? []) {
       const sics = stepIcs(s, t);
@@ -337,8 +365,8 @@ export function findUid(doc, uid) {
  * completed by an app that does not roll it on itself comes back on its next date instead. Returns the new document
  * (unchanged when the object holds no task).
  */
-export function upsert(doc, list, name, ics, today) {
-  const v = parseTodo(ics);
+export function upsert(doc, list, name, ics, today, tz = 'UTC') {
+  const v = parseTodo(ics, tz);
   if (!v) return { doc, error: 'no-vtodo' };
   const items = [...(doc.items ?? [])];
   const at = findUid(doc, v.uid);

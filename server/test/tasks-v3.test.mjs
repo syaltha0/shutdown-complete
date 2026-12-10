@@ -230,3 +230,69 @@ test('a supplied recurrence preserves the omitted planner repeat timing flag', (
   assert.equal(apply(ics.replace('X-SC-AFTER:1', 'X-SC-AFTER:0')).repeat.after, undefined);
 });
 
+test('VTODO UTC, TZID, floating and DATE times are independent of server process TZ', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const script = `
+    import { parseTodo, taskIcs } from './server/src/vtodo.mjs';
+    const utcIcs = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO',
+      'UID:utc-midnight', 'SUMMARY:Midnight',
+      'DUE:20261212T003000Z',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER;RELATED=END:-PT15M', 'DESCRIPTION:Midnight', 'END:VALARM',
+      'END:VTODO', 'END:VCALENDAR',
+    ].join('\\r\\n');
+    const tzidIcs = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO',
+      'UID:tzid-task', 'SUMMARY:Zoned',
+      'DUE;TZID=America/New_York:20261211T193000',
+      'END:VTODO', 'END:VCALENDAR',
+    ].join('\\r\\n');
+    const dateIcs = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO',
+      'UID:date-only', 'SUMMARY:DateOnly',
+      'DUE;VALUE=DATE:20261212',
+      'END:VTODO', 'END:VCALENDAR',
+    ].join('\\r\\n');
+    const floatIcs = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO',
+      'UID:floating', 'SUMMARY:Float',
+      'DUE:20261212T081500',
+      'END:VTODO', 'END:VCALENDAR',
+    ].join('\\r\\n');
+
+    const acctTz = 'America/Los_Angeles';
+    const u = parseTodo(utcIcs, acctTz);
+    const rt = parseTodo(taskIcs({ id: u.uid, text: u.text, done: false, due: u.due, dueTime: u.dueTime, remind: u.remind }, acctTz), acctTz);
+    console.log(JSON.stringify({
+      utcInUtc: parseTodo(utcIcs, 'UTC'),
+      utcInLa: u,
+      roundTripLa: rt,
+      tzidInLa: parseTodo(tzidIcs, acctTz),
+      dateInLa: parseTodo(dateIcs, acctTz),
+      floatInLa: parseTodo(floatIcs, acctTz),
+    }));
+  `;
+  const runInTz = (tz) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    env: { ...process.env, TZ: tz },
+    encoding: 'utf8',
+  }));
+  const asUtc = runInTz('UTC');
+  const asTokyo = runInTz('Asia/Tokyo');
+  assert.deepEqual(asUtc, asTokyo);
+  assert.equal(asUtc.utcInUtc.due, '2026-12-12');
+  assert.equal(asUtc.utcInUtc.dueTime, '00:30');
+  assert.equal(asUtc.utcInLa.due, '2026-12-11');
+  assert.equal(asUtc.utcInLa.dueTime, '16:30');
+  assert.equal(asUtc.utcInLa.remind, 15);
+  assert.equal(asUtc.roundTripLa.due, '2026-12-11');
+  assert.equal(asUtc.roundTripLa.dueTime, '16:30');
+  assert.equal(asUtc.roundTripLa.remind, 15);
+  assert.equal(asUtc.tzidInLa.due, '2026-12-11');
+  assert.equal(asUtc.tzidInLa.dueTime, '16:30');
+  assert.equal(asUtc.dateInLa.due, '2026-12-12');
+  assert.equal(asUtc.dateInLa.dueTime, undefined);
+  assert.equal(asUtc.floatInLa.due, '2026-12-12');
+  assert.equal(asUtc.floatInLa.dueTime, '08:15');
+});
+
+
