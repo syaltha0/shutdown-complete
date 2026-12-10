@@ -276,7 +276,7 @@ label.btn { cursor: pointer; }
 .triage-card { display: grid; gap: 12px; outline: none; }
 .triage-card .more-head { padding: 0; }
 .triage-progress { height: 2px; border-radius: 2px; background: var(--rule); overflow: hidden; }
-.triage-progress i { display: block; height: 100%; background: var(--hue); transition: width var(--t-hover, 150ms) ease; }
+.triage-progress i { display: block; height: 100%; background: var(--hue); transition: width var(--t-hover) var(--ease-out); }
 .triage-count { margin: 0; color: var(--muted); font-size: 13px; }
 .quick-capture .triage-text { font-size: 18px; font-weight: 500; }
 .triage-note { width: 100%; resize: none; min-height: 64px; font: inherit; font-size: 16px; }

@@ -11,7 +11,7 @@
 .secret { font-size: 13px; word-break: break-all; padding: 6px 8px; border-radius: 6px; background: var(--ground); border: 1px solid var(--border); }
 .codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; padding: 12px 14px; border-radius: 8px; background: var(--ground); border: 1px solid var(--border); font-size: 15px; }
 .note-form textarea { resize: vertical; min-height: 76px; padding-top: 10px; line-height: 21px; }
-.invite-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; padding: 12px; border-radius: var(--radius-card); background: var(--ground); border: 1px solid var(--border); animation: rise-in 300ms var(--ease-out) both; }
+.invite-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; padding: 12px; border-radius: var(--radius-card); background: var(--ground); border: 1px solid var(--border); animation: rise-in var(--t-ui) var(--ease-out) both; }
 .invite-link .input { font-size: 13px; }
 .invite-link .hint { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: var(--fs-small); }
 .badge.warn { background: var(--pill-warning-bg); color: var(--pill-warning-ink); }
@@ -22,7 +22,7 @@
 
 /* underline tabs (settings areas) */
 .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
-.tabs a { position: relative; padding: 10px 0; color: var(--muted); white-space: nowrap; transition: color var(--t-hover) ease; }
+.tabs a { position: relative; padding: 10px 0; color: var(--muted); white-space: nowrap; transition: color var(--t-hover) var(--ease-out); }
 .tabs a:hover { color: var(--text); }
 .tabs a[aria-current="page"] { color: var(--text); font-weight: 500; }
 .tabs a[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--text); }

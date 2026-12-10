@@ -98,7 +98,7 @@
 .mini-timer[data-dragging="true"] .mt-row { position: relative; justify-content: center; padding: 7px; }
 .mini-timer[data-dragging="true"] .mt-trigger { position: absolute; inset: 0; }
 .mini-timer[data-v="top"] .mt-body { border-bottom: 0; border-top: 1px solid var(--rule); }
-.mt-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; transition: padding 200ms var(--ease-out); cursor: grab; touch-action: none; user-select: none; }
+.mt-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; transition: padding var(--t-ui) var(--ease-out); cursor: grab; touch-action: none; user-select: none; }
 .mini-timer[data-dragging="true"] .mt-row { cursor: grabbing; }
 .mt-row .mt-trigger { cursor: inherit; }
 .mt-row .mt-trigger { flex: 1; }
@@ -108,10 +108,10 @@
 .mini-timer .btn { height: 32px; border-radius: 999px; }
 .mt-trigger { border: 0; background: none; color: inherit; padding: 0; text-align: left; cursor: pointer; font: inherit; }
 /* the details grow out of the pill itself: the row stays at the bottom, the card gets taller and wider */
-.mt-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms var(--ease-out); }
+.mt-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-ui) var(--ease-out); }
 .mini-timer[data-open="true"] .mt-panel { grid-template-rows: 1fr; }
 .mt-panel-clip { min-height: 0; overflow: hidden; }
-.mt-body { padding: 16px 16px 12px; border-bottom: 1px solid var(--rule); opacity: 0; transition: opacity 160ms ease; max-height: calc(100dvh - 150px); overflow-y: auto; }
+.mt-body { padding: 16px 16px 12px; border-bottom: 1px solid var(--rule); opacity: 0; transition: opacity var(--t-hover) var(--ease-out); max-height: calc(100dvh - 150px); overflow-y: auto; }
 .mini-timer[data-open="true"] .mt-body { opacity: 1; transition-delay: 60ms; }
 .mt-phase { color: var(--phase-color); font-size: 13px; }
 .mt-label { display: block; margin-top: 4px; font-weight: 500; overflow-wrap: anywhere; }
@@ -368,9 +368,9 @@
 .focus-special .field { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .focus-special input { min-width: 0; width: 100%; }
 .focus-card-body { position: relative; display: flex; flex: 1; width: 100%; min-width: 0; }
-.focus-card-body .focus-stage { transition: opacity 140ms ease, transform 140ms ease; }
+.focus-card-body .focus-stage { transition: opacity var(--t-hover) var(--ease-out), transform var(--t-hover) var(--ease-out); }
 .focus-card-body.is-config .focus-stage { visibility: hidden; opacity: 0; transform: translateY(4px); pointer-events: none; }
-.focus-settings-view { position: absolute; inset: 0 calc(-1 * var(--card-pad)) 0 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; padding: 24px var(--card-pad) 24px 0; animation: focus-config-in 160ms ease both; }
+.focus-settings-view { position: absolute; inset: 0 calc(-1 * var(--card-pad)) 0 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; padding: 24px var(--card-pad) 24px 0; animation: focus-config-in var(--t-hover) var(--ease-out) both; }
 .focus-config-time { display: block; margin-top: 4px; color: var(--phase-color); font-size: 12px; font-weight: 400; }
 :root[data-motion="reduce"] .focus-card-body .focus-stage { transition: none; }
 :root[data-motion="reduce"] .focus-settings-view { animation: none; }
