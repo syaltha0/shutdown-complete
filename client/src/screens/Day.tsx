@@ -6,6 +6,7 @@ import { ListedRows } from '../components/overview/Today';
 import { inView } from '../lib/tasks';
 import { confirmAction } from '../components/ConfirmDialog';
 import { busyCalendarIntervals, suggestBlockStart } from '../lib/layout';
+import { finishForecast, forecastText } from '../lib/forecast';
 import { splitBlock } from '../lib/blockSplit';
 import { closeShutdown, emptyInbox, type InboxDoc } from '../lib/model';
 import { decideMoves } from '../lib/taskDeferral';
@@ -404,7 +405,7 @@ export function Day({ date }: { date: string }) {
                 <h2 id="tasks-h">{T.tasks}</h2>
                 <span className="meta num">{(day.tasks.length + incoming.length) ? T.tasksDone(day.tasks.filter((x) => x.done).length, day.tasks.length + incoming.length) : ''}</span>
               </header>
-              <Overload day={day} r0={settings.startHour * 60} r1={settings.endHour * 60} floor={floor} isToday={isToday} past={date < t} />
+              <Overload day={day} date={date} events={calDay} floor={floor} isToday={isToday} past={date < t} />
               <Checklist label={T.tasks} items={day.tasks} placeholder={T.captureTask} onChange={(tasks) => { syncCards(day.tasks, tasks); update((d) => ({ ...d, tasks })); }} onGrab={grabTask}
                 onSchedule={async (task) => { if (!task.waiting || await confirmAction(T.addBlock, T.waitingBlockConfirm, T.addBlock, T.cancel)) addBlock(task); }}
                 steps
@@ -740,22 +741,30 @@ function useCarry(date: string | null, mode: 'ask' | 'auto') {
  * Whether the day's open tasks fit in its free time (Sunsama's workload check): the estimates of tasks not yet on the
  * grid against the time no block takes, from now on for today. Quiet when they fit; a plain warning when they do not.
  */
-function Overload({ day, r0, r1, floor, isToday, past }: { day: DayDoc; r0: number; r1: number; floor: number; isToday: boolean; past: boolean }) {
+function Overload({ day, date, events, floor, isToday, past }: { day: DayDoc; date: string; events: readonly CalEvent[]; floor: number; isToday: boolean; past: boolean }) {
   const now = useDayClock(isToday);
   const T = useT();
+  const { settings } = useSettings();
   if (past) return null;
+  const r0 = settings.startHour * 60;
+  const r1 = settings.endHour * 60;
   const col = activeColumn(day);
+  const forecast = now == null ? '' : forecastText(finishForecast({
+    date, from: Math.max(now, col.from ?? 0), settings, blocks: col.blocks, tasks: day.tasks, events,
+  }), T.forecast, clock);
   const onGrid = new Set(col.blocks.map((b) => b.label.trim().toLocaleLowerCase()));
   const open = day.tasks.filter((x) => !x.done && x.estimate && !onGrid.has(x.text.trim().toLocaleLowerCase()));
   const need = open.reduce((n, x) => n + (x.estimate ?? 0), 0);
-  if (!need) return null;
   const from = Math.max(r0, floor, now ?? 0);
   const busy = unionMinutes(col.blocks, from, r1); // blocks that overlap take the same minutes once
   const free = Math.max(0, r1 - from - busy);
   const over = need - free;
   return (
-    <p className={`overload${over > 0 ? ' over' : ''}`} role={over > 0 ? 'status' : undefined}>
-      {over > 0 ? T.overloaded(duration(need), duration(free), duration(over)) : T.fits(duration(need), duration(free))} · {T.workBudget(clock(r0), clock(r1))}
-    </p>
+    <>
+      {need > 0 && <p className={`overload${over > 0 ? ' over' : ''}`} role={over > 0 ? 'status' : undefined}>
+        {over > 0 ? T.overloaded(duration(need), duration(free), duration(over)) : T.fits(duration(need), duration(free))} · {T.workBudget(clock(r0), clock(r1))}
+      </p>}
+      {forecast && <p className="muted"><small>{forecast}</small></p>}
+    </>
   );
 }

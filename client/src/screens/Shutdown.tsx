@@ -17,6 +17,8 @@ import { useDoc } from '../lib/useDoc';
 import { placeRepeats } from '../lib/repeat';
 import { dayFocus } from '../lib/focus';
 import { duration } from '../lib/dates';
+import { useCalendar } from '../lib/calendar';
+import { finishForecast, forecastText } from '../lib/forecast';
 
 /** The shutdown: close every open loop, then say it — "Schedule shutdown, complete". */
 export function Shutdown({ date }: { date: string }) {
@@ -251,8 +253,14 @@ export function Shutdown({ date }: { date: string }) {
 
 function Tomorrow({ date, next, blocks, failed, retry }: { date: string; next: DayDoc | null; blocks: Block[]; failed: boolean; retry: () => void }) {
   const T = useT();
+  const { settings } = useSettings();
+  const calendar = useCalendar(date, date);
   if (!next && failed) return <LoadFailed retry={retry} />;
   if (!next) return <div className="skeleton tomorrow" style={{ height: 88 }} />;
+  const forecast = forecastText(finishForecast({
+    date, from: Math.max(settings.startHour * 60, activeColumn(next).from ?? 0), settings,
+    blocks, tasks: next.tasks, events: calendar?.days[date],
+  }), T.forecast, clock);
   return (
     <div className="tomorrow">
       {blocks.length ? (
@@ -262,6 +270,7 @@ function Tomorrow({ date, next, blocks, failed, retry }: { date: string; next: D
           ))}
         </div>
       ) : <div className="empty">{T.nothingBlockedFor(longDate(date))}</div>}
+      {forecast && <p className="muted"><small>{forecast}</small></p>}
       <a className="card-link" href={`/day/${date}`} onClick={onLinkClick}>{T.planDay(longDate(date))}</a>
     </div>
   );

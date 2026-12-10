@@ -30,6 +30,7 @@ export function settingMetadata() {
     's-zone-warning': { title: T.researchSettings.zone, about: T.researchSettings.zoneAbout, path: '/settings/' + settingsGroupForSection('s-zone-warning') },
     's-spellcheck': { title: T.researchSettings.spell, about: T.researchSettings.spellAbout, path: '/settings/' + settingsGroupForSection('s-spellcheck') },
     's-workload': { title: T.researchSettings.workload, about: T.researchSettings.workloadAbout, path: '/settings/' + settingsGroupForSection('s-workload') },
+    's-workload-reserve': { title: T.forecast.reserve, about: T.forecast.reserveAbout, path: '/settings/' + settingsGroupForSection('s-workload-reserve') },
     's-block-length': { title: T.blockLength, about: T.settingDescriptions.blockLength, path: '/settings/' + settingsGroupForSection('s-block-length') },
     's-week-start': { title: T.firstDayOfWeek, about: T.settingDescriptions.weekStart, path: '/settings/' + settingsGroupForSection('s-week-start') },
     's-work-days': { title: W.workDaysTitle, about: W.workDaysAbout, path: '/settings/' + settingsGroupForSection('s-work-days') },

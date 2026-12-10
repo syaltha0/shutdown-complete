@@ -19,6 +19,7 @@ suite.push('day-tick');
 suite.push('habits-motion','habits-ux','habits-ux2','habits-phase-b','admin-accounts','announcement','habits-phase-a','month-days-off','review2-a','security-log','settings-account','settings-backup-confirmation','settings-extra','settings-final','settings-frame','settings-moved','settings-new-planner','settings-onboarding','settings-planner-effects','settings-planner','settings-research','settings-savebar','settings-scroll','settings-search','settings-syntax','unified-tasks','week-start','template-preview','week-review-export','tomorrow-narrow','ritual-record','block-split','task-pin','task-cancel','task-fields','overlay-layout','overlay-keys');
 suite.push('open-loops');
 suite.push('calibration');
+suite.push('finish-forecast');
 // Deliberately NOT in the suite (screenshot capture only, or live external service): focus-card-shots focus-css-snapshot focus-sessions-shots focus-shots pomatez-shots room-shots widget-today-shots (write images, nothing meaningful to assert); nextcloud-live (needs a real Nextcloud account and credentials).
 
 const quick = ['signup','calendar-views','tasks-v2','focus','mobile','calendar-blocks','backup-restore','security','palette','day-start'];
