@@ -18,7 +18,7 @@ import {
   clearLimit, describeAgent, limited, newRecoveryCodes, newTotpSecret, otpauthUrl, passwordProblem, randomToken,
   sha256, useRecoveryCode, validEmail, verifyTotp,
 } from './auth.mjs';
-import { clientIp } from './net.mjs';
+import { clientIp, requestOrigin } from './net.mjs';
 import { bodyLimits, securityHeaders } from './hardening.mjs';
 import { socialRoutes } from './social.mjs';
 import { teamRoutes } from './teams.mjs';
@@ -183,14 +183,15 @@ const headers = securityHeaders({ appUrl: APP_URL });
 app.use('*', headers);
 app.use('*', bodyLimits());
 
-// Requests that change something must come from this site (a second line behind SameSite cookies).
+// Check write origins in addition to the SameSite session cookie.
 app.use('/api/*', async (c, next) => {
-  if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
     const origin = c.req.header('origin');
-    if (origin) {
-      const host = c.req.header('x-forwarded-host') || c.req.header('host');
-      const ok = (() => { try { const o = new URL(origin); return o.host === host || o.origin === APP_URL; } catch { return false; } })();
-      if (!ok) return fail(c, 'origin', 403);
+    if (origin !== undefined) {
+      if (origin !== (APP_URL || requestOrigin(c))) return fail(c, 'origin', 403);
+    } else {
+      const site = c.req.header('sec-fetch-site');
+      if (site === 'cross-site' || site === 'same-site') return fail(c, 'origin', 403);
     }
   }
   await next();

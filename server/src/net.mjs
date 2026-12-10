@@ -29,3 +29,14 @@ export function clientIp(c) {
   }
   return peer || 'unknown';
 }
+
+/** The public origin when the request came through a trusted reverse proxy. */
+export function requestOrigin(c) {
+  const url = new URL(c.req.url);
+  if (!isProxyPeer(c.env?.incoming?.socket?.remoteAddress)) return url.origin;
+
+  const protocol = c.req.header('x-forwarded-proto') || url.protocol.slice(0, -1);
+  if (protocol !== 'http' && protocol !== 'https') return undefined;
+  const host = c.req.header('x-forwarded-host') || c.req.header('host') || url.host;
+  return URL.parse(`${protocol}://${host}`)?.origin;
+}
