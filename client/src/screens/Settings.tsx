@@ -16,6 +16,7 @@ import { NotificationSettings } from '../components/NotificationSettings';
 import { IconCalendar, IconX } from '../components/Icons';
 import { api, ApiError, type CalendarFeedState } from '../lib/api';
 import { refreshCalendars, useCalendar, viewerZone } from '../lib/calendar';
+import { interruptionReserves } from '../lib/forecast';
 import { clock, clockOf, today } from '../lib/dates';
 import { navigate, onLinkClick, settingsGroupForSection, usePath } from '../lib/router';
 import { useAccount } from '../App';
@@ -212,6 +213,13 @@ function PlannerSettings() {
           <SettingRow id="s-workload" {...settingMetadata()['s-workload']} summary={settings.dailyWorkloadHours ? W.workloadPreview(Math.round(plannedHours * 10) / 10, settings.dailyWorkloadHours) : undefined}>
             <select className="input" aria-labelledby="s-workload" value={settings.dailyWorkloadHours ?? 0} onChange={e => { const value = Number(e.target.value); if (Number.isFinite(value) && value >= 0 && value <= 24) update(s => ({...s,dailyWorkloadHours:value})); }}>
               {[...new Set([0,4,5,6,7,8,9,10,12,settings.dailyWorkloadHours ?? 0])].sort((a,b) => a-b).map(n => <option key={n} value={n}>{n === 0 ? W.off : `${n} ${T.serverStatus.hours}`}</option>)}
+            </select>
+          </SettingRow>
+          <SettingRow id="s-workload-reserve" {...settingMetadata()['s-workload-reserve']}>
+            <select className="input" aria-labelledby="s-workload-reserve"
+              value={interruptionReserves.includes(settings.interruptionReserve ?? 0) ? settings.interruptionReserve ?? 0 : 0}
+              onChange={e => update(s => ({ ...s, interruptionReserve: Number(e.target.value) }))}>
+              {interruptionReserves.map(percent => <option key={percent} value={percent}>{T.forecast.percent(percent)}</option>)}
             </select>
           </SettingRow>
 <SettingRow id="s-block-length" {...settingMetadata()['s-block-length']}>
@@ -529,7 +537,7 @@ function useCalendarErrors() {
 /** Reset preferences through an allowlist so new content fields are preserved by default. */
 function resetPreferences(s: ReturnType<typeof defaultSettings>) {
   const next = { ...s }, defaults = defaultSettings(s.lang);
-  const keys = ['smartTaskSyntax', 'newTaskPosition', 'dateFormat', 'dailyWorkloadHours', 'warnTimeZoneChange', 'spellcheckNotes', 'quietHours', 'quietAfterShutdown', 'defaultBlockMinutes', 'appointmentBuffer', 'startScreen', 'weekStart', 'reviewDay', 'timeFormat', 'workDays', 'phoneQuickCapture', 'weeklyMail', 'features', 'startHour', 'endHour', 'wholeDay', 'defaultTaskReminder', 'reminders', 'notify', 'unifiedTasks', 'carryTasks', 'dayStart'] as const;
+  const keys = ['smartTaskSyntax', 'newTaskPosition', 'dateFormat', 'dailyWorkloadHours', 'interruptionReserve', 'warnTimeZoneChange', 'spellcheckNotes', 'quietHours', 'quietAfterShutdown', 'defaultBlockMinutes', 'appointmentBuffer', 'startScreen', 'weekStart', 'reviewDay', 'timeFormat', 'workDays', 'phoneQuickCapture', 'weeklyMail', 'features', 'startHour', 'endHour', 'wholeDay', 'defaultTaskReminder', 'reminders', 'notify', 'unifiedTasks', 'carryTasks', 'dayStart'] as const;
   for (const key of keys) { delete next[key]; Object.assign(next, key in defaults ? { [key]: defaults[key] } : {}); }
   return next;
 }

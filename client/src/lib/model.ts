@@ -367,6 +367,7 @@ export interface Settings {
   newTaskPosition?: 'top' | 'bottom';
   dateFormat?: 'language' | 'dmy' | 'mdy' | 'iso';
   dailyWorkloadHours?: number;
+  interruptionReserve?: number;
   warnTimeZoneChange?: boolean;
   spellcheckNotes?: boolean;
   quietHours?: { enabled: boolean; from: string; to: string };
