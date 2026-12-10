@@ -120,12 +120,14 @@ use `client_max_body_size 10m;` (or your intended backup upload limit). Do not c
 
 For split DNS (a public Nextcloud hostname resolving to a LAN address), the server owner may link
 Nextcloud directly. For ICS subscriptions, set `CALENDAR_PRIVATE_HOSTS=cloud.example.org`
-on the planner service and restart it. This is an exact hostname allowlist, including redirects;
-do not list untrusted hosts. `CALENDAR_ALLOW_PRIVATE=on` permits **all users** to fetch any private
-HTTP(S) destination and is intended for isolated test servers. Keep it unset in production.
-Default SSRF checks remain in force for other hosts. A private-address error can mean split DNS;
-ask the administrator to grant the exact calendar hostname. Public ICS publication is read-only;
-keep its bearer URL secret, and use CalDAV for task edits.
+on the planner service and restart it. Every signed-in account can use an allowlisted private ICS
+hostname, and the grant covers that exact hostname on any HTTP(S) port. Redirects are re-checked on
+every hop, so a redirect from an allowed host to an unlisted private host stays blocked; still, do not
+list untrusted hosts. `CALENDAR_ALLOW_PRIVATE=on` is a broad switch that grants private HTTP(S) access
+server-wide (for every signed-in account and any private destination) and is intended for isolated test
+servers only; keep it unset in production. Default SSRF checks remain in force for all other hosts.
+A private-address error can mean split DNS; ask the administrator to grant the exact calendar hostname.
+Public ICS publication is read-only; keep its bearer URL secret, and use CalDAV for task edits.
 
 ### Backups and recovery
 
@@ -187,8 +189,8 @@ Run `node tools/e2e/backup-restore.mjs` after `npm run build` for an isolated re
 |---|---|---|
 | `APP_URL` | empty | HTTP(S) origin required for sending password reset, address confirmation, address change and invite links. Use only the scheme, host and optional port. |
 | `TZ` | system timezone | IANA timezone for planner task dates and new timed CalDAV exports |
-| `CALENDAR_PRIVATE_HOSTS` | empty | Comma-separated exact hostnames allowed on private networks for ICS and DAV sync |
-| `CALENDAR_ALLOW_PRIVATE` | unset | `on` disables private-address protection globally; isolated tests only |
+| `CALENDAR_PRIVATE_HOSTS` | empty | Comma-separated exact hostnames on private networks that every signed-in account may reach on any HTTP(S) port for ICS feeds (and DAV sync) |
+| `CALENDAR_ALLOW_PRIVATE` | unset | `on` grants private-network HTTP(S) access server-wide (all accounts, any private destination); isolated test servers only |
 | `SMTP_URL` | empty (e-mail off) | SMTP server for confirmations and password resets |
 | `VAPID_SUBJECT` | `mailto:admin@example.com` | Push service contact URI; set to your HTTPS site or administrator mailto address |
 | `MAIL_FROM` | `Shutdown Complete <no-reply@localhost>` | Sender of those e-mails |
