@@ -4,6 +4,7 @@ import { useSettings } from '../App';
 import { TimeSelect } from '../components/TimeSelect';
 import { IconPlus, IconX } from '../components/Icons';
 import { addDays, clock, fmtDay, longDate, parseISODate, timeValue, today } from '../lib/dates';
+import { nextCountdownDate } from '../lib/countdown';
 import { useT } from '../lib/i18n';
 import { featureOn, uid, type Countdown, type CountdownKind } from '../lib/model';
 import { onLinkClick } from '../lib/router';
@@ -14,15 +15,6 @@ import { useNow } from './TimeGrid';
 const DAY = 86400000;
 const KINDS: CountdownKind[] = ['exam', 'due', 'event', 'birthday', 'trip'];
 const daysBetween = (a: string, b: string) => Math.round((parseISODate(b).getTime() - parseISODate(a).getTime()) / DAY);
-
-/** The date a countdown is next at: itself, or, for one that comes every year, its next return. */
-export function nextDate(c: { date: string; yearly?: boolean }, t = today()) {
-  if (!c.yearly || c.date >= t) return c.date;
-  const [, m, d] = c.date.split('-');
-  const y = Number(t.slice(0, 4));
-  const thisYear = `${y}-${m}-${d}`;
-  return thisYear >= t ? thisYear : `${y + 1}-${m}-${d}`;
-}
 
 type Row = { id: string; name: string; date: string; time: number | null; created?: string; kind?: CountdownKind; yearly?: boolean; exam: boolean; next: string };
 
@@ -43,7 +35,7 @@ export function Countdowns() {
   const own = settings.countdowns ?? [];
   const planned = featureOn(settings, 'exams') ? settings.exams ?? [] : [];
   const rows: Row[] = [
-    ...own.map((c) => ({ ...c, exam: false, next: nextDate(c, t) })),
+    ...own.map((c) => ({ ...c, exam: false, next: nextCountdownDate(c, t) })),
     ...planned.filter((x) => !own.some((c) => c.date === x.date && c.name === x.name))
       .map((x) => ({ id: `exam-${x.id}`, name: x.name, date: x.date, time: null, kind: 'exam' as const, exam: true, next: x.date })),
   ];

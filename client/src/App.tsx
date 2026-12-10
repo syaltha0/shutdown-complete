@@ -21,9 +21,6 @@ import { Shortcuts } from './components/Shortcuts';
 import { isAuthPath, setPasswordPolicy } from './lib/authRules';
 import { Day } from './screens/Day';
 import { Home } from './screens/Home';
-// These modules already ship with Day/Home through their shared helpers.
-import { Tasks } from './screens/Tasks';
-import { Countdowns } from './screens/Countdown';
 import { emptyInbox, featureOn, type Feature, type InboxDoc } from './lib/model';
 import { QuickCapture } from './components/QuickCapture';
 import { inView } from './lib/tasks';
@@ -50,6 +47,8 @@ const Month = later(() => import('./screens/Month'), 'Month');
 const Year = later(() => import('./screens/Year'), 'Year');
 const Quarter = later(() => import('./screens/Quarter'), 'Quarter');
 const Focus = later(() => import('./screens/Focus'), 'Focus');
+const Tasks = later(() => import('./screens/Tasks'), 'Tasks');
+const Countdowns = later(() => import('./screens/Countdown'), 'Countdowns');
 const Habits = later(() => import('./screens/Habits'), 'Habits', 'habits');
 const Templates = later(() => import('./screens/Templates'), 'Templates');
 const Metrics = later(() => import('./screens/Metrics'), 'Metrics', 'metrics');
@@ -62,7 +61,7 @@ function fetchAhead(skip: (need: Feature | 'signedOut') => boolean) {
   const next = (i: number) => { if (i < wanted.length) idle(() => { wanted[i]().catch(() => {}).finally(() => next(i + 1)); }); };
   window.setTimeout(() => next(0), 2500);
 }
-import CommandPalette from './components/CommandPalette';
+const CommandPalette = lazy(() => import('./components/CommandPalette'));
 import { flushSync } from 'react-dom';
 const Agenda = lazy(() => import('./screens/Agenda').then(m => ({default: m.Agenda})));
 
