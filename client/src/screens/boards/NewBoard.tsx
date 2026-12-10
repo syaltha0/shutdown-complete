@@ -1,6 +1,6 @@
 import { OverlayDialog } from '../../components/OverlayDialog';
 // Making a board: the form, the sketch of what it makes, board templates of one's own.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { IconBoard, IconPlus, IconX } from '../../components/Icons';
 import { today } from '../../lib/dates';
 import { useT } from '../../lib/i18n';
@@ -150,8 +150,9 @@ type DraftLabel = { key: string; name: string; color: LabelColor };
  * its labels; made from a board, it can keep that board's cards (titles, descriptions, labels and tasks; no dates).
  * The sketch shows the board it will make.
  */
-export function TemplateDialog({ value, onClose, onSaved }: {
+export function TemplateDialog({ value, onClose, onSaved, triggerRef }: {
   value: { edit?: BoardTemplate; board?: Board } | null; onClose: () => void; onSaved?: (id: string) => void;
+  triggerRef?: RefObject<HTMLElement | null>;
 }) {
   const T = useT();
   const { save } = useBoardTemplates();
@@ -214,7 +215,7 @@ export function TemplateDialog({ value, onClose, onSaved }: {
   }
 
   return (
-    value && <OverlayDialog className="sheet kb-sheet kt-sheet" labelledBy="kt-h" title={value.edit ? T.kbTplEdit : board ? T.kbTplFromBoard : T.kbTplNew} onClose={onClose}
+    value && <OverlayDialog className="sheet kb-sheet kt-sheet" labelledBy="kt-h" title={value.edit ? T.kbTplEdit : board ? T.kbTplFromBoard : T.kbTplNew} onClose={onClose} triggerRef={triggerRef}
       form={{className: 'kt-form', noValidate: true, onSubmit: submit}} footer={<>
         <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
             <div className="right"><button type="submit" className="btn primary">{T.kbTplSave}</button></div>
@@ -224,7 +225,7 @@ export function TemplateDialog({ value, onClose, onSaved }: {
             <div className="kt-fields">
               <div className="field">
                 <label htmlFor="kt-name">{T.kbTplName}</label>
-                <input id="kt-name" className="input" autoFocus maxLength={80} value={name} placeholder={T.kbTplNamePh} aria-invalid={tried && !name.trim()} onChange={(e) => setName(e.target.value)} />
+                <input id="kt-name" className="input" data-overlay-focus maxLength={80} value={name} placeholder={T.kbTplNamePh} aria-invalid={tried && !name.trim()} onChange={(e) => setName(e.target.value)} />
                 {tried && !name.trim() && <p className="err-line" role="alert">{T.kbTplNameFirst}</p>}
               </div>
               <div className="field">

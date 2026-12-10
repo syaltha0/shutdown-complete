@@ -92,6 +92,8 @@ export function Day({ date }: { date: string }) {
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('block'));
   useEffect(() => { const on = () => setOpenId(new URLSearchParams(location.search).get('block')); window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
   const [revising, setRevising] = useState(false);
+  const addTrigger = useRef<HTMLButtonElement>(null);
+  const reviseTrigger = useRef<HTMLButtonElement>(null);
   const [shownCol, setShownCol] = useState(-1);
   const shortcut = useShortcut();
   const swipe = useSwipeNav(`/day/${addDays(date, -1)}`, `/day/${addDays(date, 1)}`);
@@ -136,7 +138,7 @@ export function Day({ date }: { date: string }) {
           <a className="btn icon" href={`/day/${addDays(date, 1)}`} onClick={onLinkClick} aria-label={T.nextDay}><IconRight /></a>
         </div>
         <button type="button" className="btn icon hide-phone" onClick={() => window.print()} aria-label={T.printTitle} title={T.printTitle}><IconPrint /></button>
-        {day && <PlanActions day={day} onAdd={() => addBlock()} onRevise={() => setRevising(true)} />}
+        {day && <PlanActions day={day} onAdd={opener => addBlock(undefined, opener)} onRevise={openRevise} />}
       </div>
     </div>
   );
@@ -262,7 +264,8 @@ export function Day({ date }: { date: string }) {
     return suggestBlockStart(col.blocks, start, r1, isToday ? nowMinutes() : undefined, task?.estimate ?? settings.defaultBlockMinutes, busy);
   };
 
-  function addBlock(task?: Item) {
+  function addBlock(task?: Item, opener?: HTMLButtonElement) {
+    addTrigger.current = opener ?? null;
     const { noGap, ...slot } = suggestedSlot(task);
     const b: Block = task
       ? { id: uid(), ...slot, label: task.text, taskLabel: task.text, task: { id: task.id, day: date, list: 'day' }, note: '', kind: 'shallow' }
@@ -273,10 +276,15 @@ export function Day({ date }: { date: string }) {
     setOpenId(b.id);
   }
 
+  function openRevise(opener?: HTMLButtonElement) {
+    reviseTrigger.current = opener ?? null;
+    setRevising(true);
+  }
+
   // the keyboard's N (a new block) and R (revise from now), passed on by the shell
   shortcut.current = (a) => {
     if (a === 'new-block') addBlock();
-    if (a === 'revise' && (col.blocks.length > 0 || day.columns.length > 1) && day.columns.length < MAX_COLUMNS) setRevising(true);
+    if (a === 'revise' && (col.blocks.length > 0 || day.columns.length > 1) && day.columns.length < MAX_COLUMNS) openRevise();
   };
 
   const reviseDefault = Math.min(r1 - 15, Math.max(floor + 15, isToday ? Math.floor(now / 15) * 15 : floor + 60));
@@ -497,6 +505,7 @@ export function Day({ date }: { date: string }) {
       </div>
 
       <BlockEditor
+        triggerRef={draft ? addTrigger : undefined}
         noFreeSlot={!!openBlock && openBlock.id === noGapId}
         date={date} day={day} block={openBlock} min={floor} max={r1}
         subjects={settings.subjects} repeatDays={draft ? draftDays : repeatOf?.days ?? []} onRepeat={date >= t ? (draft ? setDraftDays : setRepeat) : undefined}
@@ -524,6 +533,7 @@ export function Day({ date }: { date: string }) {
       />
       {drag && <div className="drag-chip" style={{ transform: `translate(${drag.x + 12}px, ${drag.y + 10}px)` }} aria-hidden="true">{drag.item.text}</div>}
       <ReviseDialog
+        triggerRef={reviseTrigger}
         open={revising} defaultAt={reviseDefault} min={floor + 15} max={r1}
         remaining={MAX_COLUMNS - day.columns.length - 1}
         onClose={() => setRevising(false)}
@@ -545,16 +555,18 @@ export function Day({ date }: { date: string }) {
   );
 }
 
-function PlanActions({ day, onAdd, onRevise }: { day: DayDoc; onAdd: () => void; onRevise: () => void }) {
+function PlanActions({ day, onAdd, onRevise }: {
+  day: DayDoc; onAdd: (opener?: HTMLButtonElement) => void; onRevise: (opener?: HTMLButtonElement) => void;
+}) {
   const T = useT();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const hasBlocks = activeColumn(day).blocks.length > 0 || day.columns.length > 1;
   const full = day.columns.length >= MAX_COLUMNS;
-  if (!hasBlocks) return <button type="button" className="btn primary" onClick={onAdd}>{T.addBlock}</button>;
+  if (!hasBlocks) return <button type="button" className="btn primary" onClick={e => onAdd(e.currentTarget)}>{T.addBlock}</button>;
   const actions = (inMenu: boolean) => <div className="day-actions-list">
-    <button type="button" className="btn primary" onClick={() => { if (inMenu) setOpen(false); onAdd(); }}>{T.addBlock}</button>
-    <button type="button" className="btn" onClick={() => { if (inMenu) setOpen(false); onRevise(); }} disabled={full} data-tour="revise"
+    <button type="button" className="btn primary" onClick={e => { if (inMenu) setOpen(false); onAdd(inMenu ? trigger.current ?? undefined : e.currentTarget); }}>{T.addBlock}</button>
+    <button type="button" className="btn" onClick={e => { if (inMenu) setOpen(false); onRevise(inMenu ? trigger.current ?? undefined : e.currentTarget); }} disabled={full} data-tour="revise"
       title={full ? T.allColumnsUsed : undefined}>
       <IconRevise />{full ? T.noColumnsLeft : T.reviseFromNow}
     </button>

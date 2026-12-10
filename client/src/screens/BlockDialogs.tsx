@@ -2,7 +2,7 @@ import { OverlayDialog } from '../components/OverlayDialog';
 import { ProseArea } from '../components/ProseArea';
 import { BlockTaskLink } from '../components/TaskBlockLink';
 import { FocusLog } from '../components/FocusLog';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { clock, duration, shortDate } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import type { Drift } from '../lib/drift';
@@ -21,7 +21,7 @@ function times(min: number, max: number) {
 
 /** Edits one block of the active column. Every change applies at once; Done closes. */
 export function BlockEditor({
-  onSave, date, day, block, min, max, onChange, onDelete, onSplit, onClose, subjects = [], repeatDays = [], onRepeat, estimate, repeatEvery = 1, onRepeatEvery, drift, onDrift, noFreeSlot,
+  onSave, date, day, block, min, max, onChange, onDelete, onSplit, onClose, subjects = [], repeatDays = [], onRepeat, estimate, repeatEvery = 1, onRepeatEvery, drift, onDrift, noFreeSlot, triggerRef,
 }: {
   onSave?: () => void;
   noFreeSlot?: boolean;
@@ -34,6 +34,7 @@ export function BlockEditor({
   onDelete: () => void;
   onSplit?: (at: number) => void;
   onClose: () => void;
+  triggerRef?: RefObject<HTMLElement | null>;
   /** subjects given before, offered as suggestions */
   subjects?: string[];
   /** the weekdays (Monday = 0) this block comes back on; empty for a one-off */
@@ -58,7 +59,7 @@ export function BlockEditor({
   const effectiveSplitAt = splitAt !== null && splitChoices.includes(splitAt) ? splitAt : (defaultAt ?? splitChoices[0]);
   return (
     block && kind && <OverlayDialog className="sheet block-editor-sheet" labelledBy="be-title"
-      title={block.label ? T.editBlock : T.newBlock} onClose={onClose}
+      title={block.label ? T.editBlock : T.newBlock} onClose={onClose} triggerRef={triggerRef}
       form={{ onSubmit: event => { event.preventDefault(); (onSave ?? onClose)(); } }}
       footer={<>
           <button type="button" className="btn danger" onClick={onDelete}>{T.deleteBlock}</button>
@@ -176,7 +177,7 @@ function DriftNote({ drift, onAct }: { drift: Drift; onAct: (act: 'update' | 'ke
 
 /** The move when the day breaks: cross out the rest and redraw from now in the next column. */
 export function ReviseDialog({
-  open, defaultAt, min, max, remaining, onConfirm, onClose, preview,
+  open, defaultAt, min, max, remaining, onConfirm, onClose, preview, triggerRef,
 }: {
   open: boolean;
   defaultAt: number;
@@ -185,6 +186,7 @@ export function ReviseDialog({
   remaining: number; // columns left after this one
   onConfirm: (at: number, mode: ReviseMode) => void;
   onClose: () => void;
+  triggerRef?: RefObject<HTMLElement | null>;
   /** what pushing the rest later would do from a time: blocks moved, blocks that no longer fit */
   preview?: (at: number) => { moved: number; leftover: number };
 }) {
@@ -194,7 +196,7 @@ export function ReviseDialog({
   useEffect(() => { if (open) { setAt(defaultAt); setMode('cut'); } }, [open, defaultAt]);
   const p = mode === 'shift' && preview ? preview(at) : null;
   return (
-    <OverlayDialog open={open} className="sheet" labelledBy="rv-title" title={T.reviseTitle} onClose={onClose}
+    <OverlayDialog open={open} className="sheet" labelledBy="rv-title" title={T.reviseTitle} onClose={onClose} triggerRef={triggerRef}
       form={{ onSubmit: event => { event.preventDefault(); onConfirm(at, mode); } }}
       footer={<>
           <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>

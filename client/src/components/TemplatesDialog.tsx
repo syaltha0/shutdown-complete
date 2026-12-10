@@ -52,7 +52,7 @@ export function TemplatesDialog({
 
   if (previewTpl && plan) {
     return (
-      <OverlayDialog open={open} className="sheet" labelledBy="tp-title" title={T.tplApplyNamed(previewTpl.name)} onClose={onClose} footer={<>
+      <OverlayDialog open={open} className="sheet" labelledBy="tp-preview-title" focusTitle title={T.tplApplyNamed(previewTpl.name)} onClose={onClose} footer={<>
         <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>
         <div className="right">
           <button type="button" className="btn primary" disabled={plan.toAdd.length === 0 || !!isOff?.(previewTpl)}

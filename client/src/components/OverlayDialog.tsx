@@ -65,23 +65,23 @@ export function useOverlayPresence(open: boolean, ref: RefObject<HTMLElement | n
   return open || present;
 }
 
-export function OverlayHeader({ title, id, onClose, disabled = false, className = '' }: {
-  title: ReactNode; id?: string; onClose: () => void; disabled?: boolean; className?: string;
+export function OverlayHeader({ title, id, onClose, disabled = false, className = '', focusTitle = false }: {
+  title: ReactNode; id?: string; onClose: () => void; disabled?: boolean; className?: string; focusTitle?: boolean;
 }) {
   const T = useT();
   return <header className={`overlay-header ${className}`}>
-    <h2 id={id}>{title}</h2>
+    <h2 id={id} tabIndex={focusTitle ? -1 : undefined} data-overlay-focus={focusTitle || undefined}>{title}</h2>
     <button type="button" className="btn ghost icon overlay-close" aria-label={T.close} disabled={disabled} onClick={onClose}><IconX /></button>
   </header>;
 }
 
 export function OverlayDialog({ title, children, footer, onClose, className = '', variant = 'sheet',
-  busy = false, open = true, form, labelledBy, describedBy, leading, onKeyDown, triggerRef }: {
+  busy = false, open = true, form, labelledBy, describedBy, leading, onKeyDown, triggerRef, focusTitle }: {
   title: ReactNode; children: ReactNode; footer?: ReactNode; onClose: () => void; className?: string;
   variant?: 'sheet' | 'utility'; busy?: boolean; open?: boolean;
   form?: ComponentProps<'form'>; labelledBy?: string; describedBy?: string;
   leading?: ReactNode; onKeyDown?: ComponentProps<'dialog'>['onKeyDown'];
-  triggerRef?: RefObject<HTMLElement | null>;
+  triggerRef?: RefObject<HTMLElement | null>; focusTitle?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const generatedId = useId();
@@ -107,11 +107,11 @@ export function OverlayDialog({ title, children, footer, onClose, className = ''
   }, [open]);
   useLayoutEffect(() => {
     if (open && ref.current) focusOverlay(ref.current);
-  }, [open]);
+  }, [open, titleId]);
   const present = useOverlayPresence(open, ref);
   if (!present) return null;
   const content = <>
-    <OverlayHeader title={title} id={titleId} onClose={onClose} disabled={busy} />
+    <OverlayHeader title={title} id={titleId} onClose={onClose} disabled={busy} focusTitle={focusTitle} />
     {leading}
     <div className="overlay-body">{children}</div>
     {footer && <footer className="overlay-footer">{footer}</footer>}
