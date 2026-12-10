@@ -1,5 +1,5 @@
-import { containOverlayTab } from './OverlayDialog';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { containOverlayTab, useModalSurface } from './OverlayDialog';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useSettings } from '../App';
 import { useT } from '../lib/i18n';
 
@@ -20,6 +20,7 @@ export function Tour({ onDismiss }: { onDismiss: () => void }) {
   const [rect, setRect] = useState<Rect | null>(null);
   const [vw, setVw] = useState(window.innerWidth);
   const card = useRef<HTMLDivElement>(null);
+  const surface = useRef<HTMLDialogElement>(null);
   const [cardHeight, setCardHeight] = useState(260);
   const steps = T.tour;
   const open = settings.tourDone !== true;
@@ -55,25 +56,14 @@ export function Tour({ onDismiss }: { onDismiss: () => void }) {
   const next = useCallback(() => (i >= steps.length - 1 ? close() : setI(i + 1)), [i, steps.length, close]);
   const back = useCallback(() => setI(Math.max(0, i - 1)), [i]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || !card.current?.contains(document.activeElement)) return;
-      if (e.key === 'Escape') { e.preventDefault(); close(); }
-      if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); back(); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, next, back, close]);
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); back(); }
+    containOverlayTab(e.currentTarget, e);
+  }
 
-  useLayoutEffect(() => {
-    if (!open) return;
-    const trigger = document.activeElement;
-    return () => {
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
-    };
-  }, [open]);
+  useModalSurface(surface, open);
   useLayoutEffect(() => { if (open) card.current?.focus({ preventScroll: true }); }, [open, i]);
   useEffect(() => { if (!open) setI(0); }, [open]);
   useLayoutEffect(() => {
@@ -115,11 +105,12 @@ export function Tour({ onDismiss }: { onDismiss: () => void }) {
   const style: React.CSSProperties = { left, top, bottom: 'auto', right: 'auto', width, translate: 'none', maxHeight: 'calc(100dvh - 24px)', overflow: 'hidden' };
 
   return (
-    <div className={`tour${phone ? ' phone' : ''}`} role="dialog" aria-modal="true" aria-labelledby="tour-title"
+    <dialog ref={surface} className={`tour${phone ? ' phone' : ''}`} aria-labelledby="tour-title"
+      onCancel={event => { event.preventDefault(); close(); }}
       onPointerDown={event => { if (!card.current?.contains(event.target as Node)) event.preventDefault(); }}>
       <div className={`tour-spot${rect ? '' : ' none'}`}
         style={spot ? { transform: `translate(${spot.left}px, ${spot.top}px)`, width: spot.width, height: spot.height } : undefined} />
-      <div className="tour-card overlay-surface" style={style} ref={card} tabIndex={-1} key={i} onKeyDown={e => containOverlayTab(e.currentTarget, e)}>
+      <div className="tour-card overlay-surface" style={style} ref={card} tabIndex={-1} key={i} onKeyDown={onKeyDown}>
         <span className="tour-count num">{T.tourStep(i + 1, steps.length)}</span>
         <h2 id="tour-title">{step.title}</h2>
         <div className="overlay-body"><p>{step.body}</p></div>
@@ -132,6 +123,6 @@ export function Tour({ onDismiss }: { onDismiss: () => void }) {
         </div>
         <div className="tour-dots" aria-hidden="true">{steps.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</div>
       </div>
-    </div>
+    </dialog>
   );
 }

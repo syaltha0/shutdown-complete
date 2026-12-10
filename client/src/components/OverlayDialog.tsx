@@ -27,6 +27,21 @@ export function containOverlayTab(surface: HTMLElement, event: React.KeyboardEve
   }
 }
 
+/** Use the browser's top layer for modality and return focus after it releases the background. */
+export function useModalSurface(ref: RefObject<HTMLDialogElement | null>, open: boolean,
+  triggerRef?: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!open || !dialog) return;
+    const trigger = triggerRef?.current ?? document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [ref, open, triggerRef]);
+}
+
 /** Retain a closed native surface while its CSS exit runs. */
 export function useOverlayPresence(open: boolean, ref: RefObject<HTMLElement | null>) {
   const [present, setPresent] = useState(open);
@@ -71,10 +86,10 @@ export function OverlayDialog({ title, children, footer, onClose, className = ''
   const ref = useRef<HTMLDialogElement>(null);
   const generatedId = useId();
   const titleId = labelledBy ?? generatedId;
+  useModalSurface(ref, open, triggerRef);
   useLayoutEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
-    const trigger = triggerRef?.current ?? document.activeElement;
     const viewport = window.visualViewport;
     const place = () => {
       if (!viewport) return;
@@ -85,15 +100,14 @@ export function OverlayDialog({ title, children, footer, onClose, className = ''
     place();
     viewport?.addEventListener('resize', place);
     viewport?.addEventListener('scroll', place);
-    dialog.showModal();
-    focusOverlay(dialog);
     return () => {
       viewport?.removeEventListener('resize', place);
       viewport?.removeEventListener('scroll', place);
-      dialog.close();
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
     };
-  }, [open, triggerRef]);
+  }, [open]);
+  useLayoutEffect(() => {
+    if (open && ref.current) focusOverlay(ref.current);
+  }, [open]);
   const present = useOverlayPresence(open, ref);
   if (!present) return null;
   const content = <>
@@ -104,7 +118,11 @@ export function OverlayDialog({ title, children, footer, onClose, className = ''
   </>;
   return <dialog ref={ref} inert={!open} className={`overlay-surface overlay-${variant} ${className}`}
     aria-labelledby={titleId} aria-describedby={describedBy}
-    onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
+    onCancel={event => {
+      if (event.target !== event.currentTarget || event.defaultPrevented) return;
+      event.preventDefault();
+      if (!busy) onClose();
+    }}
     onKeyDown={event => { onKeyDown?.(event); containOverlayTab(event.currentTarget, event); }}>
     {form ? <form {...form} className={`overlay-layout ${form.className ?? ''}`}>{content}</form>
       : <div className="overlay-layout">{content}</div>}
