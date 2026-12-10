@@ -409,7 +409,9 @@ try {
           assert(!content.clipped, `clipped label: ${content.clipped}`);
           assert(content.pinned, 'body cannot scroll independently of the primary action');
           if (id !== 'settings-search') assert(!fit.scrolled, 'opening scrolled the document');
-          for (const key of id === 'settings-search' ? [] : ['Shift+Tab', 'Tab', 'Tab']) {
+          // the desktop task detail is a nonmodal side panel (dialogs audit D04): Tab may leave it
+          const nonmodal = id === 'task-drawer' && width >= 1024;
+          for (const key of id === 'settings-search' || nonmodal ? [] : ['Shift+Tab', 'Tab', 'Tab']) {
             await page.keyboard.press(key);
             assert(await surface.evaluate(el => el.contains(document.activeElement)), `focus left the overlay on ${key}`);
           }
