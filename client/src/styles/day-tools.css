@@ -75,7 +75,7 @@
 .friends h3 { margin: 0; font-size: 14px; font-weight: 500; }
 .friends-empty { margin: 0; }
 .friends-opt { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 4px 0 8px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
-.friends-opt svg { transition: transform 160ms ease; }
+.friends-opt svg { transition: transform var(--t-hover) var(--ease-out); }
 .friends-opt[aria-expanded="true"] svg { transform: rotate(90deg); }
 :root[data-motion="reduce"] .friends-opt svg { transition: none; }
 @media (pointer: coarse) { .friends-opt { min-height: 44px; min-width: 44px; } }
