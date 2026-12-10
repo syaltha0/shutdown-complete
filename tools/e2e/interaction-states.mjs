@@ -35,7 +35,7 @@ async function inspect(page, cdp, label, disabledButtonStyles) {
   const inventory = await page.evaluate(selector => {
     const root = document.querySelector('dialog:modal') ?? document.querySelector('.focus-panel[role=dialog]') ?? document;
     return [...root.querySelectorAll(selector)].filter(el =>
-      !el.closest('[inert], [aria-hidden=true]') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible'
+      !el.closest('[inert], [aria-hidden=true]') && !(el.closest('details:not([open])') && !el.closest('details:not([open]) > summary')) && el.checkVisibility({ contentVisibilityAuto: true }) && el.getClientRects().length && getComputedStyle(el).visibility === 'visible'
     ).map((el, index) => {
       el.dataset.interactionIndex = String(index);
       const css = getComputedStyle(el);
