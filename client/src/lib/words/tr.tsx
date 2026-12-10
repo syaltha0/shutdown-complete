@@ -460,6 +460,12 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   quarterTitle: (q, y) => `${y}, ${q}. çeyrek`,
   weekOfN: (a, b) => `hafta ${a}/${b}`,
   goalsDone: (a, b) => ` · ${a}/${b} hedef tamamlandı`,
+  goalProgress: (done, total, week, totalWeeks) =>
+    week > 0 ? `Bağlı ${total} işten ${done}'ü bitti · ${totalWeeks} haftanın ${week}.'ü` : `Bağlı ${total} işten ${done}'ü bitti`,
+  goalPaceLabel: (donePct, elapsedPct) => `%${donePct} bitti, dönemin %${elapsedPct}'i geçti`,
+  ifThenAdd: 'Eğer… o zaman… planı ekle',
+  ifThenPh: 'Eğer [engel], o zaman [adım]…',
+  ifThenLabel: 'Eğer-o zaman planı',
   seasonFor: 'Bu sezon ne için',
   goalsMeta: 'Haftaların planlandığı üç ila beş hedef',
   addGoal: 'Sezona bir hedef ekle',
