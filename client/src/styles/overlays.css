@@ -152,6 +152,8 @@ dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
   --negative: var(--text);
   --error-border: var(--border);
 }
+/* the dark theme's data hue: the light blue sinks into a dark surface */
+:root[data-theme="dark"] :is(.overlay-surface, .kb-card-sheet, .overlay-pop, .bp-sheet) { --hue: #5b93ef; }
 .overlay-pop .btn.permanent-delete {
   color: var(--overlay-danger-ink);
   border-color: var(--overlay-danger-border);
@@ -165,7 +167,8 @@ dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
 }
 .focus-settings-view .fc-cycle-bar i { background: var(--muted); }
 .bp-sheet { --hue: #1d5fbf; }
-.focus-room .room-ring .ring-fill { stroke: #1d5fbf; }
+.focus-room .room-ring .ring-fill { stroke: var(--hue); }
+.focus-room .room-ring circle:not(.ring-fill) { stroke: var(--border); }
 .focus-room .phase-name { color: var(--text); }
 .focus-room .room-controls .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
 .focus-room .focus-rounds i.done { background: var(--text); border-color: var(--text); }

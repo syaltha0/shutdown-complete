@@ -29,9 +29,14 @@ export function useWholeRows(ref: RefObject<HTMLElement | null>, rowSelector: st
       if (viewport !== next) {
         viewport?.removeEventListener('scroll', measure);
         viewport?.removeEventListener('focusin', revealFocus);
+        viewport?.removeEventListener('animationend', measure);
+        viewport?.removeEventListener('transitionend', measure);
         viewport = next;
         viewport?.addEventListener('scroll', measure, { passive: true });
         viewport?.addEventListener('focusin', revealFocus);
+        // an entrance animation moves rows with a transform, which no ResizeObserver sees: measure again once it lands
+        viewport?.addEventListener('animationend', measure);
+        viewport?.addEventListener('transitionend', measure);
       }
       resize.disconnect();
       const nextRows = new Set(viewport?.querySelectorAll<HTMLElement>(rowSelector));
@@ -57,6 +62,8 @@ export function useWholeRows(ref: RefObject<HTMLElement | null>, rowSelector: st
       changes.disconnect();
       viewport?.removeEventListener('scroll', measure);
       viewport?.removeEventListener('focusin', revealFocus);
+      viewport?.removeEventListener('animationend', measure);
+      viewport?.removeEventListener('transitionend', measure);
       rows.forEach(row => row.removeAttribute('data-partial-row'));
     };
   }, [ref, rowSelector, viewportSelector]);
