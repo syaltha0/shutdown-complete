@@ -167,7 +167,8 @@ dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
 }
 .focus-settings-view .fc-cycle-bar i { background: var(--muted); }
 .bp-sheet { --hue: #1d5fbf; }
-.focus-room .room-ring .ring-fill { stroke: var(--hue); }
+/* the room ring follows the phase like the focus page: focus blue, short break green, long break purple */
+.focus-room .room-ring .ring-fill { stroke: var(--phase-color, var(--hue)); }
 .focus-room .room-ring circle:not(.ring-fill) { stroke: var(--border); }
 .focus-room .phase-name { color: var(--text); }
 .focus-room .room-controls .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }

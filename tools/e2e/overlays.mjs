@@ -27,6 +27,7 @@ function inspectSurface(surface) {
     if ((surface.matches('.confirm-dialog') && el.closest('.overlay-footer button.danger')
       || el.closest('button.permanent-delete'))
       && rgb[0] > rgb[1] && rgb[0] > rgb[2]) return;
+    if (el.closest('.focus-room .room-ring') && el.matches('.ring-fill')) return; // the focus phase colours (user rule)
     colours.add(`${describe(el)} ${property}=${value}`);
   };
   for (const el of [surface, ...surface.querySelectorAll('*')].filter(visible)) {
