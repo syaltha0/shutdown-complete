@@ -22,8 +22,10 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   const T = useT();
   const { settings } = useSettings();
   const f = settingsFocus(settings);
-  const { value: day, update } = useDoc<DayDoc>(`day:${today()}`, emptyDay);
-  const { active: a, key } = useFocusDay();
+  const { value: todayDoc, update } = useDoc<DayDoc>(`day:${today()}`, emptyDay);
+  // a session begun before midnight lives in yesterday's journal: its block, cycle and notes come from there
+  const { active: a, key, holder } = useFocusDay();
+  const day = a ? holder : todayDoc;
   const [sound, setSound] = useState<Ambient | null>(ambientPlaying() ?? ambientPref().sound);
   const [volume, setVolume] = useState(ambientPref().volume);
   const [tasksOpen, setTasksOpenRaw] = useState(false);
@@ -55,10 +57,14 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
       e.preventDefault();
       if (!e.repeat) dismiss();
     }
-    if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !target.isContentEditable && !target.closest('input, textarea, select, button') && a) {
+    const free = !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !target.isContentEditable && !target.closest('input, textarea, select, button');
+    // Space starts the session when nothing runs yet (on a button it presses that button instead)
+    if (free && !a && e.key === ' ') { e.preventDefault(); begin(); }
+    if (free && a) {
       const k = e.key.toLowerCase();
       if ((k === '+' || k === '=') && !(a.countUp && a.phase === 'focus')) { e.preventDefault(); void extendFocus(5, key); }
       if (!(f.strict && a.phase === 'focus')) {
+        if (k === ' ') { e.preventDefault(); void (a.pausedLeft == null ? pauseFocus(key) : resumeFocus(key)); }
         if (k === 's') { e.preventDefault(); skip.request(); }
         if (k === 'r' && !a.roomId) { e.preventDefault(); void resetFocus(key); }
       }
@@ -94,7 +100,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   const inCycle = cycleDone(day?.focus);
   const phase = a?.phase ?? 'focus';
   const roundsDone = inCycle % f.longEvery || (inCycle && phase !== 'focus' ? f.longEvery : 0);
-  const cycleNo = ((inCycle % f.longEvery) + (a?.phase === 'focus' ? 1 : 0)) || f.longEvery;
+  const cycleNo = ((inCycle % f.longEvery) + (phase === 'focus' ? 1 : 0)) || f.longEvery;
   const [, tick] = useState(0);
   useEffect(() => { const t = window.setInterval(() => tick((x) => x + 1), 15_000); return () => window.clearInterval(t); }, []);
   const endsAt = a && a.pausedLeft == null && !(a.countUp && a.phase === 'focus') ? (() => { const d = new Date(Date.now() + secondsLeft(a) * 1000); return clock(d.getHours() * 60 + d.getMinutes()); })() : null;
@@ -105,13 +111,28 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   const resumeInputRef = useRef<HTMLInputElement | null>(null);
   const startBtnRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => { if (a) { setResumePrompt(null); setResumeSaved(false); } }, [a]);
+  // Stop throws the running session away: as on the focus page, once it has run a minute the first press asks
+  const [stopAsk, setStopAsk] = useState(false);
+  useEffect(() => { if (!stopAsk) return; const t = window.setTimeout(() => setStopAsk(false), 4000); return () => window.clearTimeout(t); }, [stopAsk]);
+  useEffect(() => setStopAsk(false), [a?.startedAt, a?.phase]);
+  const ran = a && a.phase === 'focus' ? Math.floor((a.plannedMin * 60 - secondsLeft(a)) / 60) : 0;
+  function stop() {
+    if (!a) return;
+    if (ran >= 1 && !stopAsk) { setStopAsk(true); return; }
+    setStopAsk(false);
+    if (a.phase === 'focus' && a.blockId) {
+      const prev = day?.columns.flatMap((c) => c.blocks).find((b) => b.id === a.blockId)?.resumeNote ?? '';
+      setResumePrompt({ blockId: a.blockId, key, value: prev, initial: prev });
+    }
+    void cancelFocus(key);
+  }
   useEffect(() => { if (!a && resumePrompt) resumeInputRef.current?.focus(); }, [a, resumePrompt?.blockId]);
   function closeResumePrompt(saved: boolean) {
     setResumePrompt(null);
     setResumeSaved(saved);
     window.requestAnimationFrame(() => startBtnRef.current?.focus());
   }
-  const tasks = (day?.tasks ?? []).filter(t => !t.done).sort((x,y) => Number(y.id === a?.task?.id || (linked?.task ? y.id === linked.task.id : y.text === linked?.label)) - Number(x.id === a?.task?.id || (linked?.task ? x.id === linked.task.id : x.text === linked?.label)));
+  const tasks = (todayDoc?.tasks ?? []).filter(t => !t.done).sort((x,y) => Number(y.id === a?.task?.id || (linked?.task ? y.id === linked.task.id : y.text === linked?.label)) - Number(x.id === a?.task?.id || (linked?.task ? x.id === linked.task.id : x.text === linked?.label)));
   return (
     <dialog ref={rootRef} className={`focus-room${a ? ` phase-${a.phase}` : ' phase-focus'}`} aria-label={T.roomTitle}
       onKeyDown={onKeyDown} onCancel={event => {
@@ -154,13 +175,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
                 : <button type="button" className="btn primary focus-act" disabled={!!f.strict && a.phase === 'focus'} onClick={() => resumeFocus(key)}>{T.resume}</button>}
               {!(a.countUp && a.phase === 'focus') && <button type="button" className="btn focus-act num" disabled={a.plannedMin >= MAX_PLANNED} onClick={() => extendFocus(5, key)}>{T.plusFive}</button>}
               <button type="button" className={`btn focus-act${a.phase === 'focus' ? '' : ' primary'}`} disabled={skip.locked} onClick={skip.request}>{a.countUp && a.phase === 'focus' ? T.focusFinish : T.skip}</button>
-              <button type="button" className="btn focus-act" disabled={!!f.strict && a.phase === 'focus'} onClick={() => {
-                if (a.phase === 'focus' && a.blockId) {
-                  const prev = day?.columns.flatMap((c) => c.blocks).find((b) => b.id === a.blockId)?.resumeNote ?? '';
-                  setResumePrompt({ blockId: a.blockId, key, value: prev, initial: prev });
-                }
-                cancelFocus(key);
-              }}>{T.stop}</button>
+              <button type="button" className={`btn focus-act${stopAsk ? ' danger' : ''}`} aria-live="polite" disabled={!!f.strict && a.phase === 'focus'} onBlur={() => setStopAsk(false)} onClick={stop}>{stopAsk ? T.stopAsk(ran) : T.stop}</button>
             </>
           )}
         </div>
