@@ -630,7 +630,8 @@ button.bp-chip:hover { background: var(--raised); }
 @media (max-width: 520px) {
   .focus-config .fc-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .focus-config .fc-nav::-webkit-scrollbar { display: none; }
-  .focus-config .fc-nav button { flex: 0 0 auto; white-space: nowrap; }
+  .focus-config .fc-nav { gap: 2px; }
+  .settings.focus-config .fc-nav button { flex: 0 0 auto; white-space: nowrap; padding: 0 8px; }
   .focus-config .fc-nav button:focus-visible { outline-offset: -2px; }
 }
 .focus-config section { scroll-margin-top: 72px; }

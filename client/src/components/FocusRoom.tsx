@@ -100,7 +100,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   const inCycle = cycleDone(day?.focus);
   const phase = a?.phase ?? 'focus';
   const roundsDone = inCycle % f.longEvery || (inCycle && phase !== 'focus' ? f.longEvery : 0);
-  const cycleNo = ((inCycle % f.longEvery) + (phase === 'focus' ? 1 : 0)) || f.longEvery;
+  const cycleNo = ((inCycle % f.longEvery) + (a?.phase === 'focus' ? 1 : 0)) || f.longEvery;
   const [, tick] = useState(0);
   useEffect(() => { const t = window.setInterval(() => tick((x) => x + 1), 15_000); return () => window.clearInterval(t); }, []);
   const endsAt = a && a.pausedLeft == null && !(a.countUp && a.phase === 'focus') ? (() => { const d = new Date(Date.now() + secondsLeft(a) * 1000); return clock(d.getHours() * 60 + d.getMinutes()); })() : null;
@@ -141,7 +141,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
         dismiss();
       }}>
       <div className="room-top">
-        <div className="room-cycle"><span className="focus-rounds" aria-hidden="true">{Array.from({ length: f.longEvery }, (_, i) => <i key={i} className={i < roundsDone ? 'done' : phase === 'focus' && i === roundsDone ? 'current' : ''} />)}</span><span className="muted num">{T.sessionN(cycleNo, f.longEvery)}</span></div>
+        <div className="room-cycle"><span className="focus-rounds" aria-hidden="true">{Array.from({ length: f.longEvery }, (_, i) => <i key={i} className={i < roundsDone ? 'done' : phase === 'focus' && i === roundsDone ? 'current' : ''} />)}</span><span className="muted num">{T.sessionN(a?.phase === 'focus' ? cycleNo : roundsDone, f.longEvery)}</span></div>
         <button type="button" className="btn ghost room-leave" onClick={leave}><IconX />{T.roomLeave}</button>
       </div>
       <section className={`room-tasks${tasksOpen ? ' open' : ''}`} onPointerEnter={e => {if (e.pointerType === 'mouse') hoverTasks(true);}} onPointerLeave={e => {if (e.pointerType === 'mouse' && !e.currentTarget.contains(document.activeElement)) hoverTasks(false);}}
