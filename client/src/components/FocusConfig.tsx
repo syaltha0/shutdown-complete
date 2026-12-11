@@ -90,6 +90,7 @@ export function FocusConfig() {
     <nav className="fc-nav" aria-label={T.focusSettings}>{sections.map(([key, label]) => <button key={key} type="button" className={current === key ? 'on' : undefined} aria-current={current === key ? 'true' : undefined} onClick={() => go(key)}>{label}</button>)}</nav>
     {active && <p id={`${id}-hint`} className="muted focus-config-hint">{T.focusSettingsHint}</p>}
     <section id={`${id}-durations`}><h3>{T.focusGroups.durations}</h3>
+    <h4 className="fc-sub">{T.focusModeFixed}</h4>
     <div className="fc-cycle">
       <div className="fc-cycle-bar" aria-hidden="true">{cycle.map(([phase, m], i) => <i key={i} className={`phase-${phase}`} style={{ flexGrow: m }} />)}</div>
       <p className="muted">{T.focusCycle(f.longEvery, duration(cycleMin))}</p>

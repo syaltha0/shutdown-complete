@@ -218,7 +218,7 @@
 }
 /* a phone keeps the five sounds on one row */
 @media (max-width: 420px) {
-  .focus-room .sound-pick { gap: 6px; flex-wrap: nowrap; }
+  .focus-room .sound-pick { gap: 6px; }
   .focus-room .sound-pick button { padding: 8px 11px; font-size: 13px; white-space: nowrap; }
 }
 @media (max-width: 640px) { .room-top { top: 12px; left: 12px; right: 12px; } .room-cycle .num { display: none; } }
