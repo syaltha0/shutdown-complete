@@ -100,15 +100,16 @@ export function FocusConfig() {
   ] as const).map(([key, label, min, max]) => <Slider key={key} id={`${id}-${key}`} label={label} min={min} max={max} step={1} value={f[key]} discrete={key === 'longEvery'}
     describedBy={active ? `${id}-hint` : undefined} format={(v) => `${v} ${key === 'longEvery' ? T.sessionsWord : T.minutesUnit}`}
     onCommit={(value) => update((s) => ({ ...s, focus: { ...settingsFocus(s), [key]: value } }))} />)}
+    <h4 className="fc-sub">{T.focusModeFlowtime}</h4>
     <Slider id={`${id}-flowBreakPct`} label={T.flowBreakPct} min={5} max={50} step={5} value={f.flowBreakPct ?? 20}
       describedBy={active ? `${id}-hint` : undefined} format={(v) => `${v}%`}
       onCommit={(value) => update((s) => ({ ...s, focus: { ...settingsFocus(s), flowBreakPct: value } }))} />
     <Slider id={`${id}-flowBreakMin`} label={T.flowBreakMin} min={1} max={30} step={1} value={f.flowBreakMin ?? 5}
       describedBy={active ? `${id}-hint` : undefined} format={(v) => `${v} ${T.minutesUnit}`}
-      onCommit={(value) => update((s) => ({ ...s, focus: { ...settingsFocus(s), flowBreakMin: value } }))} />
+      onCommit={(value) => update((s) => { const g = settingsFocus(s); return { ...s, focus: { ...g, flowBreakMin: value, flowBreakMax: Math.max(value, g.flowBreakMax ?? 20) } }; })} />
     <Slider id={`${id}-flowBreakMax`} label={T.flowBreakMax} min={5} max={60} step={1} value={f.flowBreakMax ?? 20}
       describedBy={active ? `${id}-hint` : undefined} format={(v) => `${v} ${T.minutesUnit}`}
-      onCommit={(value) => update((s) => ({ ...s, focus: { ...settingsFocus(s), flowBreakMax: value } }))} />
+      onCommit={(value) => update((s) => { const g = settingsFocus(s); return { ...s, focus: { ...g, flowBreakMax: value, flowBreakMin: Math.min(value, g.flowBreakMin ?? 5) } }; })} />
     </section><section id={`${id}-flow`}><h3>{T.focusGroups.flow}</h3>{(['autoBreak', 'autoFocus', 'fullscreenBreak', 'strict'] as const).map(toggle)}<SwitchRow id="s-autofocus" title={T.scheduledFocus} about={T.autoFocusLbl} checked={settings.reminders?.autoFocus ?? false} onChange={v => update(s => ({ ...s, reminders: { before: s.reminders?.before ?? null, autoFocus: v } }))} /></section>
     <section id={`${id}-audio`}><h3>{T.focusGroups.audio}</h3>{toggle('sound')}<div className="field"><label htmlFor={id+'-metric'}>{T.metricFor}</label><select id={id+'-metric'} className="input" value={f.metricId ?? ''} onChange={e => update(s => ({...s, focus:{...settingsFocus(s),metricId:e.target.value || null}}))}><option value="">{T.noneOpt}</option>{settings.metrics.filter(m => m.kind === 'number').map(m => <option key={m.id} value={m.id}>{m.name}{m.unit ? ' ('+m.unit+')' : ''}</option>)}</select></div>
     <div className="focus-bell-row"><label htmlFor={`${id}-bell`}>{T.focusOptions.bell}</label><span className="focus-bell-pick"><select id={`${id}-bell`} className="input" value={f.bell ?? 'classic'} onChange={e => update(s => ({...s, focus: {...settingsFocus(s), bell: e.target.value}}))}>{(['classic','soft','single'] as const).map(x => <option key={x} value={x}>{T.focusOptions[x]}</option>)}</select><button type="button" className="btn" onClick={() => chime({...f, sound: true})}>{T.focusGroups.preview}</button></span></div>
@@ -119,8 +120,8 @@ export function FocusConfig() {
       <input className="input" aria-label={T.focusOptions.breakName} maxLength={60} value={b.label} onChange={e => update(s => ({...s, focus: {...settingsFocus(s), breaks: (s.focus?.breaks ?? []).map(x => x.id === b.id ? {...x, label: e.target.value} : x)}}))} />
       <TimeSelect aria-label={T.focusOptions.breakTime} minuteStep={1} allowEmpty value={b.time} onChange={time => update(s => ({...s, focus: {...settingsFocus(s), breaks: (s.focus?.breaks ?? []).map(x => x.id === b.id ? {...x, time} : x)}}))} />
       <input className="input" aria-label={T.minutesUnit} type="number" min={1} max={240} value={b.minutes} onChange={e => update(s => ({...s, focus: {...settingsFocus(s), breaks: (s.focus?.breaks ?? []).map(x => x.id === b.id ? {...x, minutes: Math.max(1, Math.min(240, Number(e.target.value) || 1))} : x)}}))} />
-      <button className="btn" onClick={() => update(s => ({...s, focus: {...settingsFocus(s), breaks: (s.focus?.breaks ?? []).filter(x => x.id !== b.id)}}))}>{T.focusOptions.removeBreak}</button>
-    </div>)}<button className="btn" disabled={(f.breaks?.length ?? 0) >= 5} onClick={() => update(s => ({...s, focus: {...settingsFocus(s), breaks: [...(s.focus?.breaks ?? []), {id: crypto.randomUUID(), time: '12:30', minutes: 30, label: ''}].slice(0,5)}}))}>{T.focusOptions.addBreak}</button></div>}
+      <button type="button" className="btn" onClick={() => update(s => ({...s, focus: {...settingsFocus(s), breaks: (s.focus?.breaks ?? []).filter(x => x.id !== b.id)}}))}>{T.focusOptions.removeBreak}</button>
+    </div>)}<button type="button" className="btn" disabled={(f.breaks?.length ?? 0) >= 5} onClick={() => update(s => ({...s, focus: {...settingsFocus(s), breaks: [...(s.focus?.breaks ?? []), {id: crypto.randomUUID(), time: '12:30', minutes: 30, label: ''}].slice(0,5)}}))}>{T.focusOptions.addBreak}</button></div>}
   </section></div>;
 }
 import { TimeSelect } from './TimeSelect';

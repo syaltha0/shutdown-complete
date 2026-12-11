@@ -365,6 +365,7 @@
 .focus-config section { display: grid; gap: 12px; min-width: 0; }
 .focus-config section + section { border-top: 1px solid var(--border); padding-top: 24px; }
 .focus-config h3 { font-size: 16px; font-weight: 500; margin: 0; }
+.focus-config .fc-sub { font-size: 13px; font-weight: 500; color: var(--muted); margin: 8px 0 0; }
 .focus-config label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
 .focus-config .field { display: grid; gap: 2px; min-width: 0; }
 .focus-config output { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text); font-weight: 500; }
@@ -625,6 +626,13 @@ button.bp-chip:hover { background: var(--raised); }
 .fc-nav button:hover { color: var(--text); background: var(--ground); }
 .fc-nav button.on { color: var(--text); border-color: var(--border); background: var(--ground); font-weight: 500; }
 .fc-nav button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* on a phone the four section tabs stay one row that scrolls sideways, not two rows eating the sheet */
+@media (max-width: 520px) {
+  .focus-config .fc-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .focus-config .fc-nav::-webkit-scrollbar { display: none; }
+  .focus-config .fc-nav button { flex: 0 0 auto; white-space: nowrap; }
+  .focus-config .fc-nav button:focus-visible { outline-offset: -2px; }
+}
 .focus-config section { scroll-margin-top: 72px; }
 .fc-cycle { display: grid; gap: 6px; }
 .fc-cycle-bar { display: flex; gap: 2px; height: 8px; }

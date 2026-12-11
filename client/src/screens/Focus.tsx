@@ -186,7 +186,7 @@ export function Focus() {
   const days28 = Array.from({ length: 28 }, (_, i) => addDays(from28, i));
   // the minutes focused on each of the 28 days; the chart draws again only when these change (the range hands out a new Map on every render)
   const goalMin = deepDef?.target != null && deepDef.target > 0 ? Math.round(deepDef.target * 60) : 0;
-  const vals = past ? days28.map((d) => (d === today() && day ? dayFocus(day, settings).minutes : (past.get(`day:${d}`) ? dayFocus(past.get(`day:${d}`)!, settings).minutes : null))) : [];
+  const vals: (number | null)[] = past ? days28.map((d) => (d === today() && day ? dayFocus(day, settings).minutes : (past.get(`day:${d}`) ? dayFocus(past.get(`day:${d}`)!, settings).minutes : null))) : [];
   const workBlocks = blocks.filter((b) => b.kind !== 'personal');
   // a revision gives a block a new id, so a session also counts for a block of the same name
   const byBlock = (b: { id: string; label: string }) => sessions.filter((x) => x.blockId === b.id || (!!b.label && x.label === b.label)).reduce((n, x) => n + x.minutes, 0);
@@ -304,7 +304,7 @@ export function Focus() {
       <div className="title-row focus-title">
         <div>
           <h1>{T.focusTitle}</h1>
-          <p className="sub num">{day ? <>{T.focusSummary(sessions.length, duration(total))}{dayFocus(day, settings).manual && <> <small>{T.focusManual}</small></>}{a ? null : <> · {T.nextLong(untilLong)}</>}</> : ' '}</p>
+          <p className="sub num">{day ? <>{T.focusSummary(sessions.length, duration(total))}{dayFocus(day, settings).manual && <> <small>{T.focusManual}</small></>}{a || mode === 'flowtime' ? null : <>{' · '}{T.nextLong(untilLong)}</>}</> : ' '}</p>
         </div>
         <div className="title-actions"><SaveStamp status={status} /></div>
       </div>
@@ -329,7 +329,7 @@ export function Focus() {
               {a ? <RingLive a={a} size={248} stroke={5} /> : <svg width={248} height={248} viewBox="0 0 248 248" aria-hidden="true"><circle cx={124} cy={124} r={121.5} fill="none" stroke="var(--phase-color)" strokeWidth={5} /></svg>}
               <div className="focus-read">
                 <span className="phase-name">{T.phase[phase]}</span>
-                <b className="num" role="timer" aria-live="off">{a ? <TimeLeft a={a} /> : mode === 'flowtime' ? mmss(0) : mmss(minutes * 60)}</b>
+                <b className="num" role="timer" aria-label={T.roomTimerLabel(T.phase[phase], a ? !!a.countUp && a.phase === 'focus' : mode === 'flowtime')} aria-live="off">{a ? <TimeLeft a={a} /> : mode === 'flowtime' ? mmss(0) : mmss(minutes * 60)}</b>
                 <span className="muted focus-label">{a ? (a.label || T.freeFocus) : chosenBlock ? chosenBlock.label || T.untitledBlock : T.freeFocus}</span>
               </div>
             </div>
@@ -344,7 +344,7 @@ export function Focus() {
               ? <div className="focus-picker-placeholder skeleton" aria-hidden="true" />
               : <BlockChip block={shownBlock} label={a ? a.label || T.freeFocus : chosenBlock ? chosenBlock.label || T.untitledBlock : T.freeFocus}
                   open={picking} locked={!!a} onOpen={() => setPicking(true)} chipRef={chipRef}
-                  suggest={!a && !chosenBlock && current ? current.label || T.untitledBlock : undefined} />}
+                  suggest={!a && !chosenBlock && current ? current.label || T.untitledBlock : undefined} suggestNow={current === running} />}
             {!a && <form className="focus-setup" onSubmit={(e) => { e.preventDefault(); if (day) startFocus(begin); }}>
               <div className="segmented sm focus-mode" role="group" aria-label={T.focusMode}>
                 <button type="button" aria-pressed={mode === 'fixed'} onClick={() => pickMode('fixed')}>{T.focusModeFixed}</button>
@@ -434,17 +434,20 @@ export function Focus() {
             );
           })()}
           {past ? (
-            <Chart label={T.focusFourWeeks} deps={[from28, vals.join(), T.locale]} draw={(el, C) => C.bars(el, {
+            <Chart label={T.focusFourWeeks} deps={[from28, vals.join(), T.locale, goalMin]} draw={(el, C) => {
+              // past two hours the axis counts hours, like the goal line beside it, so its steps stay round
+              const hours = Math.max(goalMin, ...vals.map((v) => v ?? 0)) >= 120, unit = hours ? 60 : 1;
+              return C.bars(el, {
               labels: days28.map((d) => shortDate(d)),
-              values: vals,
+              values: vals.map((v) => v == null ? v : v / unit),
               // today is the one bar in the data colour; with no focus yet today, a thin marker shows where today is
               highlight: 27, colour: themeColor('--hue'), mutedColour: themeColor('--chart-1'), height: Math.min(240, Math.max(120, el.clientHeight)),
               annotations: vals[27] ? undefined : [{ at: 27, label: T.nav.today, short: T.nav.today }],
               // the daily goal as a quiet line, so the days that reached it read at a glance
-              reference: goalMin ? { value: goalMin, label: T.focusStats.goal(duration(goalMin)), at: 'left' } : undefined,
-              format: (v: number) => duration(v), tickFormat: (v: number) => T.minShort(v),
+              reference: goalMin ? { value: goalMin / unit, label: T.focusStats.goal(duration(goalMin)), at: 'left' } : undefined,
+              format: (v: number) => duration(v * unit), tickFormat: (v: number) => hours ? duration(v * 60) : T.minShort(v),
               xAt: days28.map((_, i) => (i % (el.clientWidth < 640 ? 14 : 7) === 0 ? i : -1)).filter((i) => i >= 0),
-            })} />
+            }); }} />
           ) : <div className="chart skeleton" />}
         </section>
         </div>

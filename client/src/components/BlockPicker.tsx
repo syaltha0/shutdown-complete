@@ -25,16 +25,17 @@ const range = (b: Block) => `${clock(b.start)}–${clock(b.end)}`;
  * The block the focus belongs to, as a chip on the timer card: its name, its hours, whether it is deep work, and a
  * chevron. Pressing it opens the list (BlockSheet). While a timer runs the chip only shows the block (locked).
  */
-export function BlockChip({ block, label, open, locked, onOpen, chipRef, suggest }: {
+export function BlockChip({ block, label, open, locked, onOpen, chipRef, suggest, suggestNow = true }: {
   block: Block | null; label: string; open: boolean; locked: boolean; onOpen: () => void; chipRef: React.RefObject<HTMLButtonElement | null>;
-  /** with no block chosen: the block running now, offered beside "Link to a block" */ suggest?: string;
+  /** with no block chosen: the block running now (or the next one), offered beside "Link to a block" */ suggest?: string;
+  /** whether the suggested block runs now; otherwise it is the next one */ suggestNow?: boolean;
 }) {
   const T = useT();
   // nothing chosen: unplanned focus, and a quiet button to tie a block to it
   if (!block && !locked) return (
     <button ref={chipRef} type="button" className="bp-chip is-empty" aria-haspopup="listbox" aria-expanded={open} onClick={onOpen}
       onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); onOpen(); } }}>
-      <span className="sr-only">{T.freeFocus}. </span><svg className="bp-plus" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span className="bp-name">{T.linkToBlock}</span>{suggest && <span className="bp-time">{T.nowIs(suggest)}</span>}
+      <span className="sr-only">{T.freeFocus}. </span><svg className="bp-plus" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span className="bp-name">{T.linkToBlock}</span>{suggest && <>{' '}<span className="bp-time">{suggestNow ? T.nowIs(suggest) : T.nextIs(suggest)}</span></>}
     </button>
   );
   const body = <>
