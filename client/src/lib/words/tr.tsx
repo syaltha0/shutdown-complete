@@ -1213,7 +1213,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   roomOpen: 'Odak odası', roomTitle: 'Odak odası', roomLeave: 'Odadan çık',
   ambientLabel: 'Ses', volume: 'Ses düzeyi',
   ambient: { off: 'Sessiz', rain: 'Yağmur', waves: 'Dalga', fire: 'Şömine', brown: 'Kahverengi gürültü' },
-  roomHint: 'Boşluk duraklatır, Esc odadan çıkarır. Oturum dışarıda sürer.',
+  roomHint: 'Boşluk başlatır ya da duraklatır, Esc odadan çıkarır. Oturum dışarıda sürer.',
 
   monthFinding: (goalsDone, goals, shutdowns, deep) =>
     [goals ? `${goalsDone}/${goals} hedef tamam` : '', `${shutdowns} kapanış`, `${deep} derin odak`].filter(Boolean).join(' · '),

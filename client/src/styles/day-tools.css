@@ -164,7 +164,7 @@
 .focus-room .sound-pick button { min-height: 44px; height: auto; padding: 8px 16px; color: var(--text); }
 .focus-room .sound-pick button[aria-pressed="true"] { color: var(--primary-ink); }
 .room-volume input { width: min(240px, 65vw); min-height: 32px; }
-.room-hint { text-align: center; max-width: 48ch; line-height: 1.6; }
+.room-hint { text-align: center; max-width: 64ch; line-height: 1.6; }
 .focus-room :is(button, input):focus-visible { outline: 2px solid var(--text); outline-offset: 4px; }
 .focus-room .room-tasks { position: fixed; }
 :root[data-motion="reduce"] .focus-room, :root[data-motion="reduce"] .focus-room * { animation: none; transition: none; }
@@ -205,6 +205,22 @@
 .focus-room .room-ring .focus-read b { font-size: 23cqi; letter-spacing: -0.02em; }
 .focus-room .room-ring .focus-read .focus-label { max-width: 100%; }
 .room-ends { font-size: 13px; }
+/* paused: the ring steps back, so the state reads from across the room without a word */
+.focus-room .room-ring .ring-fill { transition: stroke-dashoffset 1s linear, stroke 400ms ease, opacity 240ms ease; }
+.focus-room.is-paused .room-ring .ring-fill { opacity: .4; }
+/* the keyboard line means nothing to a finger */
+@media (pointer: coarse) { .focus-room .room-hint { display: none; } }
+/* short windows: tighter rhythm, so the controls and sound stay above the task bar */
+@media (max-height: 720px) and (min-width: 641px) {
+  .focus-room { padding-block: 64px 56px; }
+  .room-stage { gap: 16px; }
+  .room-sound { padding-top: 14px; }
+}
+/* a phone keeps the five sounds on one row */
+@media (max-width: 420px) {
+  .focus-room .sound-pick { gap: 6px; flex-wrap: nowrap; }
+  .focus-room .sound-pick button { padding: 8px 11px; font-size: 13px; white-space: nowrap; }
+}
 @media (max-width: 640px) { .room-top { top: 12px; left: 12px; right: 12px; } .room-cycle .num { display: none; } }
 
 /* The room's task bar slides open and shut instead of appearing at once */

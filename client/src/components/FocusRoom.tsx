@@ -49,6 +49,12 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
     rootRef.current?.querySelector<HTMLElement>('.room-controls button:enabled')?.focus({ preventScroll: true });
   }, []);
   useEffect(() => onAmbient(() => setSound(ambientPlaying() ?? ambientPref().sound)), []);
+  // Start and Stop swap the controls under the keyboard: when the pressed button is gone, focus the first control
+  const running = !!a;
+  useEffect(() => {
+    const root = rootRef.current, now = document.activeElement;
+    if (root && (!now || now === document.body || now === root)) root.querySelector<HTMLElement>('.room-controls button:enabled')?.focus({ preventScroll: true });
+  }, [running]);
 
   function onKeyDown(e: KeyboardEvent<HTMLDialogElement>) {
     const target = e.target as HTMLElement;
@@ -134,7 +140,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   }
   const tasks = (todayDoc?.tasks ?? []).filter(t => !t.done).sort((x,y) => Number(y.id === a?.task?.id || (linked?.task ? y.id === linked.task.id : y.text === linked?.label)) - Number(x.id === a?.task?.id || (linked?.task ? x.id === linked.task.id : x.text === linked?.label)));
   return (
-    <dialog ref={rootRef} className={`focus-room${a ? ` phase-${a.phase}` : ' phase-focus'}`} aria-label={T.roomTitle}
+    <dialog ref={rootRef} className={`focus-room${a ? ` phase-${a.phase}` : ' phase-focus'}${a?.pausedLeft != null ? ' is-paused' : ''}`} aria-label={T.roomTitle}
       onKeyDown={onKeyDown} onCancel={event => {
         if (event.target !== event.currentTarget || event.defaultPrevented) return;
         event.preventDefault();
@@ -161,10 +167,11 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
         <div className="focus-ring room-ring">
           {a ? <RingLive a={a} size={340} stroke={8} /> : <svg width={340} height={340} viewBox="0 0 340 340" aria-hidden="true"><circle cx={170} cy={170} r={166} fill="none" stroke="var(--raised)" strokeWidth={8} /></svg>}
           <div className="focus-read">
-            <span className="phase-name" role="status">{a ? T.phase[a.phase] : T.phase.focus}{a?.pausedLeft != null && <span className="room-paused"> &middot; {T.focusPaused}</span>}</span>
+            <span className="phase-name" role="status">{a ? T.phase[a.phase] : T.phase.focus}{a?.pausedLeft != null && <span className="sr-only"> &middot; {T.focusPaused}</span>}</span>
             <b className="num" role="timer" aria-label={T.roomTimerLabel(T.phase[phase], !!(a ? a.countUp && a.phase === 'focus' : start.countUp))} aria-live="off">{a ? <TimeLeft a={a} /> : start.countUp ? mmss(0) : mmss(start.minutes * 60)}</b>
             <span className="muted focus-label">{a ? a.label || T.freeFocus : start.label}</span>
-            {endsAt && <span className="muted room-ends num">{T.roomEnds(endsAt)}</span>}
+            {/* one line under the label that is always there, so pausing or starting does not shift the time */}
+            <span className="muted room-ends num" aria-hidden={!endsAt && a?.pausedLeft == null ? true : undefined}>{endsAt ? T.roomEnds(endsAt) : a?.pausedLeft != null ? T.miniPaused : '\u00a0'}</span>
           </div>
         </div>
         <div className="room-controls">

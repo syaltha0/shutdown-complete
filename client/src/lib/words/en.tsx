@@ -1228,7 +1228,7 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
   roomOpen: 'Focus room', roomTitle: 'Focus room', roomLeave: 'Leave the room',
   ambientLabel: 'Sound', volume: 'Volume',
   ambient: { off: 'Silence', rain: 'Rain', waves: 'Waves', fire: 'Fire', brown: 'Brown noise' } as Record<string, string>,
-  roomHint: 'Space pauses, Esc leaves the room. The session goes on outside it.',
+  roomHint: 'Space starts or pauses, Esc leaves the room. The session goes on outside it.',
 
   // month
   monthFinding: (goalsDone: number, goals: number, shutdowns: number, deep: string) =>
