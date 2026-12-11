@@ -22,9 +22,11 @@ function lines(ics) {
     return { name: name.toUpperCase(), params, value: l.slice(i + 1), raw: l };
   });
 }
-/** Validate an IANA time zone name; fall back to UTC when omitted or unknown. */
+/** Validate an IANA time zone name. Omitted, it is the server's zone (the TZ setting, as the planner's day uses);
+ *  unknown, UTC. Callers that do not pass one (CalDAV, sync) used to get UTC, writing a 20:30 task as 20:30Z. */
+const serverTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
 function accountTz(tz) {
-  if (!tz) return 'UTC';
+  if (!tz) return serverTz();
   try { new Intl.DateTimeFormat('en', { timeZone: tz }); return tz; } catch { return 'UTC'; }
 }
 /** Wall-clock parts of an instant in a specific IANA zone (never the process timezone). */
@@ -97,7 +99,7 @@ function safeUrl(v) {
 }
 
 /** The first VTODO of a calendar object, read into the planner's terms (null when there is none). */
-export function parseTodo(ics, tz = 'UTC') {
+export function parseTodo(ics, tz) {
   const zone = accountTz(tz);
   const ls = lines(ics);
   const from = ls.findIndex((l) => l.name === 'BEGIN' && l.value.toUpperCase() === 'VTODO');
@@ -220,7 +222,7 @@ function plannerValue(key, value) {
 }
 
 /** A task as a calendar object. */
-export function taskIcs(t, tz = 'UTC') {
+export function taskIcs(t, tz) {
   const zone = accountTz(tz);
   const L = ['BEGIN:VTODO', `UID:${t.id}`, `DTSTAMP:${stamp(t.created ?? '2026-01-01T00:00:00Z')}`];
   if (t.created) L.push(`CREATED:${stamp(t.created)}`);
@@ -268,7 +270,7 @@ export function stepIcs(step, parent) {
 
 // Keep opaque properties, parameters and nested components. Only fields actually changed by
 // the planner replace their original lines; a title edit must not rewrite recurrence or alarms.
-function preserved(t, generated, tz = 'UTC') {
+function preserved(t, generated, tz) {
   if (!t.davRaw) return wrap(generated);
   let original = lines(t.davRaw);
   const parsed = parseTodo(t.davRaw, tz);
@@ -337,7 +339,7 @@ function preserved(t, generated, tz = 'UTC') {
 
 // ---------- a list as resources ----------
 /** A list's tasks and subtasks as calendar objects: name (the last part of its address) -> {uid, ics, etag}. */
-export function resources(doc, list, tz = 'UTC') {
+export function resources(doc, list, tz) {
   const out = new Map();
   for (const t of doc?.items ?? []) {
     if (listOf(t) !== list) continue;
@@ -365,7 +367,7 @@ export function findUid(doc, uid) {
  * completed by an app that does not roll it on itself comes back on its next date instead. Returns the new document
  * (unchanged when the object holds no task).
  */
-export function upsert(doc, list, name, ics, today, tz = 'UTC') {
+export function upsert(doc, list, name, ics, today, tz) {
   const v = parseTodo(ics, tz);
   if (!v) return { doc, error: 'no-vtodo' };
   const items = [...(doc.items ?? [])];
