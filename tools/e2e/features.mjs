@@ -169,8 +169,11 @@ try {
   // ---------- installable ----------
   const manifest = await (await fetch(`${srv.url}/manifest.webmanifest`)).json();
   check('the app has a manifest with icons', manifest.icons?.length >= 3 && manifest.display === 'standalone');
-  const sw = await fetch(`${srv.url}/sw.js`);
-  check('the service worker is served', sw.ok && (await sw.text()).includes('networkFirst'));
+  const activeWorker = await page.waitForFunction(async () => {
+    const worker = (await navigator.serviceWorker.getRegistration())?.active;
+    return worker?.state === 'activated' && worker.scriptURL === new URL('/sw.js', location.href).href;
+  }, null, { timeout: 8000 }).then(() => true, () => false);
+  check('the service worker is served and activated', activeWorker);
 } finally {
   await browser.close();
   srv.stop();
