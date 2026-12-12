@@ -34,13 +34,21 @@ export function teamRoutes(app, { db, uid, fail, body, limited }) {
 
   /** The owner adds one of their friends. */
   app.post('/api/teams/:id/members', async (c) => {
-    const id = uid(c), t = db.teams.get(c.req.param('id'));
-    if (!t || db.teams.role(t.id, id) !== 'owner') return fail(c, 'not-the-owner', 404);
+    const id = uid(c), teamId = c.req.param('id');
+    if (db.teams.role(teamId, id) !== 'owner') return fail(c, 'not-the-owner', 404);
     const other = String((await body(c)).id || '');
-    const friend = db.social.of(id).some((r) => r.other === other && r.status === 'accepted');
-    if (!friend) return fail(c, 'not-a-friend');
-    db.teams.add(t.id, other);
-    return c.json(view(t, id));
+    return db.transaction(() => {
+      const t = db.teams.get(teamId);
+      const actor = db.users.byId(id);
+      const sessionId = c.get('me').session.id;
+      if (t?.owner !== id || db.teams.role(teamId, id) !== 'owner' || !actor || actor.suspended || actor.must_change ||
+          !db.sessions.of(id).some((s) => s.id === sessionId && s.expires_at > new Date().toISOString())) {
+        return fail(c, 'not-the-owner', 404);
+      }
+      if (!db.social.of(id).some((r) => r.other === other && r.status === 'accepted')) return fail(c, 'not-a-friend');
+      db.teams.add(teamId, other);
+      return c.json(view(t, id));
+    }, true);
   });
 
   /** The owner removes a member, or a member leaves. The owner cannot leave (they delete the project). */

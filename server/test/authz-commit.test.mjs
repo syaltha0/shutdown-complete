@@ -8,6 +8,8 @@ import { test } from 'node:test';
 import { client } from '../../tools/lib/server.mjs';
 import { openDb } from '../src/db.mjs';
 import { hashPassword } from '../src/password.mjs';
+import { Hono } from 'hono';
+import { teamRoutes } from '../src/teams.mjs';
 
 const password = 'Polar-Drift-Canvas-97';
 
@@ -144,6 +146,54 @@ test('only the current owner can add friends after ownership transfers', { timeo
   await response(successor.api, 400, `${members}/${successor.id}`, null, 'DELETE');
   await response(friend.api, 200, `${members}/${friend.id}`, null, 'DELETE');
   await response(successor.api, 200, project, null, 'DELETE');
+});
+
+test('pending membership adds require an active owner after body parsing', async (t) => {
+  for (const reason of ['ownership transfers on deletion', 'project disappears on deletion', 'owner is suspended']) {
+    await t.test(reason, { timeout: 5000 }, async (t) => {
+      const db = openDb(':memory:');
+      t.after(() => db.close());
+      const owner = db.users.create({ email: 'owner@example.test', name: 'Owner', password: '' });
+      const friend = db.users.create({ email: 'friend@example.test', name: 'Friend', password: '' });
+      const session = { id: 'owner-session' };
+      db.sessions.create({
+        ...session, tokenHash: 'owner-fixture', userId: owner.id,
+        expiresAt: new Date(Date.now() + 60_000).toISOString(), ua: '', ip: '',
+      });
+      db.social.ask(owner.id, friend.id);
+      db.social.accept(friend.id, owner.id);
+      const team = db.teams.create(owner.id, { name: 'Private project' });
+      const transfers = reason === 'ownership transfers on deletion';
+      const successor = transfers && db.users.create({ email: 'successor@example.test', name: 'Successor', password: '' });
+      if (successor) db.teams.add(team, successor.id);
+
+      const app = new Hono();
+      const parsing = Promise.withResolvers();
+      const parsed = Promise.withResolvers();
+      app.use('*', async (c, next) => {
+        c.set('me', { user: owner, session });
+        await next();
+      });
+      teamRoutes(app, {
+        db, uid: (c) => c.get('me').user.id,
+        fail: (c, error, status = 400) => c.json({ error }, status),
+        body: async () => { parsing.resolve(); return parsed.promise; },
+      });
+
+      const pending = app.request(`/api/teams/${team}/members`, { method: 'POST' });
+      await parsing.promise;
+      if (reason === 'owner is suspended') db.users.set(owner.id, { suspended: 1 });
+      else db.users.remove(owner.id);
+      parsed.resolve({ id: friend.id });
+
+      const result = await pending;
+      assert.equal(result.status, 404);
+      assert.deepEqual(await result.json(), { error: 'not-the-owner' });
+      assert.equal(db.teams.role(team, friend.id), null);
+      if (successor) assert.equal(db.teams.get(team).owner, successor.id);
+      if (reason === 'project disappears on deletion') assert.equal(db.teams.get(team), null);
+    });
+  }
 });
 
 test('administrator routes require administrator authority and keep protected state after revocation', { timeout: 15_000 }, async (t) => {
