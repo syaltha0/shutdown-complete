@@ -1,5 +1,4 @@
 import type { ServerStatusData } from './server-status';
-import { clearOfflineData } from './pwa';
 
 export interface Doc<T> {
   key: string;
@@ -86,23 +85,115 @@ export class ApiError extends Error {
 // Anything that gets a 401 on a signed-in call tells the app to show the sign-in screen.
 export const signedOut = new EventTarget();
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+const AUTH_STATE = '/api/auth/state';
+const ACCOUNT_HEADER = 'x-sc-account';
+const ACTIVE_ACCOUNT = 'sc-active-account';
+const GUEST = 'guest';
+const LOCAL_SIGNOUT = 'signed-out:';
+const sessionStarts = new Set(['/api/auth/setup', '/api/auth/register', '/api/auth/verify', '/api/auth/login', '/api/auth/login/2fa', '/api/auth/passkey']);
+let activeAccount = '';
+// A planner page stays bound to its original account until navigation replaces it.
+let pageAccount: string | undefined;
+let detached = false;
+
+function sharedAccount() {
+  try { return localStorage.getItem(ACTIVE_ACCOUNT) ?? ''; } catch { return activeAccount; }
+}
+
+function setSharedAccount(account: string) {
+  activeAccount = account;
+  try { localStorage.setItem(ACTIVE_ACCOUNT, account); } catch { /* storage unavailable */ }
+}
+
+export const isActiveAccount = (account: string) => !detached && account === pageAccount && account === sharedAccount();
+
+function leavePlanner() {
+  if (!pageAccount || pageAccount === GUEST || detached) return;
+  detached = true;
+  signedOut.dispatchEvent(new Event('signedout'));
+}
+
+const checkAccount = () => { if (pageAccount !== sharedAccount()) leavePlanner(); };
+window.addEventListener('storage', (event) => { if (event.key === ACTIVE_ACCOUNT || event.key === null) checkAccount(); });
+window.addEventListener('pageshow', checkAccount);
+
+// Session-changing calls hold the exclusive lock through Set-Cookie. An old tab's
+// authenticated requests therefore either use its own cookie or stop before fetch.
+async function withSession<T>(mode: LockMode, run: () => Promise<T>): Promise<T> {
+  return navigator.locks ? navigator.locks.request(ACTIVE_ACCOUNT, { mode }, run) : run();
+}
+
+async function send<T>(path: string, init?: RequestInit, account?: string): Promise<T> {
+  const headers = new Headers(init?.headers);
+  headers.set('content-type', 'application/json');
+  if (account) headers.set(ACCOUNT_HEADER, account);
   let res: Response;
   try {
     res = await fetch(path, {
       credentials: 'same-origin',
+      cache: 'no-store',
       ...init,
-      headers: { 'content-type': 'application/json', ...(init?.headers || {}) },
+      headers,
     });
   } catch {
     throw new ApiError(0, 'offline', { error: 'other' });
   }
   const body = await res.json().catch(() => null);
-  if (res.status === 401 && body?.error !== 'wrong' && !path.startsWith('/api/auth/') && !path.startsWith('/api/account/password') && !path.startsWith('/api/account/totp') && !path.startsWith('/api/account/delete')) {
-    signedOut.dispatchEvent(new Event('signedout'));
-  }
   if (!res.ok) throw new ApiError(res.status, body?.error || res.statusText, body);
   return body as T;
+}
+
+function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const startsSession = sessionStarts.has(path);
+  const deletesAccount = path === '/api/account/delete';
+  const authenticated = !path.startsWith('/api/auth/');
+  const owner = pageAccount;
+  return withSession(startsSession || deletesAccount ? 'exclusive' : 'shared', async () => {
+    if (authenticated && (!owner || owner === GUEST || !isActiveAccount(owner))) {
+      checkAccount();
+      throw new ApiError(401, 'signed-out');
+    }
+    try {
+      // Verify a queued write against the live session even when a cookie changed
+      // outside this page. This probe has no offline fallback.
+      if (init?.method === 'PUT' && path.startsWith('/api/doc/')) {
+        const state = await send<AuthState>(AUTH_STATE, { signal: init.signal, keepalive: init.keepalive });
+        if (state.user?.id !== owner || !isActiveAccount(owner!)) throw new ApiError(401, 'signed-out');
+      }
+      const result = await send<T>(path, init, authenticated ? owner : undefined);
+      if (startsSession && (result as { ok?: boolean })?.ok) {
+        setSharedAccount(''); // the new cookie must be checked online before any offline fallback
+      } else if (deletesAccount) {
+        setSharedAccount(GUEST);
+      }
+      return result;
+    } catch (error) {
+      if (authenticated && error instanceof ApiError && error.status === 401 && error.code !== 'wrong' &&
+          (error.code === 'signed-out' || !/^\/api\/account\/(password|totp|delete)/.test(path))) {
+        if (owner === sharedAccount()) setSharedAccount(GUEST);
+        leavePlanner();
+      }
+      throw error;
+    }
+  });
+}
+
+function authState() {
+  return withSession('exclusive', async () => {
+    const previous = sharedAccount();
+    const localSignout = previous.startsWith(LOCAL_SIGNOUT);
+    let state = await send<AuthState>(AUTH_STATE, undefined, localSignout ? GUEST : previous);
+    const suppressed = localSignout && state.user?.id === previous.slice(LOCAL_SIGNOUT.length);
+    if (suppressed) state = { ...state, user: null, attention: undefined, announcement: undefined };
+    const account = state.user?.id ?? GUEST;
+    if (!localSignout || state.user) setSharedAccount(account);
+    if (pageAccount && pageAccount !== GUEST && (pageAccount !== account || detached)) {
+      leavePlanner();
+      throw new ApiError(401, 'signed-out');
+    }
+    pageAccount = account;
+    return state;
+  });
 }
 
 export interface WeekReviewData {
@@ -174,7 +265,7 @@ export const api = {
   checkCalendar: (url: string, tz: string) => post<{ ok: true; upcoming: number }>('/api/calendar/check', { url, tz }),
 
   // sign-in and sign-up
-  state: () => request<AuthState>('/api/auth/state'),
+  state: authState,
   setup: (d: { name?: string; email: string; password: string; signupMode?: SignupMode; lang: string }) => post<{ ok: true; claimed: number }>('/api/auth/setup', d),
   register: (d: { name?: string; email: string; password: string; lang: string; invite?: string; website: string; form?: string }) =>
     post<{ ok?: true; verify?: true; pending?: true }>('/api/auth/register', d),
@@ -192,7 +283,20 @@ export const api = {
       await api.pushRemove(sub.endpoint).catch(() => undefined);
       await sub.unsubscribe().catch(() => false);
     }
-    return post<{ ok: true }>('/api/auth/logout').finally(() => clearOfflineData());
+    return withSession('exclusive', async () => {
+      const owner = pageAccount;
+      if (!owner || !isActiveAccount(owner)) throw new ApiError(401, 'signed-out');
+      try {
+        await send('/api/auth/logout', { method: 'POST', body: '{}' });
+        setSharedAccount(GUEST);
+      } catch (error) {
+        if (navigator.onLine || !(error instanceof ApiError) || error.status !== 0) throw error;
+        // An offline sign-out hides this session until a new sign-in can replace its cookie.
+        setSharedAccount(LOCAL_SIGNOUT + owner);
+      }
+      detached = true;
+      return { ok: true as const };
+    });
   },
   forgot: (email: string, lang: string) => post<{ ok: true; mail: boolean }>('/api/auth/forgot', { email, lang }),
   reset: (token: string, password: string) => post<{ ok: true }>('/api/auth/reset', { token, password }),

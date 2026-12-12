@@ -1,7 +1,6 @@
 // Account-scoped durable writes. localStorage is also a synchronous journal for pagehide.
 interface PendingDoc { key: string; value: unknown; version: number }
-export interface PendingWrite extends PendingDoc { id: string }
-let owner = '';
+export interface PendingWrite extends PendingDoc { id: string; owner: string }
 let database: Promise<IDBDatabase> | undefined;
 const pageId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
 let sequence = 0;
@@ -29,10 +28,10 @@ export async function withJournalLock(key: string, change: () => void) {
 }
 
 let chain = Promise.resolve();
-export function keepPending(doc: PendingDoc): PendingWrite {
-  const id = owner ? `sc-outbox:${owner}:write:${pageId}:${++sequence}` : '';
-  if (id) record(id, doc);
-  return { ...doc, id };
+export function keepPending(owner: string, doc: PendingDoc): PendingWrite {
+  const id = `sc-outbox:${owner}:write:${pageId}:${++sequence}`;
+  record(id, doc);
+  return { ...doc, id, owner };
 }
 
 export function forgetPending(write: PendingWrite) {
@@ -56,7 +55,6 @@ function record(id: string, doc: PendingDoc | null) {
   }).catch(() => { /* localStorage fallback */ });
 }
 export async function openOutbox(user: string): Promise<PendingWrite[]> {
-  owner = user;
   const prefix = `sc-outbox:${user}:`;
   const result = new Map<string, PendingWrite>();
   try {
@@ -66,7 +64,7 @@ export async function openOutbox(user: string): Promise<PendingWrite[]> {
       req.onsuccess = () => {
         const c = req.result;
         if (!c) { resolve(); return; }
-        if (typeof c.key === 'string' && c.key.startsWith(prefix)) result.set(c.key, { ...c.value, id: c.key });
+        if (typeof c.key === 'string' && c.key.startsWith(prefix)) result.set(c.key, { ...c.value, id: c.key, owner: user });
         c.continue();
       };
       req.onerror = () => reject(req.error);
@@ -77,7 +75,7 @@ export async function openOutbox(user: string): Promise<PendingWrite[]> {
       const k = localStorage.key(i)!;
       if (k.startsWith(prefix)) {
         const doc = JSON.parse(localStorage.getItem(k)!);
-        if (doc) result.set(k, { ...doc, id: k }); else result.delete(k);
+        if (doc) result.set(k, { ...doc, id: k, owner: user }); else result.delete(k);
       }
     }
   } catch { /* storage disabled */ }

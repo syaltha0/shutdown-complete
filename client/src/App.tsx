@@ -1,7 +1,7 @@
 import { containOverlayTab, OverlayDialog } from './components/OverlayDialog';
 import { setNotificationSettings } from './lib/pwa';
 import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
-import { api, signedOut, type AuthState, type User } from './lib/api';
+import { api, isActiveAccount, signedOut, type AuthState, type User } from './lib/api';
 import { navigate, navigateSection, onLinkClick, usePath } from './lib/router';
 import { useDoc, restorePending } from './lib/useDoc';
 import { OfflineQueue } from './components/OfflineQueue';
@@ -106,14 +106,34 @@ export function App() {
   }, [path]);
   // a server that cannot be reached is said so (and tried again), not mistaken for a signed-out visitor
   const [unreachable, setUnreachable] = useState(false);
-  const load = () => api.state().then(async (s) => { if (!state && s.user) await restorePending(s.user.id); setPasswordPolicy(s.policy); setUnreachable(false); setState(s); }).catch(() => setUnreachable(true));
+  const load = () => api.state().then(async (s) => {
+    if (s.user) {
+      await restorePending(s.user.id);
+      if (!isActiveAccount(s.user.id)) return;
+    }
+    setPasswordPolicy(s.policy);
+    setUnreachable(false);
+    setState(s);
+  }).catch(() => setUnreachable(true));
   useEffect(() => {
     load();
     // a session that ends (signed out elsewhere, expired) goes back to the sign-in screen with a clean slate
-    const out = () => { location.href = '/login'; };
+    const out = () => { setState(null); location.replace('/login'); };
     signedOut.addEventListener('signedout', out);
     return () => signedOut.removeEventListener('signedout', out);
   }, []);
+  const accountId = state?.user?.id;
+  useEffect(() => {
+    const worker = navigator.serviceWorker;
+    if (!accountId || !worker) return;
+    // An installed planner needs the sign-in screen even if the first sign-out is offline.
+    const warmSignIn = () => {
+      if (worker.controller) void import('./screens/Auth').catch(() => {});
+    };
+    warmSignIn();
+    worker.addEventListener('controllerchange', warmSignIn);
+    return () => worker.removeEventListener('controllerchange', warmSignIn);
+  }, [accountId]);
   useEffect(() => {
     if (!state) return;
     if (state.user && isAuthPath(path)) navigate('/', true);

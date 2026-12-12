@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { api, ApiError, type Doc } from './api';
+import { api, ApiError, isActiveAccount, type Doc } from './api';
 import { forgetPending, keepPending, openOutbox, type PendingWrite } from './outbox';
 import { retireDraft, same, saveDrafts, setDraftOwner } from './drafts';
 
@@ -117,10 +117,20 @@ export function pendingDocs() {
   });
 }
 
-export async function restorePending(user: string) {
+let docOwner: string | undefined;
+let restored: Promise<void> | undefined;
+
+export function restorePending(user: string) {
+  return restored ??= restoreOutbox(user);
+}
+
+async function restoreOutbox(user: string) {
+  docOwner = user;
   setDraftOwner(user);
   const affected = new Set<Entry>();
-  for (const write of await openOutbox(user)) {
+  const writes = await openOutbox(user);
+  if (!isActiveAccount(user)) return;
+  for (const write of writes) {
     const e = entry(write.key);
     idleEntries.delete(e);
     (e.recovered ??= []).push(write);
@@ -238,11 +248,11 @@ function load(key: string, force = false, background = false): Promise<void> {
 
 async function flush(key: string, keepalive = false, restore?: { value: unknown; version: number }) {
   const e = entries.get(key);
-  if (!e) return;
+  if (!e || !docOwner || !isActiveAccount(docOwner)) return;
   window.clearTimeout(e.timer);
   const sent = e.pending;
   const write = restore ?? sent;
-  if (e.inflight || !write) return;
+  if (e.inflight || !write || (sent && sent.owner !== docOwner)) return;
   const v = write.value;
   const previousStatus = e.status;
   e.pending = null;
@@ -258,7 +268,7 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
     e.version = doc.version;
     const next = e.pending as PendingWrite | null; // updates can arrive while the PUT is in flight
     if (next) {
-      e.pending = keepPending({ key, value: next.value, version: doc.version });
+      e.pending = keepPending(next.owner, { key, value: next.value, version: doc.version });
       forgetPending(next);
     }
     if (restore && e.pending == null) e.value = doc.value;
@@ -321,16 +331,19 @@ export async function saveKey(key: string) {
 
 /** Change a document from anywhere (the habit grid writes days it never opened). */
 export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) => T) {
+  const owner = docOwner;
+  if (!owner || !isActiveAccount(owner)) return;
   const e = entry(key);
   idleEntries.delete(e);
   e.updating = (e.updating ?? 0) + 1;
   try {
     if (!e.loaded) await load(key);
+    if (!isActiveAccount(owner)) return;
     const next = fn((e.value as T | null) ?? fallback());
     e.edits = (e.edits ?? 0) + 1;
     e.value = next;
     const previous = e.pending;
-    e.pending = keepPending({ key, value: next, version: e.version });
+    e.pending = keepPending(owner, { key, value: next, version: e.version });
     if (previous) forgetPending(previous);
     if (e.status !== 'error' && e.status !== 'offline') e.status = 'unsaved';
     emit(e);
