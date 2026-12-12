@@ -1,5 +1,5 @@
 import { migrate, assertSchemaVersion } from './migrate-sql.mjs';
-import { upgradeDocument } from './migrate-docs.mjs';
+import { documentMigrations, upgradeDocument } from './migrate-docs.mjs';
 import { validateDocument } from './doc-validate.mjs';
 import { planningDay, dayStartOf } from './planday.mjs';
 import { rollOn } from './recur.mjs';
@@ -117,6 +117,10 @@ export function openDb(file) {
     dlDelete: db.prepare('DELETE FROM dav_links WHERE user_id = ?'),
     docGet: db.prepare('SELECT key, value, version, updated_at, fmt FROM user_docs WHERE user_id = ? AND key = ?'),
     docRange: db.prepare('SELECT key, value, version, updated_at, fmt FROM user_docs WHERE user_id = ? AND key >= ? AND key <= ? ORDER BY key'),
+    // Transfer one SQLite value instead of creating a JS object per row. Keep stored JSON quoted
+    // so it is decoded by the same parser as a single document and can have arbitrary JSON depth.
+    docRangeBatch: db.prepare(`SELECT json_group_array(json_array(key, value, fmt, version, updated_at)) AS batch
+      FROM (SELECT key, value, fmt, version, updated_at FROM user_docs WHERE user_id = ? AND key >= ? AND key <= ? ORDER BY key)`),
     docAll: db.prepare('SELECT key, value, version, updated_at, fmt FROM user_docs WHERE user_id = ? ORDER BY key'),
     docInsert: db.prepare('INSERT INTO user_docs (user_id, key, value, version, updated_at, fmt) VALUES (?, ?, ?, 1, ?, ?)'),
     docUpdate: db.prepare('UPDATE user_docs SET value = ?, version = version + 1, updated_at = ?, fmt = ? WHERE user_id = ? AND key = ? AND version = ?'),
@@ -125,7 +129,13 @@ export function openDb(file) {
   };
 
   // Upgrades are pure reads: counters and timestamps change only on a user write.
-  const row = (r) => r ? { key: r.key, ...upgradeDocument(r.key, JSON.parse(r.value), r.fmt), version: r.version, updatedAt: r.updated_at } : null;
+  const readFormat = (key, value, fmt) => {
+    const type = key.split(':', 1)[0];
+    // A freshly parsed value already belongs to this read.
+    if (Object.hasOwn(documentMigrations, type) && documentMigrations[type].length + 1 === fmt) return { value, fmt };
+    return upgradeDocument(key, value, fmt);
+  };
+  const row = (r) => r ? { key: r.key, ...readFormat(r.key, JSON.parse(r.value), r.fmt), version: r.version, updatedAt: r.updated_at } : null;
   const tx = (fn, immediate = false) => { db.exec(immediate ? 'BEGIN IMMEDIATE' : 'BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
   const activeUser = (id, sessionId) => {
     const user = q.userById.get(id);
@@ -383,6 +393,23 @@ export function openDb(file) {
     docs: {
       get: (u, key) => row(q.docGet.get(u, key)),
       range: (u, from, to) => q.docRange.all(u, from, to).map(row),
+      rangeForResponse(u, from, to) {
+        let batch;
+        try { ({ batch } = q.docRangeBatch.get(u, from, to)); }
+        catch (error) {
+          // A batch can exceed SQLite's single-value size limit even when each document fits.
+          if (error.errcode !== 18) throw error;
+          return this.range(u, from, to);
+        }
+        const rows = JSON.parse(batch);
+        // Preserve node:sqlite's metadata handling for counters outside the safe numeric range.
+        if (rows.some(([, , , version]) => Number.isInteger(version) && !Number.isSafeInteger(version))) {
+          return this.range(u, from, to);
+        }
+        return rows.map(([key, value, fmt, version, updatedAt]) => ({
+          key, ...readFormat(key, JSON.parse(value), fmt), version, updatedAt,
+        }));
+      },
       all: (u) => q.docAll.all(u).map(row),
       // write only if the caller saw the latest version (0 = "I believe it does not exist yet")
       put(u, key, value, version, fmt = 1, authorize) {

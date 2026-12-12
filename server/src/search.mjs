@@ -9,8 +9,9 @@ export function snippet(text, terms) {
   return (start ? '…' : '') + chars.slice(start, end).join('') + (end < chars.length ? '…' : '');
 }
 export function search(db, user, query, limit = 50) {
-  const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
-  if (normalize(query).trim().length < 2) return [];
+  const foldedQuery = normalize(query).trim();
+  if (foldedQuery.length < 2) return [];
+  const terms = foldedQuery.split(/\s+/);
   const results = [];
   const docs = [...db.docs.all(user).filter(d => !d.key.startsWith('team:')), ...db.teams.of(user).filter(t => db.teams.role(t.id, user)).map(t => db.teams.doc(t.id)).filter(Boolean)];
   for (const { key, value: v } of docs) {
@@ -19,7 +20,7 @@ export function search(db, user, query, limit = 50) {
     const href = dated ? `/${scale}/${id}` : key === 'inbox' ? '/tasks' : '/countdown';
     const add = (kind, title, body = '', url = href, date = dated ? id : undefined) => {
       const text = [title, body].filter(Boolean).join(' · '), folded = normalize(text);
-      if (text && terms.every(t => folded.includes(t))) results.push({ key, kind, ...(date ? { date } : {}), title: title || body.slice(0, 80), snippet: snippet(text, terms), href: url });
+      if (text && terms.every(t => folded.includes(t))) results.push({ key, kind, date, title: title || body.slice(0, 80), text, href: url });
     };
     const items = (list, kind, url = href) => { for (const x of list ?? []) { add(kind, x.text, [x.notes, x.waitingNote, x.review].filter(Boolean).join(' '), url, dated ? id : x.due || x.created?.slice(0, 10)); items(x.steps, kind, url); } };
     if (dated) {
@@ -40,5 +41,10 @@ export function search(db, user, query, limit = 50) {
     if (scale === 'team') boards(v.boards, `/team/${id}`);
   }
   const sortDate = d => { if (!d) return ''; if (/^\d{4}-W/.test(d)) { const [y,w] = d.split('-W').map(Number), jan = new Date(Date.UTC(y,0,4)); jan.setUTCDate(jan.getUTCDate() - (jan.getUTCDay()+6)%7 + (w-1)*7); return jan.toISOString().slice(0,10); } return d.replace(/-Q([1-4])$/, (_,q) => `-${String((Number(q)-1)*3+1).padStart(2,'0')}`).padEnd(10, '-01'); };
-  return results.sort((a,b) => sortDate(b.date).localeCompare(sortDate(a.date)) || a.key.localeCompare(b.key)).slice(0, Math.max(1, Math.min(100, Number(limit) || 50)));
+  const rank = result => (result.rank ??= sortDate(result.date));
+  return results.sort((a,b) => rank(b).localeCompare(rank(a)) || a.key.localeCompare(b.key))
+    .slice(0, Math.max(1, Math.min(100, Number(limit) || 50)))
+    .map(({ key, kind, date, title, text, href }) => ({
+      key, kind, ...(date ? { date } : {}), title, snippet: snippet(text, terms), href,
+    }));
 }

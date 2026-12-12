@@ -1316,7 +1316,7 @@ app.put('/api/doc/:key', async (c) => {
 app.get('/api/docs', (c) => {
   const from = c.req.query('from') || '', to = c.req.query('to') || '';
   if (!from || !to || from.split(':')[0] !== to.split(':')[0]) return fail(c, 'Expected from and to of one kind');
-  return c.json(db.docs.range(uid(c), from, to));
+  return c.json(db.docs.rangeForResponse(uid(c), from, to));
 });
 
 app.get('/api/export', (c) => {
