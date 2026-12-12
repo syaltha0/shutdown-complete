@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { api, ApiError, type Doc } from './api';
 import { forgetPending, keepPending, openOutbox, type PendingWrite } from './outbox';
 import { retireDraft, same, saveDrafts, setDraftOwner } from './drafts';
@@ -7,6 +7,8 @@ export type SaveStatus = 'loading' | 'saved' | 'saving' | 'unsaved' | 'error' | 
 
 const DEBOUNCE = 600;
 const REFRESH_INTERVAL = 15_000;
+const IDLE_LIMIT = 256;
+const emptySnapshot = { value: null, version: null, status: 'loading', error: null } as const;
 
 /**
  * One shared store of documents. Every screen, the focus timer and the habit grid read and write the same entry
@@ -16,6 +18,7 @@ const REFRESH_INTERVAL = 15_000;
  * thrown away: it is kept as a draft (lib/drafts.ts) that the person can look at and put back.
  */
 interface Entry {
+  key: string;
   value: unknown;
   version: number;
   loaded: boolean;
@@ -27,6 +30,7 @@ interface Entry {
   sentAt?: number; // when the save in flight left
   timer?: number;
   loading?: Promise<void>;
+  updating?: number;
   edits?: number; // invalidates reads started before a local edit
   lastRefresh?: number;
   refreshQueued?: boolean;
@@ -35,6 +39,68 @@ interface Entry {
 }
 
 const entries = new Map<string, Entry>();
+// The sorted index seeds a range with a binary search and a walk over its matching entries.
+const orderedEntries: Entry[] = [];
+// Set order is recency order. Reads, writes, and live subscriptions pin entries until they settle.
+const idleEntries = new Set<Entry>();
+const observedEntries = new Set<Entry>();
+const pendingEntries = new Set<Entry>();
+
+interface RangeObserver {
+  from: string;
+  to: string;
+  accept: (e: Entry) => void;
+  visits?: () => number;
+}
+const rangeObservers = new Map<string, Set<RangeObserver>>();
+const kindOf = (key: string) => key.split(':', 1)[0];
+
+function lowerBound(key: string) {
+  let low = 0;
+  let high = orderedEntries.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (orderedEntries[mid].key < key) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
+function* cachedRange({ from, to }: RangeObserver) {
+  const kind = kindOf(from);
+  for (let i = lowerBound(from); i < orderedEntries.length && orderedEntries[i].key <= to; i++) {
+    const e = orderedEntries[i];
+    if (kindOf(e.key) === kind) yield e;
+  }
+}
+
+function* matchingRanges(key: string) {
+  for (const range of rangeObservers.get(kindOf(key)) ?? []) {
+    if (range.from <= key && key <= range.to) yield range;
+  }
+}
+
+function removeEntry(e: Entry) {
+  idleEntries.delete(e);
+  entries.delete(e.key);
+  orderedEntries.splice(lowerBound(e.key), 1);
+}
+
+function hasWrite(e: Entry) {
+  return e.pending != null || e.inflight || !!e.recovered?.length;
+}
+
+function settleCache(e: Entry) {
+  const observed = e.listeners.size > 0 || !matchingRanges(e.key).next().done;
+  if (observed) observedEntries.add(e);
+  else observedEntries.delete(e);
+  idleEntries.delete(e);
+  if (!observed && !hasWrite(e) && !e.loading && !e.updating) {
+    idleEntries.add(e);
+    if (idleEntries.size > IDLE_LIMIT) removeEntry(idleEntries.values().next().value!);
+  }
+}
+
 const queueListeners = new Set<() => void>();
 let pendingRevision = 0;
 export const pendingDocRevision = () => pendingRevision;
@@ -45,10 +111,9 @@ export const subscribePendingDocs = (listener: () => void) => {
 
 /** One summary per affected document in the signed-in page's store, including recovered writes. */
 export function pendingDocs() {
-  return [...entries].flatMap(([key, e]) => {
-    if (!e.pending && !e.inflight && !e.recovered?.length) return [];
-    const team = key.startsWith('team:') ? e.value as { name?: string } | null : null;
-    return [{ key, status: e.status, error: e.error, name: team?.name }];
+  return [...pendingEntries].map((e) => {
+    const team = e.key.startsWith('team:') ? e.value as { name?: string } | null : null;
+    return { key: e.key, status: e.status, error: e.error, name: team?.name };
   });
 }
 
@@ -57,10 +122,11 @@ export async function restorePending(user: string) {
   const affected = new Set<Entry>();
   for (const write of await openOutbox(user)) {
     const e = entry(write.key);
+    idleEntries.delete(e);
     (e.recovered ??= []).push(write);
     affected.add(e);
   }
-  for (const e of affected) { if (nextRecovered(e)) emit(e); }
+  for (const e of affected) { nextRecovered(e); emit(e); }
   if (navigator.onLine) retryPending();
 }
 
@@ -76,7 +142,9 @@ function nextRecovered(e: Entry) {
   e.status = navigator.onLine ? 'unsaved' : 'offline';
   return true;
 }
-function retryPending() { entries.forEach((e, k) => { if (e.pending != null) { e.status = 'unsaved'; void flush(k); } }); }
+function retryPending() {
+  pendingEntries.forEach((e) => { if (e.pending != null) { e.status = 'unsaved'; void flush(e.key); } });
+}
 
 /**
  * A server that cannot be reached while the browser itself is online (5xx, a dropped connection, no answer). A short
@@ -93,7 +161,7 @@ const unreachable = (err: unknown) => err instanceof ApiError && (err.status ===
 function judgeOutage() {
   window.clearTimeout(outageTimer);
   const now = Date.now();
-  const hungSince = [...entries.values()].reduce((t, e) => (e.inflight && e.sentAt != null ? Math.min(t, e.sentAt) : t), Infinity); // a save that never answers
+  const hungSince = [...pendingEntries].reduce((t, e) => Math.min(t, e.sentAt ?? Infinity), Infinity);
   const since = Math.min(outage?.since ?? Infinity, hungSince);
   const next = since !== Infinity && (now - since >= OUTAGE_AFTER || (!!outage && outage.fails >= 3 && now - since >= OUTAGE_REPEAT));
   if (!next && since !== Infinity) outageTimer = window.setTimeout(judgeOutage, Math.max(200, Math.min(since + OUTAGE_AFTER, outage && outage.fails >= 3 ? since + OUTAGE_REPEAT : Infinity) - now));
@@ -114,23 +182,31 @@ export function useOutage() {
 /** Send everything waiting again now (the "Retry" of the notice). */
 export const retryNow = () => { if (outage) outage.fails = 0; retryPending(); };
 export function usePendingCount() {
-  return useSyncExternalStore((l) => { queueListeners.add(l); return () => { queueListeners.delete(l); }; }, () => [...entries.values()].filter((e) => e.pending != null || e.inflight).length);
+  return useSyncExternalStore(subscribePendingDocs, () => pendingEntries.size);
 }
 
 function entry(key: string): Entry {
   let e = entries.get(key);
   if (!e) {
-    e = { value: null, version: 0, loaded: false, status: 'loading', error: null, pending: null, inflight: false, listeners: new Set(), snap: { value: null, version: null, status: 'loading', error: null } };
+    e = { key, value: null, version: 0, loaded: false, status: 'loading', error: null, pending: null, inflight: false, listeners: new Set(), snap: emptySnapshot };
     entries.set(key, e);
+    orderedEntries.splice(lowerBound(key), 0, e);
   }
   return e;
 }
 
 function emit(e: Entry) {
-  pendingRevision++;
-  queueListeners.forEach((l) => l());
   e.snap = { value: e.value, version: e.loaded ? e.version : null, status: e.status, error: e.error };
+  const wasPending = pendingEntries.has(e);
+  if (hasWrite(e)) pendingEntries.add(e);
+  else pendingEntries.delete(e);
+  if (wasPending || pendingEntries.has(e)) {
+    pendingRevision++;
+    queueListeners.forEach((l) => l());
+  }
   e.listeners.forEach((l) => l());
+  for (const range of matchingRanges(e.key)) range.accept(e);
+  settleCache(e);
 }
 
 function load(key: string, force = false, background = false): Promise<void> {
@@ -155,12 +231,14 @@ function load(key: string, force = false, background = false): Promise<void> {
     e.status = 'error';
     e.error = err instanceof Error ? err.message : 'Could not load';
     emit(e);
-  }).finally(() => { e.loading = undefined; });
+  }).finally(() => { e.loading = undefined; settleCache(e); });
+  idleEntries.delete(e);
   return e.loading;
 }
 
 async function flush(key: string, keepalive = false, restore?: { value: unknown; version: number }) {
-  const e = entry(key);
+  const e = entries.get(key);
+  if (!e) return;
   window.clearTimeout(e.timer);
   const sent = e.pending;
   const write = restore ?? sent;
@@ -176,6 +254,7 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
   try {
     const doc: Doc<unknown> = await api.put(key, v, write.version, keepalive);
     saveWorked();
+    e.loaded = true;
     e.version = doc.version;
     const next = e.pending as PendingWrite | null; // updates can arrive while the PUT is in flight
     if (next) {
@@ -193,6 +272,7 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
       saveWorked(); // the server answered
       const cur = err.body.current as Doc<unknown>;
       const next = e.pending as PendingWrite | null;
+      e.loaded = true;
       e.version = cur.version;
       e.value = cur.value;
       e.pending = null;
@@ -228,30 +308,38 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
     judgeOutage();
     nextRecovered(e);
     emit(e);
-    if (e.refreshQueued && e.pending == null && e.listeners.size) refreshKey(key, REFRESH_INTERVAL);
+    if (e.refreshQueued && e.pending == null && observedEntries.has(e)) refreshKey(key, REFRESH_INTERVAL);
     if (e.pending != null && e.status !== 'error' && e.status !== 'offline') e.timer = window.setTimeout(() => flush(key), DEBOUNCE);
   }
 }
 
-/** Change a document from anywhere (the habit grid writes days it never opened). */
 export async function saveKey(key: string) {
+  const e = entries.get(key);
   await flush(key);
-  if (entry(key).status !== 'saved') throw new Error('Document was not saved');
+  if (e?.status !== 'saved') throw new Error('Document was not saved');
 }
 
+/** Change a document from anywhere (the habit grid writes days it never opened). */
 export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) => T) {
   const e = entry(key);
-  if (!e.loaded) await load(key);
-  const next = fn((e.value as T | null) ?? fallback());
-  e.edits = (e.edits ?? 0) + 1;
-  e.value = next;
-  const previous = e.pending;
-  e.pending = keepPending({ key, value: next, version: e.version });
-  if (previous) forgetPending(previous);
-  if (e.status !== 'error' && e.status !== 'offline') e.status = 'unsaved';
-  emit(e);
-  window.clearTimeout(e.timer);
-  e.timer = window.setTimeout(() => flush(key), DEBOUNCE);
+  idleEntries.delete(e);
+  e.updating = (e.updating ?? 0) + 1;
+  try {
+    if (!e.loaded) await load(key);
+    const next = fn((e.value as T | null) ?? fallback());
+    e.edits = (e.edits ?? 0) + 1;
+    e.value = next;
+    const previous = e.pending;
+    e.pending = keepPending({ key, value: next, version: e.version });
+    if (previous) forgetPending(previous);
+    if (e.status !== 'error' && e.status !== 'offline') e.status = 'unsaved';
+    emit(e);
+    window.clearTimeout(e.timer);
+    e.timer = window.setTimeout(() => flush(key), DEBOUNCE);
+  } finally {
+    e.updating--;
+    settleCache(e);
+  }
 }
 
 /**
@@ -259,8 +347,8 @@ export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) =>
  * hear of it only when its version moved.
  */
 export function refreshKey(key: string, interval = REFRESH_INTERVAL) {
-  const e = entry(key);
   if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+  const e = entry(key);
   if (e.pending != null || e.inflight) { e.refreshQueued = true; return; }
   if (e.loading || (e.lastRefresh != null && Date.now() - e.lastRefresh < interval)) return;
   e.refreshQueued = false;
@@ -270,23 +358,40 @@ export function refreshKey(key: string, interval = REFRESH_INTERVAL) {
 
 function refreshOpen() {
   if (document.visibilityState !== 'visible' || !navigator.onLine) return;
-  entries.forEach((e, key) => { if (e.listeners.size) refreshKey(key, REFRESH_INTERVAL); });
+  observedEntries.forEach((e) => refreshKey(e.key, REFRESH_INTERVAL));
 }
 
 /** Replace only the server revision shown when the person opened the confirmation. */
 export async function restoreDraft(key: string, value: unknown, reviewedVersion: number) {
-  const e = entry(key);
-  if (e.version !== reviewedVersion) return 'changed';
+  const e = entries.get(key);
+  if (!e || e.version !== reviewedVersion) return 'changed';
   if (!e.loaded || e.pending != null || e.inflight) return 'failed';
   e.edits = (e.edits ?? 0) + 1;
   return (await flush(key, false, { value, version: reviewedVersion })) ?? 'failed';
 }
 
-/** Forget a document (a team project one has left): the next use loads it anew. */
-export function dropKey(key: string) { const e = entries.get(key); if (e && e.pending == null) entries.delete(key); }
+/** Invalidate a server-side change while keeping any live subscriptions attached. */
+export function dropKey(key: string) {
+  const e = entries.get(key);
+  if (!e || hasWrite(e) || e.updating) return;
+  if (!observedEntries.has(e) && !e.loading) {
+    removeEntry(e);
+    return;
+  }
+  e.edits = (e.edits ?? 0) + 1;
+  e.loaded = false;
+  e.value = null;
+  e.status = 'loading';
+  e.error = null;
+  emit(e);
+  if (observedEntries.has(e)) {
+    if (e.loading) void e.loading.then(() => { if (observedEntries.has(e)) void load(key); });
+    else void load(key);
+  }
+}
 
 /** Save everything pending now (the page is being hidden or closed). */
-function flushAll() { entries.forEach((e, k) => { if (e.pending != null) flush(k, true); }); }
+function flushAll() { pendingEntries.forEach((e) => { if (e.pending != null) void flush(e.key, true); }); }
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); else refreshOpen(); });
   window.addEventListener('pagehide', flushAll);
@@ -298,12 +403,17 @@ if (typeof document !== 'undefined') {
 }
 
 /** Whether any document is still waiting to be saved. */
-export const hasPending = () => [...entries.values()].some((e) => e.pending != null || e.inflight);
+export const hasPending = () => pendingEntries.size > 0;
 
 /** One document, loaded from the server and saved back a moment after each change. */
 export function useDoc<T>(key: string, fallback: () => T) {
-  const subscribe = useCallback((l: () => void) => { const en = entry(key); en.listeners.add(l); return () => { en.listeners.delete(l); }; }, [key]);
-  const snap = useSyncExternalStore(subscribe, () => entry(key).snap);
+  const subscribe = useCallback((l: () => void) => {
+    const e = entry(key);
+    e.listeners.add(l);
+    settleCache(e);
+    return () => { e.listeners.delete(l); settleCache(e); };
+  }, [key]);
+  const snap = useSyncExternalStore(subscribe, () => entries.get(key)?.snap ?? emptySnapshot);
   useEffect(() => { load(key); }, [key]);
   const update = useCallback((fn: (v: T) => T) => updateKey(key, fallback, fn), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const value = snap.version != null ? ((snap.value as T | null) ?? fallback()) : null;
@@ -313,49 +423,108 @@ export function useDoc<T>(key: string, fallback: () => T) {
     update,
     status: snap.status,
     error: snap.error,
-    retry: () => (entry(key).pending != null ? flush(key) : load(key, true)),
+    retry: () => (entries.get(key)?.pending != null ? flush(key) : load(key, true)),
   };
+}
+
+function createRange<T>(from: string, to: string) {
+  const values = new Map<string, T>();
+  let snapshot = new Map<string, T>();
+  let listener: (() => void) | undefined;
+  let queued = false;
+  let visits = 0;
+
+  // Batch cache changes from one range response into a single immutable React snapshot.
+  const publish = () => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      if (!listener) return;
+      snapshot = new Map(values);
+      listener();
+    });
+  };
+  const observer: RangeObserver = {
+    from, to,
+    accept: (e) => {
+      if (import.meta.env.DEV) visits++;
+      if (!e.loaded || e.value == null) {
+        if (values.delete(e.key) && listener) publish();
+      } else if (values.get(e.key) !== e.value) {
+        values.set(e.key, e.value as T);
+        if (listener) publish();
+      }
+    },
+    visits: import.meta.env.DEV ? () => visits : undefined,
+  };
+
+  const subscribe = (onChange: () => void) => {
+    const kind = kindOf(from);
+    const observers = rangeObservers.get(kind) ?? new Set<RangeObserver>();
+    observers.add(observer);
+    rangeObservers.set(kind, observers);
+    for (const e of cachedRange(observer)) {
+      observer.accept(e);
+      settleCache(e);
+    }
+    snapshot = new Map(values);
+    listener = onChange;
+    return () => {
+      listener = undefined;
+      observers.delete(observer);
+      if (!observers.size) rangeObservers.delete(kind);
+      // Releasing the range can evict entries and change the sorted index.
+      for (const e of [...cachedRange(observer)]) settleCache(e);
+      values.clear();
+      snapshot = new Map();
+    };
+  };
+  return { subscribe, snapshot: () => snapshot };
 }
 
 /** Every document of one kind between two keys. They join the shared store, so edits elsewhere show here at once. */
 export function useRange<T>(from: string, to: string) {
-  const [keys, setKeys] = useState<string[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const range = useMemo(() => createRange<T>(from, to), [from, to]);
+  const snapshot = useSyncExternalStore(range.subscribe, range.snapshot);
+  const [result, setResult] = useState<{ range: typeof range; ready: boolean; error: string | null }>();
   const [n, setN] = useState(0);
-  const [, tick] = useState(0);
   useEffect(() => {
     let live = true;
-    setError(null);
+    setResult((prior) => prior?.range === range && prior.error ? { ...prior, error: null } : prior);
     api.range<T>(from, to)
       .then((list) => {
         if (!live) return;
         for (const d of list) {
           const e = entry(d.key);
-          if (e.pending == null && !e.inflight && (!e.loaded || d.version >= e.version)) {
-            e.value = d.value; e.version = d.version; e.loaded = true; e.status = 'saved'; emit(e);
+          if (!hasWrite(e) && d.version >= e.version && (!e.loaded || d.version > e.version)) {
+            e.value = d.value;
+            e.version = d.version;
+            e.loaded = true;
+            e.status = 'saved';
+            e.error = null;
+            emit(e);
           }
         }
-        setKeys(list.map((d) => d.key));
+        setResult({ range, ready: true, error: null });
       })
-      .catch((e) => { if (live) setError(e.message); });
+      .catch((e) => {
+        if (live) setResult((prior) => ({ range, ready: prior?.range === range && prior.ready, error: e.message }));
+      });
     return () => { live = false; };
-  }, [from, to, n]);
-  // re-render when any document of this kind and range changes (also ones created after the range loaded)
-  useEffect(() => {
-    const kind = from.split(':')[0] + ':';
-    const ls: (() => void)[] = [];
-    const on = () => tick((x) => x + 1);
-    const watch = () => {
-      entries.forEach((e, k) => { if (k.startsWith(kind) && k >= from && k <= to && !e.listeners.has(on)) { e.listeners.add(on); ls.push(() => e.listeners.delete(on)); } });
-    };
-    watch();
-    const t = window.setInterval(watch, 1000);
-    return () => { window.clearInterval(t); ls.forEach((f) => f()); };
-  }, [from, to, keys]);
-  let docs: Map<string, T> | null = null;
-  if (keys) {
-    docs = new Map();
-    entries.forEach((e, k) => { if (k >= from && k <= to && k.split(':')[0] === from.split(':')[0] && e.loaded && e.value != null) docs!.set(k, e.value as T); });
-  }
-  return { docs, error, retry: () => setN((x) => x + 1) };
+  }, [from, to, range, n]);
+  return {
+    docs: result?.range === range && result.ready ? snapshot : null,
+    error: result?.range === range ? result.error : null,
+    retry: () => setN((x) => x + 1),
+  };
 }
+
+export const docStoreDebug = import.meta.env.DEV ? {
+  load,
+  idleSize: () => idleEntries.size,
+  has: (key: string) => entries.has(key),
+  idleLimit: IDLE_LIMIT,
+  rangeVisits: (from: string, to: string) => Array.from(rangeObservers.get(kindOf(from)) ?? [])
+    .find((range) => range.from === from && range.to === to)?.visits?.(),
+} : undefined;
