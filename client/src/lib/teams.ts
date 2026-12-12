@@ -7,6 +7,15 @@ import type { TeamDoc } from './model';
 
 export interface TeamMember { id: string; name: string; role: 'owner' | 'member'; you: boolean }
 export interface Team { id: string; role: 'owner' | 'member'; owner: boolean; members: TeamMember[]; value: TeamDoc; version: number; updatedAt: string }
+export interface TeamHistoryEntry {
+  id: number;
+  action: 'project-created' | 'member-added' | 'member-removed' | 'member-left' | 'ownership-transferred';
+  actorId: string;
+  actorName: string;
+  subjectId: string;
+  subjectName: string;
+  at: string;
+}
 
 let data: Team[] | null = null;
 let failed = false;

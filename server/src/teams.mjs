@@ -23,6 +23,12 @@ export function teamRoutes(app, { db, uid, fail, body, limited }) {
   /** The team projects the account is a member of, with their documents (small; the boards page shows them all). */
   app.get('/api/teams', (c) => c.json(db.teams.of(uid(c)).map((t) => view(t, uid(c)))));
 
+  app.get('/api/teams/:id/history', (c) => {
+    c.header('Cache-Control', 'no-store');
+    const history = db.teams.history(c.req.param('id'), uid(c));
+    return history ? c.json(history) : fail(c, 'not-the-owner', 404);
+  });
+
   app.post('/api/teams', async (c) => {
     const id = uid(c);
     if (limited(`team:${id}`, 30, 3600_000)) return fail(c, 'too-many', 429);
@@ -52,15 +58,15 @@ export function teamRoutes(app, { db, uid, fail, body, limited }) {
   });
 
   /** The owner removes a member, or a member leaves. The owner cannot leave (they delete the project). */
-  app.delete('/api/teams/:id/members/:user', (c) => {
+  app.delete('/api/teams/:id/members/:user', (c) => db.transaction(() => {
     const id = uid(c), t = db.teams.get(c.req.param('id')), who = c.req.param('user');
     const role = t ? db.teams.role(t.id, id) : null;
     if (!t || !role) return fail(c, 'not-a-member', 404);
     if (who === t.owner) return fail(c, 'owner-stays');
     if (who !== id && role !== 'owner') return fail(c, 'not-the-owner', 403);
-    db.teams.drop(t.id, who);
+    db.teams.drop(t.id, who, id);
     return c.json({ ok: true });
-  });
+  }, true));
 
   app.delete('/api/teams/:id', (c) => {
     const t = db.teams.get(c.req.param('id'));

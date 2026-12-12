@@ -146,6 +146,7 @@ export const api = {
 
   // focusing together
   teams: () => request<import('./teams').Team[]>('/api/teams'),
+  teamHistory: (team: string) => request<import('./teams').TeamHistoryEntry[]>(`/api/teams/${encodeURIComponent(team)}/history`),
   createTeam: (d: { name: string; description: string }) => post<import('./teams').Team>('/api/teams', d),
   addTeamMember: (team: string, id: string) => post<import('./teams').Team>(`/api/teams/${encodeURIComponent(team)}/members`, { id }),
   removeTeamMember: (team: string, id: string) => request<{ ok: true }>(`/api/teams/${encodeURIComponent(team)}/members/${encodeURIComponent(id)}`, { method: 'DELETE' }),
