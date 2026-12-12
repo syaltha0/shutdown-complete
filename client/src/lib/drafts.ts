@@ -1,4 +1,5 @@
 import type { DayDoc, Item, Settings } from './model';
+import { withJournalLock } from './outbox';
 
 /**
  * Local versions that lost a save to another device (a 409). The server's version replaces the screen, so the text
@@ -22,23 +23,40 @@ export function setDraftOwner(user: string) { if (owner !== user) { owner = user
 export const subscribeDrafts = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const draftRevision = () => rev;
 
+if (typeof window !== 'undefined') window.addEventListener('storage', (event) => {
+  if (event.key?.startsWith(prefix())) emit();
+});
+
 const fresh = (list: Draft[]) => list.filter((d) => d && typeof d.at === 'number' && typeof d.key === 'string' && 'value' in d && Date.now() - d.at < DRAFT_DAYS * 864e5).sort((a, b) => b.at - a.at).slice(0, MAX_DRAFTS);
 
 /** The drafts of one document, newest first (expired ones are gone). */
 export function readDrafts(key: string): Draft[] {
-  let list = memory.get(key) ?? [];
-  try {
-    const raw = localStorage.getItem(prefix() + key);
-    if (raw && !memory.has(key)) list = JSON.parse(raw) as Draft[];
-  } catch { /* storage unavailable: the session's own copy */ }
-  const kept = fresh(Array.isArray(list) ? list : []);
-  if (!Array.isArray(list) || kept.length !== list.length) write(key, kept);
+  const stored = storedDrafts(key);
+  const kept = fresh(stored);
+  if (kept.length !== stored.length) {
+    void changeDrafts(key, () => {
+      const latest = storedDrafts(key);
+      const current = fresh(latest);
+      if (current.length !== latest.length) write(key, current);
+    });
+  }
   return kept;
 }
 
+function storedDrafts(key: string): Draft[] {
+  let list = memory.get(key);
+  if (!list) try {
+    const raw = localStorage.getItem(prefix() + key);
+    list = raw ? JSON.parse(raw) as Draft[] : [];
+  } catch { /* storage unavailable */ }
+  return Array.isArray(list) ? list : [];
+}
+
 function write(key: string, list: Draft[]) {
-  if (list.length) memory.set(key, list); else memory.delete(key);
-  try { if (list.length) localStorage.setItem(prefix() + key, JSON.stringify(list)); else localStorage.removeItem(prefix() + key); } catch { /* kept in memory */ }
+  try {
+    if (list.length) localStorage.setItem(prefix() + key, JSON.stringify(list)); else localStorage.removeItem(prefix() + key);
+    memory.delete(key);
+  } catch { memory.set(key, list); }
 }
 
 /** Compare two documents regardless of key order. */
@@ -47,16 +65,42 @@ export function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
 }
 
-export function saveDraft(key: string, value: unknown, serverVersion: number): Draft {
-  const d: Draft = { key, at: Date.now(), value: JSON.parse(JSON.stringify(value)), serverVersion };
-  const old = readDrafts(key).filter((x) => !same(x.value, value));
-  write(key, fresh([d, ...old]));
-  live.add(key);
-  emit();
-  return d;
+function changeDrafts(key: string, change: () => void) {
+  const id = prefix() + key;
+  return navigator.locks ? navigator.locks.request(id, change) : withJournalLock(id, change);
 }
 
-export function clearDrafts(key: string) { write(key, []); live.delete(key); emit(); }
+export function saveDrafts(key: string, values: unknown[], serverVersion: number) {
+  return changeDrafts(key, () => {
+    let drafts = fresh(storedDrafts(key));
+    for (const value of values) {
+      // The notice uses the timestamp to reset its comparison when the selected draft changes.
+      const at = Math.max(Date.now(), (drafts[0]?.at ?? 0) + 1);
+      const draft: Draft = { key, at, value: JSON.parse(JSON.stringify(value)), serverVersion };
+      drafts = [draft, ...drafts.filter((old) => !same(old.value, value))];
+    }
+    write(key, fresh(drafts));
+    live.add(key);
+    emit();
+  });
+}
+
+export function clearDrafts(key: string) {
+  write(key, []);
+  live.delete(key);
+  emit();
+}
+
+export function retireDraft(key: string, value: unknown) {
+  return changeDrafts(key, () => {
+    const drafts = fresh(storedDrafts(key));
+    const remaining = drafts.filter((draft) => !same(draft.value, value));
+    if (remaining.length === drafts.length) return;
+    write(key, remaining);
+    if (!remaining.length) live.delete(key);
+    emit();
+  });
+}
 
 /** Every document with a kept draft (this session's and the ones stored before). */
 export function draftKeys(): string[] {

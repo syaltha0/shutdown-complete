@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { api, ApiError, type Doc } from './api';
-import { keepPending, openOutbox } from './outbox';
-import { clearDrafts, readDrafts, same, saveDraft, setDraftOwner } from './drafts';
+import { forgetPending, keepPending, openOutbox, type PendingWrite } from './outbox';
+import { retireDraft, same, saveDrafts, setDraftOwner } from './drafts';
 
 export type SaveStatus = 'loading' | 'saved' | 'saving' | 'unsaved' | 'error' | 'conflict' | 'offline';
 
@@ -21,7 +21,8 @@ interface Entry {
   loaded: boolean;
   status: SaveStatus;
   error: string | null;
-  pending: unknown | null; // the value waiting to be saved
+  pending: PendingWrite | null;
+  recovered?: PendingWrite[]; // independent journal entries for this document
   inflight: boolean;
   sentAt?: number; // when the save in flight left
   timer?: number;
@@ -37,12 +38,27 @@ const entries = new Map<string, Entry>();
 const queueListeners = new Set<() => void>();
 export async function restorePending(user: string) {
   setDraftOwner(user);
-  for (const doc of await openOutbox(user)) {
-    const e = entry(doc.key);
-    e.edits = (e.edits ?? 0) + 1;
-    e.value = e.pending = doc.value; e.version = doc.version; e.loaded = true; e.status = 'offline'; emit(e);
+  const affected = new Set<Entry>();
+  for (const write of await openOutbox(user)) {
+    const e = entry(write.key);
+    (e.recovered ??= []).push(write);
+    affected.add(e);
   }
+  for (const e of affected) { if (nextRecovered(e)) emit(e); }
   if (navigator.onLine) retryPending();
+}
+
+function nextRecovered(e: Entry) {
+  if (e.pending || e.inflight) return false;
+  const write = e.recovered?.shift();
+  if (!write) return false;
+  e.edits = (e.edits ?? 0) + 1;
+  e.pending = write;
+  e.value = write.value;
+  e.version = write.version;
+  e.loaded = true;
+  e.status = navigator.onLine ? 'unsaved' : 'offline';
+  return true;
 }
 function retryPending() { entries.forEach((e, k) => { if (e.pending != null) { e.status = 'unsaved'; void flush(k); } }); }
 
@@ -129,8 +145,10 @@ function load(key: string, force = false, background = false): Promise<void> {
 async function flush(key: string, keepalive = false, restore?: { value: unknown; version: number }) {
   const e = entry(key);
   window.clearTimeout(e.timer);
-  if (e.inflight || (!restore && e.pending == null)) return;
-  const v = restore ? restore.value : e.pending;
+  const sent = e.pending;
+  const write = restore ?? sent;
+  if (e.inflight || !write) return;
+  const v = write.value;
   const previousStatus = e.status;
   e.pending = null;
   e.inflight = true;
@@ -139,32 +157,45 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
   emit(e);
   judgeOutage(); // a save that never answers counts too
   try {
-    const doc: Doc<unknown> = await api.put(key, v, restore?.version ?? e.version, keepalive);
+    const doc: Doc<unknown> = await api.put(key, v, write.version, keepalive);
     saveWorked();
-    if (readDrafts(key).some((d) => same(d.value, v))) clearDrafts(key);
     e.version = doc.version;
+    const next = e.pending as PendingWrite | null; // updates can arrive while the PUT is in flight
+    if (next) {
+      e.pending = keepPending({ key, value: next.value, version: doc.version });
+      forgetPending(next);
+    }
     if (restore && e.pending == null) e.value = doc.value;
     e.status = e.pending != null ? 'unsaved' : 'saved';
     e.error = null;
+    await retireDraft(key, v);
+    if (sent) forgetPending(sent);
     return 'saved';
   } catch (err) {
     if (err instanceof ApiError && err.status === 409 && err.body?.current) {
       saveWorked(); // the server answered
       const cur = err.body.current as Doc<unknown>;
-      const mine = e.pending ?? v; // the newest local text (edits made while the save was out sit on top of it)
-      if (!restore && !same(v, mine) && !same(v, cur.value)) saveDraft(key, v, cur.version);
-      if ((!restore || e.pending != null) && !same(mine, cur.value)) saveDraft(key, mine, cur.version);
+      const next = e.pending as PendingWrite | null;
       e.version = cur.version;
       e.value = cur.value;
       e.pending = null;
       e.status = 'conflict';
+      const lost: unknown[] = [];
+      for (const edit of [sent, next]) {
+        if (edit && !same(edit.value, cur.value)) lost.push(edit.value);
+      }
+      if (lost.length) await saveDrafts(key, lost, cur.version);
+      if (sent && same(sent.value, cur.value)) await retireDraft(key, sent.value);
+      if (sent) forgetPending(sent);
+      if (next) forgetPending(next);
       return 'changed';
     } else if (restore) {
       // The draft is already stored. A replacement must be retried explicitly.
       e.status = e.pending != null ? 'unsaved' : previousStatus;
       return 'failed';
     } else {
-      if (e.pending == null) e.pending = v; // keep it for the retry
+      if (e.pending == null) e.pending = sent; // keep it for the retry
+      else if (sent) forgetPending(sent); // a newer edit from this page supersedes it
       const offline = err instanceof ApiError && err.status === 0;
       e.status = offline ? 'offline' : 'error';
       e.error = offline ? null : err instanceof Error ? err.message : 'Could not save';
@@ -178,7 +209,7 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
     e.inflight = false;
     e.sentAt = undefined;
     judgeOutage();
-    keepPending(e.pending == null ? null : { key, value: e.pending, version: e.version }, key);
+    nextRecovered(e);
     emit(e);
     if (e.refreshQueued && e.pending == null && e.listeners.size) refreshKey(key, REFRESH_INTERVAL);
     if (e.pending != null && e.status !== 'error' && e.status !== 'offline') e.timer = window.setTimeout(() => flush(key), DEBOUNCE);
@@ -194,11 +225,12 @@ export async function saveKey(key: string) {
 export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) => T) {
   const e = entry(key);
   if (!e.loaded) await load(key);
-  const next = fn(((e.pending ?? e.value) as T | null) ?? fallback());
+  const next = fn((e.value as T | null) ?? fallback());
   e.edits = (e.edits ?? 0) + 1;
   e.value = next;
-  e.pending = next;
-  keepPending({ key, value: next, version: e.version }, key);
+  const previous = e.pending;
+  e.pending = keepPending({ key, value: next, version: e.version });
+  if (previous) forgetPending(previous);
   if (e.status !== 'error' && e.status !== 'offline') e.status = 'unsaved';
   emit(e);
   window.clearTimeout(e.timer);
