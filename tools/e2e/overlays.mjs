@@ -145,6 +145,12 @@ try {
   const startTriage = 'button:text-matches("go through inbox|sırayla işle","i")';
   const importSchedule = 'section[aria-labelledby="s-sched"] button[aria-label]:text-matches("^Import$|^İçe aktar$","i")';
   const cases = [
+   ['sync-details', day, async page => {
+     await page.locator('.notes-area').waitFor();
+     await page.context().setOffline(true);
+     await page.locator('.notes-area').fill('Queued overlay check');
+     await click(page, '.offline-queue .sync-details-trigger');
+   }, 'dialog.sync-details[open]'],
    ['palette','/','Control+k','.command-palette'],
    ['keys','/','?','.keys-sheet[open]'],
    ['capture','/','.tabbar button[aria-label]','.quick-capture','phone'],
@@ -624,6 +630,7 @@ try {
           failures.push(failure);
           console.error(failure);
         } finally {
+          if (id === 'sync-details') await context.setOffline(false);
           if (declinePath) {
             page.off('request', trackDecline);
             await accounts[lang].call(declinePath, undefined, 'DELETE');

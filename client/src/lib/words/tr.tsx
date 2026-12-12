@@ -228,6 +228,12 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   serverDown: (n) => `Sunucuya ulaşılamıyor · ${n} değişiklik bekliyor`,
   lastSavedAt: (t: string) => `son kayıt ${t}`,
   offlineKept: 'Bağlantı gelince kaydedilir.',
+  syncDetails: {
+    open: 'Ayrıntılar', title: 'Eşitleme ayrıntıları', waiting: 'Eşitlenmeyi bekliyor',
+    failed: (reason: string) => `Kaydedilemedi · ${reason}`, rejected: 'Sunucu değişikliği kabul etmedi',
+    unreachable: 'Sunucuya ulaşılamadı', conflict: 'Çakışma taslağı var',
+    clear: 'Eşitlenmeyi bekleyen değişiklik yok.', teamProject: 'Ekip projesi',
+  },
   offlinePending: (n) => `Çevrimdışı · ${n} değişiklik bekliyor`,
   locale: 'tr-TR',
   signInWithPasskey: 'Geçiş anahtarıyla giriş yap',

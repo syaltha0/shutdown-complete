@@ -36,6 +36,22 @@ interface Entry {
 
 const entries = new Map<string, Entry>();
 const queueListeners = new Set<() => void>();
+let pendingRevision = 0;
+export const pendingDocRevision = () => pendingRevision;
+export const subscribePendingDocs = (listener: () => void) => {
+  queueListeners.add(listener);
+  return () => { queueListeners.delete(listener); };
+};
+
+/** One summary per affected document in the signed-in page's store, including recovered writes. */
+export function pendingDocs() {
+  return [...entries].flatMap(([key, e]) => {
+    if (!e.pending && !e.inflight && !e.recovered?.length) return [];
+    const team = key.startsWith('team:') ? e.value as { name?: string } | null : null;
+    return [{ key, status: e.status, error: e.error, name: team?.name }];
+  });
+}
+
 export async function restorePending(user: string) {
   setDraftOwner(user);
   const affected = new Set<Entry>();
@@ -111,6 +127,7 @@ function entry(key: string): Entry {
 }
 
 function emit(e: Entry) {
+  pendingRevision++;
   queueListeners.forEach((l) => l());
   e.snap = { value: e.value, version: e.loaded ? e.version : null, status: e.status, error: e.error };
   e.listeners.forEach((l) => l());

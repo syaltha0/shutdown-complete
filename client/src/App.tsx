@@ -5,6 +5,7 @@ import { api, signedOut, type AuthState, type User } from './lib/api';
 import { navigate, navigateSection, onLinkClick, usePath } from './lib/router';
 import { useDoc, restorePending } from './lib/useDoc';
 import { OfflineQueue } from './components/OfflineQueue';
+import { SyncDetailsProvider } from './components/SyncDetails';
 import { ConflictDraft } from './components/ConflictDraft';
 import { defaultSettings, type Settings } from './lib/model';
 import { dict, getLang, setLang, useT } from './lib/i18n';
@@ -352,8 +353,10 @@ function Shell() {
       </OverlayDialog>
 
       <main className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
-        <CanvasNotices path={path} grouped={dayCanvas} />
-        <Suspense fallback={<ScreenLoading />}>{r?.el}<Stagger key={path} /></Suspense>
+        <SyncDetailsProvider>
+          <CanvasNotices path={path} grouped={dayCanvas} />
+          <Suspense fallback={<ScreenLoading />}>{r?.el}<Stagger key={path} /></Suspense>
+        </SyncDetailsProvider>
       </main>
       <FocusRunner />
       <BlockReminders />

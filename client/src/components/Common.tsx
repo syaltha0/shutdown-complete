@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useT } from '../lib/i18n';
 import type { SaveStatus } from '../lib/useDoc';
+import { SyncDetailsButton } from './SyncDetails';
 
 /** Quiet placeholder for a lazy-loaded screen while its chunk arrives. */
 export function ScreenLoading({ label, full }: { label?: string; full?: boolean }) {
@@ -52,7 +53,10 @@ export function DocNotice({ status, error, retry }: { status: SaveStatus; error:
     return (
       <div className="notice error" role="alert">
         <span>{error || T.somethingWrong} {T.errorKept}</span>
-        <button type="button" className="btn ghost" onClick={retry}>{T.retry}</button>
+        <span className="sync-notice-actions">
+          <SyncDetailsButton />
+          <button type="button" className="btn ghost" onClick={retry}>{T.retry}</button>
+        </span>
       </div>
     );
   }
