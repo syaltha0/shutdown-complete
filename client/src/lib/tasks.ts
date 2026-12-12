@@ -22,9 +22,11 @@ export const isActive = (t: Item) => isOpen(t) && !t.someday;
 const daysTo = (d: string) => Math.round((parseISODate(d).getTime() - parseISODate(today()).getTime()) / 86400000);
 
 /** Open prerequisites that still block a task (derived: completed, cancelled, or deleted prerequisites clear it). */
-export function blockedBy(t: Item, items: readonly Item[]): Item[] {
+type TaskLookup = readonly Item[] | ReadonlyMap<string, Item>;
+
+export function blockedBy(t: Item, items: TaskLookup): Item[] {
   if (!t.after?.length) return [];
-  const byId = new Map(items.map((x) => [x.id, x]));
+  const byId = 'get' in items ? items : new Map(items.map((x) => [x.id, x]));
   const out: Item[] = [];
   const seen = new Set<string>();
   for (const id of t.after) {
@@ -36,7 +38,7 @@ export function blockedBy(t: Item, items: readonly Item[]): Item[] {
   return out;
 }
 
-export const isBlocked = (t: Item, items: readonly Item[]): boolean => isOpen(t) && blockedBy(t, items).length > 0;
+export const isBlocked = (t: Item, items: TaskLookup): boolean => isOpen(t) && blockedBy(t, items).length > 0;
 
 /** True if making `taskId` wait for `prereqId` would introduce a direct or indirect dependency cycle. */
 export function wouldCycle(taskId: string, prereqId: string, items: readonly Item[]): boolean {
@@ -56,8 +58,7 @@ export function wouldCycle(taskId: string, prereqId: string, items: readonly Ite
 }
 
 /** Whether a task belongs in a collection (or a list, by its id). */
-export function inView(t: Item, view: string, items: readonly Item[] = []): boolean {
-  const now = today();
+export function inView(t: Item, view: string, items: TaskLookup = [], now = today()): boolean {
   switch (view) {
     case 'all': return !t.done;
     case 'someday': return isOpen(t) && !!t.someday;
@@ -130,8 +131,7 @@ export function recurWords(W: Words, r: Recur): string {
 export const dueShort = (d: string) => shortDate(d);
 export { daysTo };
 
-export function matchesFilter(t: Item, f: import('./model').SavedTaskFilter): boolean {
-  const now = today();
+export function matchesFilter(t: Item, f: import('./model').SavedTaskFilter, now = today()): boolean {
   return (!f.list || listOf(t) === f.list) && (!f.tag || !!t.tags?.includes(f.tag)) && (!f.priority || String(t.priority ?? '') === f.priority)
     && (f.status === 'completed' ? !!t.done : isOpen(t)) && (!f.date || (f.date === 'none' ? !t.due : !!t.due && (f.date === 'today' ? t.due === now : f.date === 'week' ? displayWeekOf(t.due) === displayWeekOf(now) : f.date === 'late' ? t.due < now : (!f.from || t.due >= f.from) && (!f.to || t.due <= f.to))));
 }

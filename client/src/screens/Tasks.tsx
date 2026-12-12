@@ -7,6 +7,7 @@ import { PlannedBlocks } from '../components/TaskBlockLink';
 import './TasksExtras.css';
 import { toDay } from './DayTaskLists';
 import { useWholeRows } from './useWholeRows';
+import { TasksRows } from './TasksRows';
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TimeSelect } from '../components/TimeSelect';
 import { Checklist } from '../components/Checklist';
@@ -43,6 +44,7 @@ const loadScheduleDraft = () => import('../components/ScheduleDraftDialog');
 const ScheduleDraftDialog = lazy(() => loadScheduleDraft().then((m) => ({ default: m.ScheduleDraftDialog })));
 
 const TINTS: LabelColor[] = ['blue', 'green', 'amber', 'red', 'grey'];
+const noTasks: Item[] = [];
 /** reminders, in minutes before the due time */
 const REMINDS = [0, 5, 15, 30, 60, 120, 1440];
 function safeUrl(v?: string): string | undefined {
@@ -86,7 +88,9 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const T = useT();
   const { value: doc, update, status, error, retry } = useDoc<InboxDoc>('inbox', emptyInbox);
   useEffect(() => { if (doc?.trash?.some((x) => Date.parse(x.deletedAt) <= Date.now() - 30 * 86400000)) update((b) => cleanTrash(b)); }, [doc, update]);
-  const items = doc?.items ?? [];
+  const items = doc?.items ?? noTasks;
+  const date = today();
+  const byId = useMemo(() => new Map(items.map((t) => [t.id, t])), [items]);
   const lists = listsOf(doc ?? emptyInbox(), T);
   const allTags = useMemo(() => [...new Set(items.flatMap((t) => t.tags ?? []))].sort((a, b) => a.localeCompare(b)), [items]);
   // the address names a collection, a list, or a tag (tag:<name>)
@@ -166,13 +170,34 @@ function InboxTasks({ view: asked }: { view?: string }) {
     }
     update((b) => ({ ...b, items: b.items.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
   };
-  const matches = (t: Item) => taskMatches(t, q);
-  const shown = sortTasks(items.filter((t) => (filter ? matchesFilter(t, filter) : inView(t, view, items)) && matches(t)), sort);
+  const shown = useMemo(() => view === 'trash' ? noTasks : sortTasks(items.filter((t) =>
+    (filter ? matchesFilter(t, filter, date) : inView(t, view, byId, date)) && taskMatches(t, q)), sort),
+  [items, view, filter, date, byId, q, sort]);
   // in a list, its done tasks fold away under the open ones
-  const doneHere = isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view && matches(t)), sort) : [];
-  const count = (v: string) => items.filter((t) => inView(t, v, items)).length;
-  const open = items.find((t) => t.id === openId) ?? null;
-  const waitingInInbox = items.filter((t) => isActive(t) && !t.list && !t.due && !t.start && !t.waiting && !t.repeat);
+  const doneHere = useMemo(() => isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view && taskMatches(t, q)), sort) : noTasks,
+    [items, isList, view, q, sort]);
+  const { counts, openCount } = useMemo(() => {
+    const counts = new Map<string, number>();
+    const increment = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+    let openCount = 0;
+    for (const t of items) {
+      if (isOpen(t)) openCount++;
+      for (const collection of COLLECTIONS) {
+        if (inView(t, collection, byId, date)) increment(collection);
+      }
+      if (t.done) continue;
+      const list = listOf(t);
+      if (!(COLLECTIONS as readonly string[]).includes(list) && !list.startsWith(TAG)) increment(list);
+      for (const tag of new Set(t.tags)) increment(TAG + tag);
+    }
+    return { counts, openCount };
+  }, [items, byId, date]);
+  const savedFilters = doc?.filters;
+  const filterCounts = useMemo(() => savedFilters?.map((f) => items.filter((t) => matchesFilter(t, f, date)).length), [savedFilters, items, date]);
+  const count = (v: string) => counts.get(v) ?? 0;
+  const open = openId === null ? null : byId.get(openId) ?? null;
+  const waitingInInbox = useMemo(() => items.filter((t) => isActive(t) && !t.list && !t.due && !t.start && !t.waiting && !t.repeat), [items]);
+  useLayoutEffect(() => { if (taskRows.current) taskRows.current.scrollTop = 0; }, [view, q]);
 
   /** Ticked: a repeating task comes back on its next date, any other is done (both can be undone). */
   const tick = (t: Item) => {
@@ -243,23 +268,49 @@ function InboxTasks({ view: asked }: { view?: string }) {
     if (e.button !== 0) return;
     e.preventDefault();
     const x0 = e.clientX, y0 = e.clientY;
-    let moved = false, over: Over = null;
+    const rows = taskRows.current;
+    const scrollport = rows && getComputedStyle(rows).overflowY === 'auto' ? rows : document.scrollingElement;
+    let x = x0, y = y0, moved = false, over: Over = null, frame = 0;
+    const updateTarget = () => {
+      over = overAt(x, y, t.id);
+      setDrag({ t, x, y, over });
+    };
+    const scroll = () => {
+      frame = 0;
+      if (!scrollport || !rows) return;
+      const bounds = rows.getBoundingClientRect();
+      const top = Math.max(0, bounds.top);
+      const bottom = Math.min(innerHeight, bounds.bottom);
+      if (x < bounds.left || x > bounds.right || y < top || y > bottom) return;
+      const speed = y < top + 36 ? -18 : y > bottom - 36 ? 18 : 0;
+      if (!speed) return;
+      scrollport.scrollTop += speed;
+      frame = requestAnimationFrame(scroll);
+    };
     const move = (ev: PointerEvent) => {
       if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
       moved = true;
-      over = overAt(ev.clientX, ev.clientY, t.id);
-      setDrag({ t, x: ev.clientX, y: ev.clientY, over });
+      x = ev.clientX;
+      y = ev.clientY;
+      updateTarget();
+      if (!frame) frame = requestAnimationFrame(scroll);
     };
-    const end = (drop: boolean) => () => {
+    const onScroll = () => { if (moved) updateTarget(); };
+    const end = (drop: boolean) => (ev: PointerEvent) => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
       setDrag(null);
-      if (!drop || !over) return;
+      if (!drop || !moved) return;
+      over = overAt(ev.clientX, ev.clientY, t.id);
+      if (!over) return;
       if (over.kind === 'row') reorder(t.id, over.id, over.after);
       else dropOn(t, over.view);
     };
     const up = end(true), cancel = end(false);
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', cancel);
@@ -285,7 +336,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
         fullOrder = [...visibleItems, ...sortTasks(hidden, 'manual')];
       }
       const changes = assignSortOrder(fullOrder, id);
-      const at = b.items.map((x, i) => (ids.includes(x.id) ? i : -1)).filter((i) => i >= 0);
+      const at = b.items.map((x, i) => (visibleSet.has(x.id) ? i : -1)).filter((i) => i >= 0);
       const next = [...b.items];
       at.forEach((i, k) => { next[i] = byId.get(ids[k])!; });
       for (let i = 0; i < next.length; i++) {
@@ -312,7 +363,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const [sel, setSel] = useState<Set<string> | null>(null);
   useEffect(() => setSel(null), [view]);
   const pick = (id: string) => setSel((s) => { const n = new Set(s ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const picked = items.filter((t) => sel?.has(t.id));
+  const picked = useMemo(() => sel?.size ? items.filter((t) => sel.has(t.id)) : noTasks, [items, sel]);
+  const allShownPicked = !!sel && shown.length > 0 && sel.size >= shown.length && shown.every((t) => sel.has(t.id));
   const [templateDialog, setTemplateDialog] = useState<'save' | 'browse' | null>(null);
   const saveTemplate = (name: string) => {
     if (!picked.length) return;
@@ -412,6 +464,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
     const list = lists.find((l) => l.id === listOf(t));
     const steps = t.steps?.length ? `${t.steps.filter((s) => s.done).length}/${t.steps.length}` : '';
     const active = isOpen(t);
+    const blockers = active ? blockedBy(t, byId) : noTasks;
     const late = t.due && active && daysTo(t.due) < 0;
     return (
       <li key={t.id} data-id={t.id} className={`tk-row${t.id === openId ? ' on' : ''}${sel?.has(t.id) ? ' picked' : ''}${t.waiting ? ' waiting' : ''}${t.done ? ' done' : ''}${t.cancelled ? ' cancelled' : ''}${t.priority ? ` p${t.priority}` : ''}${drag?.t.id === t.id ? ' lifted' : ''}${drag?.over?.kind === 'row' && drag.over.id === t.id ? (drag.over.after ? ' drop-after' : ' drop-before') : ''}`}>
@@ -452,7 +505,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             {(t.percent ?? 0) > 0 && active && <span className="tk-pc"><i><b style={{ width: `${t.percent}%` }} /></i>{t.percent}%</span>}
             {(t.spent || t.estimate) && <span className={t.spent && t.estimate && t.spent > t.estimate ? 'over' : ''}>{t.spent ? T.tkSpent(duration(t.spent), t.estimate ? duration(t.estimate) : '') : duration(t.estimate!)}</span>}
             {t.waiting && <span>{T.tkWaiting}{t.waitingNote ? ` · ${t.waitingNote}` : ''}{t.review ? ` · ${T.tkReview}: ${shortDate(t.review)}` : ''}</span>}
-            {(() => { const bs = isOpen(t) ? blockedBy(t, items) : []; return bs.length > 0 ? <span className="tk-blocked-by">{T.tkWaitsForRow(bs.map((b) => b.text).join(', '))}</span> : null; })()}
+            {blockers.length > 0 && <span className="tk-blocked-by">{T.tkWaitsForRow(blockers.map((b) => b.text).join(', '))}</span>}
             {t.notes && <span className="tk-has" aria-label={T.tkNotes}><IconNotes /></span>}
             {t.location && <span className="tk-has" aria-label={T.tkLocation} title={t.location}><IconMapPin /></span>}
             {safeUrl(t.url) && <span className="tk-has" aria-label={T.tkUrl} title={safeUrl(t.url)}><IconLink /></span>}
@@ -476,7 +529,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
       <div className="title-row">
         <div>
           <h1>{T.tkTitle}</h1>
-          {view !== 'trash' && <p className="sub num">{doc ? T.tkSummary(items.filter(isOpen).length, count('today')) : ' '}</p>}
+          {view !== 'trash' && <p className="sub num">{doc ? T.tkSummary(openCount, count('today')) : ' '}</p>}
         </div>
         <div className="title-actions"><SaveStamp status={status} /></div>
       </div>
@@ -491,7 +544,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             ))}
           </ul>
           <ul className="tk-views"><li><button type="button" aria-current={view === 'trash' ? 'page' : undefined} onClick={() => go('trash')}>{T.tkTrash}</button></li></ul><h3 className="tk-side-h">{T.tkFilters}</h3>
-          <ul className="tk-views">{doc?.filters?.map((f) => <li key={f.id}><button type="button" aria-current={view === f.id ? 'page' : undefined} onClick={() => go(f.id)}><span>{f.name}</span><span className="num">{items.filter((t) => matchesFilter(t, f)).length || ''}</span></button></li>)}</ul>
+          <ul className="tk-views">{savedFilters?.map((f, i) => <li key={f.id}><button type="button" aria-current={view === f.id ? 'page' : undefined} onClick={() => go(f.id)}><span>{f.name}</span><span className="num">{filterCounts?.[i] || ''}</span></button></li>)}</ul>
 
           <div className="tk-filter-empty">{!doc?.filters?.length && <RoundAction title={T.tkFilterNew} hint={T.tkFilterEmptyHint} onClick={() => { setToolsOpen(false); setEditingFilter(newFilterDraft()); }} />}</div>
           <ListsPart lists={lists} view={view} count={count} go={go} doc={doc} update={update} target={target} />
@@ -583,7 +636,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
               </li>
             ))}</ul>
           </> : <p className="empty tk-empty">{T.tkTrashEmpty}</p>)}
-          {shown.length > 0 && <ul className="tk-list">{shown.map(row)}</ul>}
+          {shown.length > 0 && <TasksRows key={JSON.stringify([view, q])} items={shown} row={row} />}
           {view !== 'trash' && doc && shown.length === 0 && <p className="empty tk-empty">{q.trim() ? T.tkNoMatch : T.tkEmpty[view as keyof typeof T.tkEmpty] ?? T.tkEmpty.list}</p>}
           {(doneHere.length > 0 || (view === 'completed' && shown.length > 0)) && (
             <div className="tk-done-bar">
@@ -592,12 +645,12 @@ function InboxTasks({ view: asked }: { view?: string }) {
               <button type="button" className="card-link quiet" onClick={clearDone}>{T.tkDeleteDone}</button>
             </div>
           )}
-          {showDone && doneHere.length > 0 && <ul className="tk-list">{doneHere.map(row)}</ul>}
+          {showDone && doneHere.length > 0 && <TasksRows key={JSON.stringify([view, q, 'done'])} items={doneHere} row={row} />}
           </div>
           {sel && (
             <div className="tk-bulk" role="toolbar" aria-label={T.tkPickedN(picked.length)}>
               <span className="num tk-bulk-n">{T.tkPickedN(picked.length)}</span>
-              <button type="button" className="card-link quiet" onClick={() => setSel(picked.length === shown.length ? new Set() : new Set(shown.map((t) => t.id)))}>{picked.length === shown.length && shown.length ? T.tkPickNone : T.tkPickAll}</button>
+              <button type="button" className="card-link quiet" onClick={() => setSel(allShownPicked ? new Set() : new Set(shown.map((t) => t.id)))}>{allShownPicked ? T.tkPickNone : T.tkPickAll}</button>
               <span className="tk-bulk-acts" aria-disabled={!picked.length}>
                 <button className="btn" disabled={!openPicked.length || planning} onClick={() => planPicked(today())}>{T.tkPlanToday}</button>
                 <button className="btn" disabled={!openPicked.length || planning} onClick={() => planPicked(addDays(today(), 1))}>{T.tkPlanTomorrow}</button>
