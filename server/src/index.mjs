@@ -30,7 +30,7 @@ import { Readable } from 'node:stream';
 import { review, WEEK, weeklyMails } from './weekly.mjs';
 import { appOrigin as APP_URL, mailEnabled, sendTestMail, sendMail, sendApproved, sendEmailChange, sendEmailChanged, sendInvite, sendPasswordChanged, sendRequest, sendReset, sendVerify, sendWaiting } from './mail.mjs';
 import { b64url, newChallenge, verifyAssertion, verifyRegistration } from './webauthn.mjs';
-import { eventsBetween, feedProblem, feedState, forgetFeed, loadFeed, parseFeed, RANGE_DAYS } from './calendar.mjs';
+import { checkFeed, eventsBetween, feedProblem, feedState, forgetFeed, loadFeed, parseFeed, RANGE_DAYS } from './calendar.mjs';
 
 const PROD = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT || 3000);
@@ -1216,18 +1216,16 @@ app.get('/api/calendar', async (c) => {
   return c.json({ days, errors });
 });
 
-/** Tries a feed address before it is saved: can it be fetched, is it a calendar, how many events are coming. */
+/** Checks reachability and previews how upcoming events appear in the viewer's time zone. */
 app.post('/api/calendar/check', async (c) => {
   if (limited(`calcheck:${uid(c)}`, 20, 15 * 60_000)) return fail(c, 'too-many', 429);
   const b = await body(c);
   const url = String(b.url || '').trim();
   if (!url) return fail(c, 'url');
-  forgetFeed(url);
+  const tz = typeof b.tz === 'string' && validZone(b.tz) ? b.tz : 'UTC';
   try {
-    const feed = await loadFeed(url);
-    const now = new Date(), from = now.toISOString().slice(0, 10), to = new Date(now.getTime() + 30 * 86_400_000).toISOString().slice(0, 10);
-    const upcoming = Object.values(eventsBetween(feed, from, to, validZone(b.tz) ? b.tz : 'UTC')).reduce((n, l) => n + l.length, 0);
-    return c.json({ ok: true, upcoming });
+    c.header('Cache-Control', 'no-store');
+    return c.json(await checkFeed(url, tz));
   } catch (e) {
     return fail(c, `cal-${e.code || 'unreachable'}`);
   }

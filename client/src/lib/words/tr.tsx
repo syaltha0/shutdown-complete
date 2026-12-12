@@ -1383,6 +1383,13 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   calHowTo: 'Etkinlikleri planlarının yanında görmek için takvimini iCal adresiyle bağla.',
   calName: 'Ad', calNamePh: 'Dersler', calUrl: 'Takvim adresi', calAdd: 'Takvimi ekle', calChecking: 'Kontrol ediliyor…',
   calAdded: (n) => `Bağlandı. Önümüzdeki 30 günde ${n} etkinlik var.`,
+  calPreview: 'Önizle',
+  calPreviewFeed: (name: string) => `${name} takvimini önizle`,
+  calPreviewCount: (n: number) => `Önümüzdeki 30 günde ${n} etkinlik · Saatler senin saat diliminde`,
+  calPreviewEmpty: 'Önizlenecek yeni etkinlik yok.',
+  calPreviewNamed: (zone: string) => `Kaynak saat dilimi: ${zone}`,
+  calPreviewUnknown: (zone: string) => `Bilinmeyen saat dilimi, ${zone} olarak yorumlandı`,
+  calPreviewTreatment: { 'all-day': 'Tüm gün', utc: 'UTC', floating: 'Saat dilimi belirtilmemiş, senin saat dilimin kullanılıyor' },
   calRemove: (n) => `${n} takvimini kaldır`, calNone: 'Bağlı takvim yok.',
   calErrors: {
     url: 'Bu bir takvim adresi değil (https:// ya da webcal:// ile başlar).',

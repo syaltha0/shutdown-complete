@@ -84,7 +84,8 @@ const WINDOWS_ZONES = {
 function zone(tzid) {
   if (!tzid) return null;
   const t = tzid.replace(/^\/[^/]*\/[^/]*\//, ''); // "/mozilla.org/20050126_1/Europe/Istanbul" style prefixes
-  const name = WINDOWS_ZONES[t.toLowerCase()] || t;
+  const key = t.toLowerCase();
+  const name = Object.hasOwn(WINDOWS_ZONES, key) ? WINDOWS_ZONES[key] : t;
   try { new Intl.DateTimeFormat('en', { timeZone: name }); return name; } catch { return null; }
 }
 
@@ -106,15 +107,16 @@ function zonedToUtc(w, tz) {
   return t;
 }
 
-/** A DTSTART/DTEND/EXDATE value as { wall, tz, utc, allDay } (floating times take the viewer's zone later). */
+/** A DTSTART/DTEND/EXDATE value (floating times take the viewer's zone later). */
 function when(value, params) {
   const v = value.trim();
   const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/.exec(v);
   if (!m) return null;
   const wall = { y: +m[1], mo: +m[2], d: +m[3], h: +(m[4] || 0), mi: +(m[5] || 0), s: +(m[6] || 0) };
   if (!m[4] || params.VALUE === 'DATE') return { wall, allDay: true };
-  if (m[7]) return { wall, tz: 'UTC', allDay: false };
-  return { wall, tz: zone(params.TZID), allDay: false };
+  if (m[7]) return { wall, tz: 'UTC', utc: true, allDay: false };
+  const tz = zone(params.TZID);
+  return { wall, tz, unknownZone: !tz && Object.hasOwn(params, 'TZID'), allDay: false };
 }
 
 /** The events of a feed: { uid, title, start, end, rrule, exdates, recurrenceId, cancelled } */
@@ -150,6 +152,7 @@ const MAX_EVENTS = 20_000, BUDGET_MS = 1_000;
 const DOW = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const wallMs = (w) => Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi, w.s || 0); // a wall time read as if it were UTC, for stepping
 const fromWallMs = (ms) => { const d = new Date(ms); return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds() }; };
+const iso = (p) => `${p.y}-${String(p.mo).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
 function parseDuration(s) {
   const m = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(String(s || '').trim());
   if (!m) return null;
@@ -228,10 +231,9 @@ function eventLengthMs(ev, viewerTz) {
  * The events between two dates (inclusive), in the viewer's zone, split by day:
  * { 'YYYY-MM-DD': [{ title, start, end, allDay }] } with start/end in minutes of that day.
  */
-export function eventsBetween(feed, from, to, viewerTz) {
+export function eventsBetween(feed, from, to, viewerTz, onInstance) {
   const out = {};
   const put = (date, e) => { (out[date] ||= []).push(e); };
-  const iso = (p) => `${p.y}-${String(p.mo).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
   const fromMs = Date.parse(`${from}T00:00:00Z`) - DAY, toMs = Date.parse(`${to}T23:59:59Z`) + DAY;
   const deadline = Date.now() + BUDGET_MS; // a feed made to be slow to unroll gets what fits in this time
   let incomplete = false;
@@ -262,6 +264,7 @@ export function eventsBetween(feed, from, to, viewerTz) {
     const description = ev.description ?? fallbackEv?.description;
     const uid = ev.uid ?? fallbackEv?.uid;
     if (start.allDay) {
+      onInstance?.(startWall, start);
       // only the days that can be asked for: an event "lasting" thousands of years must not be walked day by day
       const first = startWall < fromMs ? startWall + Math.floor((fromMs - startWall) / DAY) * DAY : startWall;
       for (let d = first; d < Math.min(startWall + Math.max(DAY, lengthMs), toMs + DAY); d += DAY) {
@@ -270,9 +273,10 @@ export function eventsBetween(feed, from, to, viewerTz) {
       }
       return;
     }
-    const tz = start.tz || fallbackEv?.start?.tz || viewerTz;
+    const tz = start.tz || viewerTz;
     // timed: the instant, then the viewer's wall clock, cut at real local midnights
     const s = zonedToUtc(fromWallMs(startWall), tz), e = s + lengthMs;
+    onInstance?.(s, start, tz);
     for (let cur = Math.max(s, fromMs); cur < Math.max(e, s + 1) && cur <= toMs;) {
       const p = partsIn(cur, viewerTz), date = iso(p);
       const startMin = p.h * 60 + p.mi;
@@ -334,6 +338,31 @@ export function eventsBetween(feed, from, to, viewerTz) {
   for (const list of Object.values(out)) list.sort((a, b) => a.start - b.start || b.end - a.end);
   if (incomplete) Object.defineProperty(out, 'incomplete', { value: true, enumerable: false });
   return out;
+}
+
+/** Check a feed without populating or invalidating the linked-calendar cache. */
+export async function checkFeed(url, viewerTz, now = Date.now()) {
+  const feed = parseFeed(await fetchFeed(url));
+  const from = iso(partsIn(now, viewerTz));
+  const to = new Date(Date.parse(`${from}T00:00:00Z`) + 30 * DAY).toISOString().slice(0, 10);
+  const todayWall = Date.parse(`${from}T00:00:00Z`);
+  const sample = [];
+  const days = eventsBetween(feed, from, to, viewerTz, (ms, start, tz) => {
+    if (ms < (start.allDay ? todayWall : now)) return;
+    const p = start.allDay ? fromWallMs(ms) : partsIn(ms, viewerTz);
+    const date = iso(p);
+    if (date > to) return;
+    const minute = start.allDay ? null : p.h * 60 + p.mi;
+    const order = wallMs(p);
+    if (sample.length === 5 && order >= sample.at(-1).order) return;
+    const treatment = start.allDay ? 'all-day' : start.utc ? 'utc' : start.tz ? 'named' : start.unknownZone ? 'unknown' : 'floating';
+    // Only interpretation data crosses this boundary. Feed text can contain private addresses or tokens.
+    sample.push({ order, event: { date, minute, treatment, ...(treatment === 'named' || treatment === 'unknown' ? { zone: tz } : {}) } });
+    sample.sort((a, b) => a.order - b.order);
+    if (sample.length > 5) sample.pop();
+  });
+  const upcoming = Object.values(days).reduce((n, list) => n + list.length, 0);
+  return { ok: true, upcoming, preview: sample.map(({ event }) => event) };
 }
 
 // ---------------- the feeds of an account, cached ----------------

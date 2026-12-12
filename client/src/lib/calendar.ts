@@ -9,6 +9,15 @@ export interface CalEvent { uid?: string; location?: string; description?: strin
 
 export const viewerZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
 
+export type CalendarPreview = { date: string; minute: number | null } & (
+  { treatment: 'all-day' | 'utc' | 'floating' } | { treatment: 'named' | 'unknown'; zone: string }
+);
+export type CalendarCheck = Awaited<ReturnType<typeof api.checkCalendar>> & { preview?: CalendarPreview[] };
+
+export function checkCalendar(url: string): Promise<CalendarCheck> {
+  return api.checkCalendar(url, viewerZone());
+}
+
 // one request per range and set of calendars, shared by every screen that asks within a few minutes
 const cache = new Map<string, { at: number; p: Promise<{ days: Record<string, CalEvent[]>; errors: { id: string; error: string }[] }> }>();
 const FRESH = 5 * 60_000;
