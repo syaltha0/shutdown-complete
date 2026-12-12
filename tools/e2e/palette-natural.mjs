@@ -76,8 +76,7 @@ try {
     const added = await saved((x) => x.label === label);
     assert.deepEqual([added.start, added.end, added.kind], [free * 60, (free + 1) * 60, 'deep']);
     await p.goto(`${s.url}/day/${D}`);
-    await p.locator('.rail').waitFor({ state: 'attached' });
-    assert.ok(await p.getByText(label).first().isVisible(), 'the Day screen shows the new block');
+    await p.getByText(label, { exact: true }).first().waitFor();
     await p.keyboard.press('Control+k'); await box.waitFor();
     await box.fill(lang === 'tr' ? `blok ${at} 30dk toplantı Çakışan` : `block ${pad(free)}:15 30m meeting Clashing`);
     assert.ok((await p.locator('.command-palette .palette-note').first().innerText()).includes(label), 'the overlap is named in the preview');
