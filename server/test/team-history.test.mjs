@@ -139,3 +139,19 @@ test('team history records committed membership changes, stays private and expir
   assert.deepEqual(await history(successor, 404), denial);
   assert.equal(storedCount(), 0);
 });
+
+test('an administrator deleting an owner is named as the actor of the transfer and removal', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'team-history-admin-'));
+  const db = openDb(join(dir, 'planner.db'));
+  t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
+  const user = (name, isAdmin = false) => db.users.create({ email: `${name}@example.test`, name, password: '', isAdmin });
+  const admin = user('Admin', true), owner = user('Owner'), next = user('Next'), other = user('Other');
+  const owned = db.teams.create(owner.id, { name: 'Owned', boards: [] });
+  db.teams.add(owned, next.id);
+  const joined = db.teams.create(other.id, { name: 'Joined', boards: [] });
+  db.teams.add(joined, owner.id);
+  db.users.remove(owner.id, admin.id);
+  const rows = (team, viewer) => db.teams.history(team, viewer).map((r) => [r.action, r.actor_name ?? r.actorName, r.subject_name ?? r.subjectName]);
+  assert.ok(rows(owned, next.id).some(([a, by, who]) => a === 'ownership-transferred' && by === 'Admin' && who === 'Next'), JSON.stringify(rows(owned, next.id)));
+  assert.ok(rows(joined, other.id).some(([a, by, who]) => a === 'member-removed' && by === 'Admin' && who === 'Owner'), JSON.stringify(rows(joined, other.id)));
+});

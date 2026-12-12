@@ -1066,7 +1066,7 @@ async function manageAccount(c, kind) {
     if (limited(`pw:${actor.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
     if (!verifyPassword(b.current || '', actor.password)) return fail(c, 'wrong', 403);
   }
-  if (kind === 'delete') db.users.remove(target.id);
+  if (kind === 'delete') db.users.remove(target.id, actor.id);
   else db.tx(() => {
     if (kind === 'suspend' || kind === 'resume') db.users.set(target.id, { suspended: kind === 'suspend' ? 1 : 0 });
     if (kind === 'promote' || kind === 'demote') db.users.set(target.id, { is_admin: kind === 'promote' ? 1 : 0 });

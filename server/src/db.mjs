@@ -222,14 +222,15 @@ export function openDb(file) {
         if (!cols.length) return;
         db.prepare(`UPDATE users SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`).run(...cols.map((c) => fields[c]), id);
       },
-      remove: (id) => tx(() => {
-        for (const team of q.teamIdsOf.all(id, 'member')) recordMembership(team.id, 'member-left', id, id);
+      // actor: who deleted the account (an administrator, or the user themselves); history names them
+      remove: (id, actor = id) => tx(() => {
+        for (const team of q.teamIdsOf.all(id, 'member')) recordMembership(team.id, actor === id ? 'member-left' : 'member-removed', actor, id);
         for (const team of db.prepare('SELECT id FROM teams WHERE owner=?').all(id)) {
           const next = db.prepare('SELECT user_id FROM team_members WHERE team_id=? AND user_id!=? ORDER BY added_at, user_id LIMIT 1').get(team.id, id);
           if (next) {
             db.prepare('UPDATE teams SET owner=? WHERE id=?').run(next.user_id, team.id);
             db.prepare("UPDATE team_members SET role='owner' WHERE team_id=? AND user_id=?").run(team.id, next.user_id);
-            recordMembership(team.id, 'ownership-transferred', id, next.user_id);
+            recordMembership(team.id, 'ownership-transferred', actor, next.user_id);
           }
         }
         for (const room of db.prepare('SELECT id FROM rooms WHERE host=?').all(id)) {
