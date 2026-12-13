@@ -670,6 +670,10 @@ app.get('/api/v1/tasks', (c) => {
 app.use('/api/*', async (c, next) => {
   const me = current(c);
   if (!me) return fail(c, 'signed-out', 401);
+  // a page names the account it was opened for; a request from a page of another account (the cookie changed in a
+  // shared browser) is refused here, in the same request, instead of being written under the new session
+  const expected = c.req.header('x-sc-account');
+  if (expected !== undefined && expected !== me.user.id) return fail(c, 'signed-out', 401);
   c.set('me', me);
   // an account that must pick a new password can see its account, sign out and change the password, nothing else
   if (me.user.must_change && !/^\/api\/(account(\/password)?|session)$/.test(c.req.path)) return fail(c, 'must-change', 403);

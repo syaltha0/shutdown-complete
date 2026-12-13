@@ -68,13 +68,48 @@ async function fixture(t) {
     return { api, id: user.id, email, login };
   }
 
-  return { admin, account, anonymous: client(url) };
+  return { admin, account, anonymous: client(url), url };
 }
 
 async function makeFriends(first, second) {
   await response(first.api, 200, '/api/friends', { email: second.email });
   await response(second.api, 200, `/api/friends/${first.id}/accept`, {});
 }
+
+test('document writes with an account header must match the session account', { timeout: 15_000 }, async (t) => {
+  const { account, url } = await fixture(t);
+  const first = await account('First');
+  const second = await account('Second');
+  const path = '/api/doc/week:2026-W50';
+  const original = await response(first.api, 200, path);
+  const otherOriginal = await response(second.api, 200, path);
+  const put = (owner, notes, version) => fetch(url + path, {
+    method: 'PUT',
+    headers: { cookie: first.api.cookie, 'content-type': 'application/json', 'x-sc-account': owner },
+    body: JSON.stringify({ value: { items: [], notes }, version }),
+  });
+
+  for (const owner of [second.id, '']) {
+    const denied = await put(owner, 'Rejected edit', original.version);
+    assert.equal(denied.status, 401);
+    assert.deepEqual(await denied.json(), { error: 'signed-out' });
+  }
+  assert.deepEqual(await response(first.api, 200, path), original);
+  assert.deepEqual(await response(second.api, 200, path), otherOriginal);
+
+  const accepted = await put(first.id, 'Matching account', original.version);
+  assert.equal(accepted.status, 200);
+  const saved = await accepted.json();
+  assert.equal(saved.version, original.version + 1);
+  assert.equal(saved.value.notes, 'Matching account');
+
+  const legacy = await response(first.api, 200, path, {
+    value: { items: [], notes: 'No account header' }, version: saved.version,
+  }, 'PUT');
+  assert.equal(legacy.version, saved.version + 1);
+  assert.deepEqual(await response(first.api, 200, path), legacy);
+  assert.deepEqual(await response(second.api, 200, path), otherOriginal);
+});
 
 test('write guards use current authority even when the caller holds an earlier account snapshot', (t) => {
   const db = openDb(':memory:');

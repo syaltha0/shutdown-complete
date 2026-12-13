@@ -253,6 +253,15 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
   const sent = e.pending;
   const write = restore ?? sent;
   if (e.inflight || !write || (sent && sent.owner !== docOwner)) return;
+  // Keep offline writes in the journal. A keepalive request started at pagehide
+  // can outlive the tab and reach the server after the browser reconnects.
+  if (!navigator.onLine) {
+    if (restore) return 'failed';
+    e.status = 'offline';
+    e.error = null;
+    emit(e);
+    return;
+  }
   const v = write.value;
   const previousStatus = e.status;
   e.pending = null;

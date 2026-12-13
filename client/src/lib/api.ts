@@ -154,12 +154,8 @@ function request<T>(path: string, init?: RequestInit): Promise<T> {
       throw new ApiError(401, 'signed-out');
     }
     try {
-      // Verify a queued write against the live session even when a cookie changed
-      // outside this page. This probe has no offline fallback.
-      if (init?.method === 'PUT' && path.startsWith('/api/doc/')) {
-        const state = await send<AuthState>(AUTH_STATE, { signal: init.signal, keepalive: init.keepalive });
-        if (state.user?.id !== owner || !isActiveAccount(owner!)) throw new ApiError(401, 'signed-out');
-      }
+      // The account header makes the server refuse a write whose session changed outside this page
+      // (a cookie swapped in a shared browser), in the same request: no extra round trip per save.
       const result = await send<T>(path, init, authenticated ? owner : undefined);
       if (startsSession && (result as { ok?: boolean })?.ok) {
         setSharedAccount(''); // the new cookie must be checked online before any offline fallback
