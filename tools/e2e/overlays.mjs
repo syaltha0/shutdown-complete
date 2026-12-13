@@ -137,10 +137,12 @@ try {
   const click = async (p,s)=>p.locator(s).first().click();
   const slowPhoneCases = new Set(['calendar-event', 'month-exceptions', 'focus-block', 'schedule-import', 'schedule-import-preview']);
   const decline = p => p.locator('[aria-labelledby="s-waiting"] .session-row').filter({ hasText: 'pending@overlay.test' }).getByRole('button', { name: 'Decline', exact: true });
-  const openAction = async (p,s) => {
+  const openAction = async (p, selector) => {
+    // The day heading renders before the document and its planning actions.
+    await p.locator('.day-actions-menu').waitFor();
     const toggle = p.locator('.day-actions-toggle');
     if (await toggle.isVisible()) await toggle.click();
-    await click(p, s.split(',').map(selector => selector.trim() + ':visible').join(','));
+    await click(p, `${selector}:visible`);
   };
   const startTriage = 'button:text-matches("go through inbox|sırayla işle","i")';
   const importSchedule = 'section[aria-labelledby="s-sched"] button[aria-label]:text-matches("^Import$|^İçe aktar$","i")';
@@ -201,7 +203,7 @@ try {
    ['card',board,'.kb-card[data-card="audit-card"]','.kb-card-sheet[open]'],
    ['countdown','/countdown','.title-row button.primary','dialog.sheet[open]'],
    ['exam','/countdown','button:text-is("Prepare for it"), button:text-is("Hazırlan")','.exam-sheet[open]'],
-   ['block',day,p=>openAction(p,'.day-actions-list .primary, .day-tools .primary'),'dialog.block-editor-sheet[open]'],
+   ['block',day,p=>openAction(p,'.day-actions-list .primary'),'dialog.block-editor-sheet[open]'],
    ['revise',day,p=>openAction(p,'button[data-tour="revise"]'),'dialog[aria-labelledby="rv-title"][open]'],
    ['day-actions',day,'.day-actions-toggle','.day-actions-pop, .day-actions-menu[open] .day-actions-list','phone'],
    ['schedule-template',day,async p=>{const s=p.locator('.plan-guide summary');if(!(await p.locator('.tpl-btn').isVisible())&&await s.isVisible())await s.click();await click(p,'.tpl-btn');},'dialog[aria-labelledby="tp-title"][open]'],
