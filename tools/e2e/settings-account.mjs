@@ -176,7 +176,10 @@ try {
     const rotated = await pub.locator('input[readonly]').inputValue();
     await pub.getByRole('button', { name: 'Disable subscription', exact: true }).click();
     await pub.locator('input[readonly]').waitFor({ state: 'detached' });
-    check('calendar revoke denies URL', (await fetch(rotated)).status === 404);
+    // the field leaves as soon as the change is local; the server write follows, so poll briefly
+    let revoked = false;
+    for (let i = 0; i < 20 && !revoked; i++) { revoked = (await fetch(rotated)).status === 404; if (!revoked) await new Promise(r => setTimeout(r, 250)); }
+    check('calendar revoke denies URL', revoked);
 
     await open('a-dav');
     const taskApps = card('a-dav');

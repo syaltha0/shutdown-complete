@@ -46,7 +46,10 @@ try {
  for (const enabled of [true,false]) {
   await api.put('settings',{...settings,features:{...settings.features,exams:enabled},exams:[{id:'qa-exam',name:'QA visibility exam',date:'2026-11-29',subject:'QA',topics:[],daily:30,session:30,days:[0],from:540,to:1020,review:0}]});
   await p.goto(s.url+'/');await p.locator('.b-ahead').waitFor();
-  assert.equal(await p.locator('.b-ahead').getByText('QA visibility exam',{exact:true}).count(),enabled?1:0);
+  // the settings document can land after the tile first paints: wait for the exam (or give it time to appear) before counting
+  const exam=p.locator('.b-ahead').getByText('QA visibility exam',{exact:true});
+  if(enabled) await exam.waitFor({state:'attached',timeout:10000}); else await p.waitForTimeout(1500);
+  assert.equal(await exam.count(),enabled?1:0);
   await p.goto(s.url+'/countdown');await p.locator('h1').waitFor();
   assert.equal(await p.getByText('QA visibility exam',{exact:true}).count(),enabled?1:0);
  }
