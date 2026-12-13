@@ -117,8 +117,9 @@ export function App() {
   }).catch(() => setUnreachable(true));
   useEffect(() => {
     load();
-    // a session that ends (signed out elsewhere, expired) goes back to the sign-in screen with a clean slate
-    const out = () => { setState(null); location.replace('/login'); };
+    // Recheck the cookie in a fresh page. Boot can keep this route for a new
+    // account or send a signed-out visitor to sign-in.
+    const out = () => { setState(null); location.reload(); };
     signedOut.addEventListener('signedout', out);
     return () => signedOut.removeEventListener('signedout', out);
   }, []);
