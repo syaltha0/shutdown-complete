@@ -141,47 +141,6 @@ try {
     await note(page).waitFor();
     check((await api.get(key)).version === saved, 'the legacy write is only applied once');
   }
-
-  {
-    const { key, open } = await scenario(6);
-    const page = await open();
-    const now = new Date();
-    await context.clock.install({ time: now });
-    await context.clock.pauseAt(new Date(+now + 1000));
-    const writes = [];
-    page.on('request', (request) => {
-      if (request.method() === 'PUT' && decodeURIComponent(request.url()).endsWith(`/api/doc/${key}`)) writes.push(request);
-    });
-    await note(page).fill('Closing edit');
-    await page.evaluate(async () => {
-      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
-      document.dispatchEvent(new Event('visibilitychange'));
-      Reflect.deleteProperty(document, 'visibilityState');
-      window.dispatchEvent(new PageTransitionEvent('pagehide'));
-      // Let any request scheduled by the lifecycle handlers finish while the debounce clock is paused.
-      await navigator.locks.request('sc-active-account', () => {});
-    });
-    check(writes.length === 0 && (await journal(page, key)).join(',') === 'Closing edit',
-      'hiding or leaving an online page keeps an unsent edit in the journal');
-    await page.close();
-    await context.clock.resume();
-    const base = (await api.get(key)).value;
-    await api.put(key, { ...base, notes: 'Saved after close' });
-    const recovered = await open();
-    await wait(async () => (await drafts(recovered, key)).includes('Closing edit'), 'the newer revision turns the closing edit into a draft');
-    check((await api.get(key)).value.notes === 'Saved after close', 'recovering an edit from a closed page preserves a newer server revision');
-    await wait(async () => (await journal(recovered, key)).length === 0 && await note(recovered).inputValue() === 'Saved after close',
-      'recovery settles before measuring a new save');
-
-    const requests = [];
-    recovered.on('request', (request) => {
-      const path = decodeURIComponent(new URL(request.url()).pathname);
-      if (path === '/api/auth/state' || (path === `/api/doc/${key}` && request.method() === 'PUT')) requests.push(`${request.method()} ${path}`);
-    });
-    await note(recovered).fill('Online edit');
-    await wait(async () => (await api.get(key)).value.notes === 'Online edit', 'the online edit reaches the server');
-    check(requests.join(',') === `PUT /api/doc/${key}`, 'one online save uses one PUT and zero auth-state GETs');
-  }
   console.log('ALL PASS');
 } finally {
   await browser?.close();

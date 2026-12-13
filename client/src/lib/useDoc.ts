@@ -246,14 +246,15 @@ function load(key: string, force = false, background = false): Promise<void> {
   return e.loading;
 }
 
-async function flush(key: string, restore?: { value: unknown; version: number }) {
+async function flush(key: string, keepalive = false, restore?: { value: unknown; version: number }) {
   const e = entries.get(key);
   if (!e || !docOwner || !isActiveAccount(docOwner)) return;
   window.clearTimeout(e.timer);
   const sent = e.pending;
   const write = restore ?? sent;
   if (e.inflight || !write || (sent && sent.owner !== docOwner)) return;
-  // Keep offline writes in the journal until the page can reconnect.
+  // Keep offline writes in the journal. A keepalive request started at pagehide
+  // can outlive the tab and reach the server after the browser reconnects.
   if (!navigator.onLine) {
     if (restore) return 'failed';
     e.status = 'offline';
@@ -270,7 +271,7 @@ async function flush(key: string, restore?: { value: unknown; version: number })
   emit(e);
   judgeOutage(); // a save that never answers counts too
   try {
-    const doc: Doc<unknown> = await api.put(key, v, write.version);
+    const doc: Doc<unknown> = await api.put(key, v, write.version, keepalive);
     saveWorked();
     e.loaded = true;
     e.version = doc.version;
@@ -388,7 +389,7 @@ export async function restoreDraft(key: string, value: unknown, reviewedVersion:
   if (!e || e.version !== reviewedVersion) return 'changed';
   if (!e.loaded || e.pending != null || e.inflight) return 'failed';
   e.edits = (e.edits ?? 0) + 1;
-  return (await flush(key, { value, version: reviewedVersion })) ?? 'failed';
+  return (await flush(key, false, { value, version: reviewedVersion })) ?? 'failed';
 }
 
 /** Invalidate a server-side change while keeping any live subscriptions attached. */
@@ -411,9 +412,11 @@ export function dropKey(key: string) {
   }
 }
 
+/** Save everything pending now (the page is being hidden or closed). */
+function flushAll() { pendingEntries.forEach((e) => { if (e.pending != null) void flush(e.key, true); }); }
 if (typeof document !== 'undefined') {
-  // A closing page leaves unsent edits in the journal for recovery.
-  document.addEventListener('visibilitychange', refreshOpen);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); else refreshOpen(); });
+  window.addEventListener('pagehide', flushAll);
   // back online: send what could not be sent
   const resume = () => { retryPending(); refreshOpen(); };
   window.addEventListener('online', resume);
