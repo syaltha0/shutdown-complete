@@ -634,8 +634,9 @@ button.bp-chip:hover { background: var(--raised); }
   .fc-durations .fc-cycle { grid-column: 1 / -1; }
 }
 @media (max-width: 480px) {
-  .focus-config .fc-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .fc-nav button { padding-inline: 2px; }
+  .focus-config .fc-nav { display: grid; grid-template-columns: auto auto auto 1fr; }
+  .focus-config .fc-nav { gap: 2px; }
+  .fc-nav button { padding-inline: 6px; white-space: nowrap; font-size: 13px; }
   .focus-config .focus-range input[type=range] { min-height: 40px; }
 }
 
