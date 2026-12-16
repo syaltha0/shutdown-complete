@@ -40,9 +40,9 @@ try {
   await open();
   await btn('Skip').click();
   await p.locator('.skip-choice').waitFor();
-  const text = await p.locator('.skip-choice').innerText();
-  check('after a minute, skipping asks what to count, with both durations', /Skip this focus\?/.test(text) && /so far \(10 min\)/.test(text) && /whole session \(25 min\)/.test(text) && /Keep going/.test(text));
-  check('keyboard focus moves into the choice', await p.evaluate(() => document.querySelector('.skip-choice').contains(document.activeElement)));
+  const choice = p.getByRole('dialog', { name: 'Skip this focus?' });
+  check('after a minute, skipping asks what to count, with both durations', await choice.getByRole('button', { name: 'Count the time so far 10 min' }).isVisible() && await choice.getByRole('button', { name: 'Count the whole session 25 min' }).isVisible());
+  check('keyboard focus defaults to Keep going', await choice.getByRole('button', { name: 'Keep going' }).evaluate(el => el === document.activeElement));
   await p.keyboard.press('Escape');
   await p.locator('.skip-choice').waitFor({ state: 'detached' });
   check('Esc keeps going: nothing is counted and the focus carries on', (await doc()).focus.active?.phase === 'focus' && (await doc()).focus.sessions.length === 0);
@@ -64,7 +64,7 @@ try {
   await setActive(run(24, 6, { blockId: deep.id, label: deep.label }), []);
   await open();
   await btn('Skip').click();
-  await choiceBtn(/^Count the whole session \(24 min\)/).click();
+  await choiceBtn(/^Count the whole session 24 min/).click();
   const fu = await until(async () => { const x = await doc(); return x.focus.active?.phase === 'short' ? x : null; });
   check('"count the whole session" logs the planned length', fu && fu.focus.sessions.length === 1 && fu.focus.sessions[0].minutes === 24);
   check('and the deep-work metric follows the counted time', Math.abs(fu.metrics.deep - (before + 0.4)) < 0.011);

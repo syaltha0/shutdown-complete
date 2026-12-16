@@ -33,16 +33,17 @@ export function useSkip(a: FocusActive | null, key: string) {
 }
 
 /** The question a long-running focus phase asks before it is skipped: count the time so far, the whole session, or neither. */
-export function SkipChoice({ a, skip, className = '' }: { a: FocusActive; skip: ReturnType<typeof useSkip>; className?: string }) {
+export function SkipChoice({ a, skip, className = '', inCard = false }: { a: FocusActive; skip: ReturnType<typeof useSkip>; className?: string; inCard?: boolean }) {
   const T = useT();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
   // the minutes run move on while the question is open: this small card follows them, the screen behind it does not
   useWatch(() => skipPlan(a).elapsedMin);
   const plan = skipPlan(a);
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
-    root.current?.querySelector<HTMLElement>('button')?.focus();
+    cancel.current?.focus();
     return () => { if (back?.isConnected) back.focus(); };
   }, []);
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -53,12 +54,30 @@ export function SkipChoice({ a, skip, className = '' }: { a: FocusActive; skip: 
     e.preventDefault();
     all[(i + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus();
   };
+  if (inCard) return (
+    <div ref={root} className="skip-choice skip-card" role="dialog" aria-modal="false" aria-labelledby={id} aria-describedby={`${id}-context`} onKeyDown={onKeyDown}>
+      <div className="skip-card-content">
+        <h3 id={id}>{T.skipTitle}</h3>
+        <p id={`${id}-context`} className="muted num">{T.skipRan(plan.elapsedMin, plan.fullMin)}</p>
+        <div className="skip-progress" aria-hidden="true"><span style={{ inlineSize: `${Math.min(100, 100 * plan.elapsedMin / plan.fullMin)}%` }} /></div>
+        <div className="skip-actions">
+          <button type="button" className="btn" onClick={() => skip.pick('elapsed')}>
+            <span>{T.skipElapsedLabel}</span><small className="num">{plan.elapsedMin} {T.minutesUnit}</small>
+          </button>
+          <button type="button" className="btn" onClick={() => skip.pick('full')}>
+            <span>{T.skipFullLabel}</span><small className="num">{plan.fullMin} {T.minutesUnit}</small>
+          </button>
+          <button ref={cancel} type="button" className="btn skip-back" onClick={skip.cancel}>{T.skipCancel}</button>
+        </div>
+      </div>
+    </div>
+  );
   return (
     <div ref={root} className={`skip-choice ${className}`} role="dialog" aria-modal="false" aria-labelledby={id} onKeyDown={onKeyDown}>
       <strong id={id}>{T.skipTitle}</strong>
       <p className="muted num">{T.skipRan(plan.elapsedMin, plan.fullMin)}</p>
       <div className="skip-actions">
-        <button type="button" className="btn ghost" onClick={skip.cancel}>{T.skipCancel}</button>
+        <button ref={cancel} type="button" className="btn ghost" onClick={skip.cancel}>{T.skipCancel}</button>
         <button type="button" className="btn" onClick={() => skip.pick('elapsed')}>{T.skipElapsed(plan.elapsedMin)}</button>
         <button type="button" className="btn" onClick={() => skip.pick('full')}>{T.skipFull(plan.fullMin)}</button>
       </div>
