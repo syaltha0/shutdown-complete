@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const s = await startServer(), b = await launch();
 let passed = 0;
 const check = (n, ok) => { if (!ok) throw Error(n); console.log('PASS '+n); passed++; };
-// Set TOGETHER_SHOTS=reports/shots/focus-together to capture the extra panel states.
+// Set TOGETHER_SHOTS=reports/shots/focus-together-v2 to capture the extra panel states.
 const shotDir = process.env.TOGETHER_SHOTS;
 const a = await demoAccount(client(s.url), {lang:'en'});
 const z = await demoAccount(client(s.url), {lang:'en',email:'guest@example.test'});
@@ -30,8 +30,17 @@ async function shots(page, state, ready) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       check(`${state}, ${theme}, ${width}px overflow ok`, await noOverflow(page));
+      check(`${state}, ${theme}, ${width}px no primary button ok`,
+        await page.evaluate(() => document.querySelectorAll('.friends .btn.primary').length === 0));
+      if (state === 'no-friends') {
+        check(`${theme}, ${width}px empty card fits its content ok`, await panel(page).evaluate((card) => {
+          const bottomGap = card.getBoundingClientRect().bottom - card.lastElementChild.getBoundingClientRect().bottom;
+          return bottomGap <= parseFloat(getComputedStyle(card).paddingBottom) + 2;
+        }));
+      }
       if (width === 360) continue;
       await panel(page).scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
       await page.screenshot({
         path: join(shotDir, `${state}-${width}-${theme}.png`),
         fullPage: true,
@@ -62,37 +71,39 @@ async function peopleShots(guestId) {
     await page.unrouteAll({ behavior: 'wait' });
     await card.getByRole('button', { name: 'Retry' }).click();
     await shots(page, 'sharing-off', card.getByText('Your activity is private.'));
-    await card.getByRole('button', { name: 'Sharing settings' }).click();
+    await card.getByRole('button', { name: 'People & sharing' }).click();
     await shots(page, 'sharing-settings', card.getByRole('checkbox', { name: 'Show me online' }));
     await card.getByRole('checkbox', { name: 'Friends see when I am focusing' }).click();
     await card.getByRole('checkbox', { name: 'Friends see when I am focusing', checked: true }).waitFor();
     await card.getByRole('button', { name: 'People & sharing' }).click();
-    await shots(page, 'no-friends', card.getByRole('button', { name: 'Add a friend' }));
+    await shots(page, 'no-friends', card.getByRole('button', { name: 'Add friend' }));
+    check('add form is initially hidden', await card.getByRole('textbox', { name: 'Add friend' }).count() === 0);
 
-    await card.getByRole('button', { name: 'Add a friend' }).click();
-    const email = card.getByRole('textbox', { name: 'Add a friend' });
+    await card.getByRole('button', { name: 'Add friend' }).click();
+    const email = card.getByRole('textbox', { name: 'Add friend' });
     await email.and(page.locator(':focus')).waitFor();
+    await email.press('Escape');
+    await card.getByRole('button', { name: 'Add friend' }).and(page.locator(':focus')).click();
     await email.fill('guest@example.test');
     await card.getByRole('button', { name: 'Add', exact: true }).click();
-    await card.getByRole('button', { name: 'People & sharing' }).click();
-    await shots(page, 'outgoing-request', card.getByText('waiting for an answer'));
+    await shots(page, 'outgoing-request', card.getByText('Request pending'));
     await visitor.goto(s.url + '/focus');
     await shots(visitor, 'incoming-request', visitorCard.getByRole('button', { name: 'Accept', exact: true }));
     await visitorCard.getByRole('button', { name: 'Accept', exact: true }).click();
-    await visitorCard.getByText('No activity shared').waitFor();
+    await visitorCard.getByText('Offline', { exact: true }).waitFor();
 
     await focus();
-    await shots(page, 'friend-offline', card.getByText('No activity shared'));
+    await shots(page, 'friend-offline', card.getByText('Offline', { exact: true }));
     await card.getByRole('button', { name: 'Invite friends' }).click();
     await card.getByRole('checkbox', { name: 'Invite Robin' }).check();
-    await shots(page, 'select-friends', card.getByRole('button', { name: 'Start & invite friends' }));
+    await shots(page, 'select-friends', card.getByRole('button', { name: 'Invite selected' }));
     await z.call('/api/friends/share', { online: true, focus: true, label: true }, 'PUT');
     await z.call('/api/friends');
     await focus();
-    await shots(page, 'friend-idle', card.getByText('Online · Idle'));
+    await shots(page, 'friend-idle', card.getByText('Online', { exact: true }));
     await z.call('/api/presence', { state: 'focus', endsAt: new Date(Date.now() + 12 * 60_000).toISOString(), label: 'Chapter draft' }, 'PUT');
     await focus();
-    await shots(page, 'friend-focusing', card.getByText(/Focusing now.*left/));
+    await shots(page, 'friend-focusing', card.getByText(/Focusing.*left/));
     await z.call('/api/presence', { state: 'paused' }, 'PUT');
     await focus();
     await shots(page, 'friend-paused', card.getByText('Paused', { exact: true }));
@@ -127,7 +138,7 @@ try {
   const cz=await ctx(z), pz=await cz.newPage();
   if (shotDir) {
     await pz.goto(s.url + '/focus');
-    await shots(pz, 'session-invitation', panel(pz).getByRole('heading', { name: 'Session invitations' }));
+    await shots(pz, 'session-invitation', panel(pz).getByRole('button', { name: 'Join', exact: true }));
   }
   await pz.goto(s.url+'/day/'+D);
   await pz.locator('.friend-note').waitFor({timeout:8000}).catch(async e => { console.log(await pz.locator('body').innerText()); throw e; });
@@ -171,15 +182,15 @@ try {
   await pa.emulateMedia({ reducedMotion: 'no-preference' });
   await pa.setViewportSize({ width: 1440, height: 780 });
   await pa.goto(s.url+'/focus');
-  await panel(pa).getByRole('button', { name: 'Start & get invite link' }).waitFor();
+  await panel(pa).getByRole('button', { name: 'Invite link', exact: true }).waitFor();
   await pa.evaluate(() => Promise.allSettled(document.getAnimations().filter((animation) => animation.effect.getComputedTiming().endTime < Infinity).map((animation) => animation.finished)));
   check('the card remains visible after entry animation', await panel(pa).evaluate((el) => getComputedStyle(el).opacity === '1'));
   await pa.setViewportSize({ width: 1440, height: 1100 });
   await panel(pa).getByLabel('Length').selectOption('30');
-  await panel(pa).getByRole('button',{name:'Start & get invite link',exact:true}).click();
+  await panel(pa).getByRole('button',{name:'Invite link',exact:true}).click();
   await pa.locator('.together-link input').waitFor();
   check('host UI creates selectable link',(await pa.locator('.together-link input').inputValue()).includes('/focus#together='));
-  if (shotDir) await shots(pa, 'host-link-ready', panel(pa).getByText('Invitation link ready'));
+  if (shotDir) await shots(pa, 'host-link-ready', panel(pa).getByRole('textbox', { name: 'Invitation link ready' }));
   for(const width of [1440,390,360]) {
     await pa.setViewportSize({width,height:1100});
     await pa.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -197,7 +208,7 @@ try {
   for(let i=0;i<50;i++) { hosted=(await a.get('day:'+D)).value?.focus?.active; if(hosted) break; await pa.waitForTimeout(100); }
   check('both browser timers share the new room',joined?.roomId===hosted?.roomId && !!hosted);
   check('both timers use the selected 30 minutes', hosted.plannedMin === 30 && joined.plannedMin === 30);
-  if (shotDir) await shots(p, 'guest-active-room', panel(p).getByText('Shared session in progress'));
+  if (shotDir) await shots(p, 'guest-active-room', panel(p).getByText(/Shared session in progress/));
   const end=Date.parse(hosted.startedAt)+hosted.plannedMin*60000;
   await pa.clock.install({time:end+1500});
   await p.clock.install({time:end+1500});
