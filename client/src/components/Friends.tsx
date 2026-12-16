@@ -26,7 +26,10 @@ export function FriendsPanel() {
   const T = useT();
   const S = useSocial(true);
   const { settings } = useSettings();
-  const running = !!useFocusDay().active;
+  const active = useFocusDay().active;
+  const running = !!active;
+  // the room this person just opened: the server learns of it from the timer a moment later, so it is known here first
+  const [myRoom, setMyRoom] = useState<string | null>(null);
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   // the options (sharing, team friends): folded unless left open on this device; incoming requests stay in view either way
@@ -50,9 +53,11 @@ export function FriendsPanel() {
   }
   async function ensureRoom() {
     if (S?.room?.isHost) return S.room.id;
+    if (myRoom && active?.roomId === myRoom) return myRoom;
     if (running) throw new Error();
     const room = await api.createRoom(len, chosen, '');
     await startFocus({ blockId: null, label: T.togetherLabel, minutes: room.minutes, startedAt: room.startsAt, roomId: room.id });
+    setMyRoom(room.id);
     setPicking(false); setChosen([]);
     await refreshSocial();
     return room.id;
@@ -74,56 +79,69 @@ export function FriendsPanel() {
     return [what, left != null ? T.minutesLeft(duration(left)) : '', f.status.label, S.room && f.status.roomId === S.room.id ? T.sameRoom : ''].filter(Boolean).join(' · ');
   };
 
+  const canInvite = !busy && (!running || !!S.room?.isHost || (!!myRoom && active?.roomId === myRoom));
+  const initial = (name: string) => (name.trim()[0] ?? '?').toLocaleUpperCase(T.locale);
+  const copy = () => { void navigator.clipboard?.writeText(link).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); }, () => {}); };
+
   return (
-    <section className="panel friends" aria-labelledby="fr-h" data-anim>
+    <section className={`panel friends${optOpen ? ' is-options' : ''}`} aria-labelledby="fr-h" data-anim>
       <header>
         <h2 id="fr-h">{T.together}{S.friends.length > 0 && <small className="session-count num">{T.friendCount(S.friends.length, S.online.length)}</small>}</h2>
-        <button type="button" className="friends-opt" aria-expanded={optOpen} aria-controls="fr-options" onClick={() => setOptOpen(!optOpen)}>
-          {T.friendsOptions}
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        <button type="button" className={`btn sm friends-opt${optOpen ? ' on' : ''}`} aria-expanded={optOpen} aria-controls="fr-options" onClick={() => setOptOpen(!optOpen)}>
+          {optOpen ? T.friendsDone : T.friendsOptions}
         </button>
       </header>
-      <p className="muted together-hint">{T.togetherHint}</p>
-      <div className="together-form">
-        <label className="sr-only" htmlFor="together-length">{T.lengthLabel}</label>
-        <select id="together-length" className="input num" value={len} disabled={running} onChange={(e) => setLen(Number(e.target.value))}>
-          {[15,25,30,45,50,60,90].map((m) => <option key={m} value={m}>{T.minShort(m)}</option>)}
-        </select>
-        <button type="button" className="btn" disabled={busy || (running && !S.room?.isHost)} onClick={() => together()}>{T.togetherLink}</button>
-      </div>
-      {link && <div className="together-link"><label htmlFor="together-url">{T.togetherLinkHint}</label>
-        <div className="together-link-row"><input id="together-url" className="input" readOnly value={link} onFocus={(e) => e.target.select()} />
-          <button type="button" className="btn" onClick={() => { void navigator.clipboard?.writeText(link).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); }, () => {}); }}>{copied ? T.linkCopied : T.copyLink}</button></div></div>}
-      <div className={`friends-online${S.online.length ? '' : ' is-empty'}`}>
-        <h3>{T.onlinePeople}</h3>
-        {S.online.length ? <ul className="friend-list">{S.online.map((u) => <li key={u.id} className="with-avatar"><i className="avatar" aria-hidden="true">{(u.name.trim()[0] ?? '?').toLocaleUpperCase(T.locale)}</i><span className="who"><b>{u.name}</b>{(() => { const f = S.friends.find((x) => x.id === u.id); return f?.status ? <small className="muted">{status(f)}</small> : null; })()}</span><button className="btn" disabled={busy || (running && !S.room?.isHost)} onClick={() => together(u.id)}>{T.inviteFriend(u.name)}</button></li>)}</ul> : <>
-          {/* three empty seats: the people who will be here */}
-          <svg className="seats" width="72" height="32" viewBox="0 0 72 32" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">{[16, 36, 56].map((x) => <g key={x}><circle cx={x} cy="16" r="14" fill="var(--surface)" /><circle cx={x} cy="13" r="4.5" fill="none" /><path d={`M${x - 7} 25a7 6 0 0 1 14 0`} fill="none" /></g>)}</svg>
-          <p className="muted friends-empty">{T.onlineNone}</p>
-        </>}
-      </div>
-      {S.invites.map((r) => (
-        <div className="invite-row" key={r.id}>
-          <span><b>{T.roomInvite(r.host, r.minutes)}</b><small className="muted">{T.roomLeft(duration(minutesLeft(r)))}{r.people.length > 1 ? ` · ${T.roomWith(r.people.join(', '))}` : ''}</small></span>
-          <span className="row-actions">
-            <button type="button" className="btn primary" disabled={running} onClick={() => joinRoom(r, T.togetherLabel)}>{T.join}</button>
-            <button type="button" className="btn ghost" onClick={() => api.declineRoom(r.id).then(refreshSocial)}>{T.decline}</button>
-          </span>
+
+      {!optOpen && <div className="friends-main">
+        {!link && <p className="muted together-hint">{T.togetherHint}</p>}
+        {link ? <div className="together-link">
+          <label htmlFor="together-url">{T.togetherLinkHint}</label>
+          <div className="together-link-row"><input id="together-url" className="input" readOnly value={link} onFocus={(e) => e.target.select()} />
+            <button type="button" className="btn sm" onClick={copy}>{copied ? T.linkCopied : T.copyLink}</button></div>
+        </div> : <div className="together-form">
+          <label className="sr-only" htmlFor="together-length">{T.lengthLabel}</label>
+          <select id="together-length" className="input num" value={len} disabled={running} onChange={(e) => setLen(Number(e.target.value))}>
+            {[15, 25, 30, 45, 50, 60, 90].map((m) => <option key={m} value={m}>{T.minShort(m)}</option>)}
+          </select>
+          <button type="button" className="btn sm" disabled={!canInvite} onClick={() => together()}>{T.togetherLink}</button>
+        </div>}
+
+        {S.invites.map((r) => (
+          <div className="invite-row" key={r.id}>
+            <span><b>{T.roomInvite(r.host, r.minutes)}</b><small className="muted">{T.roomLeft(duration(minutesLeft(r)))}{r.people.length > 1 ? ` · ${T.roomWith(r.people.join(', '))}` : ''}</small></span>
+            <span className="row-actions">
+              <button type="button" className="btn sm primary" disabled={running} onClick={() => joinRoom(r, T.togetherLabel)}>{T.join}</button>
+              <button type="button" className="btn sm ghost" onClick={() => api.declineRoom(r.id).then(refreshSocial)}>{T.decline}</button>
+            </span>
+          </div>
+        ))}
+        {S.incoming.map((r) => (
+          <div className="invite-row" key={r.id}>
+            <span><b>{r.name}</b><small className="muted">{T.wantsFriend(r.email)}</small></span>
+            <span className="row-actions">
+              <button type="button" className="btn sm" onClick={() => api.acceptFriend(r.id).then(refreshSocial)}>{T.accept}</button>
+              <button type="button" className="btn sm ghost" onClick={() => api.removeFriend(r.id).then(refreshSocial)}>{T.decline}</button>
+            </span>
+          </div>
+        ))}
+
+        <div className={`friends-online${S.online.length ? '' : ' is-empty'}`}>
+          <h3>{T.onlinePeople}</h3>
+          {S.online.length ? <ul className="friend-list">{S.online.map((u) => {
+            const f = S.friends.find((x) => x.id === u.id);
+            return <li key={u.id} className={`with-avatar${f?.status?.state === 'focus' ? ' on' : ''}`}>
+              <i className="avatar" aria-hidden="true">{initial(u.name)}</i>
+              <span className="who"><b>{u.name}</b><small className="muted">{f?.status ? status(f) : T.friendOnline}</small></span>
+              <button type="button" className="btn sm" aria-label={T.inviteFriend(u.name)} disabled={!canInvite} onClick={() => together(u.id)}>{T.invite}</button>
+            </li>;
+          })}</ul> : <div className="friends-nobody">
+            {/* three empty seats: the people who will be here */}
+            <svg className="seats" width="64" height="28" viewBox="0 0 72 32" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">{[16, 36, 56].map((x) => <g key={x}><circle cx={x} cy="16" r="14" fill="var(--surface)" /><circle cx={x} cy="13" r="4.5" fill="none" /><path d={`M${x - 7} 25a7 6 0 0 1 14 0`} fill="none" /></g>)}</svg>
+            <p className="muted friends-empty">{T.onlineNone}</p>
+          </div>}
         </div>
-      ))}
-      {S.incoming.length > 0 && (
-        <div className="requests">
-          {S.incoming.map((r) => (
-            <div className="invite-row" key={r.id}>
-              <span><b>{r.name}</b><small className="muted">{T.wantsFriend(r.email)}</small></span>
-              <span className="row-actions">
-                <button type="button" className="btn primary" onClick={() => api.acceptFriend(r.id).then(refreshSocial)}>{T.accept}</button>
-                <button type="button" className="btn ghost" onClick={() => api.removeFriend(r.id).then(refreshSocial)}>{T.decline}</button>
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+        {note && <p className="muted friend-note-line" role="status">{note}</p>}
+      </div>}
 
       {optOpen && <div className="friends-options" id="fr-options">
         <div className="share-opts">
@@ -133,48 +151,44 @@ export function FriendsPanel() {
           {!S.share.focus && <small className="muted share-why" id="fr-label-off">{T.shareLabelOff}</small>}
         </div>
 
-        <h3>{T.teamFriends}</h3>
-        {S.friends.length === 0 ? <p className="muted friends-empty">{T.friendsNone}</p> : (
-          <ul className="friend-list">
-            {S.friends.map((f) => (
-              <li key={f.id} className={f.status && f.status.state === 'focus' ? 'on' : undefined}>
-                <i className="dot" aria-hidden="true" />
-                <span className="who"><b>{f.name}</b><small className="muted">{status(f)}</small></span>
-                {picking && (
-                  <label className="pick"><input type="checkbox" className="check" checked={chosen.includes(f.id)}
-                    onChange={(e) => setChosen((c) => (e.target.checked ? [...c, f.id] : c.filter((x) => x !== f.id)))} /><span className="sr-only">{T.inviteFriend(f.name)}</span></label>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {S.friends.length > 0 && !running && (picking ? (
-          <div className="together-form">
-            <label htmlFor="tg-len" className="sr-only">{T.lengthLabel}</label>
-            <select id="tg-len" className="input num" value={len} onChange={(e) => setLen(Number(e.target.value))}>
-              {[15, 25, 30, 45, 50, 60, 90].map((m) => <option key={m} value={m}>{T.minShort(m)}</option>)}
-            </select>
-            <button type="button" className="btn primary" disabled={!chosen.length} onClick={() => together()}>{T.startTogether}</button>
-            <button type="button" className="btn ghost" onClick={() => { setPicking(false); setChosen([]); }}>{T.cancel}</button>
-          </div>
-        ) : <button type="button" className="btn" onClick={() => setPicking(true)}>{T.focusTogether}</button>)}
-
-        {S.outgoing.length > 0 && (
-          <div className="requests">
-            {S.outgoing.map((r) => (
-              <div className="invite-row" key={r.id}>
-                <span><b>{r.email}</b><small className="muted">{T.friendWaiting}</small></span>
-                <button type="button" className="btn ghost icon" aria-label={T.cancelRequest(r.email)} onClick={() => api.removeFriend(r.id).then(refreshSocial)}><IconX /></button>
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="friends-group">
+          <h3>{T.teamFriends}</h3>
+          {S.friends.length === 0 ? <p className="muted friends-empty">{T.friendsNone}</p> : (
+            <ul className="friend-list">
+              {S.friends.map((f) => (
+                <li key={f.id} className={`with-avatar${f.status?.state === 'focus' ? ' on' : ''}`}>
+                  <i className="avatar" aria-hidden="true">{initial(f.name)}</i>
+                  <span className="who"><b>{f.name}</b><small className="muted">{status(f)}</small></span>
+                  {picking && (
+                    <label className="pick"><input type="checkbox" className="check" checked={chosen.includes(f.id)}
+                      onChange={(e) => setChosen((c) => (e.target.checked ? [...c, f.id] : c.filter((x) => x !== f.id)))} /><span className="sr-only">{T.inviteFriend(f.name)}</span></label>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {S.outgoing.map((r) => (
+            <div className="invite-row" key={r.id}>
+              <span><b>{r.email}</b><small className="muted">{T.friendWaiting}</small></span>
+              <button type="button" className="btn ghost icon" aria-label={T.cancelRequest(r.email)} onClick={() => api.removeFriend(r.id).then(refreshSocial)}><IconX /></button>
+            </div>
+          ))}
+          {S.friends.length > 0 && !running && (picking ? (
+            <div className="together-form">
+              <label htmlFor="tg-len" className="sr-only">{T.lengthLabel}</label>
+              <select id="tg-len" className="input num" value={len} onChange={(e) => setLen(Number(e.target.value))}>
+                {[15, 25, 30, 45, 50, 60, 90].map((m) => <option key={m} value={m}>{T.minShort(m)}</option>)}
+              </select>
+              <button type="button" className="btn sm" disabled={!chosen.length} onClick={() => together()}>{T.startTogether}</button>
+              <button type="button" className="btn sm ghost" onClick={() => { setPicking(false); setChosen([]); }}>{T.cancel}</button>
+            </div>
+          ) : <button type="button" className="btn sm friends-pick-start" onClick={() => setPicking(true)}>{T.focusTogether}</button>)}
+        </div>
 
         <form className="friend-add" onSubmit={add}>
           <label htmlFor="fr-email" className="sr-only">{T.addFriend}</label>
           <input id="fr-email" className="input" type="email" placeholder={T.friendEmailPh} value={email} onChange={(e) => { setEmail(e.target.value); setNote(null); }} />
-          <button type="submit" className="btn" disabled={!email.includes('@')}>{T.addFriend}</button>
+          <button type="submit" className="btn sm" disabled={!email.includes('@')}>{T.addFriend}</button>
         </form>
         {note && <p className="muted friend-note-line" role="status">{note}</p>}
       </div>}

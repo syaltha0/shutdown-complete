@@ -1128,7 +1128,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   friendAsked: 'Gönderildi. Bu adresle burada bir hesap varsa istek onu bekliyor.',
   friendSelf: 'Bu senin kendi adresin.', friendFailed: 'Gönderilemedi. Biraz sonra tekrar dene.',
   shareFocus: 'Arkadaşlarım odakta olduğumu görsün', shareLabel: 've bloğumun adını da',
-  shareLabelOff: 'Önce yukarıdaki seçeneği aç.', friendsOptions: 'Seçenekler',
+  shareLabelOff: 'Önce yukarıdaki seçeneği aç.', friendsOptions: 'Seçenekler', friendsDone: 'Bitti', invite: 'Davet et', friendOnline: 'çevrimiçi',
   roomEnds: (time: string) => `Bitiş ${time}`,
   roomOpen: 'Odak odası', roomTitle: 'Odak odası', roomLeave: 'Odadan çık',
   ambientLabel: 'Ses', volume: 'Ses düzeyi',
