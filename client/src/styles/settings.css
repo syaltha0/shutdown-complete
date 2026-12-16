@@ -429,3 +429,4 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
   border-color: var(--pill-negative-ink);
   color: var(--pill-negative-ink);
 }
+@media (pointer: coarse) { .settings.focus-config .fc-nav button { min-height: 44px; } }

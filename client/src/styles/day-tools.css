@@ -65,6 +65,7 @@ dialog.focus-room {
 .room-intent, .room-context .room-people { color: var(--muted); font-size: 14px; line-height: 22px; }
 .room-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 10px; transition: opacity 300ms ease; }
 .focus-room :is(.room-top, .room-controls, .room-footer) :is(button, summary) { min-height: 44px; }
+.room-controls .btn { border-radius: 999px; }
 .room-controls .room-main { min-width: 96px; }
 .room-controls .room-main:only-child { min-width: 128px; }
 .room-controls .room-stop { min-width: 94px; }
