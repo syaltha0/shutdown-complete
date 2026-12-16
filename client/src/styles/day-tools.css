@@ -132,46 +132,34 @@ dialog.focus-room {
 @media (max-width: 600px) { .exam-row .row-actions { flex-basis: 100%; justify-content: flex-end; } }
 
 /* ======================= focusing together ======================= */
-.friends { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; min-width: 0; }
-.friends > header, .friends-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
-.friends > header { margin-bottom: 0; }
+.friends { display: grid; gap: 12px; }
+.friends > header { margin-bottom: 0; align-items: center; }
 .friends h3 { margin: 0; font-size: 14px; font-weight: 500; }
-.friends-hint, .friends-error { margin: 0; font-size: var(--fs-small); line-height: 1.5; }
-.friends-error { color: var(--negative); }
-.friends-opt, .friends-text-action { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-small); font-weight: 500; text-align: start; cursor: pointer; }
-.friends-text-action { justify-self: start; text-decoration: underline; text-underline-offset: 3px; }
-.friends-opt:hover { text-decoration: underline; text-underline-offset: 3px; }
+.friends-empty { margin: 0; }
+.friends-opt { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 4px 0 8px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.friends-opt svg { transition: transform var(--t-hover) var(--ease-out); }
 .friends-opt[aria-expanded="true"] svg { transform: rotate(90deg); }
-.friends :is(button, input, select):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.friends-start { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
-.friends-start .btn { flex: 1; }
-.friends-start .btn, .friends .together-link .btn { min-height: 40px; white-space: normal; }
-.friends-duration { display: grid; gap: 4px; color: var(--muted); font-size: var(--fs-small); }
-.friends-duration .input { width: auto; min-height: 40px; padding-inline: 10px; }
-.friends-group, .friends-session { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--rule); }
-.friends-session .num { font-size: var(--fs-small); }
-.friends-privacy { padding-top: 6px; border-top: 1px solid var(--rule); }
-.friends .friend-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-.friends .friend-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding-block: 2px; }
-.friends .friend-list .avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); color: var(--text); font-size: 12px; font-style: normal; font-weight: 500; }
-.friends .who, .friends .invite-row > span:first-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.friends .who b, .friends .invite-row b { font-weight: 500; }
-.friends .who small, .friends .invite-row small { font-size: var(--fs-small); }
-.friends .invite-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 6px 0; }
-.friends .invite-row > span:first-child { flex: 1 1 130px; }
-.friends .row-actions { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-.friends-pick { display: grid; place-items: center; min-width: 40px; min-height: 40px; cursor: pointer; }
-.friends-switches, .friends .friend-add { display: grid; gap: 6px; }
-.friends-switches small { margin-inline-start: 30px; }
-.friends .friend-add { margin-top: 8px; font-size: var(--fs-small); }
-.friends .together-link { display: grid; gap: 6px; min-width: 0; font-size: var(--fs-small); }
-.friends .together-link label { font-weight: 500; }
-.friends .together-link-row { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
-.friends .together-link-row .input { width: 0; min-width: 0; flex: 1; }
-@media (max-width: 860px), (pointer: coarse) {
-  .friends :is(.friends-opt, .friends-text-action, .btn, .input, .switch-row) { min-height: 40px; }
-}
-.room-people .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hue); }
+:root[data-motion="reduce"] .friends-opt svg { transition: none; }
+@media (pointer: coarse) { .friends-opt { min-height: 44px; min-width: 44px; } }
+.friends-online { display: grid; gap: 6px; }
+.friends-online.is-empty { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.friends-options { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.share-why { margin: -2px 0 0 30px; font-size: var(--fs-small); }
+.friend-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.friend-list li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; }
+.friend-list .dot, .room-people .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--control); }
+.friend-list li.on .dot, .room-people .dot { background: var(--hue); }
+.friend-list .who, .invite-row > span:first-child { display: grid; min-width: 0; }
+.friend-list .who b, .invite-row b { font-weight: 500; }
+.friend-list small, .invite-row small { font-size: var(--fs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invite-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--ground); }
+.invite-row .row-actions { display: inline-flex; gap: 6px; flex: none; }
+.requests { display: grid; gap: 8px; }
+.together-form, .friend-add { display: flex; gap: 8px; flex-wrap: wrap; }
+.friend-add .input { flex: 1; min-width: 0; }
+.together-form select { width: auto; }
+.friend-note-line { margin: -4px 0 0; font-size: var(--fs-small); }
+.share-opts { display: grid; gap: 4px; padding-top: 4px; }
 .room-people { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
 .friend-note { position: fixed; left: 50%; bottom: 20px; z-index: 40; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 10px 10px 10px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12); animation: surface-in var(--t-ui) var(--ease-out) backwards; } /* taste-skill-ignore: a note over the page floats */
 @media (max-width: 720px) { .friend-note { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
@@ -213,6 +201,8 @@ dialog.focus-room {
 .tomorrow .empty { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .focus-grid > .stack, .shutdown-grid > .stack { min-width: 0; }
 
+.together-link { display: grid; gap: 6px; min-width: 0; font-size: var(--fs-small); }
+.together-link input { width: 100%; min-width: 0; }
 /* a block whose calendar event changed since it was made: a thin dashed edge and a short line of words; the details are in its dialog */
 .block.drifted { border-style: dashed; border-color: var(--text); }
 .block .bd { font-size: var(--fs-small); line-height: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -222,6 +212,13 @@ dialog.focus-room {
 .drift-note .drift-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 600px) { .block.short .bd { display: none; } } /* a narrow short block keeps its title; the dashed edge and the dialog carry the news */
 
+/* Focus together: a line on how it works, a link to copy, people with their initial, and empty seats when nobody is online */
+.together-hint { margin: 0; font-size: var(--fs-small); line-height: 1.5; }
+.together-link-row { display: flex; gap: 8px; min-width: 0; }
+.together-link-row .input { flex: 1; }
+.friend-list li.with-avatar { grid-template-columns: 28px minmax(0, 1fr) auto; }
+.friend-list .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ground); color: var(--text); font-size: 12px; font-style: normal; font-weight: 500; }
+.friends-online .seats { display: none; color: var(--control); }
 
 /* Day and shutdown: quiet controls, with the schedule as the main canvas. */
 .day-actions-menu { position: relative; }

@@ -19,7 +19,6 @@
   .home.bento .b-today-content { overflow-y: auto; overscroll-behavior-y: contain; }
   [data-partial-row] { opacity: 0; pointer-events: none; }
   [data-partial-row]:focus-within { opacity: 1; pointer-events: auto; }
-  .friends[data-partial-row] { opacity: 1; pointer-events: auto; }
 
   .canvas > :is(.week-screen, .week-plan-screen, .quarter-screen, .shutdown-screen, .boards-screen, .kb-board) {
     display: flex;
