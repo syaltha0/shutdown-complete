@@ -505,6 +505,10 @@
   .focus-room :is(button, .btn, select, input:not([type="checkbox"])) { min-height: 44px; }
   .focus-grid button, .focus-room button { min-width: 44px; } }
 
+@media (min-width: 1201px) and (max-height: 820px) {
+  .focus-grid .friends { gap: 8px; }
+}
+
 /* the last card on the right lines up with the chart card (see useAlignedBottomRow) */
 @media (min-width: 1000px) and (min-height: 601px) {
   .focus-grid[data-align-rows="one"] > .stack > :last-child { flex: 0 0 var(--history-h); height: var(--history-h); min-height: 0; }
@@ -643,7 +647,7 @@ button.bp-chip:hover { background: var(--raised); }
   .focus-grid[data-align-rows="one"] > .stack:has(> .focus-widgets + .focus-sessions + .friends:last-child) > * { min-height: 0; }
   .focus-grid[data-align-rows] .focus-widgets { display: flex; flex-direction: column; justify-content: space-between; }
   .focus-grid[data-align-rows] .focus-sessions > .empty { display: grid; place-content: center; text-align: center; }
-  .focus-grid[data-align-rows="one"] > .stack > .friends:last-child { height: auto; max-height: var(--history-h); align-self: start; overflow-y: auto; }
+  .focus-grid[data-align-rows="one"] .friends { overflow-y: auto; }
 }
 @media (min-width: 1000px) and (min-height: 601px) {
   /* three cards with Focus together last: Today tightens so it and the sessions card can share the space equally */
@@ -828,6 +832,7 @@ button.bp-chip:hover { background: var(--raised); }
   .focus-side .focus-sessions > .fs-empty { gap: 4px; padding: 0; overflow: auto; }
   .focus-side .fs-plan { overflow: auto; }
   .focus-side :is(.focus-byblock, .friends) { flex: 0 1 auto; min-height: 82px; overflow-y: auto; }
+  .focus-side .friends { min-height: 150px; gap: 8px; }
   .focus-side .fw-day, .focus-side .fw-left { display: none; }
   .focus-side :is(.focus-byblock, .friends) > header { position: sticky; top: 0; background: var(--surface); z-index: 1; }
 }
