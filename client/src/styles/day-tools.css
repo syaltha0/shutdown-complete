@@ -27,22 +27,84 @@
 .col.active .block { -webkit-touch-callout: none; }
 
 /* ======================= the focus room ======================= */
-.focus-room { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px 16px; background: var(--ground); color: var(--text); animation: room-in 420ms var(--ease-out) both; }
+dialog.focus-room {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--ground);
+  color: var(--text);
+  animation: room-in 240ms var(--ease-out) both;
+}
 @keyframes room-in { from { opacity: 0; } }
-.room-stage { display: grid; justify-items: center; gap: 28px; width: min(560px, 100%); }
-.room-ring { position: relative; width: 340px; max-width: 80vw; aspect-ratio: 1; }
-.room-ring svg { width: 100%; height: 100%; }
-.room-ring .focus-read { gap: 8px; }
-.room-ring .focus-read b { font-size: clamp(56px, 12vw, 84px); line-height: 1; font-weight: 400; letter-spacing: -0.03em; }
-.room-ring .focus-read .phase-name, .room-ring .focus-read .focus-label { font-size: 15px; line-height: 20px; }
-.room-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 44px; }
-.room-sound { display: grid; justify-items: center; gap: 10px; }
-.sound-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.sound-pick button { height: 32px; padding: 0 12px; border: 1px solid var(--control); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; transition: background-color var(--t-hover) ease, color var(--t-hover) ease, border-color var(--t-hover) ease; }
-.sound-pick button[aria-pressed="true"] { border-color: var(--text); background: var(--text); color: var(--primary-ink); }
-.room-volume input { width: 200px; accent-color: var(--text); }
-.room-leave { position: absolute; top: 16px; right: 16px; }
-.room-hint { margin: 0; font-size: 13px; }
+.room-top, .room-footer { align-items: center; padding-inline: clamp(0px, 1.8vw, 24px); }
+.room-top { display: flex; justify-content: space-between; gap: 12px; }
+.room-top .room-cycle { padding-inline: 12px; color: var(--muted); font-size: 14px; }
+.room-top .room-leave, .room-footer .btn.ghost { color: var(--muted); }
+.room-top .room-leave:hover, .room-footer .btn.ghost:hover { color: var(--text); }
+.room-stage { display: grid; justify-items: center; align-self: center; justify-self: center; width: min(100%, 40rem); min-width: 0; }
+.room-ring { position: relative; width: min(412px, 84vw, 46svh); aspect-ratio: 1; container-type: inline-size; }
+.room-arc { position: absolute; inset: 0; transition: opacity 300ms ease; }
+.room-arc svg { display: block; width: 100%; height: 100%; animation: room-arc-in 320ms var(--ease-out) both; }
+@keyframes room-arc-in { from { opacity: .35; } }
+.room-ring .room-arc .ring-fill { stroke: var(--phase-color); }
+.room-ring[data-paused="true"] .room-arc { opacity: .4; }
+.room-read { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; }
+.room-phase { font-size: clamp(15px, 4.8cqi, 19px); line-height: 24px; }
+.room-time { font-size: 26cqi; font-weight: 400; line-height: 1; letter-spacing: -.035em; }
+.room-paused { min-height: 24px; color: var(--muted); font-size: 14px; line-height: 24px; }
+.room-context { display: grid; justify-items: center; align-content: start; gap: 2px; width: min(100%, 36ch); min-height: 52px; margin-top: 18px; text-align: center; }
+.room-context p { min-width: 0; max-width: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-label { font-size: 17px; line-height: 24px; }
+.room-intent, .room-context .room-people { color: var(--muted); font-size: 14px; line-height: 22px; }
+.room-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 10px; transition: opacity 300ms ease; }
+.focus-room :is(.room-top, .room-controls, .room-footer) :is(button, summary) { min-height: 44px; }
+.room-controls .room-main { min-width: 96px; }
+.room-controls .room-main:only-child { min-width: 128px; }
+.room-controls .room-stop { min-width: 94px; }
+.room-controls .room-stop.danger { color: var(--negative); border-color: var(--error-border); }
+.focus-room :is(button, summary, input):focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.room-footer { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
+.room-footer .room-sound { justify-self: start; min-width: 0; }
+.room-footer .room-tasks { justify-self: end; }
+.room-hint { margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
+.room-sound, .room-tasks { position: relative; }
+.room-sound summary { list-style: none; max-width: 100%; cursor: pointer; }
+.room-sound summary::-webkit-details-marker { display: none; }
+.room-sound-panel, .room-task-drawer { position: absolute; bottom: 100%; z-index: 2; }
+.room-sound-panel { left: 0; width: min(360px, calc(100vw - 32px)); }
+.room-sound-panel, .room-tasks.open .room-task-body { padding: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.room-sound-pick { display: flex; gap: 2px; }
+.room-sound-pick button { flex: 1 1 auto; padding: 4px 6px; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--text); font: inherit; font-size: 13px; line-height: 1.2; cursor: pointer; }
+.room-sound-pick button:hover { background: var(--raised); }
+.room-sound-pick button[aria-pressed="true"] { border-color: var(--control); background: var(--raised); }
+.room-volume { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; padding-inline: 8px; color: var(--muted); font-size: 13px; }
+.room-volume .focus-range:has(input:disabled) { opacity: .45; }
+.room-task-drawer { right: 0; width: min(420px, calc(100vw - 32px)); display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 220ms var(--ease-out), opacity 160ms ease; }
+.room-tasks.open .room-task-drawer { grid-template-rows: 1fr; opacity: 1; }
+.room-task-body { min-height: 0; max-height: 38svh; overflow: hidden; }
+.room-tasks.open .room-task-body { overflow: auto; }
+.room-task-row, .room-task-body form { display: flex; gap: 8px; align-items: center; }
+.room-task-row { margin-bottom: 8px; }
+.room-task-row label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.room-task-body form input { flex: 1; min-width: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .focus-room[data-resting="true"] .room-controls:not(:hover, :has(:focus-visible)) { opacity: 0; }
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .room-hint { display: none; }
+  .room-footer { grid-template-columns: minmax(0, 1fr) auto; }
+}
+:root[data-motion="reduce"] .focus-room, :root[data-motion="reduce"] .focus-room * { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .focus-room, .focus-room * { animation: none; transition: none; }
+}
 /* ======================= the day's card ======================= */
 .day-card .card-body { display: grid; grid-template-columns: minmax(0, 360px) 1fr; gap: 24px; align-items: end; margin-top: 12px; }
 .day-card img, .day-card .card-skel { width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 12px; background: var(--ground); animation: rise-in 520ms var(--ease-out) both; }
@@ -135,49 +197,12 @@
   .agenda-day.is-empty { gap: 8px; }
   .agenda-day.is-empty .b-round-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-.room-tasks { position: absolute; bottom: 0; left: 0; width: 100%; background: var(--surface); border-top: 1px solid var(--rule); transition: opacity 600ms ease; z-index: 2; }
-.room-task-tab { width: 100%; min-height: 36px; }
-.room-task-body { max-height: 38vh; overflow: auto; padding: 12px max(16px, calc((100% - 700px)/2)); }
-.room-task-row, .room-task-body form { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
-.room-task-row label { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.room-task-body form input { flex: 1; min-width: 0; }
-.focus-room.idle .room-tasks:not(:hover):not(:focus-within) { opacity: 0; }
 .tomorrow { min-width: 0; justify-items: stretch; }
 .tomorrow .empty { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .focus-grid > .stack, .shutdown-grid > .stack { min-width: 0; }
-:root[data-motion="reduce"] .room-tasks { transition: none; }
 
 .together-link { display: grid; gap: 6px; min-width: 0; font-size: var(--fs-small); }
 .together-link input { width: 100%; min-width: 0; }
-/* Room layout keeps navigation and sound controls available at every size. */
-.focus-room { padding: 80px 24px 72px; overflow-y: auto; overscroll-behavior: contain; }
-.room-stage { width: min(640px, 100%); gap: 24px; min-width: 0; }
-.room-ring { width: 380px; max-width: min(80vw, 42vh); }
-.room-ring .focus-read b { font-size: clamp(64px, 10vw, 96px); }
-.room-ring .focus-read .focus-label { display: block; max-width: 24ch; padding-inline: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.room-paused { color: var(--muted); }
-.room-controls { gap: 10px; }
-.room-controls .btn { min-height: 44px; }
-.focus-room .room-controls .btn.primary { background: var(--phase-color); border-color: var(--phase-color); color: var(--ground); }
-.room-sound { width: 100%; gap: 12px; padding-top: 20px; border-top: 1px solid var(--rule); }
-.focus-room .sound-pick { gap: 8px; }
-.focus-room .sound-pick button { min-height: 44px; height: auto; padding: 8px 16px; color: var(--text); }
-.focus-room .sound-pick button[aria-pressed="true"] { color: var(--primary-ink); }
-.room-volume input { width: min(240px, 65vw); min-height: 32px; }
-.room-hint { text-align: center; max-width: 48ch; line-height: 1.6; }
-.focus-room :is(button, input):focus-visible { outline: 2px solid var(--text); outline-offset: 4px; }
-.focus-room .room-tasks { position: fixed; }
-:root[data-motion="reduce"] .focus-room, :root[data-motion="reduce"] .focus-room * { animation: none; transition: none; }
-@media (max-width: 480px), (max-height: 740px) {
-  .focus-room { padding: 72px 16px 64px; }
-  .room-stage { gap: 18px; margin-block: auto; }
-  .room-ring { width: 280px; max-width: min(78vw, 40vh); }
-  .room-ring .focus-read b { font-size: clamp(48px, 16vw, 72px); }
-  .room-controls { gap: 8px; }
-  .room-sound { padding-top: 16px; }
-}
-.room-volume .focus-range { display: block; width: min(240px, 65vw); }
-.room-volume .focus-range:has(input:disabled) { opacity: .45; }
 /* a block whose calendar event changed since it was made: a thin dashed edge and a short line of words; the details are in its dialog */
 .block.drifted { border-style: dashed; border-color: var(--text); }
 .block .bd { font-size: var(--fs-small); line-height: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -195,25 +220,6 @@
 .friend-list .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ground); color: var(--text); font-size: 12px; font-style: normal; font-weight: 500; }
 .friends-online .seats { display: none; color: var(--control); }
 
-/* Focus room: the cycle on the left of the top bar, a ring that keeps its own size (the Focus page's smaller ring
-   rules do not reach it) and a time that scales with the ring, so it never runs past the circle */
-.room-top { position: absolute; top: 16px; left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.room-top .room-leave { position: static; }
-.room-cycle { display: inline-flex; align-items: center; gap: 12px; font-size: 13px; }
-.focus-room .room-ring.focus-ring { width: min(420px, 78vw, 46vh); height: auto; margin: 0; container-type: inline-size; }
-.focus-room .room-ring .focus-read { padding: 0 12%; }
-.focus-room .room-ring .focus-read b { font-size: 23cqi; letter-spacing: -0.02em; }
-.focus-room .room-ring .focus-read .focus-label { max-width: 100%; }
-.room-ends { font-size: 13px; }
-@media (max-width: 640px) { .room-top { top: 12px; left: 12px; right: 12px; } .room-cycle .num { display: none; } }
-
-/* The room's task bar slides open and shut instead of appearing at once */
-.room-task-drawer { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 320ms var(--ease-out, cubic-bezier(.2, .8, .2, 1)), opacity 220ms ease; }
-.room-tasks.open .room-task-drawer { grid-template-rows: 1fr; opacity: 1; }
-.room-task-drawer > .room-task-body { min-height: 0; overflow: hidden; padding-block: 0; transition: padding-block 320ms var(--ease-out, cubic-bezier(.2, .8, .2, 1)); }
-.room-tasks.open .room-task-drawer > .room-task-body { overflow: auto; padding-block: 12px; }
-:root[data-motion="reduce"] :is(.room-task-drawer, .room-task-drawer > .room-task-body) { transition: none; }
-@media (prefers-reduced-motion: reduce) { :is(.room-task-drawer, .room-task-drawer > .room-task-body) { transition: none; } }
 /* Day and shutdown: quiet controls, with the schedule as the main canvas. */
 .day-actions-menu { position: relative; }
 .day-actions-toggle { display: none; }
