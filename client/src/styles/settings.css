@@ -296,14 +296,15 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
 .settings.focus-config { display: grid; }
 .settings.focus-config input[role="switch"] { background: transparent; border-color: transparent; border-radius: 0; }
 .settings.focus-config input[role="switch"]::after { left: 3px; }
-.settings.focus-config .focus-switch-row { font-size: 17px; line-height: 24px; padding-block: 8px; }
-.settings.focus-config .focus-switch-row small { font-size: 15px; line-height: 23px; }
-.settings.focus-config .field > label, .settings.focus-config .focus-bell-row > label { font-size: 17px; line-height: 24px; }
-.settings.focus-config .fc-nav button { min-height: var(--set-control); font-size: 15px; }
-.settings.focus-config #s-autofocus { font-size: 17px; margin: 0; }
+.settings.focus-config .focus-switch-row { font-size: 15px; line-height: 20px; padding-block: 4px; }
+.settings.focus-config .focus-switch-row small { font-size: 13px; line-height: 18px; }
+.settings.focus-config .field > label, .settings.focus-config .focus-bell-row > label { font-size: 15px; line-height: 20px; }
+.settings.focus-config .fc-slider { gap: 0; }
+.settings.focus-config .fc-nav button { min-height: 40px; font-size: 14px; }
+.settings.focus-config #s-autofocus { font-size: 15px; margin: 0; }
 .settings.focus-config .set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; }
-.settings.focus-config .set-row .about p { margin: 4px 0 0; color: var(--muted); font-size: 15px; line-height: 23px; }
-.settings.focus-config .set-row .about label { font-size: 17px; }
+.settings.focus-config .set-row .about p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 18px; }
+.settings.focus-config .set-row .about label { font-size: 15px; }
 .settings.focus-config .set-row .about label, .settings.focus-config .set-row h3 { margin: 0; }
 .screen-editor .set-panel > div:last-child:not(.def-row):not(.ritual-row):not(.tpl-set) { justify-self: end; }
 .screen-editor .def-row { width: 100%; }

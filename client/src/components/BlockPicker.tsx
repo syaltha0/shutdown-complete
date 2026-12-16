@@ -21,6 +21,16 @@ function KindMark({ kind }: { kind: Block['kind'] }) {
 
 const range = (b: Block) => `${clock(b.start)}–${clock(b.end)}`;
 
+function revealOption(list: HTMLDivElement | null, selector: string) {
+  const option = list?.querySelector(selector);
+  if (!list || !option) return;
+  const row = option.getBoundingClientRect();
+  const viewport = list.getBoundingClientRect();
+  const top = viewport.top + (parseFloat(getComputedStyle(list).scrollPaddingTop) || 0);
+  if (row.top < top) list.scrollTop += row.top - top;
+  else if (row.bottom > viewport.bottom) list.scrollTop += row.bottom - viewport.bottom;
+}
+
 /**
  * The block the focus belongs to, as a chip on the timer card: its name, its hours, whether it is deep work, and a
  * chevron. Pressing it opens the list (BlockSheet). While a timer runs the chip only shows the block (locked).
@@ -32,7 +42,7 @@ export function BlockChip({ block, label, open, locked, onOpen, chipRef, suggest
   const T = useT();
   // nothing chosen: unplanned focus, and a quiet button to tie a block to it
   if (!block && !locked) return (
-    <button ref={chipRef} type="button" className="bp-chip is-empty" aria-haspopup="listbox" aria-expanded={open} onClick={onOpen}
+    <button ref={chipRef} type="button" className="bp-chip is-empty" aria-haspopup="dialog" aria-expanded={open} onClick={onOpen}
       onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); onOpen(); } }}>
       <span className="sr-only">{T.freeFocus}. </span><svg className="bp-plus" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span className="bp-name">{T.linkToBlock}</span>{suggest && <span className="bp-time">{T.nowIs(suggest)}</span>}
     </button>
@@ -45,7 +55,7 @@ export function BlockChip({ block, label, open, locked, onOpen, chipRef, suggest
   </>;
   if (locked) return <div className="bp-chip is-locked" aria-disabled="true" title={T.blockLocked}>{body}</div>;
   return (
-    <button ref={chipRef} type="button" className="bp-chip" aria-haspopup="listbox" aria-expanded={open} onClick={onOpen}
+    <button ref={chipRef} type="button" className="bp-chip" aria-haspopup="dialog" aria-expanded={open} onClick={onOpen}
       onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); onOpen(); } }}>
       {body}<i className="bp-chevron" aria-hidden="true" />
     </button>
@@ -56,7 +66,7 @@ type Entry = { key: string; id: string | null; block: Block | null; past: boolea
 
 /**
  * The list a block chip opens, over the timer card: a search field, then the block running now, the ones still to come
- * with their hours, those already past (muted), and last the unplanned focus. Each shows the minutes already focused on
+ * with their hours and those already past (muted), with unplanned focus pinned first. Each shows the minutes already focused on
  * it. Arrow keys move, Enter chooses, Esc closes; the field is the combobox and the list its listbox.
  */
 export function BlockSheet({ blocks, value, nowMin, focusedMin, onChoose, onClose, title }: {
@@ -87,16 +97,22 @@ export function BlockSheet({ blocks, value, nowMin, focusedMin, onChoose, onClos
   const flat = groups.flatMap((g) => g.items);
   const optionId = (e: Entry) => `${uid}-${e.key}`;
   // opens on the chosen block, so Enter at once keeps it
-  useEffect(() => { input.current?.focus(); setActive(Math.max(0, flat.findIndex((e) => e.id === value))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    input.current?.focus({ preventScroll: true });
+    setActive(Math.max(0, flat.findIndex((e) => e.id === value)));
+    revealOption(list.current, '[aria-selected="true"]');
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setActive((i) => Math.min(i, Math.max(0, flat.length - 1))); }, [flat.length]);
-  // the list follows the arrow keys; on opening it stays at the top
-  const follow = useRef(false);
-  useEffect(() => { if (follow.current) list.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' }); follow.current = false; }, [active]);
-  const move = (to: number) => { follow.current = true; setActive(Math.max(0, Math.min(flat.length - 1, to))); };
+  const move = (to: number) => {
+    const next = Math.max(0, Math.min(flat.length - 1, to));
+    setActive(next);
+    revealOption(list.current, `#${CSS.escape(optionId(flat[next]))}`);
+  };
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     containOverlayTab(e.currentTarget, e);
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); move(active + 1); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); return; }
+    if (e.target !== input.current) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); move(active + 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(active - 1); }
     else if (e.key === 'Home') { e.preventDefault(); move(0); }
     else if (e.key === 'End') { e.preventDefault(); move(flat.length - 1); }
@@ -104,16 +120,16 @@ export function BlockSheet({ blocks, value, nowMin, focusedMin, onChoose, onClos
   };
   const noMatch = !!q && !groups.some((g) => g.name !== 'free');
   return (
-    <div className="bp-sheet" onKeyDown={onKeyDown} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) onClose(); }}>
+    <div className="bp-sheet" role="dialog" aria-labelledby={`${uid}-title`} onKeyDown={onKeyDown} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) onClose(); }}>
       <div className="bp-top">
-        <h3>{title ?? T.blockSheetTitle}</h3>
+        <h3 id={`${uid}-title`}>{title ?? T.blockSheetTitle}</h3>
         <button type="button" className="btn ghost sm bp-close" onClick={onClose}><IconX />{T.close}</button>
       </div>
       <div className="bp-search">
         <svg className="bp-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
         <input ref={input} className="input" type="text" role="combobox" aria-expanded="true" aria-controls={`${uid}-list`} aria-autocomplete="list"
           aria-activedescendant={flat[active] ? optionId(flat[active]) : undefined} aria-label={T.blockSearch} placeholder={T.blockSearch}
-          autoComplete="off" value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); }} />
+          autoComplete="off" value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); if (list.current) list.current.scrollTop = 0; }} />
       </div>
       <div className="bp-list" id={`${uid}-list`} role="listbox" aria-label={T.blockPick} ref={list}>
         {groups.map((g) => (
@@ -124,10 +140,10 @@ export function BlockSheet({ blocks, value, nowMin, focusedMin, onChoose, onClos
               return (
                 <div key={e.key} id={optionId(e)} role="option" aria-selected={e.id === value} data-active={i === active} className={`bp-option${e.past ? ' is-past' : ''}${e.id === value ? ' is-chosen' : ''}`}
                   onMouseDown={(ev) => ev.preventDefault()} onMouseMove={() => { if (i !== active) setActive(i); }} onClick={() => onChoose(e.id)}>
-                  {e.block ? <span className="bp-when num">{range(e.block)}</span> : <span className="bp-when bp-free-mark" aria-hidden="true" />}
+                  {e.block ? <span className="bp-when num">{range(e.block)}</span> : <span className="bp-when" aria-hidden="true">—</span>}
                   <span className="bp-body">
-                    <span className="bp-line"><span className="bp-name">{e.block ? e.block.label || T.untitledBlock : T.freeFocus}</span>{e.block && (e.block.kind === 'deep' || e.block.kind === 'shallow') && <span className={`bp-tag ${e.block.kind}`}>{T.kinds[e.block.kind].name}</span>}</span>
-                    {e.block ? <>{e.block && <WaitingMark block={e.block} />}{done > 0 && <span className="bp-meta num">{T.blockFocused(duration(done))}</span>}</> : <span className="bp-meta">{T.freeFocusHint}</span>}
+                    <span className="bp-name">{e.block ? e.block.label || T.untitledBlock : T.freeFocus}</span>
+                    {e.block ? <>{(e.block.kind === 'deep' || e.block.kind === 'shallow') && <span className="bp-meta">{T.kinds[e.block.kind].name}</span>}<WaitingMark block={e.block} />{done > 0 && <span className="bp-meta num">{T.blockFocused(duration(done))}</span>}</> : <span className="bp-meta">{T.freeFocusHint}</span>}
                     {g.name === 'now' && e.block && <span className="bp-progress" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, ((nowMin - e.block.start) / Math.max(1, e.block.end - e.block.start)) * 100))}%` }} /></span>}
                   </span>
                   <span className="bp-check" aria-hidden="true">{e.id === value && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m5 12 5 5 9-10" /></svg>}</span>

@@ -36,7 +36,7 @@ function Slider({ id, label, min, max, step, value, format, onCommit, describedB
     if (to == null) return;
     e.preventDefault(); commit.current(to);
   };
-  return <div className="field">
+  return <div className="field fc-slider">
     <label htmlFor={id}>{label}<output className="num">{format(snap(shown))}</output></label>
     <div className="focus-range" style={fill(shown, min, max)}>
       <input ref={ref} id={id} aria-label={label} aria-describedby={describedBy} aria-valuetext={format(snap(shown))} type="range" min={min} max={max} step={discrete ? step : 'any'} value={shown}
@@ -78,8 +78,9 @@ export function FocusConfig() {
   const go = (key: string) => {
     const view = root.current?.closest<HTMLElement>('.focus-settings-view'), el = document.getElementById(`${id}-${key}`), nav = root.current?.querySelector<HTMLElement>('.fc-nav');
     if (!el) return;
-    const behavior = document.documentElement.dataset.motion === 'reduce' ? 'auto' : 'smooth';
-    if (view) view.scrollTo({ top: el.offsetTop - (nav?.offsetHeight ?? 0) - 16, behavior });
+    const reduce = document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior = reduce ? 'auto' : 'smooth';
+    if (view) view.scrollTo({ top: view.scrollTop + el.getBoundingClientRect().top - view.getBoundingClientRect().top - (nav?.offsetHeight ?? 0), behavior });
     else window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 90, behavior });
     setCurrent(key);
   };
@@ -89,11 +90,12 @@ export function FocusConfig() {
   return <div className="settings focus-config" ref={root}>
     <nav className="fc-nav" aria-label={T.focusSettings}>{sections.map(([key, label]) => <button key={key} type="button" className={current === key ? 'on' : undefined} aria-current={current === key ? 'true' : undefined} onClick={() => go(key)}>{label}</button>)}</nav>
     {active && <p id={`${id}-hint`} className="muted focus-config-hint">{T.focusSettingsHint}</p>}
-    <section id={`${id}-durations`}><h3>{T.focusGroups.durations}</h3>
-    <div className="fc-cycle">
+    <section id={`${id}-durations`} className="fc-durations" aria-label={T.focusGroups.durations}>
+    <figure className="fc-cycle">
+      <figcaption>{T.focusCycle(f.longEvery, duration(cycleMin))}</figcaption>
       <div className="fc-cycle-bar" aria-hidden="true">{cycle.map(([phase, m], i) => <i key={i} className={`phase-${phase}`} style={{ flexGrow: m }} />)}</div>
-      <p className="muted">{T.focusCycle(f.longEvery, duration(cycleMin))}</p>
-    </div>
+      <ul className="fc-cycle-key">{(['focus', 'short', 'long'] as const).map(phase => <li key={phase} className={`phase-${phase}`}>{T.phase[phase]}</li>)}</ul>
+    </figure>
     {([
     ['focusMin', T.focusLen, 5, 120], ['shortMin', T.shortLen, 1, 30],
     ['longMin', T.longLen, 5, 60], ['longEvery', T.longEveryLabel, 2, 8],

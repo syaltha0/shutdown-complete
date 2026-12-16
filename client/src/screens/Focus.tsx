@@ -147,7 +147,7 @@ export function Focus() {
   const closeConfig = () => { setConfig(false); configButton.current?.focus(); };
   useEffect(() => {
     if (!config) return;
-    configView.current?.focus();
+    configView.current?.focus({ preventScroll: true });
     const escape = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.querySelector('dialog[open], .focus-room')) { e.preventDefault(); closeConfig(); }
     };
@@ -161,7 +161,7 @@ export function Focus() {
   const closePicker = () => setPicking(false);
   // the chip is inert while the list is open, so focus goes back to it once the list has closed
   const wasPicking = useRef(false);
-  useEffect(() => { if (wasPicking.current && !picking) chipRef.current?.focus(); wasPicking.current = picking; }, [picking]);
+  useEffect(() => { if (wasPicking.current && !picking && !config) chipRef.current?.focus(); wasPicking.current = picking; }, [picking, config]);
   const [room, setRoom] = useState(false);
   const autoRoom = useRef(false);
   useEffect(() => {
@@ -302,7 +302,12 @@ export function Focus() {
           } : undefined}>
           <header className="focus-card-head"><h2 id="fp-h">{config ? T.focusSettings : T.focusRunning}{config && a && <small className="focus-config-time num">{T.phase[a.phase]} · <TimeLeft a={a} /></small>}</h2><div className="focus-card-actions">
           <button type="button" className="btn sm focus-room-btn" onClick={openRoom}>{T.roomOpen}</button>
-          <div className="focus-config-anchor"><button ref={configButton} type="button" className="btn sm" aria-expanded={config} aria-controls="focus-settings-view" onClick={() => config ? closeConfig() : setConfig(true)}>{config ? T.focusBackTimer : T.nav.settings}</button></div>
+          <div className="focus-config-anchor"><button ref={configButton} type="button" className="btn sm" aria-expanded={config} aria-controls="focus-settings-view" onClick={() => {
+            if (config) { closeConfig(); return; }
+            closePicker();
+            skip.cancel();
+            setConfig(true);
+          }}>{config ? T.focusBackTimer : T.nav.settings}</button></div>
           </div></header>
           <div className={`focus-card-body${config ? ' is-config' : ''}`}><div className="focus-stage" inert={config || skip.asking || picking} aria-hidden={config || skip.asking || picking || undefined}>
             <div className="focus-ring">
@@ -350,8 +355,8 @@ export function Focus() {
             {deepDef && !a && <p className="muted focus-note">{T.addsTo(deepDef.name)}</p>}
           </div>
           {picking && !a && <BlockSheet blocks={blocks} value={chosen} nowMin={now} focusedMin={byBlock} onChoose={(id) => { setBlockId(id); closePicker(); }} onClose={closePicker} />}
-          {skip.asking && a && <SkipChoice a={a} skip={skip} />}
-          {config && <div id="focus-settings-view" ref={configView} className="focus-settings-view" tabIndex={-1} role="region" aria-label={T.focusSettings}><section aria-labelledby="s-focus" id="s-focus" tabIndex={-1}><FocusConfig /></section></div>}
+          {!config && skip.asking && a && <SkipChoice a={a} skip={skip} inCard />}
+          {config && <div id="focus-settings-view" ref={configView} className="focus-settings-view" tabIndex={-1} role="region" aria-label={T.focusSettings}><div id="s-focus"><FocusConfig /></div></div>}
           </div>
         </section>
 
