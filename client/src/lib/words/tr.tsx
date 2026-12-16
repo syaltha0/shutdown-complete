@@ -1154,7 +1154,8 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   roomOpen: 'Odak odası', roomTitle: 'Odak odası', roomLeave: 'Odadan çık',
   ambientLabel: 'Ses', volume: 'Ses düzeyi',
   ambient: { off: 'Sessiz', rain: 'Yağmur', waves: 'Dalga', fire: 'Şömine', brown: 'Kahverengi gürültü' },
-  roomHint: 'Boşluk duraklatır, Esc odadan çıkarır. Oturum dışarıda sürer.',
+  roomPaused: 'Duraklatıldı', roomHint: 'Boşluk ile duraklat veya sürdür · Esc ile çık',
+  roomHintIdle: 'Boşluk ile başlat · Esc ile çık', roomHintLocked: 'Esc ile çık',
 
   monthFinding: (goalsDone, goals, shutdowns, deep) =>
     [goals ? `${goalsDone}/${goals} hedef tamam` : '', `${shutdowns} kapanış`, `${deep} derin odak`].filter(Boolean).join(' · '),
