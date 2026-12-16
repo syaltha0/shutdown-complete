@@ -17,12 +17,14 @@ export interface Social {
   share: { online: boolean; focus: boolean; label: boolean };
 }
 
-let data: Social | null = null;
+let snapshot: { data: Social | null; status: 'loading' | 'ready' | 'error' } = { data: null, status: 'loading' };
 const listeners = new Set<() => void>();
 let timer = 0, fast = 0;
 
 export async function refreshSocial() {
-  try { data = await api.friends(); listeners.forEach((f) => f()); } catch { /* offline or signed out: keep the last */ }
+  try { snapshot = { data: await api.friends(), status: 'ready' }; }
+  catch { snapshot = { data: snapshot.data, status: 'error' }; }
+  listeners.forEach((f) => f());
 }
 function schedule() {
   window.clearTimeout(timer);
@@ -30,15 +32,17 @@ function schedule() {
 }
 
 /** The shared store; `quick` asks for the faster refresh while the caller is on screen. */
-export function useSocial(quick = false) {
+export function useSocialState(quick = false) {
   const [, tick] = useState(0);
   useEffect(() => {
     const on = () => tick((x) => x + 1);
     listeners.add(on);
     if (quick) fast++;
-    if (!data) refreshSocial();
+    if (!snapshot.data) refreshSocial();
     schedule();
     return () => { listeners.delete(on); if (quick) fast--; };
   }, [quick]);
-  return data;
+  return snapshot;
 }
+
+export function useSocial(quick = false) { return useSocialState(quick).data; }
