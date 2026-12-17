@@ -1,9 +1,266 @@
+import { useRef, useState } from 'react';
+import { useSettings } from '../App';
+import { confirmAction } from '../components/ConfirmDialog';
+import { Segmented } from '../components/Segmented';
+import { shortDate, today } from '../lib/dates';
+import {
+  changeGradeScale, emptyGrades, gradeTotals, overallGrade, parseGradeNumber, projectedGrade, requiredGrade,
+  type Course, type GradesDoc, type Part, type Scale,
+} from '../lib/grades';
 import { useT } from '../lib/i18n';
+import { useDoc } from '../lib/useDoc';
+import { uid } from '../lib/model';
+
+const DISPLAY_PRECISION = 100;
+const numberLimit = Number.MAX_SAFE_INTEGER;
+
+function DecimalInput({ value, label, max, min = 0, onCommit }: {
+  value?: number;
+  label: string;
+  max: number;
+  min?: number;
+  onCommit: (value: number | undefined) => void;
+}) {
+  const { locale } = useT();
+  const [draft, setDraft] = useState<string | null>(null);
+  return <input
+    className="input"
+    type="text"
+    inputMode="decimal"
+    aria-label={label}
+    value={draft ?? (value == null ? '' : new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 12 }).format(value))}
+    onChange={event => setDraft(event.target.value)}
+    onBlur={() => {
+      if (draft !== null) {
+        const parsed = parseGradeNumber(draft, max, min);
+        if (!draft.trim() || parsed != null) onCommit(parsed);
+      }
+      setDraft(null);
+    }}
+    onKeyDown={event => {
+      if (event.key === 'Enter') event.currentTarget.blur();
+      if (event.key === 'Escape') setDraft(null);
+    }}
+  />;
+}
+
+function Projection({ totals, max, format }: {
+  totals: ReturnType<typeof gradeTotals>;
+  max: number;
+  format: (value?: number) => string;
+}) {
+  const W = useT().grades;
+  const [score, setScore] = useState<number>();
+  return <div className="grades-projection">
+    <label className="grades-field">
+      <span>{W.assumedScore}</span>
+      <DecimalInput label={W.assumedScore} value={score} max={max} onCommit={setScore} />
+    </label>
+    {score != null && <p aria-live="polite">{W.projected(format(projectedGrade(totals, score)))}</p>}
+  </div>;
+}
+
+function GradeCard({ course, scale, open, focusName, toggle, onEdit, onArchive, onDelete, format }: {
+  course: Course;
+  scale: Scale;
+  open: boolean;
+  focusName: boolean;
+  toggle: () => void;
+  onEdit: (edit: (item: Course) => Course) => void;
+  onArchive: () => void;
+  onDelete: () => void;
+  format: (value?: number) => string;
+}) {
+  const W = useT().grades;
+  const [newPart, setNewPart] = useState<string>();
+  const totals = gradeTotals(course.parts);
+  const { average, scored, remaining, total } = totals;
+  const weight = Math.min(100, scored);
+  const need = course.target == null ? null : requiredGrade(totals, course.target, scale.max);
+  const targetNote = need?.status === 'needed'
+    ? W.needed(format(Math.min(scale.max, Math.ceil((need.score - 1e-10) * DISPLAY_PRECISION) / DISPLAY_PRECISION)))
+    : need && W[need.status];
+  const patchCourse = (patch: Partial<Course>) => onEdit(item => ({ ...item, ...patch }));
+  const patchPart = (id: string, patch: Partial<Part>) => onEdit(item => ({
+    ...item, parts: item.parts.map(part => part.id === id ? { ...part, ...patch } : part),
+  }));
+  const addPart = () => {
+    const id = uid();
+    setNewPart(id);
+    onEdit(item => ({ ...item, parts: [...item.parts, { id, name: '', weight: 0 }] }));
+  };
+  const detailId = `grade-course-${course.id}`;
+
+  return <article className="panel grades-course">
+    <h2>
+      <button className="grades-disclosure" type="button" onClick={toggle} aria-expanded={open} aria-controls={detailId}>
+        <span className="grades-course-name">{course.name.trim() || W.untitled}</span>
+        <span className="grades-course-result"><small>{W.current}</small><strong>{format(average)}</strong></span>
+        <span className="grades-chevron" aria-hidden="true" />
+      </button>
+    </h2>
+    <div className="grades-course-meta">
+      <progress value={weight} max={100} aria-label={W.completedWeight} />
+      <p className="grades-progress-label">{W.completed(format(scored))}</p>
+      {course.target != null && <p className="grades-target">
+        <strong>{W.targetValue(format(course.target))}</strong><span>{targetNote}</span>
+      </p>}
+      {course.parts.length > 0 && Math.abs(total - 100) > 1e-7 && <p className="grades-weight-warning">{W.weightWarning(format(total))}</p>}
+    </div>
+    <div id={detailId} hidden={!open}>
+      {open && <div className="grades-editor">
+        <div className="grades-fields">
+          <label className="grades-field">
+            <span>{W.courseName}</span>
+            <input className="input" value={course.name} autoFocus={focusName}
+              onChange={event => patchCourse({ name: event.target.value })} />
+          </label>
+          <label className="grades-field">
+            <span>{W.target}</span>
+            <DecimalInput label={W.target} value={course.target} max={scale.max} onCommit={target => patchCourse({ target })} />
+          </label>
+          <label className="grades-field">
+            <span>{W.credits}</span>
+            <DecimalInput label={W.credits} value={course.credits} max={numberLimit} onCommit={credits => patchCourse({ credits })} />
+          </label>
+        </div>
+
+        {course.parts.length > 0 && <div className="grades-parts">
+          <div className="grades-part grades-part-head" aria-hidden="true">
+            <span>{W.partName}</span><span>{W.weight}</span><span>{W.score}</span><span>{W.date}</span>
+          </div>
+          {course.parts.map((part, index) => {
+            const label = (field: string) => W.partField(field, index + 1);
+            return <div className="grades-part" key={part.id} role="group" aria-label={W.partGroup(index + 1)}>
+              <label className="grades-field grades-part-name">
+                <span>{W.partName}</span>
+                <input className="input" aria-label={label(W.partName)} value={part.name}
+                  autoFocus={part.id === newPart} onChange={event => patchPart(part.id, { name: event.target.value })} />
+              </label>
+              <label className="grades-field">
+                <span>{W.weight}</span>
+                <DecimalInput label={label(W.weight)} value={part.weight} max={100}
+                  onCommit={weight => patchPart(part.id, { weight: weight ?? 0 })} />
+              </label>
+              <label className="grades-field">
+                <span>{W.score}</span>
+                <DecimalInput label={label(W.score)} value={part.score} max={scale.max}
+                  onCommit={score => patchPart(part.id, { score })} />
+              </label>
+              <label className="grades-field grades-part-date">
+                <span>{W.date}</span>
+                <input className="input" type="date" aria-label={label(W.date)} value={part.date ?? ''}
+                  onChange={event => patchPart(part.id, { date: event.target.value || undefined })} />
+              </label>
+              <button className="btn ghost sm grades-remove" type="button" aria-label={label(W.removePart)}
+                onClick={() => onEdit(item => ({ ...item, parts: item.parts.filter(p => p.id !== part.id) }))}>
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>;
+          })}
+        </div>}
+        <button className="btn sm grades-add-part" type="button" onClick={addPart}>{W.addPart}</button>
+        {remaining > 0 && <Projection key={scale.max} totals={totals} max={scale.max} format={format} />}
+        <div className="grades-actions">
+          <button className="btn ghost sm" type="button" onClick={onArchive}>{course.archived ? W.unarchive : W.archive}</button>
+          <button className="btn ghost sm" type="button" onClick={onDelete}>{W.delete}</button>
+        </div>
+      </div>}
+    </div>
+  </article>;
+}
 
 export function Grades() {
-  const { title, empty } = useT().grades;
-  return <>
-    <div className="title-row"><h1>{title}</h1></div>
-    <p className="empty">{empty}</p>
-  </>;
+  const T = useT(), W = T.grades;
+  const { settings } = useSettings();
+  const { value, update, status, retry } = useDoc<GradesDoc>('courses', emptyGrades);
+  const [open, setOpen] = useState<string>();
+  const [newCourse, setNewCourse] = useState<string>();
+  const addButton = useRef<HTMLButtonElement>(null);
+  const formatter = new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 });
+  const format = (number?: number) => number == null ? W.noGrade : formatter.format(number);
+
+  const active = value?.courses.filter(course => !course.archived) ?? [];
+  const archived = value?.courses.filter(course => course.archived) ?? [];
+  const date = today();
+  const next = active.flatMap(course => course.parts)
+    .map(part => part.score == null && part.date && part.date >= date ? part.date : '')
+    .filter(Boolean).sort()[0];
+  const subjects = [...new Set([...(settings.exams ?? []).map(exam => exam.subject), ...(settings.subjects ?? [])]
+    .map(name => name.trim()).filter(Boolean))];
+
+  const makeCourse = (name: string): Course => ({ id: uid(), name, parts: [] });
+  const add = () => {
+    const course = makeCourse('');
+    setOpen(course.id);
+    setNewCourse(course.id);
+    void update(doc => ({ ...doc, courses: [...doc.courses, course] }));
+  };
+  const edit = (id: string, change: (course: Course) => Course) => {
+    void update(doc => ({ ...doc, courses: doc.courses.map(course => course.id === id ? change(course) : course) }));
+  };
+  const scale = value?.scale;
+  const card = (course: Course) => scale && <GradeCard
+    key={course.id} course={course} scale={scale} open={open === course.id} focusName={newCourse === course.id}
+    toggle={() => { setOpen(open === course.id ? undefined : course.id); setNewCourse(undefined); }}
+    onEdit={change => edit(course.id, change)} format={format}
+    onArchive={() => {
+      setOpen(undefined);
+      edit(course.id, item => ({ ...item, archived: !item.archived }));
+      addButton.current?.focus();
+    }}
+    onDelete={async () => {
+      if (await confirmAction(W.deleteQuestion, W.deleteMessage(course.name.trim() || W.untitled), W.deleteConfirm, T.cancel, true)) {
+        await update(doc => ({ ...doc, courses: doc.courses.filter(item => item.id !== course.id) }));
+        addButton.current?.focus();
+      }
+    }}
+  />;
+
+  return <div className="grades-page">
+    <div className="title-row grades-title">
+      <h1>{W.title}</h1>
+      {value && <button ref={addButton} className="btn sm" type="button" onClick={add}>{W.addCourse}</button>}
+    </div>
+    {status === 'error' && <div className="notice error" role="status">
+      {value ? T.save.error : W.loadError} <button className="btn ghost sm" type="button" onClick={retry}>{T.retry}</button>
+    </div>}
+    {status === 'loading' && <p className="empty" role="status">{T.save.loading}</p>}
+    {value && scale && <>
+      <dl className="panel grades-summary">
+        <div className="grades-overall"><dt>{W.overall}</dt><dd>{format(overallGrade(active))}</dd></div>
+        <div><dt>{W.courses}</dt><dd>{format(active.length)}</dd></div>
+        {next && <div><dt>{W.next}</dt><dd><time dateTime={next}>{shortDate(next)}</time></dd></div>}
+      </dl>
+      <div className="grades-scale">
+        <span>{W.scale}</span>
+        <Segmented className="sm" role="group" aria-label={W.scale}>
+          {(['percent', 'gpa4', 'custom'] as const).map(kind => <button type="button" key={kind}
+            aria-pressed={scale.kind === kind} onClick={() => {
+              const max = kind === 'percent' ? 100 : kind === 'gpa4' ? 4 : scale.max;
+              void update(doc => changeGradeScale(doc, kind, max));
+            }}>{W[kind]}</button>)}
+        </Segmented>
+        {scale.kind === 'custom' && <label className="grades-scale-max">
+          <span>{W.scaleMax}</span>
+          <DecimalInput label={W.scaleMax} value={scale.max} min={0.01} max={numberLimit}
+            onCommit={max => { if (max != null) void update(doc => changeGradeScale(doc, 'custom', max)); }} />
+        </label>}
+      </div>
+      {active.length > 0 ? <div className="grades-list">{active.map(card)}</div> : <div className="empty grades-empty">
+        <p>{W.empty}</p>
+        <div>
+          <button className="btn sm" type="button" onClick={add}>{archived.length ? W.addCourse : W.addFirst}</button>
+          {!archived.length && subjects.length > 0 && <button className="btn ghost sm" type="button"
+            onClick={() => { void update(doc => doc.courses.length ? doc : { ...doc, courses: subjects.map(makeCourse) }); }}>
+            {W.useSubjects}
+          </button>}
+        </div>
+      </div>}
+      {archived.length > 0 && <section className="grades-list grades-archived" aria-label={W.archived}>
+        <h2>{W.archived}</h2>
+        {archived.map(card)}
+      </section>}
+    </>}
+  </div>;
 }
