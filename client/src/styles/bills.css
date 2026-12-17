@@ -1,1 +1,118 @@
-/* Bills screen styles. */
+.bills-page { min-width: 0; }
+.bills-page .bills-title { flex-direction: row; align-items: center; gap: 12px; }
+.bills-title h1 { min-width: 0; }
+.bills-title .btn { flex-shrink: 0; }
+.bills-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 14px 18px;
+  margin: 0;
+  padding-block: 18px;
+}
+.bills-summary > div { min-width: 0; }
+.bills-summary > div + div { border-inline-start: 1px solid var(--border); padding-inline-start: 18px; }
+.bills-summary dt, .bills-muted, .bills-currency {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.bills-summary dd {
+  margin: 4px 0 0;
+  font-size: 20px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.bills-primary dd { color: var(--hue); font-size: clamp(27px, 4vw, 40px); font-weight: 500; }
+.bills-section { margin-top: 16px; }
+.bills-section-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.bills-section-head h2 { margin: 0; font-size: var(--fs-section); font-weight: 500; }
+.bills-month-nav, .bills-currency, .bills-actions { display: flex; align-items: center; gap: 4px; }
+.bills-month-nav { font-size: var(--fs-small); }
+.bills-currency { gap: 8px; }
+.bills-currency .input { width: auto; max-width: 100%; }
+.bills-month-total { margin: 2px 0 0; }
+.bills-none { margin: 12px 0 2px; }
+.bills-dates, .bills-management { margin-top: 12px; }
+.bills-date-group + .bills-date-group { margin-top: 10px; }
+.bills-date-group h3 {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.bills-overdue, .bills-error { color: var(--negative); }
+.bills-list { margin-bottom: 0; padding: 0; list-style: none; }
+.bills-date-group .bills-list { margin-top: 0; }
+.bills-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 51px;
+  padding-block: 4px;
+}
+.bills-row + .bills-row { border-top: 1px solid var(--border); }
+.bills-detail { display: grid; min-width: 0; line-height: 1.35; }
+.bills-name, .bills-amount { overflow-wrap: anywhere; }
+.bills-amount { text-align: end; font-variant-numeric: tabular-nums; }
+.bills-actions { flex-wrap: wrap; justify-content: flex-end; }
+.bills-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  font-size: var(--fs-small);
+  color: var(--muted);
+  min-height: 34px;
+  cursor: pointer;
+}
+.bills-check:has(:disabled) { cursor: default; }
+.bills-check input { margin: 0; inline-size: 16px; block-size: 16px; accent-color: var(--text); }
+.bills-empty p { margin: 0 0 12px; }
+.bills-empty-currency { display: flex; justify-content: flex-end; margin-top: 12px; }
+dialog.bills-dialog { box-shadow: none; }
+.bills-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.bills-fields label:not(.bills-check) { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.bills-fields label { color: var(--muted); font-size: var(--fs-small); }
+.bills-fields .input { width: 100%; min-width: 0; }
+.bills-fields textarea { resize: vertical; }
+.bills-wide { grid-column: 1 / -1; }
+.bills-autopay { align-self: end; }
+.bills-error { margin: 0; }
+.bills-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .bills-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+  .bills-summary > div + div { padding-inline-start: 10px; }
+  .bills-summary > div:nth-child(odd) { border-inline-start: 0; padding-inline-start: 0; }
+  .bills-row { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 0 8px; padding-block: 7px 3px; }
+  .bills-row .bills-check { grid-column: 2; justify-self: end; }
+  .bills-row .bills-actions { grid-column: 1 / -1; }
+}
+
+@media (pointer: coarse) {
+  .bills-page :is(.btn, .input, .bills-check),
+  .bills-dialog :is(.btn, .input, .bills-check) { min-height: 44px; }
+  .bills-page :is(.btn.icon, .bills-check) { min-width: 44px; }
+}
