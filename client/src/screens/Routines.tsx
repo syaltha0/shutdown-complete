@@ -1,9 +1,310 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { IconCaret, IconGrip, IconOk, IconPlus, IconTrash } from '../components/Icons';
+import { OverlayDialog } from '../components/OverlayDialog';
+import { DayChips } from '../components/TemplatesDialog';
+import { addDays, clock, displayWeekDays, displayWeekOf, fmtDay, today } from '../lib/dates';
+import { mmss } from '../lib/focus';
 import { useT } from '../lib/i18n';
+import { uid } from '../lib/model';
+import { completeRoutine, emptyRoutines, moveStep, removeRoutine, routineMinutes, trimRoutineLog, type Routine, type Step } from '../lib/routines';
+import { weekdayNames } from '../lib/templates';
+import { useDoc } from '../lib/useDoc';
+
+const blankStep = (): Step => ({ id: uid(), text: '' });
 
 export function Routines() {
-  const { title, empty } = useT().routines;
+  const T = useT();
+  const R = T.routines;
+  const { value, update, retry, status } = useDoc('routines', emptyRoutines);
+  const [editor, setEditor] = useState<{ routine: Routine; existing: boolean } | null>(null);
+  const [running, setRunning] = useState<Routine | null>(null);
+  const newButton = useRef<HTMLButtonElement>(null);
+  const day = today();
+  const week = displayWeekDays(displayWeekOf(day));
+  const recent = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6));
+  const weekdays = weekdayNames();
+
+  function create() {
+    setEditor({ routine: { id: uid(), name: '', steps: [blankStep()] }, existing: false });
+  }
+
+  function save(routine: Routine, existing: boolean) {
+    void update(doc => ({
+      routines: existing
+        ? doc.routines.map(item => item.id === routine.id ? routine : item)
+        : [...doc.routines, routine],
+      log: trimRoutineLog(doc.log, today()),
+    }));
+    setEditor(null);
+  }
+
+  async function remove(id: string) {
+    setEditor(null);
+    await update(doc => removeRoutine(doc, id, today()));
+    newButton.current?.focus();
+  }
+
+  return <div className="routines-screen">
+    <div className="title-row">
+      <h1>{R.title}</h1>
+      <button ref={newButton} type="button" className="btn primary sm" disabled={!value} onClick={create}>
+        <IconPlus />{R.newRoutine}
+      </button>
+    </div>
+    {!value && (status === 'error'
+      ? <div className="notice error">{R.loadError} <button type="button" className="btn sm" onClick={retry}>{T.retry}</button></div>
+      : <p className="empty" role="status">{R.loading}</p>)}
+    {value && (value.routines.length === 0 ? (
+      <div className="empty routines-empty">
+        <p>{R.empty}</p>
+        <div className="routines-starters">
+          {R.templates.map(template => (
+            <button type="button" className="btn sm" key={template.name} onClick={() => save({
+              id: uid(), name: template.name, steps: template.steps.map(step => ({ ...step, id: uid() })),
+            }, false)}>{template.name}</button>
+          ))}
+          <button type="button" className="btn ghost sm" onClick={create}>{R.scratch}</button>
+        </div>
+      </div>
+    ) : (
+      <ul className="routines-list">
+        {value.routines.map(routine => {
+          const done = (date: string) => value.log[date]?.includes(routine.id) ?? false;
+          const suggestions = weekdays.filter((_, i) => routine.days?.includes(i)).join(', ');
+          const time = routine.time?.split(':').map(Number);
+          const summary = [R.stepCount(routine.steps.length), R.totalMinutes(routineMinutes(routine))];
+          return <li key={routine.id} className="panel routine-card">
+            <div className="routine-card-info">
+              <h2>{routine.name}</h2>
+              <p className="routine-meta">{summary.join(' · ')}</p>
+              {(suggestions || time) && <p className="routine-meta">
+                {[suggestions, time && clock(time[0] * 60 + time[1])].filter(Boolean).join(' · ')}
+              </p>}
+            </div>
+            <div className="routine-history">
+              <div className="routine-history-label">
+                {done(day) && <span className="routine-done"><IconOk />{R.doneToday}</span>}
+                <span>{R.thisWeek(week.filter(done).length)}</span>
+              </div>
+              <div className="routine-dots" role="group" aria-label={R.lastSeven}>
+                {recent.map(date => {
+                  const label = R.historyDay(fmtDay(date, { weekday: 'long', day: 'numeric', month: 'short' }), done(date));
+                  return <span key={date} role="img" aria-label={label} title={label} data-done={done(date)} data-today={date === day} />;
+                })}
+              </div>
+            </div>
+            <div className="routine-card-actions">
+              <button type="button" className="btn ghost sm" aria-label={R.editRoutine(routine.name)}
+                onClick={() => setEditor({ routine, existing: true })}>{R.edit}</button>
+              <button type="button" className="btn primary sm" disabled={!routine.steps.length}
+                onClick={() => setRunning(routine)}>{R.start}</button>
+            </div>
+          </li>;
+        })}
+      </ul>
+    ))}
+    {editor && <RoutineEditor initial={editor.routine} existing={editor.existing} onClose={() => setEditor(null)}
+      onSave={routine => save(routine, editor.existing)} onDelete={() => void remove(editor.routine.id)} />}
+    {running && <RoutineRoom routine={running} onClose={() => setRunning(null)}
+      onComplete={() => void update(doc => completeRoutine(doc, running.id, today()))} />}
+  </div>;
+}
+
+function RoutineEditor({ initial, existing, onSave, onClose, onDelete }: {
+  initial: Routine; existing: boolean; onSave: (routine: Routine) => void; onClose: () => void; onDelete: () => void;
+}) {
+  const T = useT();
+  const R = T.routines;
+  const [draft, setDraft] = useState(initial);
+  const [confirming, setConfirming] = useState(false);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const dragged = useRef<string | null>(null);
+  const focusAfterMove = useRef<HTMLButtonElement | null>(null);
+  const valid = draft.name.trim() && draft.steps.length > 0 && draft.steps.every(step => step.text.trim());
+
+  useLayoutEffect(() => {
+    focusAfterMove.current?.focus({ preventScroll: true });
+    focusAfterMove.current = null;
+  }, [draft.steps]);
+
+  function changeStep(id: string, changes: Partial<Step>) {
+    setDraft(current => ({ ...current, steps: current.steps.map(step => step.id === id ? { ...step, ...changes } : step) }));
+  }
+
+  function move(from: number, to: number, button?: HTMLButtonElement) {
+    if (to < 0 || to >= draft.steps.length || from === to) return;
+    focusAfterMove.current = button ?? null;
+    setDraft(current => ({ ...current, steps: moveStep(current.steps, from, to) }));
+  }
+
+  function clearDrag() {
+    dragged.current = null;
+    setDropTarget(null);
+  }
+
   return <>
-    <div className="title-row"><h1>{title}</h1></div>
-    <p className="empty">{empty}</p>
+    <OverlayDialog className="routine-editor" title={existing ? R.editRoutine(initial.name) : R.newRoutine} onClose={onClose}
+      form={{ onSubmit: event => {
+        event.preventDefault();
+        if (valid) onSave({ ...draft, name: draft.name.trim(), steps: draft.steps.map(step => ({ ...step, text: step.text.trim() })) });
+      } }}
+      footer={<>
+        {existing && <button type="button" className="btn ghost sm routine-delete" onClick={() => setConfirming(true)}>{R.deleteRoutine}</button>}
+        <button type="button" className="btn ghost sm" onClick={onClose}>{T.cancel}</button>
+        <button type="submit" className="btn primary sm" disabled={!valid}>{R.save}</button>
+      </>}>
+      <label className="routine-field">{R.name}
+        <input className="input" value={draft.name} data-overlay-focus onChange={e => {
+          const name = e.target.value;
+          setDraft(current => ({ ...current, name }));
+        }} />
+      </label>
+      <fieldset className="routine-steps">
+        <legend>{R.steps}</legend>
+        <ol>
+          {draft.steps.map((step, i) => (
+            <li key={step.id} className="routine-step" data-drop={dropTarget === step.id}
+              onDragOver={event => {
+                if (!dragged.current || dragged.current === step.id) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                setDropTarget(step.id);
+              }}
+              onDragLeave={event => {
+                if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+                setDropTarget(current => current === step.id ? null : current);
+              }}
+              onDrop={event => {
+                if (!dragged.current) return;
+                event.preventDefault();
+                move(draft.steps.findIndex(item => item.id === dragged.current), i);
+                clearDrag();
+              }}>
+              <span className="routine-grip" draggable title={R.dragStep(i + 1)} aria-hidden="true"
+                onDragStart={event => {
+                  dragged.current = step.id;
+                  event.dataTransfer.effectAllowed = 'move';
+                  event.dataTransfer.setData('text/plain', step.id);
+                }} onDragEnd={clearDrag}><IconGrip /></span>
+              <label className="routine-field">{R.stepText(i + 1)}
+                <input className="input" value={step.text} onChange={e => changeStep(step.id, { text: e.target.value })} />
+              </label>
+              <label className="routine-field">{R.minutes}
+                <input className="input" type="number" min="1" inputMode="numeric" aria-label={R.stepMinutes(i + 1)}
+                  value={step.minutes ?? ''} onChange={e => changeStep(step.id, { minutes: e.target.valueAsNumber || undefined })} />
+              </label>
+              <div className="routine-step-actions">
+                <button type="button" className="btn ghost sm icon routine-move-up" aria-disabled={i === 0} aria-label={R.moveUp(i + 1)}
+                  onClick={e => move(i, i - 1, e.currentTarget)}><IconCaret /></button>
+                <button type="button" className="btn ghost sm icon" aria-disabled={i === draft.steps.length - 1} aria-label={R.moveDown(i + 1)}
+                  onClick={e => move(i, i + 1, e.currentTarget)}><IconCaret /></button>
+                <button type="button" className="btn ghost sm icon" aria-label={R.removeStep(i + 1)}
+                  onClick={() => setDraft(current => ({ ...current, steps: current.steps.filter(item => item.id !== step.id) }))}><IconTrash /></button>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <button type="button" className="btn ghost sm" onClick={() => {
+          const step = blankStep();
+          setDraft(current => ({ ...current, steps: [...current.steps, step] }));
+        }}><IconPlus />{R.addStep}</button>
+      </fieldset>
+      <div className="routine-suggestions">
+        <fieldset className="routine-field">
+          <legend>{R.suggestedDays}</legend>
+          <DayChips days={draft.days ?? []} label={R.suggestedDays}
+            onChange={days => setDraft(current => ({ ...current, days: days.length ? days : undefined }))} />
+        </fieldset>
+        <label className="routine-field">{R.suggestedTime}
+          <input className="input" type="time" value={draft.time ?? ''} onChange={e => {
+            const time = e.target.value || undefined;
+            setDraft(current => ({ ...current, time }));
+          }} />
+        </label>
+      </div>
+    </OverlayDialog>
+    {confirming && <ConfirmDialog className="routine-confirm" danger title={R.deleteRoutine}
+      text={R.deletePrompt(initial.name)} confirmText={R.deleteRoutine} cancelText={T.cancel} onClose={accepted => {
+        setConfirming(false);
+        if (accepted) onDelete();
+      }} />}
   </>;
+}
+
+function StepTimer({ started, minutes }: { started: number; minutes?: number }) {
+  const R = useT().routines;
+  const [elapsed, setElapsed] = useState(0);
+  const target = (minutes ?? 0) * 60;
+  useEffect(() => {
+    const tick = () => setElapsed(Math.floor(Math.max(0, performance.now() - started) / 1000));
+    tick();
+    const interval = window.setInterval(tick, 250);
+    return () => window.clearInterval(interval);
+  }, [started]);
+  return <div className="routine-clock" role="timer">
+    <span className="routine-clock-value">{mmss(target ? Math.max(0, target - elapsed) : elapsed)}</span>
+    <span className="routine-clock-label">{target ? R.remaining : R.elapsed}</span>
+  </div>;
+}
+
+function RoutineRoom({ routine, onClose, onComplete }: { routine: Routine; onClose: () => void; onComplete: () => void }) {
+  const T = useT();
+  const R = T.routines;
+  const [started] = useState(() => performance.now());
+  const [cursor, setCursor] = useState({ index: 0, since: started });
+  const [total, setTotal] = useState<number | null>(null);
+  const heading = useId();
+  const primary = useRef<HTMLButtonElement>(null);
+  const step = routine.steps[cursor.index];
+  const last = cursor.index === routine.steps.length - 1;
+  const complete = total !== null;
+
+  function advance() {
+    if (complete) {
+      onClose();
+    } else if (last) {
+      setTotal(Math.floor((performance.now() - started) / 1000));
+      onComplete();
+      primary.current?.focus();
+    } else {
+      setCursor({ index: cursor.index + 1, since: performance.now() });
+    }
+  }
+
+  return <OverlayDialog className="routine-room" variant="utility" title={routine.name} onClose={onClose}
+    describedBy={heading} onKeyDown={event => {
+      if (![' ', 'Enter'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.target instanceof Element && event.target.closest('button') && event.target !== primary.current) return;
+      event.preventDefault();
+      if (!event.repeat) advance();
+    }}
+    footer={<>
+      {!complete && <button type="button" className="btn ghost" disabled={cursor.index === 0}
+        onClick={() => {
+          setCursor({ index: cursor.index - 1, since: performance.now() });
+          primary.current?.focus();
+        }}>{R.back}</button>}
+      <button ref={primary} type="button" className="btn primary" data-overlay-focus onClick={advance}>
+        {complete ? T.close : last ? R.finish : R.next}
+      </button>
+      {!complete && <button type="button" className="btn ghost" onClick={() => {
+        advance();
+        primary.current?.focus();
+      }}>{R.skip}</button>}
+    </>}>
+    <div className="routine-stage">
+      <div className="routine-progress" aria-hidden="true">
+        {routine.steps.map((item, i) => <span key={item.id} data-state={complete || i < cursor.index ? 'past' : i === cursor.index ? 'current' : 'later'} />)}
+      </div>
+      <div className="routine-cue" aria-live="polite" aria-atomic="true">
+        {complete ? <span className="routine-complete-mark"><IconOk /></span> : <p>{R.progress(cursor.index + 1, routine.steps.length)}</p>}
+        <h3 id={heading}>{complete ? R.complete : step.text}</h3>
+      </div>
+      {complete ? <div className="routine-clock">
+        <span className="routine-clock-value">{mmss(total)}</span>
+        <span className="routine-clock-label">{R.totalTime}</span>
+      </div> : <StepTimer key={cursor.since} started={cursor.since} minutes={step.minutes} />}
+    </div>
+  </OverlayDialog>;
 }

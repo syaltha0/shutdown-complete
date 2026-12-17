@@ -1,1 +1,107 @@
-/* Routines screen styles. */
+.routines-screen { width: min(100%, 900px); margin-inline: auto; }
+.routines-screen .title-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.routines-screen .title-row > :is(h1, .btn) { align-self: center; }
+.routines-empty p { margin: 0 0 16px; }
+.routines-starters, .routine-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.routines-starters { justify-content: center; }
+.routines-list { list-style: none; display: grid; gap: 12px; padding: 0; margin: 0; }
+.routine-card.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) auto;
+  gap: 12px 24px;
+  align-items: center;
+  padding: 16px 20px;
+  box-shadow: none;
+}
+.routine-card-info h2 { margin: 0 0 3px; font-size: 19px; line-height: 1.3; font-weight: 500; overflow-wrap: anywhere; }
+.routine-meta, .routine-history-label { margin: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.routine-history { display: grid; gap: 6px; }
+.routine-history-label { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.routine-done { display: inline-flex; align-items: center; gap: 3px; color: var(--positive); }
+.routine-done svg { width: 16px; height: 16px; }
+.routine-dots { display: flex; gap: 8px; align-items: center; min-block-size: 14px; }
+.routine-dots span {
+  width: 8px; height: 8px; border: 1px solid var(--border); border-radius: 50%; background: var(--ground);
+}
+.routine-dots [data-today="true"] { outline: 1px solid var(--muted); outline-offset: 2px; }
+.routine-dots [data-done="true"] { border-color: var(--positive); background: var(--positive); }
+.routine-card-actions { justify-content: flex-end; }
+
+dialog.overlay-surface.routine-editor { width: min(680px, calc(100% - 24px)); box-shadow: none; }
+dialog.overlay-surface.routine-confirm { box-shadow: none; }
+.routine-editor .overlay-body { display: grid; align-content: start; gap: 20px; }
+.routine-field { display: grid; align-content: start; gap: 5px; min-width: 0; color: var(--muted); font-size: 14px; }
+.routine-field .input { min-width: 0; width: 100%; }
+.routine-editor fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+.routine-editor legend { padding: 0; margin-bottom: 5px; }
+.routine-steps ol { margin: 0 0 8px; padding: 0; list-style: none; display: grid; gap: 5px; }
+.routine-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 76px auto;
+  gap: 8px;
+  align-items: end;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.routine-step[data-drop="true"] { border-bottom-color: var(--text); }
+.routine-grip { display: grid; place-items: center; align-self: end; width: 24px; height: 34px; color: var(--muted); cursor: grab; }
+.routine-grip:active { cursor: grabbing; }
+.routine-grip svg { width: 16px; height: 16px; }
+.routine-step-actions { display: flex; gap: 2px; }
+.routine-step-actions [aria-disabled="true"] { opacity: .35; cursor: default; }
+.routine-move-up svg { rotate: 180deg; }
+.routine-suggestions { display: flex; align-items: start; flex-wrap: wrap; gap: 12px 20px; }
+.routine-suggestions .day-chips { display: flex; flex-wrap: wrap; }
+.routine-editor .overlay-footer { flex-wrap: wrap; justify-content: end; }
+.routine-delete { margin-inline-end: auto; }
+
+dialog.overlay-surface.routine-room { width: min(620px, calc(100% - 24px)); box-shadow: none; }
+.routine-room .overlay-header { padding-inline: clamp(16px, 4vw, 28px); }
+.routine-room .overlay-body { padding: 0 clamp(18px, 5vw, 42px); }
+.routine-stage { display: grid; justify-items: center; text-align: center; padding: 24px 0 30px; gap: 28px; }
+.routine-progress { display: flex; gap: 4px; flex-wrap: wrap; width: min(100%, 320px); }
+.routine-progress span { flex: 1 0 3px; height: 3px; border-radius: 2px; background: var(--border); }
+.routine-progress [data-state="past"] { background: var(--muted); }
+.routine-progress [data-state="current"] { background: var(--hue); }
+.routine-cue { display: grid; justify-items: center; gap: 6px; width: 100%; }
+.routine-cue p, .routine-clock-label { margin: 0; color: var(--muted); font-size: 14px; }
+.routine-cue h3 { margin: 0; font-size: clamp(24px, 5vw, 34px); font-weight: 500; line-height: 1.18; overflow-wrap: anywhere; max-width: 100%; }
+.routine-clock { display: grid; gap: 4px; max-width: 100%; }
+.routine-clock-value { font-size: clamp(46px, 12vw, 70px); line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.routine-complete-mark { color: var(--positive); }
+.routine-complete-mark svg { width: 26px; height: 26px; }
+.routine-room .overlay-footer { justify-content: center; padding-block: 12px; margin-bottom: env(safe-area-inset-bottom); }
+.routine-room .overlay-footer .btn { min-height: 44px; min-width: 70px; }
+.routine-room .overlay-footer .btn.primary { min-width: 100px; }
+
+@media (max-width: 600px) {
+  .routine-card.panel { grid-template-columns: minmax(0, 1fr) auto; padding: 14px; }
+  .routine-card-info { grid-column: 1 / -1; }
+  .routine-history-label { gap: 1px 8px; }
+  .routine-card-actions { gap: 4px; }
+  .routine-editor .overlay-body { gap: 12px; padding-block: 12px; }
+  .routine-step { grid-template-columns: auto minmax(0, 1fr) 65px; row-gap: 2px; padding-block: 3px; }
+  .routine-step-actions { grid-column: 2 / -1; justify-content: end; }
+  dialog.overlay-surface.routine-room {
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    padding-top: env(safe-area-inset-top);
+    background: var(--ground);
+  }
+  .routine-room .overlay-layout, .routine-room .overlay-body { flex: 1 1 auto; }
+  .routine-room .overlay-body { display: grid; }
+  .routine-stage { align-self: center; }
+}
+
+@media (pointer: coarse), (max-width: 600px) {
+  :is(.routines-screen, .routine-editor, .routine-room, .routine-confirm) button { min-height: 44px; min-width: 44px; }
+  .routine-editor .input { min-height: 44px; }
+  .routine-grip { height: 44px; }
+}
+
+:root[data-motion="reduce"] :is(.routine-editor, .routine-room, .routine-confirm) { animation: none; transition: none; }
