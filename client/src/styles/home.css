@@ -326,7 +326,8 @@ dialog.sheet .kb-dlg form { padding: 0; }
 .home-edit-actions > span, .home-edit-conflict > span { color: var(--muted); font-size: 13px; }
 .home-edit-conflict { padding-bottom: 8px; }
 .home.bento.home-editing > .home-card {
-  overflow: visible; border: 1px dashed var(--control);
+  display: flex; flex-direction: column; align-items: stretch; justify-content: stretch;
+  gap: 0; padding: 0; overflow: visible; border: 1px dashed var(--control);
 }
 .home.bento.home-editing > .home-card .home-card-body { pointer-events: none; }
 .home.overview.home-default .home-card-body > .panel { overflow: hidden; }
@@ -336,9 +337,10 @@ dialog.sheet .kb-dlg form { padding: 0; }
   position: absolute; inset: 0 0 auto auto; z-index: 1;
   background: var(--surface); border-radius: 0 var(--radius-card) 0 8px;
 }
-.home.bento.home-editing .home-card-body .b-head { padding-inline-end: 66px; }
+.home.bento.home-editing .home-card-body .b-head { height: auto; padding-inline-end: 66px; }
+.home.bento.home-editing .home-card-body .b-head h2 { white-space: normal; }
 .home-card-controls > .btn { width: 28px; height: 28px; }
-.home-card-controls > .btn svg { width: 16px; height: 16px; }
+.home-card-controls > .btn svg { width: 18px; height: 18px; }
 .home-card-actions { display: grid; gap: 4px; }
 .home-card-actions > button { justify-self: start; }
 .home-card-actions fieldset { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; margin: 4px 0; padding: 6px; border: 1px solid var(--border); }
@@ -360,6 +362,30 @@ dialog.sheet .kb-dlg form { padding: 0; }
 @media (pointer: coarse) {
   .home-edit-actions .btn, .home-edit-conflict .btn, .home-gallery .btn, .home-empty .btn,
   .home-card-pop .btn, .home-card-actions label, .home-card-controls > .btn { min-height: 44px; min-width: 44px; }
+  .home.bento.home-editing .home-card-body .b-head { padding-inline-end: 94px; }
+}
+@media (pointer: coarse) and (not (any-pointer: fine)) {
   .home-card-controls > .home-move { display: none; }
   .home.bento.home-editing .home-card-body .b-head { padding-inline-end: 47px; }
 }
+
+.home-move { cursor: grab; touch-action: none; }
+.home-card-controls[data-home-grabbed] .home-move { cursor: grabbing; }
+.home-card:has(> .home-card-controls[data-home-grabbed]) { opacity: .7; user-select: none; }
+.home-card:has(> .home-card-controls[data-home-drop])::after {
+  content: ""; position: absolute; border-radius: 2px; background: var(--text); pointer-events: none; z-index: 2;
+}
+.home-card:has(> [data-home-drop="inline-before"])::after { inset: 0 auto 0 -5px; width: 3px; }
+.home-card:has(> [data-home-drop="inline-after"])::after { inset: 0 -5px 0 auto; width: 3px; }
+.home-card:has(> [data-home-drop="block-before"])::after { inset: -5px 0 auto; height: 3px; }
+.home-card:has(> [data-home-drop="block-after"])::after { inset: auto 0 -5px; height: 3px; }
+:root[data-motion="reduce"] .home-editing .home-card { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .home-editing .home-card { animation: none; transition: none; }
+}
+
+@media (min-width: 601px) {
+  .home.overview.home-personal .home-card-body > .b-habits { overflow: hidden; }
+  .home-personal .b-habits .b-habit-list { overflow-y: auto; overscroll-behavior-y: contain; }
+}
+.home-personal .home-card-body :focus-visible { scroll-margin: 4px; }

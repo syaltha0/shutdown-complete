@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { useSettings } from '../../App';
 import { same } from '../../lib/drafts';
-import { changeHomeCard, defaultHome, moveHomeCard, resolveHome, type HomeCardId, type HomeLayout, type HomeSize, type HomeV1 } from '../../lib/homeLayout';
+import { changeHomeCard, defaultHome, isHomeCard, moveHomeCard, resolveHome, type HomeCardId, type HomeLayout, type HomeSize, type HomeV1 } from '../../lib/homeLayout';
 import { useT } from '../../lib/i18n';
 import { setNavigationGuard } from '../../lib/router';
 import { confirmAction } from '../ConfirmDialog';
@@ -10,8 +10,36 @@ import { homeRegistry, visibleHomeCard } from './registry';
 interface EditSession {
   base?: HomeLayout;
   layout?: HomeV1;
-  seed: HomeV1;
   history: (HomeV1 | undefined)[];
+}
+
+const narrowHome = window.matchMedia('(max-width: 860px)');
+const subscribeHomeWidth = (change: () => void) => {
+  narrowHome.addEventListener('change', change);
+  return () => narrowHome.removeEventListener('change', change);
+};
+const stockWide = defaultHome();
+const stockNarrow = defaultHome(true);
+
+interface DropTarget { id: HomeCardId; after: boolean; axis: 'inline' | 'block' }
+interface PointerMove {
+  id: HomeCardId;
+  pointerId: number;
+  handle: HTMLButtonElement;
+  startX: number;
+  startY: number;
+  active: boolean;
+  target?: DropTarget;
+}
+
+function findDropTarget(grid: HTMLElement, drag: PointerMove, x: number, y: number): DropTarget | undefined {
+  const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-home-card]');
+  const id = hit?.dataset.homeCard;
+  if (!hit || !id || id === drag.id || !grid.contains(hit) || !isHomeCard(id)) return;
+  const rect = hit.getBoundingClientRect();
+  const inline = Math.abs(x - drag.startX) > Math.abs(y - drag.startY) && rect.width < grid.clientWidth - 1;
+  const after = inline ? x >= rect.left + rect.width / 2 : y >= rect.top + rect.height / 2;
+  return { id, after, axis: inline ? 'inline' : 'block' };
 }
 
 export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
@@ -24,13 +52,16 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
   const [saving, setSaving] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [move, setMove] = useState<{ id: HomeCardId; preview?: HomeV1 }>();
+  const [dragging, setDragging] = useState<{ id: HomeCardId; target?: DropTarget }>();
+  const pointer = useRef<PointerMove>(undefined);
   const savingRef = useRef(false);
   const confirming = useRef(false);
   const discardApproved = useRef(false);
   const customize = useRef<HTMLButtonElement>(null);
   const addCards = useRef<HTMLButtonElement>(null);
   const layout = session ? move?.preview ?? session.layout : saved;
-  const seed = session?.seed ?? defaultHome();
+  const narrow = useSyncExternalStore(subscribeHomeWidth, () => narrowHome.matches);
+  const seed = narrow ? stockNarrow : stockWide;
   const dirty = !!session && !same(session.layout, resolveHome(session.base).layout);
   const visible = (value: HomeV1) => value.cards.filter(card => visibleHomeCard(card, settings));
   const focus = (id?: HomeCardId, reveal = false) => requestAnimationFrame(() => {
@@ -40,19 +71,23 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
     if (reveal) button?.scrollIntoView({ block: 'nearest' });
     (button ?? addCards.current)?.focus({ preventScroll: true });
   });
-  const announce = (value: HomeV1, id: HomeCardId) => {
+  const announce = (value: HomeV1, id: HomeCardId, action?: string) => {
     const cards = visible(value), index = cards.findIndex(card => card.id === id);
-    if (index >= 0) setAnnouncement(W.position(homeRegistry[id].title(T), index + 1, cards.length, W.sizes[cards[index].size as HomeSize]));
+    if (index >= 0) {
+      const position = W.position(homeRegistry[id].title(T), index + 1, cards.length, W.sizes[cards[index].size as HomeSize]);
+      setAnnouncement(action ? `${action} ${position}` : position);
+    }
   };
   const start = (openGallery = false) => {
     if (future || savingRef.current) return;
     discardApproved.current = false;
-    setSession({ base: settings.home, layout: saved, seed: defaultHome(matchMedia('(max-width: 860px)').matches), history: [] });
+    setSession({ base: settings.home, layout: saved, history: [] });
     setConflict(false);
     setGallery(openGallery);
     if (!openGallery) focus();
   };
   const close = () => {
+    stopPointer(false);
     setSession(undefined);
     setGallery(false);
     setMove(undefined);
@@ -130,16 +165,17 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
       if (move?.id === id) {
         if (move.preview) apply(move.preview);
         else setMove(undefined);
+        announce(layout ?? seed, id, W.dropped);
       } else {
         setMove({ id });
-        announce(layout ?? seed, id);
+        announce(layout ?? seed, id, W.pickedUp);
       }
     } else if (move?.id === id) {
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
         setMove(undefined);
-        announce(session?.layout ?? seed, id);
+        announce(session?.layout ?? seed, id, W.moveCancelled);
         focus(id);
       } else if (['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].includes(event.key)) {
         event.preventDefault();
@@ -147,9 +183,69 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
       }
     }
   };
+  const stopPointer = (drop: boolean) => {
+    const drag = pointer.current;
+    if (!drag) return;
+    pointer.current = undefined;
+    if (drag.handle.hasPointerCapture(drag.pointerId)) drag.handle.releasePointerCapture(drag.pointerId);
+    setDragging(undefined);
+    if (!drag.active) return;
+    const source = layout ?? seed;
+    const { target } = drag;
+    if (!drop || !target) {
+      announce(source, drag.id, W.moveCancelled);
+      return;
+    }
+    const next = moveHomeCard(source, drag.id, target.id, target.after);
+    if (!same(visible(source), visible(next))) apply(next);
+    announce(next, drag.id, W.dropped);
+    focus(drag.id);
+  };
+  const handlePointer = (id: HomeCardId) => ({
+    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+      if (move || pointer.current || !event.isPrimary || event.button !== 0 ||
+          (event.pointerType !== 'mouse' && event.pointerType !== 'pen')) return;
+      const handle = event.currentTarget;
+      pointer.current = { id, handle, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, active: false };
+      handle.setPointerCapture(event.pointerId);
+    },
+    onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
+      const drag = pointer.current;
+      if (!drag || drag.pointerId !== event.pointerId || !grid.current) return;
+      if (!drag.active && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) return;
+      if (!drag.active) announce(layout ?? seed, id, W.pickedUp);
+      drag.active = true;
+      const target = findDropTarget(grid.current, drag, event.clientX, event.clientY);
+      setDragging(current => current && same(current.target, target) ? current : { id, target });
+      drag.target = target;
+    },
+    onPointerUp: (event: PointerEvent<HTMLButtonElement>) => {
+      const drag = pointer.current;
+      if (drag?.pointerId !== event.pointerId) return;
+      if (drag.active && grid.current) drag.target = findDropTarget(grid.current, drag, event.clientX, event.clientY);
+      stopPointer(true);
+    },
+    onPointerCancel: (event: PointerEvent<HTMLButtonElement>) => {
+      if (pointer.current?.pointerId === event.pointerId) stopPointer(false);
+    },
+    onLostPointerCapture: (event: PointerEvent<HTMLButtonElement>) => {
+      if (pointer.current?.pointerId === event.pointerId) stopPointer(false);
+    },
+  });
+  useEffect(() => {
+    if (!session) return;
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || !pointer.current || document.querySelector('dialog[open], .home-card-pop:popover-open')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      stopPointer(false);
+    };
+    window.addEventListener('keydown', escape, true);
+    return () => window.removeEventListener('keydown', escape, true);
+  });
   const busy = status === 'unsaved' || status === 'saving' || status === 'offline' || status === 'error';
   const save = async (replace = false) => {
-    if (!session || savingRef.current || move) return;
+    if (!session || savingRef.current || move || pointer.current?.active) return;
     if (!dirty) { close(); return; }
     savingRef.current = true;
     setSaving(true);
@@ -175,6 +271,6 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
   return {
     session, layout, seed, future, customize, addCards, gallery, setGallery, start, close, apply, undo,
     conflict, reload: () => { if (future) close(); else start(); }, save, saving, busy, status, retry, visible, moveRelative,
-    show, hide, resize, move, moveKeys, cancelMove: () => setMove(undefined), announcement,
+    show, hide, resize, move, moveKeys, cancelMove: () => setMove(undefined), dragging, handlePointer, announcement,
   };
 }

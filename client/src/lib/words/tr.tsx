@@ -27,6 +27,7 @@ export const tr: Words = {
     sizes: { small: 'Küçük', medium: 'Orta', wide: 'Geniş', tall: 'Uzun' },
     position: (title: string, position: number, count: number, size: string) => `${title}, ${count} karttan ${position}. sırada, ${size}`,
     moveHelp: 'Kartı almak veya bırakmak için Boşluk tuşuna, taşımak için ok tuşlarına, vazgeçmek için Esc tuşuna bas.',
+    pickedUp: 'Kart alındı.', dropped: 'Kart bırakıldı.', moveCancelled: 'Taşıma iptal edildi.',
     changed: 'Sen düzenlerken ana sayfa düzeni değişti.', loadLatest: 'Güncel düzeni yükle', replace: 'Kendi düzenimi kaydet',
     discard: 'Ana sayfadaki değişikliklerden vazgeçilsin mi?', unsaved: 'Ana sayfadaki değişikliklerin kaybolacak.', discardAction: 'Değişikliklerden vazgeç',
     restoreLayout: 'Ana sayfa düzenini geri yükle', restoreNote: 'Ana sayfa notunu geri yükle',

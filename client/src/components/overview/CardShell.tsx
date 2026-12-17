@@ -11,16 +11,19 @@ export function CardShell({ card, title, children, className = '', controls, scr
 }) {
   const surface = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    const body = surface.current?.querySelector<HTMLElement>('.b-today-content');
+    const body = surface.current?.querySelector<HTMLElement>('.b-today-content, .b-habit-list')
+      ?? surface.current?.querySelector<HTMLElement>('.home-card-body > .panel');
     if (!body || !scrollLabel) return;
     const refresh = () => {
-      const scrolls = body.scrollHeight > body.clientHeight;
+      const scrolls = getComputedStyle(body).overflowY === 'auto' && body.scrollHeight > body.clientHeight;
       if (scrolls) {
         body.tabIndex = 0;
         body.setAttribute('role', 'region');
         body.setAttribute('aria-label', scrollLabel);
       } else {
-        for (const attribute of ['tabindex', 'role', 'aria-label']) body.removeAttribute(attribute);
+        body.removeAttribute('tabindex');
+        body.removeAttribute('role');
+        body.removeAttribute('aria-label');
       }
     };
     refresh();
@@ -47,9 +50,12 @@ export function HomeCardControls({ card, editor }: {
   const visible = editor.visible(editor.layout ?? editor.seed);
   const index = visible.findIndex(entry => entry.id === card.id);
   const run = (action: () => void) => { setOpen(false); action(); };
-  return <div className="home-card-controls">
+  const target = editor.dragging?.target;
+  const marker = target?.id === card.id ? `${target.axis}-${target.after ? 'after' : 'before'}` : undefined;
+  return <div className="home-card-controls" data-home-drop={marker} data-home-grabbed={editor.dragging?.id === card.id || undefined}>
     <button type="button" className="btn ghost sm icon home-move" data-home-move aria-label={W.moveCard(title)}
       aria-describedby="home-move-help" aria-pressed={editor.move?.id === card.id}
+      {...editor.handlePointer(card.id)}
       onKeyDown={event => editor.moveKeys(card.id, event)} onBlur={event => {
         if (event.relatedTarget && editor.move?.id === card.id) editor.cancelMove();
       }}><IconGrip /></button>

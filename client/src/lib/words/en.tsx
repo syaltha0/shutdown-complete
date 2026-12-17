@@ -29,6 +29,7 @@ export const en = {
     sizes: { small: 'Small', medium: 'Medium', wide: 'Wide', tall: 'Tall' },
     position: (title: string, position: number, count: number, size: string) => `${title}, ${position} of ${count}, ${size}`,
     moveHelp: 'Press Space to pick up or drop. Use arrow keys to move and Escape to cancel.',
+    pickedUp: 'Card picked up.', dropped: 'Card dropped.', moveCancelled: 'Move cancelled.',
     changed: 'Home changed while you were editing.', loadLatest: 'Load latest layout', replace: 'Save my layout',
     discard: 'Discard Home changes?', unsaved: 'Your changes to Home will be lost.', discardAction: 'Discard changes',
     restoreLayout: 'Restore Home layout', restoreNote: 'Restore Home note',
