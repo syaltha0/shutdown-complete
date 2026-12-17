@@ -288,8 +288,13 @@ try {
     await page.goto(`${srv.url}/focus`);
     await page.getByRole('button', { name: 'Focus room' }).first().click();
     await page.locator('.focus-room').waitFor({ timeout: 4000 });
-    await page.locator('.sound-pick button', { hasText: 'Rain' }).click();
-    check('the focus room opens and a sound can be chosen', (await page.locator('.sound-pick button', { hasText: 'Rain' }).getAttribute('aria-pressed')) === 'true');
+    const sound = page.locator('.room-sound');
+    await sound.locator('summary').click();
+    const rain = sound.getByRole('button', { name: 'Rain', exact: true });
+    await rain.click();
+    check('the focus room opens and a sound can be chosen', (await rain.getAttribute('aria-pressed')) === 'true');
+    await page.keyboard.press('Escape');
+    check('Esc closes the sound disclosure first', await sound.getAttribute('open') === null);
     await page.keyboard.press('Escape');
     check('Esc leaves the room', await page.locator('.focus-room').waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false));
 

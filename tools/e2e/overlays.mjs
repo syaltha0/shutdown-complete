@@ -27,6 +27,13 @@ function inspectSurface(surface) {
     if ((surface.matches('.confirm-dialog') && el.closest('.overlay-footer button.danger')
       || el.closest('button.permanent-delete'))
       && rgb[0] > rgb[1] && rgb[0] > rgb[2]) return;
+    if (el.closest('.focus-config') && (
+      property === 'backgroundColor' && el.matches('.fc-cycle-bar i:is(.phase-short, .phase-long)')
+      || property === 'backgroundColor::before' && el.matches('.fc-cycle-key li:is(.phase-short, .phase-long)')
+    )) {
+      palette.fillStyle = getComputedStyle(el).getPropertyValue('--phase-color').trim();
+      if (palette.fillStyle === hex) return;
+    }
     colours.add(`${describe(el)} ${property}=${value}`);
   };
   for (const el of [surface, ...surface.querySelectorAll('*')].filter(visible)) {
@@ -293,6 +300,7 @@ try {
       const toggle = page.locator('.room-task-tab');
       const drawer = page.locator('.room-task-drawer');
       const roomControls = page.locator('.room-controls button').first();
+      await focused(roomControls);
       await toggle.focus();
       await page.keyboard.press('Space');
       assert.equal(await toggle.getAttribute('aria-controls'), await drawer.getAttribute('id'));

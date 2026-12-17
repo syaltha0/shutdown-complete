@@ -80,17 +80,23 @@ try {
     await p.keyboard.press('Alt+Shift+ArrowUp'); await saved(940, 1010);
     check(true, 'Alt arrows move and Alt Shift arrows resize by five minutes');
     if (width === 390) {
-      await a.scrollIntoViewIfNeeded(); const r = await a.boundingBox();
-      const session = await c.newCDPSession(p), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      const touchPoint = async () => {
+        await a.evaluate(el => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+        // Poll until the block is stable and clear of the floating Undo button.
+        await a.click({ trial: true });
+        const { x, y, width, height } = await a.boundingBox();
+        return { x: x + width / 2, y: y + height / 2 };
+      };
+      const session = await c.newCDPSession(p), { x, y } = await touchPoint();
       await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-      await p.waitForTimeout(420);
+      const preview = p.locator('.block-drag-time');
+      await preview.waitFor();
       await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 18 }] });
-      check(await p.locator('.block-drag-time').isVisible(), 'phone long press activates preview');
+      check(await preview.isVisible(), 'phone long press activates preview');
       await p.screenshot({ path: resolve(shots, '390-light-touch-preview.png') });
       await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await saved(925, 995); check(true, 'phone long press drag saves');
-      await a.scrollIntoViewIfNeeded(); const swipe = await a.boundingBox();
-      const sx = swipe.x + swipe.width / 2, sy = swipe.y + swipe.height / 2;
+      const { x: sx, y: sy } = await touchPoint();
       await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sx, y: sy }] });
       await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: sx, y: sy - 40 }] });
       await p.waitForTimeout(420);

@@ -19,7 +19,7 @@ const load=async()=>{await saveSettings(page);await page.goto(srv.url+'/settings
 let current='';
 const openEditor=async id=>{current=id; const paths={'s-autofocus':'/focus#s-focus','s-metrics':'/metrics#s-metrics','s-ritual':'/shutdown/2026-11-27#s-ritual','s-tpl':'/templates','s-focus':'/focus#s-focus'};await saveSettings(page);await page.goto(srv.url+(paths[id]??('/settings#'+id)));await page.locator('#'+(id || 's-lang')).waitFor();if(id==='s-features')await card(id).locator('.set-toggle').click();};
 const settle=async()=>{await page.waitForTimeout(1000);await openEditor(current);};
-const card=id=>page.locator(`section[aria-labelledby="${id}"]`);
+const card=id=>page.locator(id==='s-focus' ? '.focus-settings-view #s-focus' : `section[aria-labelledby="${id}"]`);
 try {
  await load();
  for(const width of [1440,390]) for(const theme of ['light','dark']) {
@@ -62,7 +62,14 @@ try {
   await openEditor('s-about');check('source link is external',!!await card('s-about').locator('a[target="_blank"]').getAttribute('href'));
   check('backup download endpoint responds',(await api.call('/api/export')).status===200);
   await card('s-data').locator('input[type=file]').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')}); await card('s-data').getByRole('alert').waitFor(); check('invalid restore reports an error',true);
-  await openEditor('s-focus');const nav=card('s-focus').locator('.fc-nav button').last(); await nav.click(); check('focus navigation scrolls to section',await card('s-focus').locator('.focus-config > section').last().evaluate(e=>e.getBoundingClientRect().top >= 0));
+  await openEditor('s-focus');
+  const focusView = page.locator('.focus-settings-view');
+  await focusView.locator('.fc-nav button').last().click();
+  check('focus navigation scrolls to section', await focusView.evaluate(view => {
+   const section = view.querySelector('.focus-config > section:last-child').getBoundingClientRect();
+   const nav = view.querySelector('.fc-nav').getBoundingClientRect();
+   return view.scrollTop > 0 && section.top >= nav.bottom - 1 && section.top < view.getBoundingClientRect().bottom;
+  }));
   console.log(`Settings Planner: ${passed} checks passed (device install/push and external feeds require manual verification).`);
  }
 } finally {await browser.close(); srv.stop();}
