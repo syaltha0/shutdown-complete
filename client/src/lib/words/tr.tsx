@@ -378,6 +378,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     upcoming: 'Önümüzdeki 30 gün', all: 'Tüm faturalar', noMonth: 'Bu ay ödenecek fatura yok.', noUpcoming: 'Önümüzdeki 30 gün içinde ödeme yok.',
     dueTotal: (amount: string) => `Toplam ödeme tutarı ${amount}`,
     paid: 'Ödendi', paidFor: (name: string, date: string) => `Ödendi: ${name}, ${date}`,
+    markPaid: 'Ödendi olarak işaretle', markPaidFor: (name: string, date: string) => `Ödendi olarak işaretle: ${name}, ${date}`,
     autopay: 'Otomatik ödeme', autopaid: 'Otomatik ödendi', overdue: 'Gecikmiş ödemeler',
     historyLimit: 'Ödeme geçmişi 18 ay saklanır.',
     name: 'Ad', nameRequired: 'Bir ad gir.', amount: (code: string) => `Tutar (${code})`,

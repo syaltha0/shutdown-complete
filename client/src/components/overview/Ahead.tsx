@@ -1,4 +1,5 @@
 import { CardHead } from "./CardHead";
+import { dueIn, emptyBillsDoc, type BillsDoc } from "../../lib/bills";
 import { addDays, addMonths, clock, fmtDay, monthOf } from "../../lib/dates";
 import { activeColumn, emptyMonth, featureOn, type MonthDoc } from "../../lib/model";
 import { onLinkClick } from "../../lib/router";
@@ -6,7 +7,16 @@ import { useDoc } from "../../lib/useDoc";
 import { nextDate } from "../../screens/Countdown";
 import { RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
-export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
+export function Ahead(data: OverviewData) {
+  return featureOn(data.settings, "bills") ? <AheadWithBills data={data} /> : <AheadCalendar {...data} />;
+}
+
+function AheadWithBills({ data }: { data: OverviewData }) {
+  const { value } = useDoc<BillsDoc>("bills", () => emptyBillsDoc(data.T.locale));
+  return <AheadCalendar {...data} bills={value} />;
+}
+
+function AheadCalendar({ settings, t, B, monday, docs, T, bills }: OverviewData & { bills?: BillsDoc | null }) {
   const link = (href: string, text: string) => (
     <a className="b-act" href={href} onClick={onLinkClick}><span>{text}</span><b aria-hidden="true">›</b></a>
   );
@@ -21,7 +31,9 @@ export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
     `month:${addMonths(monthOf(t), 1)}`,
     emptyMonth,
   );
-  const ahead = [
+  const through = addDays(t, 14);
+  const format = bills && new Intl.NumberFormat(T.locale, { style: "currency", currency: bills.currency }).format;
+  const ahead: { id: string; date: string; text: string; href: string; hint?: string }[] = [
     ...(featureOn(settings, "exams") ? settings.exams ?? [] : []).map((x) => ({
       id: `e${x.id}`,
       date: x.date,
@@ -41,15 +53,22 @@ export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
       text: x.name,
       href: "/countdown",
     })),
+    ...(bills ? dueIn(bills.items, t, through) : []).map(({ bill, date }) => ({
+      id: `bill:${bill.id}:${date}`,
+      date,
+      text: bill.name,
+      href: "/bills",
+      hint: format ? `${bill.name} · ${format(bill.amount)}` : bill.name,
+    })),
   ]
     .filter(
       (x, i, all) =>
         all.findIndex((y) => y.date === x.date && y.text === x.text) === i,
     )
-    .filter((x) => x.date >= t && x.date <= addDays(t, 14))
+    .filter((x) => x.date >= t && x.date <= through)
     .sort((a, b) => a.date.localeCompare(b.date));
   // empty only once both months have loaded, so the empty state does not flash while they arrive
-  const empty = !ahead.length && m0 != null && m1 != null;
+  const empty = !ahead.length && m0 != null && m1 != null && bills !== null;
   const calendar = Array.from({ length: 14 }, (_, i) => addDays(monday, i));
   const outside = ahead.filter((x) => x.date > calendar[13]);
   return (
@@ -64,7 +83,7 @@ export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
         {calendar.map((d) => {
           const events = ahead.filter((x) => x.date === d);
           const planned = blocks(d);
-          const hint = [B.aheadBlocks(planned.length), ...events.map((x) => x.text)].join(" · ");
+          const hint = [B.aheadBlocks(planned.length), ...events.map((x) => x.hint ?? x.text)].join(" · ");
           return (
             <a
               key={d}
@@ -90,7 +109,7 @@ export function Ahead({ settings, t, B, monday, docs }: OverviewData) {
       {tomorrow.length > 0 && <a className="b-ahead-tomorrow b-act" href={`/day/${addDays(t, 1)}`} onClick={onLinkClick}><span>{B.aheadTomorrow(clock(tomorrow[0].start), tomorrow.length)}</span><b aria-hidden="true">›</b></a>}
       {outside.length > 0 && <div className="b-events">
         {outside.slice(0, 2).map((x) => (
-          <a key={x.id} href={x.href} onClick={onLinkClick} title={x.text}>
+          <a key={x.id} href={x.href} onClick={onLinkClick} title={x.hint ?? x.text}>
             <time dateTime={x.date}>{fmtDay(x.date, { weekday: "short", day: "numeric" })}</time>
             <span>{x.text}</span>
             <small>{B.aheadWhen(Math.round((Date.parse(x.date) - Date.parse(t)) / 86400000))}</small>

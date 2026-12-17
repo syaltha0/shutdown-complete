@@ -10,9 +10,10 @@ import { useEffect, useRef, useState } from 'react';
 import { drawDayCard } from '../lib/daycard';
 import { useSettings } from '../App';
 import { DocNotice, LoadFailed, SaveStamp } from '../components/Common';
-import { addDays, clock, displayWeekDays, longDate, today, weekdayLong, displayWeekOf as weekOf } from '../lib/dates';
+import { addDays, clock, displayWeekDays, fmtDay, longDate, today, toISODate, weekdayLong, displayWeekOf as weekOf } from '../lib/dates';
+import { dueIn, emptyBillsDoc, isOverdue, isPaid, paymentCutoff, type BillDue, type BillsDoc } from '../lib/bills';
 import { useT } from '../lib/i18n';
-import { activeColumn, closeShutdown, effectivePlan, emptyDay, emptyWeek, minutesOfKind, type Block, type DayDoc, type Item, type Settings, type WeekDoc } from '../lib/model';
+import { activeColumn, closeShutdown, effectivePlan, emptyDay, emptyWeek, featureOn, minutesOfKind, type Block, type DayDoc, type Item, type Settings, type WeekDoc } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { useDoc } from '../lib/useDoc';
 import { placeRepeats } from '../lib/repeat';
@@ -216,6 +217,7 @@ export function Shutdown({ date }: { date: string }) {
                 </div>
               </div>
             ) : <div className="empty">{T.noOpenLoops}</div>}
+            {day && featureOn(settings, 'bills') && <ShutdownBills />}
           </section>
 
           {!steps.some((x) => x.id === 'tomorrow') && (
@@ -251,6 +253,43 @@ export function Shutdown({ date }: { date: string }) {
       </div>
     </div>
   );
+}
+
+function ShutdownBills() {
+  const T = useT();
+  const { value, update } = useDoc<BillsDoc>('bills', () => emptyBillsDoc(T.locale));
+  if (!value) return null;
+  const today = toISODate(new Date());
+  // Before the payment history cutoff, a missing payment cannot establish that a bill is unpaid.
+  const rows = dueIn(value.items, paymentCutoff(today), addDays(today, 1)).filter(due => !isPaid(due, today));
+  if (!rows.length) return null;
+  const format = new Intl.NumberFormat(T.locale, { style: 'currency', currency: value.currency }).format;
+
+  function markPaid({ bill, date }: BillDue) {
+    void update(doc => ({ ...doc, items: doc.items.map(item => item.id === bill.id && !item.paid.includes(date)
+      ? { ...item, paid: [...item.paid, date] }
+      : item) }));
+  }
+
+  return <section className="shutdown-bills" aria-labelledby="shutdown-bills-heading">
+    <div className="shutdown-bills-heading">
+      <h3 id="shutdown-bills-heading">{T.nav.bills}</h3>
+      <a className="btn ghost sm" href="/bills" onClick={onLinkClick}>{T.bills.all}</a>
+    </div>
+    <ul className="shutdown-bills-list">
+      {rows.map(due => {
+        const { bill, date } = due;
+        const dueDate = fmtDay(date, { month: 'short', day: 'numeric', ...(date.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) });
+        return <li key={`${bill.id}:${date}`}>
+          <div>
+            <span>{bill.name}</span>
+            <small className="muted num">{format(bill.amount)} · <time className={isOverdue(due, today) ? 'bills-overdue' : undefined} dateTime={date}>{dueDate}</time></small>
+          </div>
+          <button className="btn ghost sm" type="button" aria-label={T.bills.markPaidFor(bill.name, dueDate)} onClick={() => markPaid(due)}>{T.bills.markPaid}</button>
+        </li>;
+      })}
+    </ul>
+  </section>;
 }
 
 function Tomorrow({ date, next, blocks, failed, retry }: { date: string; next: DayDoc | null; blocks: Block[]; failed: boolean; retry: () => void }) {

@@ -116,3 +116,13 @@ dialog.bills-dialog { box-shadow: none; }
   .bills-dialog :is(.btn, .input, .bills-check) { min-height: 44px; }
   .bills-page :is(.btn.icon, .bills-check) { min-width: 44px; }
 }
+.shutdown-bills { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.shutdown-bills-heading, .shutdown-bills-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.shutdown-bills-heading h3 { margin: 0; font-size: var(--fs-small); }
+.shutdown-bills-list { margin: 0; padding: 0; list-style: none; }
+.shutdown-bills-list li + li { border-top: 1px solid var(--rule); }
+.shutdown-bills-list li > div { min-width: 0; flex: 1 1 9rem; overflow-wrap: anywhere; padding-block: 4px; }
+.shutdown-bills-list small { display: block; }
+@media (pointer: coarse) {
+  .shutdown-bills .btn { min-height: 44px; }
+}
