@@ -1,5 +1,6 @@
 import { dict, getLang, type Lang } from './i18n';
 import { unionMinutes } from './intervals';
+import type { HomeLayout } from './homeLayout';
 
 // The planner's documents. Each is stored whole under one key on the server (see server/src/db.mjs).
 
@@ -389,6 +390,8 @@ export function workDaysOf(s: Pick<Settings, 'workDays' | 'notify'>): number[] {
 
 export interface ScheduleException { id: string; from: string; to: string; label: string; applies: 'all' | string[] }
 export interface Settings {
+  home?: HomeLayout;
+  homeScratchpad?: string;
   defaultCaptureList?: string;
   smartTaskSyntax?: boolean;
   newTaskPosition?: 'top' | 'bottom';
@@ -537,3 +540,4 @@ export function closeShutdown(s: DayDoc['shutdown'], done: boolean, ritual: { id
   const { ritual: _record, ...rest } = s;
   return { ...rest, done, at: done ? new Date().toISOString() : null, ...(done ? { ritual: ritual.map(({ id, text }) => ({ id, text })) } : {}) };
 }
+

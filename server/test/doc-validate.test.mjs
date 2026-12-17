@@ -20,6 +20,26 @@ const board = {
 const team = { name: 'Team', boards: [board], created: '' };
 const withStatus = (status) => (error) => error instanceof DocumentValidationError && error.status === status;
 
+test('Home preserves hidden, empty, unknown and future layouts through settings validation', () => {
+  const card = { id: 'future-card', size: 'future-size', hidden: true, options: { other: true }, extra: 42 };
+  for (const settings of [
+    {}, { home: { version: 1, cards: [card], extra: true } }, { home: { version: 1, cards: [] } },
+    { home: { version: 2, columns: [] }, homeScratchpad: 'x'.repeat(8000) },
+  ]) assert.deepEqual(validateDocument('settings', settings).value, settings);
+});
+
+test('Home validates v1 structure, UTF-8 options size and scratchpad bounds', () => {
+  const card = { id: 'hello', size: 'medium', hidden: false, options: {} };
+  for (const cards of [
+    null, [null], [Object.fromEntries(Object.entries(card).filter(([key]) => key !== 'hidden'))],
+    [{ ...card, id: 'x'.repeat(129) }], [{ ...card, options: { note: 'ğ'.repeat(2048) } }],
+    Array(33).fill(card),
+  ]) assert.throws(() => validateDocument('settings', { home: { version: 1, cards } }), withStatus(400));
+  for (const homeScratchpad of [null, 42, 'x'.repeat(8001)]) {
+    assert.throws(() => validateDocument('settings', { homeScratchpad }), withStatus(400));
+  }
+});
+
 test('accepts current documents by key and preserves additive fields', () => {
   for (const [key, value] of Object.entries({
     [dayKey]: day,
