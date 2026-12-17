@@ -280,3 +280,41 @@ dialog.sheet .kb-dlg form { padding: 0; }
 .title-row:has(+ .home.overview) { margin-bottom: 18px; }
 
 :root[data-theme="dark"] :is(.key-task-selected, .key-task[aria-pressed="true"]) { border-inline-start-color: var(--hue); }
+
+/* A saved layout follows the document flow and the saved reading order. */
+.home.overview.bento.home-personal {
+  height: auto; min-height: 0; grid-template: none / repeat(12, minmax(0, 1fr));
+  grid-auto-flow: row; grid-auto-rows: 184px;
+}
+.home.bento > .home-card { position: relative; min-width: 0; padding: 0; container-type: inline-size; }
+.home-personal > .home-card { grid-column: span 6; min-height: 0; }
+.home-personal > [data-home-size="small"] { grid-column: span 3; }
+.home-personal > [data-home-size="wide"] { grid-column: 1 / -1; }
+.home-personal > [data-home-size="tall"] { grid-row: span 2; }
+.home-card-body { display: flex; min-height: 0; flex: 1; }
+.home.overview .home-card-body > .panel {
+  width: 100%; min-height: 0; height: auto; margin: 0; background: transparent; border: 0;
+  border-radius: inherit; animation: none;
+}
+.home-personal .home-card-body { overflow: hidden; border-radius: inherit; }
+.home.overview.home-personal .home-card-body > .panel { overflow: auto; overscroll-behavior-y: contain; }
+.home.overview.home-personal .home-card-body > .b-today { overflow: hidden; }
+.home-personal .b-today-content { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+.home-personal .b-head { height: auto; }
+.home.overview.home-personal .b-head h2 { white-space: normal; }
+.home.overview.home-personal .b-timeline { align-content: start; }
+@container (max-width: 460px) {
+  .home.overview.home-personal .home-card-body > .b-hello { flex-direction: column; }
+}
+@media (601px <= width <= 860px) {
+  .home.overview.bento.home-personal { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .home.overview.bento.home-personal { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+  .home.overview.home-personal > .home-card { grid-column: 1; grid-row: auto; min-height: 180px; }
+  .home.overview.home-personal > [data-home-size="small"] { min-height: 144px; }
+  .home.overview.home-personal > [data-home-size="tall"] { min-height: 320px; }
+  .home.overview.home-personal .home-card-body > .panel, .home-personal .b-today-content { overflow: visible; }
+  .home.overview.home-personal .home-card-body > .b-heat { min-height: 260px; }
+  .home.overview.home-personal .home-card-body > .b-recent { min-height: 230px; }
+}

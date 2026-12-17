@@ -1,16 +1,16 @@
 /* The canvas accounts for notices above the screen and keeps its 32px footer gutter. */
 @media screen and (width > 860px) and (min-height: 600px) {
-  .canvas:has(> :is(.week-screen, .week-plan-screen, .quarter-screen, .shutdown-screen, .boards-screen, .kb-board, .home.overview.bento, .tk, .focus-grid, .habits-v2)) {
+  .canvas:has(> :is(.week-screen, .week-plan-screen, .quarter-screen, .shutdown-screen, .boards-screen, .kb-board, .home.overview.home-default, .tk, .focus-grid, .habits-v2)) {
     display: flex;
     flex-direction: column;
     height: 100dvh;
   }
 
-  .canvas:has(> :is(.home.overview.bento, .tk, .focus-grid, .habits-v2)) > :not(:is(.home.overview.bento, .tk, .focus-grid, .habits-v2)) {
+  .canvas:has(> :is(.home.overview.home-default, .tk, .focus-grid, .habits-v2)) > :not(:is(.home.overview.home-default, .tk, .focus-grid, .habits-v2)) {
     flex: none;
   }
 
-  .canvas > :is(.home.overview.bento, .tk, .focus-grid, .habits-v2) {
+  .canvas > :is(.home.overview.home-default, .tk, .focus-grid, .habits-v2) {
     flex: 1;
     height: auto;
     min-height: 0;
@@ -88,7 +88,7 @@
 }
 
 @media (width > 860px) and (600px <= height <= 760px) {
-  .home.overview.bento {
+  .home.overview.home-default {
     grid-template-rows: minmax(0, 1.3fr) 76px repeat(3, minmax(0, 1fr));
   }
   .home.bento .b-hello .b-now { line-height: 1.4; }
