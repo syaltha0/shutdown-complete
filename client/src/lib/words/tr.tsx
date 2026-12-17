@@ -288,7 +288,25 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     progress: (done, total) => `${done}/${total} hedef tamamlandı`, noGoals: 'Hedef yok', plan: 'Planla', monthly: 'Aylık derin iş', months: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'], future: 'Henüz gelmedi', noRecord: 'Kayıt yok', legend: ['0', '<30 dk', '30–60 dk', '1–2 sa', '2+ sa'], title: 'Yıl', prev: 'Önceki yıl', next: 'Sonraki yıl', current: 'Bu yıl', heat: 'Derin iş', days: 'Odaklı gün', streak: 'En uzun odak serisi', shutdowns: 'Kapanış yapılan gün', top: 'En çok odak alan konular', review: 'Yıl değerlendirmesi', good: 'Bu yıl neyi iyi yaptım?', change: 'Gelecek yıl neyi değiştireceğim?', go: 'Yıla git', time: (n) => Math.floor(n / 60) + ' sa ' + (n % 60) + ' dk' },
   nav: { grades: 'Notlar', timeReport: 'Zaman raporu', routines: 'Rutinler', bills: 'Faturalar', year: 'Yıl', home: 'Genel bakış', inbox: 'Görevler', countdown: 'Geri sayım', boards: 'Panolar', today: 'Bugün', week: 'Hafta', month: 'Ay', quarter: 'Çeyrek', focus: 'Odak', habits: 'Alışkanlıklar', metrics: 'Metrikler', shutdown: 'Kapanış', settings: 'Ayarlar', more: 'Daha fazla' },
 
-  grades: { title: 'Notlar', empty: 'Henüz ders eklenmedi.' },
+  grades: {
+    title: 'Notlar', empty: 'Notlarını takip etmek ve kalan değerlendirmeleri planlamak için bir ders ekle.',
+    addCourse: 'Ders ekle', addFirst: 'İlk dersini ekle', useSubjects: 'Sınav derslerini kullan', untitled: 'Adsız ders',
+    overall: 'Genel ortalama', current: 'Güncel ortalama', courses: 'Etkin dersler', next: 'Sıradaki değerlendirme', noGrade: '—',
+    scale: 'Not ölçeği', percent: '0–100', gpa4: '4,0', custom: 'Özel', scaleMax: 'En yüksek not',
+    courseName: 'Ders adı', target: 'Hedef', credits: 'Kredi', completedWeight: 'Notu girilen kısımların ağırlığı',
+    completed: (value: string) => `%${value} tamamlandı`, targetValue: (value: string) => `Hedef ${value}`,
+    needed: (value: string) => `Kalanlarda en az ${value} ortalama gerekli`, secured: 'Hedef şimdiden garantide',
+    impossible: 'Hedefe ulaşmak artık mümkün değil', noWeights: 'Gereken notu hesaplamak için ağırlıkları gir',
+    weightWarning: (value: string) => `Ağırlıkların toplamı %${value}. Toplamı %100 yapmayı hedefle.`,
+    partName: 'Değerlendirme', weight: 'Ağırlık (%)', score: 'Not', date: 'Tarih',
+    partGroup: (index: number) => `Değerlendirme ${index}`, partField: (field: string, index: number) => `${field} · ${index}`,
+    addPart: 'Değerlendirme ekle', removePart: 'Değerlendirmeyi kaldır',
+    assumedScore: 'Kalanların tahmini ortalaması', projected: (value: string) => `Tahmini ders notu: ${value}`,
+    archive: 'Arşivle', unarchive: 'Arşivden çıkar', archived: 'Arşivlenen dersler',
+    delete: 'Dersi sil', deleteQuestion: 'Ders silinsin mi?', deleteConfirm: 'Sil',
+    deleteMessage: (name: string) => `${name} dersinin tüm değerlendirmeleri ve notları silinecek.`,
+    loadError: 'Notlar yüklenemedi.',
+  },
 
   timeReport: { title: 'Zaman raporu', empty: 'Henüz zaman raporu yok.' },
 
