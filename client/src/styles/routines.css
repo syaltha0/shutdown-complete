@@ -1,6 +1,11 @@
 .routines-screen { width: min(100%, 900px); margin-inline: auto; }
 .routines-screen .title-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .routines-screen .title-row > :is(h1, .btn) { align-self: center; }
+.routine-plan-notice { margin-block-end: 12px; }
+.routine-plan-notice a { display: inline-flex; flex: none; align-items: center; }
+@media (max-width: 600px), (pointer: coarse) {
+  .routine-plan-notice a { min-height: 44px; }
+}
 .routines-empty p { margin: 0 0 16px; }
 .routines-starters, .routine-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .routines-starters { justify-content: center; }

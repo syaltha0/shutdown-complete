@@ -1,10 +1,11 @@
-import { today, parseISODate } from "../../lib/dates";
+import { today, parseISODate, clockText } from "../../lib/dates";
 import { IconGrip } from "../Icons";
 import { useT } from "../../lib/i18n";
 import { CardHead } from "./CardHead";
 import { emptyInbox, featureOn, type Item, type InboxDoc } from "../../lib/model";
 import { onLinkClick } from "../../lib/router";
 import { useDoc } from "../../lib/useDoc";
+import { emptyRoutines, routineMinutes, routineRunHref, routinesDueToday, type Routine } from "../../lib/routines";
 import { inView, rollOn, listsOf, listOf } from "../../lib/tasks";
 import { cardDone } from "../../lib/links";
 import { offerUndo } from "../../lib/undo";
@@ -13,7 +14,16 @@ import { AddTodayDialog, RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
 import { IconInbox, IconMetrics, IconShutdown } from "../Icons";
 
-export function Today({ T, settings, t, day, update, tasks: dayTasks, B, now, plan }: OverviewData) {
+export function Today(data: OverviewData) {
+  return featureOn(data.settings, "routines") ? <TodayWithRoutines {...data} /> : <TodayCard {...data} />;
+}
+
+function TodayWithRoutines(data: OverviewData) {
+  const { value } = useDoc("routines", emptyRoutines);
+  return <TodayCard {...data} routines={routinesDueToday(value, data.t)} />;
+}
+
+function TodayCard({ T, settings, t, day, update, tasks: dayTasks, B, now, plan, routines = [] }: OverviewData & { routines?: Routine[] }) {
   const { value: inbox, update: updateInbox } = useDoc<InboxDoc>("inbox", emptyInbox);
   const unified = !!settings.unifiedTasks && featureOn(settings, "inbox");
   const incoming = unified ? (inbox?.items ?? []).filter(x => inView(x, 'today')) : [];
@@ -26,7 +36,7 @@ export function Today({ T, settings, t, day, update, tasks: dayTasks, B, now, pl
   const doneToday = day?.tasks.filter(x => x.done && x.text.trim()) ?? [];
   const total = (day?.tasks.filter(x => x.text.trim()).length ?? 0) + incoming.length;
   const done = doneToday.length;
-  const remaining = tasks.length + metrics.length + Number(shutdown) + Number(inboxCount > 0);
+  const remaining = tasks.length + metrics.length + Number(shutdown) + Number(inboxCount > 0) + routines.length;
   const row = (icon: React.ReactNode, text: string, href: string, action: string, due = false) => <li className={`b-open-row${due ? " due" : ""}`}>
     <span className="b-open-icon" aria-hidden="true">{icon}</span><span className="b-open-text">{text}</span>
     <a className="b-open-go" href={href} onClick={onLinkClick} aria-label={`${text} · ${action}`}>{action}<span aria-hidden="true"> ›</span></a>
@@ -36,7 +46,7 @@ export function Today({ T, settings, t, day, update, tasks: dayTasks, B, now, pl
   const empty = total === 0 && remaining === 0;
   // a light day keeps the big round add filling the room under the list; a long day shows the tasks that fit whole and
   // one "+n more" row instead of a half-cut task (user, 2026-11-21)
-  const sparse = remaining > 0 && tasks.length + Math.min(doneToday.length, 3) + Number(shutdown) + Number(metrics.length > 0) + Number(inboxCount > 0) <= 3;
+  const sparse = !routines.length && remaining > 0 && tasks.length + Math.min(doneToday.length, 3) + Number(shutdown) + Number(metrics.length > 0) + Number(inboxCount > 0) <= 3;
   const content = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(tasks.length);
   useLayoutEffect(() => {
@@ -61,6 +71,19 @@ export function Today({ T, settings, t, day, update, tasks: dayTasks, B, now, pl
     <CardHead title={B.today} aside={total > 0 && <span className="num" aria-label={T.tasksDone(done, total)}>{done}/{total}</span>} />
     {total > 0 && <div className="b-today-hairline" role="progressbar" aria-label={B.today} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-valuetext={T.tasksDone(done, total)}><i style={{ width: `${done / total * 100}%` }} /></div>}
     {!empty && <div className="b-today-content" ref={content}>
+    {routines.length > 0 && <section className="b-today-routines" aria-label={T.routines.today}>
+      <h3>{T.routines.today}</h3>
+      <ul>
+        {routines.map(routine => <li key={routine.id}>
+          <span>
+            <span className="b-today-routine-name">{routine.name}</span>
+            <small>{T.routines.totalMinutes(routineMinutes(routine))}{routine.time && ` · ${clockText(routine.time)}`}</small>
+          </span>
+          <a className="b-open-go" href={routineRunHref(routine.id)} onClick={onLinkClick}
+            aria-label={T.routines.startRoutine(routine.name)}>{T.routines.start}</a>
+        </li>)}
+      </ul>
+    </section>}
     {!remaining ? <div className="b-done"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" strokeWidth="1" /><path d="m19 32 9 9 18-19" fill="none" stroke="currentColor" strokeWidth="2" /></svg><span>{B.allDone}</span></div> : <ul className="b-open-list" aria-label={B.today}>
       {[...tasks].sort((a, b) => Number(b.id === day?.keyTaskId) - Number(a.id === day?.keyTaskId)).slice(0, fit).map(x => <li key={x.id} className={`b-open-row task${x.id === day?.keyTaskId ? " key-task-selected" : ""}`}><label><input type="checkbox" className="check" aria-label={T.doneLabel(x.text)} checked={false} onChange={() => {
         if (incoming.includes(x)) { completeListed(x, updateInbox, B.openCompleted(x.text)); return; }

@@ -1,29 +1,66 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { DocNotice } from '../components/Common';
 import { IconCaret, IconGrip, IconOk, IconPlus, IconTrash } from '../components/Icons';
 import { OverlayDialog } from '../components/OverlayDialog';
 import { DayChips } from '../components/TemplatesDialog';
-import { addDays, clock, displayWeekDays, displayWeekOf, fmtDay, today } from '../lib/dates';
+import { addDays, clockText, displayWeekDays, displayWeekOf, fmtDay, getDayStart, nowMinutes, today } from '../lib/dates';
+import { addBlock } from '../lib/dayEdit';
 import { mmss } from '../lib/focus';
 import { useT } from '../lib/i18n';
-import { uid } from '../lib/model';
+import { emptyDay, uid } from '../lib/model';
+import { onLinkClick } from '../lib/router';
 import { completeRoutine, emptyRoutines, moveStep, removeRoutine, routineMinutes, trimRoutineLog, type Routine, type Step } from '../lib/routines';
 import { weekdayNames } from '../lib/templates';
 import { useDoc } from '../lib/useDoc';
+import { onPlanningScale } from '../../../server/src/planday.mjs';
 
 const blankStep = (): Step => ({ id: uid(), text: '' });
+const runFromUrl = () => new URLSearchParams(location.search).get('run');
 
 export function Routines() {
   const T = useT();
   const R = T.routines;
   const { value, update, retry, status } = useDoc('routines', emptyRoutines);
   const [editor, setEditor] = useState<{ routine: Routine; existing: boolean } | null>(null);
-  const [running, setRunning] = useState<Routine | null>(null);
+  const [runId, setRunId] = useState(runFromUrl);
+  const [notice, setNotice] = useState<{ message: string; day: string } | null>(null);
   const newButton = useRef<HTMLButtonElement>(null);
   const day = today();
+  const dayPlan = useDoc(`day:${day}`, emptyDay);
+  const running = value?.routines.find(routine => routine.id === runId && routine.steps.length);
   const week = displayWeekDays(displayWeekOf(day));
   const recent = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6));
   const weekdays = weekdayNames();
+
+  useEffect(() => {
+    const sync = () => setRunId(runFromUrl());
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+
+  function closeRun() {
+    const url = new URL(location.href);
+    if (url.searchParams.has('run')) {
+      url.searchParams.delete('run');
+      history.replaceState(history.state, '', url);
+    }
+    setRunId(null);
+  }
+
+  async function addToToday(routine: Routine) {
+    const now = nowMinutes();
+    const time = routine.time?.split(':').map(Number);
+    const suggestedStart = time && onPlanningScale(time[0] * 60 + time[1], getDayStart());
+    const block = { id: uid(), label: routine.name, note: '', kind: 'personal' as const };
+    let overlaps = false;
+    await dayPlan.update(doc => {
+      const added = addBlock(doc, block, { now, minutes: routineMinutes(routine), suggestedStart });
+      overlaps = added.overlaps;
+      return added.day;
+    });
+    setNotice({ message: overlaps ? R.addedOverlap : R.addedToToday, day });
+  }
 
   function create() {
     setEditor({ routine: { id: uid(), name: '', steps: [blankStep()] }, existing: false });
@@ -52,6 +89,11 @@ export function Routines() {
         <IconPlus />{R.newRoutine}
       </button>
     </div>
+    <DocNotice status={dayPlan.status} error={dayPlan.error} retry={dayPlan.retry} />
+    {notice && <div className="notice routine-plan-notice" role="status">
+      <span>{notice.message}</span>{' '}
+      <a href={`/day/${notice.day}`} onClick={onLinkClick}>{R.viewToday}</a>
+    </div>}
     {!value && (status === 'error'
       ? <div className="notice error">{R.loadError} <button type="button" className="btn sm" onClick={retry}>{T.retry}</button></div>
       : <p className="empty" role="status">{R.loading}</p>)}
@@ -72,14 +114,14 @@ export function Routines() {
         {value.routines.map(routine => {
           const done = (date: string) => value.log[date]?.includes(routine.id) ?? false;
           const suggestions = weekdays.filter((_, i) => routine.days?.includes(i)).join(', ');
-          const time = routine.time?.split(':').map(Number);
+          const time = routine.time && clockText(routine.time);
           const summary = [R.stepCount(routine.steps.length), R.totalMinutes(routineMinutes(routine))];
           return <li key={routine.id} className="panel routine-card">
             <div className="routine-card-info">
               <h2>{routine.name}</h2>
               <p className="routine-meta">{summary.join(' · ')}</p>
               {(suggestions || time) && <p className="routine-meta">
-                {[suggestions, time && clock(time[0] * 60 + time[1])].filter(Boolean).join(' · ')}
+                {[suggestions, time].filter(Boolean).join(' · ')}
               </p>}
             </div>
             <div className="routine-history">
@@ -95,10 +137,12 @@ export function Routines() {
               </div>
             </div>
             <div className="routine-card-actions">
+              <button type="button" className="btn ghost sm" disabled={!dayPlan.value}
+                onClick={() => void addToToday(routine)}>{R.addToToday}</button>
               <button type="button" className="btn ghost sm" aria-label={R.editRoutine(routine.name)}
                 onClick={() => setEditor({ routine, existing: true })}>{R.edit}</button>
               <button type="button" className="btn primary sm" disabled={!routine.steps.length}
-                onClick={() => setRunning(routine)}>{R.start}</button>
+                onClick={() => setRunId(routine.id)}>{R.start}</button>
             </div>
           </li>;
         })}
@@ -106,7 +150,7 @@ export function Routines() {
     ))}
     {editor && <RoutineEditor initial={editor.routine} existing={editor.existing} onClose={() => setEditor(null)}
       onSave={routine => save(routine, editor.existing)} onDelete={() => void remove(editor.routine.id)} />}
-    {running && <RoutineRoom routine={running} onClose={() => setRunning(null)}
+    {running && <RoutineRoom key={running.id} routine={running} onClose={closeRun}
       onComplete={() => void update(doc => completeRoutine(doc, running.id, today()))} />}
   </div>;
 }
@@ -248,9 +292,10 @@ function StepTimer({ started, minutes }: { started: number; minutes?: number }) 
   </div>;
 }
 
-function RoutineRoom({ routine, onClose, onComplete }: { routine: Routine; onClose: () => void; onComplete: () => void }) {
+function RoutineRoom({ routine: initial, onClose, onComplete }: { routine: Routine; onClose: () => void; onComplete: () => void }) {
   const T = useT();
   const R = T.routines;
+  const [routine] = useState(initial);
   const [started] = useState(() => performance.now());
   const [cursor, setCursor] = useState({ index: 0, since: started });
   const [total, setTotal] = useState<number | null>(null);
