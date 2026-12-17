@@ -31,6 +31,54 @@ export interface GradesDoc {
 
 export const emptyGrades = (): GradesDoc => ({ scale: { kind: 'percent', max: 100 }, courses: [] });
 
+type Assessment = { course: Course; part: Part };
+type DatedAssessment = Assessment & { date: string };
+
+export function assessmentsBetween(doc: GradesDoc | null, from: string, through: string): DatedAssessment[] {
+  return (doc?.courses ?? []).flatMap(course => course.archived ? [] : course.parts.flatMap(part =>
+    part.date && part.date >= from && part.date <= through ? [{ course, part, date: part.date }] : [],
+  ));
+}
+
+export function awaitingScore(doc: GradesDoc | null, today: string) {
+  const start = new Date(today);
+  start.setUTCDate(start.getUTCDate() - 14);
+  return assessmentsBetween(doc, start.toISOString().slice(0, 10), today)
+    .filter(({ part, date }) => date < today && part.score == null)
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function linkedAssessments(courses: Course[]) {
+  const links = new Map<string, Assessment>();
+  for (const course of courses) {
+    for (const part of course.parts) {
+      if (part.examId && !links.has(part.examId)) links.set(part.examId, { course, part });
+    }
+  }
+  return links;
+}
+
+export function examsRepresentedByAssessments<T extends { id: string }>(assessments: Assessment[], exams: T[]) {
+  const ids = new Set(assessments.map(({ part }) => part.examId));
+  return exams.filter(exam => ids.has(exam.id));
+}
+
+export function courseFromExam(
+  exam: { id: string; name: string; subject?: string; date: string }, courseId: string, partId: string,
+): Course {
+  return {
+    id: courseId,
+    name: exam.subject?.trim() || exam.name,
+    parts: [{ id: partId, name: exam.name, weight: 100, date: exam.date, examId: exam.id }],
+  };
+}
+
+export function gradeCourseHref(courseId: string, partId?: string) {
+  const params = new URLSearchParams({ course: courseId });
+  if (partId) params.set('part', partId);
+  return `/grades?${params}`;
+}
+
 export function gradeTotals(parts: Part[]) {
   let scored = 0;
   let remaining = 0;

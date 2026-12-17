@@ -119,6 +119,12 @@
 .grades-projection > p { padding-block: 6px; }
 .grades-empty p { margin: 0 0 12px; }
 .grades-empty > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.grades-exams summary { display: list-item; width: fit-content; list-style-position: inside; }
+.grades-exams ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.grades-exams li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 8px; align-items: center; padding-block: 4px; border-bottom: 1px solid var(--border); }
+.grades-exams li > * { min-width: 0; overflow-wrap: anywhere; }
+.grades-exams a { max-inline-size: 16ch; white-space: normal; }
+.grades-exams small { display: block; color: var(--muted); }
 
 @media (max-width: 600px) {
   .grades-summary { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

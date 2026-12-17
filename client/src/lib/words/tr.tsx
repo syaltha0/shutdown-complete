@@ -291,6 +291,11 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   grades: {
     title: 'Notlar', empty: 'Notlarını takip etmek ve kalan değerlendirmeleri planlamak için bir ders ekle.',
     addCourse: 'Ders ekle', addFirst: 'İlk dersini ekle', useSubjects: 'Sınav derslerini kullan', untitled: 'Adsız ders',
+    addFromExams: 'Sınavlardan ekle', importExam: (name: string) => `${name} sınavından ders ekle`,
+    linkedExam: (name: string) => `${name} sınavının bağlı olduğu dersi aç`,
+    pendingScores: 'Notu girilecek değerlendirmeler', enterScore: (name: string) => `${name} için not gir`,
+    moreScores: (count: number) => `+${count} tane daha`,
+    examScore: (score: string) => `Not ${score}`, examAverage: (average: string) => `Ders ortalaması ${average}`,
     overall: 'Genel ortalama', current: 'Güncel ortalama', courses: 'Etkin dersler', next: 'Sıradaki değerlendirme', noGrade: '—',
     scale: 'Not ölçeği', percent: '0–100', gpa4: '4,0', custom: 'Özel', scaleMax: 'En yüksek not',
     courseName: 'Ders adı', target: 'Hedef', credits: 'Kredi', completedWeight: 'Notu girilen kısımların ağırlığı',

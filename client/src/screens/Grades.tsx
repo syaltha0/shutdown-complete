@@ -1,24 +1,27 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { confirmAction } from '../components/ConfirmDialog';
 import { Segmented } from '../components/Segmented';
 import { shortDate, today } from '../lib/dates';
 import {
-  changeGradeScale, emptyGrades, gradeTotals, overallGrade, parseGradeNumber, projectedGrade, requiredGrade,
+  changeGradeScale, courseFromExam, emptyGrades, gradeCourseHref, gradeTotals, linkedAssessments,
+  overallGrade, parseGradeNumber, projectedGrade, requiredGrade,
   type Course, type GradesDoc, type Part, type Scale,
 } from '../lib/grades';
 import { useT } from '../lib/i18n';
 import { useDoc } from '../lib/useDoc';
-import { uid } from '../lib/model';
+import { featureOn, uid } from '../lib/model';
+import type { Exam } from '../lib/exam';
 
 const DISPLAY_PRECISION = 100;
 const numberLimit = Number.MAX_SAFE_INTEGER;
 
-function DecimalInput({ value, label, max, min = 0, onCommit }: {
+function DecimalInput({ value, label, max, min = 0, autoFocus, onCommit }: {
   value?: number;
   label: string;
   max: number;
   min?: number;
+  autoFocus?: boolean;
   onCommit: (value: number | undefined) => void;
 }) {
   const { locale } = useT();
@@ -28,6 +31,7 @@ function DecimalInput({ value, label, max, min = 0, onCommit }: {
     type="text"
     inputMode="decimal"
     aria-label={label}
+    autoFocus={autoFocus}
     value={draft ?? (value == null ? '' : new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 12 }).format(value))}
     onChange={event => setDraft(event.target.value)}
     onBlur={() => {
@@ -60,11 +64,13 @@ function Projection({ totals, max, format }: {
   </div>;
 }
 
-function GradeCard({ course, scale, open, focusName, toggle, onEdit, onArchive, onDelete, format }: {
+function GradeCard({ course, scale, open, focusName, focusPart, linked, toggle, onEdit, onArchive, onDelete, format }: {
   course: Course;
   scale: Scale;
   open: boolean;
   focusName: boolean;
+  focusPart?: string;
+  linked: boolean;
   toggle: () => void;
   onEdit: (edit: (item: Course) => Course) => void;
   onArchive: () => void;
@@ -90,8 +96,14 @@ function GradeCard({ course, scale, open, focusName, toggle, onEdit, onArchive, 
     onEdit(item => ({ ...item, parts: [...item.parts, { id, name: '', weight: 0 }] }));
   };
   const detailId = `grade-course-${course.id}`;
+  const cardRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!linked || focusPart) return;
+    const frame = requestAnimationFrame(() => cardRef.current?.scrollIntoView({ block: 'nearest' }));
+    return () => cancelAnimationFrame(frame);
+  }, [linked, focusPart]);
 
-  return <article className="panel grades-course">
+  return <article ref={cardRef} className="panel grades-course">
     <h2>
       <button className="grades-disclosure" type="button" onClick={toggle} aria-expanded={open} aria-controls={detailId}>
         <span className="grades-course-name">{course.name.trim() || W.untitled}</span>
@@ -145,6 +157,7 @@ function GradeCard({ course, scale, open, focusName, toggle, onEdit, onArchive, 
               <label className="grades-field">
                 <span>{W.score}</span>
                 <DecimalInput label={label(W.score)} value={part.score} max={scale.max}
+                  autoFocus={part.id === focusPart}
                   onCommit={score => patchPart(part.id, { score })} />
               </label>
               <label className="grades-field grades-part-date">
@@ -174,7 +187,9 @@ export function Grades() {
   const T = useT(), W = T.grades;
   const { settings } = useSettings();
   const { value, update, status, retry } = useDoc<GradesDoc>('courses', emptyGrades);
-  const [open, setOpen] = useState<string>();
+  const [target] = useState(() => new URLSearchParams(location.search));
+  const linkedCourse = target.get('course');
+  const [open, setOpen] = useState(linkedCourse ?? undefined);
   const [newCourse, setNewCourse] = useState<string>();
   const addButton = useRef<HTMLButtonElement>(null);
   // one decimal on a 0-100 scale, two on a 4.0 one, the same everywhere on the page
@@ -189,6 +204,8 @@ export function Grades() {
     .filter(Boolean).sort()[0];
   const subjects = [...new Set([...(settings.exams ?? []).map(exam => exam.subject), ...(settings.subjects ?? [])]
     .map(name => name.trim()).filter(Boolean))];
+  const exams = featureOn(settings, 'exams') ? settings.exams ?? [] : [];
+  const examLinks = linkedAssessments(value?.courses ?? []);
 
   const makeCourse = (name: string): Course => ({ id: uid(), name, parts: [] });
   const add = () => {
@@ -197,12 +214,21 @@ export function Grades() {
     setNewCourse(course.id);
     void update(doc => ({ ...doc, courses: [...doc.courses, course] }));
   };
+  const addExam = (exam: Exam) => {
+    const course = courseFromExam(exam, uid(), uid());
+    setOpen(course.id);
+    setNewCourse(undefined);
+    void update(doc => linkedAssessments(doc.courses).has(exam.id) ? doc : {
+      ...doc, courses: [...doc.courses, course],
+    });
+  };
   const edit = (id: string, change: (course: Course) => Course) => {
     void update(doc => ({ ...doc, courses: doc.courses.map(course => course.id === id ? change(course) : course) }));
   };
   const scale = value?.scale;
   const card = (course: Course) => scale && <GradeCard
     key={course.id} course={course} scale={scale} open={open === course.id} focusName={newCourse === course.id}
+    linked={linkedCourse === course.id} focusPart={linkedCourse === course.id ? target.get('part') ?? undefined : undefined}
     toggle={() => { setOpen(open === course.id ? undefined : course.id); setNewCourse(undefined); }}
     onEdit={change => edit(course.id, change)} format={format}
     onArchive={() => {
@@ -248,6 +274,23 @@ export function Grades() {
             onCommit={max => { if (max != null) void update(doc => changeGradeScale(doc, 'custom', max)); }} />
         </label>}
       </div>
+      {exams.length > 0 && <details className="grades-exams">
+        <summary className="btn ghost sm">{W.addFromExams}</summary>
+        <ul>
+          {exams.map(exam => {
+            const link = examLinks.get(exam.id);
+            return <li key={exam.id}>
+              <span>{exam.name}<small><time dateTime={exam.date}>{shortDate(exam.date)}</time></small></span>
+              {link
+                ? <a className="btn ghost sm" href={gradeCourseHref(link.course.id)} aria-label={W.linkedExam(exam.name)}>
+                    {link.course.name.trim() || W.untitled}<span aria-hidden="true"> ›</span>
+                  </a>
+                : <button className="btn ghost sm" type="button" aria-label={W.importExam(exam.name)}
+                    onClick={() => addExam(exam)}>{W.addCourse}</button>}
+            </li>;
+          })}
+        </ul>
+      </details>}
       {active.length > 0 ? <div className="grades-list">{active.map(card)}</div> : <div className="empty grades-empty">
         <p>{W.empty}</p>
         <div>

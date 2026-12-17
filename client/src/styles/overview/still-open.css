@@ -50,6 +50,11 @@
 .b-today-routines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
 .b-today-routine-name, .b-today-routines small { display: block; overflow-wrap: anywhere; }
 .b-today-routines small { color: var(--muted); font-size: 12px; }
+.b-today-content:has(> .b-today-grades) { overflow-y: auto; }
+.b-today-grades { display: grid; gap: 4px; list-style: none; margin: 0 0 4px; padding: 0; }
+.b-today-grades label { display: grid; grid-template-columns: minmax(0, 1fr) 68px; gap: 8px; align-items: center; font-size: 13px; }
+.b-today-grades .input { width: 100%; min-width: 0; padding: 4px 8px; }
 @media (max-width: 600px), (pointer: coarse) {
   .b-today-routines .b-open-go { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+  .b-today-grades :is(.input, .b-open-go) { display: inline-flex; align-items: center; min-height: 44px; }
 }

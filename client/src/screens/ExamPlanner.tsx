@@ -3,13 +3,28 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSettings } from '../App';
 import { addDays, clock, duration, fmtDay, getTimeFormat, nowMinutes, today } from '../lib/dates';
 import { ahead, planExam, sittingBlock, topicsLeft, type Exam } from '../lib/exam';
+import { emptyGrades, gradeCourseHref, gradeTotals, linkedAssessments } from '../lib/grades';
 import { useT } from '../lib/i18n';
-import { emptyDay, emptyMonth, uid, type DayDoc, type MonthDoc } from '../lib/model';
+import { emptyDay, emptyMonth, featureOn, uid, type DayDoc, type MonthDoc } from '../lib/model';
 import { placeRepeats } from '../lib/repeat';
-import { updateKey, useRange } from '../lib/useDoc';
+import { onLinkClick } from '../lib/router';
+import { updateKey, useDoc, useRange } from '../lib/useDoc';
 import { DayChips } from '../components/TemplatesDialog';
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+
+function LinkedExamScore({ examId }: { examId: string }) {
+  const { grades: W, locale } = useT();
+  const { value } = useDoc('courses', emptyGrades);
+  if (!value) return null;
+  const link = linkedAssessments(value.courses).get(examId);
+  if (!link || link.part.score == null) return null;
+  const { format } = new Intl.NumberFormat(locale, { maximumFractionDigits: value.scale.kind === 'gpa4' ? 2 : 1 });
+  const { average } = gradeTotals(link.course.parts);
+  return <p className="muted"><a href={gradeCourseHref(link.course.id)} onClick={onLinkClick}>
+    {W.examScore(format(link.part.score))}{average != null && ` · ${W.examAverage(format(average))}`}
+  </a></p>;
+}
 
 /**
  * Plan for an exam: its date, its topics and how much to study a day; the sittings are spread over the days before
@@ -86,6 +101,7 @@ export function ExamPlanner({ open, exam, onClose, start }: { open: boolean; exa
           </div>
         </>}>
         <p className="muted">{T.examAbout}</p>
+        {open && exam && featureOn(settings, 'grades') && featureOn(settings, 'exams') && <LinkedExamScore examId={exam.id} />}
         <div className="row2">
           <div className="field">
             <label htmlFor="ex-name">{T.examName}</label>

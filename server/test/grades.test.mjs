@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeGradeScale, gradeTotals, overallGrade, parseGradeNumber, projectedGrade, requiredGrade } from '../../client/src/lib/grades.ts';
+import {
+  assessmentsBetween, awaitingScore, changeGradeScale, courseFromExam, emptyGrades, examsRepresentedByAssessments,
+  gradeTotals, linkedAssessments, overallGrade, parseGradeNumber, projectedGrade, requiredGrade,
+} from '../../client/src/lib/grades.ts';
 
 const parts = [
   { id: 'quiz', name: 'Quiz', weight: 20, score: 85.5 },
@@ -8,6 +11,47 @@ const parts = [
   { id: 'final', name: 'Final', weight: 50 },
 ];
 const totals = gradeTotals(parts);
+
+const dated = (id, date, more) => ({ id, name: id, weight: 10, date, ...more });
+const schedule = {
+  ...emptyGrades(),
+  courses: [
+    { id: 'math', name: 'Math', parts: [
+      dated('old', '2026-11-16'), dated('boundary', '2026-11-17'),
+      dated('marked', '2026-11-29', { score: 0 }), dated('recent', '2026-11-30'),
+      dated('today', '2026-12-01'), dated('exam', '2026-12-06', { examId: 'exam-1' }), dated('undated'),
+    ] },
+    { id: 'history', name: 'History', archived: true, parts: [dated('archived', '2026-11-30', { examId: 'exam-2' })] },
+  ],
+};
+
+test('finds dated active assessments in an inclusive calendar window', () => {
+  assert.deepEqual(
+    assessmentsBetween(schedule, '2026-11-30', '2026-12-06').map(({ course, part, date }) => [course.id, part.id, date]),
+    [['math', 'recent', '2026-11-30'], ['math', 'today', '2026-12-01'], ['math', 'exam', '2026-12-06']],
+  );
+  assert.deepEqual(assessmentsBetween(null, '2026-11-30', '2026-12-06'), []);
+});
+
+test('identifies exams to deduplicate by their linked assessment in the window', () => {
+  const exams = [{ id: 'exam-1' }, { id: 'exam-2' }, { id: 'another-exam' }];
+  assert.deepEqual(examsRepresentedByAssessments(assessmentsBetween(schedule, '2026-11-29', '2026-12-06'), exams), [exams[0]]);
+  assert.deepEqual(examsRepresentedByAssessments(assessmentsBetween(schedule, '2026-11-29', '2026-12-01'), exams), []);
+  assert.equal(linkedAssessments(schedule.courses).get('exam-2').course.id, 'history');
+});
+
+test('asks for unscored assessments from the past 14 days, most recent first', () => {
+  assert.deepEqual(awaitingScore(schedule, '2026-12-01').map(({ part }) => part.id), ['recent', 'boundary']);
+});
+
+test('creates a dated, fully weighted course assessment linked by exam ID', () => {
+  const exam = { id: 'ex-4', name: 'Algebra final', subject: ' Mathematics ', date: '2026-12-06' };
+  assert.deepEqual(courseFromExam(exam, 'course-1', 'part-1'), {
+    id: 'course-1', name: 'Mathematics',
+    parts: [{ id: 'part-1', name: 'Algebra final', date: '2026-12-06', examId: 'ex-4', weight: 100 }],
+  });
+  assert.equal(courseFromExam({ ...exam, subject: ' ' }, 'course-1', 'part-1').name, exam.name);
+});
 
 test('averages scored weight, includes zero scores and normalizes off-total weights', () => {
   assert.equal(totals.average, 82.2);

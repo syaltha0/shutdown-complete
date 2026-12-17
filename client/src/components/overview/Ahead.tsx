@@ -1,6 +1,7 @@
 import { CardHead } from "./CardHead";
 import { dueIn, emptyBillsDoc, type BillsDoc } from "../../lib/bills";
 import { addDays, addMonths, clock, fmtDay, monthOf } from "../../lib/dates";
+import { assessmentsBetween, emptyGrades, examsRepresentedByAssessments, gradeCourseHref, type GradesDoc } from "../../lib/grades";
 import { activeColumn, emptyMonth, featureOn, type MonthDoc } from "../../lib/model";
 import { onLinkClick } from "../../lib/router";
 import { useDoc } from "../../lib/useDoc";
@@ -8,15 +9,26 @@ import { nextDate } from "../../screens/Countdown";
 import { RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
 export function Ahead(data: OverviewData) {
+  return featureOn(data.settings, "grades") ? <AheadWithGrades data={data} /> : <AheadWithFeatures {...data} />;
+}
+
+type AheadData = OverviewData & { grades?: GradesDoc | null };
+
+function AheadWithGrades({ data }: { data: OverviewData }) {
+  const { value } = useDoc("courses", emptyGrades);
+  return <AheadWithFeatures {...data} grades={value} />;
+}
+
+function AheadWithFeatures(data: AheadData) {
   return featureOn(data.settings, "bills") ? <AheadWithBills data={data} /> : <AheadCalendar {...data} />;
 }
 
-function AheadWithBills({ data }: { data: OverviewData }) {
+function AheadWithBills({ data }: { data: AheadData }) {
   const { value } = useDoc<BillsDoc>("bills", () => emptyBillsDoc(data.T.locale));
   return <AheadCalendar {...data} bills={value} />;
 }
 
-function AheadCalendar({ settings, t, B, monday, docs, T, bills }: OverviewData & { bills?: BillsDoc | null }) {
+function AheadCalendar({ settings, t, B, monday, docs, T, bills, grades }: AheadData & { bills?: BillsDoc | null }) {
   const link = (href: string, text: string) => (
     <a className="b-act" href={href} onClick={onLinkClick}><span>{text}</span><b aria-hidden="true">›</b></a>
   );
@@ -33,14 +45,25 @@ function AheadCalendar({ settings, t, B, monday, docs, T, bills }: OverviewData 
   );
   const through = addDays(t, 14);
   const format = bills && new Intl.NumberFormat(T.locale, { style: "currency", currency: bills.currency }).format;
-  const ahead: { id: string; date: string; text: string; href: string; hint?: string }[] = [
-    ...(featureOn(settings, "exams") ? settings.exams ?? [] : []).map((x) => ({
+  const exams = featureOn(settings, "exams") ? settings.exams ?? [] : [];
+  const assessments = assessmentsBetween(grades ?? null, t, through);
+  const represented = examsRepresentedByAssessments(assessments, exams);
+  const alreadyRepresented = (date: string, name: string) => represented.some(exam => exam.date === date && exam.name === name);
+  const entries: { id: string; date: string; text: string; href: string; hint?: string; assessment?: boolean }[] = [
+    ...assessments.map(({ course, part, date }) => ({
+      id: `grade:${course.id}:${part.id}`,
+      date,
+      text: `${course.name.trim() || T.grades.untitled} · ${part.name.trim() || T.grades.partName}`,
+      href: gradeCourseHref(course.id),
+      assessment: true,
+    })),
+    ...exams.filter(exam => !represented.includes(exam)).map((x) => ({
       id: `e${x.id}`,
       date: x.date,
       text: x.name,
       href: longTerm ? `/month/${monthOf(x.date)}` : `/day/${x.date}`,
     })),
-    ...[...(m0?.dates ?? []), ...(m1?.dates ?? [])].map((x) => ({
+    ...[...(m0?.dates ?? []), ...(m1?.dates ?? [])].filter(x => !alreadyRepresented(x.date, x.text)).map((x) => ({
       ...x,
       href: longTerm ? `/month/${monthOf(x.date)}` : `/day/${x.date}`,
     })),
@@ -52,7 +75,7 @@ function AheadCalendar({ settings, t, B, monday, docs, T, bills }: OverviewData 
       date: nextDate(x, t),
       text: x.name,
       href: "/countdown",
-    })),
+    })).filter(x => !alreadyRepresented(x.date, x.text)),
     ...(bills ? dueIn(bills.items, t, through) : []).map(({ bill, date }) => ({
       id: `bill:${bill.id}:${date}`,
       date,
@@ -60,15 +83,16 @@ function AheadCalendar({ settings, t, B, monday, docs, T, bills }: OverviewData 
       href: "/bills",
       hint: format ? `${bill.name} · ${format(bill.amount)}` : bill.name,
     })),
-  ]
+  ];
+  const ahead = entries
     .filter(
       (x, i, all) =>
-        all.findIndex((y) => y.date === x.date && y.text === x.text) === i,
+        x.assessment || all.findIndex((y) => y.date === x.date && y.text === x.text) === i,
     )
     .filter((x) => x.date >= t && x.date <= through)
     .sort((a, b) => a.date.localeCompare(b.date));
   // empty only once both months have loaded, so the empty state does not flash while they arrive
-  const empty = !ahead.length && m0 != null && m1 != null && bills !== null;
+  const empty = !ahead.length && m0 != null && m1 != null && bills !== null && grades !== null;
   const calendar = Array.from({ length: 14 }, (_, i) => addDays(monday, i));
   const outside = ahead.filter((x) => x.date > calendar[13]);
   return (
@@ -87,11 +111,11 @@ function AheadCalendar({ settings, t, B, monday, docs, T, bills }: OverviewData 
           return (
             <a
               key={d}
-              href={`/day/${d}`}
+              href={events[0]?.assessment ? events[0].href : `/day/${d}`}
               onClick={onLinkClick}
               aria-label={`${fmtDay(d, { weekday: "long", month: "long", day: "numeric" })} · ${hint}`}
               title={hint}
-              className={[d === t ? "today" : d < t ? "past" : "", [0, 6].includes(new Date(`${d}T12:00:00`).getDay()) ? "weekend" : ""].filter(Boolean).join(" ")}
+              className={[d === t ? "today" : d < t ? "past" : "", [0, 6].includes(new Date(`${d}T12:00:00`).getDay()) ? "weekend" : "", events[0]?.assessment ? "b-ahead-assessment" : ""].filter(Boolean).join(" ")}
             >
               <span className="b-ahead-day">{Number(d.slice(-2))}</span>
               {events.length > 0 && <>
