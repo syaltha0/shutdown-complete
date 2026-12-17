@@ -27,6 +27,7 @@ let passed=0;
 const check=(name,ok)=>{assert.ok(ok,name);console.log('PASS '+name);passed++;};
 const go=async path=>{await saveSettings(page);await page.goto(srv.url+path);await page.locator('h1').first().waitFor();};
 const settings=async(group='day')=>{await go('/settings/'+group);await page.locator('.settings-list').first().waitFor();};
+const personalize=async(id)=>{await go('/personalize#'+id);await page.locator('#'+id).waitFor();};
 const card=id=>page.locator(id==='s-focus' ? '.focus-settings-view #s-focus' : `section[aria-labelledby="${id}"]`);
 const moved=async id=>{await go(({'s-metrics':'/metrics#s-metrics','s-ritual':'/shutdown/'+date+'#s-ritual','s-tpl':'/templates','s-focus':'/focus#s-focus'})[id]);await page.locator('#'+id).waitFor();};
 const saved=async()=>{await saveSettings(page);await page.waitForTimeout(900);return (await api.get('settings')).value;};
@@ -45,8 +46,8 @@ try {
  await focusView.evaluate(view => view.scrollTo({ top: 0, behavior: 'instant' }));
  await focusTabs.first().and(page.locator('[aria-current="true"]')).waitFor();
  check('focus indicator follows manual panel scroll', true);
- await settings();
- await page.locator('#s-end').selectOption('whole');check('end of day persists',(await saved()).wholeDay===true);await go('/day/'+next);await page.locator('.hours').first().waitFor();check('end of day shows full grid',(await page.locator('.hours').first().innerText()).includes('00:00')&&(await page.locator('.hours').first().innerText()).includes('23:00'));await settings();
+ await personalize('s-hours');
+ await page.locator('#s-end').selectOption('whole');check('end of day persists',(await saved()).wholeDay===true);await go('/day/'+next);await page.locator('.hours').first().waitFor();check('end of day shows full grid',(await page.locator('.hours').first().innerText()).includes('00:00')&&(await page.locator('.hours').first().innerText()).includes('23:00'));await personalize('s-hours');
  await page.locator('#s-start').selectOption('6'); await page.locator('#s-end').selectOption('22'); await saved();
  await go('/day/'+next); await page.locator('.hours').first().waitFor();
  check('work hours change day timeline', (await page.locator('.hours').first().innerText()).includes('06:00')&&(await page.locator('.hours').first().innerText()).includes('21:00'));
@@ -129,15 +130,15 @@ try {
  await settings('data');await card('s-import').getByRole('button',{name:'Import',exact:true}).click();await card('s-import').getByRole('button',{name:'From another app',exact:true}).click();const imp=page.getByTestId('task-import');await imp.locator('input[type=file]').setInputFiles({name:'todoist.csv',mimeType:'text/csv',buffer:Buffer.from('TYPE,CONTENT,PROJECT\ntask,E2E imported task,E2E list\n')});await imp.getByTestId('task-import-preview').locator('button').click();await page.waitForTimeout(900);check('Todoist CSV import saves task',(await api.get('inbox')).value.items.some(t=>t.text==='E2E imported task'));
  await go('/tasks');await page.getByText('E2E imported task',{exact:true}).first().waitFor();check('imported task visible in tasks',true);
  await settings('data');const backup=(await api.call('/api/export')).body;const original=(await api.get('settings')).value;await moved('s-ritual');await card('s-ritual').locator('input').first().fill('Changed after backup');await saved();await settings('data');
- await card('s-data').locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});await page.getByTestId('restore-preview').getByRole('button',{name:'Restore',exact:true}).click();await page.waitForTimeout(1800);await settings('general');await page.locator('#s-lang').waitFor();check('backup restore round-trip restores settings',JSON.stringify((await api.get('settings')).value)===JSON.stringify(original));
- await settings('general');await card('s-theme').getByRole('button',{name:'Light',exact:true}).click();await card('s-theme').getByRole('button',{name:'Reduced',exact:true}).click();await saved();await go('/day/'+date);check('theme and motion propagate outside settings',await page.evaluate(()=>document.documentElement.dataset.theme==='light'&&document.documentElement.dataset.motion==='reduce'));
- await settings('general');await card('s-lang').locator('button[lang=tr]').click();await saved();await go('/day/'+date);check('language propagates to navigation',await page.locator('a.rail-item[href="/settings"]').innerText().then(t=>t.includes('Ayarlar')));await settings('general');await card('s-lang').getByRole('button',{name:'English',exact:true}).click();await saved();
+ await card('s-data').locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});await page.getByTestId('restore-preview').getByRole('button',{name:'Restore',exact:true}).click();await page.waitForTimeout(1800);await personalize('s-lang');check('backup restore round-trip restores settings',JSON.stringify((await api.get('settings')).value)===JSON.stringify(original));
+ await personalize('s-theme');await card('s-theme').getByRole('button',{name:'Light',exact:true}).click();await card('s-theme').getByRole('button',{name:'Reduced',exact:true}).click();await saved();await go('/day/'+date);check('theme and motion propagate outside settings',await page.evaluate(()=>document.documentElement.dataset.theme==='light'&&document.documentElement.dataset.motion==='reduce'));
+ await personalize('s-lang');await card('s-lang').locator('button[lang=tr]').click();await saved();await go('/day/'+date);check('language propagates to navigation',await page.locator('a.rail-item[href="/settings"]').innerText().then(t=>t.includes('Ayarlar')));await personalize('s-lang');await card('s-lang').getByRole('button',{name:'English',exact:true}).click();await saved();
  const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);await api.put('day:'+iso(yesterday),{columns:[{from:null,closedAt:null,blocks:[]}],tasks:[{id:'carry-e2e',text:'E2E unfinished task',done:false}],notes:'',metrics:{},shutdown:{done:false,at:null,steps:{}}});
- await settings();await card('s-carry').getByRole('button',{name:'Offer them',exact:true}).click();await saved();await go('/day/'+date);await page.getByRole('button',{name:'Bring to today',exact:true}).waitFor();check('carry ask offers unfinished tasks',true);
- await settings();await card('s-carry').getByRole('button',{name:'Bring them by themselves',exact:true}).click();await saved();await go('/day/'+date);await page.getByText('E2E unfinished task',{exact:true}).first().waitFor();await page.waitForTimeout(900);check('carry auto moves unfinished task to today',(await api.get('day:'+date)).value.tasks.some(t=>t.id==='carry-e2e')&&!(await api.get('day:'+iso(yesterday))).value.tasks.some(t=>t.id==='carry-e2e'));
+ await personalize('s-carry');await card('s-carry').getByRole('button',{name:'Offer them',exact:true}).click();await saved();await go('/day/'+date);await page.getByRole('button',{name:'Bring to today',exact:true}).waitFor();check('carry ask offers unfinished tasks',true);
+ await personalize('s-carry');await card('s-carry').getByRole('button',{name:'Bring them by themselves',exact:true}).click();await saved();await go('/day/'+date);await page.getByText('E2E unfinished task',{exact:true}).first().waitFor();await page.waitForTimeout(900);check('carry auto moves unfinished task to today',(await api.get('day:'+date)).value.tasks.some(t=>t.id==='carry-e2e')&&!(await api.get('day:'+iso(yesterday))).value.tasks.some(t=>t.id==='carry-e2e'));
  await moved('s-metrics');await card('s-metrics').locator('input').first().fill('E2E metric');await saved();await go('/shutdown/'+date);await page.getByText('E2E metric',{exact:true}).first().waitFor();check('metric rename appears in shutdown',true);await go('/metrics');await page.getByText('E2E metric',{exact:true}).first().waitFor();check('metric rename appears in metrics',true);
  await moved('s-focus');const focusSlider=card('s-focus').locator('input[type=range]').first();await focusSlider.press('Home');await focusSlider.press('ArrowRight');await saved();await go('/focus');check('focus duration reaches timer',await page.getByRole('timer').innerText()==='06:00');
- await settings('general');await card('s-features').locator('.set-toggle').click();const metricsFeature=card('s-features').locator('label').filter({hasText:'Your numbers over the weeks'}).locator('input');await metricsFeature.uncheck();await saved();check('disabled feature hides navigation',await page.locator('a.rail-item[href="/metrics"]').count()===0);await go('/metrics');await page.waitForTimeout(300);check('disabled feature route redirects',!page.url().endsWith('/metrics'));await settings('general');await card('s-features').locator('.set-toggle').click();await card('s-features').locator('label').filter({hasText:'Your numbers over the weeks'}).locator('input').check();await saved();
+ await personalize('s-features');await card('s-features').locator('.set-toggle').click();const metricsFeature=card('s-features').locator('label').filter({hasText:'Your numbers over the weeks'}).locator('input');await metricsFeature.uncheck();await saved();check('disabled feature hides navigation',await page.locator('a.rail-item[href="/metrics"]').count()===0);await go('/metrics');await page.waitForTimeout(300);check('disabled feature route redirects',!page.url().endsWith('/metrics'));await personalize('s-features');await card('s-features').locator('.set-toggle').click();await card('s-features').locator('label').filter({hasText:'Your numbers over the weeks'}).locator('input').check();await saved();
  await go('/day/'+date);await page.getByRole('button',{name:'Templates',exact:true}).click();await page.locator('#tp-name').fill('E2E template');await page.locator('dialog[open]').getByRole('button',{name:'Save template',exact:true}).click();check('template created from day',(await saved()).templates.some(t=>t.name==='E2E template'));
  await moved('s-tpl');const template=card('s-tpl').locator('.tpl-set').filter({has:page.locator('input[value="E2E template"]')});await template.locator('.day-chips button[aria-pressed=true]').click();await saved();
  const target=new Date();target.setDate(target.getDate()+10);await go('/day/'+iso(target));await page.getByRole('button',{name:'Templates',exact:true}).click();await page.locator('dialog[open] .tpl-row').filter({hasText:'E2E template'}).getByRole('button').click();await page.locator('dialog[open] [data-testid=tpl-preview-list]').waitFor();await page.locator('dialog[open] button.btn.primary').click();await page.getByText('Chapter draft',{exact:true}).first().waitFor();check('template apply adds blocks to day',true);
@@ -147,12 +148,12 @@ try {
  await dialog.locator('#tp-name').waitFor();
  await dialog.getByText('E2E template', { exact: true }).waitFor({ state: 'detached' });
  check('deleted template disappears from day picker after reload', true);
- await settings('general');
+ await personalize('s-start-screen');
  await card('s-start-screen').getByRole('button', { name: 'Today', exact: true }).click();
  await go('/');
  await page.waitForURL('**/day/' + date);
  check('Today start screen opens the current day', true);
- await settings('general');
+ await personalize('s-start-screen');
  await card('s-start-screen').getByRole('button', { name: 'Overview', exact: true }).click();
  await go('/');
  await page.locator('.home.overview').waitFor();
@@ -164,7 +165,7 @@ try {
    tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} },
  });
  for (const [label, hour, overviewTime] of [['12-hour', '9 AM', '9:00 AM'], ['24-hour', '09:00', '09:00']]) {
-   await settings('general');
+   await personalize('s-time-format');
    await card('s-time-format').getByRole('button', { name: label, exact: true }).click();
    await go('/day/' + date);
    await page.locator('.hours').first().getByText(hour, { exact: true }).waitFor();
@@ -180,7 +181,7 @@ try {
    ['dmy', date.split('-').reverse().join('.')],
    ['mdy', date.slice(5).replace('-', '/') + '/' + date.slice(0, 4)],
  ]) {
-   await settings('general');
+   await personalize('s-date-format');
    await card('s-date-format').locator('select').selectOption(format);
    await go('/day/' + date);
    check(format + ' appears in the day heading', await dateHeading.innerText() === expected);
@@ -225,7 +226,7 @@ try {
  const featureEditor = card('s-features');
  const toggle = name => featureEditor.locator('label').filter({ has: page.getByText(name, { exact: true }) }).getByRole('switch');
  for (const enabled of [false, true]) {
-   await settings('general');
+   await personalize('s-features');
    await featureEditor.locator('.set-toggle').click();
    for (const [name] of featureRoutes) await toggle(name).setChecked(enabled);
    await toggle('Focusing together').setChecked(enabled);
@@ -259,7 +260,7 @@ try {
    check('Focusing together panel is ' + enabled, await friends.isVisible() === enabled);
  }
  for (const enabled of [false, true]) {
-   await settings('general');
+   await personalize('s-features');
    await featureEditor.locator('.set-toggle').click();
    await toggle('Exam planner').setChecked(enabled);
    await go('/month/' + date.slice(0, 7));

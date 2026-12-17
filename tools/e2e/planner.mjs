@@ -162,7 +162,7 @@ try {
 
   // ---------- the whole day ----------
   const chosenEndHour = (await doc('settings')).endHour;
-  await page.goto(`${srv.url}/settings/day`);
+  await page.goto(`${srv.url}/personalize#s-hours`);
   await page.locator('#s-end').selectOption('whole');
   await saveSettings(page);
   await wait(900);
@@ -175,7 +175,7 @@ try {
   let seen = false;
   for (let i = 0; i < 20 && !seen; i++) { seen = await page.evaluate(() => { const n = document.querySelector('.now-line')?.getBoundingClientRect(); return !!n && n.top >= 0 && n.bottom <= innerHeight; }); if (!seen) await wait(100); }
   check('a whole day opens with the current time in view', seen);
-  await page.goto(`${srv.url}/settings/day`);
+  await page.goto(`${srv.url}/personalize#s-hours`);
   await page.locator('#s-end').selectOption(String(chosenEndHour));
   await saveSettings(page);
   await wait(900);
@@ -788,7 +788,7 @@ try {
 
   // ---------- features turned off ----------
   {
-    await page.goto(`${srv.url}/settings`);
+    await page.goto(`${srv.url}/personalize#s-features`);
     await page.locator('section[aria-labelledby=s-features] .set-toggle').click();
     const sw = page.locator('section[aria-labelledby=s-features] label', { hasText: 'Countdown' }).locator('input');
     await sw.waitFor({ timeout: 8000 });
@@ -800,7 +800,7 @@ try {
     await page.goto(`${srv.url}/countdown`);
     await page.waitForURL((u) => u.pathname === '/', { timeout: 6000 }).catch(() => {});
     check('its address leads to the overview', new URL(page.url()).pathname === '/');
-    await page.goto(`${srv.url}/settings`);
+    await page.goto(`${srv.url}/personalize#s-features`);
     await page.locator('section[aria-labelledby=s-features] .set-toggle').click();
     await page.locator('section[aria-labelledby=s-features] label', { hasText: 'Countdown' }).locator('input').check();
     await saveSettings(page);

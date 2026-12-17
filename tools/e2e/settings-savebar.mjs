@@ -14,7 +14,7 @@ mkdirSync(dir, { recursive: true });
 let passed = 0;
 const check = (name, ok) => { if (!ok) throw new Error(name); passed++; console.log('PASS ' + name); };
 try {
-  await page.goto(srv.url + '/settings/general');
+  await page.goto(srv.url + '/personalize');
   const row = page.locator('section[aria-labelledby="s-capture"] input');
   await row.waitFor();
   const original = await row.isChecked();
@@ -36,8 +36,8 @@ try {
     await row.setChecked(original);
     await bar.waitFor();
     await page.screenshot({ path: join(dir, `${width}-bar.png`) });
-    await page.locator('.settings-index a[href="/settings/day"]').click();
-    await page.waitForURL('**/settings/day');
+    await page.locator('.settings-index a[href="#personalize-day-week"]').click();
+    await page.waitForURL('**/personalize#personalize-day-week');
     check(`group scroll retains draft ${width}`, await bar.isVisible() && await page.getByRole('dialog').count() === 0);
     await bar.getByRole('button', { name: 'Sıfırla', exact: true }).click();
   }
@@ -50,7 +50,8 @@ try {
   check('theme reset restores preview', await page.evaluate(() => document.documentElement.dataset.theme === 'light'));
   await page.setViewportSize({width:1920,height:1080});
   await page.goto(srv.url + '/settings/general');
-  await row.waitFor(); await row.setChecked(original); await bar.waitFor();
+  const plannerRow = page.locator('#s-zone-warning-switch');
+  await plannerRow.waitFor(); await plannerRow.setChecked(!await plannerRow.isChecked()); await bar.waitFor();
   const entries = await page.evaluate(() => history.length);
   for (const group of ['day', 'calendars', 'general']) {
     await page.locator(`.settings-index a[href="/settings/${group}"]`).click();

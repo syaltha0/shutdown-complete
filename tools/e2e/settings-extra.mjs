@@ -40,10 +40,14 @@ try {
   await saveSettings(p);await p.reload();
   await days.first().waitFor();
   equal(await days.evaluateAll(es => es.map(e => e.getAttribute('aria-pressed'))), ['false', 'true', 'true', 'true', 'true', 'false', 'true'], 'work days survive a reload');
-  // the week now starts on Sunday: the toggles reorder
+  // The week now starts on Sunday: the toggles reorder back in Planner settings.
+  await p.goto(srv.url + '/personalize#s-week-start');
   await p.locator('[aria-labelledby=s-week-start]').getByRole('button', { name: 'Sunday', exact: true }).click();
   await until('week start saved', async () => (await api.get('settings')).value.weekStart === 0);
+  await p.goto(srv.url + '/settings/day');
+  await days.first().waitFor();
   equal(await days.evaluateAll(es => es.map(e => e.textContent)), ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], 'toggles reorder with the first day');
+  await p.goto(srv.url + '/personalize#s-week-start');
   await p.locator('[aria-labelledby=s-week-start]').getByRole('button', { name: 'Monday', exact: true }).click();
   await until('week start back', async () => (await api.get('settings')).value.weekStart === 1);
   await ctx.close();
@@ -105,14 +109,14 @@ try {
   const morning = p.locator('#s-notif-morning').locator('xpath=ancestor::section[1]').locator('select');
   await morning.first().waitFor({ state: 'attached' });
   equal(await morning.first().locator('option[value="09:00"]').textContent(), '09:00', '24-hour: a time select option reads 09:00');
-  await saveSettings(p);await p.goto(srv.url+'/settings/general');
+  await saveSettings(p);await p.goto(srv.url+'/personalize#s-time-format');
   await p.locator('[aria-labelledby=s-time-format]').getByRole('button', { name: '12-hour', exact: true }).click();
   await until('time format saved', async () => (await api.get('settings')).value.timeFormat === '12h');
   await checkPickers(true);
   await saveSettings(p);await p.goto(srv.url+'/settings/focus');
   equal(await morning.first().locator('option[value="09:00"]').textContent(), '9:00 AM', '12-hour: a time select option reads 9:00 AM');
   equal(await morning.first().inputValue(), '08:30', 'the select still holds HH:MM');
-  await saveSettings(p);await p.goto(srv.url+'/settings/day');
+  await saveSettings(p);await p.goto(srv.url+'/personalize#s-hours');
   equal(await p.locator('#s-start option[value="9"]').textContent(), '9:00 AM', '12-hour: the workday hours follow too');
   await saveSettings(p);await p.goto(srv.url + '/day/2026-11-29');
   await p.locator('.block').first().waitFor();

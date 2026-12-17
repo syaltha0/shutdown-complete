@@ -55,7 +55,7 @@ try {
   await page.goto(srv.url+'/focus');
   await page.locator('.focus-grid').waitFor();
   assert.equal(await page.locator('.friends').count(),0);
-  await page.goto(srv.url+'/settings');
+  await page.goto(srv.url+'/personalize#s-features');
   await page.locator('section.set-row').filter({ has: page.locator('#s-features') }).locator('button.set-toggle').click();
   for (const feature of ['friends','longTerm']) {
     await page.locator(`#s-features-editor [data-feature="${feature}"] input`).check();

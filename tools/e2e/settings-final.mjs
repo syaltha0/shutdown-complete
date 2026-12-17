@@ -31,7 +31,7 @@ try {
  await p.locator('[aria-labelledby="s-autofocus"]').getByRole('switch').check();await p.waitForTimeout(1200);
  assert.equal((await api.get('settings')).value.reminders.autoFocus,true);
  await p.goto(srv.url+'/settings/focus'); assert.equal(await p.locator('#s-autofocus').count(),0);
- await p.goto(srv.url+'/settings/general');await p.locator('button[lang=en]').click();await p.waitForTimeout(1200);
+ await p.goto(srv.url+'/personalize#s-lang');await p.locator('button[lang=en]').click();await p.waitForTimeout(1200);
  await p.screenshot({path:dir+'/general-en.png',fullPage:true});
  console.log('PASS 19 responsive captures; default reminder persistence; two onboarding choices; scheduled focus location and persistence');
 }finally{await browser.close();srv.stop();}

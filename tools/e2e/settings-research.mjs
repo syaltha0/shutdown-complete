@@ -36,7 +36,7 @@ try {
  assert.equal(await p.locator('.notes-area').getAttribute('spellcheck'),'true');await saveShot('workload');
  await api.put('settings',{...settings,dailyWorkloadHours:2,spellcheckNotes:false});await saveSettings(p);await p.reload();await p.locator('.notes-area').waitFor();
  assert.equal(await p.locator('[data-testid=workload-warning]').count(),0);assert.equal(await p.locator('.notes-area').getAttribute('spellcheck'),'false');
- await saveSettings(p);await p.goto(srv.url+'/settings');await saveShot('general');
+ await saveSettings(p);await p.goto(srv.url+'/personalize');await saveShot('general');
  await saveSettings(p);await p.goto(srv.url+'/settings/day');await p.locator('#s-workload').scrollIntoViewIfNeeded();await saveShot('day');
  for(const [format,expected] of [['dmy','03.12.2026'],['mdy','12/03/2026'],['iso','2026-12-03'],['language','03.12.2026']]) {
   await api.put('settings',{...settings,dateFormat:format,exceptions:[{id:'test',from:date,to:date,label:'Date test',applies:'all'}]});await saveSettings(p);await p.reload();

@@ -33,7 +33,7 @@ try {
   assert.equal((await api.get('day:2026-11-01')).value.note, 'restored');
   await page.waitForEvent('load');
   for (const lang of ['en', 'tr']) {
-    await page.goto(srv.url + '/settings');
+    await page.goto(srv.url + '/personalize#s-lang');
     await page.locator(`button[lang=${lang}]`).click();
     await page.waitForFunction(l => document.documentElement.lang.startsWith(l), lang);
     await saveSettings(page);
@@ -42,7 +42,7 @@ try {
     await page.getByRole('alert').filter({ hasText: lang === 'en' ? 'Choose a valid JSON backup' : 'Geçerli bir JSON yedeği' }).waitFor();
     await page.screenshot({ path: `reports/qa-restore-month/error-${lang}.png`, fullPage: true });
   }
-  await page.goto(srv.url + '/settings');
+  await page.goto(srv.url + '/personalize#s-lang');
   await page.locator('button[lang=en]').click();
   await saveSettings(page);
   const d = iso(new Date());
@@ -60,7 +60,7 @@ try {
   await page.getByRole('button', { name: 'Put it on the days' }).click();
   await page.locator('.exam-row').waitFor();
   for (const lang of ['en', 'tr']) {
-    await page.goto(srv.url + '/settings');
+    await page.goto(srv.url + '/personalize#s-lang');
     await page.locator(`button[lang=${lang}]`).click();
     await saveSettings(page);
     await page.goto(srv.url + '/month/' + d.slice(0, 7));
@@ -71,7 +71,7 @@ try {
       await page.screenshot({ path: `reports/qa-restore-month/month-${lang}-${width}.png`, fullPage: true });
     }
   }
-  await page.goto(srv.url + '/settings#s-features');
+  await page.goto(srv.url + '/personalize#s-features');
   await page.locator('section[aria-labelledby=s-features] .set-toggle').click();
   await page.locator('#s-features-editor').waitFor();
   await page.screenshot({ path: 'reports/qa-restore-month/features.png' });

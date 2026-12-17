@@ -128,7 +128,7 @@ try {
   }
   {
     const X = await open(), Y = await open();
-    for (const p of [X, Y]) { await p.goto(s.url + '/settings/day'); await p.locator('#s-end').waitFor(); }
+    for (const p of [X, Y]) { await p.goto(s.url + '/personalize#s-hours'); await p.locator('#s-end').waitFor(); }
     const was = (await api.get('settings')).value;
     await api.put('settings', { ...was, startHour: 6, endHour: 20 });
     await Y.locator('#s-end').selectOption('22');
