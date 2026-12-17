@@ -63,6 +63,10 @@ every day's focus in one heatmap.
 - **Tasks that travel.** Lists with repeats, subtasks, saved filters and a trash; phone and desktop task apps keep
   them over CalDAV, and they can stay in step with Nextcloud.
 - **Habits and metrics.** Yes-or-no habits as a month grid with streaks, and any number you want to watch over weeks.
+- **For study, work and the rest of life.** Turn on only what you need, grouped in Settings by study, work and
+  life, each switch open to anyone: course grades with weighted averages and what you need on what is left; a time
+  report of where your hours went by project and kind, with a CSV export; routines you run step by step; and bills
+  and subscriptions with what is still to pay this month.
 - **Other people.** Multiple accounts, invites and sign-up approval; focus together with friends; boards for shared
   projects.
 - **Your server.** Daily backups you can restore, push notifications, two-step sign-in and passkeys, and the last
