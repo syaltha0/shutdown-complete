@@ -22,6 +22,7 @@ suite.push('open-loops');
 suite.push('routines');
 suite.push('calibration','day-buffers','finish-forecast','work-ledger','goal-progress','task-deps');
 suite.push('grades');
+suite.push('bills');
 // Deliberately NOT in the suite (screenshot capture only, or live external service): focus-card-shots focus-css-snapshot focus-sessions-shots focus-shots pomatez-shots room-shots widget-today-shots (write images, nothing meaningful to assert); nextcloud-live (needs a real Nextcloud account and credentials).
 
 const quick = ['signup','calendar-views','tasks-v2','focus','mobile','calendar-blocks','backup-restore','security','palette','day-start'];
