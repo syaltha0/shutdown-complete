@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { flip, measure } from '../lib/motion';
 import { useWholeRows } from './useWholeRows';
 import { featureOn } from "../lib/model";
 import { defaultHome } from "../lib/homeLayout";
@@ -29,6 +30,12 @@ export function Home() {
     editor.start();
   }, [session, editor.busy]); // eslint-disable-line react-hooks/exhaustive-deps
   const cards = editor.visible(layout ?? (session ? editor.seed : stock));
+  // while editing, cards glide to their new place when they move, change size or another card leaves or arrives
+  const boxes = useRef<ReturnType<typeof measure>>(new Map());
+  const arrangement = cards.map(card => `${card.id}:${card.size}`).join(',');
+  useLayoutEffect(() => {
+    boxes.current = session ? flip(grid.current, 'data-home-card', boxes.current) : measure(grid.current, 'data-home-card');
+  }, [arrangement, !!session, !!layout]); // eslint-disable-line react-hooks/exhaustive-deps
   useWholeRows(grid, '.b-open-row, .b-open-done li, .b-open-done > span', '.b-today-content');
   return (
     <>
