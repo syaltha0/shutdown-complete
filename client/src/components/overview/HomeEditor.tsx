@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { useSettings } from '../../App';
 import { same } from '../../lib/drafts';
-import { changeHomeCard, defaultHome, isHomeCard, moveHomeCard, resolveHome, type HomeCardId, type HomeLayout, type HomeSize, type HomeV1 } from '../../lib/homeLayout';
+import { changeHomeCard, defaultHome, isHomeCard, moveHomeCard, resolveHome, type HomeCardId, type HomeEntry, type HomeLayout, type HomeSize, type HomeV1 } from '../../lib/homeLayout';
 import { useT } from '../../lib/i18n';
 import { setNavigationGuard } from '../../lib/router';
 import { confirmAction } from '../ConfirmDialog';
@@ -146,6 +146,8 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
     announce(next, id);
     focus(id);
   };
+  // a card's own options (range, sources…) change like any other edit: previewed now, undoable, saved on Done
+  const setOptions = (id: HomeCardId, options: HomeEntry['options']) => apply(changeHomeCard(layout ?? seed, id, { options }));
   const hide = (id: HomeCardId) => {
     const source = layout ?? seed, cards = visible(source);
     const index = cards.findIndex(card => card.id === id);
@@ -271,6 +273,6 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
   return {
     session, layout, seed, future, customize, addCards, gallery, setGallery, start, close, apply, undo,
     conflict, reload: () => { if (future) close(); else start(); }, save, saving, busy, status, retry, visible, moveRelative,
-    show, hide, resize, move, moveKeys, cancelMove: () => setMove(undefined), dragging, handlePointer, announcement,
+    show, hide, resize, setOptions, move, moveKeys, cancelMove: () => setMove(undefined), dragging, handlePointer, announcement,
   };
 }

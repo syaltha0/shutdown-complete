@@ -1,6 +1,6 @@
 ﻿.b-ahead .b-ahead-range { color: var(--muted); font-size: 11px; margin-top: -5px; }
 .b-ahead-cal { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-.b-ahead .b-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); grid-template-rows: auto repeat(2,minmax(0,1fr)); gap: 6px; flex: 1 1 auto; min-height: 0; }
+.b-ahead .b-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); grid-template-rows: auto repeat(var(--ahead-weeks, 2),minmax(0,1fr)); gap: 6px; flex: 1 1 auto; min-height: 0; }
 .b-ahead .b-calendar > small { text-align: center; color: var(--muted); font-size: 11px; padding-bottom: 2px; }
 .bento .b-ahead .b-calendar a { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px 6px 12px; border-radius: 6px; background: var(--ground); color: var(--text); text-decoration: none; }
 .bento .b-ahead .b-calendar a:hover { background: var(--raised); }

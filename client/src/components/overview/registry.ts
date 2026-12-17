@@ -12,6 +12,7 @@ import { Streak } from './Streak';
 import { Ahead } from './Ahead';
 import { LastDays } from './LastDays';
 import { Weeks } from './Weeks';
+import { AheadOptions, RecentOptions, StreakOptions, WeeksOptions } from './options';
 
 type Words = ReturnType<typeof useT>;
 type OptionEditorProps = { options: HomeOptions; update: (options: HomeOptions) => void };
@@ -28,9 +29,10 @@ interface CardDefinition<Id extends HomeCardId> {
 }
 
 function card<Id extends HomeCardId>(id: Id, className: string, Render: CardDefinition<Id>['Render'],
-  title: CardDefinition<Id>['title'], available: CardDefinition<Id>['available'] = () => true): CardDefinition<Id> {
+  title: CardDefinition<Id>['title'], available: CardDefinition<Id>['available'] = () => true,
+  OptionEditor?: CardDefinition<Id>['OptionEditor']): CardDefinition<Id> {
   return { className, Render, title, description: T => T.homeEdit.descriptions[id], available, sizes: homeSizes[id], defaultSize: homeSizes[id][0],
-    normalizeOptions: options => options };
+    normalizeOptions: options => options, OptionEditor };
 }
 
 export const homeRegistry = {
@@ -39,10 +41,10 @@ export const homeRegistry = {
   timeline: card('timeline', 'b-timeline', Timeline, T => T.bento.timeline),
   today: card('today', 'b-today', Today, T => T.bento.today),
   focus: card('focus', 'b-focus', FocusToday, T => T.bento.focus),
-  streak: card('streak', 'b-streak', Streak, T => T.streak),
-  ahead: card('ahead', 'b-ahead', Ahead, T => T.bento.ahead),
-  recent: card('recent', 'b-recent', LastDays, T => T.bento.recent),
-  weeks: card('weeks', 'b-heat', Weeks, T => T.bento.weeks),
+  streak: card('streak', 'b-streak', Streak, T => T.streak, undefined, StreakOptions),
+  ahead: card('ahead', 'b-ahead', Ahead, T => T.bento.ahead, undefined, AheadOptions),
+  recent: card('recent', 'b-recent', LastDays, T => T.bento.recent, undefined, RecentOptions),
+  weeks: card('weeks', 'b-heat', Weeks, T => T.bento.weeks, undefined, WeeksOptions),
 } satisfies { [Id in HomeCardId]: CardDefinition<Id> };
 
 export function visibleHomeCard(entry: HomeEntry, settings: Settings): entry is HomeEntry & { id: HomeCardId } {

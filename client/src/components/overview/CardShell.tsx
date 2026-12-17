@@ -74,6 +74,10 @@ export function HomeCardControls({ card, editor }: {
               onChange={() => run(() => editor.resize(card.id, size))} />{W.sizes[size]}
           </label>)}
         </fieldset>
+        {def.OptionEditor && <fieldset className="home-card-options">
+          <legend>{T.homeOptions.title}</legend>
+          <def.OptionEditor options={card.options} update={options => editor.setOptions(card.id, options)} />
+        </fieldset>}
         <button type="button" className="btn ghost sm" onClick={() => run(() => editor.hide(card.id))}>{W.hide}</button>
       </div>
     </Pop>

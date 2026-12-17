@@ -351,6 +351,13 @@ dialog.sheet .kb-dlg form { padding: 0; }
 .home-card-actions fieldset { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; margin: 4px 0; padding: 6px; border: 1px solid var(--border); }
 .home-card-actions legend { font-size: 12px; color: var(--muted); }
 .home-card-actions label { display: flex; align-items: center; gap: 5px; }
+/* a card's own options in its menu: a range as a small segmented row, sources as a short checklist */
+.home-card-actions .home-card-options { display: grid; gap: 8px; padding: 8px; }
+.home-option { display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.home-option-label { font-size: 12px; color: var(--muted); padding: 0; }
+.home-option.home-option-list { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 4px 14px; }
+.home-option.home-option-list legend { grid-column: 1 / -1; margin-bottom: 2px; }
+.home-option.home-option-list label { font-size: 13px; }
 .home-gallery-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .home-gallery-list li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .home-gallery-list li:last-child { border: 0; }

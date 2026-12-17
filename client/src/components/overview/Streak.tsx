@@ -2,7 +2,10 @@ import { CardHead } from "./CardHead";
 import { addDays, clockOf, longDate } from "../../lib/dates";
 import { onLinkClick } from "../../lib/router";
 import type { OverviewData } from "./data";
-export function Streak({ T, day, t, docOf, B, now, plan }: OverviewData) {
+import type { HomeOptions } from "../../lib/homeLayout";
+import { pick, STREAK_DAYS } from "./options";
+export function Streak({ T, day, t, docOf, B, now, plan, options }: OverviewData & { options?: HomeOptions }) {
+  const shown = pick(options, 'days', STREAK_DAYS, 14);
   let streak = 0;
   for (let d = day?.shutdown.done ? t : addDays(t, -1);
     streak < 60 && docOf(d)?.shutdown.done; d = addDays(d, -1)) streak++;
@@ -23,7 +26,7 @@ export function Streak({ T, day, t, docOf, B, now, plan }: OverviewData) {
 
     </div>
     <div className="b-streak-days" aria-label={B.streakRecent}>
-      {Array.from({ length: 14 }, (_, i) => addDays(t, i - 13)).map(d => {
+      {Array.from({ length: shown }, (_, i) => addDays(t, i - shown + 1)).map(d => {
         const done = !!docOf(d)?.shutdown.done;
         const weekend = [0, 6].includes(new Date(d + "T12:00:00").getDay());
         const label = `${longDate(d)} · ${done ? B.streakClosed : B.streakPending}`;

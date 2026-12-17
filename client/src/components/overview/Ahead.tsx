@@ -8,11 +8,13 @@ import { useDoc } from "../../lib/useDoc";
 import { nextCountdownDate } from "../../lib/countdown";
 import { RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
+import type { HomeOptions } from "../../lib/homeLayout";
+import { AHEAD_DAYS, hidden, pick } from "./options";
 export function Ahead(data: OverviewData) {
   return featureOn(data.settings, "grades") ? <AheadWithGrades data={data} /> : <AheadWithFeatures {...data} />;
 }
 
-type AheadData = OverviewData & { grades?: GradesDoc | null };
+type AheadData = OverviewData & { grades?: GradesDoc | null; options?: HomeOptions };
 
 function AheadWithGrades({ data }: { data: OverviewData }) {
   const { value } = useDoc("courses", emptyGrades);
@@ -28,7 +30,11 @@ function AheadWithBills({ data }: { data: AheadData }) {
   return <AheadCalendar {...data} bills={value} />;
 }
 
-function AheadCalendar({ settings, t, B, monday, docs, T, bills, grades }: AheadData & { bills?: BillsDoc | null }) {
+function AheadCalendar({ settings, t, B, monday, docs, T, bills, grades, options }: AheadData & { bills?: BillsDoc | null }) {
+  // the card's options: how far ahead (whole weeks) and which kinds of dates it shows
+  const span = pick(options, 'days', AHEAD_DAYS, 14);
+  const off = hidden(options);
+  const shows = (source: string) => !off.includes(source);
   const link = (href: string, text: string) => (
     <a className="b-act" href={href} onClick={onLinkClick}><span>{text}</span><b aria-hidden="true">›</b></a>
   );
@@ -43,10 +49,10 @@ function AheadCalendar({ settings, t, B, monday, docs, T, bills, grades }: Ahead
     `month:${addMonths(monthOf(t), 1)}`,
     emptyMonth,
   );
-  const through = addDays(t, 14);
+  const through = addDays(t, span);
   const format = bills && new Intl.NumberFormat(T.locale, { style: "currency", currency: bills.currency }).format;
-  const exams = featureOn(settings, "exams") ? settings.exams ?? [] : [];
-  const assessments = assessmentsBetween(grades ?? null, t, through);
+  const exams = featureOn(settings, "exams") && shows("exams") ? settings.exams ?? [] : [];
+  const assessments = shows("grades") ? assessmentsBetween(grades ?? null, t, through) : [];
   const represented = examsRepresentedByAssessments(assessments, exams);
   const alreadyRepresented = (date: string, name: string) => represented.some(exam => exam.date === date && exam.name === name);
   const entries: { id: string; date: string; text: string; href: string; hint?: string; assessment?: boolean }[] = [
@@ -63,11 +69,11 @@ function AheadCalendar({ settings, t, B, monday, docs, T, bills, grades }: Ahead
       text: x.name,
       href: longTerm ? `/month/${monthOf(x.date)}` : `/day/${x.date}`,
     })),
-    ...[...(m0?.dates ?? []), ...(m1?.dates ?? [])].filter(x => !alreadyRepresented(x.date, x.text)).map((x) => ({
+    ...(shows("dates") ? [...(m0?.dates ?? []), ...(m1?.dates ?? [])] : []).filter(x => !alreadyRepresented(x.date, x.text)).map((x) => ({
       ...x,
       href: longTerm ? `/month/${monthOf(x.date)}` : `/day/${x.date}`,
     })),
-    ...(featureOn(settings, "countdown")
+    ...(featureOn(settings, "countdown") && shows("countdown")
       ? (settings.countdowns ?? [])
       : []
     ).map((x) => ({
@@ -76,7 +82,7 @@ function AheadCalendar({ settings, t, B, monday, docs, T, bills, grades }: Ahead
       text: x.name,
       href: "/countdown",
     })).filter(x => !alreadyRepresented(x.date, x.text)),
-    ...(bills ? dueIn(bills.items, t, through) : []).map(({ bill, date }) => ({
+    ...(bills && shows("bills") ? dueIn(bills.items, t, through) : []).map(({ bill, date }) => ({
       id: `bill:${bill.id}:${date}`,
       date,
       text: bill.name,
@@ -93,14 +99,14 @@ function AheadCalendar({ settings, t, B, monday, docs, T, bills, grades }: Ahead
     .sort((a, b) => a.date.localeCompare(b.date));
   // empty only once both months have loaded, so the empty state does not flash while they arrive
   const empty = !ahead.length && m0 != null && m1 != null && bills !== null && grades !== null;
-  const calendar = Array.from({ length: 14 }, (_, i) => addDays(monday, i));
-  const outside = ahead.filter((x) => x.date > calendar[13]);
+  const calendar = Array.from({ length: span }, (_, i) => addDays(monday, i));
+  const outside = ahead.filter((x) => x.date > calendar[calendar.length - 1]);
   return (
     <section className={`panel b-ahead${empty && longTerm ? " is-empty" : ""}`}>
-      <CardHead title={<>{B.ahead}</>} aside={longTerm && outside.length > 2 ? link(`/month/${monthOf(t)}`, B.aheadMore(outside.length - 2)) : undefined} />
-      <div className="b-ahead-range">{fmtDay(monday, { month: "short", day: "numeric" })} – {fmtDay(addDays(monday, 13), { month: "short", day: "numeric" })}</div>
+      <CardHead title={<>{span === 14 ? B.ahead : B.aheadDays(span)}</>} aside={longTerm && outside.length > 2 ? link(`/month/${monthOf(t)}`, B.aheadMore(outside.length - 2)) : undefined} />
+      <div className="b-ahead-range">{fmtDay(monday, { month: "short", day: "numeric" })} – {fmtDay(addDays(monday, span - 1), { month: "short", day: "numeric" })}</div>
       <div className="b-ahead-cal">
-      <div className="b-calendar">
+      <div className="b-calendar" style={span === 14 ? undefined : { "--ahead-weeks": span / 7 } as React.CSSProperties}>
         {calendar.slice(0, 7).map((d) => (
           <small key={`h${d}`}>{fmtDay(d, { weekday: "narrow" })}</small>
         ))}

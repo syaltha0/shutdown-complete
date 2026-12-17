@@ -3,7 +3,7 @@
 .b-recent .b-act { display:inline-flex; gap:4px; color:var(--muted); font-size:12px; text-decoration:none; }
 .b-recent .b-act:hover { text-decoration:underline; }
 .home.bento .b-recent-chart { flex:1; min-height:0; display:flex; padding-top:22px; }
-.b-recent .b-bars { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; flex:1; min-width:0; }
+.b-recent .b-bars { display:grid; grid-template-columns:repeat(var(--recent-days, 7),minmax(0,1fr)); gap:8px; flex:1; min-width:0; }
 .b-recent .b-bars > a { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; color:var(--text); text-decoration:none; }
 .b-recent-track { position:relative; flex:1; min-height:20px; width:100%; border-bottom:1px solid var(--rule); display:flex; align-items:flex-end; justify-content:center; }
 .b-recent-track > i { display:block; width:42%; max-width:28px; background:var(--muted); border-radius:2px 2px 0 0; }
