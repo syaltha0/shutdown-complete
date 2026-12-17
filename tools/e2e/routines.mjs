@@ -233,7 +233,7 @@ try {
     await editor.getByLabel('Rutin adı').waitFor();
     await page.keyboard.press('Escape');
     await button('Başlat', card('Morning')).click();
-    await room.getByText('3 adımdan 1. adım', { exact: true }).waitFor();
+    await room.getByText('Adım 1/3', { exact: true }).waitFor();
     await page.keyboard.press('Escape');
     assert.deepEqual(errors, []);
   });

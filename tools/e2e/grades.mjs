@@ -167,7 +167,7 @@ try {
   await screen.getByRole('heading', { name: 'Notlar', level: 1 }).waitFor();
   await button('Ders ekle').waitFor();
   await text('Genel ortalama');
-  await text('Kalanlarda en az 67 ortalama gerekli');
+  await text('Kalanlardan ortalama en az 67 alman gerek');
   await screen.getByRole('button', { name: /^Design history Güncel ortalama/ }).click();
   await field('Not · 1').waitFor();
   await checkFit();
