@@ -1,4 +1,5 @@
 import { addDays } from './dates';
+import { weekdayIndex } from './templates';
 
 export interface Step {
   id: string;
@@ -22,6 +23,15 @@ export interface RoutinesDoc {
 export const emptyRoutines = (): RoutinesDoc => ({ routines: [], log: {} });
 
 export const routineMinutes = (routine: Routine) => routine.steps.reduce((sum, step) => sum + (step.minutes ?? 0), 0);
+
+export const routineRunHref = (id: string) => `/routines?run=${encodeURIComponent(id)}`;
+
+export function routinesDueToday(doc: RoutinesDoc | null, day: string): Routine[] {
+  if (!doc) return [];
+  const weekday = weekdayIndex(day);
+  const completed = new Set(doc.log[day]);
+  return doc.routines.filter(routine => routine.steps.length && routine.days?.includes(weekday) && !completed.has(routine.id));
+}
 
 export function moveStep(steps: Step[], from: number, to: number): Step[] {
   if (from < 0 || to < 0 || from >= steps.length || to >= steps.length || from === to) return steps;

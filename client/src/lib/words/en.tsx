@@ -327,6 +327,12 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
 
   routines: {
     title: 'Routines',
+    today: 'Routines today',
+    startRoutine: (name: string) => `Start ${name}`,
+    addToToday: 'Add to today',
+    addedToToday: 'Routine added to today.',
+    addedOverlap: 'Routine added to today. It overlaps another block.',
+    viewToday: 'View today',
     empty: 'Save a set of steps you want to repeat, or start with an example.',
     newRoutine: 'New routine',
     scratch: 'Start from scratch',

@@ -23,14 +23,14 @@ async function check(name, test) {
   }
 }
 
-async function saved(api, predicate) {
+async function saved(api, predicate, key = 'routines') {
   const deadline = Date.now() + 5000;
   do {
-    const { value, version } = await api.get('routines');
+    const { value, version } = await api.get(key);
     if (value && predicate(value, version)) return value;
     await new Promise(resolve => setTimeout(resolve, 100));
   } while (Date.now() < deadline);
-  assert.fail('The expected routines document did not save');
+  assert.fail(`The expected ${key} document did not save`);
 }
 
 try {
@@ -82,14 +82,67 @@ try {
     await button('Move step 1 down', editor).press('Enter');
     assert.equal(await editor.getByLabel('Step 2', { exact: true }).inputValue(), 'Fill a glass of water');
     await button('Mon', editor).click();
-    await editor.getByLabel('Suggested time').fill('08:00');
+    await button('Wed', editor).click();
+    await editor.getByLabel('Suggested time').fill('13:10');
     await button('Save', editor).click();
     await editor.waitFor({ state: 'hidden' });
     await card('Morning').getByText('3 steps · 9 min').waitFor();
     const doc = await saved(api, value => value.routines[0]?.steps[1]?.text === 'Fill a glass of water');
     assert.equal(doc.routines[0].steps[1].minutes, 4);
-    assert.deepEqual(doc.routines[0].days, [0]);
-    assert.equal(doc.routines[0].time, '08:00');
+    assert.deepEqual(doc.routines[0].days, [0, 2]);
+    assert.equal(doc.routines[0].time, '13:10');
+  });
+
+  await check('Add to today saves a personal block at the suggested time and reports overlap', async () => {
+    const key = `day:${day}`;
+    const add = button('Add to today', card('Morning'));
+    const blocksOf = value => value.columns.at(-1).blocks.filter(block => block.label === 'Morning');
+    await add.click();
+    await page.getByText('Routine added to today.', { exact: true }).waitFor();
+    const view = page.getByRole('link', { name: 'View today' });
+    assert.equal(await view.getAttribute('href'), `/day/${day}`);
+    const result = await saved(api, value => blocksOf(value).length === 1, key);
+    const [block] = blocksOf(result);
+    assert.deepEqual(block, { id: block.id, label: 'Morning', note: '', kind: 'personal', start: 790, end: 799 });
+    await add.click();
+    await page.getByText('Routine added to today. It overlaps another block.', { exact: true }).waitFor();
+    const overlap = blocksOf(await saved(api, value => blocksOf(value).length === 2, key));
+    assert.notEqual(overlap[0].id, overlap[1].id);
+    await view.click();
+    await page.waitForURL(`${server.url}/day/${day}`);
+  });
+
+  await check('a direct run link opens after load and closing removes only run from history', async () => {
+    await page.goto(`${server.url}/routines?run=${morning.id}&keep=1`);
+    await heading('Stretch', room).waitFor();
+    const historyLength = await page.evaluate(() => history.length);
+    await page.keyboard.press('Escape');
+    await room.waitFor({ state: 'hidden' });
+    await page.waitForURL(`${server.url}/routines?keep=1`);
+    assert.equal(await page.evaluate(() => history.length), historyLength);
+  });
+
+  await check('Home shows due routines with a Start link and hides them when the feature is off', async () => {
+    const tile = page.locator('.b-today');
+    const section = tile.getByRole('region', { name: 'Routines today' });
+    const enabled = (await api.get('settings')).value;
+    await page.goto(server.url);
+    await section.getByText('9 min · 13:10').waitFor();
+    const start = section.getByRole('link', { name: 'Start Morning' });
+    assert.equal(await start.getAttribute('href'), `/routines?run=${morning.id}`);
+    await page.setViewportSize({ width: 360, height: 800 });
+    assert.ok((await start.boundingBox()).height >= 44);
+    assert.ok(await section.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await start.click();
+    await page.waitForURL(`${server.url}/routines?run=${morning.id}`);
+    await heading('Stretch', room).waitFor();
+    await api.put('settings', { ...enabled, features: { ...enabled.features, routines: false } });
+    await page.goto(server.url);
+    await tile.waitFor();
+    assert.equal(await section.count(), 0);
+    await api.put('settings', enabled);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open();
   });
 
   await check('the run counts down timed steps, counts up untimed steps, and logs keyboard completion', async () => {
@@ -116,6 +169,19 @@ try {
     await card('Morning').getByText('1 day this week', { exact: true }).waitFor();
     completed = await saved(api, value => value.log[day]?.includes(morning.id));
     assert.deepEqual(completed.log[day], [morning.id]);
+  });
+
+  await check('Home leaves completed routines out of today', async () => {
+    await api.put('routines', { ...completed, routines: [...completed.routines,
+      { id: 'afternoon', name: 'Afternoon', days: [2], steps: [{ id: 'walk', text: 'Take a walk' }] },
+      { id: 'weekend', name: 'Weekend', days: [6], steps: [{ id: 'rest', text: 'Rest' }] },
+    ] });
+    await page.goto(server.url);
+    const section = page.getByRole('region', { name: 'Routines today' });
+    await section.getByRole('link', { name: 'Start Afternoon' }).waitFor();
+    assert.equal(await section.getByRole('link').count(), 1);
+    await api.put('routines', completed);
+    await open();
   });
 
   await check('reload preserves the routine and completion, and deletion asks for confirmation', async () => {
@@ -174,6 +240,9 @@ try {
 
   if (shots) {
     mkdirSync(shots, { recursive: true });
+    const dayKey = `day:${day}`;
+    const sampleDay = (await api.get(dayKey)).value;
+    sampleDay.columns.at(-1).blocks.pop();
     const sample = {
       ...completed,
       routines: [...completed.routines,
@@ -194,6 +263,7 @@ try {
     for (const theme of ['light', 'dark']) {
       await page.evaluate(theme => localStorage.setItem('sc-theme', theme), theme);
       for (const width of [1440, 390]) {
+        await api.put(dayKey, sampleDay);
         await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
         const shot = async state => {
           await page.evaluate(() => document.fonts.ready.then(() => true));
@@ -209,6 +279,13 @@ try {
         await open();
         await card('Weekly reset').waitFor();
         await shot('list');
+        await page.goto(server.url);
+        await page.locator('.b-today-routines').getByText('Start studying or working', { exact: true }).waitFor();
+        await shot('home');
+        await open();
+        await button('Add to today', card('Morning')).click();
+        await page.getByRole('link', { name: 'View today' }).waitFor();
+        await shot('added');
         await button('Edit Morning').click();
         await editor.waitFor();
         await shot('editor');

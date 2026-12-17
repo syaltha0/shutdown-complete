@@ -324,6 +324,12 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
 
   routines: {
     title: 'Rutinler',
+    today: 'Bugünün rutinleri',
+    startRoutine: (name) => `${name} rutinini başlat`,
+    addToToday: 'Bugüne ekle',
+    addedToToday: 'Rutin bugüne eklendi.',
+    addedOverlap: 'Rutin bugüne eklendi. Başka bir blokla çakışıyor.',
+    viewToday: 'Bugünü aç',
     empty: 'Tekrarlamak istediğin adımları kaydet veya bir örnekle başla.',
     newRoutine: 'Yeni rutin',
     scratch: 'Sıfırdan başla',
