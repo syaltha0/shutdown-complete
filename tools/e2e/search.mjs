@@ -11,6 +11,13 @@ try {
   await other.put('day:2026-11-20',{notes:'PrivateSearchSecret',tasks:[],columns:[]});
   for (const lang of ['en','tr']) {
     const api = await demoAccount(client(s.url), {lang, history:730});
+    const billName = 'Fibre Internet SearchBill';
+    await api.put('bills', {currency:'EUR', items:[{
+      id:'search-bill', name:billName, amount:10, cycle:'monthly', anchor:'2026-11-01', kind:'bill', paid:[],
+    }]});
+    assert.deepEqual((await api.call('/api/search?q=SearchBill')).body, []);
+    const {value:settings} = await api.get('settings');
+    await api.put('settings', {...settings, features:{...settings.features, bills:true}});
     for (const key of ['week:2026-W48', 'month:2026-11', 'quarter:2026-Q4', 'year:2026']) {
       await api.put(key, { goals: [{ id: 'period', text: 'SearchPeriodNeedle', done: false }] });
     }
@@ -50,7 +57,20 @@ try {
       assert.equal(headings.length, 4);
       assert.ok(headings.every(title => !title.includes('Invalid Date')), headings.join(' | '));
       assert.ok(headings.includes(lang === 'tr' ? '48. hafta, 2026' : 'Week 48, 2026'), headings.join(' | '));
-      await p.locator('.history-filters button').last().click(); assert.equal(await p.locator('.history-link').count(),0);
+      const billKind = lang === 'tr' ? 'Faturalar' : 'Bills';
+      const billFilter = p.locator('.history-filters').getByRole('button', {name:billKind, exact:true});
+      await billFilter.click();
+      assert.equal(await p.locator('.history-link').count(),0);
+      await p.goto(s.url+'/search?q=SearchBill');
+      const bill = p.locator('.history-link').filter({hasText:billName});
+      await bill.waitFor();
+      await billFilter.click();
+      assert.equal(await bill.locator('small').innerText(),billKind);
+      assert.equal(await bill.getAttribute('href'),'/bills');
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if (lang === 'en') await p.screenshot({path:`reports/search/bill-${theme}-${width}.png`,fullPage:true});
+      await bill.click();
+      await p.waitForURL('**/bills');
       await context.close(); console.log(`PASS search ${lang} ${theme} ${width}`);
     }
   }

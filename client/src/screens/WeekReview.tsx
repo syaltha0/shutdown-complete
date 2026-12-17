@@ -4,23 +4,53 @@ import { useSettings } from '../App';
 import { LoadFailed } from '../components/Common';
 import { IconLeft, IconRight } from '../components/Icons';
 import { api, type WeekReviewData } from '../lib/api';
-import { addWeeks, duration, rangeLabel, weekdayShort, weekNumber, displayWeekOf as weekOf, today } from '../lib/dates';
+import { addDays, addWeeks, duration, nowMinutes, rangeLabel, weekdayShort, weekNumber, weekStart, displayWeekOf as weekOf, today } from '../lib/dates';
 import { dayFocus } from '../lib/focus';
 import { displayWeekDays as weekDays } from '../lib/dates';
 import { useRange } from '../lib/useDoc';
 import type { DayDoc } from '../lib/model';
 import { useT } from '../lib/i18n';
-import { emptyWeek, type WeekDoc } from '../lib/model';
+import { emptyWeek, featureOn, type WeekDoc } from '../lib/model';
 import { useDoc } from '../lib/useDoc';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { onLinkClick } from '../lib/router';
 import { downloadText, weekReviewMarkdown } from '../lib/export';
+import { aggregate, type ReportRange } from '../lib/timeReport';
 
 /** A change against last week, as "+1 h 20 m" / "−2", in the hue when it went up. */
 function Delta({ now, before, fmt }: { now: number; before: number; fmt: (n: number) => string }) {
   const d = now - before;
   if (!d || !before) return null;
   return <span className={`wr-delta${d > 0 ? ' up' : ''}`}>{d > 0 ? '+' : '−'}{fmt(Math.abs(d))}</span>;
+}
+
+function WeekTimeSummary({ docs, range }: { docs: ReadonlyMap<string, DayDoc>; range: ReportRange }) {
+  const W = useT().timeReport;
+  const hasBlocks = [...docs].some(([key, day]) => key >= `day:${range.from}` && key <= `day:${range.to}`
+    && day.columns.some(column => column.blocks.length > 0));
+  if (!hasBlocks) return null;
+
+  const report = aggregate(docs, range, { day: today(), minutes: nowMinutes() });
+  const projects = [...report.bySubject].filter(([name]) => name).sort(([, a], [, b]) => b.minutes - a.minutes).slice(0, 3);
+  const fmt = (minutes: number) => duration(Math.round(minutes));
+  return (
+    <section className="panel span-12 wr-time" aria-labelledby="wr-time-title">
+      <header>
+        <h2 id="wr-time-title">{W.weekSummary}</h2>
+        <a className="btn ghost sm" href={`/time?from=${range.from}&to=${range.to}`} onClick={onLinkClick}>{W.fullReport}</a>
+      </header>
+      <div className="wr-time-detail">
+        <dl>
+          <div><dt>{W.total}</dt><dd className="num">{fmt(report.total)}</dd></div>
+          <div><dt>{W.focus}</dt><dd className="num">{fmt(report.focusMinutes)}</dd></div>
+          {report.plan && <div><dt>{W.plan}</dt><dd className="num">{W.planDetail(fmt(report.plan.planned), fmt(report.plan.actual))}</dd></div>}
+        </dl>
+        {projects.length > 0 && <ul className="wr-list" aria-label={W.byProject}>
+          {projects.map(([name, { minutes }]) => <li key={name}><span>{name}</span><b className="num">{fmt(minutes)}</b></li>)}
+        </ul>}
+      </div>
+    </section>
+  );
 }
 
 /**
@@ -42,7 +72,9 @@ export function WeekReview({ id }: { id: string }) {
     return () => { live = false; };
   }, [id, tries]);
   const previousDays = weekDays(addWeeks(id, -1)), currentDays = weekDays(id);
-  const daily = useRange<DayDoc>('day:' + previousDays[0], 'day:' + currentDays[6]);
+  const timeReportOn = featureOn(settings, 'timeReport');
+  const lastDay = timeReportOn ? addDays(weekStart(id), 6) : currentDays[6];
+  const daily = useRange<DayDoc>('day:' + previousDays[0], 'day:' + lastDay);
   const r = review && daily.docs ? {
     ...review,
     days: review.days.map(d => ({ ...d, focused: dayFocus(daily.docs!.get('day:' + d.date), settings).minutes })),
@@ -119,6 +151,8 @@ export function WeekReview({ id }: { id: string }) {
               </>
             )}
           </section>
+
+          {timeReportOn && daily.docs && <WeekTimeSummary docs={daily.docs} range={r} />}
 
           <section className="panel span-12 field wr-experiment">
             <label htmlFor="week-experiment">{T.experiment.label}</label>

@@ -24,6 +24,23 @@
 .wr-loading .skeleton:first-child { width: min(144px, 40%); height: 14px; }
 .wr-loading .skeleton:last-child { height: 228px; background: var(--ground); border: 1px solid var(--rule); }
 
+.wr-time > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wr-time > header a { flex-shrink: 0; }
+.wr-time-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 24px; }
+.wr-time-detail dl { margin: 0; font-size: 14px; }
+.wr-time-detail dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding-block: 6px; }
+.wr-time-detail dt { color: var(--muted); }
+.wr-time-detail dd { margin: 0; font-weight: 500; }
+.wr-time-detail .wr-list li span { white-space: normal; overflow-wrap: anywhere; }
+.wr-time-detail .wr-list b { flex-shrink: 0; }
+
+@media (max-width: 620px) {
+  .wr-time-detail { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  .wr-time > header a { min-height: 44px; }
+}
+
 @media screen and (width > 860px) and (min-height: 600px) {
   .review-screen {
     display: flex;
@@ -47,6 +64,10 @@
   .wr-breakdown .wr-list li span { white-space: normal; overflow-wrap: anywhere; }
   .wr-experiment { grid-area: 3 / 9 / 5 / -1; align-content: start; }
   .wr-focus { display: grid; grid-area: 3 / 1 / 5 / 9; min-height: 0; }
+  .review-screen > .wr:has(> .wr-time) { grid-template-rows: auto minmax(150px, 3fr) auto minmax(0, 2fr) auto; }
+  .wr-time { grid-row: 3; }
+  .wr:has(> .wr-time) .wr-experiment { grid-row: 4 / 6; }
+  .wr:has(> .wr-time) .wr-focus { grid-row: 4 / 6; }
 }
 
 /* the weekly e-mail choice closes the experiment card instead of standing in a card of its own */
