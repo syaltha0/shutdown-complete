@@ -61,7 +61,9 @@ try {
     await total.waitFor();
     const minutes = rows.reduce((sum, row) => sum + row.minutes, 0);
     assert.equal(await total.getAttribute('data-minutes'), String(minutes));
-    assert.equal(await total.innerText(), `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(minutes / 60)} ${unit}`);
+    // shown like every duration in the planner: "18 h 10 m" / "18 sa 10 dk"
+    const m = Math.round(minutes), h = Math.floor(m / 60), r = m % 60, [hu, mu] = unit === 'h' ? ['h', 'm'] : ['sa', 'dk'];
+    assert.equal(await total.innerText(), !h ? `${r} ${mu}` : r ? `${h} ${hu} ${r} ${mu}` : `${h} ${hu}`);
   };
   const weekRows = expected(weekFrom, weekTo);
   await checkTotal(weekRows);

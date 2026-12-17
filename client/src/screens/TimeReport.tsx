@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSettings } from '../App';
 import { Chart, themeColor } from '../components/Chart';
 import { Segmented } from '../components/Segmented';
-import { addDays, addMonths, monthOf, monthRange, nowMinutes, rangeLabel, shortDate, today, weekOf, weekStart } from '../lib/dates';
+import { addDays, addMonths, duration, monthOf, monthRange, nowMinutes, rangeLabel, shortDate, today, weekOf, weekStart } from '../lib/dates';
 import { downloadText } from '../lib/export';
 import { useT } from '../lib/i18n';
 import type { DayDoc } from '../lib/model';
@@ -82,10 +82,9 @@ function ReportBody({ report, range, day }: { report: ReturnType<typeof aggregat
   const T = useT();
   const W = T.timeReport;
   const [project, setProject] = useState<string | null>(null);
-  const hours = new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 });
-  const signedHours = new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
   const percent = new Intl.NumberFormat(T.locale, { style: 'percent', maximumFractionDigits: 1 });
-  const fmt = (minutes: number) => W.hoursValue(hours.format(minutes / 60));
+  // the same "3 h 30 m" the rest of the planner shows; decimal hours stay in the CSV for spreadsheets
+  const fmt = (minutes: number) => duration(Math.round(minutes));
   const projectName = (subject: string) => subject || W.noProject;
   const projects = [...report.bySubject].sort(([, a], [, b]) => b.minutes - a.minutes);
   const selected = project !== null && report.bySubject.has(project) ? project : null;
@@ -108,7 +107,7 @@ function ReportBody({ report, range, day }: { report: ReturnType<typeof aggregat
           <div><dt>{W.total}</dt><dd className="tr-total num" data-minutes={report.total}>{fmt(report.total)}</dd></div>
           <div><dt>{W.focus}</dt><dd className="num">{fmt(report.focusMinutes)}</dd></div>
           {report.plan && <div><dt>{W.plan}</dt>
-            <dd className="num">{W.hoursValue(signedHours.format(report.plan.difference / 60))}</dd>
+            <dd className="num">{report.plan.difference === 0 ? duration(0) : (report.plan.difference > 0 ? '+' : '−') + duration(Math.round(Math.abs(report.plan.difference)))}</dd>
             <dd className="tr-plan-detail">{W.planDetail(fmt(report.plan.planned), fmt(report.plan.actual))}</dd>
           </div>}
         </dl>
