@@ -1,4 +1,5 @@
-export const homeSizes = {
+// The stock overview's cards (in their default order) and the ones only added from the gallery.
+const stockSizes = {
   hello: ['medium', 'wide'],
   habits: ['medium', 'wide', 'tall'],
   timeline: ['wide', 'medium'],
@@ -9,6 +10,14 @@ export const homeSizes = {
   recent: ['medium', 'wide'],
   weeks: ['medium', 'wide', 'tall'],
 } as const;
+const gallerySizes = {
+  routines: ['medium', 'small', 'tall'],
+  bills: ['medium', 'small', 'tall'],
+  grades: ['medium', 'small', 'tall'],
+  timeWeek: ['medium', 'small', 'wide'],
+  note: ['medium', 'tall', 'wide'],
+} as const;
+export const homeSizes = { ...stockSizes, ...gallerySizes } as const;
 
 export type HomeCardId = keyof typeof homeSizes;
 export type HomeSize = (typeof homeSizes)[HomeCardId][number];
@@ -30,7 +39,9 @@ export interface HomeV1 extends HomeLayout {
   cards: HomeEntry[];
 }
 
-export const stockHomeIds = Object.keys(homeSizes) as HomeCardId[];
+export const stockHomeIds = Object.keys(stockSizes) as HomeCardId[];
+/** Every card the gallery can offer: the stock ones first, then the extras. */
+export const allHomeIds = Object.keys(homeSizes) as HomeCardId[];
 const narrowHomeIds: HomeCardId[] = ['hello', 'timeline', 'today', 'habits', 'focus', 'streak', 'ahead', 'recent', 'weeks'];
 export const isHomeCard = (id: string): id is HomeCardId => Object.hasOwn(homeSizes, id);
 const record = (value: unknown): value is Record<string, unknown> =>

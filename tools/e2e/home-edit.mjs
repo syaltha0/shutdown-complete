@@ -168,7 +168,8 @@ try {
   await button(await menu(phone, 'focus'), 'Hide card').tap();
   await button(phone, 'Add cards').tap();
   const phoneGallery = phone.getByRole('dialog', { name: 'Add cards' });
-  const showFocus = button(phoneGallery.locator('[data-gallery-card="focus"]'), 'Show');
+  // the gallery ends with the cards only added from it (the quick note is always offered): Shift+Tab wraps to its button
+  const showFocus = phoneGallery.locator('[data-gallery-card]').last().getByRole('button');
   await phoneGallery.getByRole('heading', { name: 'Add cards' }).focus();
   await phone.keyboard.press('Shift+Tab');
   assert.ok(await showFocus.evaluate(el => el === document.activeElement));

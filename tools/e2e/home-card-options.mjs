@@ -64,6 +64,25 @@ try {
   await open();
   check('a reload keeps them', (await counts()).ahead === 7);
 
+  // gallery cards: offered only with their feature on, added from the gallery, the note saves as you type
+  await api.put('settings', { ...settings, features: { ...settings.features, bills: false, routines: true }, home: layout() });
+  await open();
+  await page.getByRole('button', { name: 'Customize', exact: true }).click();
+  await page.getByRole('button', { name: 'Add cards', exact: true }).click();
+  const gallery = page.locator('.home-gallery');
+  check('a card whose feature is off says how to turn it on', /Enable Bills in Personalize/.test(await gallery.locator('[data-gallery-card="bills"]').innerText()));
+  await gallery.locator('[data-gallery-card="note"]').getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Add cards', exact: true }).click();
+  await gallery.locator('[data-gallery-card="routines"]').getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.locator('.home-personal [data-home-card="note"] textarea').waitFor();
+  check('added gallery cards render', await page.locator('.home-personal .b-routines').count() === 1);
+  await page.locator('.b-note textarea').fill('Proofs to the printer');
+  await page.waitForTimeout(1500);
+  check('the quick note saves to Settings', (await api.get('settings')).value.homeScratchpad === 'Proofs to the printer');
+  await page.reload();
+  check('the note is there after a reload', (await page.locator('.b-note textarea').inputValue()) === 'Proofs to the printer');
+
   // phone: the longer ranges still fit
   await api.put('settings', { ...settings, home: layout({ ahead: { days: 28 }, recent: { days: 14 }, weeks: { weeks: 12 }, streak: { days: 28 } }) });
   await page.setViewportSize({ width: 360, height: 800 });

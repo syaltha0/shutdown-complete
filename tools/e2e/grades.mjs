@@ -164,7 +164,7 @@ try {
   await api.put('settings', { ...enabled, lang: 'tr' });
   await page.setViewportSize({ width: 360, height: 800 });
   await page.reload();
-  await screen.getByRole('heading', { name: 'Notlar', level: 1 }).waitFor();
+  await screen.getByRole('heading', { name: 'Ders notları', level: 1 }).waitFor();
   await button('Ders ekle').waitFor();
   await text('Genel ortalama');
   await text('Kalanlardan ortalama en az 67 alman gerek');

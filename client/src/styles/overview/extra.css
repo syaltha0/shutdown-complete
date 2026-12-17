@@ -1,0 +1,17 @@
+/* Gallery cards on the overview: one figure, a short list, a link to the full screen. */
+.b-extra { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.b-extra-figure { display: flex; align-items: baseline; gap: 8px; margin: 0; flex-wrap: wrap; }
+.b-extra-figure strong { color: var(--text); font-weight: 400; }
+.b-extra-figure small { font-size: var(--fs-small); }
+.b-extra-figure .b-extra-hue { color: var(--hue); }
+.b-extra-list { margin: 0; padding: 0; list-style: none; display: grid; }
+.b-extra-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; padding: 4px 0; border-top: 1px solid var(--rule); }
+.b-extra-list li:first-child { border-top: 0; }
+.b-extra-main { display: grid; min-width: 0; color: inherit; text-decoration: none; }
+.b-extra-main b { font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-extra-main small { font-size: var(--fs-small); }
+a.b-extra-main:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.b-extra-late { color: var(--negative); }
+.b-extra-empty { margin: auto 0; font-size: var(--fs-small); }
+.b-note-text { flex: 1 1 auto; min-height: 96px; width: 100%; resize: none; padding: 10px 12px; line-height: 1.5; font: inherit; font-size: 14px; }
+@media (pointer: coarse) { .b-extra-list li { min-height: 44px; } }

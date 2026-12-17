@@ -13,6 +13,7 @@ import { Ahead } from './Ahead';
 import { LastDays } from './LastDays';
 import { Weeks } from './Weeks';
 import { AheadOptions, RecentOptions, StreakOptions, WeeksOptions } from './options';
+import { BillsCard, GradesCard, NoteCard, RoutinesCard, TimeWeekCard } from './extra';
 
 type Words = ReturnType<typeof useT>;
 type OptionEditorProps = { options: HomeOptions; update: (options: HomeOptions) => void };
@@ -45,6 +46,11 @@ export const homeRegistry = {
   ahead: card('ahead', 'b-ahead', Ahead, T => T.bento.ahead, undefined, AheadOptions),
   recent: card('recent', 'b-recent', LastDays, T => T.bento.recent, undefined, RecentOptions),
   weeks: card('weeks', 'b-heat', Weeks, T => T.bento.weeks, undefined, WeeksOptions),
+  routines: card('routines', 'b-routines', RoutinesCard, T => T.nav.routines, settings => featureOn(settings, 'routines')),
+  bills: card('bills', 'b-bills', BillsCard, T => T.nav.bills, settings => featureOn(settings, 'bills')),
+  grades: card('grades', 'b-grades', GradesCard, T => T.nav.grades, settings => featureOn(settings, 'grades')),
+  timeWeek: card('timeWeek', 'b-timeweek', TimeWeekCard, T => T.homeCards.timeWeek, settings => featureOn(settings, 'timeReport')),
+  note: card('note', 'b-note', NoteCard, T => T.homeCards.note),
 } satisfies { [Id in HomeCardId]: CardDefinition<Id> };
 
 export function visibleHomeCard(entry: HomeEntry, settings: Settings): entry is HomeEntry & { id: HomeCardId } {
