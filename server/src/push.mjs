@@ -1,3 +1,4 @@
+import { billsToPay } from './bill-recur.mjs';
 import { habitDue, reminderTimes } from './habit-rules.mjs';
 import { inQuietHours } from './quiet.mjs';
 import { dayStartOf, onPlanningScale, planningParts } from './planday.mjs';
@@ -195,7 +196,9 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
       const count = (day?.columns?.at(-1)?.blocks ?? []).length;
       const tasks = settings.notify?.morningTasks === false ? [] : [...(db.docs.get(sub.user_id, 'inbox')?.value?.items ?? []), ...(day?.tasks ?? [])];
       const dueTasks = new Set(tasks.filter(t => !t.done && t.due === local.date).map(t => t.id)).size;
-      await deliver(sub, `morning:${local.date}`, { type: 'morning', ...(count > 0 ? { n: Math.min(count, 99) } : {}), ...(dueTasks > 0 ? { tasks: dueTasks } : {}) }, 1800, at);
+      // bills due today that still need paying by hand, when the Bills part is on (it is off unless turned on)
+      const bills = settings.features?.bills === true ? billsToPay(db.docs.get(sub.user_id, 'bills')?.value?.items, local.date) : 0;
+      await deliver(sub, `morning:${local.date}`, { type: 'morning', ...(count > 0 ? { n: Math.min(count, 99) } : {}), ...(dueTasks > 0 ? { tasks: dueTasks } : {}), ...(bills > 0 ? { bills: Math.min(bills, 99) } : {}) }, 1800, at);
     }
     if (n.evening && due(n.eveningAt) && !day?.shutdown?.done) await deliver(sub, `evening:${local.date}`, { type: 'evening' }, 1800, at);
   }

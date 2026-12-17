@@ -379,6 +379,7 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
   },
 
   bills: {
+    morningPush: { one: 'One bill to pay today.', many: '{n} bills to pay today.' },
     title: 'Bills & subscriptions', empty: 'Add a recurring bill or subscription to track what you owe.',
     add: 'Add', addFirst: 'Add your first bill', addBill: 'Add a bill', editBill: 'Edit bill',
     remaining: 'Still to pay this month', paidMonth: 'Paid this month',

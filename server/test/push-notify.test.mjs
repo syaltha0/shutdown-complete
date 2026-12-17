@@ -201,3 +201,18 @@ for (const extended of [false, true]) {
     assert.equal(s.log.length, extended ? 0 : 1);
   });
 }
+
+test('the morning reminder counts bills due today that need paying by hand, only with Bills on', async () => {
+  const bills = { currency: 'EUR', items: [
+    { id: 'a', name: 'Rent', amount: 500, cycle: 'monthly', anchor: '2026-10-12', kind: 'bill', paid: [] },
+    { id: 'b', name: 'Phone', amount: 20, cycle: 'monthly', anchor: '2026-09-12', kind: 'bill', paid: ['2026-11-12'] },
+    { id: 'c', name: 'Music', amount: 10, cycle: 'monthly', anchor: '2026-08-12', kind: 'subscription', autopay: true, paid: [] },
+    { id: 'd', name: 'Water', amount: 15, cycle: 'monthly', anchor: '2026-10-13', kind: 'bill', paid: [] },
+  ] };
+  const s = setup({ settings: { notify: { morning: true } } });
+  s.put(s.user.id, 'bills', bills);
+  await s.svc.tick(new Date('2026-11-12T05:30:00Z')); assert.deepEqual(s.log.map((x) => x.payload), [{ type: 'morning' }]);
+  const t = setup({ settings: { notify: { morning: true }, features: { bills: true } } });
+  t.put(t.user.id, 'bills', bills);
+  await t.svc.tick(new Date('2026-11-12T05:30:00Z')); assert.deepEqual(t.log.map((x) => x.payload), [{ type: 'morning', bills: 1 }]);
+});

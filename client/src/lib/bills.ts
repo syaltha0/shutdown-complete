@@ -1,3 +1,5 @@
+import { addBillDays, addBillMonths, occurrences } from '../../../server/src/bill-recur.mjs';
+
 export type BillCycle = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
 export type BillKind = 'bill' | 'subscription';
 
@@ -15,6 +17,8 @@ export interface Bill {
   archived?: boolean;
 }
 
+export { addBillDays, occurrences };
+
 export interface BillsDoc {
   currency: string;
   items: Bill[];
@@ -25,53 +29,7 @@ export interface BillDue {
   date: string;
 }
 
-const dayMs = 86_400_000;
-const monthSteps = { monthly: 1, quarterly: 3, yearly: 12 };
 const monthlyRates = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
-const asDate = (date: string) => new Date(`${date}T00:00:00Z`);
-const asISO = (date: Date) => date.toISOString().slice(0, 10);
-const monthIndex = (date: Date) => date.getUTCFullYear() * 12 + date.getUTCMonth();
-
-function onMonth(index: number, day: number) {
-  const date = new Date(0);
-  const year = Math.floor(index / 12);
-  const month = index % 12;
-  date.setUTCFullYear(year, month + 1, 0);
-  date.setUTCDate(Math.min(day, date.getUTCDate()));
-  return asISO(date);
-}
-
-export function addBillDays(date: string, days: number) {
-  return asISO(new Date(asDate(date).getTime() + days * dayMs));
-}
-
-// The anchor is the first tracked due date. Clamp each month separately so a
-// short month never changes the day used for the following occurrence.
-export function occurrences(bill: Bill, from: string, to: string): string[] {
-  const start = from > bill.anchor ? from : bill.anchor;
-  const end = bill.endsOn && bill.endsOn < to ? bill.endsOn : to;
-  if (bill.archived || end < start) return [];
-
-  const dates: string[] = [];
-  const anchor = asDate(bill.anchor);
-  if (bill.cycle === 'weekly') {
-    const interval = 7 * dayMs;
-    const first = anchor.getTime() + Math.ceil((asDate(start).getTime() - anchor.getTime()) / interval) * interval;
-    const last = asDate(end).getTime();
-    for (let day = first; day <= last; day += interval) dates.push(asISO(new Date(day)));
-    return dates;
-  }
-
-  const step = monthSteps[bill.cycle];
-  const base = monthIndex(anchor);
-  const first = base + Math.ceil((monthIndex(asDate(start)) - base) / step) * step;
-  const last = monthIndex(asDate(end));
-  for (let month = first; month <= last; month += step) {
-    const date = onMonth(month, anchor.getUTCDate());
-    if (date >= start && date <= end) dates.push(date);
-  }
-  return dates;
-}
 
 export function dueIn(items: Bill[], from: string, to: string): BillDue[] {
   return items.flatMap(bill => occurrences(bill, from, to).map(date => ({ bill, date })))
@@ -105,8 +63,7 @@ export function recurringTotals(items: Bill[], today: string) {
 }
 
 export function paymentCutoff(today: string) {
-  const date = asDate(today);
-  return onMonth(monthIndex(date) - 18, date.getUTCDate());
+  return addBillMonths(today, -18);
 }
 
 export function trimPayments(items: Bill[], cutoff: string) {

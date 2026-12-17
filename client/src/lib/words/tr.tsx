@@ -376,6 +376,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   },
 
   bills: {
+    morningPush: { one: 'Bugün ödenecek bir fatura var.', many: 'Bugün ödenecek {n} fatura var.' },
     title: 'Faturalar ve abonelikler', empty: 'Ödemelerini takip etmek için düzenli bir fatura veya abonelik ekle.',
     add: 'Ekle', addFirst: 'İlk faturanı ekle', addBill: 'Fatura ekle', editBill: 'Faturayı düzenle',
     remaining: 'Bu ay kalan ödeme', paidMonth: 'Bu ay ödenen',
