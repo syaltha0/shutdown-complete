@@ -1,9 +1,10 @@
 import { SwitchRow } from './SettingRow';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useSettings } from '../App';
-import { chime, settingsFocus, useFocusDay } from '../lib/focus';
+import { chime, readFocusMode, settingsFocus, useFocusDay, type FocusMode } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import { duration } from '../lib/dates';
+import { Segmented } from './Segmented';
 
 // Ranges paint their filled part from --fill (the thumb hides the seam).
 export const fill = (v: number, min: number, max: number) => ({ '--fill': `${((v - min) / (max - min)) * 100}%` }) as React.CSSProperties;
@@ -87,12 +88,16 @@ export function FocusConfig() {
   // one cycle of rounds, drawn to scale: focus, short breaks between, the long break at the end
   const cycle = Array.from({ length: f.longEvery }, (_, i) => [['focus', f.focusMin], [i === f.longEvery - 1 ? 'long' : 'short', i === f.longEvery - 1 ? f.longMin : f.shortMin]] as const).flat();
   const cycleMin = cycle.reduce((n, [, m]) => n + m, 0);
+  // the durations of one mode at a time (the one the timer uses), so the tab fits without scrolling
+  const [shown, setShown] = useState<FocusMode>(readFocusMode);
   return <div className="settings focus-config" ref={root}>
     <nav className="fc-nav" aria-label={T.focusSettings}>{sections.map(([key, label]) => <button key={key} type="button" className={current === key ? 'on' : undefined} aria-current={current === key ? 'true' : undefined} onClick={() => go(key)}>{label}</button>)}</nav>
     {active && <p id={`${id}-hint`} className="muted focus-config-hint">{T.focusSettingsHint}</p>}
     <section id={`${id}-durations`} className="fc-durations" aria-label={T.focusGroups.durations}>
-    <h4 className="fc-sub">{T.focusModeFixed}</h4>
-    <figure className="fc-cycle">
+    <Segmented className="fc-mode" role="group" aria-label={T.focusGroups.durations}>
+      {(['fixed', 'flowtime'] as const).map(m => <button key={m} type="button" aria-pressed={shown === m} onClick={() => setShown(m)}>{m === 'fixed' ? T.focusModeFixed : T.focusModeFlowtime}</button>)}
+    </Segmented>
+    {shown === 'fixed' && <><figure className="fc-cycle">
       <figcaption>{T.focusCycle(f.longEvery, duration(cycleMin))}</figcaption>
       <div className="fc-cycle-bar" aria-hidden="true">{cycle.map(([phase, m], i) => <i key={i} className={`phase-${phase}`} style={{ flexGrow: m }} />)}</div>
       <ul className="fc-cycle-key">{(['focus', 'short', 'long'] as const).map(phase => <li key={phase} className={`phase-${phase}`}>{T.phase[phase]}</li>)}</ul>
@@ -102,9 +107,8 @@ export function FocusConfig() {
     ['longMin', T.longLen, 5, 60], ['longEvery', T.longEveryLabel, 2, 8],
   ] as const).map(([key, label, min, max]) => <Slider key={key} id={`${id}-${key}`} label={label} min={min} max={max} step={1} value={f[key]} discrete={key === 'longEvery'}
     describedBy={active ? `${id}-hint` : undefined} format={(v) => `${v} ${key === 'longEvery' ? T.sessionsWord : T.minutesUnit}`}
-    onCommit={(value) => update((s) => ({ ...s, focus: { ...settingsFocus(s), [key]: value } }))} />)}
-    <h4 className="fc-sub">{T.focusModeFlowtime}</h4>
-    <Slider id={`${id}-flowBreakPct`} label={T.flowBreakPct} min={5} max={50} step={5} value={f.flowBreakPct ?? 20}
+    onCommit={(value) => update((s) => ({ ...s, focus: { ...settingsFocus(s), [key]: value } }))} />)}</>}
+    {shown === 'flowtime' && <><Slider id={`${id}-flowBreakPct`} label={T.flowBreakPct} min={5} max={50} step={5} value={f.flowBreakPct ?? 20}
       describedBy={active ? `${id}-hint` : undefined} format={(v) => `${v}%`}
       onCommit={(value) => update((s) => ({ ...s, focus: { ...settingsFocus(s), flowBreakPct: value } }))} />
     <Slider id={`${id}-flowBreakMin`} label={T.flowBreakMin} min={1} max={30} step={1} value={f.flowBreakMin ?? 5}
@@ -112,7 +116,7 @@ export function FocusConfig() {
       onCommit={(value) => update((s) => { const g = settingsFocus(s); return { ...s, focus: { ...g, flowBreakMin: value, flowBreakMax: Math.max(value, g.flowBreakMax ?? 20) } }; })} />
     <Slider id={`${id}-flowBreakMax`} label={T.flowBreakMax} min={5} max={60} step={1} value={f.flowBreakMax ?? 20}
       describedBy={active ? `${id}-hint` : undefined} format={(v) => `${v} ${T.minutesUnit}`}
-      onCommit={(value) => update((s) => { const g = settingsFocus(s); return { ...s, focus: { ...g, flowBreakMax: value, flowBreakMin: Math.min(value, g.flowBreakMin ?? 5) } }; })} />
+      onCommit={(value) => update((s) => { const g = settingsFocus(s); return { ...s, focus: { ...g, flowBreakMax: value, flowBreakMin: Math.min(value, g.flowBreakMin ?? 5) } }; })} /></>}
     </section><section id={`${id}-flow`}><h3>{T.focusGroups.flow}</h3>{(['autoBreak', 'autoFocus', 'fullscreenBreak', 'strict'] as const).map(toggle)}<SwitchRow id="s-autofocus" title={T.scheduledFocus} about={T.autoFocusLbl} checked={settings.reminders?.autoFocus ?? false} onChange={v => update(s => ({ ...s, reminders: { before: s.reminders?.before ?? null, autoFocus: v } }))} /></section>
     <section id={`${id}-audio`}><h3>{T.focusGroups.audio}</h3>{toggle('sound')}<div className="field"><label htmlFor={id+'-metric'}>{T.metricFor}</label><select id={id+'-metric'} className="input" value={f.metricId ?? ''} onChange={e => update(s => ({...s, focus:{...settingsFocus(s),metricId:e.target.value || null}}))}><option value="">{T.noneOpt}</option>{settings.metrics.filter(m => m.kind === 'number').map(m => <option key={m.id} value={m.id}>{m.name}{m.unit ? ' ('+m.unit+')' : ''}</option>)}</select></div>
     <div className="focus-bell-row"><label htmlFor={`${id}-bell`}>{T.focusOptions.bell}</label><span className="focus-bell-pick"><select id={`${id}-bell`} className="input" value={f.bell ?? 'classic'} onChange={e => update(s => ({...s, focus: {...settingsFocus(s), bell: e.target.value}}))}>{(['classic','soft','single'] as const).map(x => <option key={x} value={x}>{T.focusOptions[x]}</option>)}</select><button type="button" className="btn" onClick={() => chime({...f, sound: true})}>{T.focusGroups.preview}</button></span></div>
