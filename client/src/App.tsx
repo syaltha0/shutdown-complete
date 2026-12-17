@@ -12,7 +12,7 @@ import { useA } from './lib/i18n-auth';
 import { ScreenLoading } from './components/Common';
 import { canonicalDateId, monthOf, quarterOf, setDateFormat, setDayStart, setTimeFormat, setWeekStart, today, displayWeekOf as weekOf } from './lib/dates';
 import {
-  IconSearch, IconPlus, IconBoard, IconDay, IconFocus, IconHome, IconHourglass, IconInbox, IconHabits, IconMetrics, IconMonth, IconMore, IconQuarter, IconYear, IconSettings, IconShutdown, IconWeek, IconX, Mark, IconKeyboard } from './components/Icons';
+  IconSearch, IconPlus, IconBoard, IconDay, IconFocus, IconHome, IconHourglass, IconInbox, IconHabits, IconMetrics, IconMonth, IconMore, IconQuarter, IconYear, IconSettings, IconShutdown, IconWeek, IconX, Mark, IconKeyboard, IconGrades, IconTimeReport, IconRoutines, IconBills } from './components/Icons';
 import { FocusRunner } from './components/FocusTimer';
 import { BlockReminders } from './components/Reminders';
 import { FriendsWatcher } from './components/Friends';
@@ -53,6 +53,10 @@ const Focus = later(() => import('./screens/Focus'), 'Focus');
 const Habits = later(() => import('./screens/Habits'), 'Habits', 'habits');
 const Templates = later(() => import('./screens/Templates'), 'Templates');
 const Metrics = later(() => import('./screens/Metrics'), 'Metrics', 'metrics');
+const Grades = later(() => import('./screens/Grades'), 'Grades', 'grades');
+const TimeReport = later(() => import('./screens/TimeReport'), 'TimeReport', 'timeReport');
+const Routines = later(() => import('./screens/Routines'), 'Routines', 'routines');
+const Bills = later(() => import('./screens/Bills'), 'Bills', 'bills');
 const Shutdown = later(() => import('./screens/Shutdown'), 'Shutdown');
 const SettingsScreen = later(() => import('./screens/Settings'), 'SettingsScreen');
 /** Fetches the screens not opened yet, one at a time, while the browser has nothing else to do. */
@@ -201,6 +205,10 @@ function route(path: string, startScreen?: string) {
     case 'search': return { nav: 'search', el: <Search /> };
     case 'countdown': return { nav: 'countdown', el: <Countdowns /> };
     case 'boards': return { nav: 'boards', el: <Boards /> };
+    case 'grades': return { nav: 'grades', el: <Grades /> };
+    case 'time': return { nav: 'timeReport', el: <TimeReport /> };
+    case 'routines': return { nav: 'routines', el: <Routines /> };
+    case 'bills': return { nav: 'bills', el: <Bills /> };
     case 'board': if (arg) return { nav: 'boards', el: <LegacyBoard id={arg} card={path.split('/')[3] || undefined} key={arg} /> }; break;
     case 'project': if (arg) return { nav: 'boards', el: <PersonalProject pid={arg} bid={path.split('/')[3] || undefined} card={path.split('/')[4] || undefined} key={arg} /> }; break;
     case 'team': if (arg) return { nav: 'boards', el: <TeamProject tid={arg} bid={path.split('/')[3] || undefined} card={path.split('/')[4] || undefined} key={arg} /> }; break;
@@ -221,7 +229,7 @@ function route(path: string, startScreen?: string) {
 }
 
 /** The screens that belong to a part one can turn off. */
-const FEATURE_OF: Record<string, Feature | undefined> = { month: 'longTerm', quarter: 'longTerm', year: 'longTerm', inbox: 'inbox', boards: 'boards', countdown: 'countdown', habits: 'habits', metrics: 'metrics' };
+const FEATURE_OF: Record<string, Feature | undefined> = { month: 'longTerm', quarter: 'longTerm', year: 'longTerm', inbox: 'inbox', boards: 'boards', countdown: 'countdown', habits: 'habits', metrics: 'metrics', grades: 'grades', timeReport: 'timeReport', routines: 'routines', bills: 'bills' };
 
 interface NavItem { id: string; href: string; label: string; icon: React.ReactNode; tour?: string }
 
@@ -292,6 +300,12 @@ function Shell() {
   const search: NavItem = { id: 'search', href: '/search', label: T.historySearch.title, icon: <IconSearch /> };
   const countdown: NavItem = { id: 'countdown', href: '/countdown', label: T.nav.countdown, icon: <IconHourglass /> };
   const boards: NavItem = { id: 'boards', href: '/boards', label: T.nav.boards, icon: <IconBoard /> };
+  const personaItems: NavItem[] = [
+    { id: 'grades', href: '/grades', label: T.nav.grades, icon: <IconGrades /> },
+    { id: 'timeReport', href: '/time', label: T.nav.timeReport, icon: <IconTimeReport /> },
+    { id: 'routines', href: '/routines', label: T.nav.routines, icon: <IconRoutines /> },
+    { id: 'bills', href: '/bills', label: T.nav.bills, icon: <IconBills /> },
+  ].filter((x) => on(x.id));
   const plan: NavItem[] = [
     { id: 'day', href: `/day/${t}`, label: T.nav.today, icon: <IconDay /> },
     { id: 'week', href: `/week/${weekOf(t)}`, label: T.nav.week, icon: <IconWeek /> },
@@ -320,19 +334,19 @@ function Shell() {
   // the phone's bottom bar: four destinations and More
   const phoneMain = [home, plan[0], ...(settings.phoneQuickCapture === false ? [plan[1]] : []), work[0]];
   const agenda: NavItem = {id: 'agenda', href: '/agenda', label: T.calendarViews.agenda, icon: <IconDay />};
-  const phoneMore = [search,...(settings.phoneQuickCapture === false ? [] : [plan[1]]), agenda, boards, countdown, inbox, plan[2], plan[3], plan[4], work[1], work[2], work[3], settingsItem].filter((x) => on(x.id));
+  const phoneMore = [search,...(settings.phoneQuickCapture === false ? [] : [plan[1]]), agenda, boards, countdown, inbox, plan[2], plan[3], plan[4], work[1], work[2], ...personaItems, work[3], settingsItem].filter((x) => on(x.id));
   const moreActive = phoneMore.some((x) => x.id === r?.nav);
 
   return (
     <div className="app">
-      <nav className="rail" aria-label="Shutdown Complete">
+      <nav className={personaItems.length ? 'rail rail-expanded' : 'rail'} aria-label="Shutdown Complete">
         <a href="/" className="mark" onClick={onLinkClick} title="Shutdown Complete">
           <Mark /><span className="sr-only">Shutdown Complete</span>
         </a>
         <div className="rail-group">{link(home)}{on('inbox') && link(inbox)}</div>
         <div className="rail-group" data-tour="nav-scales">{plan.filter((x) => on(x.id)).map((x) => link(x))}</div>
         <span className="sep" aria-hidden="true" />
-        <div className="rail-group">{link(search)}{link(work[0])}{on('boards') && link(boards)}{on('countdown') && link(countdown)}{work.slice(1).filter((x) => on(x.id)).map((x) => link(x))}</div>
+        <div className="rail-group">{[search, work[0], boards, countdown, work[1], work[2], ...personaItems, work[3]].filter((x) => on(x.id)).map((x) => link(x))}</div>
         <div className="bottom">
           {/* the keyboard shortcuts, one click away for those who never press ? (user, 2026-11-17) */}
           <button type="button" className="rail-item rail-keys" onClick={() => window.dispatchEvent(new CustomEvent('sc:help'))} aria-label={`${T.keys.title} (?)`}><IconKeyboard /><span className="tip" aria-hidden="true">{T.keys.title} · ?</span></button>
@@ -353,7 +367,7 @@ function Shell() {
 
       <main className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
         <CanvasNotices path={path} grouped={dayCanvas} />
-        <Suspense fallback={<ScreenLoading />}>{r?.el}<Stagger key={path} /></Suspense>
+        <Suspense fallback={<ScreenLoading />}>{r && on(r.nav) && r.el}<Stagger key={path} /></Suspense>
       </main>
       <FocusRunner />
       <BlockReminders />

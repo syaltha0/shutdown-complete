@@ -1,6 +1,7 @@
 import { useT } from './i18n';
 import { useA } from './i18n-auth';
 import { settingsGroupForSection } from './router';
+import { FEATURES } from './model';
 
 /** Shared title/description metadata used by both rows and the settings search. */
 export function settingMetadata() {
@@ -23,7 +24,7 @@ export function settingMetadata() {
     's-colour': { title: T.themeLabel, about: T.appearanceAbout, path: '/settings/' + settingsGroupForSection('s-colour') },
     's-motion': { title: T.motionLabel, about: T.motionAbout, path: '/settings/' + settingsGroupForSection('s-motion') },
     's-capture': { title: captureWords.preference, about: T.captureAbout, path: '/settings/' + settingsGroupForSection('s-capture') },
-    's-features': { title: T.featuresTitle, about: W.featuresAbout, path: '/settings/' + settingsGroupForSection('s-features') },
+    's-features': { title: T.featuresTitle, about: [W.featuresAbout, ...FEATURES.map((f) => T.featureNames[f][0])].join(' '), path: '/settings/' + settingsGroupForSection('s-features') },
     's-start-screen': { title: T.startScreen, about: T.settingDescriptions.startScreen, path: '/settings/' + settingsGroupForSection('s-start-screen') },
     's-date-format': { title: T.researchSettings.date, about: T.researchSettings.dateAbout, path: '/settings/' + settingsGroupForSection('s-date-format') },
     's-time-format': { title: T.timeFormatTitle, about: T.timeFormatAbout, path: '/settings/' + settingsGroupForSection('s-time-format') },

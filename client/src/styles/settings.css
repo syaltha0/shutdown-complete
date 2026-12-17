@@ -154,6 +154,14 @@
 .set-sub { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 64px; padding: 10px 0; border-top: 1px solid var(--rule); cursor: pointer; }
 .set-sub b { display: block; font-size: 15px; line-height: 22px; font-weight: 500; }
 .set-sub small { display: block; font-size: 14px; line-height: 20px; color: var(--muted); }
+.set-feature-group + .set-feature-group { border-top: 1px solid var(--border); padding-top: 16px; }
+.set-feature-group > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-bottom: 12px; }
+.set-feature-group > header > div { flex: 1 1 220px; }
+.set-feature-group h4 { font-size: 16px; line-height: 22px; }
+.set-feature-group header p { color: var(--muted); font-size: 14px; line-height: 20px; }
+@media (pointer: coarse) {
+  .set-feature-group > header .btn { min-height: 44px; }
+}
 
 /* lists inside a row (feeds, passkeys, sessions, invites, backups …) */
 .set-list { display: grid; }

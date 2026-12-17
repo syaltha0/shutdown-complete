@@ -331,13 +331,31 @@ export interface DayTemplate {
 }
 
 /** The parts of the planner one can turn off (Settings -> Features); the day, its scales, focus and shutdown stay. */
-export type Feature = 'inbox' | 'boards' | 'countdown' | 'habits' | 'metrics' | 'friends' | 'exams' | 'longTerm';
-export const FEATURES: Feature[] = ['inbox', 'boards', 'countdown', 'habits', 'metrics', 'friends', 'exams', 'longTerm'];
+export const FEATURE_GROUPS = {
+  core: ['inbox', 'longTerm', 'habits', 'metrics', 'routines', 'friends'],
+  study: ['exams', 'grades', 'countdown'],
+  work: ['boards', 'timeReport'],
+  life: ['bills'],
+} as const;
+export type Feature = typeof FEATURE_GROUPS[keyof typeof FEATURE_GROUPS][number];
+export type Persona = Exclude<keyof typeof FEATURE_GROUPS, 'core'>;
+export const FEATURES: Feature[] = Object.values(FEATURE_GROUPS).flat();
+export const PERSONA_PRESETS: Record<Persona, readonly Feature[]> = {
+  study: FEATURE_GROUPS.study,
+  work: FEATURE_GROUPS.work,
+  life: ['bills', 'habits', 'metrics', 'routines'],
+};
+type FeatureFlags = Partial<Record<Feature, boolean>>;
+export function applyPreset(features: FeatureFlags | undefined, preset: Persona): FeatureFlags {
+  const next = { ...features };
+  for (const feature of PERSONA_PRESETS[preset]) next[feature] = true;
+  return next;
+}
 /** The daily flow profile of a new account: the day, the week, tasks, habits and metrics; the rest can be turned on later. */
-const DAILY_ON: Feature[] = ['inbox', 'habits', 'metrics'];
-export const dailyFeatures = () => Object.fromEntries(FEATURES.map(f => [f, DAILY_ON.includes(f)])) as Record<Feature, boolean>;
-/** Whether a part is on: everything is, unless it was turned off. */
-export const featureOn = (s: { features?: Partial<Record<Feature, boolean>> }, f: Feature) => s.features?.[f] !== false;
+const DAILY_ON = new Set<Feature>(['inbox', 'habits', 'metrics']);
+export const dailyFeatures = (everything = false) => Object.fromEntries(FEATURES.map(f => [f, everything || DAILY_ON.has(f)])) as Record<Feature, boolean>;
+const OPT_IN = new Set<Feature>(['grades', 'timeReport', 'routines', 'bills']);
+export const featureOn = (s: { features?: FeatureFlags }, f: Feature) => OPT_IN.has(f) ? s.features?.[f] === true : s.features?.[f] !== false;
 
 export interface NotifyChoices {
   focus?: boolean;

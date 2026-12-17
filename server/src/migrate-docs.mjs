@@ -1,7 +1,7 @@
 // fmt is metadata, separate from both document content and the optimistic write counter.
 // Each type owns its history: index 0 is the pure v1 -> v2 transformer.
 export const documentMigrations = Object.freeze(Object.fromEntries(
-  ['day', 'week', 'month', 'quarter', 'year', 'settings', 'inbox', 'boards', 'team'].map(type => [type, Object.freeze([])]),
+  ['day', 'week', 'month', 'quarter', 'year', 'settings', 'inbox', 'boards', 'courses', 'routines', 'bills', 'team'].map(type => [type, Object.freeze([])]),
 ));
 export class DocumentFormatError extends Error {}
 

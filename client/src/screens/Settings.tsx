@@ -24,7 +24,7 @@ import { useA } from '../lib/i18n-auth';
 import { AccountSettings, ServerSettings } from './AccountSettings';
 import { getLang, setLang, useT, type Lang } from '../lib/i18n';
 import { getMotionPref, getThemePref, setMotionPref, setThemePref, type MotionPref, type ThemePref } from '../lib/theme';
-import { translateDefaults, uid, type Repeat, FEATURES, featureOn, workDaysOf, reviewDayOf } from '../lib/model';
+import { translateDefaults, uid, type Repeat, FEATURES, FEATURE_GROUPS, PERSONA_PRESETS, applyPreset, featureOn, workDaysOf, reviewDayOf } from '../lib/model';
 import { ScheduleImport } from './ScheduleImport';
 import { Segmented } from '../components/Segmented';
 import { insertAt, offerUndo } from '../lib/undo';
@@ -185,13 +185,25 @@ function PlannerSettings() {
             </SettingRow>
             <SwitchRow id="s-capture" {...settingMetadata()['s-capture']} checked={settings.phoneQuickCapture !== false} onChange={v => update(s => ({ ...s, phoneQuickCapture: v }))} />
           </section>
-          <SettingDisclosure id="s-features" {...settingMetadata()['s-features']} summary={W.featuresOn(onCount, FEATURES.length)}>
-            <div className="set-subs">{FEATURES.map((f) => (
-              <label key={f} className="set-sub">
-                <span><b>{T.featureNames[f][0]}</b><small>{T.featureNames[f][1]}</small></span>
-                <Switch checked={featureOn(settings, f)} onChange={(e) => update((s) => ({ ...s, features: { ...s.features, [f]: e.target.checked } }))} />
-              </label>
-            ))}</div>
+          <SettingDisclosure id="s-features" {...settingMetadata()['s-features']} about={W.featuresAbout} summary={W.featuresOn(onCount, FEATURES.length)}>
+            {(['core', 'study', 'work', 'life'] as const).map((group) => {
+              const words = T.featureGroups[group];
+              return <section key={group} className="set-feature-group" aria-labelledby={`feature-group-${group}`}>
+                <header>
+                  <div><h4 id={`feature-group-${group}`}>{words.title}</h4><p>{words.about}</p></div>
+                  {group !== 'core' && <button type="button" className="btn sm"
+                    disabled={PERSONA_PRESETS[group].every((f) => featureOn(settings, f))}
+                    onClick={() => update((s) => ({ ...s, features: applyPreset(s.features, group) }))}>{T.featureGroups[group].preset}</button>}
+                </header>
+                <div className="set-subs">{FEATURE_GROUPS[group].map((f) => (
+                  <label key={f} className="set-sub" data-feature={f}>
+                    <span><b id={`feature-${f}`}>{T.featureNames[f][0]}</b><small id={`feature-${f}-about`}>{T.featureNames[f][1]}</small></span>
+                    <Switch aria-labelledby={`feature-${f}`} aria-describedby={`feature-${f}-about`} checked={featureOn(settings, f)}
+                      onChange={(e) => update((s) => ({ ...s, features: { ...s.features, [f]: e.target.checked } }))} />
+                  </label>
+                ))}</div>
+              </section>;
+            })}
           </SettingDisclosure>
           <SettingRow id="s-start-screen" {...settingMetadata()['s-start-screen']}>
             <Segmented role="group" aria-labelledby="s-start-screen">

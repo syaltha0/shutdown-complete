@@ -65,6 +65,9 @@ const validators = {
     templates: optional(array(shape({ id: string, name: string, items: array(taskTemplateItem) }))),
   }),
   boards: shape({ projects: optional(array(shape({ id: string, ...project }))), boards: optional(array(board)), favorites: optional(strings), templates: optional(array(boardTemplate)) }),
+  courses: object,
+  routines: object,
+  bills: object,
   team: shape(project),
 };
 

@@ -2,6 +2,28 @@ import { MARK } from '../lib/mark';
 // One outline icon set, 1.5px stroke, drawn on a 20px box.
 const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
+export const IconGrades = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M3 9l9-5 9 5-9 5-9-5Zm4 2.2v5c3 2.4 7 2.4 10 0v-5M21 9v6" />
+  </svg>
+);
+export const IconTimeReport = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7v5l3 2" />
+  </svg>
+);
+export const IconRoutines = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="m4 7 1.5 1.5L8 6m-4 7 1.5 1.5L8 12m-4 7 1.5 1.5L8 18M12 7h8m-8 6h8m-8 6h8" />
+  </svg>
+);
+export const IconBills = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M6 4h12v16l-3-2-3 2-3-2-3 2V4Zm3 5h6m-6 4h6" />
+  </svg>
+);
+
 /** The planner's mark ("Signed off"); geometry in lib/mark.ts. The tick has pathLength 1 so it can be drawn in. */
 export const Mark = () => (
   <svg viewBox={MARK.viewBox} aria-hidden="true" className="mark-svg">

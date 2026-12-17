@@ -46,19 +46,19 @@ try {
   await page.locator('.welcome-foot .btn.primary').click();
   await page.waitForTimeout(1800);
   const profile=(await api.get('settings')).value.features;
-  assert.equal(profile.boards,false); assert.equal(profile.friends,false); assert.equal(profile.metrics,true); assert.equal(profile.habits,true); assert.equal(profile.longTerm,false);
-  console.log('PASS '+lang+' first-run daily default writes explicit feature flags');
+  assert.deepEqual(profile,{ inbox:true,longTerm:false,habits:true,metrics:true,routines:false,friends:false,exams:false,grades:false,countdown:false,boards:true,timeReport:true,bills:false });
+  console.log('PASS '+lang+' first-run daily setup applies the Work preset');
   await page.goto(srv.url);
   await page.locator('nav a[href^="/week"]').first().waitFor({ state: 'attached', timeout: 8000 }); // the week stays in the daily profile
-  assert.equal(await page.locator('nav a[href="/boards"]').count(),0);
+  assert.equal(await page.locator('nav a[href="/boards"]').count(),1);
+  assert.equal(await page.locator('nav a[href="/time"]').count(),1);
   await page.goto(srv.url+'/focus');
   await page.locator('.focus-grid').waitFor();
   assert.equal(await page.locator('.friends').count(),0);
   await page.goto(srv.url+'/settings');
   await page.locator('section.set-row').filter({ has: page.locator('#s-features') }).locator('button.set-toggle').click();
-  const featureOrder = ['inbox','boards','countdown','habits','metrics','friends','exams','longTerm'];
-  for (const feature of ['boards','friends','longTerm']) {
-    await page.locator('#s-features-editor input').nth(featureOrder.indexOf(feature)).check();
+  for (const feature of ['friends','longTerm']) {
+    await page.locator(`#s-features-editor [data-feature="${feature}"] input`).check();
     await saveSettings(page);
     await page.waitForTimeout(1200);
     assert.equal((await api.get('settings')).value.features[feature],true);
@@ -68,6 +68,19 @@ try {
   assert.equal(await page.locator('.rail a[href="/boards"], .rail a[href="/metrics"]').count(),2);
   await page.goto(srv.url+'/focus');
   await page.locator('.friends').waitFor();
+  if (lang === 'en') {
+    await api.put('settings',{...settings,setupDone:false,setupAgain:false,tourDone:false,features:undefined});
+    await page.evaluate(()=>{sessionStorage.setItem('sc-welcome-2',JSON.stringify({step:2,reached:2,person:'Robin',uses:['personal']}));});
+    await page.goto(srv.url);
+    await page.locator('.profile-choice select').selectOption('all');
+    await page.locator('.welcome-foot .btn.primary').click();
+    await page.waitForTimeout(1800);
+    const flags = Object.values((await api.get('settings')).value.features);
+    assert.equal(flags.length, 12);
+    assert(flags.every(flag => flag === true));
+    console.log('PASS Everything explicitly enables all twelve features');
+  }
   await ctx.close();
  }
+ console.log('all daily-profile checks passed (en, tr)');
 } finally { await browser.close(); await srv.stop(); }

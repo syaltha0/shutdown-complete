@@ -29,8 +29,24 @@
 @import './tasks.css';
 @import './metrics.css';
 @import './habits.css';
+@import './grades.css';
+@import './time-report.css';
+@import './routines.css';
+@import './bills.css';
 @import './tooltip.css';
 @import './settings.css';
 @import './review.css';
 @import './fit-screens.css';
 @import './overlays.css';
+
+/* Keep the expanded desktop rail usable with all destinations enabled. */
+@media (min-width: 861px) and (max-height: 960px) {
+  .rail-expanded { gap: 2px; padding-block: 10px 12px; }
+  .rail-expanded .rail-group, .rail-expanded .bottom { gap: 2px; }
+  .rail-expanded .mark { flex: none; margin-bottom: 4px; }
+  .rail-expanded .sep { margin-block: 4px; }
+  .rail-expanded .rail-item { height: clamp(24px, calc((100svh - 114px) / 20), 40px); }
+}
+@media (min-width: 861px) and (max-height: 590px) {
+  .rail-expanded { overflow-y: auto; scrollbar-width: thin; }
+}

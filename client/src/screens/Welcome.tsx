@@ -5,7 +5,7 @@ import { api } from '../lib/api';
 import { Mark } from '../components/Icons';
 import { clock, clockHour, getTimeFormat, longDate, today } from '../lib/dates';
 import { getLang, useT } from '../lib/i18n';
-import { dailyFeatures, FEATURES } from '../lib/model';
+import { applyPreset, dailyFeatures, type Persona } from '../lib/model';
 import type { MetricDef } from '../lib/model';
 import { reducedMotion } from '../lib/theme';
 import { navigate } from '../lib/router';
@@ -23,6 +23,7 @@ const NUMBERS: Preset[] = [{ id: 'deep', kind: 'number', target: 3 }, { id: 'wor
 const CHECKS: Preset[] = ['exercise', 'read', 'sleep', 'meditate', 'nophone', 'journal'].map((id) => ({ id, kind: 'check', target: null }));
 const PRESET_IDS = new Set([...NUMBERS, ...CHECKS].map((p) => p.id));
 export const USES = ['school', 'work', 'personal', 'projects'] as const;
+const PRESET_FOR_USE: Record<typeof USES[number], Persona> = { school: 'study', work: 'work', personal: 'life', projects: 'work' };
 // what an answer brings with it: the activities the overview reads, the metrics picked in advance
 const ACTS_FOR: Record<string, string[]> = { school: ['study', 'exams'], work: ['meetings'], personal: ['routines'], projects: ['make'] };
 const METRICS_FOR: Record<string, string[]> = { school: ['deep'], work: ['deep'], personal: ['exercise', 'sleep'], projects: ['deep', 'words'] };
@@ -129,19 +130,23 @@ export function Welcome() {
     doc.startViewTransition(() => flushSync(save)).finished.finally(() => document.documentElement.classList.remove('from-setup'));
   };
   // the answers written into the settings
-  const settle = (s: Settings): Settings => {
+  const settle = (s: Settings, finish = false): Settings => {
     // metrics of one's own (from Settings, when the setup is run again) are kept
     const metrics = [...[...NUMBERS, ...CHECKS].filter((p) => picked.has(p.id)).map((p) => ({ ...p, name: names[p.id].name, unit: names[p.id].unit })), ...s.metrics.filter((m) => !PRESET_IDS.has(m.id))];
     const focusMetric = metrics.find((m) => m.id === 'deep') ?? metrics.find((m) => m.kind === 'number');
+    let features = again ? s.features : dailyFeatures(!daily);
+    if (finish) {
+      for (const use of USES) if (uses.includes(use)) features = applyPreset(features, PRESET_FOR_USE[use]);
+    }
     return {
       // the language is the one the screens are in (the browser's, or one chosen before); Settings can change it
-      ...s, ...(!again ? { features: daily ? dailyFeatures() : Object.fromEntries(FEATURES.map(f => [f, true])) } : {}), lang: getLang(), startHour: start, endHour: end, wholeDay: whole, metrics,
+      ...s, features, lang: getLang(), startHour: start, endHour: end, wholeDay: whole, metrics,
       focus: s.focus ? { ...s.focus, metricId: focusMetric?.id ?? '' } : s.focus,
       profile: { uses, activities: acts, together: s.profile?.together ?? true },
     };
   };
   const save = () => {
-    update((s) => ({ ...settle(s), setupDone: true, setupAgain: false }));
+    update((s) => ({ ...settle(s, true), setupDone: true, setupAgain: false }));
     dropDraft();
     // the tour walks through the day, so the setup ends there
     history.pushState(null, '', `/day/${today()}`);

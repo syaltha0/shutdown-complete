@@ -232,6 +232,10 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   featureOffNote: 'Kapatmak veriyi silmez; açınca her şey yerinde.',
   featuresAbout: 'Kullanmadığını kapat: menüden, kısayollardan ve genel bakıştan kalkar.',
   featureNames: {
+    grades: ['Notlar', 'Ders notlarını takip et, hedefine ulaşmak için hangi notları alman gerektiğini gör.'],
+    timeReport: ['Zaman raporu', 'Zaman bloklarına ve odak oturumlarına ayırdığın süreyi incele.'],
+    routines: ['Rutinler', 'Tekrarladığın işleri kaydet ve adım adım uygula.'],
+    bills: ['Faturalar', 'Düzenli ödemeleri, abonelikleri ve son ödeme tarihlerini takip et.'],
     longTerm: ['Uzun dönem planları', 'Ay, çeyrek ve yıl.'],
     inbox: ['Görevler', 'Yapılacak işlerin listeleri: teslim tarihleri, öncelikler, alt görevler, tekrarlanan görevler.'],
     boards: ['Panolar', 'Projeler ve kanban panoları, kendi ve paylaşılan.'],
@@ -240,6 +244,12 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     metrics: ['Ölçümler', 'Haftalar boyunca sayıların, plan ve gerçek.'],
     friends: ['Birlikte odaklanma', 'Arkadaşların odaklandığını görür, aynı anda odaklanabilirsiniz.'],
     exams: ['Sınav planlayıcı', 'Sınavdan önceki günlere yayılan çalışma oturumları.'],
+  },
+  featureGroups: {
+    core: { title: 'Herkes', about: 'Günlük planlama araçları.' },
+    study: { title: 'Okul', about: 'Sınavları, notları ve önemli tarihleri takip et.', preset: 'Okul için aç' },
+    work: { title: 'İş', about: 'Projelerini düzenle ve zamanını nasıl kullandığını incele.', preset: 'İş için aç' },
+    life: { title: 'Hayat', about: 'Faturalarını ve aboneliklerini takip et. Bu seçenek alışkanlıkları, ölçümleri ve rutinleri de açar.', preset: 'Hayat için aç' },
   },
   loading: 'Planlayıcın açılıyor…',
   unreachable: 'Planlayıcının sunucusu yanıt vermiyor. Açılıyor ya da kapalı olabilir; bu sayfa kendiliğinden tekrar dener.',
@@ -276,7 +286,16 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
       `${year} aynı dönem · ${amount} derin iş · ${days} odaklı gün · ${shutdowns} kapanış`,
     planning: 'İleriye dönük plan',
     progress: (done, total) => `${done}/${total} hedef tamamlandı`, noGoals: 'Hedef yok', plan: 'Planla', monthly: 'Aylık derin iş', months: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'], future: 'Henüz gelmedi', noRecord: 'Kayıt yok', legend: ['0', '<30 dk', '30–60 dk', '1–2 sa', '2+ sa'], title: 'Yıl', prev: 'Önceki yıl', next: 'Sonraki yıl', current: 'Bu yıl', heat: 'Derin iş', days: 'Odaklı gün', streak: 'En uzun odak serisi', shutdowns: 'Kapanış yapılan gün', top: 'En çok odak alan konular', review: 'Yıl değerlendirmesi', good: 'Bu yıl neyi iyi yaptım?', change: 'Gelecek yıl neyi değiştireceğim?', go: 'Yıla git', time: (n) => Math.floor(n / 60) + ' sa ' + (n % 60) + ' dk' },
-  nav: { year: 'Yıl', home: 'Genel bakış', inbox: 'Görevler', countdown: 'Geri sayım', boards: 'Panolar', today: 'Bugün', week: 'Hafta', month: 'Ay', quarter: 'Çeyrek', focus: 'Odak', habits: 'Alışkanlıklar', metrics: 'Metrikler', shutdown: 'Kapanış', settings: 'Ayarlar', more: 'Daha fazla' },
+  nav: { grades: 'Notlar', timeReport: 'Zaman raporu', routines: 'Rutinler', bills: 'Faturalar', year: 'Yıl', home: 'Genel bakış', inbox: 'Görevler', countdown: 'Geri sayım', boards: 'Panolar', today: 'Bugün', week: 'Hafta', month: 'Ay', quarter: 'Çeyrek', focus: 'Odak', habits: 'Alışkanlıklar', metrics: 'Metrikler', shutdown: 'Kapanış', settings: 'Ayarlar', more: 'Daha fazla' },
+
+  grades: { title: 'Notlar', empty: 'Henüz ders eklenmedi.' },
+
+  timeReport: { title: 'Zaman raporu', empty: 'Henüz zaman raporu yok.' },
+
+  routines: { title: 'Rutinler', empty: 'Henüz rutin eklenmedi.' },
+
+  bills: { title: 'Faturalar', empty: 'Henüz fatura eklenmedi.' },
+
   save: { loading: 'Yükleniyor…', saved: 'Kaydedildi', saving: 'Kaydediliyor…', unsaved: 'Kaydediliyor…', error: 'Kaydedilmedi', conflict: 'Başka cihazdan güncellendi', offline: 'Çevrimdışı' },
   offlineNotice: 'Çevrimdışısın. Değişikliklerin bu ekranda duruyor; bağlantı gelince kaydedilecek.',
   conflictNotice: 'Bu sayfa başka bir cihazda değiştirildi. Şimdi o sürümü görüyorsun.',
@@ -600,7 +619,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   imported: (n) => `${n} sayfa yüklendi. Yenileniyor…`,
   restorePreview: 'Yedeği incele', restoreCount: (n: number) => `${n} belge`,
   restoreDates: 'Gün aralığı', restoreNoDays: 'Tarihli gün yok', restoreKinds: 'Belge türleri',
-  restoreKindNames: { day: 'Gün', week: 'Hafta', month: 'Ay', quarter: 'Çeyrek', year: 'Yıl', settings: 'Ayarlar', inbox: 'Gelen kutusu', boards: 'Panolar' } as Record<string, string>,
+  restoreKindNames: { day: 'Gün', week: 'Hafta', month: 'Ay', quarter: 'Çeyrek', year: 'Yıl', settings: 'Ayarlar', inbox: 'Gelen kutusu', boards: 'Panolar', courses: 'Dersler', routines: 'Rutinler', bills: 'Faturalar' } as Record<string, string>,
   restoreWarning: 'Mevcut eşleşen belgelerin üzerine yazılır.', restoreConfirm: 'Geri yükle',
   restoreError: 'Bu yedek geri yüklenemedi. Geçerli bir JSON yedeği seçip yeniden deneyin.',
   importFailed: (m) => `Yükleme başarısız: ${m}`,
