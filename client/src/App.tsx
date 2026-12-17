@@ -8,7 +8,7 @@ import type { HomeField } from './lib/drafts';
 import { OfflineQueue } from './components/OfflineQueue';
 import { SyncDetailsProvider } from './components/SyncDetails';
 import { ConflictDraft } from './components/ConflictDraft';
-import { defaultSettings, type Settings } from './lib/model';
+import { defaultSettings, fixedRailItem, navItemEnabled, phoneSlots, railOrder, type Settings } from './lib/model';
 import { dict, getLang, setLang, useT } from './lib/i18n';
 import { useA } from './lib/i18n-auth';
 import { ScreenLoading } from './components/Common';
@@ -59,6 +59,7 @@ const TimeReport = later(() => import('./screens/TimeReport'), 'TimeReport', 'ti
 const Routines = later(() => import('./screens/Routines'), 'Routines', 'routines');
 const Bills = later(() => import('./screens/Bills'), 'Bills', 'bills');
 const Shutdown = later(() => import('./screens/Shutdown'), 'Shutdown');
+const Personalize = later(() => import('./screens/Personalize'), 'Personalize');
 const SettingsScreen = later(() => import('./screens/Settings'), 'SettingsScreen');
 /** Fetches the screens not opened yet, one at a time, while the browser has nothing else to do. */
 function fetchAhead(skip: (need: Feature | 'signedOut') => boolean) {
@@ -174,6 +175,17 @@ function Unreachable({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+export function applyAppearance(textSize: Settings['textSize'], density: Settings['density']) {
+  document.documentElement.dataset.text = textSize === 'small' || textSize === 'large' ? textSize : 'default';
+  document.documentElement.dataset.density = density === 'compact' ? 'compact' : 'comfortable';
+}
+
+try {
+  applyAppearance(localStorage.getItem('sc-text') as Settings['textSize'], localStorage.getItem('sc-density') as Settings['density']);
+} catch {
+  applyAppearance(undefined, undefined);
+}
+
 function Planner() {
   const { value, update, status, retry } = useDoc<Settings>('settings', () => defaultSettings());
   // the planner stopped speaking of work (2026-10-22): a deep-work metric still under its old default name is renamed
@@ -184,9 +196,18 @@ function Planner() {
       update((s) => ({ ...s, metrics: s.metrics.map((m) => (m.id === 'deep' && OLD_DEEP.includes(m.name) ? { ...m, name } : m)) }));
     }
   }, [value?.metrics]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (!value) return;
+    applyAppearance(value.textSize, value.density);
+    try {
+      const { text, density } = document.documentElement.dataset;
+      localStorage.setItem('sc-text', text!);
+      localStorage.setItem('sc-density', density!);
+    } catch { /* Storage can be unavailable. */ }
+  }, [value?.textSize, value?.density, !!value]);
   if (!value) return <div className="loading-screen">{useT().loading}</div>;
   // the language stored with the settings wins, so every device shows the same one
-  if (!location.pathname.startsWith('/settings') && value.lang && value.lang !== getLang()) setLang(value.lang);
+  if (!location.pathname.startsWith('/settings') && location.pathname !== '/personalize' && value.lang && value.lang !== getLang()) setLang(value.lang);
   // "today" follows the day start chosen in Settings (midnight unless set later)
   setDayStart(value.dayStart ?? 0);
   setWeekStart(value.weekStart);
@@ -219,7 +240,7 @@ function route(path: string, startScreen?: string) {
     if (canonical !== arg) return { nav: section, el: <DateRedirect to={`/${section}/${canonical}`} /> };
   }
   switch (section) {
-    case '': return startScreen === 'day' ? { nav: 'day', el: <DateRedirect to={`/day/${today()}`} /> } : { nav: 'home', el: <Home /> };
+    case '': return startScreen === 'day' && !new URLSearchParams(location.search).has('customize') && !new URLSearchParams(location.search).has('overview') ? { nav: 'day', el: <DateRedirect to={`/day/${today()}`} /> } : { nav: 'home', el: <Home /> };
     case 'day': if (DATE.test(arg)) return { nav: 'day', el: <Day date={arg} key={arg} /> }; break;
     case 'week': if (/^\d{4}-W\d{2}$/.test(arg)) return { nav: 'week', el: <Week id={arg} key={arg} /> }; break;
     case 'month': if (MONTH.test(arg)) return { nav: 'month', el: <Month id={arg} key={arg} /> }; break;
@@ -251,13 +272,13 @@ function route(path: string, startScreen?: string) {
       const d = DATE.test(arg) ? arg : today();
       return { nav: 'shutdown', el: <Shutdown date={d} key={d} /> };
     }
+    case 'personalize': return { nav: 'settings', el: <Personalize /> };
     case 'settings': return { nav: 'settings', el: <SettingsScreen key={arg === 'status' ? 'server' : arg || 'planner'} /> };
   }
   return null;
 }
 
 /** The screens that belong to a part one can turn off. */
-const FEATURE_OF: Record<string, Feature | undefined> = { month: 'longTerm', quarter: 'longTerm', year: 'longTerm', inbox: 'inbox', boards: 'boards', countdown: 'countdown', habits: 'habits', metrics: 'metrics', grades: 'grades', timeReport: 'timeReport', routines: 'routines', bills: 'bills' };
 
 interface NavItem { id: string; href: string; label: string; icon: React.ReactNode; tour?: string }
 
@@ -305,7 +326,7 @@ function Shell() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  const on = (id: string) => !(FEATURE_OF[id] && !featureOn(settings, FEATURE_OF[id]!));
+  const on = (id: string) => navItemEnabled(settings, id);
   // a part turned off has no screen: its address leads to the overview
   useEffect(() => { if (!r || !on(r.nav)) navigate('/', true); }, [r?.nav, settings.features]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setMore(false), [path]);
@@ -320,7 +341,7 @@ function Shell() {
   }, []);
   const t = today();
 
-  const home: NavItem = { id: 'home', href: '/', label: T.nav.home, icon: <IconHome /> };
+  const home: NavItem = { id: 'home', href: settings.startScreen === 'day' ? '/?overview' : '/', label: T.nav.home, icon: <IconHome /> };
   const { value: inboxDoc } = useDoc<InboxDoc>('inbox', emptyInbox);
   // the rail counts what is due or started by today
   const inboxCount = inboxDoc?.items.filter((x) => inView(x, 'today')).length ?? 0;
@@ -359,10 +380,19 @@ function Shell() {
     </a>
   );
 
-  // the phone's bottom bar: four destinations and More
-  const phoneMain = [home, plan[0], ...(settings.phoneQuickCapture === false ? [plan[1]] : []), work[0]];
-  const agenda: NavItem = {id: 'agenda', href: '/agenda', label: T.calendarViews.agenda, icon: <IconDay />};
-  const phoneMore = [search,...(settings.phoneQuickCapture === false ? [] : [plan[1]]), agenda, boards, countdown, inbox, plan[2], plan[3], plan[4], work[1], work[2], ...personaItems, work[3], settingsItem].filter((x) => on(x.id));
+  const agenda: NavItem = { id: 'agenda', href: '/agenda', label: T.calendarViews.agenda, icon: <IconDay /> };
+  const railTools = [search, work[0], boards, countdown, work[1], work[2], ...personaItems, work[3]];
+  const railItems = new Map([home, inbox, ...plan, ...railTools, settingsItem].map(item => [item.id, item]));
+  const hidden = new Set(Array.isArray(settings.nav?.hidden) ? settings.nav.hidden : []);
+  const showOnRail = (item: NavItem) => on(item.id) && (fixedRailItem(item.id) || !hidden.has(item.id));
+  const customRailOrder = Array.isArray(settings.nav?.order) && settings.nav.order.length > 0;
+  const orderedRail = customRailOrder ? railOrder(settings).flatMap(id => {
+    const item = railItems.get(id);
+    return item && showOnRail(item) ? [item] : [];
+  }) : [];
+  const phoneMain = phoneSlots(settings);
+  const phoneMore = [search, plan[0], plan[1], work[0], agenda, boards, countdown, inbox, ...plan.slice(2), work[1], work[2], ...personaItems, work[3], settingsItem]
+    .filter(item => on(item.id) && !phoneMain.includes(item.id));
   const moreActive = phoneMore.some((x) => x.id === r?.nav);
 
   return (
@@ -371,20 +401,27 @@ function Shell() {
         <a href="/" className="mark" onClick={onLinkClick} title="Shutdown Complete">
           <Mark /><span className="sr-only">Shutdown Complete</span>
         </a>
-        <div className="rail-group">{link(home)}{on('inbox') && link(inbox)}</div>
-        <div className="rail-group" data-tour="nav-scales">{plan.filter((x) => on(x.id)).map((x) => link(x))}</div>
-        <span className="sep" aria-hidden="true" />
-        <div className="rail-group">{[search, work[0], boards, countdown, work[1], work[2], ...personaItems, work[3]].filter((x) => on(x.id)).map((x) => link(x))}</div>
+        {customRailOrder ? <div className="rail-group" data-tour="nav-scales">{orderedRail.map(item => link(item))}</div> : <>
+          <div className="rail-group">{[home, inbox].filter(showOnRail).map(item => link(item))}</div>
+          <div className="rail-group" data-tour="nav-scales">{plan.filter(showOnRail).map(item => link(item))}</div>
+          <span className="sep" aria-hidden="true" />
+          <div className="rail-group">{railTools.filter(showOnRail).map(item => link(item))}</div>
+        </>}
         <div className="bottom">
           {/* the keyboard shortcuts, one click away for those who never press ? (user, 2026-11-17) */}
           <button type="button" className="rail-item rail-keys" onClick={() => window.dispatchEvent(new CustomEvent('sc:help'))} aria-label={`${T.keys.title} (?)`}><IconKeyboard /><span className="tip" aria-hidden="true">{T.keys.title} · ?</span></button>
-          {link(settingsItem)}
+          {!customRailOrder && link(settingsItem)}
         </div>
       </nav>
 
       <nav className="tabbar" aria-label="Shutdown Complete">
-        {phoneMain.map((x) => link(x, 'tab-item'))}
-        {settings.phoneQuickCapture !== false && <button type="button" className="tab-item" aria-label={T.quickCapture.title} onClick={() => { setMore(false); setCapture(true); }}><IconPlus /><span className="label">{T.quickCapture.add}</span></button>}
+        {link(home, 'tab-item')}
+        {phoneMain.map(id => {
+          if (id === 'capture') return <button key={id} type="button" className="tab-item" aria-label={T.quickCapture.title}
+            onClick={() => { setMore(false); setCapture(true); }}><IconPlus /><span className="label">{T.quickCapture.add}</span></button>;
+          const item = id === 'agenda' ? agenda : railItems.get(id);
+          return item && link(item, 'tab-item');
+        })}
         <button ref={moreTrigger} type="button" className="tab-item" aria-expanded={more} aria-current={moreActive ? 'page' : undefined} onClick={() => { setCapture(false); setMore(true); }}>
           <IconMore />{attention > 0 && <span className="attn" aria-label={T.needsAttention(attention)} />}<span className="label">{T.nav.more}</span>
         </button>

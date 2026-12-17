@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { launch } from '../lib/browser.mjs';
+import { saveSettings } from '../lib/settings.mjs';
 import { client, startServer } from '../lib/server.mjs';
 import { demoAccount, iso } from '../lib/demo.mjs';
 
@@ -28,8 +29,9 @@ try {
     await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: srv.url }]);
     const page = await ctx.newPage();
     const tag = `${lang} ${theme} ${width}`;
-    await page.goto(srv.url + '/settings'); await page.locator('#s-theme').waitFor();
+    await page.goto(srv.url + '/personalize'); await page.locator('#s-theme').waitFor();
     await page.locator('[role=group][aria-labelledby=s-colour] button').nth(theme === 'light' ? 0 : 1).click();
+    await saveSettings(page);
     await api.put('inbox', fresh());
     const inbox = async () => (await api.get('inbox')).value;
     const dayDoc = async (d) => (await api.get('day:' + d)).value ?? { tasks: [] };

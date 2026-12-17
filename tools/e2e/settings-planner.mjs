@@ -16,9 +16,9 @@ const dir = join(tmpdir(), 'settings-review/planner');
 mkdirSync(dir,{recursive:true});
 let passed=0;
 const check=(name,ok)=>{if(!ok) throw new Error(name); passed++; console.log('PASS '+name);};
-const load=async()=>{await saveSettings(page);await page.goto(srv.url+'/settings'); await page.locator('#s-lang').waitFor();};
+const load=async()=>{await saveSettings(page);await page.goto(srv.url+'/personalize'); await page.locator('#s-lang').waitFor();};
 let current='';
-const openEditor=async id=>{current=id; const paths={'s-autofocus':'/focus#s-focus','s-metrics':'/metrics#s-metrics','s-ritual':'/shutdown/2026-11-27#s-ritual','s-tpl':'/templates','s-focus':'/focus#s-focus'};await saveSettings(page);await page.goto(srv.url+(paths[id]??('/settings#'+id)));await page.locator('#'+(id || 's-lang')).waitFor();if(id==='s-features')await card(id).locator('.set-toggle').click();};
+const openEditor=async id=>{current=id; const paths={'s-autofocus':'/focus#s-focus','s-metrics':'/metrics#s-metrics','s-ritual':'/shutdown/2026-11-27#s-ritual','s-tpl':'/templates','s-focus':'/focus#s-focus'};await saveSettings(page);const target=srv.url+(paths[id] ?? (!id || ['s-features','s-theme','s-hours','s-carry','s-unified','s-start-screen'].includes(id) ? '/personalize' + (id ? '#' + id : '') : '/settings#' + id));if(page.url()===target)await page.reload();else await page.goto(target);await page.locator('#'+(id || 's-lang')).waitFor();if(id==='s-features')await card(id).locator('.set-toggle').click();};
 const settle=async()=>{await page.waitForTimeout(1000);await openEditor(current);};
 const card=id=>page.locator(id==='s-focus' ? '.focus-settings-view #s-focus' : `section[aria-labelledby="${id}"]`);
 try {

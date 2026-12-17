@@ -43,14 +43,15 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const [history] = useState(recent);
   const locked = !!settingsFocus(settings).strict && active?.phase === 'focus';
   const destinations: [keyof typeof T.nav, string, string?, Feature?][] = [
-    ['year',`/year/${t.slice(0,4)}`,'Y','longTerm'],['home','/'],['today',`/day/${t}`,'T'],['week',`/week/${weekOf(t)}`,'W'],['month',`/month/${monthOf(t)}`,'M','longTerm'],['quarter',`/quarter/${quarterOf(t)}`,'Q','longTerm'],['focus','/focus','F'],['inbox','/tasks','I','inbox'],['habits','/habits','H','habits'],['metrics','/metrics',undefined,'metrics'],['boards','/boards',undefined,'boards'],['countdown','/countdown',undefined,'countdown'],['shutdown',`/shutdown/${t}`,'S'],['settings','/settings'],
+    ['year',`/year/${t.slice(0,4)}`,'Y','longTerm'],['home',settings.startScreen === 'day' ? '/?overview' : '/'],['today',`/day/${t}`,'T'],['week',`/week/${weekOf(t)}`,'W'],['month',`/month/${monthOf(t)}`,'M','longTerm'],['quarter',`/quarter/${quarterOf(t)}`,'Q','longTerm'],['focus','/focus','F'],['inbox','/tasks','I','inbox'],['habits','/habits','H','habits'],['metrics','/metrics',undefined,'metrics'],['boards','/boards',undefined,'boards'],['countdown','/countdown',undefined,'countdown'],['shutdown',`/shutdown/${t}`,'S'],['settings','/settings'],
     ['grades','/grades',undefined,'grades'], ['timeReport','/time',undefined,'timeReport'],
     ['routines','/routines',undefined,'routines'], ['bills','/bills',undefined,'bills'],
   ];
   const { user } = useAccount();
   const commands: Command[] = destinations.filter(([, , , f]) => !f || featureOn(settings,f)).map(([id,path,shortcut]) => ({id, label:id === 'year' ? T.year.go : T.nav[id], keywords:`${dict('en').nav[id]} ${dict('tr').nav[id]}`,shortcut,run:()=>navigate(path)}));
   const sections = [['s-hours','workday'],['s-notif','notifications'],['s-focus','focus'],['s-data','data']] as const;
-  for (const [id,name] of sections) commands.push({id, label:P.sections[name], keywords:dict('en').palette.sections[name]+' '+dict('tr').palette.sections[name],run:()=>navigateSection(id)});
+  commands.push({ id: 'personalize', label: T.personalize.title, keywords: `${dict('en').personalize.title} ${dict('tr').personalize.title}`, run: () => navigate('/personalize') });
+  for (const [id,name] of sections) commands.push({id, label:P.sections[name], keywords:dict('en').palette.sections[name]+' '+dict('tr').palette.sections[name],run:()=>id === 's-hours' ? navigate('/personalize#s-hours') : navigateSection(id)});
   for (const [id,label] of [['s-metrics',T.editMetrics],['s-ritual',T.editSteps],['s-tpl',T.editTemplates]]) { if(id !== 's-metrics' || featureOn(settings,'metrics')) commands.push({id,label,run:()=>navigateSection(id)}); }
   if(user.isAdmin) commands.push({id:'server-status',label:T.serverStatus.title,run:()=>navigate('/settings/status')});
   commands.push({id:'agenda',label:T.calendarViews.agenda,keywords:'agenda ajanda',shortcut:'A',run:()=>navigate('/agenda')});

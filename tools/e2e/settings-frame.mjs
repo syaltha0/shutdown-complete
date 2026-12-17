@@ -19,8 +19,8 @@ try {
   for (const [width, height] of [[1440,900],[1920,1080],[390,844]]) for (const theme of ['light','dark']) {
     await p.setViewportSize({ width, height });
     await p.addInitScript(t => { localStorage.setItem('sc-theme', t); localStorage.setItem('sc-motion', 'reduce'); }, theme);
-    for (const group of ['general','day','focus','calendars','data','account','server']) {
-      await p.goto(srv.url + '/settings/' + group);
+    for (const group of ['general','day','focus','calendars','data','account','server','personalize']) {
+      await p.goto(srv.url + (group === 'personalize' ? '/personalize' : '/settings/' + group));
       await p.locator('.settings-list').first().waitFor();
       await p.waitForTimeout(250);
       if (group === 'general' && width > 1000) {
@@ -33,8 +33,9 @@ try {
       }
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await p.screenshot({ path: `${dir}/${group}-${theme}-${width}.png` });
-      if (group === 'general') {
+      if (group === 'personalize') {
         const sw = p.locator('#s-capture-switch');
+        await sw.scrollIntoViewIfNeeded();
         const box = await sw.boundingBox();
         assert(box.width >= 44 && box.height >= 44);
         const checked = await sw.isChecked();
@@ -42,6 +43,7 @@ try {
         assert.equal(await sw.isChecked(), !checked);
         await p.locator('[aria-labelledby=s-features] .set-toggle').click();
         await p.screenshot({ path: `${dir}/features-${theme}-${width}.png` });
+        await saveSettings(p);
       }
       if (group === 'day') {
         const workload = p.locator('select[aria-labelledby=s-workload]');
@@ -68,5 +70,5 @@ try {
   assert.equal((await api.get('settings')).value.dailyWorkloadHours, 8);
   assert.equal(await p.locator('#s-workload-error').count(), 0);
   await writeFile(dir + '/measurements.json', JSON.stringify(measurements, null, 2));
-  console.log('PASS Settings frame: 54 captures, left-aligned frame, group history, legacy deep link, 44px switches, label toggle, workload select and control labels.');
+  console.log('PASS Settings frame: 60 captures, left-aligned frame, group history, legacy deep link, 44px switches, label toggle, workload select and control labels.');
 } finally { await browser.close(); srv.stop(); }

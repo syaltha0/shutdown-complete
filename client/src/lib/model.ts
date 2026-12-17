@@ -342,7 +342,7 @@ export interface DayTemplate {
   blocks: { start: number; end: number; label: string; note: string; kind: Kind; subject?: string }[];
 }
 
-/** The parts of the planner one can turn off (Settings -> Features); the day, its scales, focus and shutdown stay. */
+/** The parts of the planner one can turn off (Personalize -> Features); the day, its scales, focus and shutdown stay. */
 export const FEATURE_GROUPS = {
   core: ['inbox', 'longTerm', 'habits', 'metrics', 'routines', 'friends'],
   study: ['exams', 'grades', 'countdown'],
@@ -400,9 +400,56 @@ export function workDaysOf(s: Pick<Settings, 'workDays' | 'notify'>): number[] {
 }
 
 export interface ScheduleException { id: string; from: string; to: string; label: string; applies: 'all' | string[] }
+export interface NavigationPreferences {
+  order?: string[];
+  hidden?: string[];
+  phone?: string[];
+}
+
+export const RAIL_ITEMS = [
+  'home', 'inbox', 'day', 'week', 'month', 'year', 'quarter', 'search', 'focus',
+  'boards', 'countdown', 'habits', 'metrics', 'grades', 'timeReport', 'routines', 'bills', 'shutdown', 'settings',
+] as const;
+
+export const NAV_FEATURE: Readonly<Partial<Record<string, Feature>>> = {
+  month: 'longTerm', year: 'longTerm', quarter: 'longTerm',
+  inbox: 'inbox', boards: 'boards', countdown: 'countdown', habits: 'habits', metrics: 'metrics',
+  grades: 'grades', timeReport: 'timeReport', routines: 'routines', bills: 'bills',
+};
+
+export const fixedRailItem = (id: string) => id === 'home' || id === 'settings';
+
+export function navItemEnabled(settings: Settings, id: string) {
+  if (id === 'capture') return settings.phoneQuickCapture !== false;
+  const feature = NAV_FEATURE[id];
+  return !feature || featureOn(settings, feature);
+}
+
+export function railOrder(settings: Settings) {
+  const saved = Array.isArray(settings.nav?.order) ? settings.nav.order : [];
+  const known: readonly string[] = RAIL_ITEMS;
+  return [...new Set([...saved.filter(id => known.includes(id)), ...known])];
+}
+
+export function phoneSlots(settings: Settings) {
+  const defaults = ['day', ...(settings.phoneQuickCapture === false ? ['week', 'focus'] : ['focus', 'capture'])];
+  const known = [...RAIL_ITEMS.filter(id => id !== 'home'), 'agenda', 'capture'];
+  const saved = Array.isArray(settings.nav?.phone) ? settings.nav.phone.slice(0, 3) : [];
+  const slots = saved.map((id, index) => known.includes(id) && navItemEnabled(settings, id) && saved.indexOf(id) === index ? id : undefined);
+  return defaults.map((_, index) => {
+    if (slots[index]) return slots[index]!;
+    const fallback = [...defaults, ...known].find(id => !slots.includes(id) && navItemEnabled(settings, id))!;
+    slots[index] = fallback;
+    return fallback;
+  });
+}
+
 export interface Settings {
   home?: HomeLayout;
   homeScratchpad?: string;
+  nav?: NavigationPreferences;
+  textSize?: 'small' | 'default' | 'large';
+  density?: 'comfortable' | 'compact';
   defaultCaptureList?: string;
   smartTaskSyntax?: boolean;
   newTaskPosition?: 'top' | 'bottom';
@@ -493,6 +540,8 @@ export const defaultSettings = (lang: Lang = getLang()): Settings => {
     lang,
     weekStart: 1,
     unifiedTasks: false,
+    textSize: 'default',
+    density: 'comfortable',
     focus: defaultFocus(),
     startHour: 9,
     endHour: 17,

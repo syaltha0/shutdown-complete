@@ -16,7 +16,7 @@ try {
  const p = await ctx.newPage();
  for (const [width,height] of [[1920,1080],[390,844]]) {
   await p.setViewportSize({width,height}); await p.goto(srv.url+'/settings/general');
-  await p.locator('#s-lang').waitFor(); await p.keyboard.press('/');
+  await p.locator('#s-task-settings').waitFor(); await p.keyboard.press('/');
   const field = p.locator('.settings-search input'); await field.fill('saat');
   await p.locator('.settings-search-results [role=option]').first().waitFor(); assert(await p.locator('.settings-search-results [role=option]').count() <= 8); passed++;
   await p.screenshot({path:`${dir}/${width}-search.png`});

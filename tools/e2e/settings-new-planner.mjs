@@ -27,9 +27,9 @@ try {
  cal = await api.call('/api/calendar?from=2026-11-27&to=2026-11-27&tz=UTC');
  assert.equal(cal.body.days['2026-11-27'][0].title, title);
  const p = await ctx.newPage();
- await saveSettings(p);await p.goto(srv.url + '/settings/day');
+ await saveSettings(p);await p.goto(srv.url + '/personalize#s-block-length');
  await p.locator('[aria-labelledby=s-block-length] select').selectOption('45');
- await saveSettings(p);await p.goto(srv.url+'/settings/general');
+ await saveSettings(p);await p.goto(srv.url+'/personalize#s-start-screen');
  await p.locator('[aria-labelledby=s-start-screen]').getByRole('button', { name: 'Today', exact: true }).click();
  await saveSettings(p);await p.goto(srv.url+'/settings/focus');
  await p.locator('[aria-labelledby=s-quiet] input[type=checkbox]').check();

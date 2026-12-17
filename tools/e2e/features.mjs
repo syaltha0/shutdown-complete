@@ -44,7 +44,8 @@ try {
   const settingSearch = page.locator('.settings-search input');
   await settingSearch.fill('Time report');
   check('Settings search finds the feature list by a new feature name', await page.getByRole('option', { name: /^Features/ }).isVisible());
-  await settingSearch.press('Escape');
+  await settingSearch.press('Enter');
+  await page.waitForURL('**/personalize#s-features');
   const featuresRow = page.locator('.set-row').filter({ has: page.locator('#s-features') });
   await featuresRow.locator('.set-toggle').click();
   const editor = page.locator('#s-features-editor');
@@ -209,7 +210,7 @@ try {
   await page.emulateMedia({ media: 'screen' });
 
   // ---------- dark theme ----------
-  await page.goto(`${srv.url}/settings`);
+  await page.goto(`${srv.url}/personalize`);
   await page.getByRole('button', { name: 'Dark' }).click();
   await saveSettings(page);
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
@@ -223,7 +224,7 @@ try {
   await page.goto(`${srv.url}/metrics`);
   await page.waitForTimeout(1200);
   await shot(page, 'dark-metrics');
-  await page.goto(`${srv.url}/settings`);
+  await page.goto(`${srv.url}/personalize`);
   await page.getByRole('button', { name: 'Light' }).click();
   await saveSettings(page);
 

@@ -1,0 +1,62 @@
+/* Personalize shares the settings frame, section index and rows. */
+.personalize-layout { grid-template-columns: 180px minmax(0, 960px); gap: 0 32px; }
+.personalize-layout .settings { min-width: 0; }
+.personalize-layout .settings-group { font-size: 1.3125rem; }
+.personalize-layout .set-row .about h3 { font-size: 1.0625rem; }
+.personalize-layout .set-row .about p, .personalize-layout .settings-index a { font-size: .9375rem; }
+.personalize-layout .settings-list .set-row { padding-inline: var(--card-pad); }
+.settings-list .settings-moved { min-height: 44px; padding-block: 6px; }
+.settings-moved .card-link { white-space: normal; width: fit-content; }
+.personalize-rail li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto minmax(48px, auto);
+  align-items: center;
+  gap: 4px;
+  min-height: var(--row-height);
+  border-bottom: 1px solid var(--rule);
+}
+.personalize-rail li:last-child { border-bottom: 0; }
+.personalize-rail-name { overflow-wrap: anywhere; }
+.personalize-grip { cursor: grab; color: var(--muted); padding: 4px; }
+.personalize-grip:active { cursor: grabbing; }
+.personalize-grip svg { width: 16px; height: 16px; }
+.personalize-visibility {
+  display: flex;
+  position: relative;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 48px;
+  min-height: 44px;
+  padding-inline: 4px;
+  font-size: var(--fs-small);
+  text-align: end;
+}
+.personalize-phone { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+@media (max-width: 860px) {
+  .personalize-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .personalize-layout .settings-index {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-block: 6px;
+    background: var(--ground);
+  }
+  .personalize-layout .settings-group { scroll-margin-top: 64px; }
+}
+@media (max-width: 480px) {
+  .personalize-phone { grid-template-columns: minmax(0, 1fr); }
+  .personalize-layout .segmented button {
+    height: auto;
+    min-height: 36px;
+    min-width: 0;
+    padding-block: 5px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  .settings-tabs { flex-wrap: wrap; }
+}
+@media (pointer: coarse) {
+  .personalize-layout .settings-index a, .personalize-layout :is(button, select, a.btn) { min-height: 44px; }
+  .personalize-rail .btn.icon { min-width: 44px; }
+}
