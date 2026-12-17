@@ -123,3 +123,5 @@ export function parseBillAmount(input: string) {
 }
 
 export const defaultBillCurrency = (locale: string) => new Intl.Locale(locale).language === 'tr' ? 'TRY' : 'EUR';
+
+export const emptyBillsDoc = (locale: string): BillsDoc => ({ currency: defaultBillCurrency(locale), items: [] });

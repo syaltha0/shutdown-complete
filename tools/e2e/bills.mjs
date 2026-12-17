@@ -43,7 +43,7 @@ try {
 
   async function checkFit() {
     assert.deepEqual(await page.evaluate(() => {
-      const out = [...document.querySelectorAll('.bills-page :is(button, select, .bills-check), .bills-dialog :is(button, input, select, textarea)')]
+      const out = [...document.querySelectorAll('.bills-page :is(button, select, .bills-check), .bills-dialog :is(button, input, select, textarea), .shutdown-bills .btn')]
         .filter(element => {
           const bounds = element.getBoundingClientRect();
           return bounds.width && (bounds.left < 0 || bounds.right > innerWidth);
@@ -168,6 +168,60 @@ try {
   assert.equal(await screen.getByLabel('Para birimi').inputValue(), 'TRY');
   await checkFit();
   console.log('PASS  chosen currency persists and Turkish labels and TRY formatting fit at 360px');
+
+  const bills = (await api.get('bills')).value;
+  const due = (id, name, anchor, extra = {}) => ({ id, name, anchor, amount: 15, cycle: 'yearly', kind: 'bill', paid: [], ...extra });
+  await api.put('bills', { ...bills, currency: 'EUR', items: [...bills.items,
+    due('overdue', 'Water bill', '2026-05-12'), due('today', 'Phone bill', '2026-05-15'),
+    due('tomorrow', 'Power bill', '2026-05-16'), due('autopay', 'Cloud bill', '2026-05-14', { autopay: true }),
+  ] });
+  await api.put('settings', { ...enabled, lang: 'en' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(server.url);
+  const ahead = page.locator('.b-ahead');
+  const rentDay = ahead.locator('.b-calendar a[href="/day/2026-05-18"]');
+  await rentDay.getByText('Rent', { exact: true }).waitFor();
+  assert.ok((await rentDay.getAttribute('title')).includes(eur(100.50)));
+  assert.ok(!(await rentDay.textContent()).includes(eur(100.50)));
+  await capture('ahead-bills');
+
+  const shutdownUrl = `${server.url}/shutdown/2026-05-15`;
+  await page.goto(shutdownUrl);
+  const open = page.locator('section[aria-labelledby="open-h"]');
+  const reminders = open.getByRole('region', { name: 'Bills', exact: true });
+  const water = reminders.getByText('Water bill', { exact: true });
+  await water.waitFor();
+  assert.ok(await reminders.locator('time.bills-overdue[datetime="2026-05-12"]').isVisible());
+  assert.ok(await reminders.getByText('Phone bill', { exact: true }).isVisible());
+  assert.ok(await reminders.getByText('Power bill', { exact: true }).isVisible());
+  assert.equal(await reminders.getByText('Cloud bill', { exact: true }).count(), 0);
+  assert.equal(await reminders.getByText('Rent', { exact: true }).count(), 0);
+  assert.equal(await reminders.getByRole('link', { name: 'All bills' }).getAttribute('href'), '/bills');
+  await capture('shutdown-bills');
+  await page.setViewportSize({ width: 360, height: 800 });
+  await checkFit();
+  const markWaterPaid = reminders.getByRole('button', { name: /^Mark paid: Water bill/ });
+  assert.ok((await markWaterPaid.boundingBox()).height >= 44);
+  await markWaterPaid.click();
+  await water.waitFor({ state: 'hidden' });
+  await saved(value => value.items.find(bill => bill.id === 'overdue')?.paid.includes('2026-05-12'));
+  await page.reload();
+  await reminders.getByText('Power bill', { exact: true }).waitFor();
+  assert.equal(await water.count(), 0);
+  await reminders.getByRole('button', { name: /^Mark paid: Phone bill/ }).click();
+  await reminders.getByRole('button', { name: /^Mark paid: Power bill/ }).click();
+  await reminders.waitFor({ state: 'hidden' });
+  const paid = await saved(value => ['today', 'tomorrow'].every(id => value.items.find(bill => bill.id === id)?.paid.length));
+
+  await api.put('bills', { ...paid, items: paid.items.map(bill => bill.id === 'overdue' ? { ...bill, paid: [] } : bill) });
+  await api.put('settings', { ...enabled, lang: 'en', features: { ...enabled.features, bills: false } });
+  await page.goto(shutdownUrl);
+  await open.waitFor();
+  assert.equal(await reminders.count(), 0);
+  await page.goto(server.url);
+  await rentDay.waitFor();
+  assert.ok(!(await rentDay.getAttribute('title')).includes('Rent'));
+  console.log('PASS  Ahead shows a bill due in three days; Shutdown shows unpaid bills, persists payment, and hides bills when disabled');
 } finally {
   try {
     await browser?.close();
