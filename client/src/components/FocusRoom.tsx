@@ -286,7 +286,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
               // Move focus before the completed row disappears and the drawer shrinks.
               if (e.currentTarget === document.activeElement) taskToggle.current?.focus({ preventScroll: true });
               update(d => ({...d, tasks: d.tasks.map(x => x.id === t.id ? {...x, done: true} : x)}));
-            }} />{t.text}</label><button className="btn ghost" aria-pressed={(a?.task ?? pickedTask)?.id === t.id} onClick={() => focusTask(t)}>{T.roomTaskFocus}</button></div>)}
+            }} />{t.text}</label><button type="button" className="btn ghost" aria-label={T.roomTaskFocusLabel(t.text)} aria-pressed={(a?.task ?? pickedTask)?.id === t.id} onClick={() => focusTask(t)}>{T.roomTaskFocus}</button></div>)}
             <form onSubmit={e => {e.preventDefault(); if (draft.trim()) {update(d => ({...d, tasks: [...d.tasks, {id: uid(), text: draft.trim(), done: false}]})); setDraft('');}}}><input className="input" aria-label={T.captureTask} placeholder={T.captureTask} value={draft} onChange={e => setDraft(e.target.value)} /><button className="btn" type="submit">{T.roomTaskAdd}</button></form>
           </div></div>
         </section>
