@@ -293,7 +293,19 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
 
   grades: { title: 'Grades', empty: 'No courses yet.' },
 
-  timeReport: { title: 'Time report', empty: 'No time report yet.' },
+  timeReport: {
+    title: 'Time report', empty: 'No blocks in this period yet.',
+    thisWeek: 'This week', lastWeek: 'Last week', thisMonth: 'This month', lastMonth: 'Last month', custom: 'Custom',
+    from: 'From', to: 'To', invalidRange: 'Choose a start and end date in order.',
+    total: 'Total hours', focus: 'Focus hours', plan: 'Actual vs. planned',
+    planDetail: (planned: string, actual: string) => `${planned} planned · ${actual} actual`,
+    byProject: 'By project', byKind: 'By block kind', byDay: 'By day', activeDays: 'Days with blocks',
+    byLabel: 'By label', noProject: 'No project', noLabel: 'No label', other: 'Other labels',
+    label: 'Label', project: 'Project', hours: 'Hours', share: 'Share',
+    clearProject: (project: string) => `Clear filter: ${project}`,
+    hoursValue: (value: string) => `${value} h`,
+    export: 'Export CSV', csvColumns: ['Date', 'Start', 'End', 'Minutes', 'Hours', 'Kind', 'Project', 'Label', 'Focus minutes'],
+  },
 
   routines: { title: 'Routines', empty: 'No routines yet.' },
 
