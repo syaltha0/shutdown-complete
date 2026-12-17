@@ -44,6 +44,8 @@
   .bento .b-ahead .b-calendar a { padding: 4px 6px 10px; }
   .b-ahead .b-ahead-day { font-size: 13px; }
   .b-ahead .b-ahead-event { display: none; }
+  .bento .b-ahead .b-calendar .b-ahead-assessment { gap: 0; }
+  .b-ahead .b-ahead-assessment .b-ahead-event { display: flex; }
   .b-ahead .b-calendar i.on { top: 12px; right: 5px; }
   .b-ahead-over .b-round-action { flex-direction: row; gap: 10px; text-align: left; }
   .b-ahead-over .b-round { width: 40px; height: 40px; }

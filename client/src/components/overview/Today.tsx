@@ -1,6 +1,7 @@
 import { today, parseISODate, clockText } from "../../lib/dates";
 import { IconGrip } from "../Icons";
 import { useT } from "../../lib/i18n";
+import { awaitingScore, emptyGrades, parseGradeNumber } from "../../lib/grades";
 import { CardHead } from "./CardHead";
 import { emptyInbox, featureOn, type Item, type InboxDoc } from "../../lib/model";
 import { onLinkClick } from "../../lib/router";
@@ -15,15 +16,63 @@ import type { OverviewData } from "./data";
 import { IconInbox, IconMetrics, IconShutdown } from "../Icons";
 
 export function Today(data: OverviewData) {
+  return featureOn(data.settings, "grades") ? <TodayWithGrades {...data} /> : <TodayWithFeatures {...data} />;
+}
+
+type TodayData = OverviewData & { scoreRows?: React.ReactNode; scoreCount?: number };
+
+function TodayWithGrades(data: OverviewData) {
+  const { value, update } = useDoc("courses", emptyGrades);
+  const W = data.T.grades;
+  const awaiting = awaitingScore(value, data.t);
+  const scoreRows = awaiting.length > 0 ? <ul className="b-today-grades" aria-label={W.pendingScores}>
+    {awaiting.slice(0, 2).map(({ course, part }) => {
+      const text = `${course.name.trim() || W.untitled} · ${part.name.trim() || W.partName}`;
+      return <li key={`${course.id}:${part.id}`}>
+        <label>
+          <span className="b-open-text" title={text}>{text}</span>
+          <input className="input" type="text" inputMode="decimal" placeholder={W.score}
+            aria-label={W.enterScore(text)}
+            onKeyDown={event => {
+              if (event.key === "Enter") event.currentTarget.blur();
+              if (event.key === "Escape") {
+                event.currentTarget.value = "";
+                event.currentTarget.blur();
+              }
+            }}
+            onBlur={event => {
+              const input = event.currentTarget;
+              const draft = input.value;
+              input.value = "";
+              if (!value || parseGradeNumber(draft, value.scale.max) == null) return;
+              void update(doc => ({
+                ...doc,
+                courses: doc.courses.map(item => item.id !== course.id || item.archived ? item : {
+                  ...item,
+                  parts: item.parts.map(p => p.id !== part.id || p.score != null ? p : {
+                    ...p, score: parseGradeNumber(draft, doc.scale.max),
+                  }),
+                }),
+              }));
+            }} />
+        </label>
+      </li>;
+    })}
+    {awaiting.length > 2 && <li><a className="b-open-go" href="/grades" onClick={onLinkClick}>{W.moreScores(awaiting.length - 2)}</a></li>}
+  </ul> : undefined;
+  return <TodayWithFeatures {...data} scoreRows={scoreRows} scoreCount={awaiting.length} />;
+}
+
+function TodayWithFeatures(data: TodayData) {
   return featureOn(data.settings, "routines") ? <TodayWithRoutines {...data} /> : <TodayCard {...data} />;
 }
 
-function TodayWithRoutines(data: OverviewData) {
+function TodayWithRoutines(data: TodayData) {
   const { value } = useDoc("routines", emptyRoutines);
   return <TodayCard {...data} routines={routinesDueToday(value, data.t)} />;
 }
 
-function TodayCard({ T, settings, t, day, update, tasks: dayTasks, B, now, plan, routines = [] }: OverviewData & { routines?: Routine[] }) {
+function TodayCard({ T, settings, t, day, update, tasks: dayTasks, B, now, plan, routines = [], scoreRows, scoreCount = 0 }: TodayData & { routines?: Routine[] }) {
   const { value: inbox, update: updateInbox } = useDoc<InboxDoc>("inbox", emptyInbox);
   const unified = !!settings.unifiedTasks && featureOn(settings, "inbox");
   const incoming = unified ? (inbox?.items ?? []).filter(x => inView(x, 'today')) : [];
@@ -36,7 +85,7 @@ function TodayCard({ T, settings, t, day, update, tasks: dayTasks, B, now, plan,
   const doneToday = day?.tasks.filter(x => x.done && x.text.trim()) ?? [];
   const total = (day?.tasks.filter(x => x.text.trim()).length ?? 0) + incoming.length;
   const done = doneToday.length;
-  const remaining = tasks.length + metrics.length + Number(shutdown) + Number(inboxCount > 0) + routines.length;
+  const remaining = tasks.length + metrics.length + Number(shutdown) + Number(inboxCount > 0) + routines.length + scoreCount;
   const row = (icon: React.ReactNode, text: string, href: string, action: string, due = false) => <li className={`b-open-row${due ? " due" : ""}`}>
     <span className="b-open-icon" aria-hidden="true">{icon}</span><span className="b-open-text">{text}</span>
     <a className="b-open-go" href={href} onClick={onLinkClick} aria-label={`${text} · ${action}`}>{action}<span aria-hidden="true"> ›</span></a>
@@ -46,7 +95,7 @@ function TodayCard({ T, settings, t, day, update, tasks: dayTasks, B, now, plan,
   const empty = total === 0 && remaining === 0;
   // a light day keeps the big round add filling the room under the list; a long day shows the tasks that fit whole and
   // one "+n more" row instead of a half-cut task (user, 2026-11-21)
-  const sparse = !routines.length && remaining > 0 && tasks.length + Math.min(doneToday.length, 3) + Number(shutdown) + Number(metrics.length > 0) + Number(inboxCount > 0) <= 3;
+  const sparse = !scoreRows && !routines.length && remaining > 0 && tasks.length + Math.min(doneToday.length, 3) + Number(shutdown) + Number(metrics.length > 0) + Number(inboxCount > 0) <= 3;
   const content = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(tasks.length);
   useLayoutEffect(() => {
@@ -71,6 +120,7 @@ function TodayCard({ T, settings, t, day, update, tasks: dayTasks, B, now, plan,
     <CardHead title={B.today} aside={total > 0 && <span className="num" aria-label={T.tasksDone(done, total)}>{done}/{total}</span>} />
     {total > 0 && <div className="b-today-hairline" role="progressbar" aria-label={B.today} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-valuetext={T.tasksDone(done, total)}><i style={{ width: `${done / total * 100}%` }} /></div>}
     {!empty && <div className="b-today-content" ref={content}>
+    {scoreRows}
     {routines.length > 0 && <section className="b-today-routines" aria-label={T.routines.today}>
       <h3>{T.routines.today}</h3>
       <ul>
