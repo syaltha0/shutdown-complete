@@ -1,8 +1,10 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useT } from '../lib/i18n';
 import { today } from '../lib/dates';
-import { clearDrafts, describe, draftKeys, draftRevision, keysForPath, liveKeys, readDrafts, same, subscribeDrafts, toText, type Draft, type Section } from '../lib/drafts';
+import { clearDrafts, describe, draftKeys, draftRevision, finishFieldRestore, keysForPath, liveKeys, readDrafts, same, subscribeDrafts, toText, type Draft, type HomeField, type Section } from '../lib/drafts';
+import { isHomeCard, resolveHome, type HomeSize } from '../lib/homeLayout';
 import { restoreDraft, useDoc } from '../lib/useDoc';
+import { homeRegistry } from './overview/registry';
 
 /**
  * Shown when a save lost to another device (409): the local version was kept as a draft. A quiet note, then on request
@@ -25,22 +27,42 @@ function Note({ docKey, draft }: { docKey: string; draft: Draft }) {
   const T = useT(), D = T.draft;
   const [open, setOpen] = useState(false);
   const [reviewedVersion, setReviewedVersion] = useState<number | null>(null);
+  const [restoreField, setRestoreField] = useState<HomeField>();
   const [restoring, setRestoring] = useState(false);
   const [restoreResult, setRestoreResult] = useState<'changed' | 'failed' | null>(null);
   const [copied, setCopied] = useState(false);
   const { value: server, version } = useDoc<unknown>(docKey, () => null);
   const comparisonChanged = reviewedVersion != null && reviewedVersion !== version;
   const ask = reviewedVersion != null && !comparisonChanged;
+  const fields = Object.keys(draft.scope?.fields ?? {}) as HomeField[];
+  const fieldLabel = (field: HomeField) => field === 'home' ? T.homeEdit.restoreLayout : T.homeEdit.restoreNote;
   const sides = useMemo(() => {
-    const a = describe(docKey, server, D.words), b = describe(docKey, draft.value, D.words);
-    return { a, b, hidden: !same(server, draft.value) && a.every((s, i) => same(s.lines, b[i].lines)) };
-  }, [docKey, server, draft, D]);
+    const sections = (value: unknown) => {
+      const sections = !draft.scope || draft.scope.other ? describe(docKey, value, D.words) : [];
+      const settings = value as Record<string, unknown> | null;
+      if (draft.scope?.fields.home) {
+        const { layout, future } = resolveHome(settings?.home);
+        const lines = layout?.cards.map(card => isHomeCard(card.id)
+          ? [homeRegistry[card.id].title(T), T.homeEdit.sizes[card.size as HomeSize], card.hidden && T.homeEdit.show].filter(Boolean).join(' · ')
+          : card.id);
+        sections.push({ title: T.homeTitle, lines: lines ?? [future ? T.homeEdit.future : T.homeEdit.reset] });
+      }
+      if (draft.scope?.fields.homeScratchpad) sections.push({
+        title: D.words.notes, lines: typeof settings?.homeScratchpad === 'string' ? settings.homeScratchpad.split('\n') : [], prose: true,
+      });
+      return sections;
+    };
+    const a = sections(server), b = sections(draft.value);
+    return { a, b, hidden: (!draft.scope || draft.scope.other) && !same(server, draft.value) && a.every((s, i) => same(s.lines, b[i].lines)) };
+  }, [docKey, server, draft, D, T]);
   const copy = () => {
     navigator.clipboard?.writeText(sides.hidden ? JSON.stringify(draft.value, null, 2) : toText(sides.b)).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); }, () => { /* the clipboard is not available */ });
   };
   const confirmRestore = async (reviewed: number) => {
     setRestoring(true);
-    const result = await restoreDraft(docKey, draft.value, reviewed);
+    const change = restoreField && draft.scope?.fields[restoreField];
+    const result = await restoreDraft(docKey, change || draft.value, reviewed, restoreField);
+    if (result === 'saved' && restoreField) finishFieldRestore(draft, restoreField);
     setRestoring(false);
     setReviewedVersion(null);
     setRestoreResult(result === 'saved' ? null : result);
@@ -67,13 +89,16 @@ function Note({ docKey, draft }: { docKey: string; draft: Draft }) {
             {restoreResult === 'failed' && <span>{D.restoreFailed}</span>}
             {ask ? (
               <>
-                <span>{D.restoreAsk}</span>
+                <span>{restoreField === 'home' ? T.homeEdit.restoreLayoutAsk : restoreField === 'homeScratchpad' ? T.homeEdit.restoreNoteAsk : D.restoreAsk}</span>
                 <button type="button" className="btn primary" disabled={restoring} onClick={() => { void confirmRestore(reviewedVersion); }}>{D.restoreYes}</button>
                 <button type="button" className="btn ghost" disabled={restoring} onClick={() => setReviewedVersion(null)}>{D.cancel}</button>
               </>
             ) : (
               <>
-                <button type="button" className="btn" disabled={restoring || version == null} onClick={() => { setRestoreResult(null); setReviewedVersion(version); }}>{D.restore}</button>
+                {fields.map(field => <button key={field} type="button" className="btn" disabled={restoring || version == null}
+                  onClick={() => { setRestoreField(field); setRestoreResult(null); setReviewedVersion(version); }}>{fieldLabel(field)}</button>)}
+                {(!draft.scope || draft.scope.other) && <button type="button" className="btn" disabled={restoring || version == null}
+                  onClick={() => { setRestoreField(undefined); setRestoreResult(null); setReviewedVersion(version); }}>{D.restore}</button>}
                 <button type="button" className="btn ghost" onClick={copy}>{copied ? D.copied : D.copy}</button>
               </>
             )}

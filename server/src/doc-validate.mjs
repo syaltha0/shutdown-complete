@@ -40,6 +40,14 @@ const boardTemplate = shape({
 });
 const taskTemplateItem = shape({ text: string, tags: optional(strings), steps: optional(array((step) => taskTemplateItem(step))) });
 
+const homeEntry = (value) => object(value) && string(value.id) && value.id.length > 0 &&
+  value.id.length <= 128 && string(value.size) && boolean(value.hidden) && object(value.options) &&
+  Buffer.byteLength(JSON.stringify(value.options)) <= 4096;
+const home = (value) => object(value) && Number.isSafeInteger(value.version) && (
+  value.version > 1 ||
+  (value.version === 1 && Array.isArray(value.cards) && value.cards.length <= 32 && value.cards.every(homeEntry))
+);
+
 const validators = {
   day: shape({
     columns: array(column), tasks: items, notes: string, metrics: object, shutdown,
@@ -50,6 +58,7 @@ const validators = {
   quarter: shape({ goals: items, notes: string, checkin: optional(shape({ choices: object })), carried: optional(object) }),
   year: shape({ good: string, change: string, less: optional(string), intention: optional(string) }),
   settings: shape({
+    home, homeScratchpad: (value) => string(value) && value.length <= 8000,
     // The client overlays settings on the defaults, including the original metric and ritual lists.
     metrics: optional(array(shape({ id: string, name: string, unit: string, kind: string }))),
     ritual: optional(array(shape(textItem))), focus: optional(nullable(shape({ breaks: optional(array(object)) }))),

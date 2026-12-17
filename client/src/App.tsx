@@ -3,7 +3,8 @@ import { setNotificationSettings } from './lib/pwa';
 import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { api, signedOut, type AuthState, type User } from './lib/api';
 import { navigate, navigateSection, onLinkClick, usePath } from './lib/router';
-import { useDoc, restorePending } from './lib/useDoc';
+import { useDoc, restorePending, type SaveStatus } from './lib/useDoc';
+import type { HomeField } from './lib/drafts';
 import { OfflineQueue } from './components/OfflineQueue';
 import { ConflictDraft } from './components/ConflictDraft';
 import { defaultSettings, type Settings } from './lib/model';
@@ -84,8 +85,13 @@ function Stagger() {
   return null;
 }
 
-interface SettingsCtx { settings: Settings; update: (fn: (s: Settings) => Settings) => void }
-export const SettingsContext = createContext<SettingsCtx>({ settings: defaultSettings(), update: () => {} });
+interface SettingsCtx {
+  settings: Settings;
+  update: (fn: (s: Settings) => Settings, field?: HomeField) => void | Promise<void>;
+  status?: SaveStatus;
+  retry?: () => void;
+}
+export const SettingsContext = createContext<SettingsCtx>({ settings: defaultSettings(), update: () => {}, status: 'loading', retry: () => {} });
 export const useSettings = () => useContext(SettingsContext);
 const AccountContext = createContext<{ user: User; source: string; mail: boolean; attention: number; announcement?: AuthState['announcement']; refresh: () => void } | null>(null);
 export const useAccount = () => useContext(AccountContext)!;
@@ -147,7 +153,7 @@ function Unreachable({ onRetry }: { onRetry: () => void }) {
 }
 
 function Planner() {
-  const { value, update } = useDoc<Settings>('settings', () => defaultSettings());
+  const { value, update, status, retry } = useDoc<Settings>('settings', () => defaultSettings());
   // the planner stopped speaking of work (2026-10-22): a deep-work metric still under its old default name is renamed
   const OLD_DEEP = ['Deep work', 'Derin çalışma'];
   useEffect(() => {
@@ -166,7 +172,7 @@ function Planner() {
   setDateFormat(value.dateFormat);
   setNotificationSettings(value);
   return (
-    <SettingsContext.Provider value={{ settings: { ...defaultSettings(), ...value }, update }}>
+    <SettingsContext.Provider value={{ settings: { ...defaultSettings(), ...value }, update, status, retry }}>
       {/* a new account sets up its workday first; accounts that already took the tour never see this */}
       {!value.setupDone && !value.tourDone ? <Suspense fallback={<ScreenLoading full />}><Welcome /></Suspense> : <Shell />}
     </SettingsContext.Provider>
