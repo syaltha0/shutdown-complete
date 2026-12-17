@@ -163,10 +163,6 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
         event.preventDefault();
         dismiss();
       }}>
-      <div className="room-top">
-        <span className="room-cycle num">{T.sessionN(cycleNo, f.longEvery)}</span>
-        <button type="button" className="btn ghost room-leave" onClick={leave}><IconX />{T.roomLeave}</button>
-      </div>
       <div className="room-stage">
         <div className="room-ring" data-paused={paused}>
           <div className="room-arc">
@@ -197,6 +193,10 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
         </div>
         {skip.asking && a && <SkipChoice a={a} skip={skip} />}
       </div>
+      <div className="room-top">
+        <span className="room-cycle num">{T.sessionN(cycleNo, f.longEvery)}</span>
+        <button type="button" className="btn ghost room-leave" onClick={leave}><IconX />{T.roomLeave}</button>
+      </div>
       <footer className="room-footer">
         <details ref={soundMenu} className="room-sound" onToggle={e => { if (e.currentTarget.open) setTasksOpen(false); }}>
           <summary className="btn ghost">{T.ambientLabel}{sound && ` · ${T.ambient[sound]}`}</summary>
@@ -221,7 +221,11 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
             onClick={() => { if (soundMenu.current) soundMenu.current.open = false; setTasksOpen(!tasksOpen); }}>{T.tasks} ({tasks.length})</button>
           {/* always there, so it can slide: closed it folds to nothing and is out of the tab order */}
           <div id={taskDrawerId} className="room-task-drawer" inert={!tasksOpen}><div className="room-task-body">
-            {tasks.map(t => <div className="room-task-row" key={t.id}><label><input className="check" type="checkbox" checked={false} onChange={() => update(d => ({...d, tasks: d.tasks.map(x => x.id === t.id ? {...x, done: true} : x)}))} />{t.text}</label><button className="btn ghost" aria-pressed={(a?.task ?? pickedTask)?.id === t.id} onClick={() => focusTask(t)}>{T.roomTaskFocus}</button></div>)}
+            {tasks.map(t => <div className="room-task-row" key={t.id}><label><input className="check" type="checkbox" checked={false} onChange={e => {
+              // Move focus before the completed row disappears and the drawer shrinks.
+              if (e.currentTarget === document.activeElement) taskToggle.current?.focus({ preventScroll: true });
+              update(d => ({...d, tasks: d.tasks.map(x => x.id === t.id ? {...x, done: true} : x)}));
+            }} />{t.text}</label><button className="btn ghost" aria-pressed={(a?.task ?? pickedTask)?.id === t.id} onClick={() => focusTask(t)}>{T.roomTaskFocus}</button></div>)}
             <form onSubmit={e => {e.preventDefault(); if (draft.trim()) {update(d => ({...d, tasks: [...d.tasks, {id: uid(), text: draft.trim(), done: false}]})); setDraft('');}}}><input className="input" aria-label={T.captureTask} placeholder={T.captureTask} value={draft} onChange={e => setDraft(e.target.value)} /><button className="btn" type="submit">{T.roomTaskAdd}</button></form>
           </div></div>
         </section>

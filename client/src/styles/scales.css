@@ -640,6 +640,10 @@ button.bp-chip:hover { background: var(--raised); }
   .fc-nav button { padding-inline: 6px; white-space: nowrap; font-size: 13px; }
   .focus-config .focus-range input[type=range] { min-height: 40px; }
 }
+@media (pointer: coarse) {
+  .focus-config .focus-range input[type=range],
+  .skip-card .skip-actions .skip-back { min-height: 44px; }
+}
 
 /* Two cards on the right share the column in equal halves; with Focus together last (lined up with the chart), Today
    and the sessions share what is above it equally. Inside a stretched card the content spreads instead of leaving an

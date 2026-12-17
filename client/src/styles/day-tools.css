@@ -44,11 +44,11 @@ dialog.focus-room {
 }
 @keyframes room-in { from { opacity: 0; } }
 .room-top, .room-footer { align-items: center; padding-inline: clamp(0px, 1.8vw, 24px); }
-.room-top { display: flex; justify-content: space-between; gap: 12px; }
+.room-top { grid-row: 1; display: flex; justify-content: space-between; gap: 12px; }
 .room-top .room-cycle { padding-inline: 12px; color: var(--muted); font-size: 14px; }
 .room-top .room-leave, .room-footer .btn.ghost { color: var(--muted); }
 .room-top .room-leave:hover, .room-footer .btn.ghost:hover { color: var(--text); }
-.room-stage { display: grid; justify-items: center; align-self: center; justify-self: center; width: min(100%, 40rem); min-width: 0; }
+.room-stage { grid-row: 2; display: grid; justify-items: center; align-self: center; justify-self: center; width: min(100%, 40rem); min-width: 0; }
 .room-ring { position: relative; width: min(412px, 84vw, 46svh); aspect-ratio: 1; container-type: inline-size; }
 .room-arc { position: absolute; inset: 0; transition: opacity 300ms ease; }
 .room-arc svg { display: block; width: 100%; height: 100%; animation: room-arc-in 320ms var(--ease-out) both; }
