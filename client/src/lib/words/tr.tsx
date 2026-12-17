@@ -176,7 +176,7 @@ export const tr: Words = {
     statusTitle: 'Sunucu durumu',
   },
   settingGroups: { profile: 'Profil', security: 'Giriş ve güvenlik', sessions: 'Cihazlar ve oturumlar', apps: 'Görev uygulamaları', danger: 'Hassas işlemler', signups: 'Kayıtlar', users: 'Hesaplar' },
-  settingDescriptions: { startScreen: 'Uygulamayı açtığında göreceğin sayfayı seç.', blockLength: 'Yeni zaman bloklarının başlangıç süresini seç.', appointmentBuffer: 'Boş aralık önerirken takvim randevularından önce ve sonra hazırlık payı bırak.', weekStart: 'Haftalık takvimin hangi gün başlayacağını seç.', quietHours: 'Her gün bu saatler arasında hatırlatmaları duraklat.', quietAfterShutdown: 'Günü kapattıktan sonra hatırlatmalar bir sonraki planlama günü başlayana kadar bekler. Sabit sessiz saatler etkin değilse süren bir odak oturumu bitişini yine bildirir.', exceptions: 'Tatillerde ve izin günlerinde tekrarlayan blokları atla.' },
+  settingDescriptions: { startScreen: 'Uygulamayı açtığında göreceğin sayfayı seç.', blockLength: 'Yeni zaman bloklarının başlangıç süresini seç.', appointmentBuffer: 'Boş aralık önerirken takvim randevularından önce ve sonra hazırlık payı bırak.', weekStart: 'Haftalık takvimin hangi gün başlayacağını seç.', quietHours: 'Her gün bu saatler arasında hatırlatmaları duraklat.', quietAfterShutdown: 'Günü kapattıktan sonra hatırlatmalar ertesi planlama günü başlayana kadar bekler. Sessiz saatler kapalıysa süren odak oturumunun bitişi yine bildirilir.', exceptions: 'Tatillerde ve izin günlerinde tekrarlayan blokları atla.' },
   quietAfterShutdown: 'Gün kapanınca sessiz',
   blockLength: 'Varsayılan blok süresi', appointmentBuffer: 'Randevu tamponu', startScreen: 'Açılış ekranı', moveUp: 'Yukarı taşı', moveDown: 'Aşağı taşı',
   firstDayOfWeek: "Haftanın ilk günü",
@@ -264,7 +264,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   },
   calendarViews: {planDay: 'Günü planla', month: 'Ay', week: 'Hafta', day: 'Gün', agenda: 'Ajanda', jump: 'Tarihe git', more: 'Daha fazla göster', empty: 'Henüz plan yok'}, roomTaskFocus: 'Buna odaklan',
   roomTaskFocusLabel: (t) => `${t} görevine odaklan`,
-  roomTimerLabel: (phase, countUp) => countUp ? `${phase} geçen süre` : `${phase} zamanlayıcı`,
+  roomTimerLabel: (phase, countUp) => countUp ? `${phase} · geçen süre` : `${phase} zamanlayıcısı`,
   roomTaskAdd: 'Görev ekle',
   pushClosed: 'Uygulama kapalıyken de',
   pushBody: 'Planladığın bir blok başlamak üzere. Planını aç.',
@@ -815,7 +815,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
   draftSummary: (placed, unplaced, finish) => {
     const parts = [`${placed} yerleşti`];
     if (unplaced > 0) parts.push(`${unplaced} sığmadı`);
-    if (finish) parts.push(`${finish}’te biter`);
+    if (finish) parts.push(`Bitiş ${finish}`);
     return parts.join(' · ');
   },
   draftTasksHeading: 'Yerleştirilecek görevler',
@@ -1128,7 +1128,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     apiScopeCaptureShort: 'yakala', apiScopeReadShort: 'oku',
     apiTokenMake: 'Belirteç oluştur',
     apiTokenMadeFor: (n) => `${n} için API belirteci:`,
-    apiTokenOnlyNow: 'Yalnızca şimdi gösteriliyor. Authorization: Bearer başlığıyla gönder; istediğin zaman buradan iptal edebilirsin.',
+    apiTokenOnlyNow: 'Yalnızca bu kez gösteriliyor. İsteklerde Authorization: Bearer başlığıyla gönder; dilediğin zaman buradan iptal edebilirsin.',
     apiTokenCopy: 'API belirtecini kopyala',
     apiTokenRevoke: (n) => `${n} API belirtecini iptal et`,
     apiTokensRevokeConfirm: 'Tüm API belirteçleri iptal edilsin mi?',
@@ -1571,9 +1571,9 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     pastLocked: 'Bugün ve geçmiş günler Gün ekranında revize edilir.',
     cantMovePast: 'Burada yalnızca gelecek günlerin blokları taşınabilir.',
     noFreeSlot: 'O günde bu uzunlukta boş aralık yok.',
-    moveConflict: 'Taşınamadı — gün değişti, tekrar deneyin',
-    moved: (label, day, time) => `“${label}” ${day} ${time} saatine taşındı.`,
-    movedSnapped: (label, day, time) => `“${label}” ${day} ${time} saatine taşındı (en yakın boş aralık).`,
+    moveConflict: 'Taşınamadı: gün değişti, tekrar dene.',
+    moved: (label, day, time) => `“${label}” taşındı: ${day} ${time}.`,
+    movedSnapped: (label, day, time) => `“${label}” taşındı: ${day} ${time} (en yakın boş aralık).`,
     undone: 'Taşıma geri alındı.',
   },
   undo: 'Geri al', deleted: (what) => `Silindi: ${what}`, metricWord: 'metrik',
