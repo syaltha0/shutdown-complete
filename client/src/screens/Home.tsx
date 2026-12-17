@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useWholeRows } from './useWholeRows';
 import { featureOn } from "../lib/model";
 import { defaultHome } from "../lib/homeLayout";
@@ -20,6 +20,14 @@ export function Home() {
   const grid = useRef<HTMLDivElement>(null);
   const editor = useHomeEditor(grid);
   const { session, layout, future } = editor;
+  // /?customize=1 (from Personalize) opens the editor once the layout has loaded; the query then leaves the address
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || session || editor.busy || !new URLSearchParams(location.search).has('customize')) return;
+    opened.current = true;
+    history.replaceState(history.state, '', location.pathname + location.hash);
+    editor.start();
+  }, [session, editor.busy]); // eslint-disable-line react-hooks/exhaustive-deps
   const cards = editor.visible(layout ?? (session ? editor.seed : stock));
   useWholeRows(grid, '.b-open-row, .b-open-done li, .b-open-done > span', '.b-today-content');
   return (

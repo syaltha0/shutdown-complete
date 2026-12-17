@@ -98,8 +98,10 @@ try {
   await page.waitForURL('**/day/*');
   await open('personalize-home');
   await row('s-overview-layout').getByRole('link').click();
-  await page.waitForURL('**/?customize=1');
-  await page.locator('.home').waitFor();
+  // the link opens the overview editor straight away; the query leaves the address
+  await page.getByRole('button', { name: 'Done', exact: true }).waitFor();
+  await page.waitForURL(url => !url.search.includes('customize'));
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await open('personalize-home');
   await row('s-overview-reset').getByRole('button').click();
   await page.getByRole('dialog').locator('button').last().click();
