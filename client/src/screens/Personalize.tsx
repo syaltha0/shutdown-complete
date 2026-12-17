@@ -30,9 +30,18 @@ function PersonalizeContent() {
     { id: 'features', label: P.features, Component: FeatureSettings },
   ].map(section => ({ ...section, id: 'personalize-' + section.id }));
 
+  // arriving from settings search (or a link) with a row in the address: bring it into view and mark it briefly,
+  // here too, because this page mounts after the search has already tried
   useEffect(() => {
     const target = document.getElementById(location.hash.slice(1));
-    target?.focus({ preventScroll: true });
+    if (!target) return;
+    const row = target.closest<HTMLElement>('.set-row');
+    row?.scrollIntoView({ block: 'center' });
+    target.focus({ preventScroll: true });
+    if (!row) return;
+    row.classList.add('settings-search-highlight');
+    const t = window.setTimeout(() => row.classList.remove('settings-search-highlight'), 1500);
+    return () => window.clearTimeout(t);
   }, []);
 
   return <SettingsFrame tab="personalize">

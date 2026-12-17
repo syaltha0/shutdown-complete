@@ -15,7 +15,7 @@ const phone = { width: 390, height: 844 };
 try {
   const api = await demoAccount(client(server.url), { lang: 'en', history: 0 });
   const account = (await api.get('settings')).value;
-  await api.put('settings', { ...account, home: {} });
+  await api.put('settings', { ...account, home: { version: 1, cards: [] } }); // a saved (empty) overview layout, so the reset action shows
   const context = await browser.newContext({ viewport: desktop, reducedMotion: 'reduce' });
   await context.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: server.url }]);
   const page = await context.newPage();
