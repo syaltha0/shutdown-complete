@@ -1,14 +1,16 @@
 import { ProseArea } from '../../components/ProseArea';
 // A project open: its head, members, board tabs and the board picked; old board links.
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { DocNotice, SaveStamp } from '../../components/Common';
 import { IconBoard, IconLeft, IconMore, IconPlus } from '../../components/Icons';
+import { OverlayDialog } from '../../components/OverlayDialog';
+import { ActionRow } from '../../components/SettingRow';
 import { api } from '../../lib/api';
 import { useT } from '../../lib/i18n';
 import { emptyTeam, type Board, type ProjectData, type TeamDoc } from '../../lib/model';
 import { navigate, onLinkClick } from '../../lib/router';
 import { useSocial } from '../../lib/social';
-import { refreshTeams, useTeams, type Team } from '../../lib/teams';
+import { refreshTeams, useTeams, type Team, type TeamHistoryEntry } from '../../lib/teams';
 import { insertAt, offerUndo } from '../../lib/undo';
 import { dropKey, refreshKey, useDoc } from '../../lib/useDoc';
 import { markOpened } from '../../lib/boards';
@@ -88,7 +90,7 @@ function ProjectView({ data, set, base, bid, card, status, error, retry, team }:
                 <Faces members={team.members} /><span>{T.kbMembers}</span>
               </button>
               <Pop open={menu === 'people'} onClose={() => setMenu(null)} title={T.kbMembers} align="right" className="kb-people-pop">
-                <Members team={team} />
+                <Members key={team.id} team={team} />
               </Pop>
             </div>
           )}
@@ -176,10 +178,50 @@ function Members({ team }: { team: Team }) {
               ))}
             </ul>
           ) : <p className="muted kb-people-none">{social ? T.kbNoFriends : '…'} {social && <a className="card-link" href="/focus" onClick={onLinkClick}>{T.kbToFriends}</a>}</p>}
+          <MembershipHistory teamId={team.id} />
         </>
       )}
     </div>
   );
+}
+
+function MembershipHistory({ teamId }: { teamId: string }) {
+  const T = useT();
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return <>
+    <div className="settings-list kb-history-action">
+      <ActionRow id={id} title={T.kbHistory.title} about={T.kbHistory.about} onClick={() => setOpen(true)} />
+    </div>
+    {open && <OverlayDialog title={T.kbHistory.title} className="sheet kb-sheet"
+      onKeyDown={(event) => { if (event.key === 'Escape') event.stopPropagation(); }} onClose={() => setOpen(false)}>
+      <HistoryEntries teamId={teamId} />
+    </OverlayDialog>}
+  </>;
+}
+
+function HistoryEntries({ teamId }: { teamId: string }) {
+  const T = useT();
+  const [entries, setEntries] = useState<TeamHistoryEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let current = true;
+    api.teamHistory(teamId).then(
+      (history) => { if (current) setEntries(history); },
+      () => { if (current) setFailed(true); },
+    );
+    return () => { current = false; };
+  }, [teamId]);
+  if (failed) return <p role="status">{T.kbCouldNot}</p>;
+  if (!entries) return <p role="status">{T.save.loading}</p>;
+  if (!entries.length) return <p role="status">{T.kbHistory.empty}</p>;
+  const date = new Intl.DateTimeFormat(T.locale, { dateStyle: 'medium', timeStyle: 'short' });
+  return <ol className="kb-history">
+    {entries.map((entry) => <li key={entry.id}>
+      <div>{T.kbHistory[entry.action](entry.actorName, entry.subjectName)}</div>
+      <time className="muted" dateTime={entry.at}>{date.format(new Date(entry.at))}</time>
+    </li>)}
+  </ol>;
 }
 
 /** An old link to a board (before projects): to the board in its project. */

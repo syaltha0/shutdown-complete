@@ -8,14 +8,14 @@ import { DayChips } from '../components/TemplatesDialog';
 import { SettingsIndex } from '../components/SettingsIndex';
 import { TaskImport } from './TaskImport';
 
-import { useExportDownload } from './Publication';
+import { FocusSessionsExport, useExportDownload } from './Publication';
 import { useEffect, useRef, useState } from 'react';
 import { SettingsContext, useSettings } from '../App';
 import { SettingsDrafts, useSettingsDraft, useSettingsDraftStatus } from '../lib/settingsDraft';
 import { NotificationSettings } from '../components/NotificationSettings';
 import { IconCalendar, IconX } from '../components/Icons';
 import { api, ApiError, type CalendarFeedState } from '../lib/api';
-import { refreshCalendars, useCalendar, viewerZone } from '../lib/calendar';
+import { checkCalendar, refreshCalendars, useCalendar, type CalendarCheck } from '../lib/calendar';
 import { interruptionReserves } from '../lib/forecast';
 import { clock, clockOf, today } from '../lib/dates';
 import { navigate, onLinkClick, settingsGroupForSection, usePath } from '../lib/router';
@@ -437,6 +437,7 @@ function DataRows() {
           ...(['markdown', 'blocks', 'metrics'] as const).map((f) => ({ key: f, label: { markdown: W.downloadMarkdown, blocks: W.downloadBlocks, metrics: W.downloadMetrics }[f], hint: W.downloadHints[f], onSelect: () => void exporter.download(f) })),
         ]} />
       </SettingRow>
+      <FocusSessionsExport />
       <SettingRow id="s-import" {...settingMetadata()['s-import']} inline body={body}>
         <MenuButton label={W.importMenu} title={W.importTitle} disabled={busy} items={[
           { key: 'tasks', label: W.importApps, hint: W.importAppsHint, onSelect: () => setTasks(true) },
@@ -457,7 +458,7 @@ function Calendars() {
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [open, setOpen] = useState(false);
-  const [state, setState] = useState<{ busy?: string; error?: string; added?: number; refreshed?: number } | null>(null);
+  const [state, setState] = useState<{ busy?: string; error?: string; added?: number; refreshed?: number; check?: CalendarCheck; feedId?: string } | null>(null);
   const [feeds, setFeeds] = useState<Record<string, CalendarFeedState>>({});
   const failing = useCalendarErrors();
   const ids = cals.map(c => c.id).join(',');
@@ -467,13 +468,15 @@ function Calendars() {
     const d = new Date(ms);
     return d.toDateString() === new Date().toDateString() ? clockOf(d) : `${d.toLocaleDateString(T.locale, { day: 'numeric', month: 'short' })} ${clockOf(d)}`;
   };
-  const add = async () => {
-    setState({ busy: 'add' });
+  const check = async (address: string, action: 'add' | 'preview', feedId?: string) => {
+    setState({ busy: action, feedId });
     try {
-      const r = await api.checkCalendar(url.trim(), viewerZone());
-      update((s) => ({ ...s, calendars: [...(s.calendars ?? []), { id: uid(), name: name.trim() || new URL(url.trim().replace(/^webcals?:/i, 'https:')).hostname, url: url.trim() }] }));
+      const result = await checkCalendar(address);
+      if (action === 'preview') { setState({ check: result, feedId }); return; }
+      const id = uid();
+      update((s) => ({ ...s, calendars: [...(s.calendars ?? []), { id, name: name.trim() || hostOf(address), url: address }] }));
       refreshCalendars();
-      setName(''); setUrl(''); setState({ added: r.upcoming }); setOpen(false);
+      setName(''); setUrl(''); setState({ added: result.upcoming, check: result, feedId: id }); setOpen(false);
       setTimeout(() => api.calendarFeeds().then(x => keep(x.feeds)).catch(() => {}), 600);
     } catch (e) {
       const code = e instanceof ApiError ? e.code.replace(/^cal-/, '') : 'unreachable';
@@ -500,15 +503,19 @@ function Calendars() {
             <IconCalendar />
             <div><b>{c.name}</b><small>{failing.has(c.id) ? T.calFailing : hostOf(c.url)} · {f?.fetchedAt ? W.calRefreshed(when(f.fetchedAt)) : W.calNotRefreshed}</small></div>
             <span className="row-actions">
+              <button type="button" className="btn ghost" disabled={!!state?.busy} aria-label={T.calPreviewFeed(c.name)}
+                onClick={() => void check(c.url, 'preview', c.id)}>{state?.busy === 'preview' && state.feedId === c.id ? T.calChecking : T.calPreview}</button>
               <button type="button" className="btn" disabled={!!state?.busy} aria-label={W.calRefresh(c.name)} onClick={() => void refresh(c.id)}>{T.refreshNow}</button>
-              <button type="button" className="btn ghost icon" aria-label={T.calRemove(c.name)}
+              <button type="button" className="btn ghost icon" disabled={!!state?.busy} aria-label={T.calRemove(c.name)}
                 onClick={() => {
+                  if (state?.feedId === c.id) setState(null);
                   const at = cals.findIndex((x) => x.id === c.id);
                   update((s) => ({ ...s, calendars: (s.calendars ?? []).filter((x) => x.id !== c.id) }));
                   refreshCalendars();
                   offerUndo(T.deleted(c.name), () => { update((s) => ({ ...s, calendars: insertAt(s.calendars ?? [], at, c) })); refreshCalendars(); });
                 }}><IconX /></button>
             </span>
+            {state?.feedId === c.id && state.check && <FeedPreview result={state.check} />}
           </div>
         );
       })}
@@ -520,23 +527,47 @@ function Calendars() {
   return (
     <SettingDisclosure id="s-cal" title={settingMetadata()['s-cal'].title} about={<>{W.calAbout} <a href={guide} target="_blank" rel="noopener noreferrer">{T.serverStatus.remedy}</a></>}
       summary={T.settingSummary.feeds(cals.length)} action={W.calAddTitle} open={open} onOpenChange={setOpen} list={list}>
-      <form className="set-fields" onSubmit={(e) => { e.preventDefault(); if (!state?.busy) void add(); }}>
+      <form className="set-fields" onSubmit={(e) => { e.preventDefault(); if (url.trim() && !state?.busy) void check(url.trim(), 'add'); }}>
         <div className="field">
           <label htmlFor="cal-name">{T.calName}</label>
-          <input id="cal-name" className="input" maxLength={40} placeholder={T.calNamePh} value={name} onChange={(e) => setName(e.target.value)} />
+          <input id="cal-name" className="input" maxLength={40} placeholder={T.calNamePh} value={name} readOnly={!!state?.busy} onChange={(e) => setName(e.target.value)} />
         </div>
         <div className="field grow">
           <label htmlFor="cal-url">{T.calUrl}</label>
           <input id="cal-url" className="input" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
-            value={url} onChange={(e) => { setUrl(e.target.value); setState(null); }} />
+            value={url} readOnly={!!state?.busy} onChange={(e) => { setUrl(e.target.value); setState(null); }} />
         </div>
+        <button type="button" className="btn" disabled={!url.trim() || !!state?.busy} onClick={() => void check(url.trim(), 'preview')}>
+          {state?.busy === 'preview' && !state.feedId ? T.calChecking : T.calPreview}
+        </button>
         <button type="submit" className="btn primary" disabled={!url.trim() || !!state?.busy}>{state?.busy === 'add' ? T.calChecking : T.calAdd}</button>
       </form>
+      {state?.check && !state.feedId && <FeedPreview result={state.check} />}
     </SettingDisclosure>
   );
 }
 
-const hostOf = (u: string) => { try { return new URL(u.replace(/^webcals?:/i, 'https:')).hostname; } catch { return u; } };
+function FeedPreview({ result }: { result: CalendarCheck }) {
+  const T = useT();
+  const formatter = new Intl.DateTimeFormat(T.locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  return (
+    <div className="set-feed-preview" aria-live="polite">
+      <p className="set-note">{T.calPreviewCount(result.upcoming)}</p>
+      {result.preview?.length === 0 && <p className="set-note">{T.calPreviewEmpty}</p>}
+      {!!result.preview?.length && <ul>
+        {result.preview.map((event, i) => (
+          <li key={i}>
+            <time dateTime={event.date}>{formatter.format(new Date(event.date))}{event.minute != null && ` · ${clock(event.minute)}`}</time>
+            <span>{event.treatment === 'unknown' ? T.calPreviewUnknown(event.zone)
+              : event.treatment === 'named' ? T.calPreviewNamed(event.zone) : T.calPreviewTreatment[event.treatment]}</span>
+          </li>
+        ))}
+      </ul>}
+    </div>
+  );
+}
+
+const hostOf = (u: string) => { try { return new URL(u.replace(/^webcals?:/i, 'https:')).hostname; } catch { return ''; } };
 
 /** Which linked calendars failed to load today (to say so beside them). */
 function useCalendarErrors() {

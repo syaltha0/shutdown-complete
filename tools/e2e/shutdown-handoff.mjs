@@ -20,6 +20,12 @@ try {
     await api.put('day:' + target, blank([]));
     await p.goto(s.url + '/shutdown');
     const panel = p.locator('section[aria-labelledby="open-h"]');
+    async function moveSelected() {
+      const saved = p.waitForResponse(response => response.ok() && response.request().method() === 'PUT'
+        && decodeURIComponent(new URL(response.url()).pathname) === '/api/doc/day:' + from);
+      await panel.locator('.handoff-actions > .primary').click();
+      await saved;
+    }
     await panel.locator('.carry').first().waitFor();
     assert.equal(await panel.locator('.handoff-actions > button').last().getAttribute('aria-expanded'), 'false');
     assert.equal(await panel.locator('.carry input:checked').count(), 0);
@@ -31,8 +37,7 @@ try {
     await panel.locator('.carry', { hasText: 'Move this' }).locator('input').check();
     assert.equal(await panel.locator('.carry', { hasText: 'Keep this' }).locator('input').isChecked(), false);
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '390px overflow');
-    await panel.locator('.handoff-actions > .primary').click();
-    await p.clock.runFor(2500);
+    await moveSelected();
     const src = (await api.get('day:' + from)).value;
     const dst = (await api.get('day:' + target)).value;
     assert.deepEqual(src.tasks.map(t => t.id), ['stay']);
@@ -47,8 +52,7 @@ try {
     await panel.locator('.carry input').check();
     await panel.locator('.handoff-actions > button').last().click();
     await panel.locator('input[type="date"]').fill(target);
-    await panel.locator('.handoff-actions > .primary').click();
-    await p.clock.runFor(2500);
+    await moveSelected();
     assert.equal((await api.get('day:' + target)).value.tasks.length, 1);
     assert.equal((await api.get('day:' + target)).value.tasks[0].due, task.due);
     console.log('PASS ' + lang + ': default tomorrow, single date suggestion, selected date/tasks, retry, due, day start, 390px');

@@ -28,27 +28,31 @@ export function calibrateEstimates(inbox: readonly Item[], days: ReadonlyMap<str
   const start = calibrationStart(today);
   const tags = new Map<string, number[]>();
   const lists = new Map<string, number[]>();
+  const sampled = new Set<string>();
   const add = (groups: Map<string, number[]>, key: string, ratio: number) => {
     const ratios = groups.get(key);
     if (ratios) ratios.push(ratio);
     else groups.set(key, [ratio]);
   };
   const sample = (task: Item, day?: string) => {
+    if (sampled.has(task.id)) return;
     const { estimate, spent } = task;
     if (!task.done || task.cancelled || !estimate || !spent || estimate < 0 || spent < 0) return;
     const completed = task.doneAt?.slice(0, 10) ?? day;
     if (!completed || completed < start || completed > today) return;
     const ratio = spent / estimate;
     if (!Number.isFinite(ratio) || ratio <= 0) return;
+    sampled.add(task.id);
     for (const tag of new Set(task.tags)) if (tag) add(tags, tag, ratio);
     const list = task.list ?? (day === undefined ? 'inbox' : undefined);
     if (list) add(lists, list, ratio);
   };
 
+  // Prefer a qualifying Inbox copy, then the newest qualifying day checklist.
   for (const task of inbox) sample(task);
-  for (const [key, doc] of days) {
+  for (const key of [...days.keys()].sort().reverse()) {
     const day = key.slice('day:'.length);
-    for (const task of doc.tasks ?? []) sample(task, day);
+    for (const task of days.get(key)?.tasks ?? []) sample(task, day);
   }
   return { tags: summarize(tags), lists: summarize(lists) };
 }

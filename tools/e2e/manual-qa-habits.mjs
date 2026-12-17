@@ -22,6 +22,8 @@ try {
  assert.ok(!(await cell.getAttribute('aria-label')).includes('/'));
  await cell.press('F2');await p.getByRole('dialog',{name:'Day details',exact:true}).waitFor();
  await p.locator('.hv-entry textarea').fill('Historical check-in');await p.locator('.hv-entry button[type=submit]').click();
+ // the note dot appears once the save re-renders the cell; on a loaded machine that takes a moment
+ await cell.locator('.hv-note-dot').waitFor();
  assert.equal(await cell.locator('.hv-note-dot').count(),1);
  await p.locator('.hv-disclosure').first().click();
  await p.getByRole('button',{name:'Archive',exact:true}).click();

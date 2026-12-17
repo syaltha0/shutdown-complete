@@ -34,6 +34,7 @@ function inspectSurface(surface) {
       palette.fillStyle = getComputedStyle(el).getPropertyValue('--phase-color').trim();
       if (palette.fillStyle === hex) return;
     }
+    if (el.closest('.focus-room .room-ring') && el.matches('.ring-fill')) return; // the focus phase colours (user rule)
     colours.add(`${describe(el)} ${property}=${value}`);
   };
   for (const el of [surface, ...surface.querySelectorAll('*')].filter(visible)) {
@@ -143,14 +144,22 @@ try {
   const click = async (p,s)=>p.locator(s).first().click();
   const slowPhoneCases = new Set(['calendar-event', 'month-exceptions', 'focus-block', 'schedule-import', 'schedule-import-preview']);
   const decline = p => p.locator('[aria-labelledby="s-waiting"] .session-row').filter({ hasText: 'pending@overlay.test' }).getByRole('button', { name: 'Decline', exact: true });
-  const openAction = async (p,s) => {
+  const openAction = async (p, selector) => {
+    // The day heading renders before the document and its planning actions.
+    await p.locator('.day-actions-menu').waitFor();
     const toggle = p.locator('.day-actions-toggle');
     if (await toggle.isVisible()) await toggle.click();
-    await click(p, s.split(',').map(selector => selector.trim() + ':visible').join(','));
+    await click(p, `${selector}:visible`);
   };
   const startTriage = 'button:text-matches("go through inbox|sırayla işle","i")';
   const importSchedule = 'section[aria-labelledby="s-sched"] button[aria-label]:text-matches("^Import$|^İçe aktar$","i")';
   const cases = [
+   ['sync-details', day, async page => {
+     await page.locator('.notes-area').waitFor();
+     await page.context().setOffline(true);
+     await page.locator('.notes-area').fill('Queued overlay check');
+     await click(page, '.offline-queue .sync-details-trigger');
+   }, 'dialog.sync-details[open]'],
    ['palette','/','Control+k','.command-palette'],
    ['keys','/','?','.keys-sheet[open]'],
    ['capture','/','.tabbar button[aria-label]','.quick-capture','phone'],
@@ -201,7 +210,7 @@ try {
    ['card',board,'.kb-card[data-card="audit-card"]','.kb-card-sheet[open]'],
    ['countdown','/countdown','.title-row button.primary','dialog.sheet[open]'],
    ['exam','/countdown','button:text-is("Prepare for it"), button:text-is("Hazırlan")','.exam-sheet[open]'],
-   ['block',day,p=>openAction(p,'.day-actions-list .primary, .day-tools .primary'),'dialog.block-editor-sheet[open]'],
+   ['block',day,p=>openAction(p,'.day-actions-list .primary'),'dialog.block-editor-sheet[open]'],
    ['revise',day,p=>openAction(p,'button[data-tour="revise"]'),'dialog[aria-labelledby="rv-title"][open]'],
    ['day-actions',day,'.day-actions-toggle','.day-actions-pop, .day-actions-menu[open] .day-actions-list','phone'],
    ['schedule-template',day,async p=>{const s=p.locator('.plan-guide summary');if(!(await p.locator('.tpl-btn').isVisible())&&await s.isVisible())await s.click();await click(p,'.tpl-btn');},'dialog[aria-labelledby="tp-title"][open]'],
@@ -494,7 +503,7 @@ try {
           }
           await page.goto(destination.href);
           await page.locator('main h1').first().waitFor();
-          if (id === 'focus-block') await page.locator('.focus-setup button:enabled').waitFor();
+          if (id === 'focus-block') await page.locator('.focus-setup button[type=submit]:enabled').waitFor();
           await page.evaluate(() => document.fonts.ready);
           await page.evaluate(() => {
             window.overlayOpener = document.activeElement;
@@ -631,6 +640,7 @@ try {
           failures.push(failure);
           console.error(failure);
         } finally {
+          if (id === 'sync-details') await context.setOffline(false);
           if (declinePath) {
             page.off('request', trackDecline);
             await accounts[lang].call(declinePath, undefined, 'DELETE');

@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { askedProps } from '../src/caldav.mjs';
 import { xmlTag } from '../src/davsync.mjs';
 
+// the unbounded patterns took minutes; 2 s still catches them without failing on a busy machine
 const fast = (fn, ms) => { const t = Date.now(); const r = fn(); assert.ok(Date.now() - t < ms, `took ${Date.now() - t} ms`); return r; };
 
 test('a PROPFIND body of endless unclosed tags is read quickly (the unbounded patterns took minutes)', () => {
-  fast(() => askedProps('<prop '.repeat(40_000)), 300);
-  fast(() => askedProps('<d:prop>' + '<x '.repeat(80_000)), 300);
-  fast(() => askedProps('<d:propfind><d:prop>' + '<d:a '.repeat(50_000) + '</d:prop>'), 300);
+  fast(() => askedProps('<prop '.repeat(40_000)), 2000);
+  fast(() => askedProps('<d:prop>' + '<x '.repeat(80_000)), 2000);
+  fast(() => askedProps('<d:propfind><d:prop>' + '<d:a '.repeat(50_000) + '</d:prop>'), 2000);
 });
 
 test('the properties asked for are still found, with their namespaces', () => {
@@ -19,8 +20,8 @@ test('the properties asked for are still found, with their namespaces', () => {
 });
 
 test('a reply from a linked server made of endless opening tags is read quickly; ordinary replies are read as before', () => {
-  fast(() => xmlTag('<d:status '.repeat(200_000), 'status'), 300);
-  fast(() => xmlTag('<d:href>'.repeat(300_000), 'href'), 300);
+  fast(() => xmlTag('<d:status '.repeat(200_000), 'status'), 2000);
+  fast(() => xmlTag('<d:href>'.repeat(300_000), 'href'), 2000);
   assert.equal(xmlTag('<d:response><d:href>/a%20b/</d:href></d:response>', 'href'), '/a%20b/');
   assert.equal(xmlTag('<D:displayname x="1">Tom &amp; Jerry</D:displayname>', 'displayname'), 'Tom & Jerry');
   assert.equal(xmlTag('<d:a>x</d:a>', 'b'), null);

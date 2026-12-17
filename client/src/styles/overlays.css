@@ -88,6 +88,10 @@ dialog.overlay-surface > .overlay-layout {
 .overlay-layout > .overlay-body { display: grid; gap: 12px; padding: var(--overlay-gutter); }
 .overlay-layout > .overlay-body > p { margin: 0; }
 .overlay-surface .btn { white-space: normal; overflow-wrap: anywhere; }
+.sync-details-list { list-style: none; margin: 0; padding: 0; }
+.sync-details-list li { display: grid; gap: 2px; padding: 10px 0; overflow-wrap: anywhere; }
+.sync-details-list li + li { border-top: 1px solid var(--border); }
+.sync-details .btn[aria-disabled="true"] { opacity: .55; cursor: default; }
 .command-palette .palette-search { width: 100%; min-height: 44px; padding: 8px var(--overlay-gutter); border: 0; border-bottom: var(--overlay-border); background: transparent; color: inherit; font: inherit; }
 .command-palette.overlay-surface #palette-results, .keys-sheet.overlay-surface .keys-body { max-height: none; overflow: visible; padding: 0; }
 .command-palette .palette-help, .keys-sheet.overlay-surface .keys-foot { margin: 0; padding: 0; }
@@ -152,6 +156,8 @@ dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
   --negative: var(--text);
   --error-border: var(--border);
 }
+/* the dark theme's data hue: the light blue sinks into a dark surface */
+:root[data-theme="dark"] :is(.overlay-surface, .kb-card-sheet, .overlay-pop, .bp-sheet) { --hue: #5b93ef; }
 .overlay-pop .btn.permanent-delete {
   color: var(--overlay-danger-ink);
   border-color: var(--overlay-danger-border);

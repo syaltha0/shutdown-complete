@@ -35,7 +35,7 @@ test('Someday round-trips through CalDAV and preserves the original due date', (
   assert.equal(imported.due, due);
 
   const restored = taskIcs({ ...imported, someday: undefined });
-  assert.doesNotMatch(restored, /X-SC-SOMEDAY/);
+  assert.match(restored, /\r\nX-SC-SOMEDAY:FALSE\r\n/);
   assert.equal(importTask(restored, [imported]).someday, undefined);
 });
 
@@ -128,3 +128,171 @@ test('RELATED-TO;RELTYPE=DEPENDS-ON round-trips without breaking RELTYPE=PARENT'
   assert.equal(subParsed.parent, 'parent1');
   assert.equal(subParsed.after, undefined);
 });
+
+test('X-APPLE-SORT-ORDER round-trips, preserves foreign properties, and local order wins on write', () => {
+  const task = { id: 'ord1', text: 'Ordered', done: false, sortOrder: 1500 };
+  const ics = taskIcs(task);
+  assert.match(ics, /\r\nX-APPLE-SORT-ORDER:1500\r\n/);
+  assert.equal(parseTodo(ics).sortOrder, 1500);
+
+  // Zero is a valid integer sortOrder; non-integers are ignored
+  const zeroIcs = taskIcs({ id: 'ord0', text: 'Zero', done: false, sortOrder: 0 });
+  assert.match(zeroIcs, /\r\nX-APPLE-SORT-ORDER:0\r\n/);
+  assert.equal(parseTodo(zeroIcs).sortOrder, 0);
+  assert.equal(parseTodo(ics.replace('X-APPLE-SORT-ORDER:1500', 'X-APPLE-SORT-ORDER:abc')).sortOrder, undefined);
+  assert.equal(parseTodo(taskIcs({ id: 'plain', text: 'Plain', done: false })).sortOrder, undefined);
+
+  // Upsert inbound X-APPLE-SORT-ORDER, then local reorder overwrites it while preserving opaque properties
+  const raw = ics.replace('END:VTODO', 'X-OTHER-APP:opaque\r\nEND:VTODO');
+  const imported = upsert({ items: [] }, 'inbox', 'ord1.ics', raw, '2026-12-10').doc.items[0];
+  assert.equal(imported.sortOrder, 1500);
+
+  const localMoved = taskIcs({ ...imported, sortOrder: 500 });
+  assert.match(localMoved, /\r\nX-APPLE-SORT-ORDER:500\r\n/);
+  assert.doesNotMatch(localMoved, /X-APPLE-SORT-ORDER:1500/);
+  assert.match(localMoved, /\r\nX-OTHER-APP:opaque\r\n/);
+  assert.equal(parseTodo(localMoved).sortOrder, 500);
+});
+
+test('title-only CalDAV edit omitting X-APPLE-SORT-ORDER keeps existing sortOrder', () => {
+  const initial = { items: [{ id: 'ord2', text: 'Original', done: false, sortOrder: 1500 }] };
+  const titleOnlyIcs = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'BEGIN:VTODO',
+    'UID:ord2',
+    'SUMMARY:Renamed',
+    'STATUS:NEEDS-ACTION',
+    'END:VTODO',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
+
+  const updated = upsert(initial, 'inbox', 'ord2.ics', titleOnlyIcs, '2026-12-10').doc.items[0];
+  assert.equal(updated.text, 'Renamed');
+  assert.equal(updated.sortOrder, 1500);
+  assert.match(taskIcs(updated), /\r\nX-APPLE-SORT-ORDER:1500\r\n/);
+
+  // Explicit X-APPLE-SORT-ORDER still updates the rank (including 0)
+  const explicitZero = titleOnlyIcs.replace('END:VTODO', 'X-APPLE-SORT-ORDER:0\r\nEND:VTODO');
+  const zeroed = upsert({ items: [updated] }, 'inbox', 'ord2.ics', explicitZero, '2026-12-10').doc.items[0];
+  assert.equal(zeroed.sortOrder, 0);
+});
+
+test('CalDAV planner fields survive omission, support explicit clears and accept replacements', () => {
+  const fields = {
+    after: ['build', 'test'], someday: true, cancelled: true, pinned: true, sortOrder: 1500,
+    waiting: true, waitingNote: 'Reply', review: '2026-12-11', deferCount: 3,
+    estimate: 40, spent: 20, doneCount: 2, lastDone: '2026-12-09',
+  };
+  const original = { id: 'matrix', text: 'Original', done: false, ...fields };
+  const ics = taskIcs({ id: original.id, text: 'Renamed', done: false }).replace('STATUS:NEEDS-ACTION\r\n', '');
+  const apply = (old, body) => upsert({ items: [old] }, 'inbox', 'matrix.ics', body, '2026-12-10').doc.items[0];
+  const pick = t => Object.fromEntries(Object.keys(fields).map(k => [k, t[k]]));
+
+  const unchanged = apply(original, ics);
+  assert.equal(unchanged.text, 'Renamed');
+  assert.equal(unchanged.done, false);
+  assert.deepEqual(pick(unchanged), fields);
+  assert.deepEqual(pick(parseTodo(taskIcs(unchanged))), fields);
+
+  const clear = [
+    'STATUS:NEEDS-ACTION', 'RELATED-TO;RELTYPE=DEPENDS-ON:', 'X-SC-SOMEDAY:FALSE', 'X-PINNED:FALSE',
+    'X-APPLE-SORT-ORDER:', 'X-SC-WAITING:0', 'X-SC-WAITING-NOTE:', 'X-SC-REVIEW:', 'X-SC-DEFER-COUNT:0',
+    'X-SC-ESTIMATE:0', 'X-SC-SPENT:0', 'X-SC-DONE-COUNT:0', 'X-SC-LAST-DONE:',
+  ];
+  const cleared = apply(unchanged, ics.replace('END:VTODO', [...clear, 'END:VTODO'].join('\r\n')));
+  assert.deepEqual(pick(cleared), Object.fromEntries(Object.keys(fields).map(k => [k, undefined])));
+
+  const replacement = { ...fields, after: ['new-parent'], sortOrder: 0, deferCount: 1, waitingNote: 'New note' };
+  const updated = apply(cleared, taskIcs({ ...original, ...replacement, text: 'Replacement' }));
+  assert.deepEqual(pick(updated), replacement);
+  assert.equal(updated.text, 'Replacement');
+});
+
+test('missing STATUS preserves a completed task and explicit STATUS can reopen it', () => {
+  const original = { id: 'completed', text: 'Done', done: true, doneAt: '2026-12-08' };
+  const renamed = taskIcs({ ...original, text: 'Renamed', done: false });
+  const apply = ics => upsert({ items: [original] }, 'inbox', 'completed.ics', ics, '2026-12-10').doc.items[0];
+  const preserved = apply(renamed.replace('STATUS:NEEDS-ACTION\r\n', ''));
+  assert.equal(preserved.doneAt, original.doneAt);
+  assert.equal(parseTodo(taskIcs(preserved)).done, true);
+  assert.equal(apply(renamed).done, false);
+});
+
+test('a supplied recurrence preserves the omitted planner repeat timing flag', () => {
+  const original = { id: 'repeat', text: 'Repeat', done: false, repeat: { every: 1, unit: 'day', after: true } };
+  const ics = taskIcs(original);
+  const apply = raw => upsert({ items: [original] }, 'inbox', 'repeat.ics', raw, '2026-12-10').doc.items[0];
+  const kept = apply(ics.replace('X-SC-AFTER:1\r\n', ''));
+  assert.deepEqual(kept.repeat, original.repeat);
+  assert.match(taskIcs(kept), /X-SC-AFTER:1/);
+  assert.equal(apply(ics.replace('X-SC-AFTER:1', 'X-SC-AFTER:0')).repeat.after, undefined);
+});
+
+test('VTODO UTC, TZID, floating and DATE times are independent of server process TZ', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const script = `
+    import { parseTodo, taskIcs } from './server/src/vtodo.mjs';
+    const utcIcs = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO',
+      'UID:utc-midnight', 'SUMMARY:Midnight',
+      'DUE:20261212T003000Z',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER;RELATED=END:-PT15M', 'DESCRIPTION:Midnight', 'END:VALARM',
+      'END:VTODO', 'END:VCALENDAR',
+    ].join('\\r\\n');
+    const tzidIcs = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO',
+      'UID:tzid-task', 'SUMMARY:Zoned',
+      'DUE;TZID=America/New_York:20261211T193000',
+      'END:VTODO', 'END:VCALENDAR',
+    ].join('\\r\\n');
+    const dateIcs = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO',
+      'UID:date-only', 'SUMMARY:DateOnly',
+      'DUE;VALUE=DATE:20261212',
+      'END:VTODO', 'END:VCALENDAR',
+    ].join('\\r\\n');
+    const floatIcs = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO',
+      'UID:floating', 'SUMMARY:Float',
+      'DUE:20261212T081500',
+      'END:VTODO', 'END:VCALENDAR',
+    ].join('\\r\\n');
+
+    const acctTz = 'America/Los_Angeles';
+    const u = parseTodo(utcIcs, acctTz);
+    const rt = parseTodo(taskIcs({ id: u.uid, text: u.text, done: false, due: u.due, dueTime: u.dueTime, remind: u.remind }, acctTz), acctTz);
+    console.log(JSON.stringify({
+      utcInUtc: parseTodo(utcIcs, 'UTC'),
+      utcInLa: u,
+      roundTripLa: rt,
+      tzidInLa: parseTodo(tzidIcs, acctTz),
+      dateInLa: parseTodo(dateIcs, acctTz),
+      floatInLa: parseTodo(floatIcs, acctTz),
+    }));
+  `;
+  const runInTz = (tz) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    env: { ...process.env, TZ: tz },
+    encoding: 'utf8',
+  }));
+  const asUtc = runInTz('UTC');
+  const asTokyo = runInTz('Asia/Tokyo');
+  assert.deepEqual(asUtc, asTokyo);
+  assert.equal(asUtc.utcInUtc.due, '2026-12-12');
+  assert.equal(asUtc.utcInUtc.dueTime, '00:30');
+  assert.equal(asUtc.utcInLa.due, '2026-12-11');
+  assert.equal(asUtc.utcInLa.dueTime, '16:30');
+  assert.equal(asUtc.utcInLa.remind, 15);
+  assert.equal(asUtc.roundTripLa.due, '2026-12-11');
+  assert.equal(asUtc.roundTripLa.dueTime, '16:30');
+  assert.equal(asUtc.roundTripLa.remind, 15);
+  assert.equal(asUtc.tzidInLa.due, '2026-12-11');
+  assert.equal(asUtc.tzidInLa.dueTime, '16:30');
+  assert.equal(asUtc.dateInLa.due, '2026-12-12');
+  assert.equal(asUtc.dateInLa.dueTime, undefined);
+  assert.equal(asUtc.floatInLa.due, '2026-12-12');
+  assert.equal(asUtc.floatInLa.dueTime, '08:15');
+});
+
+

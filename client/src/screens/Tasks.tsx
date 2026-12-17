@@ -5,24 +5,31 @@ import { confirmAction } from '../components/ConfirmDialog';
 import { decideMoves, postponed } from '../lib/taskDeferral';
 import { PlannedBlocks } from '../components/TaskBlockLink';
 import './TasksExtras.css';
+import { toDay } from './DayTaskLists';
 import { useWholeRows } from './useWholeRows';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { TasksRows } from './TasksRows';
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TimeSelect } from '../components/TimeSelect';
 import { Checklist } from '../components/Checklist';
-import { DocNotice, SaveStamp } from '../components/Common';
-import { IconBell, IconExternal, IconGrip, IconLink, IconMapPin, IconMore, IconPlus, IconNotes, IconRepeat, IconSearch, IconTag, IconX, IconCaret } from '../components/Icons';
+import { DocNotice, SaveStamp, ScreenLoading } from '../components/Common';
+import { IconBell, IconExternal, IconGrip, IconLink, IconMapPin, IconMore, IconNotes, IconRepeat, IconSearch, IconTag, IconX, IconCaret } from '../components/Icons';
 import { Pop } from '../components/Pop';
 import { Segmented } from '../components/Segmented';
 import { ESTIMATES, dueWords } from '../components/TaskMeta';
-import { addDays, clockText, duration, longDate, shortDate, today } from '../lib/dates';
+import { addDays, clockText, duration, longDate, nowMinutes, shortDate, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { emptyDay, emptyInbox, uid, type DayDoc, type InboxDoc, type Item, type LabelColor, type Recur, type TaskList, type TaskTemplate, type TaskTemplateItem } from '../lib/model';
-import { navigate, onLinkClick } from '../lib/router';
+import { activeColumn, emptyDay, emptyInbox, MAX_COLUMNS, uid, type DayDoc, type InboxDoc, type Item, type LabelColor, type Recur, type TaskList, type TaskTemplate, type TaskTemplateItem } from '../lib/model';
+import { api } from '../lib/api';
+import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/draftEligibility';
+import type { DraftReview } from '../components/ScheduleDraftDialog';
+import { refreshCalendars, useCalendar } from '../lib/calendar';
+import { navigate } from '../lib/router';
 import { useSettings } from '../App';
 import { settingsFocus, startFocus } from '../lib/focus';
 import {
   matchesFilter, COLLECTIONS, DEFAULT_LIST, PRESETS, SORTS, TAG, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, onRuleDay, presetOf, recurWords, rollOn, sortTasks, wouldCycle, type Sort,
 } from '../lib/tasks';
+import { assignSortOrder } from '../../../server/src/task-order.mjs';
 import { insertAt, offerUndo } from '../lib/undo';
 import { InboxTriage } from '../components/InboxTriage';
 import { DayChips } from '../components/TemplatesDialog';
@@ -33,7 +40,11 @@ import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '.
 import { cleanTrash, trashTasks, restoreTasks } from '../lib/taskTrash';
 import { taskMatches } from '../lib/taskSearch';
 
+const loadScheduleDraft = () => import('../components/ScheduleDraftDialog');
+const ScheduleDraftDialog = lazy(() => loadScheduleDraft().then((m) => ({ default: m.ScheduleDraftDialog })));
+
 const TINTS: LabelColor[] = ['blue', 'green', 'amber', 'red', 'grey'];
+const noTasks: Item[] = [];
 /** reminders, in minutes before the due time */
 const REMINDS = [0, 5, 15, 30, 60, 120, 1440];
 function safeUrl(v?: string): string | undefined {
@@ -48,23 +59,6 @@ function safeUrl(v?: string): string | undefined {
 }
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
 
-/** What a day's task list gets of a task: the task without what only the lists need. */
-const forDay = (t: Item): Item => ({ id: uid(), text: t.text, done: false, list: t.list, waiting: t.waiting, waitingNote: t.waitingNote, review: t.review, deferCount: t.deferCount, due: t.due, dueTime: t.dueTime, remind: t.remind, estimate: t.estimate, steps: t.steps?.map((s) => ({ ...s, done: false })), card: t.card, plannedRepeat: t.repeat ? { id: t.id, due: t.due, start: t.start, doneCount: t.doneCount ?? 0 } : undefined });
-
-/**
- * Tasks put on a day: a one-off task moves there (it leaves the lists); a repeating one is copied and comes back on
- * its next date.
- */
-export async function toDay(items: Item[], date: string, T?: import('../lib/words/en').Words) {
-  items = items.filter(isOpen);
-  if (!items.length) return [];
-  if(T){const candidates=items.filter(t=>postponed(t,t.due,date));if(candidates.length){const r=await decideMoves(candidates,T);if(!r)return [];await updateKey<InboxDoc>('inbox',emptyInbox,b=>({...trashTasks(b,r.deleted.map(t=>t.id)),items:b.items.map(t=>r.back.find(x=>x.id===t.id)??t)}));items=[...items.filter(t=>!candidates.includes(t)),...r.moving];}}
-
-  const copies = items.map(forDay);
-  await updateKey<DayDoc>(`day:${date}`, emptyDay, (d) => ({ ...d, tasks: [...d.tasks, ...copies] }));
-  await updateKey<InboxDoc>('inbox', emptyInbox, (b) => takeOut(b, items.map((x) => x.id)));
-  return copies.map((c) => c.id);
-}
 /** One task put on a day, with an undo that takes it back off and returns the task as it was. */
 async function planOn(t: Item, date: string, message: string, T: import('../lib/words/en').Words, onUndone?: () => void) {
   const ids = await toDay([t], date, T);
@@ -75,11 +69,6 @@ async function planOn(t: Item, date: string, message: string, T: import('../lib/
     onUndone?.();
   });
 }
-const takeOut = (b: InboxDoc, ids: string[]): InboxDoc => ({
-  ...b,
-  items: b.items.flatMap((x) => (!ids.includes(x.id) ? [x] : x.repeat ? [x] : [])),
-});
-
 const forTemplate = ({ text, estimate, tags, notes, priority, steps }: Item): TaskTemplateItem => ({
   text, estimate, tags: tags?.slice(), notes, priority, steps: steps?.map(forTemplate),
 });
@@ -99,7 +88,9 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const T = useT();
   const { value: doc, update, status, error, retry } = useDoc<InboxDoc>('inbox', emptyInbox);
   useEffect(() => { if (doc?.trash?.some((x) => Date.parse(x.deletedAt) <= Date.now() - 30 * 86400000)) update((b) => cleanTrash(b)); }, [doc, update]);
-  const items = doc?.items ?? [];
+  const items = doc?.items ?? noTasks;
+  const date = today();
+  const byId = useMemo(() => new Map(items.map((t) => [t.id, t])), [items]);
   const lists = listsOf(doc ?? emptyInbox(), T);
   const allTags = useMemo(() => [...new Set(items.flatMap((t) => t.tags ?? []))].sort((a, b) => a.localeCompare(b)), [items]);
   // the address names a collection, a list, or a tag (tag:<name>)
@@ -107,10 +98,37 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const tagView = wanted.startsWith(TAG) ? wanted.slice(TAG.length) : null;
   const filter = doc?.filters?.find((f) => f.id === wanted);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [reorderMsg, setReorderMsg] = useState('');
   const [editingFilter, setEditingFilter] = useState<import('../lib/model').SavedTaskFilter | null>(null);
   const view = wanted === 'trash' ? 'trash' : filter ? wanted : (COLLECTIONS as readonly string[]).includes(wanted) || lists.some((l) => l.id === wanted) || (tagView && allTags.includes(tagView)) ? wanted : 'all';
   const isList = view !== 'trash' && !filter && !(COLLECTIONS as readonly string[]).includes(view) && !view.startsWith(TAG);
   const viewName = view === 'trash' ? T.tkTrash : filter ? filter.name : isList ? lists.find((l) => l.id === view)!.name : view.startsWith(TAG) ? `#${view.slice(TAG.length)}` : T.tkViews[view as keyof typeof T.tkViews];
+  const newFilterDraft = (): import('../lib/model').SavedTaskFilter => filter
+    ? { ...filter, id: uid(), name: '' }
+    : {
+      id: uid(), name: '',
+      ...(isList ? { list: view } : {}),
+      ...(view.startsWith(TAG) ? { tag: view.slice(TAG.length) } : {}),
+      ...(view === 'today' || view === 'week' ? { date: view } : {}),
+      ...(view === 'completed' ? { status: 'completed' } : {}),
+    };
+  const saveFilter = (draftFilter: import('../lib/model').SavedTaskFilter) => {
+    const name = draftFilter.name.trim();
+    if (!name) return;
+    const f: import('../lib/model').SavedTaskFilter = {
+      id: draftFilter.id, name,
+      ...(draftFilter.list ? { list: draftFilter.list } : {}),
+      ...(draftFilter.tag ? { tag: draftFilter.tag } : {}),
+      ...(draftFilter.priority ? { priority: draftFilter.priority } : {}),
+      ...(draftFilter.date ? { date: draftFilter.date } : {}),
+      ...(draftFilter.date === 'range' && draftFilter.from ? { from: draftFilter.from } : {}),
+      ...(draftFilter.date === 'range' && draftFilter.to ? { to: draftFilter.to } : {}),
+      ...(draftFilter.status ? { status: draftFilter.status } : {}),
+    };
+    update((b) => ({ ...b, filters: b.filters?.some((x) => x.id === f.id) ? b.filters.map((x) => x.id === f.id ? f : x) : [...(b.filters ?? []), f] }));
+    setEditingFilter(null);
+    go(f.id);
+  };
   const [sort, setSort] = useState<Sort>(() => (SORTS as string[]).includes(store.get('sc-tasks-sort') ?? '') ? store.get('sc-tasks-sort') as Sort : 'due');
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('task'));
@@ -152,13 +170,34 @@ function InboxTasks({ view: asked }: { view?: string }) {
     }
     update((b) => ({ ...b, items: b.items.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
   };
-  const matches = (t: Item) => taskMatches(t, q);
-  const shown = sortTasks(items.filter((t) => (filter ? matchesFilter(t, filter) : inView(t, view, items)) && matches(t)), sort);
+  const shown = useMemo(() => view === 'trash' ? noTasks : sortTasks(items.filter((t) =>
+    (filter ? matchesFilter(t, filter, date) : inView(t, view, byId, date)) && taskMatches(t, q)), sort),
+  [items, view, filter, date, byId, q, sort]);
   // in a list, its done tasks fold away under the open ones
-  const doneHere = isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view && matches(t)), sort) : [];
-  const count = (v: string) => items.filter((t) => inView(t, v, items)).length;
-  const open = items.find((t) => t.id === openId) ?? null;
-  const waitingInInbox = items.filter((t) => isActive(t) && !t.list && !t.due && !t.start && !t.waiting && !t.repeat);
+  const doneHere = useMemo(() => isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view && taskMatches(t, q)), sort) : noTasks,
+    [items, isList, view, q, sort]);
+  const { counts, openCount } = useMemo(() => {
+    const counts = new Map<string, number>();
+    const increment = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+    let openCount = 0;
+    for (const t of items) {
+      if (isOpen(t)) openCount++;
+      for (const collection of COLLECTIONS) {
+        if (inView(t, collection, byId, date)) increment(collection);
+      }
+      if (t.done) continue;
+      const list = listOf(t);
+      if (!(COLLECTIONS as readonly string[]).includes(list) && !list.startsWith(TAG)) increment(list);
+      for (const tag of new Set(t.tags)) increment(TAG + tag);
+    }
+    return { counts, openCount };
+  }, [items, byId, date]);
+  const savedFilters = doc?.filters;
+  const filterCounts = useMemo(() => savedFilters?.map((f) => items.filter((t) => matchesFilter(t, f, date)).length), [savedFilters, items, date]);
+  const count = (v: string) => counts.get(v) ?? 0;
+  const open = openId === null ? null : byId.get(openId) ?? null;
+  const waitingInInbox = useMemo(() => items.filter((t) => isActive(t) && !t.list && !t.due && !t.start && !t.waiting && !t.repeat), [items]);
+  useLayoutEffect(() => { if (taskRows.current) taskRows.current.scrollTop = 0; }, [view, q]);
 
   /** Ticked: a repeating task comes back on its next date, any other is done (both can be undone). */
   const tick = (t: Item) => {
@@ -229,35 +268,80 @@ function InboxTasks({ view: asked }: { view?: string }) {
     if (e.button !== 0) return;
     e.preventDefault();
     const x0 = e.clientX, y0 = e.clientY;
-    let moved = false, over: Over = null;
+    const rows = taskRows.current;
+    const scrollport = rows && getComputedStyle(rows).overflowY === 'auto' ? rows : document.scrollingElement;
+    let x = x0, y = y0, moved = false, over: Over = null, frame = 0;
+    const updateTarget = () => {
+      over = overAt(x, y, t.id);
+      setDrag({ t, x, y, over });
+    };
+    const scroll = () => {
+      frame = 0;
+      if (!scrollport || !rows) return;
+      const bounds = rows.getBoundingClientRect();
+      const top = Math.max(0, bounds.top);
+      const bottom = Math.min(innerHeight, bounds.bottom);
+      if (x < bounds.left || x > bounds.right || y < top || y > bottom) return;
+      const speed = y < top + 36 ? -18 : y > bottom - 36 ? 18 : 0;
+      if (!speed) return;
+      scrollport.scrollTop += speed;
+      frame = requestAnimationFrame(scroll);
+    };
     const move = (ev: PointerEvent) => {
       if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
       moved = true;
-      over = overAt(ev.clientX, ev.clientY, t.id);
-      setDrag({ t, x: ev.clientX, y: ev.clientY, over });
+      x = ev.clientX;
+      y = ev.clientY;
+      updateTarget();
+      if (!frame) frame = requestAnimationFrame(scroll);
     };
-    const end = (drop: boolean) => () => {
+    const onScroll = () => { if (moved) updateTarget(); };
+    const end = (drop: boolean) => (ev: PointerEvent) => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
       setDrag(null);
-      if (!drop || !over) return;
+      if (!drop || !moved) return;
+      over = overAt(ev.clientX, ev.clientY, t.id);
+      if (!over) return;
       if (over.kind === 'row') reorder(t.id, over.id, over.after);
       else dropOn(t, over.view);
     };
     const up = end(true), cancel = end(false);
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', cancel);
   };
-  /** One's own order: the shown tasks take their new sequence in the places they held among all tasks. */
+  /** One's own order: compute the rank against the full list order so hidden siblings never collide. */
   const reorder = (id: string, target: string, after: boolean) => {
     const ids = shown.map((x) => x.id).filter((x) => x !== id);
     ids.splice(ids.indexOf(target) + (after ? 1 : 0), 0, id);
     update((b) => {
-      const at = b.items.map((x, i) => (ids.includes(x.id) ? i : -1)).filter((i) => i >= 0);
+      const byId = new Map(b.items.map((x) => [x.id, x]));
+      const moved = byId.get(id);
+      if (!moved) return b;
+      const list = listOf(moved);
+      const visibleSet = new Set(ids);
+      const visibleItems = ids.map((x) => byId.get(x)).filter((x): x is Item => !!x);
+      const hidden = b.items.filter((x) => !visibleSet.has(x.id) && listOf(x) === list);
+      let fullOrder: Item[];
+      if (sort === 'manual') {
+        fullOrder = sortTasks([...visibleItems, ...hidden], 'manual').filter((x) => x.id !== id);
+        const targetIdx = fullOrder.findIndex((x) => x.id === target);
+        fullOrder.splice(targetIdx >= 0 ? targetIdx + (after ? 1 : 0) : fullOrder.length, 0, moved);
+      } else {
+        fullOrder = [...visibleItems, ...sortTasks(hidden, 'manual')];
+      }
+      const changes = assignSortOrder(fullOrder, id);
+      const at = b.items.map((x, i) => (visibleSet.has(x.id) ? i : -1)).filter((i) => i >= 0);
       const next = [...b.items];
-      at.forEach((i, k) => { next[i] = b.items.find((x) => x.id === ids[k])!; });
+      at.forEach((i, k) => { next[i] = byId.get(ids[k])!; });
+      for (let i = 0; i < next.length; i++) {
+        if (next[i].id in changes) next[i] = { ...next[i], sortOrder: changes[next[i].id] };
+      }
       return { ...b, items: next };
     });
     if (sort !== 'manual') { setSort('manual'); store.set('sc-tasks-sort', 'manual'); }
@@ -279,7 +363,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const [sel, setSel] = useState<Set<string> | null>(null);
   useEffect(() => setSel(null), [view]);
   const pick = (id: string) => setSel((s) => { const n = new Set(s ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const picked = items.filter((t) => sel?.has(t.id));
+  const picked = useMemo(() => sel?.size ? items.filter((t) => sel.has(t.id)) : noTasks, [items, sel]);
+  const allShownPicked = !!sel && shown.length > 0 && sel.size >= shown.length && shown.every((t) => sel.has(t.id));
   const [templateDialog, setTemplateDialog] = useState<'save' | 'browse' | null>(null);
   const saveTemplate = (name: string) => {
     if (!picked.length) return;
@@ -324,10 +409,62 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const planPicked = async (date: string) => { setPlanning(true); setPlanError(false); try { await toDay(openPicked, date, T); setSel(new Set()); } catch { setPlanError(true); } finally { setPlanning(false); } };
   const [bulkTag, setBulkTag] = useState('');
 
+  // ---- Draft selected tasks into a day ----
+  const draftTrigger = useRef<HTMLButtonElement>(null);
+  const [draftStage, setDraftStage] = useState<'pick-day' | 'preview' | null>(null);
+  const [draftDate, setDraftDate] = useState(today());
+  const [draftTarget, setDraftTarget] = useState<{ date: string; day: DayDoc; selectedIds: string[] } | null>(null);
+  const [draftLoading, setDraftLoading] = useState(false);
+  const [draftLoadError, setDraftLoadError] = useState(false);
+  const draftPreviewDate = draftTarget?.date ?? draftDate;
+  const { retry: refreshDraftDay } = useDoc<DayDoc>(`day:${draftPreviewDate || today()}`, emptyDay);
+  const draftCalendar = useCalendar(draftPreviewDate, draftPreviewDate, draftStage === 'preview');
+  const openDraftPreview = async (date: string) => {
+    if (draftLoading) return;
+    setDraftLoading(true);
+    setDraftLoadError(false);
+    try {
+      const res = await api.get<DayDoc>(`day:${date}`);
+      setDraftTarget({ date, day: res.value ?? emptyDay(), selectedIds: openPicked.map((t) => t.id) });
+      setDraftStage('preview');
+    } catch {
+      setDraftLoadError(true);
+    } finally {
+      setDraftLoading(false);
+    }
+  };
+  const draftDay = draftTarget?.day;
+  const draftCol = draftDay ? activeColumn(draftDay) : null;
+  const draftAt = draftCol ? draftRevisionPoint(draftPreviewDate, today(), nowMinutes(), draftCol, settings) : 0;
+  const draftDayEnd = settings.wholeDay ? 1440 : settings.endHour * 60;
+  const draftData = useMemo(() => {
+    if (!draftTarget || !draftCol) return { eligible: [], allTasks: [] as Item[] };
+    const { date, day, selectedIds } = draftTarget;
+    const { eligible, allTasks } = collectEligibleDraftTasks(date, day.tasks, items, draftCol.blocks, selectedIds);
+    const eligibleIds = new Set(eligible.map((r) => r.task.id));
+    const selectedSet = new Set(selectedIds);
+    const extraSelected = items
+      .filter((t) => selectedSet.has(t.id) && isOpen(t) && !eligibleIds.has(t.id))
+      .map((task) => ({ task, list: 'inbox' as const }));
+    return { eligible: [...extraSelected, ...eligible], allTasks };
+  }, [draftTarget, draftCol, items]);
+  const applyDraftIntoDay = async (review: DraftReview) => {
+    const { applyReviewedDraft, updateDraftDay } = await loadScheduleDraft();
+    const result = await updateDraftDay(review.input.date, refreshDraftDay, (d) => applyReviewedDraft(d, review, items));
+    if (result.status !== 'saved') {
+      if (result.status === 'changed') setDraftTarget((target) => target && { ...target, day: result.day });
+      return result.status;
+    }
+    setDraftStage(null);
+    setSel(null);
+    return result.status;
+  };
+
   const row = (t: Item) => {
     const list = lists.find((l) => l.id === listOf(t));
     const steps = t.steps?.length ? `${t.steps.filter((s) => s.done).length}/${t.steps.length}` : '';
     const active = isOpen(t);
+    const blockers = active ? blockedBy(t, byId) : noTasks;
     const late = t.due && active && daysTo(t.due) < 0;
     return (
       <li key={t.id} data-id={t.id} className={`tk-row${t.id === openId ? ' on' : ''}${sel?.has(t.id) ? ' picked' : ''}${t.waiting ? ' waiting' : ''}${t.done ? ' done' : ''}${t.cancelled ? ' cancelled' : ''}${t.priority ? ` p${t.priority}` : ''}${drag?.t.id === t.id ? ' lifted' : ''}${drag?.over?.kind === 'row' && drag.over.id === t.id ? (drag.over.after ? ' drop-after' : ' drop-before') : ''}`}>
@@ -340,8 +477,14 @@ function InboxTasks({ view: asked }: { view?: string }) {
                 if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
                 e.preventDefault();
                 const after = e.key === 'ArrowDown';
-                const target = shown[shown.findIndex(item => item.id === t.id) + (after ? 1 : -1)];
-                if (target) reorder(t.id, target.id, after);
+                const toIdx = shown.findIndex(item => item.id === t.id) + (after ? 1 : -1);
+                const target = shown[toIdx];
+                if (target) {
+                  const grip = e.currentTarget;
+                  reorder(t.id, target.id, after);
+                  setReorderMsg(T.tkReorderedTo(t.text, toIdx + 1, shown.length));
+                  window.requestAnimationFrame(() => grip.focus());
+                }
               }}><IconGrip /></button>}
         <input type="checkbox" className="check" checked={!!t.done} disabled={t.cancelled} aria-label={T.doneLabel(t.text)} onChange={() => tick(t)} />
         <button type="button" className="tk-open" aria-expanded={sel ? undefined : t.id === openId} aria-pressed={sel ? sel.has(t.id) : undefined}
@@ -362,7 +505,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             {(t.percent ?? 0) > 0 && active && <span className="tk-pc"><i><b style={{ width: `${t.percent}%` }} /></i>{t.percent}%</span>}
             {(t.spent || t.estimate) && <span className={t.spent && t.estimate && t.spent > t.estimate ? 'over' : ''}>{t.spent ? T.tkSpent(duration(t.spent), t.estimate ? duration(t.estimate) : '') : duration(t.estimate!)}</span>}
             {t.waiting && <span>{T.tkWaiting}{t.waitingNote ? ` · ${t.waitingNote}` : ''}{t.review ? ` · ${T.tkReview}: ${shortDate(t.review)}` : ''}</span>}
-            {(() => { const bs = isOpen(t) ? blockedBy(t, items) : []; return bs.length > 0 ? <span className="tk-blocked-by">{T.tkWaitsForRow(bs.map((b) => b.text).join(', '))}</span> : null; })()}
+            {blockers.length > 0 && <span className="tk-blocked-by">{T.tkWaitsForRow(blockers.map((b) => b.text).join(', '))}</span>}
             {t.notes && <span className="tk-has" aria-label={T.tkNotes}><IconNotes /></span>}
             {t.location && <span className="tk-has" aria-label={T.tkLocation} title={t.location}><IconMapPin /></span>}
             {safeUrl(t.url) && <span className="tk-has" aria-label={T.tkUrl} title={safeUrl(t.url)}><IconLink /></span>}
@@ -386,7 +529,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
       <div className="title-row">
         <div>
           <h1>{T.tkTitle}</h1>
-          {view !== 'trash' && <p className="sub num">{doc ? T.tkSummary(items.filter(isOpen).length, count('today')) : ' '}</p>}
+          {view !== 'trash' && <p className="sub num">{doc ? T.tkSummary(openCount, count('today')) : ' '}</p>}
         </div>
         <div className="title-actions"><SaveStamp status={status} /></div>
       </div>
@@ -401,9 +544,9 @@ function InboxTasks({ view: asked }: { view?: string }) {
             ))}
           </ul>
           <ul className="tk-views"><li><button type="button" aria-current={view === 'trash' ? 'page' : undefined} onClick={() => go('trash')}>{T.tkTrash}</button></li></ul><h3 className="tk-side-h">{T.tkFilters}</h3>
-          <ul className="tk-views">{doc?.filters?.map((f) => <li key={f.id}><button type="button" aria-current={view === f.id ? 'page' : undefined} onClick={() => go(f.id)}>{f.name}</button></li>)}</ul>
+          <ul className="tk-views">{savedFilters?.map((f, i) => <li key={f.id}><button type="button" aria-current={view === f.id ? 'page' : undefined} onClick={() => go(f.id)}><span>{f.name}</span><span className="num">{filterCounts?.[i] || ''}</span></button></li>)}</ul>
 
-          <div className="tk-filter-empty">{!doc?.filters?.length && <RoundAction title={T.tkFilterNew} hint={T.tkFilterEmptyHint} onClick={() => { setToolsOpen(false); setEditingFilter({ id: uid(), name: '' }); }} />}</div>
+          <div className="tk-filter-empty">{!doc?.filters?.length && <RoundAction title={T.tkFilterNew} hint={T.tkFilterEmptyHint} onClick={() => { setToolsOpen(false); setEditingFilter(newFilterDraft()); }} />}</div>
           <ListsPart lists={lists} view={view} count={count} go={go} doc={doc} update={update} target={target} />
           {/* tags: every tag in use, a view of its own */}
           {allTags.length > 0 && (
@@ -430,6 +573,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
         </label>
 
         <section className="panel tk-main" aria-labelledby="tk-h">
+          <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{reorderMsg}</div>
           {view !== 'trash' && view !== 'completed' && (
             <form className="tk-add" onSubmit={(e) => { e.preventDefault(); const t = draft.trim(); if (t) { add(t); setDraft(''); setSmartAdd(true); } }}>
               <label htmlFor="tk-new" className="sr-only">{isList ? T.tkAddPh(viewName) : T.tkAddPhAny}</label>
@@ -461,7 +605,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
 <SettingRow id="s-task-reminder" title={T.defaultTaskReminder} about={T.defaultTaskReminderAbout}><select className="input" aria-labelledby="s-task-reminder" value={settings.defaultTaskReminder ?? ''} onChange={e => updateSettings(s => ({ ...s, defaultTaskReminder: e.target.value === '' ? null : Number(e.target.value) }))}><option value="">{T.tkRemindNone}</option>{[0,5,10,15,30].map(m => <option key={m} value={m}>{m === 0 ? T.tkRemindAt : T.tkRemindBefore(duration(m))}</option>)}</select></SettingRow>
 <SwitchRow id="s-smart-syntax" title={T.smartTaskSyntax} about={T.smartTaskSyntaxAbout} checked={settings.smartTaskSyntax !== false} onChange={v => updateSettings(s => ({...s, smartTaskSyntax:v}))}/>
 <SettingRow id="s-capture-list" title={T.researchSettings.capture} about={T.researchSettings.captureAbout}><select className="input" value={lists.some(l => l.id === settings.defaultCaptureList) ? settings.defaultCaptureList : DEFAULT_LIST} onChange={e => updateSettings(s => ({...s, defaultCaptureList:e.target.value}))}>{lists.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></SettingRow>
-<SettingRow id="s-task-position" title={T.researchSettings.position} about={T.researchSettings.positionAbout} body={<ol className="set-note">{[1, 2, 3].map(n => <li key={n}>{n === ((settings.newTaskPosition ?? 'bottom') === 'top' ? 1 : 3) ? T.settingsUi.taskPreviewNew : T.settingsUi.taskPreviewExisting}</li>)}</ol>}><div className="segmented" role="group" aria-labelledby="s-task-position">{(['top','bottom'] as const).map(p => <button type="button" key={p} aria-pressed={(settings.newTaskPosition ?? 'bottom') === p} onClick={() => updateSettings(s => ({...s,newTaskPosition:p}))}>{T.researchSettings[p]}</button>)}</div></SettingRow></div><button type="button" className="btn ghost" onClick={() => setEditingFilter({ id: uid(), name: '' })}>{T.tkFilterNew}</button><label className="tk-sort">
+<SettingRow id="s-task-position" title={T.researchSettings.position} about={T.researchSettings.positionAbout} body={<ol className="set-note">{[1, 2, 3].map(n => <li key={n}>{n === ((settings.newTaskPosition ?? 'bottom') === 'top' ? 1 : 3) ? T.settingsUi.taskPreviewNew : T.settingsUi.taskPreviewExisting}</li>)}</ol>}><div className="segmented" role="group" aria-labelledby="s-task-position">{(['top','bottom'] as const).map(p => <button type="button" key={p} aria-pressed={(settings.newTaskPosition ?? 'bottom') === p} onClick={() => updateSettings(s => ({...s,newTaskPosition:p}))}>{T.researchSettings[p]}</button>)}</div></SettingRow></div><button type="button" className="btn ghost" onClick={() => { setToolsOpen(false); setEditingFilter(newFilterDraft()); }}>{T.tkFilterNew}</button><label className="tk-sort">
               <span className="sr-only">{T.tkSortLabel}</span>
               <select className="input" value={sort} onChange={(e) => { setSort(e.target.value as Sort); store.set('sc-tasks-sort', e.target.value); setToolsOpen(false); }}>
                 {SORTS.map((s) => <option key={s} value={s}>{T.tkSorts[s]}</option>)}
@@ -469,8 +613,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
             </label></Pop></details>
             </>}
           </header>
-          {filter && <div className="tk-done-bar"><button className="btn ghost" onClick={() => setEditingFilter(filter)}>{T.tkFilterEdit}</button><button className="btn ghost" onClick={() => { update((b) => ({ ...b, filters: b.filters?.filter((f) => f.id !== filter.id) })); go('all'); }}>{T.tkDeleteAll}</button>{[-1, 1].map((delta) => <button key={delta} className="btn ghost" onClick={() => update((b) => { const filters = [...(b.filters ?? [])]; const i = filters.findIndex((f) => f.id === filter.id), j = i + delta; if (j >= 0 && j < filters.length) [filters[i], filters[j]] = [filters[j], filters[i]]; return { ...b, filters }; })}>{delta < 0 ? T.tkFilterUp : T.tkFilterDown}</button>)}</div>}
-          {editingFilter && <form className="panel tk-filter-form" onSubmit={(e) => { e.preventDefault(); const f = { ...editingFilter, name: editingFilter.name.trim() }; if (!f.name) return; update((b) => ({ ...b, filters: b.filters?.some((x) => x.id === f.id) ? b.filters.map((x) => x.id === f.id ? f : x) : [...(b.filters ?? []), f] })); setEditingFilter(null); go(f.id); }}>
+          {filter && <div className="tk-done-bar"><button type="button" className="btn ghost" onClick={() => setEditingFilter(filter)}>{T.tkFilterEdit}</button><button type="button" className="btn ghost" onClick={() => { update((b) => ({ ...b, filters: b.filters?.filter((f) => f.id !== filter.id) })); go('all'); }}>{T.tkDeleteAll}</button>{[-1, 1].map((delta) => <button key={delta} type="button" className="btn ghost" onClick={() => update((b) => { const filters = [...(b.filters ?? [])]; const i = filters.findIndex((f) => f.id === filter.id), j = i + delta; if (j >= 0 && j < filters.length) [filters[i], filters[j]] = [filters[j], filters[i]]; return { ...b, filters }; })}>{delta < 0 ? T.tkFilterUp : T.tkFilterDown}</button>)}</div>}
+          {editingFilter && <form className="panel tk-filter-form" onSubmit={(e) => { e.preventDefault(); saveFilter(editingFilter); }}>
             <label>{T.tkRename}<input className="input" required value={editingFilter.name} onChange={(e) => setEditingFilter({ ...editingFilter, name: e.target.value })} /></label>
             {(['list', 'tag', 'priority', 'date', 'status'] as const).map((key) => <label key={key}>{({ list: T.tkList, tag: T.tkTags, priority: T.tkPriority, date: T.tkDue, status: T.tkFilterStatus })[key]}<select aria-label={({ list: T.tkList, tag: T.tkTags, priority: T.tkPriority, date: T.tkDue, status: T.tkFilterStatus })[key]} className="input" value={editingFilter[key] ?? ''} onChange={(e) => setEditingFilter({ ...editingFilter, [key]: e.target.value })}>
               {key === 'status' ? <><option value="">{T.tkFilterOpen}</option><option value="completed">{T.tkViews.completed}</option></> : <><option value="">{T.tkFilterAny}</option>{(key === 'list' ? lists.map((l) => [l.id, l.name]) : key === 'tag' ? allTags.map((g) => [g, g]) : key === 'priority' ? ['1','5','9'].map((v) => [v,v]) : [['today',T.todayBtn],['week',T.tkFilterWeek],['late',T.tkFilterLate],['none',T.tkNoDue],['range',T.tkFilterRange]]).map(([v,n]) => <option key={v} value={v}>{n}</option>)}</>}
@@ -492,7 +636,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
               </li>
             ))}</ul>
           </> : <p className="empty tk-empty">{T.tkTrashEmpty}</p>)}
-          {shown.length > 0 && <ul className="tk-list">{shown.map(row)}</ul>}
+          {shown.length > 0 && <TasksRows key={JSON.stringify([view, q])} items={shown} row={row} />}
           {view !== 'trash' && doc && shown.length === 0 && <p className="empty tk-empty">{q.trim() ? T.tkNoMatch : T.tkEmpty[view as keyof typeof T.tkEmpty] ?? T.tkEmpty.list}</p>}
           {(doneHere.length > 0 || (view === 'completed' && shown.length > 0)) && (
             <div className="tk-done-bar">
@@ -501,17 +645,18 @@ function InboxTasks({ view: asked }: { view?: string }) {
               <button type="button" className="card-link quiet" onClick={clearDone}>{T.tkDeleteDone}</button>
             </div>
           )}
-          {showDone && doneHere.length > 0 && <ul className="tk-list">{doneHere.map(row)}</ul>}
+          {showDone && doneHere.length > 0 && <TasksRows key={JSON.stringify([view, q, 'done'])} items={doneHere} row={row} />}
           </div>
           {sel && (
             <div className="tk-bulk" role="toolbar" aria-label={T.tkPickedN(picked.length)}>
               <span className="num tk-bulk-n">{T.tkPickedN(picked.length)}</span>
-              <button type="button" className="card-link quiet" onClick={() => setSel(picked.length === shown.length ? new Set() : new Set(shown.map((t) => t.id)))}>{picked.length === shown.length && shown.length ? T.tkPickNone : T.tkPickAll}</button>
+              <button type="button" className="card-link quiet" onClick={() => setSel(allShownPicked ? new Set() : new Set(shown.map((t) => t.id)))}>{allShownPicked ? T.tkPickNone : T.tkPickAll}</button>
               <span className="tk-bulk-acts" aria-disabled={!picked.length}>
                 <button className="btn" disabled={!openPicked.length || planning} onClick={() => planPicked(today())}>{T.tkPlanToday}</button>
                 <button className="btn" disabled={!openPicked.length || planning} onClick={() => planPicked(addDays(today(), 1))}>{T.tkPlanTomorrow}</button>
                 <input type="date" className="input" aria-label={T.tkPlanDate} value={planDate} onChange={(e) => setPlanDate(e.target.value)} />
                 <button className="btn" disabled={!openPicked.length || planning || !planDate} onClick={() => planPicked(planDate)}>{T.tkPlanDate}</button>
+                <button ref={draftTrigger} type="button" className="btn" disabled={!openPicked.length || draftLoading} onClick={() => { setDraftTarget(null); setDraftDate(today()); setDraftLoadError(false); setDraftStage('pick-day'); }}>{T.tkDraftIntoDay}</button>
                 {planError && <span role="alert">{T.tkPlanError}</span>}
                 <select className="input" value="" disabled={!picked.length} aria-label={T.tkMoveTo} onChange={(e) => { const v = e.target.value; if (v) bulk(() => ({ list: v === DEFAULT_LIST ? undefined : v }), T.tkMovedN(picked.length, lists.find((l) => l.id === v)!.name)); }}>
                   <option value="">{T.tkMoveTo}</option>
@@ -551,6 +696,58 @@ function InboxTasks({ view: asked }: { view?: string }) {
       {templateDialog && <TaskTemplatesDialog mode={templateDialog} templates={doc?.templates ?? []}
         lists={lists} destination={isList ? view : DEFAULT_LIST} onSave={saveTemplate} onApply={applyTemplate}
         onDelete={deleteTemplate} onClose={() => setTemplateDialog(null)} />}
+      {draftStage === 'pick-day' && (
+        <OverlayDialog
+          open
+          title={T.tkDraftDayTitle}
+          onClose={() => { if (!draftLoading) setDraftStage(null); }}
+          className="sheet"
+          footer={
+            <>
+              <button type="button" className="btn ghost" disabled={draftLoading} onClick={() => setDraftStage(null)}>{T.cancel}</button>
+              <button type="submit" form="tk-draft-day-form" className="btn primary" disabled={!draftDate || draftDate < today() || draftLoading}>{T.tkDraftContinue}</button>
+            </>
+          }
+        >
+          <form id="tk-draft-day-form" onSubmit={(e) => { e.preventDefault(); if (draftDate && draftDate >= today()) void openDraftPreview(draftDate); }}>
+            <label>
+              {T.tkDraftDayLabel}
+              <input
+                type="date"
+                className="input"
+                min={today()}
+                value={draftDate}
+                disabled={draftLoading}
+                onChange={(e) => setDraftDate(e.target.value)}
+                required
+              />
+            </label>
+            {draftLoadError && <p role="status">{T.draftLoadFailed}</p>}
+          </form>
+        </OverlayDialog>
+      )}
+      {draftTarget && draftDay && draftCol && (
+        <Suspense fallback={<ScreenLoading />}>
+          <ScheduleDraftDialog
+            open={draftStage === 'preview'}
+            date={draftTarget.date}
+            from={draftAt}
+            dayEnd={draftDayEnd}
+            blocks={draftCol.blocks}
+            eligibleTasks={draftData.eligible}
+            allTasks={draftData.allTasks}
+            events={(draftCalendar?.days[draftTarget.date] ?? []).filter((event) => !event.allDay)}
+            settings={settings}
+            atColumnLimit={draftDay.columns.length >= MAX_COLUMNS}
+            calendarStatus={!settings.calendars?.length ? 'ready' : draftCalendar == null ? 'loading' : draftCalendar.failed || draftCalendar.errors.length > 0 ? 'failed' : 'ready'}
+            onRetryCalendar={refreshCalendars}
+            triggerRef={draftTrigger}
+            initialSelectedIds={draftTarget.selectedIds}
+            onApply={applyDraftIntoDay}
+            onClose={() => setDraftStage(null)}
+          />
+        </Suspense>
+      )}
       {drag && <div className="drag-chip" style={{ transform: `translate(${drag.x + 12}px, ${drag.y + 10}px)` }} aria-hidden="true">{drag.t.text}</div>}
     </>
   );
@@ -1008,86 +1205,6 @@ function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
     <div className="overlay-body">{body}</div>
     {footer}
   </aside>;
-}
-
-/**
- * On a day: the tasks of the lists that ask for it (due or started by then, or starred), each with a grip to drag onto
- * the hours (a block of its estimate; the task joins the day's tasks) and a + to add it to the day's tasks.
- */
-export function FromLists({ date, onGrab, onSchedule }: {
-  date: string;
-  onGrab: (task: Item, from: Item, e: React.PointerEvent) => void;
-  onSchedule: (task: Item, from: Item) => void;
-}) {
-  const T = useT();
-  const { value: doc } = useDoc<InboxDoc>('inbox', emptyInbox);
-  const all = sortTasks((doc?.items ?? []).filter((t) => isActive(t) && ((t.due && t.due <= date) || (t.start && t.start <= date) || t.priority === 1)), 'due');
-  if (!all.length) return null;
-  const shown = all.slice(0, 6);
-  return (
-    <div className="from-lists">
-      <span className="from-lists-h">{T.tkFromLists}<span className="muted"> · {T.tkDragHint}</span></span>
-      <ul>
-        {shown.map((t) => (
-          <li key={t.id}>
-            <button type="button" className="tk-grip" aria-label={T.scheduleTask(t.text)} title={T.tkDragToDay(t.text)}
-              onClick={(e) => { if (e.detail === 0) onSchedule(forDay(t), t); }}
-              onPointerDown={(e) => { if (e.button === 0) { e.preventDefault(); onGrab(forDay(t), t, e); } }}><IconGrip /></button>
-            <span className="text">{t.text}</span>
-            <span className="task-meta num">
-              {t.waiting && <span title={t.waitingNote}>{T.tkWaiting}</span>}
-              {t.repeat && <span className="tk-rep"><IconRepeat /></span>}
-              {t.priority === 1 && <span className="tk-starred" role="img" aria-label={T.tkViews.important}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" /></svg></span>}
-              {t.due && <span className={`due${t.due < today() ? ' late' : t.due === today() ? ' today' : ''}`}>{dueWords(T, t.due)}</span>}
-            </span>
-            <button type="button" className="btn ghost icon sm" aria-label={T.tkAddToDay(t.text)} title={T.tkAddToDay(t.text)} onClick={() => toDay([t], date, T)}><IconPlus /></button>
-          </li>
-        ))}
-      </ul>
-      {all.length > shown.length && <a className="card-link quiet" href="/tasks/today" onClick={onLinkClick}>{T.tkMoreInLists(all.length - shown.length)}</a>}
-    </div>
-  );
-}
-
-/** On a day: pick open tasks from the lists to add to its tasks (a one-off moves, a repeating one is copied and rolls on). */
-export function InboxPicker({ open, onClose, onTake }: { open: boolean; onClose: () => void; onTake: (items: Item[]) => void }) {
-  const T = useT();
-  const { value: doc, update } = useDoc<InboxDoc>('inbox', emptyInbox);
-  const [chosen, setChosen] = useState<string[]>([]);
-  useEffect(() => { if (open) setChosen([]); }, [open]);
-  const lists = listsOf(doc ?? emptyInbox(), T);
-  const items = sortTasks((doc?.items ?? []).filter(isOpen), 'due');
-  const take = items.filter((x) => chosen.includes(x.id));
-  return (
-    <OverlayDialog open={open} className="sheet" labelledBy="ip-title" title={T.fromInbox} onClose={onClose}
-      form={{ onSubmit: (e) => {
-        e.preventDefault();
-        onTake(take.map(forDay));
-        update((b) => takeOut(b, take.map((x) => x.id)));
-        onClose();
-      } }} footer={<>
-        <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
-          <div className="right"><button type="submit" className="btn primary" disabled={!take.length}>{T.addToToday(take.length)}</button></div>
-      </>}>
-        {items.length === 0 ? <p className="muted">{T.tkEmpty.all}</p> : (
-          <ul className="inbox-list pick-list">
-            {items.map((x) => (
-              <li key={x.id}>
-                <label>
-                  <input type="checkbox" className="check" checked={chosen.includes(x.id)} onChange={(e) => setChosen((c) => (e.target.checked ? [...c, x.id] : c.filter((y) => y !== x.id)))} />
-                  <span className="text">{x.text}</span>
-                  <span className="task-meta num">
-                    {lists.length > 1 && <span className="tk-in"><i className={`tk-dot c-${lists.find((l) => l.id === listOf(x))?.color ?? 'none'}`} />{lists.find((l) => l.id === listOf(x))?.name}</span>}
-                    {x.repeat && <span className="tk-rep"><IconRepeat /></span>}
-                    {x.due && <span className={`due${daysTo(x.due) < 0 ? ' late' : x.due === today() ? ' today' : ''}`}>{dueWords(T, x.due)}</span>}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-    </OverlayDialog>
-  );
 }
 
 export function Tasks(props: { view?: string }) {

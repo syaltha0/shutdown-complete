@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch } from '../lib/browser.mjs';
@@ -9,7 +10,7 @@ const browser = await launch();
 const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, reducedMotion: 'reduce' });
 await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: srv.url }]);
 const page = await ctx.newPage();
-const dir = join(process.env.LOCALAPPDATA, 'Temp/settings-review/savebar');
+const dir = join(tmpdir(), 'settings-review/savebar');
 mkdirSync(dir, { recursive: true });
 let passed = 0;
 const check = (name, ok) => { if (!ok) throw new Error(name); passed++; console.log('PASS ' + name); };

@@ -17,7 +17,7 @@ import { passwordCheck } from '../../../server/src/passwords.mjs';
 import { IconX, IconMore } from '../components/Icons';
 import { Segmented } from '../components/Segmented';
 import { ago, clockOf } from '../lib/dates';
-import { Nextcloud, TaskApps } from './TaskSync';
+import { ApiTokens, Nextcloud, TaskApps } from './TaskSync';
 import { useSettingsDraft } from '../lib/settingsDraft';
 
 export function useAction() {
@@ -85,6 +85,7 @@ export function AccountSettings() {
       <SettingsGroup id="account-apps" title={T.settingGroups.apps}>
         <CalendarPublication />
         <TaskApps />
+        <ApiTokens />
         <Nextcloud />
       </SettingsGroup>
       <SettingsGroup id="account-danger" title={T.settingGroups.danger}>

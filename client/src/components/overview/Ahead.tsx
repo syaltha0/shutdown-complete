@@ -5,7 +5,7 @@ import { assessmentsBetween, emptyGrades, examsRepresentedByAssessments, gradeCo
 import { activeColumn, emptyMonth, featureOn, type MonthDoc } from "../../lib/model";
 import { onLinkClick } from "../../lib/router";
 import { useDoc } from "../../lib/useDoc";
-import { nextDate } from "../../screens/Countdown";
+import { nextCountdownDate } from "../../lib/countdown";
 import { RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
 export function Ahead(data: OverviewData) {
@@ -72,7 +72,7 @@ function AheadCalendar({ settings, t, B, monday, docs, T, bills, grades }: Ahead
       : []
     ).map((x) => ({
       id: `c${x.id}`,
-      date: nextDate(x, t),
+      date: nextCountdownDate(x, t),
       text: x.name,
       href: "/countdown",
     })).filter(x => !alreadyRepresented(x.date, x.text)),

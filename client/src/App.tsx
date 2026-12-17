@@ -1,11 +1,12 @@
 import { containOverlayTab, OverlayDialog } from './components/OverlayDialog';
 import { setNotificationSettings } from './lib/pwa';
 import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
-import { api, signedOut, type AuthState, type User } from './lib/api';
+import { api, isActiveAccount, signedOut, type AuthState, type User } from './lib/api';
 import { navigate, navigateSection, onLinkClick, usePath } from './lib/router';
 import { useDoc, restorePending, type SaveStatus } from './lib/useDoc';
 import type { HomeField } from './lib/drafts';
 import { OfflineQueue } from './components/OfflineQueue';
+import { SyncDetailsProvider } from './components/SyncDetails';
 import { ConflictDraft } from './components/ConflictDraft';
 import { defaultSettings, type Settings } from './lib/model';
 import { dict, getLang, setLang, useT } from './lib/i18n';
@@ -22,9 +23,6 @@ import { Shortcuts } from './components/Shortcuts';
 import { isAuthPath, setPasswordPolicy } from './lib/authRules';
 import { Day } from './screens/Day';
 import { Home } from './screens/Home';
-// These modules already ship with Day/Home through their shared helpers.
-import { Tasks } from './screens/Tasks';
-import { Countdowns } from './screens/Countdown';
 import { emptyInbox, featureOn, type Feature, type InboxDoc } from './lib/model';
 import { QuickCapture } from './components/QuickCapture';
 import { inView } from './lib/tasks';
@@ -51,6 +49,8 @@ const Month = later(() => import('./screens/Month'), 'Month');
 const Year = later(() => import('./screens/Year'), 'Year');
 const Quarter = later(() => import('./screens/Quarter'), 'Quarter');
 const Focus = later(() => import('./screens/Focus'), 'Focus');
+const Tasks = later(() => import('./screens/Tasks'), 'Tasks');
+const Countdowns = later(() => import('./screens/Countdown'), 'Countdowns');
 const Habits = later(() => import('./screens/Habits'), 'Habits', 'habits');
 const Templates = later(() => import('./screens/Templates'), 'Templates');
 const Metrics = later(() => import('./screens/Metrics'), 'Metrics', 'metrics');
@@ -67,6 +67,7 @@ function fetchAhead(skip: (need: Feature | 'signedOut') => boolean) {
   const next = (i: number) => { if (i < wanted.length) idle(() => { wanted[i]().catch(() => {}).finally(() => next(i + 1)); }); };
   window.setTimeout(() => next(0), 2500);
 }
+// the palette stays in the main bundle: Ctrl+K is pressed and typed into at once, before a lazy chunk could arrive
 import CommandPalette from './components/CommandPalette';
 import { flushSync } from 'react-dom';
 const Agenda = lazy(() => import('./screens/Agenda').then(m => ({default: m.Agenda})));
@@ -115,14 +116,35 @@ export function App() {
   }, [path]);
   // a server that cannot be reached is said so (and tried again), not mistaken for a signed-out visitor
   const [unreachable, setUnreachable] = useState(false);
-  const load = () => api.state().then(async (s) => { if (!state && s.user) await restorePending(s.user.id); setPasswordPolicy(s.policy); setUnreachable(false); setState(s); }).catch(() => setUnreachable(true));
+  const load = () => api.state().then(async (s) => {
+    if (s.user) {
+      await restorePending(s.user.id);
+      if (!isActiveAccount(s.user.id)) return;
+    }
+    setPasswordPolicy(s.policy);
+    setUnreachable(false);
+    setState(s);
+  }).catch(() => setUnreachable(true));
   useEffect(() => {
     load();
-    // a session that ends (signed out elsewhere, expired) goes back to the sign-in screen with a clean slate
-    const out = () => { location.href = '/login'; };
+    // Recheck the cookie in a fresh page. Boot can keep this route for a new
+    // account or send a signed-out visitor to sign-in.
+    const out = () => { setState(null); location.reload(); };
     signedOut.addEventListener('signedout', out);
     return () => signedOut.removeEventListener('signedout', out);
   }, []);
+  const accountId = state?.user?.id;
+  useEffect(() => {
+    const worker = navigator.serviceWorker;
+    if (!accountId || !worker) return;
+    // An installed planner needs the sign-in screen even if the first sign-out is offline.
+    const warmSignIn = () => {
+      if (worker.controller) void import('./screens/Auth').catch(() => {});
+    };
+    warmSignIn();
+    worker.addEventListener('controllerchange', warmSignIn);
+    return () => worker.removeEventListener('controllerchange', warmSignIn);
+  }, [accountId]);
   useEffect(() => {
     if (!state) return;
     if (state.user && isAuthPath(path)) navigate('/', true);
@@ -372,8 +394,10 @@ function Shell() {
       </OverlayDialog>
 
       <main className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
-        <CanvasNotices path={path} grouped={dayCanvas} />
-        <Suspense fallback={<ScreenLoading />}>{r && on(r.nav) && r.el}<Stagger key={path} /></Suspense>
+        <SyncDetailsProvider>
+          <CanvasNotices path={path} grouped={dayCanvas} />
+          <Suspense fallback={<ScreenLoading />}>{r && on(r.nav) && r.el}<Stagger key={path} /></Suspense>
+        </SyncDetailsProvider>
       </main>
       <FocusRunner />
       <BlockReminders />
@@ -381,7 +405,7 @@ function Shell() {
       <Shortcuts paletteOpen={palette} />
       {capture && <QuickCapture onClose={() => setCapture(false)} onSaved={() => { setCaptured(true); setCapture(false); }} />}
       <span className="capture-stamp" role="status">{captured ? T.save.saved : ''}</span>
-      {palette && <Suspense fallback={null}><CommandPalette onClose={() => setPalette(false)} /></Suspense>}
+      {palette && <CommandPalette onClose={() => setPalette(false)} />}
       {r?.nav === 'day' && <Tour onDismiss={returnFromTour} />}
     </div>
   );

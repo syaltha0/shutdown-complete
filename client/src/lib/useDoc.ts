@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { api, ApiError, type Doc } from './api';
-import { keepPending, openOutbox, type PendingDoc } from './outbox';
-import { applyHomeField, clearDrafts, readDrafts, same, saveDraft, setDraftOwner, type DraftScope, type HomeField } from './drafts';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { api, ApiError, isActiveAccount, type Doc } from './api';
+import { forgetPending, keepPending, openOutbox, type PendingWrite } from './outbox';
+import { applyHomeField, retireDraft, same, saveDrafts, setDraftOwner, type HomeField } from './drafts';
 
 export type SaveStatus = 'loading' | 'saved' | 'saving' | 'unsaved' | 'error' | 'conflict' | 'offline';
 
 const DEBOUNCE = 600;
 const REFRESH_INTERVAL = 15_000;
+const IDLE_LIMIT = 256;
+const emptySnapshot = { value: null, version: null, status: 'loading', error: null } as const;
 
 /**
  * One shared store of documents. Every screen, the focus timer and the habit grid read and write the same entry
@@ -16,19 +18,19 @@ const REFRESH_INTERVAL = 15_000;
  * thrown away: it is kept as a draft (lib/drafts.ts) that the person can look at and put back.
  */
 interface Entry {
+  key: string;
   value: unknown;
   version: number;
   loaded: boolean;
   status: SaveStatus;
   error: string | null;
-  pending: unknown | null; // the value waiting to be saved
-  pendingScope?: DraftScope;
-  sentScope?: DraftScope;
-  sentValue?: unknown;
+  pending: PendingWrite | null;
+  recovered?: PendingWrite[]; // independent journal entries for this document
   inflight: boolean;
   sentAt?: number; // when the save in flight left
   timer?: number;
   loading?: Promise<void>;
+  updating?: number;
   edits?: number; // invalidates reads started before a local edit
   lastRefresh?: number;
   refreshQueued?: boolean;
@@ -37,30 +39,122 @@ interface Entry {
 }
 
 const entries = new Map<string, Entry>();
-const queueListeners = new Set<() => void>();
-function combineScopes(earlier?: DraftScope, later?: DraftScope): DraftScope | undefined {
-  if (!earlier && !later) return undefined;
-  return { fields: { ...earlier?.fields, ...later?.fields }, other: !earlier || !later || earlier.other || later.other };
-}
+// The sorted index seeds a range with a binary search and a walk over its matching entries.
+const orderedEntries: Entry[] = [];
+// Set order is recency order. Reads, writes, and live subscriptions pin entries until they settle.
+const idleEntries = new Set<Entry>();
+const observedEntries = new Set<Entry>();
+const pendingEntries = new Set<Entry>();
 
-function keepQueued(key: string, e: Entry) {
-  const value = e.pending ?? e.sentValue;
-  const scope = e.pending == null ? e.sentScope : e.sentValue === undefined ? e.pendingScope : combineScopes(e.sentScope, e.pendingScope);
-  const doc: (PendingDoc & { scope?: DraftScope }) | null = value === undefined ? null : { key, value, version: e.version, scope };
-  keepPending(doc, key);
+interface RangeObserver {
+  from: string;
+  to: string;
+  accept: (e: Entry) => void;
+  visits?: () => number;
 }
+const rangeObservers = new Map<string, Set<RangeObserver>>();
+const kindOf = (key: string) => key.split(':', 1)[0];
 
-export async function restorePending(user: string) {
-  setDraftOwner(user);
-  for (const doc of await openOutbox(user)) {
-    const e = entry(doc.key);
-    e.edits = (e.edits ?? 0) + 1;
-    e.pendingScope = (doc as PendingDoc & { scope?: DraftScope }).scope;
-    e.value = e.pending = doc.value; e.version = doc.version; e.loaded = true; e.status = 'offline'; emit(e);
+function lowerBound(key: string) {
+  let low = 0;
+  let high = orderedEntries.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (orderedEntries[mid].key < key) low = mid + 1;
+    else high = mid;
   }
+  return low;
+}
+
+function* cachedRange({ from, to }: RangeObserver) {
+  const kind = kindOf(from);
+  for (let i = lowerBound(from); i < orderedEntries.length && orderedEntries[i].key <= to; i++) {
+    const e = orderedEntries[i];
+    if (kindOf(e.key) === kind) yield e;
+  }
+}
+
+function* matchingRanges(key: string) {
+  for (const range of rangeObservers.get(kindOf(key)) ?? []) {
+    if (range.from <= key && key <= range.to) yield range;
+  }
+}
+
+function removeEntry(e: Entry) {
+  idleEntries.delete(e);
+  entries.delete(e.key);
+  orderedEntries.splice(lowerBound(e.key), 1);
+}
+
+function hasWrite(e: Entry) {
+  return e.pending != null || e.inflight || !!e.recovered?.length;
+}
+
+function settleCache(e: Entry) {
+  const observed = e.listeners.size > 0 || !matchingRanges(e.key).next().done;
+  if (observed) observedEntries.add(e);
+  else observedEntries.delete(e);
+  idleEntries.delete(e);
+  if (!observed && !hasWrite(e) && !e.loading && !e.updating) {
+    idleEntries.add(e);
+    if (idleEntries.size > IDLE_LIMIT) removeEntry(idleEntries.values().next().value!);
+  }
+}
+
+const queueListeners = new Set<() => void>();
+let pendingRevision = 0;
+export const pendingDocRevision = () => pendingRevision;
+export const subscribePendingDocs = (listener: () => void) => {
+  queueListeners.add(listener);
+  return () => { queueListeners.delete(listener); };
+};
+
+/** One summary per affected document in the signed-in page's store, including recovered writes. */
+export function pendingDocs() {
+  return [...pendingEntries].map((e) => {
+    const team = e.key.startsWith('team:') ? e.value as { name?: string } | null : null;
+    return { key: e.key, status: e.status, error: e.error, name: team?.name };
+  });
+}
+
+let docOwner: string | undefined;
+let restored: Promise<void> | undefined;
+
+export function restorePending(user: string) {
+  return restored ??= restoreOutbox(user);
+}
+
+async function restoreOutbox(user: string) {
+  docOwner = user;
+  setDraftOwner(user);
+  const affected = new Set<Entry>();
+  const writes = await openOutbox(user);
+  if (!isActiveAccount(user)) return;
+  for (const write of writes) {
+    const e = entry(write.key);
+    idleEntries.delete(e);
+    (e.recovered ??= []).push(write);
+    affected.add(e);
+  }
+  for (const e of affected) { nextRecovered(e); emit(e); }
   if (navigator.onLine) retryPending();
 }
-function retryPending() { entries.forEach((e, k) => { if (e.pending != null) { e.status = 'unsaved'; void flush(k); } }); }
+
+function nextRecovered(e: Entry) {
+  if (e.pending || e.inflight) return false;
+  const write = e.recovered?.shift();
+  if (!write) return false;
+  e.edits = (e.edits ?? 0) + 1;
+  e.pending = write;
+  e.value = write.value;
+  e.version = write.version;
+  e.loaded = true;
+  e.status = navigator.onLine ? 'unsaved' : 'offline';
+  return true;
+}
+function retryPending() {
+  pendingEntries.forEach((e) => { if (e.pending != null) { e.status = 'unsaved'; void flush(e.key); } });
+}
 
 /**
  * A server that cannot be reached while the browser itself is online (5xx, a dropped connection, no answer). A short
@@ -77,7 +171,7 @@ const unreachable = (err: unknown) => err instanceof ApiError && (err.status ===
 function judgeOutage() {
   window.clearTimeout(outageTimer);
   const now = Date.now();
-  const hungSince = [...entries.values()].reduce((t, e) => (e.inflight && e.sentAt != null ? Math.min(t, e.sentAt) : t), Infinity); // a save that never answers
+  const hungSince = [...pendingEntries].reduce((t, e) => Math.min(t, e.sentAt ?? Infinity), Infinity);
   const since = Math.min(outage?.since ?? Infinity, hungSince);
   const next = since !== Infinity && (now - since >= OUTAGE_AFTER || (!!outage && outage.fails >= 3 && now - since >= OUTAGE_REPEAT));
   if (!next && since !== Infinity) outageTimer = window.setTimeout(judgeOutage, Math.max(200, Math.min(since + OUTAGE_AFTER, outage && outage.fails >= 3 ? since + OUTAGE_REPEAT : Infinity) - now));
@@ -98,22 +192,31 @@ export function useOutage() {
 /** Send everything waiting again now (the "Retry" of the notice). */
 export const retryNow = () => { if (outage) outage.fails = 0; retryPending(); };
 export function usePendingCount() {
-  return useSyncExternalStore((l) => { queueListeners.add(l); return () => { queueListeners.delete(l); }; }, () => [...entries.values()].filter((e) => e.pending != null || e.inflight).length);
+  return useSyncExternalStore(subscribePendingDocs, () => pendingEntries.size);
 }
 
 function entry(key: string): Entry {
   let e = entries.get(key);
   if (!e) {
-    e = { value: null, version: 0, loaded: false, status: 'loading', error: null, pending: null, inflight: false, listeners: new Set(), snap: { value: null, version: null, status: 'loading', error: null } };
+    e = { key, value: null, version: 0, loaded: false, status: 'loading', error: null, pending: null, inflight: false, listeners: new Set(), snap: emptySnapshot };
     entries.set(key, e);
+    orderedEntries.splice(lowerBound(key), 0, e);
   }
   return e;
 }
 
 function emit(e: Entry) {
-  queueListeners.forEach((l) => l());
   e.snap = { value: e.value, version: e.loaded ? e.version : null, status: e.status, error: e.error };
+  const wasPending = pendingEntries.has(e);
+  if (hasWrite(e)) pendingEntries.add(e);
+  else pendingEntries.delete(e);
+  if (wasPending || pendingEntries.has(e)) {
+    pendingRevision++;
+    queueListeners.forEach((l) => l());
+  }
   e.listeners.forEach((l) => l());
+  for (const range of matchingRanges(e.key)) range.accept(e);
+  settleCache(e);
 }
 
 function load(key: string, force = false, background = false): Promise<void> {
@@ -138,60 +241,77 @@ function load(key: string, force = false, background = false): Promise<void> {
     e.status = 'error';
     e.error = err instanceof Error ? err.message : 'Could not load';
     emit(e);
-  }).finally(() => { e.loading = undefined; });
+  }).finally(() => { e.loading = undefined; settleCache(e); });
+  idleEntries.delete(e);
   return e.loading;
 }
 
-async function flush(key: string, keepalive = false, restore?: { value: unknown; version: number; field?: HomeField }) {
-  const e = entry(key);
+async function flush(key: string, keepalive = false, restore?: { value: unknown; version: number }) {
+  const e = entries.get(key);
+  if (!e || !docOwner || !isActiveAccount(docOwner)) return;
   window.clearTimeout(e.timer);
-  if (e.inflight || (!restore && e.pending == null)) return;
-  const v = restore ? restore.value : e.pending;
-  const scope = restore ? undefined : e.pendingScope;
+  const sent = e.pending;
+  const write = restore ?? sent;
+  if (e.inflight || !write || (sent && sent.owner !== docOwner)) return;
+  // Keep offline writes in the journal. A keepalive request started at pagehide
+  // can outlive the tab and reach the server after the browser reconnects.
+  if (!navigator.onLine) {
+    if (restore) return 'failed';
+    e.status = 'offline';
+    e.error = null;
+    emit(e);
+    return;
+  }
+  const v = write.value;
   const previousStatus = e.status;
   e.pending = null;
-  e.pendingScope = undefined;
-  if (!restore) { e.sentScope = scope; e.sentValue = v; }
   e.inflight = true;
   e.sentAt = Date.now();
   e.status = 'saving';
   emit(e);
   judgeOutage(); // a save that never answers counts too
   try {
-    const doc: Doc<unknown> = await api.put(key, v, restore?.version ?? e.version, keepalive);
+    const doc: Doc<unknown> = await api.put(key, v, write.version, keepalive);
     saveWorked();
-    if (!restore?.field && readDrafts(key).some((d) => same(d.value, v))) clearDrafts(key);
+    e.loaded = true;
     e.version = doc.version;
-    if (restore && e.pending == null) e.value = doc.value;
-    if (restore?.field && e.pending != null && !entry(key).pendingScope?.fields[restore.field]) {
-      e.value = e.pending = applyHomeField(e.pending, restore.field, { value: (doc.value as Record<string, unknown>)[restore.field] });
+    const next = e.pending as PendingWrite | null; // updates can arrive while the PUT is in flight
+    if (next) {
+      e.pending = keepPending(next.owner, { key, value: next.value, version: doc.version });
+      forgetPending(next);
     }
+    if (restore && e.pending == null) e.value = doc.value;
     e.status = e.pending != null ? 'unsaved' : 'saved';
     e.error = null;
+    await retireDraft(key, v);
+    if (sent) forgetPending(sent);
     return 'saved';
   } catch (err) {
     if (err instanceof ApiError && err.status === 409 && err.body?.current) {
       saveWorked(); // the server answered
       const cur = err.body.current as Doc<unknown>;
-      const mine = e.pending ?? v; // the newest local text (edits made while the save was out sit on top of it)
-      const mineScope = e.pending == null ? scope : restore ? e.pendingScope : combineScopes(scope, e.pendingScope);
-      if (!restore && !mineScope && !same(v, mine) && !same(v, cur.value)) saveDraft(key, v, cur.version);
-      if ((!restore || e.pending != null) && !same(mine, cur.value)) saveDraft(key, mine, cur.version, mineScope);
+      const next = e.pending as PendingWrite | null;
+      e.loaded = true;
       e.version = cur.version;
       e.value = cur.value;
       e.pending = null;
-      e.pendingScope = undefined;
       e.status = 'conflict';
+      const lost: unknown[] = [];
+      for (const edit of [sent, next]) {
+        if (edit && !same(edit.value, cur.value)) lost.push(edit.value);
+      }
+      if (lost.length) await saveDrafts(key, lost, cur.version);
+      if (sent && same(sent.value, cur.value)) await retireDraft(key, sent.value);
+      if (sent) forgetPending(sent);
+      if (next) forgetPending(next);
       return 'changed';
     } else if (restore) {
       // The draft is already stored. A replacement must be retried explicitly.
       e.status = e.pending != null ? 'unsaved' : previousStatus;
       return 'failed';
     } else {
-      if (e.pending == null) {
-        e.pending = v;
-        e.pendingScope = scope;
-      } else e.pendingScope = combineScopes(scope, e.pendingScope);
+      if (e.pending == null) e.pending = sent; // keep it for the retry
+      else if (sent) forgetPending(sent); // a newer edit from this page supersedes it
       const offline = err instanceof ApiError && err.status === 0;
       e.status = offline ? 'offline' : 'error';
       e.error = offline ? null : err instanceof Error ? err.message : 'Could not save';
@@ -205,37 +325,47 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
     e.inflight = false;
     e.sentAt = undefined;
     judgeOutage();
-    e.sentScope = undefined;
-    e.sentValue = undefined;
-    keepQueued(key, e);
+    nextRecovered(e);
     emit(e);
-    if (e.refreshQueued && e.pending == null && e.listeners.size) refreshKey(key, REFRESH_INTERVAL);
+    if (e.refreshQueued && e.pending == null && observedEntries.has(e)) refreshKey(key, REFRESH_INTERVAL);
     if (e.pending != null && e.status !== 'error' && e.status !== 'offline') e.timer = window.setTimeout(() => flush(key), DEBOUNCE);
   }
 }
 
-/** Change a document from anywhere (the habit grid writes days it never opened). */
 export async function saveKey(key: string) {
+  const e = entries.get(key);
   await flush(key);
-  if (entry(key).status !== 'saved') throw new Error('Document was not saved');
+  if (e?.status !== 'saved') throw new Error('Document was not saved');
 }
 
+/** Change a document from anywhere (the habit grid writes days it never opened). */
+/** Change a document; `field` names the one top-level field the change is about (the Home editor's layout or note),
+ *  so a change that leaves that field as it was writes nothing. */
 export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) => T, field?: HomeField) {
+  const owner = docOwner;
+  if (!owner || !isActiveAccount(owner)) return;
   const e = entry(key);
-  if (!e.loaded) await load(key);
-  const current = ((e.pending ?? e.value) as T | null) ?? fallback();
-  const next = fn(current);
-  if (field && same((current as Record<string, unknown>)[field], (next as Record<string, unknown>)[field])) return;
-  const scope: DraftScope | undefined = field ? { fields: { [field]: { value: (next as Record<string, unknown>)[field] } }, other: false } : undefined;
-  e.pendingScope = e.pending == null ? scope : combineScopes(e.pendingScope, scope);
-  e.edits = (e.edits ?? 0) + 1;
-  e.value = next;
-  e.pending = next;
-  keepQueued(key, e);
-  if (e.status !== 'error' && e.status !== 'offline') e.status = 'unsaved';
-  emit(e);
-  window.clearTimeout(e.timer);
-  e.timer = window.setTimeout(() => flush(key), DEBOUNCE);
+  idleEntries.delete(e);
+  e.updating = (e.updating ?? 0) + 1;
+  try {
+    if (!e.loaded) await load(key);
+    if (!isActiveAccount(owner)) return;
+    const current = (e.value as T | null) ?? fallback();
+    const next = fn(current);
+    if (field && same((current as Record<string, unknown>)[field], (next as Record<string, unknown>)[field])) return;
+    e.edits = (e.edits ?? 0) + 1;
+    e.value = next;
+    const previous = e.pending;
+    e.pending = keepPending(owner, { key, value: next, version: e.version });
+    if (previous) forgetPending(previous);
+    if (e.status !== 'error' && e.status !== 'offline') e.status = 'unsaved';
+    emit(e);
+    window.clearTimeout(e.timer);
+    e.timer = window.setTimeout(() => flush(key), DEBOUNCE);
+  } finally {
+    e.updating--;
+    settleCache(e);
+  }
 }
 
 /**
@@ -243,8 +373,8 @@ export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) =>
  * hear of it only when its version moved.
  */
 export function refreshKey(key: string, interval = REFRESH_INTERVAL) {
-  const e = entry(key);
   if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+  const e = entry(key);
   if (e.pending != null || e.inflight) { e.refreshQueued = true; return; }
   if (e.loading || (e.lastRefresh != null && Date.now() - e.lastRefresh < interval)) return;
   e.refreshQueued = false;
@@ -254,24 +384,42 @@ export function refreshKey(key: string, interval = REFRESH_INTERVAL) {
 
 function refreshOpen() {
   if (document.visibilityState !== 'visible' || !navigator.onLine) return;
-  entries.forEach((e, key) => { if (e.listeners.size) refreshKey(key, REFRESH_INTERVAL); });
+  observedEntries.forEach((e) => refreshKey(e.key, REFRESH_INTERVAL));
 }
 
 /** Replace only the server revision shown when the person opened the confirmation. */
 export async function restoreDraft(key: string, value: unknown, reviewedVersion: number, field?: HomeField) {
-  const e = entry(key);
-  if (e.version !== reviewedVersion) return 'changed';
+  const e = entries.get(key);
+  if (!e || e.version !== reviewedVersion) return 'changed';
   if (!e.loaded || e.pending != null || e.inflight) return 'failed';
   e.edits = (e.edits ?? 0) + 1;
+  // a kept Home layout or note goes back alone: the rest of the document stays as the server has it
   const replacement = field ? applyHomeField(e.value, field, value as { value?: unknown }) : value;
-  return (await flush(key, false, { value: replacement, version: reviewedVersion, field })) ?? 'failed';
+  return (await flush(key, false, { value: replacement, version: reviewedVersion })) ?? 'failed';
 }
 
-/** Forget a document (a team project one has left): the next use loads it anew. */
-export function dropKey(key: string) { const e = entries.get(key); if (e && e.pending == null) entries.delete(key); }
+/** Invalidate a server-side change while keeping any live subscriptions attached. */
+export function dropKey(key: string) {
+  const e = entries.get(key);
+  if (!e || hasWrite(e) || e.updating) return;
+  if (!observedEntries.has(e) && !e.loading) {
+    removeEntry(e);
+    return;
+  }
+  e.edits = (e.edits ?? 0) + 1;
+  e.loaded = false;
+  e.value = null;
+  e.status = 'loading';
+  e.error = null;
+  emit(e);
+  if (observedEntries.has(e)) {
+    if (e.loading) void e.loading.then(() => { if (observedEntries.has(e)) void load(key); });
+    else void load(key);
+  }
+}
 
 /** Save everything pending now (the page is being hidden or closed). */
-function flushAll() { entries.forEach((e, k) => { if (e.pending != null) flush(k, true); }); }
+function flushAll() { pendingEntries.forEach((e) => { if (e.pending != null) void flush(e.key, true); }); }
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); else refreshOpen(); });
   window.addEventListener('pagehide', flushAll);
@@ -283,12 +431,17 @@ if (typeof document !== 'undefined') {
 }
 
 /** Whether any document is still waiting to be saved. */
-export const hasPending = () => [...entries.values()].some((e) => e.pending != null || e.inflight);
+export const hasPending = () => pendingEntries.size > 0;
 
 /** One document, loaded from the server and saved back a moment after each change. */
 export function useDoc<T>(key: string, fallback: () => T) {
-  const subscribe = useCallback((l: () => void) => { const en = entry(key); en.listeners.add(l); return () => { en.listeners.delete(l); }; }, [key]);
-  const snap = useSyncExternalStore(subscribe, () => entry(key).snap);
+  const subscribe = useCallback((l: () => void) => {
+    const e = entry(key);
+    e.listeners.add(l);
+    settleCache(e);
+    return () => { e.listeners.delete(l); settleCache(e); };
+  }, [key]);
+  const snap = useSyncExternalStore(subscribe, () => entries.get(key)?.snap ?? emptySnapshot);
   useEffect(() => { load(key); }, [key]);
   const update = useCallback((fn: (v: T) => T, field?: HomeField) => updateKey(key, fallback, fn, field), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const value = snap.version != null ? ((snap.value as T | null) ?? fallback()) : null;
@@ -298,49 +451,108 @@ export function useDoc<T>(key: string, fallback: () => T) {
     update,
     status: snap.status,
     error: snap.error,
-    retry: () => (entry(key).pending != null ? flush(key) : load(key, true)),
+    retry: () => (entries.get(key)?.pending != null ? flush(key) : load(key, true)),
   };
+}
+
+function createRange<T>(from: string, to: string) {
+  const values = new Map<string, T>();
+  let snapshot = new Map<string, T>();
+  let listener: (() => void) | undefined;
+  let queued = false;
+  let visits = 0;
+
+  // Batch cache changes from one range response into a single immutable React snapshot.
+  const publish = () => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      if (!listener) return;
+      snapshot = new Map(values);
+      listener();
+    });
+  };
+  const observer: RangeObserver = {
+    from, to,
+    accept: (e) => {
+      if (import.meta.env.DEV) visits++;
+      if (!e.loaded || e.value == null) {
+        if (values.delete(e.key) && listener) publish();
+      } else if (values.get(e.key) !== e.value) {
+        values.set(e.key, e.value as T);
+        if (listener) publish();
+      }
+    },
+    visits: import.meta.env.DEV ? () => visits : undefined,
+  };
+
+  const subscribe = (onChange: () => void) => {
+    const kind = kindOf(from);
+    const observers = rangeObservers.get(kind) ?? new Set<RangeObserver>();
+    observers.add(observer);
+    rangeObservers.set(kind, observers);
+    for (const e of cachedRange(observer)) {
+      observer.accept(e);
+      settleCache(e);
+    }
+    snapshot = new Map(values);
+    listener = onChange;
+    return () => {
+      listener = undefined;
+      observers.delete(observer);
+      if (!observers.size) rangeObservers.delete(kind);
+      // Releasing the range can evict entries and change the sorted index.
+      for (const e of [...cachedRange(observer)]) settleCache(e);
+      values.clear();
+      snapshot = new Map();
+    };
+  };
+  return { subscribe, snapshot: () => snapshot };
 }
 
 /** Every document of one kind between two keys. They join the shared store, so edits elsewhere show here at once. */
 export function useRange<T>(from: string, to: string) {
-  const [keys, setKeys] = useState<string[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const range = useMemo(() => createRange<T>(from, to), [from, to]);
+  const snapshot = useSyncExternalStore(range.subscribe, range.snapshot);
+  const [result, setResult] = useState<{ range: typeof range; ready: boolean; error: string | null }>();
   const [n, setN] = useState(0);
-  const [, tick] = useState(0);
   useEffect(() => {
     let live = true;
-    setError(null);
+    setResult((prior) => prior?.range === range && prior.error ? { ...prior, error: null } : prior);
     api.range<T>(from, to)
       .then((list) => {
         if (!live) return;
         for (const d of list) {
           const e = entry(d.key);
-          if (e.pending == null && !e.inflight && (!e.loaded || d.version >= e.version)) {
-            e.value = d.value; e.version = d.version; e.loaded = true; e.status = 'saved'; emit(e);
+          if (!hasWrite(e) && d.version >= e.version && (!e.loaded || d.version > e.version)) {
+            e.value = d.value;
+            e.version = d.version;
+            e.loaded = true;
+            e.status = 'saved';
+            e.error = null;
+            emit(e);
           }
         }
-        setKeys(list.map((d) => d.key));
+        setResult({ range, ready: true, error: null });
       })
-      .catch((e) => { if (live) setError(e.message); });
+      .catch((e) => {
+        if (live) setResult((prior) => ({ range, ready: prior?.range === range && prior.ready, error: e.message }));
+      });
     return () => { live = false; };
-  }, [from, to, n]);
-  // re-render when any document of this kind and range changes (also ones created after the range loaded)
-  useEffect(() => {
-    const kind = from.split(':')[0] + ':';
-    const ls: (() => void)[] = [];
-    const on = () => tick((x) => x + 1);
-    const watch = () => {
-      entries.forEach((e, k) => { if (k.startsWith(kind) && k >= from && k <= to && !e.listeners.has(on)) { e.listeners.add(on); ls.push(() => e.listeners.delete(on)); } });
-    };
-    watch();
-    const t = window.setInterval(watch, 1000);
-    return () => { window.clearInterval(t); ls.forEach((f) => f()); };
-  }, [from, to, keys]);
-  let docs: Map<string, T> | null = null;
-  if (keys) {
-    docs = new Map();
-    entries.forEach((e, k) => { if (k >= from && k <= to && k.split(':')[0] === from.split(':')[0] && e.loaded && e.value != null) docs!.set(k, e.value as T); });
-  }
-  return { docs, error, retry: () => setN((x) => x + 1) };
+  }, [from, to, range, n]);
+  return {
+    docs: result?.range === range && result.ready ? snapshot : null,
+    error: result?.range === range ? result.error : null,
+    retry: () => setN((x) => x + 1),
+  };
 }
+
+export const docStoreDebug = import.meta.env.DEV ? {
+  load,
+  idleSize: () => idleEntries.size,
+  has: (key: string) => entries.has(key),
+  idleLimit: IDLE_LIMIT,
+  rangeVisits: (from: string, to: string) => Array.from(rangeObservers.get(kindOf(from)) ?? [])
+    .find((range) => range.from === from && range.to === to)?.visits?.(),
+} : undefined;

@@ -186,6 +186,30 @@ export const migrations = [
   actor_id TEXT, target_id TEXT, ip TEXT NOT NULL, ua TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '{}'
 ); CREATE INDEX security_log_rate ON security_log(ip, kind, at);`); },
 (db) => { db.exec('ALTER TABLE calendar_feeds ADD COLUMN busy INTEGER NOT NULL DEFAULT 0'); },
+(db) => {
+  db.exec(`CREATE TABLE IF NOT EXISTS api_tokens (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    hash TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    last_used TEXT
+  )`);
+},
+(db) => {
+  db.exec(`CREATE TABLE IF NOT EXISTS team_history (
+    id INTEGER PRIMARY KEY,
+    team_id TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    action TEXT NOT NULL,
+    actor_id TEXT NOT NULL,
+    actor_name TEXT NOT NULL,
+    subject_id TEXT NOT NULL,
+    subject_name TEXT NOT NULL,
+    at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS team_history_recent ON team_history(team_id, id DESC);`);
+},
 ];
 export const SCHEMA_VERSION = migrations.length;
 export function assertSchemaVersion(db) {

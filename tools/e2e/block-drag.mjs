@@ -76,8 +76,14 @@ try {
     h = await grab(); await p.mouse.move(h.x, h.y - 30); await p.keyboard.press('Escape'); await p.mouse.up();
     check(await p.locator('.block-drag-time').count() === 0, 'Escape clears preview');
     check((await current()).start === 945, 'Escape does not save');
-    await a.focus(); await p.keyboard.press('Alt+ArrowUp'); await saved(940, 1015);
+    await a.focus();
+    check((await a.getAttribute('aria-keyshortcuts'))?.includes('Alt+ArrowUp'), 'block exposes keyboard shortcuts');
+    check(Boolean(await a.getAttribute('aria-describedby')), 'block exposes keyboard hint description');
+    await p.keyboard.press('Alt+ArrowUp'); await saved(940, 1015);
+    check((await p.locator('.grid-wrap [role="status"]').textContent())?.includes('15:40'), 'keyboard move announces new time');
     await p.keyboard.press('Alt+Shift+ArrowUp'); await saved(940, 1010);
+    check((await p.locator('.grid-wrap [role="status"]').textContent())?.includes('16:50'), 'keyboard resize announces new time');
+    check(await p.getByRole('button', { name: /Review proposal.*15:40.*16:50/ }).isVisible(), 'block accessible name includes updated time');
     check(true, 'Alt arrows move and Alt Shift arrows resize by five minutes');
     if (width === 390) {
       const touchPoint = async () => {

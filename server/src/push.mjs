@@ -83,6 +83,7 @@ export function notifyChoices(settings) {
 
 /** What to send when the running phase ends: the kind, a stable id (a longer phase is a new announcement), and whether to offer the next phase's button. */
 export function focusPlan(active, settings) {
+  if (active?.countUp && active.phase === 'focus') return null;
   const at = phaseEnd(active);
   if (at == null) return null;
   const focus = active.phase === 'focus', f = settings?.focus ?? {};

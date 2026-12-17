@@ -3,8 +3,12 @@
 // - pages: network first, falling back to the cached app
 // - reads of the planner's documents: network first, falling back to the last copy
 // Writes (PUT/POST) always go to the network; the app keeps unsent changes and sends them when back online.
-const VERSION = 'sc-v2'; // v2: the new mark (icons and favicon changed)
-const SHELL = `${VERSION}-shell`, DATA = `${VERSION}-data`, ASSETS = `${VERSION}-assets`;
+const VERSION = 'sc-v3';
+const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, PUSH = `${VERSION}-push`;
+const AUTH_STATE = '/api/auth/state';
+const GUEST = 'guest';
+const accountId = (id) => typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id);
+const dataCache = (id) => `${VERSION}-data-${id}`;
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -20,20 +24,39 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => /^sc-v\d+-/.test(k) && !k.startsWith(VERSION + '-')).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-async function networkFirst(req, cacheName) {
-  const cache = await caches.open(cacheName);
+async function plannerRead(req, path) {
+  const expected = req.headers.get('x-sc-account');
+  const isState = path === AUTH_STATE;
+  let res;
   try {
-    const res = await fetch(req);
-    if (res.ok) cache.put(req, res.clone());
-    return res;
+    res = await fetch(req, { cache: 'no-store' });
   } catch {
-    const hit = await cache.match(req);
-    if (hit) return hit;
-    throw new Error('offline');
+    if (accountId(expected) || (isState && expected === GUEST)) {
+      const hit = await caches.match(req, { cacheName: dataCache(expected) });
+      if (hit) return hit;
+    }
+    return Response.error();
   }
+  if (!res.ok) return res;
+  try {
+    if (isState) {
+      const state = await res.clone().json();
+      if (accountId(state.user?.id)) {
+        await (await caches.open(dataCache(state.user.id))).put(req, res.clone());
+        // Offline sign-out can still render the public sign-in page.
+        const { user, announcement, attention, ...publicState } = state;
+        await (await caches.open(dataCache(GUEST))).put(req, Response.json({ ...publicState, user: null }));
+      } else if (state.user === null) {
+        await (await caches.open(dataCache(GUEST))).put(req, res.clone());
+      }
+    } else if (accountId(expected)) {
+      await (await caches.open(dataCache(expected))).put(req, res.clone());
+    }
+  } catch { /* storage unavailable */ }
+  return res;
 }
 
 self.addEventListener('fetch', (e) => {
@@ -57,7 +80,9 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.pathname.startsWith('/tutorial/')) return; // the sign-in videos stream from the network
   if (url.pathname.startsWith('/api/')) {
-    if (/^\/api\/(doc\/|docs|auth\/state|account$|session)/.test(url.pathname)) e.respondWith(networkFirst(req, DATA));
+    if (url.pathname === AUTH_STATE || url.pathname === '/api/docs' || url.pathname === '/api/account' || url.pathname.startsWith('/api/doc/')) {
+      e.respondWith(plannerRead(req, url.pathname));
+    }
     return;
   }
   if (req.mode === 'navigate') {
@@ -65,11 +90,9 @@ self.addEventListener('fetch', (e) => {
   }
 });
 
-// signing out forgets the cached planner
 self.addEventListener('message', (e) => {
-  if (e.data?.type === 'clear-data') e.waitUntil(caches.delete(DATA));
   // the words of every notification kind, in the app's language: { block: { title, body }, 'focus-end': { title, body, action }, ... }
-  if (e.data?.type === 'push-words') e.waitUntil(caches.open(DATA).then((c) => c.put('/push-words', new Response(JSON.stringify(e.data.words || { block: { title: e.data.title, body: e.data.body } })))));
+  if (e.data?.type === 'push-words') e.waitUntil(caches.open(PUSH).then((c) => c.put('/push-words', new Response(JSON.stringify(e.data.words || { block: { title: e.data.title, body: e.data.body } })))));
 });
 
 // What each push is for. The server sends only a short encrypted type (and a count for the morning plan and habits).
@@ -89,7 +112,7 @@ self.addEventListener('push', (e) => {
     const kind = KINDS[msg.type] || KINDS.block, type = KINDS[msg.type] ? msg.type : 'block';
     // a focus or break ending is already announced by the page when it is open and in front (sound, in-page), so a second one would double it
     if (kind.quiet && (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).some((c) => c.visibilityState === 'visible')) return;
-    const all = await (await caches.match('/push-words'))?.json();
+    const all = await (await caches.match('/push-words', { cacheName: PUSH }))?.json();
     const words = (all && (all[type] || (type === 'block' && all.title ? all : null))) || {};
     const now = new Date(), pad = (n) => String(n).padStart(2, '0');
     const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;

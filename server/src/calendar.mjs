@@ -84,7 +84,8 @@ const WINDOWS_ZONES = {
 function zone(tzid) {
   if (!tzid) return null;
   const t = tzid.replace(/^\/[^/]*\/[^/]*\//, ''); // "/mozilla.org/20050126_1/Europe/Istanbul" style prefixes
-  const name = WINDOWS_ZONES[t.toLowerCase()] || t;
+  const key = t.toLowerCase();
+  const name = Object.hasOwn(WINDOWS_ZONES, key) ? WINDOWS_ZONES[key] : t;
   try { new Intl.DateTimeFormat('en', { timeZone: name }); return name; } catch { return null; }
 }
 
@@ -106,15 +107,16 @@ function zonedToUtc(w, tz) {
   return t;
 }
 
-/** A DTSTART/DTEND/EXDATE value as { wall, tz, utc, allDay } (floating times take the viewer's zone later). */
+/** A DTSTART/DTEND/EXDATE value (floating times take the viewer's zone later). */
 function when(value, params) {
   const v = value.trim();
   const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/.exec(v);
   if (!m) return null;
   const wall = { y: +m[1], mo: +m[2], d: +m[3], h: +(m[4] || 0), mi: +(m[5] || 0), s: +(m[6] || 0) };
   if (!m[4] || params.VALUE === 'DATE') return { wall, allDay: true };
-  if (m[7]) return { wall, tz: 'UTC', allDay: false };
-  return { wall, tz: zone(params.TZID), allDay: false };
+  if (m[7]) return { wall, tz: 'UTC', utc: true, allDay: false };
+  const tz = zone(params.TZID);
+  return { wall, tz, unknownZone: !tz && Object.hasOwn(params, 'TZID'), allDay: false };
 }
 
 /** The events of a feed: { uid, title, start, end, rrule, exdates, recurrenceId, cancelled } */
@@ -123,7 +125,7 @@ export function parseFeed(text) {
   let ev = null;
   for (const { name, params, value } of lines(text)) {
     if (name === 'BEGIN' && value.toUpperCase() === 'VEVENT') { if (events.length >= MAX_EVENTS) break; ev = { exdates: [] }; continue; }
-    if (name === 'END' && value.toUpperCase() === 'VEVENT') { if (ev && ev.start) events.push(ev); ev = null; continue; }
+    if (name === 'END' && value.toUpperCase() === 'VEVENT') { if (ev && (ev.start || (ev.cancelled && ev.recurrenceId))) events.push(ev); ev = null; continue; }
     if (!ev) continue;
     if (name === 'UID') ev.uid = value.trim();
     else if (name === 'LOCATION') ev.location = unescape(value);
@@ -134,7 +136,10 @@ export function parseFeed(text) {
     else if (name === 'DURATION') ev.duration = value.trim();
     else if (name === 'RRULE') ev.rrule = Object.fromEntries(value.split(';').map((kv) => { const [k, v] = kv.split('='); return [k.toUpperCase(), v]; }));
     else if (name === 'EXDATE') for (const x of value.split(',')) { const w = when(x, params); if (w) ev.exdates.push(w); }
-    else if (name === 'RECURRENCE-ID') ev.recurrenceId = when(value, params);
+    else if (name === 'RECURRENCE-ID') {
+      ev.recurrenceId = when(value, params);
+      if (params.RANGE) ev.recurrenceRange = params.RANGE.trim().toUpperCase();
+    }
     else if (name === 'STATUS') ev.cancelled = value.trim().toUpperCase() === 'CANCELLED';
     else if (name === 'TRANSP') ev.free = value.trim().toUpperCase() === 'TRANSPARENT';
   }
@@ -147,6 +152,7 @@ const MAX_EVENTS = 20_000, BUDGET_MS = 1_000;
 const DOW = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const wallMs = (w) => Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi, w.s || 0); // a wall time read as if it were UTC, for stepping
 const fromWallMs = (ms) => { const d = new Date(ms); return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds() }; };
+const iso = (p) => `${p.y}-${String(p.mo).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
 function parseDuration(s) {
   const m = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(String(s || '').trim());
   if (!m) return null;
@@ -205,53 +211,158 @@ function occurrences(ev, fromWall, toWall) {
   return out.filter((t) => t >= fromWall - 2 * DAY);
 }
 
+function recurrenceWallMs(rec, masterTz) {
+  if (rec.allDay || !masterTz || !rec.tz || rec.tz === masterTz) return wallMs(rec.wall);
+  return wallMs(partsIn(zonedToUtc(rec.wall, rec.tz), masterTz));
+}
+
+function eventLengthMs(ev, viewerTz) {
+  if (!ev.start) return 0;
+  if (ev.start.allDay) return ev.end ? Math.max(0, wallMs(ev.end.wall) - wallMs(ev.start.wall)) : parseDuration(ev.duration) ?? DAY;
+  const startTz = ev.start.tz || viewerTz;
+  if (ev.end) {
+    const endTz = ev.end.tz || viewerTz;
+    return Math.max(0, zonedToUtc(ev.end.wall, endTz) - zonedToUtc(ev.start.wall, startTz));
+  }
+  return parseDuration(ev.duration) ?? 0;
+}
+
 /**
  * The events between two dates (inclusive), in the viewer's zone, split by day:
  * { 'YYYY-MM-DD': [{ title, start, end, allDay }] } with start/end in minutes of that day.
  */
-export function eventsBetween(feed, from, to, viewerTz) {
+export function eventsBetween(feed, from, to, viewerTz, onInstance) {
   const out = {};
   const put = (date, e) => { (out[date] ||= []).push(e); };
-  const iso = (p) => `${p.y}-${String(p.mo).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
   const fromMs = Date.parse(`${from}T00:00:00Z`) - DAY, toMs = Date.parse(`${to}T23:59:59Z`) + DAY;
   const deadline = Date.now() + BUDGET_MS; // a feed made to be slow to unroll gets what fits in this time
-  const overrides = new Map(); // uid -> Set of recurrence-id wall ms
-  for (const ev of feed) if (ev.recurrenceId && ev.uid) { if (!overrides.has(ev.uid)) overrides.set(ev.uid, new Set()); overrides.get(ev.uid).add(wallMs(ev.recurrenceId.wall)); }
+  let incomplete = false;
+
+  const masterUids = new Set();
+  for (const ev of feed) if (!ev.recurrenceId && ev.uid && ev.rrule) masterUids.add(ev.uid);
+
+  const singleOverrides = new Map(); // uid -> [ev]
+  const futureOverrides = new Map(); // uid -> [ev]
+  for (const ev of feed) {
+    if (!ev.recurrenceId || !ev.uid) continue;
+    if (!ev.recurrenceRange) {
+      if (!singleOverrides.has(ev.uid)) singleOverrides.set(ev.uid, []);
+      singleOverrides.get(ev.uid).push(ev);
+    } else if (ev.recurrenceRange === 'THISANDFUTURE') {
+      if (!futureOverrides.has(ev.uid)) futureOverrides.set(ev.uid, []);
+      futureOverrides.get(ev.uid).push(ev);
+    } else {
+      incomplete = true;
+    }
+  }
+
+  const emitInstance = (ev, startWall, lengthMs, fallbackEv) => {
+    const start = ev.start ?? fallbackEv?.start;
+    if (!start) return;
+    const title = ev.title ?? fallbackEv?.title ?? '';
+    const location = ev.location ?? fallbackEv?.location;
+    const description = ev.description ?? fallbackEv?.description;
+    const uid = ev.uid ?? fallbackEv?.uid;
+    if (start.allDay) {
+      onInstance?.(startWall, start);
+      // only the days that can be asked for: an event "lasting" thousands of years must not be walked day by day
+      const first = startWall < fromMs ? startWall + Math.floor((fromMs - startWall) / DAY) * DAY : startWall;
+      for (let d = first; d < Math.min(startWall + Math.max(DAY, lengthMs), toMs + DAY); d += DAY) {
+        const date = new Date(d).toISOString().slice(0, 10);
+        if (date >= from && date <= to) put(date, { uid, location, description, title, start: 0, end: 1440, allDay: true });
+      }
+      return;
+    }
+    const tz = start.tz || viewerTz;
+    // timed: the instant, then the viewer's wall clock, cut at real local midnights
+    const s = zonedToUtc(fromWallMs(startWall), tz), e = s + lengthMs;
+    onInstance?.(s, start, tz);
+    for (let cur = Math.max(s, fromMs); cur < Math.max(e, s + 1) && cur <= toMs;) {
+      const p = partsIn(cur, viewerTz), date = iso(p);
+      const startMin = p.h * 60 + p.mi;
+      const nextDate = fromWallMs(Date.UTC(p.y, p.mo - 1, p.d + 1));
+      let dayEnd = zonedToUtc({ y: nextDate.y, mo: nextDate.mo, d: nextDate.d, h: 0, mi: 0, s: 0 }, viewerTz);
+      if (dayEnd <= cur) dayEnd = cur + 60_000;
+      const endMs = Math.min(e, dayEnd);
+      let endMin;
+      if (endMs >= dayEnd) {
+        endMin = 1440;
+      } else {
+        const pe = partsIn(endMs, viewerTz);
+        endMin = pe.h * 60 + pe.mi + Math.round(pe.s / 60);
+      }
+      if (date >= from && date <= to) put(date, { uid, location, description, title, start: startMin, end: Math.max(endMin, startMin), allDay: false });
+      if (e <= dayEnd) break;
+      cur = dayEnd;
+    }
+  };
 
   for (const ev of feed) {
-    if (Date.now() > deadline) break;
-    if (ev.cancelled || ev.free) continue;
-    const tz = ev.start.allDay ? null : ev.start.tz || viewerTz;
-    const lengthMs = ev.end ? Math.max(0, wallMs(ev.end.wall) - wallMs(ev.start.wall)) : parseDuration(ev.duration) ?? (ev.start.allDay ? DAY : 0);
-    const skip = new Set(ev.exdates.map((x) => wallMs(x.wall)));
-    const moved = !ev.recurrenceId && ev.uid ? overrides.get(ev.uid) : null;
+    if (Date.now() > deadline) { incomplete = true; break; }
+    if (ev.recurrenceRange && ev.recurrenceRange !== 'THISANDFUTURE') continue;
+    // THISANDFUTURE overrides are applied via their master series (unless orphaned)
+    if (ev.recurrenceRange === 'THISANDFUTURE' && ev.uid && masterUids.has(ev.uid)) continue;
+    if (ev.cancelled || ev.free || !ev.start) continue;
+
+    const masterTz = ev.start.allDay ? null : ev.start.tz || viewerTz;
+    const baseLengthMs = eventLengthMs(ev, viewerTz);
+    const skip = new Set(ev.exdates.map((x) => recurrenceWallMs(x, masterTz)));
+    const moved = !ev.recurrenceId && ev.uid && singleOverrides.has(ev.uid)
+      ? new Set(singleOverrides.get(ev.uid).map((o) => recurrenceWallMs(o.recurrenceId, masterTz)))
+      : null;
+    const futures = !ev.recurrenceId && ev.uid && futureOverrides.has(ev.uid)
+      ? futureOverrides.get(ev.uid)
+        .map((o) => {
+          const recWall = recurrenceWallMs(o.recurrenceId, masterTz);
+          const deltaWall = o.start ? wallMs(o.start.wall) - recWall : 0;
+          const len = o.end || o.duration ? eventLengthMs(o, viewerTz) : baseLengthMs;
+          return { ev: o, recWall, deltaWall, lengthMs: len };
+        })
+        .sort((a, b) => a.recWall - b.recWall)
+      : null;
+
     for (const t of occurrences(ev, fromMs, toMs)) {
       if (skip.has(t) || (moved && moved.has(t))) continue;
-      if (ev.start.allDay) {
-        // only the days that can be asked for: an event "lasting" thousands of years must not be walked day by day
-        const first = t < fromMs ? t + Math.floor((fromMs - t) / DAY) * DAY : t;
-        for (let d = first; d < Math.min(t + Math.max(DAY, lengthMs), toMs + DAY); d += DAY) {
-          const date = new Date(d).toISOString().slice(0, 10);
-          if (date >= from && date <= to) put(date, { uid: ev.uid, location: ev.location, description: ev.description, title: ev.title || '', start: 0, end: 1440, allDay: true });
-        }
-        continue;
+      let activeFuture = null;
+      if (futures) {
+        for (const f of futures) if (f.recWall <= t) activeFuture = f;
       }
-      // timed: the instant, then the viewer's wall clock, cut at midnights
-      const s = zonedToUtc(fromWallMs(t), tz), e = s + lengthMs;
-      for (let cur = Math.max(s, fromMs); cur < Math.max(e, s + 1) && cur <= toMs;) {
-        const p = partsIn(cur, viewerTz), date = iso(p);
-        const startMin = p.h * 60 + p.mi;
-        const dayEnd = cur + (1440 - startMin) * 60_000 - p.s * 1000;
-        const endMs = Math.min(e, dayEnd);
-        const endMin = endMs >= dayEnd ? 1440 : startMin + Math.round((endMs - cur) / 60_000);
-        if (date >= from && date <= to) put(date, { uid: ev.uid, location: ev.location, description: ev.description, title: ev.title || '', start: startMin, end: Math.max(endMin, startMin), allDay: false });
-        if (e <= dayEnd) break;
-        cur = dayEnd;
+      if (activeFuture) {
+        if (activeFuture.ev.cancelled || activeFuture.ev.free) continue;
+        emitInstance(activeFuture.ev, t + activeFuture.deltaWall, activeFuture.lengthMs, ev);
+      } else {
+        emitInstance(ev, t, baseLengthMs, null);
       }
     }
   }
   for (const list of Object.values(out)) list.sort((a, b) => a.start - b.start || b.end - a.end);
+  if (incomplete) Object.defineProperty(out, 'incomplete', { value: true, enumerable: false });
   return out;
+}
+
+/** Check a feed without populating or invalidating the linked-calendar cache. */
+export async function checkFeed(url, viewerTz, now = Date.now()) {
+  const feed = parseFeed(await fetchFeed(url));
+  const from = iso(partsIn(now, viewerTz));
+  const to = new Date(Date.parse(`${from}T00:00:00Z`) + 30 * DAY).toISOString().slice(0, 10);
+  const todayWall = Date.parse(`${from}T00:00:00Z`);
+  const sample = [];
+  const days = eventsBetween(feed, from, to, viewerTz, (ms, start, tz) => {
+    if (ms < (start.allDay ? todayWall : now)) return;
+    const p = start.allDay ? fromWallMs(ms) : partsIn(ms, viewerTz);
+    const date = iso(p);
+    if (date > to) return;
+    const minute = start.allDay ? null : p.h * 60 + p.mi;
+    const order = wallMs(p);
+    if (sample.length === 5 && order >= sample.at(-1).order) return;
+    const treatment = start.allDay ? 'all-day' : start.utc ? 'utc' : start.tz ? 'named' : start.unknownZone ? 'unknown' : 'floating';
+    // Only interpretation data crosses this boundary. Feed text can contain private addresses or tokens.
+    sample.push({ order, event: { date, minute, treatment, ...(treatment === 'named' || treatment === 'unknown' ? { zone: tz } : {}) } });
+    sample.sort((a, b) => a.order - b.order);
+    if (sample.length > 5) sample.pop();
+  });
+  const upcoming = Object.values(days).reduce((n, list) => n + list.length, 0);
+  return { ok: true, upcoming, preview: sample.map(({ event }) => event) };
 }
 
 // ---------------- the feeds of an account, cached ----------------

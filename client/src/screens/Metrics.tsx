@@ -10,6 +10,7 @@ import { effectivePlan, emptyDay, emptyInbox, type DayDoc, type InboxDoc, type M
 import { clock, duration } from '../lib/dates';
 import { insights } from '../lib/insights';
 import { focusMinutes } from '../lib/focus';
+import { aggregateFocusHours, focusHoursStart, formatHour } from '../lib/focusHours';
 import { onLinkClick } from '../lib/router';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
 import { calibrateEstimates, calibrationStart, type EstimateSample } from '../lib/calibration';
@@ -39,7 +40,9 @@ export function Metrics() {
   // one week more than shown, for the comparison with the week before the first one
   const fetchFrom = weekDays(addWeeks(allWeeks[0], -1))[0], to = weekDays(allWeeks[allWeeks.length - 1])[6];
   const historyFrom = calibrationStart(t);
-  const { docs, error, retry } = useRange<DayDoc>(`day:${fetchFrom < historyFrom ? fetchFrom : historyFrom}`, `day:${to}`);
+  const focusFrom = focusHoursStart(t);
+  const rangeFrom = [fetchFrom, historyFrom, focusFrom].sort()[0];
+  const { docs, error, retry } = useRange<DayDoc>(`day:${rangeFrom}`, `day:${to}`);
   const { value: inbox } = useDoc<InboxDoc>('inbox', emptyInbox);
   const calibrationTags = docs && inbox ? [...calibrateEstimates(inbox.items, docs, t).tags]
     .sort(([a, x], [b, y]) => y.count - x.count || a.localeCompare(b, T.locale)).slice(0, 5) : [];
@@ -174,6 +177,7 @@ export function Metrics() {
 
         <div className="metric-breakdown">
           {shown && <Weekdays weeks={weeks} val={val} today={t} cur={cur} isCheck={isCheck} fmt={(v) => fmtVal(v, m)} nf1={nf1} />}
+          {docs && <FocusByHour docs={docs} today={t} nf1={nf1} />}
           <Subjects docs={shown} from={from} to={to} />
           <PlanReality docs={shown} calibrationTags={calibrationTags} />
         </div>
@@ -301,6 +305,36 @@ function CheckGrid({ weeks, val, today: t, cur }: { weeks: string[]; val: (d: st
       })}
       <p className="meta dg-legend">{T.gridLegend}</p>
     </div>
+  );
+}
+
+/** Focused minutes per hour of the day over the last 28 days (timer sessions only, >= 10 sessions). */
+function FocusByHour({ docs, today: t, nf1 }: { docs: Map<string, DayDoc>; today: string; nf1: Intl.NumberFormat }) {
+  const T = useT();
+  const data = aggregateFocusHours(docs, t);
+  if (!data.enough || !data.peak || data.bars.length === 0) return null;
+  const max = Math.max(...data.bars.map((b) => b.minutes));
+  return (
+    <section className="panel focus-hours" aria-labelledby="fh-h">
+      <div className="chart-head">
+        <h2 id="fh-h">{T.focusByHour}</h2>
+        <span className="meta">{T.focusByHourNote}</span>
+      </div>
+      <p className="fh-peak">{T.focusPeakWindow(formatHour(data.peak.startHour), formatHour(data.peak.endHour))}</p>
+      <ol className="fh-strip" aria-label={T.focusByHour}>
+        {data.bars.map((b) => (
+          <li key={b.hour} title={`${formatHour(b.hour)}: ${nf1.format(b.minutes)} ${T.mUnit}`}>
+            <span className="fh-track" aria-hidden="true">
+              <i style={{ height: `${Math.max(4, (b.minutes / max) * 100)}%` }} />
+            </span>
+            <span className="fh-caption">
+              <span className="fh-val num">{nf1.format(b.minutes)}</span>
+              <span className="fh-hour num">{formatHour(b.hour)}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

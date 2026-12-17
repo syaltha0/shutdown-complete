@@ -42,4 +42,16 @@ try {
   const log = p.locator('.focus-log').first();
   if (await log.locator('summary').count()) await log.locator('summary').click();
   check(/added afterwards/.test(await log.innerText()), 'the focus log marks the session as added afterwards');
+
+  // a time added afterwards can be corrected and removed; timer sessions cannot
+  const id = added.id;
+  const entry = p.locator(`[data-manual-session="${id}"]`);
+  await entry.locator(`[data-edit-manual="${id}"]`).click();
+  await entry.locator('input[type=number]').fill('20');
+  await entry.locator('button[type=submit]').click();
+  await p.waitForTimeout(1200);
+  check((await api.get(key)).value.focus.sessions.find((x) => x.id === id)?.minutes === 20, 'an entry added afterwards can be corrected');
+  await p.locator(`[data-remove-manual="${id}"]`).click();
+  await p.waitForTimeout(1200);
+  check(!(await api.get(key)).value.focus.sessions.some((x) => x.id === id), 'and removed');
 } finally { await b.close(); s.stop(); }

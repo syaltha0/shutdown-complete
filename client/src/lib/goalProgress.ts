@@ -1,6 +1,7 @@
 export interface LinkableItem {
   id: string;
   done: boolean;
+  cancelled?: boolean;
   up?: { key: string; id: string };
 }
 
@@ -49,7 +50,7 @@ export function computeGoalProgress(input: GoalProgressInput): GoalProgress | nu
         const itemRef = `${docKey}#${item.id}`;
         if (seen.has(itemRef)) continue;
         seen.add(itemRef);
-        linked.push(item);
+        if (!item.cancelled) linked.push(item);
         matchedParents.add(itemRef);
       }
     }

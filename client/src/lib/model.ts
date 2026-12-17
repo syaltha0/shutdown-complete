@@ -26,6 +26,8 @@ export interface Block {
   repeatId?: string;
   /** the exam this block is a study sitting for (lib/exam.ts) */
   examId?: string;
+  /** optional one-line bookmark left when a block was stopped early or revised mid-way */
+  resumeNote?: string;
 }
 
 /** A block that comes back every week on `days` (Monday = 0), placed on each day from `since` on (lib/repeat.ts). */
@@ -72,6 +74,7 @@ export interface Item {
   up?: ItemLink;
   /** optional one-line implementation intention ("If..., then...") for a goal */
   ifThen?: string;
+  checkpoints?: { date: string; text: string; progress?: { done: number; total: number } }[];
   /** its smaller steps (one level) */
   steps?: Item[];
   /** the board card this task was put on a day from (it moves to the board's last list when the task is done) */
@@ -85,6 +88,8 @@ export interface Item {
   priority?: 1 | 5 | 9;
   /** kept at the top of its list whatever the sort (CalDAV X-PINNED, as Nextcloud Tasks writes it) */
   pinned?: boolean;
+  /** manual position in its list (CalDAV X-APPLE-SORT-ORDER, as Nextcloud Tasks writes it) */
+  sortOrder?: number;
   /** shelved in the Someday collection (CalDAV X-SC-SOMEDAY) */
   someday?: boolean;
   /** cancelled without completing the task (CalDAV STATUS:CANCELLED) */
@@ -203,6 +208,8 @@ export interface FocusActive {
   breakMin?: number;
   /** a break phase: the session it follows, so a note written during the break lands on that session */
   sessionId?: string;
+  /** Flowtime count-up focus phase: counts up from 0 with no planned end (auto-finishes at FLOWTIME_MAX_MIN) */
+  countUp?: true;
 }
 
 /** why a planned block went differently, recorded at the end of the day (optional) */
@@ -321,6 +328,10 @@ export interface FocusSettings {
   longEvery: number;
   sound: boolean;
   metricId: string | null; // the number metric that collects focus time spent in deep blocks (hours)
+  /** Flowtime proportional break percentage (default 20) and bounds in minutes (default 5–20) */
+  flowBreakPct?: number;
+  flowBreakMin?: number;
+  flowBreakMax?: number;
 }
 
 /** A day's recurring blocks, suggested on the weekdays in `days` (Monday = 0). */
@@ -457,7 +468,7 @@ export interface Settings {
   ritual: { id: string; text: string }[];
 }
 
-export const defaultFocus = (): FocusSettings => ({ focusMin: 25, shortMin: 5, longMin: 15, longEvery: 4, sound: true, metricId: 'deep' });
+export const defaultFocus = (): FocusSettings => ({ focusMin: 25, shortMin: 5, longMin: 15, longEvery: 4, sound: true, metricId: 'deep', flowBreakPct: 20, flowBreakMin: 5, flowBreakMax: 20 });
 
 export const MAX_COLUMNS = 4;
 

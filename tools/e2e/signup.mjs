@@ -366,7 +366,9 @@ try {
     await p2.locator('.invite-link input').waitFor();
     const link = await p2.locator('.invite-link input').inputValue();
     check('saying yes makes an invite for that address', /\/register\?invite=/.test(link) && !(await p2.getByText('asks for an invite').count()));
-    check('the dot goes once nothing waits', !(await p2.locator('.rail .attn').count()));
+    const dotCleared = await p2.locator('.rail .attn').waitFor({ state: 'detached', timeout: 5000 })
+      .then(() => true, () => false);
+    check('the dot goes once nothing waits', dotCleared);
     await c2.close();
     c2 = await fresh(); p2 = await c2.newPage();
     await p2.goto(link.replace(/^https?:\/\/[^/]+/, srv2.url)); await p2.locator('h1').first().waitFor({ timeout: 8000 }).catch(() => {});

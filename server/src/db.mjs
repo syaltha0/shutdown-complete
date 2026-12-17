@@ -1,5 +1,5 @@
 import { migrate, assertSchemaVersion } from './migrate-sql.mjs';
-import { upgradeDocument } from './migrate-docs.mjs';
+import { documentMigrations, upgradeDocument } from './migrate-docs.mjs';
 import { validateDocument } from './doc-validate.mjs';
 import { planningDay, dayStartOf } from './planday.mjs';
 import { rollOn } from './recur.mjs';
@@ -36,6 +36,7 @@ export function openDb(file) {
 
     sessionInsert: db.prepare('INSERT INTO user_sessions (id, token_hash, user_id, created_at, last_seen, expires_at, remember, ua, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'),
     sessionByHash: db.prepare('SELECT * FROM user_sessions WHERE token_hash = ?'),
+    sessionActive: db.prepare('SELECT 1 FROM user_sessions WHERE id = ? AND user_id = ? AND expires_at >= ?'),
     sessionTouch: db.prepare('UPDATE user_sessions SET last_seen = ?, expires_at = ?, ip = ? WHERE id = ?'),
     sessionsOf: db.prepare('SELECT id, created_at, last_seen, expires_at, remember, ua, ip FROM user_sessions WHERE user_id = ? ORDER BY last_seen DESC'),
     sessionDelete: db.prepare('DELETE FROM user_sessions WHERE id = ? AND user_id = ?'),
@@ -69,7 +70,8 @@ export function openDb(file) {
     reqDeleteEmail: db.prepare('DELETE FROM invite_requests WHERE email = ?'),
     reqCount: db.prepare('SELECT COUNT(*) AS n FROM invite_requests'),
     frOf: db.prepare(`SELECT f.status, f.requested_by, CASE WHEN f.a = ?1 THEN f.b ELSE f.a END AS other, u.name, u.email
-      FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END WHERE f.a = ?1 OR f.b = ?1 ORDER BY u.name`),
+      FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END
+      WHERE (f.a = ?1 OR f.b = ?1) AND u.suspended = 0 ORDER BY u.name`),
     frGet: db.prepare('SELECT * FROM friends WHERE a = ? AND b = ?'),
     frInsert: db.prepare('INSERT INTO friends (a, b, status, requested_by, created_at) VALUES (?, ?, ?, ?, ?)'),
     frAccept: db.prepare("UPDATE friends SET status = 'accepted' WHERE a = ? AND b = ? AND status = 'pending' AND requested_by != ?"),
@@ -79,9 +81,9 @@ export function openDb(file) {
       ON CONFLICT(user_id) DO UPDATE SET state = excluded.state, label = excluded.label, ends_at = excluded.ends_at, room_id = excluded.room_id, updated_at = excluded.updated_at`),
     prDelete: db.prepare('DELETE FROM presence WHERE user_id = ?'),
     roomInsert: db.prepare('INSERT INTO rooms (id, host, minutes, starts_at, label, created_at) VALUES (?, ?, ?, ?, ?, ?)'),
-    roomGet: db.prepare('SELECT * FROM rooms WHERE id = ?'),
+    roomGet: db.prepare('SELECT r.* FROM rooms r JOIN users host ON host.id = r.host WHERE r.id = ? AND host.suspended = 0'),
     rpInsert: db.prepare('INSERT OR IGNORE INTO room_people (room_id, user_id, joined) VALUES (?, ?, ?)'),
-    rpOf: db.prepare('SELECT * FROM room_people WHERE room_id = ?'),
+    rpOf: db.prepare('SELECT p.* FROM room_people p JOIN users u ON u.id = p.user_id WHERE p.room_id = ? AND u.suspended = 0'),
     rpGet: db.prepare('SELECT * FROM room_people WHERE room_id = ? AND user_id = ?'),
     rpJoin: db.prepare('UPDATE room_people SET joined = 1 WHERE room_id = ? AND user_id = ?'),
     rpDelete: db.prepare('DELETE FROM room_people WHERE room_id = ? AND user_id = ? AND joined = 0'),
@@ -94,12 +96,26 @@ export function openDb(file) {
     tmGet: db.prepare('SELECT role FROM team_members WHERE team_id = ? AND user_id = ?'),
     tmOf: db.prepare('SELECT m.user_id AS id, m.role, u.name, u.email FROM team_members m JOIN users u ON u.id = m.user_id WHERE m.team_id = ? ORDER BY m.added_at'),
     tmDelete: db.prepare('DELETE FROM team_members WHERE team_id = ? AND user_id = ?'),
-    rpInvites: db.prepare('SELECT r.* FROM rooms r JOIN room_people p ON p.room_id = r.id WHERE p.user_id = ? AND p.joined = 0 ORDER BY r.starts_at DESC'),
+    teamOwner: db.prepare("SELECT t.owner FROM teams t JOIN team_members m ON m.team_id = t.id AND m.user_id = t.owner AND m.role = 'owner' WHERE t.id = ?"),
+    teamIdsOf: db.prepare('SELECT team_id AS id FROM team_members WHERE user_id = ? AND role = ?'),
+    thInsert: db.prepare('INSERT INTO team_history (team_id, action, actor_id, actor_name, subject_id, subject_name, at) VALUES (?, ?, ?, ?, ?, ?, ?)'),
+    thRead: db.prepare(`SELECT id, action, actor_id AS actorId, actor_name AS actorName,
+      subject_id AS subjectId, subject_name AS subjectName, at FROM team_history WHERE team_id = ? ORDER BY id DESC LIMIT 50`),
+    thTrim: db.prepare(`DELETE FROM team_history WHERE team_id = ? AND id <=
+      (SELECT id FROM team_history WHERE team_id = ? ORDER BY id DESC LIMIT 1 OFFSET 50)`),
+    rpInvites: db.prepare(`SELECT r.* FROM rooms r JOIN room_people p ON p.room_id = r.id JOIN users host ON host.id = r.host
+      WHERE p.user_id = ? AND p.joined = 0 AND host.suspended = 0 ORDER BY r.starts_at DESC`),
     apInsert: db.prepare('INSERT INTO app_passwords (id, user_id, name, hash, created_at) VALUES (?, ?, ?, ?, ?)'),
     apOf: db.prepare('SELECT id, name, created_at, last_used FROM app_passwords WHERE user_id = ? ORDER BY created_at'),
     apByHash: db.prepare('SELECT * FROM app_passwords WHERE hash = ?'),
     apUse: db.prepare('UPDATE app_passwords SET last_used = ? WHERE id = ?'),
     apDelete: db.prepare('DELETE FROM app_passwords WHERE id = ? AND user_id = ?'),
+    atRevokeAll: db.prepare('DELETE FROM api_tokens WHERE user_id = ?'),
+    atInsert: db.prepare('INSERT INTO api_tokens (id, user_id, name, scope, hash, created_at) VALUES (?, ?, ?, ?, ?, ?)'),
+    atOf: db.prepare('SELECT id, name, scope, created_at, last_used FROM api_tokens WHERE user_id = ? ORDER BY created_at'),
+    atByHash: db.prepare('SELECT * FROM api_tokens WHERE hash = ?'),
+    atUse: db.prepare('UPDATE api_tokens SET last_used = ? WHERE id = ?'),
+    atDelete: db.prepare('DELETE FROM api_tokens WHERE id = ? AND user_id = ?'),
     dlGet: db.prepare('SELECT * FROM dav_links WHERE user_id = ?'),
     dlAll: db.prepare('SELECT d.user_id FROM dav_links d JOIN users u ON u.id=d.user_id WHERE u.suspended=0'),
     dlSet: db.prepare(`INSERT INTO dav_links (user_id, url, username, secret, state, created_at) VALUES (?, ?, ?, ?, '{}', ?)
@@ -108,6 +124,10 @@ export function openDb(file) {
     dlDelete: db.prepare('DELETE FROM dav_links WHERE user_id = ?'),
     docGet: db.prepare('SELECT key, value, version, updated_at, fmt FROM user_docs WHERE user_id = ? AND key = ?'),
     docRange: db.prepare('SELECT key, value, version, updated_at, fmt FROM user_docs WHERE user_id = ? AND key >= ? AND key <= ? ORDER BY key'),
+    // Transfer one SQLite value instead of creating a JS object per row. Keep stored JSON quoted
+    // so it is decoded by the same parser as a single document and can have arbitrary JSON depth.
+    docRangeBatch: db.prepare(`SELECT json_group_array(json_array(key, value, fmt, version, updated_at)) AS batch
+      FROM (SELECT key, value, fmt, version, updated_at FROM user_docs WHERE user_id = ? AND key >= ? AND key <= ? ORDER BY key)`),
     docAll: db.prepare('SELECT key, value, version, updated_at, fmt FROM user_docs WHERE user_id = ? ORDER BY key'),
     docInsert: db.prepare('INSERT INTO user_docs (user_id, key, value, version, updated_at, fmt) VALUES (?, ?, ?, 1, ?, ?)'),
     docUpdate: db.prepare('UPDATE user_docs SET value = ?, version = version + 1, updated_at = ?, fmt = ? WHERE user_id = ? AND key = ? AND version = ?'),
@@ -116,11 +136,37 @@ export function openDb(file) {
   };
 
   // Upgrades are pure reads: counters and timestamps change only on a user write.
-  const row = (r) => r ? { key: r.key, ...upgradeDocument(r.key, JSON.parse(r.value), r.fmt), version: r.version, updatedAt: r.updated_at } : null;
-  const tx = (fn) => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
+  const readFormat = (key, value, fmt) => {
+    const type = key.split(':', 1)[0];
+    // A freshly parsed value already belongs to this read.
+    if (Object.hasOwn(documentMigrations, type) && documentMigrations[type].length + 1 === fmt) return { value, fmt };
+    return upgradeDocument(key, value, fmt);
+  };
+  const row = (r) => r ? { key: r.key, ...readFormat(r.key, JSON.parse(r.value), r.fmt), version: r.version, updatedAt: r.updated_at } : null;
+  const tx = (fn, immediate = false) => { db.exec(immediate ? 'BEGIN IMMEDIATE' : 'BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
+  const membershipWrite = (write) => db.isTransaction ? write() : tx(write, true);
+  // Snapshot display names: the audit row outlives the accounts but belongs to the team.
+  const recordMembership = (team, action, actor, subject) => {
+    const actorName = q.userById.get(actor).name;
+    const subjectName = actor === subject ? actorName : q.userById.get(subject).name;
+    q.thInsert.run(team, action, actor, actorName, subject, subjectName, now());
+    q.thTrim.run(team, team);
+  };
+  const activeUser = (id, sessionId) => {
+    const user = q.userById.get(id);
+    return user && !user.suspended && !user.must_change && q.sessionActive.get(sessionId, id, now()) ? user : null;
+  };
+  const adminSession = (id, sessionId) => {
+    const user = activeUser(id, sessionId);
+    return user?.is_admin ? user : null;
+  };
 
   return {
     transaction: tx,
+    adminWrite: (id, sessionId, write) => tx(() => {
+      const user = adminSession(id, sessionId);
+      return user ? write(user) : null;
+    }, true),
     securityLog: {
       add({kind, actor = null, target = null, ip = '', ua = ''}) {
         const at = now();
@@ -164,6 +210,7 @@ export function openDb(file) {
       count: () => q.userCount.get().n,
       byId: (id) => q.userById.get(id) ?? null,
       byEmail: (email) => q.userByEmail.get(String(email).trim()) ?? null,
+      adminSession,
       list: (withBytes = false) => withBytes ? q.users.all() : db.prepare('SELECT id, email, name, is_admin, email_verified, totp_enabled, approved, must_change, suspended, last_seen, created_at FROM users ORDER BY created_at').all(),
       create({ email, name, password, isAdmin = false, verified = false, approved = true, lang = 'en' }) {
         const id = randomUUID();
@@ -175,12 +222,15 @@ export function openDb(file) {
         if (!cols.length) return;
         db.prepare(`UPDATE users SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`).run(...cols.map((c) => fields[c]), id);
       },
-      remove: (id) => tx(() => {
+      // actor: who deleted the account (an administrator, or the user themselves); history names them
+      remove: (id, actor = id) => tx(() => {
+        for (const team of q.teamIdsOf.all(id, 'member')) recordMembership(team.id, actor === id ? 'member-left' : 'member-removed', actor, id);
         for (const team of db.prepare('SELECT id FROM teams WHERE owner=?').all(id)) {
           const next = db.prepare('SELECT user_id FROM team_members WHERE team_id=? AND user_id!=? ORDER BY added_at, user_id LIMIT 1').get(team.id, id);
           if (next) {
             db.prepare('UPDATE teams SET owner=? WHERE id=?').run(next.user_id, team.id);
             db.prepare("UPDATE team_members SET role='owner' WHERE team_id=? AND user_id=?").run(team.id, next.user_id);
+            recordMembership(team.id, 'ownership-transferred', actor, next.user_id);
           }
         }
         for (const room of db.prepare('SELECT id FROM rooms WHERE host=?').all(id)) {
@@ -190,7 +240,7 @@ export function openDb(file) {
         db.prepare('DELETE FROM invites WHERE created_by=?').run(id);
         db.prepare('DELETE FROM invite_requests WHERE email=(SELECT email FROM users WHERE id=?)').run(id);
         q.userDelete.run(id);
-      }),
+      }, true),
       // stricter password rules: everyone but the owner who chose them picks a new password at their next sign-in
       // (unless theirs already meets them); back to the basic rules, those flags go (a temporary password's stays)
       askNewPasswords: (exceptId) => db.prepare('UPDATE users SET must_change = 1 WHERE id != ? AND must_change = 0').run(exceptId),
@@ -237,9 +287,10 @@ export function openDb(file) {
     // friendships are stored once per pair, the smaller id first
     social: {
       heartbeat: (u) => db.prepare('INSERT INTO social_online VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET seen=excluded.seen').run(u, Date.now()),
-      online: (u) => db.prepare('SELECT u.id, u.name FROM users u JOIN social_online o ON o.user_id=u.id WHERE u.share_online=1 AND u.approved=1 AND o.seen>? AND u.id!=? ORDER BY u.name LIMIT 100').all(Date.now()-70000,u),
+      online: (u) => db.prepare('SELECT u.id, u.name FROM users u JOIN social_online o ON o.user_id=u.id WHERE u.share_online=1 AND u.approved=1 AND u.suspended=0 AND o.seen>? AND u.id!=? ORDER BY u.name LIMIT 100').all(Date.now()-70000,u),
       link: (hash, room, expires) => db.prepare('INSERT INTO room_links VALUES (?,?,?)').run(hash,room,expires),
       redeem: (hash, u) => tx(() => {
+        if (q.userById.get(u)?.suspended !== 0) return null;
         const l = db.prepare('SELECT * FROM room_links WHERE hash=? AND expires>?').get(hash,Date.now());
         if (!l) return null;
         const r = q.roomGet.get(l.room_id);
@@ -288,7 +339,11 @@ export function openDb(file) {
       create(owner, value) {
         const upgraded = upgradeDocument('team', value);
         const id = randomUUID().replace(/-/g, '').slice(0, 16);
-        tx(() => { q.teamInsert.run(id, owner, JSON.stringify(upgraded.value), now(), now(), upgraded.fmt); q.tmInsert.run(id, owner, 'owner', now()); });
+        tx(() => {
+          q.teamInsert.run(id, owner, JSON.stringify(upgraded.value), now(), now(), upgraded.fmt);
+          q.tmInsert.run(id, owner, 'owner', now());
+          recordMembership(id, 'project-created', owner, owner);
+        });
         return id;
       },
       get: (id) => q.teamGet.get(id) ?? null,
@@ -301,8 +356,23 @@ export function openDb(file) {
         if (q.teamUpdate.run(JSON.stringify(value), now(), fmt, id, version).changes === 0) return { conflict: this.doc(id) };
         return { doc: this.doc(id) };
       },
-      add: (id, u) => q.tmInsert.run(id, u, 'member', now()),
-      drop: (id, u) => q.tmDelete.run(id, u),
+      putAsMember(id, userId, sessionId, value, version, fmt) {
+        return tx(() => {
+          if (!activeUser(userId, sessionId) || !q.tmGet.get(id, userId)) return null;
+          return this.put(id, value, version, fmt);
+        }, true);
+      },
+      history: (id, viewer) => tx(() => q.teamOwner.get(id)?.owner === viewer ? q.thRead.all(id) : null),
+      add: (id, u) => membershipWrite(() => {
+        const result = q.tmInsert.run(id, u, 'member', now());
+        if (result.changes) recordMembership(id, 'member-added', q.teamOwner.get(id).owner, u);
+        return result;
+      }),
+      drop: (id, u, actor = u) => membershipWrite(() => {
+        const result = q.tmDelete.run(id, u);
+        if (result.changes) recordMembership(id, actor === u ? 'member-left' : 'member-removed', actor, u);
+        return result;
+      }),
       remove: (id) => q.teamDelete.run(id),
     },
     tokens: {
@@ -336,6 +406,14 @@ export function openDb(file) {
       use: (id) => q.apUse.run(now(), id),
       remove: (id, u) => q.apDelete.run(id, u),
     },
+    apiTokens: {
+      revokeAll: (u) => q.atRevokeAll.run(u),
+      add(u, name, scope, hash) { const id = randomUUID(); q.atInsert.run(id, u, String(name).slice(0, 80), scope, hash, now()); return id; },
+      of: (u) => q.atOf.all(u),
+      byHash: (hash) => q.atByHash.get(hash) ?? null,
+      use: (id) => q.atUse.run(now(), id),
+      remove: (id, u) => q.atDelete.run(id, u),
+    },
     davLinks: {
       get(u) { const l = q.dlGet.get(u); return l ? { ...l, state: JSON.parse(l.state) } : null; },
       users: () => q.dlAll.all().map((r) => r.user_id),
@@ -346,11 +424,30 @@ export function openDb(file) {
     docs: {
       get: (u, key) => row(q.docGet.get(u, key)),
       range: (u, from, to) => q.docRange.all(u, from, to).map(row),
+      rangeForResponse(u, from, to) {
+        let batch;
+        try { ({ batch } = q.docRangeBatch.get(u, from, to)); }
+        catch (error) {
+          // A batch can exceed SQLite's single-value size limit even when each document fits.
+          if (error.errcode !== 18) throw error;
+          return this.range(u, from, to);
+        }
+        const rows = JSON.parse(batch);
+        // Preserve node:sqlite's metadata handling for counters outside the safe numeric range.
+        if (rows.some(([, , , version]) => Number.isInteger(version) && !Number.isSafeInteger(version))) {
+          return this.range(u, from, to);
+        }
+        return rows.map(([key, value, fmt, version, updatedAt]) => ({
+          key, ...readFormat(key, JSON.parse(value), fmt), version, updatedAt,
+        }));
+      },
       all: (u) => q.docAll.all(u).map(row),
       // write only if the caller saw the latest version (0 = "I believe it does not exist yet")
-      put(u, key, value, version, fmt = 1) {
+      put(u, key, value, version, fmt = 1, authorize) {
         ({ value, fmt } = upgradeDocument(key, value, fmt));
         return tx(() => {
+        // Hold the write lock while checking authorization so it cannot change before commit.
+        if (authorize && !authorize()) return { unauthorized: true };
         const previous = key.startsWith('day:') ? row(q.docGet.get(u, key))?.value : null;
         const json = JSON.stringify(value);
         if (version === 0) {
@@ -369,7 +466,7 @@ export function openDb(file) {
           }
         }
         return { doc: row(q.docGet.get(u, key)) };
-        });
+        }, !!authorize);
       },
       importAll: (u, docs) => tx(() => {
         for (const { key, value, fmt } of docs) {

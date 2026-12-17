@@ -4,7 +4,7 @@ import { closingTime } from './notify';
 import { isActive } from './tasks';
 import type { Words } from './words/en';
 
-type ForecastSettings = Pick<Settings, 'endHour' | 'wholeDay' | 'setupDone' | 'interruptionReserve'>;
+type ForecastSettings = Pick<Settings, 'endHour' | 'wholeDay' | 'setupDone' | 'interruptionReserve' | 'appointmentBuffer'>;
 type ForecastBlock = Pick<Block, 'start' | 'end' | 'label' | 'task' | 'source'>;
 
 interface ForecastInput {
@@ -23,21 +23,27 @@ export function finishForecast({ date, from, settings, blocks, tasks, events = [
   const shutdown = hours * 60 + minutes;
   const labels = new Set(blocks.filter(b => !b.task).map(b => b.label.trim().toLocaleLowerCase()));
   const ids = new Set(blocks.flatMap(b => b.task && b.task.list !== 'inbox' && (!b.task.day || b.task.day === date) ? [b.task.id] : []));
+  // a free-form block with a task's title stands for that task only when no other open task shares the title
+  const active = tasks.filter((task) => isActive(task) && task.text.trim());
+  const titleCount = new Map<string, number>();
+  for (const task of active) { const k = task.text.trim().toLocaleLowerCase(); titleCount.set(k, (titleCount.get(k) ?? 0) + 1); }
   let estimated = 0;
   let unestimated = 0;
-  for (const task of tasks) {
+  for (const task of active) {
     const label = task.text.trim().toLocaleLowerCase();
-    if (!isActive(task) || !label) continue;
     if (!task.estimate || !Number.isFinite(task.estimate) || task.estimate < 0) unestimated++;
-    else if (!ids.has(task.id) && !labels.has(label)) estimated += task.estimate;
+    else if (!ids.has(task.id) && !(titleCount.get(label) === 1 && labels.has(label))) estimated += task.estimate;
   }
 
   const latestBlockEnd = blocks.reduce((end, block) => Math.max(end, block.end), from);
   if (latestBlockEnd === from && estimated === 0) return { finish: null, shutdown, overrun: 0, unestimated };
 
   const sources = blocks.flatMap(b => b.source ? [b.source] : []);
-  const busy = busyCalendarIntervals(events, from, Infinity, sources, date);
-  const occupied = [...blocks, ...busy].sort((a, b) => a.start - b.start);
+  // the same appointment buffer as day placement and the draft planner
+  const buffer = settings.appointmentBuffer ?? 0;
+  const busy = busyCalendarIntervals(events, from, Infinity, sources, date, buffer);
+  const padded = buffer > 0 ? blocks.map((b) => (b.source ? { start: Math.max(from, b.start - buffer), end: b.end + buffer } : b)) : blocks;
+  const occupied = [...padded, ...busy].sort((a, b) => a.start - b.start);
   const percent = settings.interruptionReserve ?? 0;
   const reserve = interruptionReserves.includes(percent) ? Math.ceil(Math.max(0, shutdown - from) * percent / 100) : 0;
   let remaining = estimated + reserve;

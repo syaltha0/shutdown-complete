@@ -1,5 +1,4 @@
 import type { ServerStatusData } from './server-status';
-import { clearOfflineData } from './pwa';
 
 export interface Doc<T> {
   key: string;
@@ -86,23 +85,111 @@ export class ApiError extends Error {
 // Anything that gets a 401 on a signed-in call tells the app to show the sign-in screen.
 export const signedOut = new EventTarget();
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+const AUTH_STATE = '/api/auth/state';
+const ACCOUNT_HEADER = 'x-sc-account';
+const ACTIVE_ACCOUNT = 'sc-active-account';
+const GUEST = 'guest';
+const LOCAL_SIGNOUT = 'signed-out:';
+const sessionStarts = new Set(['/api/auth/setup', '/api/auth/register', '/api/auth/verify', '/api/auth/login', '/api/auth/login/2fa', '/api/auth/passkey']);
+let activeAccount = '';
+// A planner page stays bound to its original account until navigation replaces it.
+let pageAccount: string | undefined;
+let detached = false;
+
+function sharedAccount() {
+  try { return localStorage.getItem(ACTIVE_ACCOUNT) ?? ''; } catch { return activeAccount; }
+}
+
+function setSharedAccount(account: string) {
+  activeAccount = account;
+  try { localStorage.setItem(ACTIVE_ACCOUNT, account); } catch { /* storage unavailable */ }
+}
+
+export const isActiveAccount = (account: string) => !detached && account === pageAccount && account === sharedAccount();
+
+function leavePlanner() {
+  if (!pageAccount || pageAccount === GUEST || detached) return;
+  detached = true;
+  signedOut.dispatchEvent(new Event('signedout'));
+}
+
+const checkAccount = () => { if (pageAccount !== sharedAccount()) leavePlanner(); };
+window.addEventListener('storage', (event) => { if (event.key === ACTIVE_ACCOUNT || event.key === null) checkAccount(); });
+window.addEventListener('pageshow', checkAccount);
+
+// Session-changing calls hold the exclusive lock through Set-Cookie. An old tab's
+// authenticated requests therefore either use its own cookie or stop before fetch.
+async function withSession<T>(mode: LockMode, run: () => Promise<T>): Promise<T> {
+  return navigator.locks ? navigator.locks.request(ACTIVE_ACCOUNT, { mode }, run) : run();
+}
+
+async function send<T>(path: string, init?: RequestInit, account?: string): Promise<T> {
+  const headers = new Headers(init?.headers);
+  headers.set('content-type', 'application/json');
+  if (account) headers.set(ACCOUNT_HEADER, account);
   let res: Response;
   try {
     res = await fetch(path, {
       credentials: 'same-origin',
+      cache: 'no-store',
       ...init,
-      headers: { 'content-type': 'application/json', ...(init?.headers || {}) },
+      headers,
     });
   } catch {
     throw new ApiError(0, 'offline', { error: 'other' });
   }
   const body = await res.json().catch(() => null);
-  if (res.status === 401 && body?.error !== 'wrong' && !path.startsWith('/api/auth/') && !path.startsWith('/api/account/password') && !path.startsWith('/api/account/totp') && !path.startsWith('/api/account/delete')) {
-    signedOut.dispatchEvent(new Event('signedout'));
-  }
   if (!res.ok) throw new ApiError(res.status, body?.error || res.statusText, body);
   return body as T;
+}
+
+function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const startsSession = sessionStarts.has(path);
+  const deletesAccount = path === '/api/account/delete';
+  const authenticated = !path.startsWith('/api/auth/');
+  const owner = pageAccount;
+  return withSession(startsSession || deletesAccount ? 'exclusive' : 'shared', async () => {
+    if (authenticated && (!owner || owner === GUEST || !isActiveAccount(owner))) {
+      checkAccount();
+      throw new ApiError(401, 'signed-out');
+    }
+    try {
+      // The account header makes the server refuse a write whose session changed outside this page
+      // (a cookie swapped in a shared browser), in the same request: no extra round trip per save.
+      const result = await send<T>(path, init, authenticated ? owner : undefined);
+      if (startsSession && (result as { ok?: boolean })?.ok) {
+        setSharedAccount(''); // the new cookie must be checked online before any offline fallback
+      } else if (deletesAccount) {
+        setSharedAccount(GUEST);
+      }
+      return result;
+    } catch (error) {
+      if (authenticated && error instanceof ApiError && error.status === 401 && error.code !== 'wrong' &&
+          (error.code === 'signed-out' || !/^\/api\/account\/(password|totp|delete)/.test(path))) {
+        if (owner === sharedAccount()) setSharedAccount(GUEST);
+        leavePlanner();
+      }
+      throw error;
+    }
+  });
+}
+
+function authState() {
+  return withSession('exclusive', async () => {
+    const previous = sharedAccount();
+    const localSignout = previous.startsWith(LOCAL_SIGNOUT);
+    let state = await send<AuthState>(AUTH_STATE, undefined, localSignout ? GUEST : previous);
+    const suppressed = localSignout && state.user?.id === previous.slice(LOCAL_SIGNOUT.length);
+    if (suppressed) state = { ...state, user: null, attention: undefined, announcement: undefined };
+    const account = state.user?.id ?? GUEST;
+    if (!localSignout || state.user) setSharedAccount(account);
+    if (pageAccount && pageAccount !== GUEST && (pageAccount !== account || detached)) {
+      leavePlanner();
+      throw new ApiError(401, 'signed-out');
+    }
+    pageAccount = account;
+    return state;
+  });
 }
 
 export interface WeekReviewData {
@@ -117,6 +204,9 @@ export interface WeekReviewData {
 }
 export interface BackupState { list: { name: string; size: number; at: string; kind: 'auto' | 'manual' | 'before-restore' | 'upload' }[]; keep: number; hour: number }
 export interface DavInfo { url: string; user: string; passwords: { id: string; name: string; created: string; lastUsed: string | null }[] }
+export type ApiTokenScope = 'capture' | 'read';
+export interface ApiTokenRow { id: string; name: string; scope: ApiTokenScope; created: string; lastUsed: string | null }
+export interface ApiTokensInfo { url: string; tokens: ApiTokenRow[] }
 export interface SyncRun { at: string; durationMs: number; ok: boolean; error: string | null; lists: { id: string; name: string; received: number; sent: number; deleted: number; skipped: number }[]; errors: { listId: string | null; title: string; status: number | null; reason: string }[] }
 export interface NextcloudLink { history: SyncRun[]; url: string; username: string; lastSync: string | null; error: string | null; lists: number; routes: { id: string; name: string; published: boolean }[] }
 
@@ -143,6 +233,7 @@ export const api = {
 
   // focusing together
   teams: () => request<import('./teams').Team[]>('/api/teams'),
+  teamHistory: (team: string) => request<import('./teams').TeamHistoryEntry[]>(`/api/teams/${encodeURIComponent(team)}/history`),
   createTeam: (d: { name: string; description: string }) => post<import('./teams').Team>('/api/teams', d),
   addTeamMember: (team: string, id: string) => post<import('./teams').Team>(`/api/teams/${encodeURIComponent(team)}/members`, { id }),
   removeTeamMember: (team: string, id: string) => request<{ ok: true }>(`/api/teams/${encodeURIComponent(team)}/members/${encodeURIComponent(id)}`, { method: 'DELETE' }),
@@ -170,7 +261,7 @@ export const api = {
   checkCalendar: (url: string, tz: string) => post<{ ok: true; upcoming: number }>('/api/calendar/check', { url, tz }),
 
   // sign-in and sign-up
-  state: () => request<AuthState>('/api/auth/state'),
+  state: authState,
   setup: (d: { name?: string; email: string; password: string; signupMode?: SignupMode; lang: string }) => post<{ ok: true; claimed: number }>('/api/auth/setup', d),
   register: (d: { name?: string; email: string; password: string; lang: string; invite?: string; website: string; form?: string }) =>
     post<{ ok?: true; verify?: true; pending?: true }>('/api/auth/register', d),
@@ -188,7 +279,20 @@ export const api = {
       await api.pushRemove(sub.endpoint).catch(() => undefined);
       await sub.unsubscribe().catch(() => false);
     }
-    return post<{ ok: true }>('/api/auth/logout').finally(() => clearOfflineData());
+    return withSession('exclusive', async () => {
+      const owner = pageAccount;
+      if (!owner || !isActiveAccount(owner)) throw new ApiError(401, 'signed-out');
+      try {
+        await send('/api/auth/logout', { method: 'POST', body: '{}' });
+        setSharedAccount(GUEST);
+      } catch (error) {
+        if (navigator.onLine || !(error instanceof ApiError) || error.status !== 0) throw error;
+        // An offline sign-out hides this session until a new sign-in can replace its cookie.
+        setSharedAccount(LOCAL_SIGNOUT + owner);
+      }
+      detached = true;
+      return { ok: true as const };
+    });
   },
   forgot: (email: string, lang: string) => post<{ ok: true; mail: boolean }>('/api/auth/forgot', { email, lang }),
   reset: (token: string, password: string) => post<{ ok: true }>('/api/auth/reset', { token, password }),
@@ -218,6 +322,11 @@ export const api = {
   appPasswordsRevoke: () => request<DavInfo>('/api/account/app-passwords', { method: 'DELETE' }),
   appPasswordAdd: (name: string) => post<DavInfo & { password: string }>('/api/account/app-passwords', { name }),
   appPasswordRemove: (id: string) => request<DavInfo>(`/api/account/app-passwords/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  // scoped API tokens for self-hosted automations
+  apiTokens: () => request<ApiTokensInfo>('/api/account/api-tokens'),
+  apiTokensRevoke: () => request<ApiTokensInfo>('/api/account/api-tokens', { method: 'DELETE' }),
+  apiTokenAdd: (name: string, scope: ApiTokenScope) => post<ApiTokensInfo & { token: string }>('/api/account/api-tokens', { name, scope }),
+  apiTokenRemove: (id: string) => request<ApiTokensInfo>(`/api/account/api-tokens/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   nextcloud: () => request<NextcloudLink | null>('/api/account/nextcloud'),
   nextcloudPublish: (id: string, published: boolean) => request<NextcloudLink>(`/api/account/nextcloud/lists/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ published }) }),
   nextcloudLink: (b: { url: string; username: string; password: string }) => request<NextcloudLink>('/api/account/nextcloud', { method: 'PUT', body: JSON.stringify(b) }),

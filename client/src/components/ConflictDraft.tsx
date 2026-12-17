@@ -1,10 +1,12 @@
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useT } from '../lib/i18n';
 import { today } from '../lib/dates';
 import { clearDrafts, describe, draftKeys, draftRevision, finishFieldRestore, keysForPath, liveKeys, readDrafts, same, subscribeDrafts, toText, type Draft, type HomeField, type Section } from '../lib/drafts';
 import { isHomeCard, resolveHome, type HomeSize } from '../lib/homeLayout';
 import { restoreDraft, useDoc } from '../lib/useDoc';
 import { homeRegistry } from './overview/registry';
+
+const STACKED_QUERY = '(max-width: 560px)'; // Matches the conflict layout in styles/common.css.
 
 /**
  * Shown when a save lost to another device (409): the local version was kept as a draft. A quiet note, then on request
@@ -31,6 +33,14 @@ function Note({ docKey, draft }: { docKey: string; draft: Draft }) {
   const [restoring, setRestoring] = useState(false);
   const [restoreResult, setRestoreResult] = useState<'changed' | 'failed' | null>(null);
   const [copied, setCopied] = useState(false);
+  const [stacked, setStacked] = useState(() => window.matchMedia(STACKED_QUERY).matches);
+  useEffect(() => {
+    const media = window.matchMedia(STACKED_QUERY);
+    const sync = () => setStacked(media.matches);
+    media.addEventListener('change', sync);
+    sync();
+    return () => media.removeEventListener('change', sync);
+  }, []);
   const { value: server, version } = useDoc<unknown>(docKey, () => null);
   const comparisonChanged = reviewedVersion != null && reviewedVersion !== version;
   const ask = reviewedVersion != null && !comparisonChanged;
@@ -81,9 +91,9 @@ function Note({ docKey, draft }: { docKey: string; draft: Draft }) {
           <div className="draft-cols" role="group">
             <b className="draft-col-head">{D.server}</b>
             <b className="draft-col-head">{D.mine}</b>
-            {sides.a.map((s, i) => (s.lines.length || sides.b[i].lines.length) ? <Row key={i} server={s} mine={sides.b[i]} none={D.none} labels={[D.server, D.mine]} /> : null)}
+            {sides.a.map((s, i) => (s.lines.length || sides.b[i].lines.length) ? <Row key={i} server={s} mine={sides.b[i]} none={D.none} labels={[D.server, D.mine]} stacked={stacked} /> : null)}
           </div>
-          {sides.hidden && <><p className="muted draft-hidden">{D.hiddenDiff}</p><div className="draft-cols"><Row server={{ title: D.server, lines: [JSON.stringify(server, null, 2)], prose: true }} mine={{ title: D.mine, lines: [JSON.stringify(draft.value, null, 2)], prose: true }} none={D.none} labels={null} /></div></>}
+          {sides.hidden && <><p className="muted draft-hidden">{D.hiddenDiff}</p><div className="draft-cols"><Row server={{ title: D.server, lines: [JSON.stringify(server, null, 2)], prose: true }} mine={{ title: D.mine, lines: [JSON.stringify(draft.value, null, 2)], prose: true }} none={D.none} labels={null} stacked={stacked} /></div></>}
           <div className="draft-foot">
             {(comparisonChanged || restoreResult === 'changed') && <span>{D.comparisonChanged}</span>}
             {restoreResult === 'failed' && <span>{D.restoreFailed}</span>}
@@ -110,13 +120,13 @@ function Note({ docKey, draft }: { docKey: string; draft: Draft }) {
 }
 
 /** One field, the server's lines on the left and the local ones on the right (stacked, each labelled, on a phone); a line the other side lacks is marked. */
-function Row({ server, mine, none, labels }: { server: Section; mine: Section; none: string; labels: [string, string] | null }) {
+function Row({ server, mine, none, labels, stacked }: { server: Section; mine: Section; none: string; labels: [string, string] | null; stacked: boolean }) {
   const side = (s: Section, other: Section, label: string | undefined) => (
     <div className="draft-cell">
       {label && <b className="draft-side">{label}</b>}
       <span className="draft-title">{s.title}</span>
       {s.lines.length ? (
-        <ul className={s.prose ? 'draft-lines prose' : 'draft-lines'}>
+        <ul className={s.prose ? 'draft-lines prose' : 'draft-lines'} role={stacked ? 'list' : undefined} aria-label={stacked ? label ?? s.title : undefined}>
           {s.lines.map((l, i) => <li key={i} className={other.lines.includes(l) ? undefined : 'changed'}>{l || ' '}</li>)}
         </ul>
       ) : <span className="muted">{none}</span>}

@@ -51,11 +51,16 @@ export function client(url) {
     call,
     get cookie() { return cookie; },
     set cookie(v) { cookie = v; },
+    // a fixture write: "make the document this". A page closed just before may still land its last save (sent with
+    // keepalive), moving the version between our read and write; read again and retry instead of failing on that 409.
     async put(key, value) {
-      const cur = (await call(`/api/doc/${key}`)).body;
-      const r = await call(`/api/doc/${key}`, { value, version: cur.version }, 'PUT');
-      if (r.status !== 200) throw new Error(`${key}: ${r.status}`);
-      return r.body;
+      for (let attempt = 0; ; attempt++) {
+        const cur = (await call(`/api/doc/${key}`)).body;
+        const r = await call(`/api/doc/${key}`, { value, version: cur.version }, 'PUT');
+        if (r.status === 200) return r.body;
+        if (r.status !== 409 || attempt >= 4) throw new Error(`${key}: ${r.status}`);
+        await new Promise((res) => setTimeout(res, 150));
+      }
     },
     async get(key) { return (await call(`/api/doc/${key}`)).body; },
   };

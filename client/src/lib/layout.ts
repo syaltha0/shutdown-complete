@@ -122,3 +122,177 @@ export function suggestBlockStart(
   const fallback = Math.max(start, Math.min(end - 30, lastEnd));
   return { start: fallback, end: Math.min(end, fallback + length), noGap: true };
 }
+
+export type MoveBlockResult<T extends Interval & { id: string }> =
+  | { ok: true; block: T; start: number; end: number; snapped: boolean; sourceBlocks: T[]; targetBlocks: T[] }
+  | { ok: false; reason: 'not-future' | 'not-found' | 'no-slot' };
+
+/** Find the nearest free slot of `length` minutes within [dayStart, dayEnd] that does not overlap `occupied`. */
+export function findNearestFreeSlot(
+  occupied: readonly Interval[],
+  desiredStart: number,
+  length: number,
+  dayStart: number,
+  dayEnd: number,
+): { start: number; end: number; snapped: boolean } | null {
+  if (length <= 0 || length > dayEnd - dayStart) return null;
+  const target = Math.max(dayStart, Math.min(dayEnd - length, desiredStart));
+  const overlaps = occupied.some((b) => target < b.end && b.start < target + length);
+  if (!overlaps) return { start: target, end: target + length, snapped: false };
+
+  const sorted = [...occupied]
+    .map((b) => ({ start: Math.max(dayStart, b.start), end: Math.min(dayEnd, b.end) }))
+    .filter((b) => b.end > b.start)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+
+  let best: number | null = null;
+  let bestDist = Infinity;
+  const consider = (gapStart: number, gapEnd: number) => {
+    if (gapEnd - gapStart < length) return;
+    const cand = Math.max(gapStart, Math.min(target, gapEnd - length));
+    const dist = Math.abs(cand - target);
+    if (dist < bestDist || (dist === bestDist && (best == null || cand < best))) {
+      best = cand;
+      bestDist = dist;
+    }
+  };
+
+  let cursor = dayStart;
+  for (const b of sorted) {
+    if (b.start > cursor) consider(cursor, b.start);
+    if (b.end > cursor) cursor = b.end;
+  }
+  if (dayEnd > cursor) consider(cursor, dayEnd);
+  return best == null ? null : { start: best, end: best + length, snapped: true };
+}
+
+/**
+ * Move a future planned block from `sourceDate` to `targetDate` (same week) at `desiredStart`.
+ * Keeps the block's identity and metadata; snaps to the nearest free slot of the same length on overlap,
+ * or refuses if today/past or no free slot exists.
+ */
+export function moveBlockAcrossDays<T extends Interval & { id: string }>(args: {
+  sourceDate: string;
+  targetDate: string;
+  todayDate: string;
+  sourceBlocks: readonly T[];
+  targetBlocks: readonly T[];
+  blockId: string;
+  desiredStart: number;
+  dayStart: number;
+  dayEnd: number;
+}): MoveBlockResult<T> {
+  const { sourceDate, targetDate, todayDate, sourceBlocks, targetBlocks, blockId, desiredStart, dayStart, dayEnd } = args;
+  if (sourceDate <= todayDate || targetDate <= todayDate) return { ok: false, reason: 'not-future' };
+  const block = sourceBlocks.find((b) => b.id === blockId);
+  if (!block) return { ok: false, reason: 'not-found' };
+
+  const sameDay = sourceDate === targetDate;
+  const remainingSource = sourceBlocks.filter((b) => b.id !== blockId);
+  const otherTarget = sameDay ? remainingSource : [...targetBlocks];
+  const length = block.end - block.start;
+  const slot = findNearestFreeSlot(otherTarget, desiredStart, length, dayStart, dayEnd);
+  if (!slot) return { ok: false, reason: 'no-slot' };
+
+  const moved: T = { ...block, start: slot.start, end: slot.end };
+  const nextTarget = [...otherTarget, moved].sort((a, b) => a.start - b.start || a.end - b.end || a.id.localeCompare(b.id));
+  return {
+    ok: true,
+    block: moved,
+    start: slot.start,
+    end: slot.end,
+    snapped: slot.snapped,
+    sourceBlocks: sameDay ? nextTarget : remainingSource,
+    targetBlocks: nextTarget,
+  };
+}
+
+/**
+ * Persist a cross-day block move safely without losing or duplicating a block:
+ * write the destination day first; only after it is confirmed, remove from the source day;
+ * if the source write fails (e.g. 409 conflict), roll back the destination insert.
+ */
+export async function executeCrossDayMove<T extends Interval & { id: string }>(args: {
+  sourceDate: string;
+  targetDate: string;
+  prevTargetBlocks: readonly T[];
+  nextSourceBlocks: readonly T[];
+  nextTargetBlocks: readonly T[];
+  writeDay: (date: string, nextBlocks: T[]) => Promise<boolean>;
+}): Promise<{ ok: true } | { ok: false; rolledBack: boolean }> {
+  const { sourceDate, targetDate, prevTargetBlocks, nextSourceBlocks, nextTargetBlocks, writeDay } = args;
+  if (sourceDate === targetDate) {
+    const ok = await writeDay(sourceDate, [...nextTargetBlocks]);
+    return ok ? { ok: true } : { ok: false, rolledBack: false };
+  }
+  const destOk = await writeDay(targetDate, [...nextTargetBlocks]);
+  if (!destOk) return { ok: false, rolledBack: false };
+  const srcOk = await writeDay(sourceDate, [...nextSourceBlocks]);
+  if (srcOk) return { ok: true };
+  const rolledBack = await writeDay(targetDate, [...prevTargetBlocks]);
+  return { ok: false, rolledBack };
+}
+
+/**
+ * Undo a cross-day or same-day block move by ID on the latest documents so concurrent edits on
+ * either day survive. Fails with 'changed' if the moved block was edited or deleted after the move,
+ * 'no-slot' if no free slot remains on the source day, or 'save-failed' if a write fails.
+ */
+export async function undoCrossDayMove<T extends Interval & { id: string }>(args: {
+  sourceDate: string;
+  targetDate: string;
+  blockId: string;
+  originalStart: number;
+  originalEnd: number;
+  movedStart: number;
+  movedEnd: number;
+  dayStart: number;
+  dayEnd: number;
+  readDay: (date: string) => Promise<T[]>;
+  writeDay: (date: string, nextBlocks: T[]) => Promise<boolean>;
+}): Promise<
+  | { ok: true; sourceBlocks: T[]; targetBlocks: T[] }
+  | { ok: false; reason: 'changed' | 'no-slot' | 'save-failed'; rolledBack: boolean }
+> {
+  const { sourceDate, targetDate, blockId, originalStart, originalEnd, movedStart, movedEnd, dayStart, dayEnd, readDay, writeDay } = args;
+  const targetBlocks = await readDay(targetDate);
+  const current = targetBlocks.find((b) => b.id === blockId);
+  if (!current || current.start !== movedStart || current.end !== movedEnd) {
+    return { ok: false, reason: 'changed', rolledBack: false };
+  }
+
+  const length = originalEnd - originalStart;
+  const byTime = (a: T, b: T) => a.start - b.start || a.end - b.end || a.id.localeCompare(b.id);
+
+  if (sourceDate === targetDate) {
+    const other = targetBlocks.filter((b) => b.id !== blockId);
+    const slot = findNearestFreeSlot(other, originalStart, length, dayStart, dayEnd);
+    if (!slot) return { ok: false, reason: 'no-slot', rolledBack: false };
+    const restored: T = { ...current, start: slot.start, end: slot.end };
+    const nextBlocks = [...other, restored].sort(byTime);
+    const ok = await writeDay(sourceDate, nextBlocks);
+    return ok ? { ok: true, sourceBlocks: nextBlocks, targetBlocks: nextBlocks } : { ok: false, reason: 'save-failed', rolledBack: false };
+  }
+
+  const sourceBlocks = await readDay(sourceDate);
+  if (sourceBlocks.some((b) => b.id === blockId)) {
+    return { ok: false, reason: 'changed', rolledBack: false };
+  }
+  const slot = findNearestFreeSlot(sourceBlocks, originalStart, length, dayStart, dayEnd);
+  if (!slot) return { ok: false, reason: 'no-slot', rolledBack: false };
+
+  const restored: T = { ...current, start: slot.start, end: slot.end };
+  const nextSourceBlocks = [...sourceBlocks, restored].sort(byTime);
+  const nextTargetBlocks = targetBlocks.filter((b) => b.id !== blockId);
+
+  const srcOk = await writeDay(sourceDate, nextSourceBlocks);
+  if (!srcOk) return { ok: false, reason: 'save-failed', rolledBack: false };
+
+  const tgtOk = await writeDay(targetDate, nextTargetBlocks);
+  if (tgtOk) return { ok: true, sourceBlocks: nextSourceBlocks, targetBlocks: nextTargetBlocks };
+
+  const latestSource = await readDay(sourceDate);
+  const rolledBack = await writeDay(sourceDate, latestSource.filter((b) => b.id !== blockId));
+  return { ok: false, reason: 'save-failed', rolledBack };
+}
+

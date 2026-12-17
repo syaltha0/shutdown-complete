@@ -1,5 +1,6 @@
 import { ProseArea } from '../components/ProseArea';
 import { CalendarView } from '../components/CalendarView';
+import { WeekCalendar } from '../components/WeekCalendar';
 import { useState } from 'react';
 import { Segmented } from '../components/Segmented';
 import { useSettings } from '../App';
@@ -95,6 +96,8 @@ export function Week({ id }: { id: string }) {
       <DocNotice status={status} error={error} retry={retry} />
       {id >= thisWeek && dayDocs && <CapacityNote scope="week" id={id} from={days[0]} thisOne={id === thisWeek}
         planned={days.reduce((n, d) => { const doc = dayDocs.get(`day:${d}`); return n + (doc ? minutesOfKind(doc, 'deep') : 0); }, 0)} />}
+
+      <WeekCalendar days={days} dayDocs={dayDocs} todayDate={t} settings={settings} />
 
       <div className="grid week-layout">
         <section className="panel span-7 fill" aria-labelledby="wp-h">

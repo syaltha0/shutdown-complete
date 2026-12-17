@@ -191,7 +191,7 @@
 .fw-goal { display: flex; align-items: center; gap: 16px; padding: 8px 0 20px; }
 .fw-goal svg { flex: 0 0 56px; }
 .fw-goal circle:last-child { stroke: var(--hue); stroke-linecap: round; }
-.fw-goal circle.complete { stroke: var(--positive); }
+.fw-goal circle.complete { stroke: var(--hue); }
 .fw-goal-copy { display: grid; gap: 4px; min-width: 0; }
 .fw-caption { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .fw-value { font-size: 24px; font-weight: 500; line-height: 1.25; }
@@ -254,9 +254,15 @@
 .focus-setup .field > label, .focus-setup .field > .label { font-size: 13px; font-weight: 500; }
 .focus-setup .segmented { display: flex; width: 100%; }
 .focus-setup .segmented button { flex: 1; padding: 0 6px; }
+.focus-setup .segmented button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
 .focus-setup .btn.big { height: 44px; font-size: 15px; }
 .focus-go { display: grid; }
 .focus-intent { font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
+.focus-resume-note { font-size: 13px; line-height: 18px; min-height: 18px; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus-resume-form { width: 100%; max-width: 320px; }
+.focus-resume-form .input { width: 100%; }
+.focus-resume-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+.focus-resume-status { font-size: 13px; line-height: 18px; text-align: center; }
 .focus-controls { display: flex; gap: 4px 8px; flex-wrap: wrap; justify-content: center; }
 .focus-note { font-size: 13px; text-align: center; }
 .focus-sessions > header { gap: 16px; align-items: baseline; }
@@ -324,12 +330,23 @@
 .goal-pace { position: relative; height: 3px; width: min(220px, 100%); background: var(--rule); border-radius: 2px; overflow: visible; }
 .goal-pace-done { display: block; height: 100%; background: var(--hue); border-radius: 2px; }
 .goal-pace-elapsed { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--muted); transform: translateX(-1px); pointer-events: none; }
-.goal-ifthen { flex: 1 0 100%; margin-top: 2px; }
+.goal-row-notes { flex: 1 0 100%; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 12px; margin-top: 2px; }
+.goal-ifthen { max-width: 100%; }
 .goal-ifthen-toggle { background: none; border: 0; padding: 0; font: inherit; font-size: var(--fs-small); color: var(--muted); cursor: pointer; text-align: left; }
 .goal-ifthen-toggle:hover { color: var(--text); text-decoration: underline; }
 .goal-ifthen-text { font-size: var(--fs-small); color: var(--muted); cursor: pointer; background: none; border: 0; padding: 0; font-family: inherit; text-align: left; }
 .goal-ifthen-text:hover { color: var(--text); }
 .goal-ifthen-input { width: 100%; max-width: 420px; font-size: var(--fs-small); padding: 3px 6px; border: 1px solid var(--control); border-radius: 4px; background: var(--surface); color: var(--text); font-family: inherit; }
+.goal-checkpoints { min-width: 0; font-size: var(--fs-small); overflow-wrap: anywhere; }
+.goal-checkpoints[open] { flex: 1 0 100%; }
+.goal-checkpoints summary { width: fit-content; color: var(--muted); cursor: pointer; }
+.goal-checkpoints summary:hover { color: var(--text); }
+.goal-checkpoint-list { display: grid; gap: 6px; list-style: none; margin: 6px 0; padding: 0; }
+.goal-checkpoint-list li { border-inline-start: 1px solid var(--control); padding-inline-start: 8px; }
+.goal-checkpoint-list time { font-variant-numeric: tabular-nums; }
+.goal-checkpoint-form { display: grid; gap: 6px; margin-top: 6px; }
+.goal-checkpoint-form input[type="date"] { width: fit-content; max-width: 100%; }
+.goal-checkpoint-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .focus-config-hint { font-size: 13px; line-height: 1.5; margin: 0; }
 .focus-setup { display: grid; gap: 16px; width: min(220px, 100%); }
 @media (max-width: 860px) {
@@ -349,6 +366,7 @@
 .focus-config section { display: grid; gap: 8px; min-width: 0; }
 .focus-config section + section { border-top: 1px solid var(--rule); padding-top: 16px; }
 .focus-config h3 { font-size: 16px; font-weight: 500; margin: 0; }
+.focus-config .fc-sub { font-size: 13px; font-weight: 500; color: var(--muted); margin: 8px 0 0; }
 .focus-config label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
 .focus-config .field { display: grid; gap: 2px; min-width: 0; }
 .focus-config output { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); font-weight: 400; }
@@ -625,6 +643,9 @@ button.bp-chip:hover { background: var(--raised); }
 .fc-nav button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .fc-cycle { display: grid; gap: 6px; margin: 0 0 4px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--radius-control); }
 .fc-cycle figcaption { font-size: 13px; font-weight: 500; }
+.focus-config section { scroll-margin-top: 72px; }
+/* the Fixed and Flowtime headings span the durations grid, which has two columns on short desktop windows */
+.fc-durations .fc-sub { grid-column: 1 / -1; margin: 6px 0 0; }
 .fc-cycle-bar { display: flex; gap: 2px; height: 8px; }
 .fc-cycle-bar i { display: block; min-width: 2px; border-radius: 2px; background: var(--phase-color); }
 .fc-cycle-key { display: flex; flex-wrap: wrap; gap: 2px 12px; list-style: none; margin: 0; padding: 0; color: var(--muted); font-size: 12px; }

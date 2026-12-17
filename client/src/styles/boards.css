@@ -298,6 +298,13 @@ dialog.kb-card-sheet { width: min(820px, calc(100vw - 32px)); max-height: calc(1
 .kb-people li .kb-faces { margin-left: 0; }
 .kb-person { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kb-people-none { margin: 0; font-size: 13px; }
+.settings-list.kb-history-action { --row-hover: var(--raised); }
+.settings-list.kb-history-action .set-row { min-height: 44px; padding: 8px 12px; }
+.kb-history-action .set-action { display: inline-flex; align-items: center; min-height: 44px; }
+.kb-history { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.kb-history li { padding-block: 10px; border-bottom: 1px solid var(--border); }
+.kb-history li:last-child { border-bottom: 0; }
+.kb-history time { font-size: 13px; }
 .kb-proj-edit { display: grid; gap: 6px; padding-top: 4px; border-top: 1px solid var(--border); }
 .kb-proj-edit .kb-pop-label { margin-top: 6px; }
 .kb-proj-edit .input { height: 32px; font-size: 13px; }

@@ -174,6 +174,15 @@
 .settings-list .set-item .row-actions { flex-wrap: nowrap; gap: 4px; justify-content: flex-end; }
 .settings-list .feed-item { grid-template-columns: 18px minmax(0, 1fr) auto; color: var(--text); }
 .settings-list .feed-item > svg { width: 18px; height: 18px; color: var(--muted); }
+.feed-item > .set-feed-preview { grid-column: 2 / -1; }
+.set-feed-preview ul { list-style: none; padding: 0; margin: 4px 0 0; }
+.set-feed-preview li { display: flex; flex-wrap: wrap; column-gap: 16px; padding: 4px 0; border-top: 1px solid var(--rule); font-size: 14px; }
+.set-feed-preview li span { color: var(--muted); }
+.set-feed-preview time { min-width: 155px; font-variant-numeric: tabular-nums; }
+@media (max-width: 540px) {
+  .settings-list .feed-item { grid-template-columns: 18px minmax(0, 1fr); }
+  .settings-list .feed-item > .row-actions { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; }
+}
 .settings-list .repeat-item { grid-template-columns: minmax(140px, 1fr) 220px auto var(--set-control); }
 .settings-list .repeat-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-list .repeat-item .input { width: 100%; }

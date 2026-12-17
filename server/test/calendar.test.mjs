@@ -42,3 +42,123 @@ test('weekly RRULE respects BYDAY, interval and inclusive UNTIL', () => {
   const parsed = feed(['UID:weekly', 'DTSTART;VALUE=DATE:20261109', 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,FR;UNTIL=20261123']);
   assert.deepEqual(Object.keys(eventsBetween(parsed, '2026-11-09', '2026-11-30', 'UTC')).sort(), ['2026-11-09', '2026-11-13', '2026-11-23']);
 });
+
+test('timed VEVENT boundaries render accurately across spring and fall DST transitions', () => {
+  // New York spring forward (2026-03-08 02:00 -> 03:00): 01:30 EST to 03:30 EDT is 1h (06:30Z..07:30Z)
+  const nySpring = feed([
+    'UID:ny-spring', 'SUMMARY:Spring',
+    'DTSTART;TZID=America/New_York:20260308T013000',
+    'DTEND;TZID=America/New_York:20260308T033000',
+  ]);
+  const nySpringUtc = eventsBetween(nySpring, '2026-03-08', '2026-03-08', 'UTC')['2026-03-08'];
+  assert.equal(nySpringUtc.length, 1);
+  assert.equal(nySpringUtc[0].start, 390); // 06:30
+  assert.equal(nySpringUtc[0].end, 450);   // 07:30 (not 08:30)
+  const nySpringLocal = eventsBetween(nySpring, '2026-03-08', '2026-03-08', 'America/New_York')['2026-03-08'];
+  assert.equal(nySpringLocal.length, 1);
+  assert.equal(nySpringLocal[0].start, 90);  // 01:30
+  assert.equal(nySpringLocal[0].end, 210);   // 03:30
+
+  // Europe/Berlin spring forward (2026-03-29 02:00 -> 03:00): 01:30 CET to 03:30 CEST is 1h (00:30Z..01:30Z)
+  const berlinSpring = feed([
+    'UID:de-spring', 'SUMMARY:Berlin Spring',
+    'DTSTART;TZID=Europe/Berlin:20260329T013000',
+    'DTEND;TZID=Europe/Berlin:20260329T033000',
+  ]);
+  const berlinSpringUtc = eventsBetween(berlinSpring, '2026-03-29', '2026-03-29', 'UTC')['2026-03-29'];
+  assert.equal(berlinSpringUtc.length, 1);
+  assert.equal(berlinSpringUtc[0].start, 30);
+  assert.equal(berlinSpringUtc[0].end, 90);
+
+  // New York fall back (2026-11-01 is 25 hours): 00:30 EDT to 23:30 EST must stay one segment for Nov 1
+  const nyFall = feed([
+    'UID:ny-fall', 'SUMMARY:Fall',
+    'DTSTART;TZID=America/New_York:20261101T003000',
+    'DTEND;TZID=America/New_York:20261101T233000',
+  ]);
+  const nyFallDays = eventsBetween(nyFall, '2026-11-01', '2026-11-02', 'America/New_York');
+  assert.deepEqual(Object.keys(nyFallDays), ['2026-11-01']);
+  assert.equal(nyFallDays['2026-11-01'].length, 1);
+  assert.equal(nyFallDays['2026-11-01'][0].start, 30);
+  assert.equal(nyFallDays['2026-11-01'][0].end, 1410);
+
+  // Local midnight end on fall-back day does not spill an empty segment into the next day
+  const midnight = feed([
+    'UID:midnight', 'SUMMARY:Midnight',
+    'DTSTART;TZID=America/New_York:20261101T230000',
+    'DTEND;TZID=America/New_York:20261102T000000',
+  ]);
+  const midnightDays = eventsBetween(midnight, '2026-11-01', '2026-11-02', 'America/New_York');
+  assert.deepEqual(Object.keys(midnightDays), ['2026-11-01']);
+  assert.equal(midnightDays['2026-11-01'][0].start, 1380);
+  assert.equal(midnightDays['2026-11-01'][0].end, 1440);
+
+  // Differing valid endpoint zones (flight: NY 09:00 EDT = 13:00Z -> Berlin 17:00 CEST = 15:00Z -> 2h)
+  const diffZones = feed([
+    'UID:flight', 'SUMMARY:Flight',
+    'DTSTART;TZID=America/New_York:20260601T090000',
+    'DTEND;TZID=Europe/Berlin:20260601T170000',
+  ]);
+  const flightUtc = eventsBetween(diffZones, '2026-06-01', '2026-06-01', 'UTC')['2026-06-01'];
+  assert.equal(flightUtc.length, 1);
+  assert.equal(flightUtc[0].start, 780); // 13:00
+  assert.equal(flightUtc[0].end, 900);   // 15:00
+
+  // Two-day all-day event keeps its exclusive end in two viewer zones
+  const allDay = feed([
+    'UID:allday', 'SUMMARY:Offsite',
+    'DTSTART;VALUE=DATE:20260308',
+    'DTEND;VALUE=DATE:20260310',
+  ]);
+  assert.deepEqual(Object.keys(eventsBetween(allDay, '2026-03-07', '2026-03-11', 'UTC')).sort(), ['2026-03-08', '2026-03-09']);
+  assert.deepEqual(Object.keys(eventsBetween(allDay, '2026-03-07', '2026-03-11', 'America/Los_Angeles')).sort(), ['2026-03-08', '2026-03-09']);
+});
+
+test('RECURRENCE-ID RANGE=THISANDFUTURE shifts all later occurrences across DST and handles cancellations', () => {
+  const parsed = feed([
+    'UID:weekly-sync', 'SUMMARY:Sync',
+    'DTSTART;TZID=Europe/Berlin:20260301T090000',
+    'DTEND;TZID=Europe/Berlin:20260301T100000',
+    'RRULE:FREQ=WEEKLY;COUNT=6',
+    'EXDATE;TZID=Europe/Berlin:20260308T090000',
+  ], [
+    // Cancelled detached occurrence lacking DTSTART (April 5)
+    'UID:weekly-sync', 'STATUS:CANCELLED',
+    'RECURRENCE-ID;TZID=Europe/Berlin:20260405T090000',
+  ], [
+    // THISANDFUTURE shifts March 15, March 22, and March 29 (after Berlin DST) from 09:00 to 11:00
+    'UID:weekly-sync', 'SUMMARY:Sync (Later)',
+    'RECURRENCE-ID;TZID=Europe/Berlin;RANGE=THISANDFUTURE:20260315T090000',
+    'DTSTART;TZID=Europe/Berlin:20260315T110000',
+    'DTEND;TZID=Europe/Berlin:20260315T120000',
+  ]);
+  const days = eventsBetween(parsed, '2026-03-01', '2026-04-10', 'Europe/Berlin');
+  assert.deepEqual(Object.keys(days).sort(), ['2026-03-01', '2026-03-15', '2026-03-22', '2026-03-29']);
+  assert.equal(days['2026-03-01'].length, 1);
+  assert.equal(days['2026-03-01'][0].start, 540); // 09:00
+  assert.equal(days['2026-03-01'][0].title, 'Sync');
+  for (const d of ['2026-03-15', '2026-03-22', '2026-03-29']) {
+    assert.equal(days[d].length, 1, `${d} should have exactly one occurrence`);
+    assert.equal(days[d][0].start, 660, `${d} should start at 11:00 local`);
+    assert.equal(days[d][0].end, 720, `${d} should end at 12:00 local`);
+    assert.equal(days[d][0].title, 'Sync (Later)');
+  }
+  // Verify UTC instant shifted across Berlin DST on March 29 (11:00 CEST = 09:00Z vs 11:00 CET = 10:00Z on March 22)
+  const utcDays = eventsBetween(parsed, '2026-03-22', '2026-03-29', 'UTC');
+  assert.equal(utcDays['2026-03-22'][0].start, 600); // 10:00Z
+  assert.equal(utcDays['2026-03-29'][0].start, 540); // 09:00Z
+});
+
+test('unsupported RECURRENCE-ID RANGE surfaces as incomplete data', () => {
+  const parsed = feed([
+    'UID:unsup', 'SUMMARY:Series',
+    'DTSTART;TZID=UTC:20260301T090000', 'DURATION:PT1H', 'RRULE:FREQ=WEEKLY;COUNT=3',
+  ], [
+    'UID:unsup', 'SUMMARY:Prior',
+    'RECURRENCE-ID;TZID=UTC;RANGE=THISANDPRIOR:20260308T090000',
+    'DTSTART;TZID=UTC:20260308T100000', 'DURATION:PT1H',
+  ]);
+  const days = eventsBetween(parsed, '2026-03-01', '2026-03-20', 'UTC');
+  assert.equal(days.incomplete, true);
+});
+

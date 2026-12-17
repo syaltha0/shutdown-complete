@@ -2,8 +2,9 @@ import { search } from './search.mjs';
 import { DocumentValidationError, validateDocument } from './doc-validate.mjs';
 import { releaseChecker, storage, warnings } from './server-status.mjs';
 import { feedStatus } from './calendar.mjs';
-import { plannerIcs } from './publication.mjs';
+import { isPrivateTask, plannerIcs } from './publication.mjs';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
@@ -29,7 +30,7 @@ import { Readable } from 'node:stream';
 import { review, WEEK, weeklyMails } from './weekly.mjs';
 import { appOrigin as APP_URL, mailEnabled, sendTestMail, sendMail, sendApproved, sendEmailChange, sendEmailChanged, sendInvite, sendPasswordChanged, sendRequest, sendReset, sendVerify, sendWaiting } from './mail.mjs';
 import { b64url, newChallenge, verifyAssertion, verifyRegistration } from './webauthn.mjs';
-import { eventsBetween, feedProblem, feedState, forgetFeed, loadFeed, parseFeed, RANGE_DAYS } from './calendar.mjs';
+import { checkFeed, eventsBetween, feedProblem, feedState, forgetFeed, loadFeed, parseFeed, RANGE_DAYS } from './calendar.mjs';
 
 const PROD = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT || 3000);
@@ -181,7 +182,9 @@ const app = new Hono();
 
 const headers = securityHeaders({ appUrl: APP_URL });
 app.use('*', headers);
-app.use('*', bodyLimits());
+const isTaskApi = (c) => /^\/api\/v1(?:\/|$)/.test(c.req.path);
+const genericBodyLimit = bodyLimits();
+app.use('*', (c, next) => isTaskApi(c) ? next() : genericBodyLimit(c, next));
 
 // Without APP_URL the scheme is not compared: a proxy that ends TLS and sends no X-Forwarded-Proto would make
 // every https Origin look foreign. The host (with port) still has to match.
@@ -191,14 +194,18 @@ const sameHost = (origin, expected) => {
 };
 
 // Check write origins in addition to the SameSite session cookie.
+// Bearer-authenticated requests on /api/v1/* ignore cookies, so they have no CSRF surface and are exempt here.
 app.use('/api/*', async (c, next) => {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
-    const origin = c.req.header('origin');
-    if (origin !== undefined) {
-      if (APP_URL ? origin !== APP_URL : !sameHost(origin, requestOrigin(c))) return fail(c, 'origin', 403);
-    } else {
-      const site = c.req.header('sec-fetch-site');
-      if (site === 'cross-site' || site === 'same-site') return fail(c, 'origin', 403);
+    const isV1Bearer = isTaskApi(c) && /^Bearer\s+\S+/i.test(c.req.header('authorization') || '');
+    if (!isV1Bearer) {
+      const origin = c.req.header('origin');
+      if (origin !== undefined) {
+        if (APP_URL ? origin !== APP_URL : !sameHost(origin, requestOrigin(c))) return fail(c, 'origin', 403);
+      } else {
+        const site = c.req.header('sec-fetch-site');
+        if (site === 'cross-site' || site === 'same-site') return fail(c, 'origin', 403);
+      }
     }
   }
   await next();
@@ -459,9 +466,12 @@ app.post('/api/auth/reset', async (c) => {
   if (!u || u.suspended) return fail(c, 'expired', 410);
   const weak = weakness(b.password, u.email, u.name);
   if (weak) return fail(c, `weak-${weak}`);
-  db.tokens.take(hash, 'reset');
-  db.users.set(u.id, { password: hashPassword(b.password), email_verified: 1, must_change: 0 });
-  db.sessions.removeAll(u.id);
+  db.tx(() => {
+    db.tokens.take(hash, 'reset');
+    db.users.set(u.id, { password: hashPassword(b.password), email_verified: 1, must_change: 0 });
+    db.sessions.removeAll(u.id);
+    db.apiTokens.revokeAll(u.id);
+  });
   sendPasswordChanged(u);
   securityEvent(c, 'account.password-reset', u.id, u.id);
   return c.json({ ok: true });
@@ -515,12 +525,144 @@ app.post('/api/auth/email-change', async (c) => {
 app.get('/ics/:file', (c) => {
   const file = c.req.param('file');
   if (!/^[A-Za-z0-9_-]{43}\.ics$/.test(file)) return c.notFound();
-  const feed = db.feeds.find(sha256(file.slice(0, -4)));
+  const feedToken = file.slice(0, -4);
+  const feed = db.feeds.find(sha256(feedToken));
   const user = feed && db.users.byId(feed.user_id);
   if (!feed || !user || user.suspended) return c.notFound();
   c.header('Cache-Control', 'no-store');
   c.header('Referrer-Policy', 'no-referrer');
-  return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks, new Date(), { busy: !!feed.busy, lang: user.lang }), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });
+  return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks, new Date(), { busy: !!feed.busy, lang: user.lang, uidSecret: feedToken }), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });
+});
+
+// ---------------- scoped task API (/api/v1/*, bearer tokens only, cookies ignored) ----------------
+
+const validIsoDate = (s) => {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+};
+
+function taskApiAccount(hash) {
+  const token = db.apiTokens.byHash(hash);
+  const user = token && db.users.byId(token.user_id);
+  if (!user || user.suspended || user.must_change) return null;
+  return { token, user };
+}
+
+app.use('/api/v1/*', async (c, next) => {
+  const m = (c.req.header('authorization') || '').match(/^Bearer\s+(\S+)$/i);
+  if (!m) return fail(c, 'unauthorized', 401);
+  const hash = sha256(m[1]);
+  const account = taskApiAccount(hash);
+  if (!account) return fail(c, 'unauthorized', 401);
+  const { token } = account;
+  if (limited(`api-tok:${token.id}`, 60, 60_000)) return fail(c, 'too-many', 429);
+  db.apiTokens.use(token.id);
+  c.set('apiToken', { ...account, hash });
+  await next();
+});
+
+app.post('/api/v1/tasks', async (c, next) => {
+  if (c.get('apiToken').token.scope !== 'capture') return fail(c, 'forbidden', 403);
+  await next();
+}, bodyLimit({ maxSize: 16 * 1024, onError: (c) => fail(c, 'too-large', 413) }), async (c) => {
+  const { token, user, hash } = c.get('apiToken');
+  let b;
+  try { b = await c.req.json(); } catch { return fail(c, 'invalid-json', 400); }
+  if (!b || typeof b !== 'object' || Array.isArray(b) || Object.hasOwn(b, 'createdAt')) return fail(c, 'invalid', 400);
+  if (typeof b.text !== 'string') return fail(c, 'text', 400);
+  const text = b.text.trim();
+  if (!text || text.length > 500) return fail(c, 'text', 400);
+  let listName = '';
+  if (b.list !== undefined && b.list !== null) {
+    if (typeof b.list !== 'string') return fail(c, 'list', 400);
+    listName = b.list.trim();
+    if (listName.length > 80) return fail(c, 'list', 400);
+  }
+  let due;
+  if (b.due !== undefined && b.due !== null && b.due !== '') {
+    if (!validIsoDate(b.due)) return fail(c, 'due', 400);
+    due = b.due;
+  }
+  let priority;
+  if (b.priority !== undefined && b.priority !== null) {
+    if (![1, 5, 9].includes(b.priority)) return fail(c, 'priority', 400);
+    priority = b.priority;
+  }
+  let tags;
+  if (b.tags !== undefined && b.tags !== null) {
+    if (!Array.isArray(b.tags) || b.tags.length > 20) return fail(c, 'tags', 400);
+    tags = [];
+    for (const raw of b.tags) {
+      if (typeof raw !== 'string') return fail(c, 'tags', 400);
+      const tag = raw.trim();
+      if (!tag || tag.length > 40) return fail(c, 'tags', 400);
+      if (!tags.includes(tag)) tags.push(tag);
+    }
+  }
+  const id = randomUUID();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const currentDoc = db.docs.get(user.id, 'inbox');
+    const doc = currentDoc?.value && typeof currentDoc.value === 'object' ? structuredClone(currentDoc.value) : { items: [] };
+    if (!Array.isArray(doc.items)) doc.items = [];
+    let listId;
+    if (listName && listName.toLowerCase() !== 'inbox') {
+      if (!Array.isArray(doc.lists)) doc.lists = [];
+      const existing = doc.lists.find((l) => l.id === listName || l.name.toLowerCase() === listName.toLowerCase());
+      if (existing) listId = existing.id;
+      else { listId = randomUUID(); doc.lists.push({ id: listId, name: listName }); }
+    }
+    const item = { id, text, done: false, created: new Date().toISOString() };
+    if (listId) item.list = listId;
+    if (due) item.due = due;
+    if (priority !== undefined) item.priority = priority;
+    if (tags?.length) item.tags = tags;
+    doc.items.push(item);
+    let validated;
+    try { validated = validateDocument('inbox', doc, currentDoc?.fmt ?? 1); }
+    catch (e) { if (e instanceof DocumentValidationError) return fail(c, 'invalid-document', e.status); throw e; }
+    const res = db.docs.put(user.id, 'inbox', validated.value, currentDoc?.version ?? 0, validated.fmt, () => {
+      const current = taskApiAccount(hash);
+      return current?.token.id === token.id && current.user.id === user.id && current.token.scope === 'capture';
+    });
+    if (res.unauthorized) return fail(c, 'unauthorized', 401);
+    if (!res.conflict) { syncer.schedule(user.id); return c.json({ id }, 201); }
+  }
+  return fail(c, 'conflict', 409);
+});
+
+app.get('/api/v1/tasks', (c) => {
+  const { token, user } = c.get('apiToken');
+  if (token.scope !== 'read') return fail(c, 'forbidden', 403);
+  const listFilter = (c.req.query('list') || '').trim();
+  const dueFilter = (c.req.query('due') || '').trim();
+  if (dueFilter && !validIsoDate(dueFilter)) return fail(c, 'due', 400);
+  const doc = db.docs.get(user.id, 'inbox')?.value;
+  const lists = Array.isArray(doc?.lists) ? doc.lists : [];
+  const listNameById = new Map(lists.map((l) => [l.id, l.name]));
+  const rawItems = Array.isArray(doc?.items) ? doc.items : [];
+  const tasks = [];
+  for (const t of rawItems) {
+    if (t.done || t.cancelled) continue;
+    const resolvedList = t.list ? (listNameById.get(t.list) ?? t.list) : null;
+    if (listFilter) {
+      const lf = listFilter.toLowerCase();
+      const matchesList = lf === 'inbox' ? !t.list : (t.list === listFilter || (resolvedList && resolvedList.toLowerCase() === lf));
+      if (!matchesList) continue;
+    }
+    if (dueFilter && t.due !== dueFilter) continue;
+    tasks.push({
+      id: t.id,
+      text: isPrivateTask(t) ? 'Private task' : t.text,
+      list: resolvedList,
+      due: t.due ?? null,
+      priority: t.priority ?? null,
+      tags: Array.isArray(t.tags) ? t.tags : [],
+      done: false,
+    });
+  }
+  return c.json({ tasks });
 });
 
 // ---------------- everything below needs a session ----------------
@@ -528,6 +670,10 @@ app.get('/ics/:file', (c) => {
 app.use('/api/*', async (c, next) => {
   const me = current(c);
   if (!me) return fail(c, 'signed-out', 401);
+  // a page names the account it was opened for; a request from a page of another account (the cookie changed in a
+  // shared browser) is refused here, in the same request, instead of being written under the new session
+  const expected = c.req.header('x-sc-account');
+  if (expected !== undefined && expected !== me.user.id) return fail(c, 'signed-out', 401);
   c.set('me', me);
   // an account that must pick a new password can see its account, sign out and change the password, nothing else
   if (me.user.must_change && !/^\/api\/(account(\/password)?|session)$/.test(c.req.path)) return fail(c, 'must-change', 403);
@@ -609,8 +755,11 @@ app.post('/api/account/password', async (c) => {
   const weak = weakness(b.password, user.email, user.name);
   if (weak) return fail(c, `weak-${weak}`);
   if (user.must_change && verifyPassword(b.password, user.password)) return fail(c, 'same');
-  db.users.set(user.id, { password: hashPassword(b.password), must_change: 0 });
-  db.sessions.removeOthers(user.id, session.id);
+  db.tx(() => {
+    db.users.set(user.id, { password: hashPassword(b.password), must_change: 0 });
+    db.sessions.removeOthers(user.id, session.id);
+    db.apiTokens.revokeAll(user.id);
+  });
   sendPasswordChanged(user);
   return c.json({ ok: true });
 });
@@ -771,9 +920,45 @@ app.put('/api/account/nextcloud', async (c) => {
 app.post('/api/account/nextcloud/sync', async (c) => { if (limited(`nextcloud-sync:${uid(c)}`, 30, 60_000)) return fail(c, 'too-many', 429); const result = await syncer.sync(uid(c)); return c.json({ ...syncer.status(uid(c)), result }); });
 app.delete('/api/account/nextcloud', (c) => { syncer.disconnect(uid(c)); return c.json(null); });
 app.delete('/api/account/app-passwords/:id', (c) => { dav.remove(uid(c), c.req.param('id')); return c.json(davInfo(c)); });
+
+// scoped API tokens for self-hosted automations: listed, made (shown once), revoked
+const API_TOKEN_SCOPES = new Set(['capture', 'read']);
+const apiTokensInfo = (c) => ({
+  tokens: db.apiTokens.of(uid(c)).map((t) => ({ id: t.id, name: t.name, scope: t.scope, created: t.created_at, lastUsed: t.last_used })),
+  url: `${baseUrl(c)}/api/v1/tasks`,
+});
+app.get('/api/account/api-tokens', (c) => c.json(apiTokensInfo(c)));
+app.delete('/api/account/api-tokens', (c) => {
+  db.apiTokens.revokeAll(uid(c));
+  securityEvent(c, 'account.api-tokens-revoke', uid(c));
+  return c.json(apiTokensInfo(c));
+});
+app.post('/api/account/api-tokens', async (c) => {
+  if (limited(`api-tok-add:${uid(c)}`, 20, 3600_000)) return fail(c, 'too-many', 429);
+  const b = await body(c);
+  const name = String(b.name || '').trim().slice(0, 80);
+  const scope = String(b.scope || '').trim();
+  if (!name) return fail(c, 'name');
+  if (!API_TOKEN_SCOPES.has(scope)) return fail(c, 'scope');
+  const token = `sc_${randomToken()}`;
+  db.apiTokens.add(uid(c), name, scope, sha256(token));
+  securityEvent(c, 'account.api-token-add', uid(c));
+  return c.json({ ...apiTokensInfo(c), token }, 201);
+});
+app.delete('/api/account/api-tokens/:id', (c) => {
+  db.apiTokens.remove(c.req.param('id'), uid(c));
+  return c.json(apiTokensInfo(c));
+});
 teamRoutes(app, { db, uid, fail, body, limited });
 
-app.use('/api/admin/*', async (c, next) => { if (!['GET', 'HEAD'].includes(c.req.method) && c.req.header('content-type')?.includes('application/json')) await body(c); if (!db.users.byId(uid(c))?.is_admin || db.users.byId(uid(c))?.suspended) return fail(c, 'forbidden', 403); await next(); });
+app.use('/api/admin/*', async (c, next) => {
+  const { user } = me(c);
+  if (!user.is_admin || user.suspended) return fail(c, 'forbidden', 403);
+  await next();
+});
+function adminWrite(c, write) {
+  return db.adminWrite(uid(c), me(c).session.id, write) ?? fail(c, 'forbidden', 403);
+}
 const inviteRow = (i) => ({ id: i.id, created: i.created_at, expires: i.expires_at, maxUses: i.max_uses, uses: i.uses, note: i.note, email: i.email || '',
   live: (!i.expires_at || i.expires_at > new Date().toISOString()) && (i.max_uses == null || i.uses < i.max_uses) });
 const userRows = () => db.users.list(true).map((u) => ({ id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin, verified: !!u.email_verified,
@@ -796,43 +981,53 @@ app.get('/api/admin/state', (c) => c.json({
  * meets the rules is accepted then without a change). Going back to the basic rules lets everyone be.
  */
 app.put('/api/admin/password-policy', async (c) => {
-  const { user, session } = me(c);
+  const { session } = me(c);
   const b = await body(c);
-  if (b.policy !== 'strong') {
-    db.meta.set('password_policy', 'basic');
-    db.users.forgetPolicyFlags();
-    return c.json({ policy: 'basic' });
-  }
-  if (limited(`pw:${user.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
-  if (!verifyPassword(b.current || '', user.password)) return fail(c, 'wrong', 401);
-  const fits = !passwordProblem(b.current, user.email, user.name, 'strong');
-  if (!fits) {
-    if (!b.password) return fail(c, 'own-password', 409);
-    const weak = passwordProblem(b.password, user.email, user.name, 'strong');
-    if (weak) return fail(c, `weak-${weak}`);
-    db.users.set(user.id, { password: hashPassword(b.password) });
-    db.sessions.removeOthers(user.id, session.id);
-    sendPasswordChanged(user);
-  }
-  db.meta.set('password_policy', 'strong');
-  db.users.askNewPasswords(user.id);
-  return c.json({ policy: 'strong', changed: !fits });
+  let changedUser;
+  const result = adminWrite(c, (user) => {
+    if (b.policy !== 'strong') {
+      db.meta.set('password_policy', 'basic');
+      db.users.forgetPolicyFlags();
+      return c.json({ policy: 'basic' });
+    }
+    if (limited(`pw:${user.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
+    if (!verifyPassword(b.current || '', user.password)) return fail(c, 'wrong', 401);
+    const fits = !passwordProblem(b.current, user.email, user.name, 'strong');
+    if (!fits) {
+      if (!b.password) return fail(c, 'own-password', 409);
+      const weak = passwordProblem(b.password, user.email, user.name, 'strong');
+      if (weak) return fail(c, `weak-${weak}`);
+      db.users.set(user.id, { password: hashPassword(b.password) });
+      db.sessions.removeOthers(user.id, session.id);
+      db.apiTokens.revokeAll(user.id);
+      changedUser = user;
+    }
+    db.meta.set('password_policy', 'strong');
+    db.users.askNewPasswords(user.id);
+    return c.json({ policy: 'strong', changed: !fits });
+  });
+  if (changedUser) sendPasswordChanged(changedUser);
+  return result;
 });
 app.put('/api/admin/announcement', async (c) => {
   const b = await body(c);
   if (typeof b.text !== 'string' || b.text.length > 200 || (b.until != null && (typeof b.until !== 'string' || !Number.isFinite(Date.parse(b.until))))) return fail(c, 'invalid');
   const text = b.text.replace(/[\r\n]+/g, ' ').trim();
   const value = text ? { text, until: b.until ? new Date(b.until).toISOString() : null } : null;
-  db.meta.set('announcement', JSON.stringify(value));
-  return c.json({ announcement: value });
+  return adminWrite(c, () => {
+    db.meta.set('announcement', JSON.stringify(value));
+    return c.json({ announcement: value });
+  });
 });
 app.put('/api/admin/state', async (c) => {
   const b = await body(c);
-  if (typeof b.signups === 'boolean') db.meta.set('signups', b.signups ? 'open' : 'closed');
-  if (MODES.has(b.mode)) db.meta.set('signups', b.mode);
-  if (b.domains !== undefined) db.meta.set('signup_domains', domainsFrom(b.domains).join(','));
-  if (typeof b.note === 'string') db.meta.set('signup_note', b.note.replace(/\r/g, '').trim().slice(0, 400));
-  return c.json({ signups: signupsOpen(), mode: signupMode(), domains: signupDomains(), note: signupNote() });
+  return adminWrite(c, () => {
+    if (typeof b.signups === 'boolean') db.meta.set('signups', b.signups ? 'open' : 'closed');
+    if (MODES.has(b.mode)) db.meta.set('signups', b.mode);
+    if (b.domains !== undefined) db.meta.set('signup_domains', domainsFrom(b.domains).join(','));
+    if (typeof b.note === 'string') db.meta.set('signup_note', b.note.replace(/\r/g, '').trim().slice(0, 400));
+    return c.json({ signups: signupsOpen(), mode: signupMode(), domains: signupDomains(), note: signupNote() });
+  });
 });
 const requestRows = () => db.requests.list().map((r) => ({ id: r.id, email: r.email, note: r.note, created: r.created_at }));
 /** Say yes to an invite request: an invite for that address (one use, a week), sent by e-mail when it is set up. */
@@ -863,8 +1058,8 @@ app.post('/api/admin/users/:id/approve', async (c) => {
 function adminAction(c, kind, actor, target) { securityEvent(c, 'admin.' + kind, actor, target); }
 async function manageAccount(c, kind) {
   const b = await body(c);
-  const actor = db.users.byId(uid(c)), target = db.users.byId(c.req.param('id'));
-  if (!actor?.is_admin || actor.suspended) return fail(c, 'forbidden', 403);
+  const actor = db.users.adminSession(uid(c), me(c).session.id), target = db.users.byId(c.req.param('id'));
+  if (!actor) return fail(c, 'forbidden', 403);
   if (!target) return fail(c, 'gone', 404);
   if (kind === 'delete' && !target.approved && !target.is_admin && !db.docs.all(target.id).length) {
     db.users.remove(target.id);
@@ -875,11 +1070,14 @@ async function manageAccount(c, kind) {
     if (limited(`pw:${actor.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
     if (!verifyPassword(b.current || '', actor.password)) return fail(c, 'wrong', 403);
   }
-  if (kind === 'delete') db.users.remove(target.id);
+  if (kind === 'delete') db.users.remove(target.id, actor.id);
   else db.tx(() => {
     if (kind === 'suspend' || kind === 'resume') db.users.set(target.id, { suspended: kind === 'suspend' ? 1 : 0 });
     if (kind === 'promote' || kind === 'demote') db.users.set(target.id, { is_admin: kind === 'promote' ? 1 : 0 });
-    if (kind === 'reset-password') db.users.set(target.id, { must_change: 2 });
+    if (kind === 'reset-password') {
+      db.users.set(target.id, { must_change: 2 });
+      db.apiTokens.revokeAll(target.id);
+    }
     if (['suspend', 'logout', 'reset-password'].includes(kind)) db.sessions.removeAll(target.id);
   });
   adminAction(c, kind, actor.id, target.id);
@@ -893,17 +1091,22 @@ app.post('/api/admin/invites', async (c) => {
   const days = Number(b.days), uses = Number(b.uses);
   const email = String(b.email || '').trim().toLowerCase();
   if (email && !validEmail(email)) return fail(c, 'invalid-email');
-  if (email && db.users.byEmail(email)) return fail(c, 'taken', 409);
   const token = randomToken();
-  const id = db.invites.create({
-    tokenHash: sha256(token), createdBy: uid(c), note: b.note || '', email,
-    expiresAt: days > 0 ? new Date(Date.now() + Math.min(days, 365) * 24 * 3600_000).toISOString() : null,
-    maxUses: uses > 0 ? Math.min(Math.floor(uses), 1000) : null,
+  const result = db.adminWrite(uid(c), me(c).session.id, (user) => {
+    if (email && db.users.byEmail(email)) return { error: fail(c, 'taken', 409) };
+    const id = db.invites.create({
+      tokenHash: sha256(token), createdBy: user.id, note: b.note || '', email,
+      expiresAt: days > 0 ? new Date(Date.now() + Math.min(days, 365) * 24 * 3600_000).toISOString() : null,
+      maxUses: uses > 0 ? Math.min(Math.floor(uses), 1000) : null,
+    });
+    return { id, name: user.name };
   });
+  if (!result) return fail(c, 'forbidden', 403);
+  if (result.error) return result.error;
   const link = `${baseUrl(c)}/register?invite=${token}`;
   // with e-mail set up, an invite for an address goes out by itself
-  const sent = !!(email && mailEnabled && await sendInvite(email, lang(b.lang), me(c).user.name, token, days > 0 ? Math.min(days, 365) : 0));
-  return c.json({ id, link, sent, invites: db.invites.list().map(inviteRow) });
+  const sent = !!(email && mailEnabled && await sendInvite(email, lang(b.lang), result.name, token, days > 0 ? Math.min(days, 365) : 0));
+  return c.json({ id: result.id, link, sent, invites: db.invites.list().map(inviteRow) });
 });
 const runningVersion = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const fetchRelease = releaseChecker(SOURCE_URL, runningVersion);
@@ -967,8 +1170,10 @@ app.post('/api/admin/backups/upload', async (c) => {
 // a restore replaces everything, so it asks for the owner's password; the server stops and starts again on the copy
 app.post('/api/admin/backups/:name/restore', async (c) => {
   const b = await body(c);
-  if (limited(`pw:${uid(c)}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
-  if (!verifyPassword(b.password || '', db.users.byId(uid(c)).password)) return fail(c, 'wrong', 403);
+  const actor = db.users.adminSession(uid(c), me(c).session.id);
+  if (!actor) return fail(c, 'forbidden', 403);
+  if (limited(`pw:${actor.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
+  if (!verifyPassword(b.password || '', actor.password)) return fail(c, 'wrong', 403);
   const r = await bk.restore(c.req.param('name'));
   if (r.error) return fail(c, r.error, r.error === 'not-found' ? 404 : r.error === 'too-large' ? 413 : 400);
   console.log(`Restore of ${c.req.param('name')} asked for by account ${uid(c)}: stopping so it is put in place at the next start.`);
@@ -1015,18 +1220,16 @@ app.get('/api/calendar', async (c) => {
   return c.json({ days, errors });
 });
 
-/** Tries a feed address before it is saved: can it be fetched, is it a calendar, how many events are coming. */
+/** Checks reachability and previews how upcoming events appear in the viewer's time zone. */
 app.post('/api/calendar/check', async (c) => {
   if (limited(`calcheck:${uid(c)}`, 20, 15 * 60_000)) return fail(c, 'too-many', 429);
   const b = await body(c);
   const url = String(b.url || '').trim();
   if (!url) return fail(c, 'url');
-  forgetFeed(url);
+  const tz = typeof b.tz === 'string' && validZone(b.tz) ? b.tz : 'UTC';
   try {
-    const feed = await loadFeed(url);
-    const now = new Date(), from = now.toISOString().slice(0, 10), to = new Date(now.getTime() + 30 * 86_400_000).toISOString().slice(0, 10);
-    const upcoming = Object.values(eventsBetween(feed, from, to, validZone(b.tz) ? b.tz : 'UTC')).reduce((n, l) => n + l.length, 0);
-    return c.json({ ok: true, upcoming });
+    c.header('Cache-Control', 'no-store');
+    return c.json(await checkFeed(url, tz));
   } catch (e) {
     return fail(c, `cal-${e.code || 'unreachable'}`);
   }
@@ -1099,7 +1302,8 @@ app.put('/api/doc/:key', async (c) => {
     throw error;
   }
   if (team) {
-    const res = db.teams.put(team[1], value, b.version, fmt);
+    const res = db.teams.putAsMember(team[1], uid(c), me(c).session.id, value, b.version, fmt);
+    if (!res) return fail(c, 'not-a-member', 403);
     if (res.conflict) return c.json({ error: 'Changed by someone else', current: res.conflict }, 409);
     return c.json(res.doc);
   }
@@ -1114,7 +1318,7 @@ app.put('/api/doc/:key', async (c) => {
 app.get('/api/docs', (c) => {
   const from = c.req.query('from') || '', to = c.req.query('to') || '';
   if (!from || !to || from.split(':')[0] !== to.split(':')[0]) return fail(c, 'Expected from and to of one kind');
-  return c.json(db.docs.range(uid(c), from, to));
+  return c.json(db.docs.rangeForResponse(uid(c), from, to));
 });
 
 app.get('/api/export', (c) => {

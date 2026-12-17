@@ -45,7 +45,12 @@ try {
   assert.deepEqual(await reserve.locator('option').allTextContents(), ['0%', '10%', '15%', '20%']);
   assert.equal(await reserve.inputValue(), '0');
   await reserve.selectOption('10');
-  await saveSettings(page);
+  const [saved] = await Promise.all([
+    page.waitForResponse(response => response.request().method() === 'PUT' &&
+      new URL(response.url()).pathname === '/api/doc/settings'),
+    saveSettings(page),
+  ]);
+  assert.ok(saved.ok(), `settings write returned ${saved.status()}`);
   assert.equal((await api.get('settings')).value.interruptionReserve, 10);
   await page.goto(server.url + '/day/' + today);
   await page.getByText(/At this pace you finish around 18:29 — 59 min past your shutdown time/).waitFor();

@@ -56,6 +56,8 @@ Sign-in, two-step and app-password limits count requests per address. The planne
 last entry, the one your proxy appended) only from a proxy on the same machine or a private network, as with the nginx
 example; reached directly from the internet it uses the connection's own address. Pages carry a content security
 policy, and request bodies are capped (1 MB of JSON, 16 MB for an import, 6 MB for a calendar file, 1 MB over CalDAV).
+The example nginx config disables access logging for `/ics/` because the path contains the feed credential.
+Apply the same rule to access logs on any other proxy in front of the planner.
 
 ### E-mail (optional)
 
@@ -128,6 +130,12 @@ server-wide (for every signed-in account and any private destination) and is int
 servers only; keep it unset in production. Default SSRF checks remain in force for all other hosts.
 A private-address error can mean split DNS; ask the administrator to grant the exact calendar hostname.
 Public ICS publication is read-only; keep its bearer URL secret, and use CalDAV for task edits.
+Detailed feeds omit dated tasks marked `CLASS:PRIVATE` or `CLASS:CONFIDENTIAL`. Blocks linked to these tasks
+show only their scheduled times and a localized “Busy” summary, with no notes or categories.
+
+Busy-only feeds use event UIDs unique to the feed URL. The UIDs stay stable across refreshes and title edits.
+The upgrade changes the UIDs for existing busy-only subscriptions once. Calendar clients may display the
+entries as new events until they remove cached entries. Rotating the feed URL also changes its busy-only UIDs.
 
 ### Backups and recovery
 
@@ -167,6 +175,29 @@ Change the Compose data volume to `./data-recovered:/data`, then run `docker com
 Keep `./data` unchanged for rollback. The account UI and legacy `restore <backup name>` CLI
 stage recovery for the next restart instead; they preserve a before-restore backup, and startup
 also saves the current database before replacing it. Do not manually delete SQLite WAL files.
+
+## Task API
+
+Create scoped bearer tokens in **Settings → Account → API tokens** for scripts and self-hosted automations (Home Assistant, shortcuts, cron). Each token is shown once and stored only as a SHA-256 hash. Cookies are ignored on `/api/v1/*`, requests are rate-limited to 60/min per token, and request bodies are limited to 16 KB.
+
+- `capture` scope — add a task (`POST /api/v1/tasks`, `text` ≤ 500 chars; optional `list`, `due` `YYYY-MM-DD`, `priority` `1|5|9`, `tags`):
+
+```sh
+curl -X POST https://planner.example.com/api/v1/tasks \
+  -H "Authorization: Bearer $CAPTURE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Renew domain","list":"Admin","due":"2026-12-20","priority":1,"tags":["ops"]}'
+```
+
+- `read` scope — list open tasks (`GET /api/v1/tasks`, optional `?list=` and `?due=YYYY-MM-DD`):
+
+```sh
+curl -H "Authorization: Bearer $READ_TOKEN" \
+  "https://planner.example.com/api/v1/tasks?list=Admin"
+```
+
+For tasks marked `CLASS:PRIVATE` or `CLASS:CONFIDENTIAL`, the read API returns `Private task` as the title
+and keeps the task ID, list and due date. Notes, location and URL are omitted for all tasks.
 
 Uploads in the account UI are streamed to a private staging file. Two limits apply; exceeding either answers
 413 and stores nothing:

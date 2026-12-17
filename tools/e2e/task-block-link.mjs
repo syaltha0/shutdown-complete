@@ -23,17 +23,25 @@ try {
  const created=(await api.get(key)).value.columns.at(-1).blocks.at(-1); assert.equal(created.task.id,task.id);
  await seed([task]);
  const open=async()=>{await p.goto(s.url+'/day/'+date+'?block=linked-block');await p.locator('#be-label').waitFor();};
- await open(); assert.ok(await p.getByRole('link',{name:'Open task',exact:true}).isVisible());
- await p.getByRole('link',{name:'Open task',exact:true}).click();
+ const taskLink=p.getByRole('link',{name:'Open task',exact:true});
+ await open(); await taskLink.waitFor();
+ await taskLink.click();
  await p.locator('.tk-d-title').waitFor(); assert.equal(await p.locator('.tk-d-title').inputValue(),task.text);
  await p.getByText(/Planned:/).waitFor();
- await p.locator('.tk-d-title').fill('Renamed task'); await p.waitForTimeout(1000);
+ const renamedBlockSaved=p.waitForResponse(response => {
+  const request=response.request();
+  return response.ok() && request.method()==='PUT' &&
+   decodeURIComponent(new URL(response.url()).pathname)==='/api/doc/'+key &&
+   request.postDataJSON().value.columns.at(-1).blocks.some(b=>b.id===block.id && b.label==='Renamed task');
+ });
+ await p.locator('.tk-d-title').fill('Renamed task');
  await p.getByRole('link',{name:'Go to block',exact:true}).click();
  await p.waitForFunction(()=>document.querySelector('#be-label')?.value==='Renamed task');
- await seed([{...task,text:'Renamed task',done:true}]); await open(); assert.ok(await p.locator('dialog').getByText(/Completed/).isVisible());
- await seed([]); await open(); assert.ok(await p.locator('dialog').getByText('Task deleted',{exact:true}).isVisible());
- await seed([task]); await open(); assert.ok(await p.getByRole('link',{name:'Open task',exact:true}).isVisible());
- const {task:ref,taskLabel,...legacy}=block; await seed([task],legacy); await open(); assert.ok(await p.getByRole('link',{name:'Open task',exact:true}).isVisible());
+ await renamedBlockSaved;
+ await seed([{...task,done:true}]); await open(); await p.locator('dialog').getByText(/Completed/).waitFor();
+ await seed([]); await open(); await p.locator('dialog').getByText('Task deleted',{exact:true}).waitFor();
+ await seed([task]); await open(); await taskLink.waitFor();
+ const {task:ref,taskLabel,...legacy}=block; await seed([task],legacy); await open(); await taskLink.waitFor();
  const settings=(await api.get('settings')).value;
  for(const lang of ['en','tr']) {
   await api.put('settings',{...settings,lang}); await seed([task]); await open();

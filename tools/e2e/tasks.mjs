@@ -188,7 +188,10 @@ try {
   check('a repeating task is copied without advancing its list occurrence', (await api.get(`day:${D}`)).value.tasks.some((x) => x.text === 'Water the plants' && !x.repeat) && (await task('Water the plants'))?.due === D);
 
   // ---------- search and order ----------
-  await page.locator('.tk-search input').fill('passport');
+  check('capture field has an accessible label', await page.getByLabel('Add a task…').isVisible());
+  const searchField = page.getByLabel('Search tasks');
+  await searchField.fill('passport');
+  check('search field keeps its accessible label after typing', (await searchField.inputValue()) === 'passport');
   check('search finds by words', (await page.locator('.tk-main .tk-row').count()) === 1);
   await page.locator('.tk-search input').fill('odd ones');
   check('search finds by notes', await row('Maths homework').isVisible());
@@ -233,6 +236,11 @@ try {
   await page.reload();
   await page.locator('.tk-main .tk-row').first().waitFor();
   check('that order is kept', (await page.locator('.tk-main .tk-row .tk-title').allTextContents()).join() === after.join());
+  const firstGrip = page.locator('.tk-main .tk-row .tk-grip').first();
+  await firstGrip.focus();
+  await page.keyboard.press('ArrowDown');
+  await wait(300);
+  check('keyboard reorder announces new position', /position 2 of \d+/.test((await page.locator('.tk-main > [role="status"]').textContent()) ?? ''));
   await dragTo(row('Gym').locator('.tk-grip'), page.locator('.tk-lists button', { hasText: 'School' }));
   await wait(900);
   check('a task dropped on a list moves into it', (await task('Gym')).list === (await tasks()).lists[0].id);

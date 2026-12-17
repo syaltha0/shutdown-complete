@@ -23,6 +23,12 @@ export function teamRoutes(app, { db, uid, fail, body, limited }) {
   /** The team projects the account is a member of, with their documents (small; the boards page shows them all). */
   app.get('/api/teams', (c) => c.json(db.teams.of(uid(c)).map((t) => view(t, uid(c)))));
 
+  app.get('/api/teams/:id/history', (c) => {
+    c.header('Cache-Control', 'no-store');
+    const history = db.teams.history(c.req.param('id'), uid(c));
+    return history ? c.json(history) : fail(c, 'not-the-owner', 404);
+  });
+
   app.post('/api/teams', async (c) => {
     const id = uid(c);
     if (limited(`team:${id}`, 30, 3600_000)) return fail(c, 'too-many', 429);
@@ -34,25 +40,33 @@ export function teamRoutes(app, { db, uid, fail, body, limited }) {
 
   /** The owner adds one of their friends. */
   app.post('/api/teams/:id/members', async (c) => {
-    const id = uid(c), t = db.teams.get(c.req.param('id'));
-    if (!t || db.teams.role(t.id, id) !== 'owner') return fail(c, 'not-the-owner', 404);
+    const id = uid(c), teamId = c.req.param('id');
+    if (db.teams.role(teamId, id) !== 'owner') return fail(c, 'not-the-owner', 404);
     const other = String((await body(c)).id || '');
-    const friend = db.social.of(id).some((r) => r.other === other && r.status === 'accepted');
-    if (!friend) return fail(c, 'not-a-friend');
-    db.teams.add(t.id, other);
-    return c.json(view(t, id));
+    return db.transaction(() => {
+      const t = db.teams.get(teamId);
+      const actor = db.users.byId(id);
+      const sessionId = c.get('me').session.id;
+      if (t?.owner !== id || db.teams.role(teamId, id) !== 'owner' || !actor || actor.suspended || actor.must_change ||
+          !db.sessions.of(id).some((s) => s.id === sessionId && s.expires_at > new Date().toISOString())) {
+        return fail(c, 'not-the-owner', 404);
+      }
+      if (!db.social.of(id).some((r) => r.other === other && r.status === 'accepted')) return fail(c, 'not-a-friend');
+      db.teams.add(teamId, other);
+      return c.json(view(t, id));
+    }, true);
   });
 
   /** The owner removes a member, or a member leaves. The owner cannot leave (they delete the project). */
-  app.delete('/api/teams/:id/members/:user', (c) => {
+  app.delete('/api/teams/:id/members/:user', (c) => db.transaction(() => {
     const id = uid(c), t = db.teams.get(c.req.param('id')), who = c.req.param('user');
     const role = t ? db.teams.role(t.id, id) : null;
     if (!t || !role) return fail(c, 'not-a-member', 404);
     if (who === t.owner) return fail(c, 'owner-stays');
     if (who !== id && role !== 'owner') return fail(c, 'not-the-owner', 403);
-    db.teams.drop(t.id, who);
+    db.teams.drop(t.id, who, id);
     return c.json({ ok: true });
-  });
+  }, true));
 
   app.delete('/api/teams/:id', (c) => {
     const t = db.teams.get(c.req.param('id'));

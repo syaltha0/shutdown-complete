@@ -44,6 +44,8 @@ try {
     assert.equal(await p.locator('a.rail-item[href="/tasks"] .count').innerText(),'1');
     await tile.locator('a[href="/tasks/today"]').click();
     await p.waitForURL('**/tasks/today');
+    // the Tasks screen loads on demand; wait for it before checking the selected view
+    await p.locator('.tk-views button[data-drop="today"][aria-current="page"]').waitFor({ state: 'attached' });
     assert.equal(await p.locator('.tk-views button[data-drop="today"][aria-current="page"]').count(),1);
     await p.goto(s.url+'/');
     await tile.waitFor();

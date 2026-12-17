@@ -12,11 +12,11 @@ import { closeShutdown, emptyInbox, type InboxDoc } from '../lib/model';
 import { decideMoves } from '../lib/taskDeferral';
 import { FocusLog } from '../components/FocusLog';
 import { CalendarView } from '../components/CalendarView';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { MenuButton } from '../components/SettingRow';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
-import { DocNotice, SaveStamp } from '../components/Common';
+import { DocNotice, SaveStamp, ScreenLoading } from '../components/Common';
 import { IconCalendar, IconLeft, IconPrint, IconRevise, IconRight, IconTemplate } from '../components/Icons';
 import { addDays, clock, duration, gridHours, longDate, nowMinutes, parseISODate, shortDate, today, weekNumber, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
@@ -36,16 +36,21 @@ import { CapacityNote } from '../components/CapacityNote';
 import { BlockEditor, ReviseDialog } from './BlockDialogs';
 import { kindSwatch, PPM, revise, TimeGrid, undoRevision, useDayClock } from './TimeGrid';
 import { TemplatesDialog } from '../components/TemplatesDialog';
+import type { DraftReview } from '../components/ScheduleDraftDialog';
+import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/draftEligibility';
 import { applyTemplate, templateFromBlocks, weekdayIndex } from '../lib/templates';
 import { Segmented } from '../components/Segmented';
-import { eventUid, useCalendar, type CalEvent } from '../lib/calendar';
+import { eventUid, refreshCalendars, useCalendar, type CalEvent } from '../lib/calendar';
 import { DRIFT_SPAN, driftOf } from '../lib/drift';
 import { offerUndo } from '../lib/undo';
 import { SHORTCUT, type ShortcutAction } from '../components/Shortcuts';
 import { TaskMeta } from '../components/TaskMeta';
-import { FromLists, InboxPicker, toDay } from './Tasks';
+import { FromLists, InboxPicker, toDay } from './DayTaskLists';
 import { CardChip, PartOf, whereOf } from '../components/Links';
 import { choicesOf, syncCards } from '../lib/links';
+
+const loadScheduleDraft = () => import('../components/ScheduleDraftDialog');
+const ScheduleDraftDialog = lazy(() => loadScheduleDraft().then((m) => ({ default: m.ScheduleDraftDialog })));
 
 const FIT_DAY = 'screen and (width > 860px) and (min-height: 600px)';
 
@@ -91,9 +96,13 @@ export function Day({ date }: { date: string }) {
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('block'));
   useEffect(() => { const on = () => setOpenId(new URLSearchParams(location.search).get('block')); window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
   const [revising, setRevising] = useState(false);
+  // Load on the first open, then keep the dialog mounted for its exit animation.
+  const [draftOpen, setDraftOpen] = useState<boolean | null>(null);
   const revisionMinute = useDayClock(isToday && revising, now => Math.floor(now / 15) * 15);
+  const draftMinute = useDayClock(isToday && draftOpen === true);
   const addTrigger = useRef<HTMLButtonElement>(null);
   const reviseTrigger = useRef<HTMLButtonElement>(null);
+  const draftTrigger = useRef<HTMLButtonElement>(null);
   const [shownCol, setShownCol] = useState(-1);
   const shortcut = useShortcut();
   const swipe = useSwipeNav(`/day/${addDays(date, -1)}`, `/day/${addDays(date, 1)}`);
@@ -265,8 +274,12 @@ export function Day({ date }: { date: string }) {
 
   const suggestedSlot = (task?: Item) => {
     const start = isToday ? floor : Math.max(floor, settings.startHour * 60);
-    const busy = busyCalendarIntervals(calDay, start, r1, col.blocks.flatMap((b) => (b.source ? [b.source] : [])), date, settings.appointmentBuffer ?? 0);
-    return suggestBlockStart(col.blocks, start, r1, isToday ? nowMinutes() : undefined, task?.estimate ?? settings.defaultBlockMinutes, busy);
+    const buffer = settings.appointmentBuffer ?? 0;
+    const busy = busyCalendarIntervals(calDay, start, r1, col.blocks.flatMap((b) => (b.source ? [b.source] : [])), date, buffer);
+    const blocks = buffer > 0
+      ? col.blocks.map((b) => (b.source ? { ...b, start: Math.max(start, b.start - buffer), end: Math.min(r1, b.end + buffer) } : b))
+      : col.blocks;
+    return suggestBlockStart(blocks, start, r1, isToday ? nowMinutes() : undefined, task?.estimate ?? settings.defaultBlockMinutes, busy);
   };
 
   function addBlock(task?: Item, opener?: HTMLButtonElement) {
@@ -293,6 +306,29 @@ export function Day({ date }: { date: string }) {
   };
 
   const reviseDefault = Math.min(r1 - 15, Math.max(floor + 15, revisionMinute ?? floor + 60));
+  const draftAt = draftRevisionPoint(date, t, draftMinute ?? nowMinutes(), col, settings);
+  const { eligible: eligibleDraftTasks, allTasks: allDraftTasks } = collectEligibleDraftTasks(date, day.tasks, inbox?.items ?? [], col.blocks);
+  const canDraft = date >= t && !day.shutdown.done && eligibleDraftTasks.length > 0;
+  async function applyDraft(review: DraftReview) {
+    const { applyReviewedDraft, updateDraftDay } = await loadScheduleDraft();
+    const result = await updateDraftDay(review.input.date, retry, (d) => applyReviewedDraft(d, review, inbox?.items ?? []));
+    if (result.status !== 'saved') return result.status;
+    setDraftOpen(false);
+    setShownCol(-1);
+    const revision = activeColumn(result.day);
+    const blockIds = new Set(revision.blocks.map((b) => b.id));
+    offerUndo(T.draftApplied(review.plan.placed.length), () => {
+      void updateDraftDay(review.input.date, retry, (d) => {
+        const current = activeColumn(d);
+        const sameRevision = d.columns.length === result.day.columns.length && current.from === revision.from
+          && current.blocks.some((b) => blockIds.has(b.id));
+        return sameRevision ? { ...d, columns: undoRevision(d.columns) } : d;
+      }).then(({ status }) => {
+        if (status !== 'saved') setFlash(T.draftUndoUnavailable);
+      }, () => setFlash(T.draftUndoUnavailable));
+    });
+    return result.status;
+  }
   const totals = plannedByKind(col);
   const span = r1 - floor;
   const workMinutes = col.blocks.filter(b => b.kind !== 'personal').reduce((sum,b) => sum + Math.max(0,b.end-b.start),0);
@@ -453,6 +489,9 @@ export function Day({ date }: { date: string }) {
           <div className="plan-head">
             <h2 id="plan-h">{T.timeBlocks}</h2>
             <button type="button" className="btn ghost tpl-btn" onClick={() => setTplOpen(true)}><IconTemplate />{T.tplButton}</button>
+            {canDraft && (
+              <button ref={draftTrigger} type="button" className="btn ghost draft-btn" onClick={() => setDraftOpen(true)}>{T.draftButton}</button>
+            )}
             <details className="plan-guide">
               <summary>{T.dayGuide}</summary>
               <div className="plan-guide-body">
@@ -534,20 +573,51 @@ export function Day({ date }: { date: string }) {
           setTplOpen(false);
         }}
       />
+      {draftOpen !== null && (
+        <Suspense fallback={<ScreenLoading />}>
+          <ScheduleDraftDialog
+            open={draftOpen}
+            date={date}
+            from={draftAt}
+            dayEnd={r1}
+            blocks={col.blocks}
+            eligibleTasks={eligibleDraftTasks}
+            allTasks={allDraftTasks}
+            events={timedEvents}
+            settings={settings}
+            atColumnLimit={day.columns.length >= MAX_COLUMNS}
+            calendarStatus={linked.length === 0 ? 'ready' : cal == null ? 'loading' : cal.failed || cal.errors.length > 0 ? 'failed' : 'ready'}
+            onRetryCalendar={refreshCalendars}
+            triggerRef={draftTrigger}
+            onApply={applyDraft}
+            onClose={() => setDraftOpen(false)}
+          />
+        </Suspense>
+      )}
       {drag && <div className="drag-chip" style={{ transform: `translate(${drag.x + 12}px, ${drag.y + 10}px)` }} aria-hidden="true">{drag.item.text}</div>}
       <ReviseDialog
         triggerRef={reviseTrigger}
         open={revising} defaultAt={reviseDefault} min={floor + 15} max={r1}
         remaining={MAX_COLUMNS - day.columns.length - 1}
+        blocks={col.blocks}
         onClose={() => setRevising(false)}
         preview={(at) => {
           const r = revise(day.columns, at, 'shift', r1);
           return { moved: r.moved, leftover: r.leftover.filter(b => !sourceDayTask(b, day, date)).length };
         }}
-        onConfirm={(at, mode) => {
+        onConfirm={(at, mode, resumeNote) => {
           // what no longer fits in the day comes back as tasks, with the time it needed, so nothing is lost
           update((d) => {
-            const r = revise(d.columns, at, mode, r1);
+            const cols = resumeNote === undefined ? d.columns : d.columns.map((c, idx) => idx !== d.columns.length - 1 ? c : {
+              ...c,
+              blocks: c.blocks.map((b) => {
+                if (!(b.start < at && b.end > at)) return b;
+                const trimmed = resumeNote.trim();
+                if (!trimmed) { const { resumeNote: _, ...rest } = b; return rest; }
+                return { ...b, resumeNote: trimmed };
+              }),
+            });
+            const r = revise(cols, at, mode, r1);
             const back = r.leftover.filter(b => !sourceDayTask(b, d, date)).map((b) => ({ id: uid(), text: b.label || T.untitledBlock, done: false, estimate: b.end - b.start }));
             return { ...d, columns: r.cols, tasks: [...d.tasks, ...back] };
           });

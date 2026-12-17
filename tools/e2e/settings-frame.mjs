@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { saveSettings } from '../lib/settings.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -5,7 +7,7 @@ import { launch } from '../lib/browser.mjs';
 import { startServer, client } from '../lib/server.mjs';
 import { demoAccount } from '../lib/demo.mjs';
 
-const dir = process.env.LOCALAPPDATA + '/Temp/settings-review/frame';
+const dir = join(tmpdir(), 'settings-review', '') + 'frame';
 await mkdir(dir, { recursive: true });
 const srv = await startServer(), browser = await launch();
 try {

@@ -12,8 +12,8 @@ import { BlockChip, BlockSheet } from '../components/BlockPicker';
 import { addDays, clock, duration, nowMinutes, shortDate, today } from '../lib/dates';
 import { Chart, themeColor } from '../components/Chart';
 import {
-  dayFocus, cancelFocus, cycleDone, linkSession, extendFocus, MAX_PLANNED, mmss,  pauseFocus, resumeFocus, secondsLeft,
-  resetCycle, settingsFocus, startFocus, resetFocus, useFocusDay,
+  dayFocus, cancelFocus, cycleDone, findResumeNote, FLOWTIME_MAX_MIN, linkSession, extendFocus, MAX_PLANNED, mmss, pauseFocus, readFocusMode, resumeFocus, saveFocusMode, secondsLeft,
+  resetCycle, setBlockResumeNote, settingsFocus, startFocus, resetFocus, useFocusDay, type FocusMode,
 } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import { activeColumn, type DayDoc, type FocusActive, featureOn } from '../lib/model';
@@ -140,6 +140,8 @@ export function Focus() {
   const running = blocks.find((b) => now >= b.start && now < b.end && b.kind !== 'personal');
   const current = running ?? blocks.find((b) => b.start > now && b.kind === 'deep') ?? blocks.find((b) => b.start > now && b.kind !== 'personal') ?? null;
   const [blockId, setBlockId] = useState<string | null | undefined>(undefined);
+  const [mode, setMode] = useState<FocusMode>(readFocusMode);
+  const pickMode = (m: FocusMode) => { setMode(m); saveFocusMode(m); };
   const [config, setConfig] = useState(location.hash === "#s-focus");
   useEffect(() => { const reveal=()=>{if(location.hash === '#s-focus') setConfig(true);};window.addEventListener('hashchange',reveal);window.addEventListener('popstate',reveal);return ()=>{window.removeEventListener('hashchange',reveal);window.removeEventListener('popstate',reveal);}; }, []);
   const configButton = useRef<HTMLButtonElement>(null);
@@ -184,14 +186,14 @@ export function Focus() {
   const days28 = Array.from({ length: 28 }, (_, i) => addDays(from28, i));
   // the minutes focused on each of the 28 days; the chart draws again only when these change (the range hands out a new Map on every render)
   const goalMin = deepDef?.target != null && deepDef.target > 0 ? Math.round(deepDef.target * 60) : 0;
-  const vals = past ? days28.map((d) => (d === today() && day ? dayFocus(day, settings).minutes : (past.get(`day:${d}`) ? dayFocus(past.get(`day:${d}`)!, settings).minutes : null))) : [];
+  const vals: (number | null)[] = past ? days28.map((d) => (d === today() && day ? dayFocus(day, settings).minutes : (past.get(`day:${d}`) ? dayFocus(past.get(`day:${d}`)!, settings).minutes : null))) : [];
   const workBlocks = blocks.filter((b) => b.kind !== 'personal');
   // a revision gives a block a new id, so a session also counts for a block of the same name
   const byBlock = (b: { id: string; label: string }) => sessions.filter((x) => x.blockId === b.id || (!!b.label && x.label === b.label)).reduce((n, x) => n + x.minutes, 0);
   const focused = workBlocks.filter((b) => byBlock(b) > 0);
   const phase: FocusPhase = a?.phase ?? 'focus';
-  const minutes = f.focusMin;
-  const begin = { blockId: chosen, label: chosenBlock?.label || T.freeFocus, minutes, breakMin: f.shortMin, phase: 'focus' as const };
+  const minutes = mode === 'flowtime' ? FLOWTIME_MAX_MIN : f.focusMin;
+  const begin = { blockId: chosen, label: chosenBlock?.label || T.freeFocus, minutes, breakMin: f.shortMin, phase: 'focus' as const, ...(mode === 'flowtime' ? { countUp: true as const } : {}) };
   // A timer carried past midnight finishes in its original day's document.
   // The rounds count from where the cycle last began (the day's start, or "Reset cycle"), not from all of today's sessions
   const inCycle = cycleDone(a ? holder?.focus : day?.focus);
@@ -233,13 +235,30 @@ export function Focus() {
 
   // Stop throws the running session away: once it has run a minute, the first press asks, the second discards
   const [stopAsk, setStopAsk] = useState<'stop' | 'reset' | null>(null);
+  const [resumePrompt, setResumePrompt] = useState<{ blockId: string; key: string; value: string; initial: string } | null>(null);
+  const [resumeSaved, setResumeSaved] = useState(false);
+  const resumeInputRef = useRef<HTMLInputElement | null>(null);
+  const startBtnRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => { if (!stopAsk) return; const t = window.setTimeout(() => setStopAsk(null), 4000); return () => window.clearTimeout(t); }, [stopAsk]);
   useEffect(() => setStopAsk(null), [a?.startedAt]);
+  useEffect(() => { if (a) { setResumePrompt(null); setResumeSaved(false); } }, [a]);
+  useEffect(() => { if (!a && resumePrompt) resumeInputRef.current?.focus(); }, [a, resumePrompt?.blockId]);
+  function closeResumePrompt(saved: boolean) {
+    setResumePrompt(null);
+    setResumeSaved(saved);
+    window.requestAnimationFrame(() => startBtnRef.current?.focus());
+  }
   function stop(reset = false) {
     if (a && ranMinutes(a) >= 1 && stopAsk !== (reset ? 'reset' : 'stop')) { setStopAsk(reset ? 'reset' : 'stop'); return; }
     setStopAsk(null);
-    if (reset) resetFocus(key); else cancelFocus(key);
+    if (reset) { resetFocus(key); return; }
+    if (a && a.phase === 'focus' && a.blockId) {
+      const prev = day?.columns.flatMap((c) => c.blocks).find((b) => b.id === a.blockId)?.resumeNote ?? '';
+      setResumePrompt({ blockId: a.blockId, key, value: prev, initial: prev });
+    }
+    cancelFocus(key);
   }
+  const activeResumeNote = phase === 'focus' ? findResumeNote(shownBlock, day) : undefined;
 
   // Skip: a break goes at once, a focus phase asks what to count unless it has only just begun (see useSkip)
   const skip = useSkip(a, key);
@@ -285,7 +304,7 @@ export function Focus() {
       <div className="title-row focus-title">
         <div>
           <h1>{T.focusTitle}</h1>
-          <p className="sub num">{day ? <>{T.focusSummary(sessions.length, duration(total))}{dayFocus(day, settings).manual && <> <small>{T.focusManual}</small></>}{a ? null : <> · {T.nextLong(untilLong)}</>}</> : ' '}</p>
+          <p className="sub num">{day ? <>{T.focusSummary(sessions.length, duration(total))}{dayFocus(day, settings).manual && <> <small>{T.focusManual}</small></>}{a || mode === 'flowtime' ? null : <>{' · '}{T.nextLong(untilLong)}</>}</> : ' '}</p>
         </div>
         <div className="title-actions"><SaveStamp status={status} /></div>
       </div>
@@ -310,11 +329,12 @@ export function Focus() {
           }}>{config ? T.focusBackTimer : T.nav.settings}</button></div>
           </div></header>
           <div className={`focus-card-body${config ? ' is-config' : ''}`}><div className="focus-stage" inert={config || skip.asking || picking} aria-hidden={config || skip.asking || picking || undefined}>
+            {activeResumeNote && <p className="muted focus-resume-note" data-resume-note-display>{activeResumeNote}</p>}
             <div className="focus-ring">
               {a ? <RingLive a={a} size={248} stroke={5} /> : <svg width={248} height={248} viewBox="0 0 248 248" aria-hidden="true"><circle cx={124} cy={124} r={121.5} fill="none" stroke="var(--phase-color)" strokeWidth={5} /></svg>}
               <div className="focus-read">
                 <span className="phase-name">{T.phase[phase]}</span>
-                <b className="num" role="timer" aria-live="off">{a ? <TimeLeft a={a} /> : mmss(minutes * 60)}</b>
+                <b className="num" role="timer" aria-label={T.roomTimerLabel(T.phase[phase], a ? !!a.countUp && a.phase === 'focus' : mode === 'flowtime')} aria-live="off">{a ? <TimeLeft a={a} /> : mode === 'flowtime' ? mmss(0) : mmss(minutes * 60)}</b>
                 <span className="muted focus-label">{a ? (a.label || T.freeFocus) : chosenBlock ? chosenBlock.label || T.untitledBlock : T.freeFocus}</span>
               </div>
             </div>
@@ -329,10 +349,45 @@ export function Focus() {
               ? <div className="focus-picker-placeholder skeleton" aria-hidden="true" />
               : <BlockChip block={shownBlock} label={a ? a.label || T.freeFocus : chosenBlock ? chosenBlock.label || T.untitledBlock : T.freeFocus}
                   open={picking} locked={!!a} onOpen={() => setPicking(true)} chipRef={chipRef}
-                  suggest={!a && !chosenBlock && current ? current.label || T.untitledBlock : undefined} />}
+                  suggest={!a && !chosenBlock && current ? current.label || T.untitledBlock : undefined} suggestNow={current === running} />}
             {!a && <form className="focus-setup" onSubmit={(e) => { e.preventDefault(); if (day) startFocus(begin); }}>
-              <div className="focus-go"><button type="submit" className="btn primary big focus-act" disabled={!day}>{phase === 'focus' ? T.startFocus : T.focusStartBreak}</button></div>
+              <div className="segmented sm focus-mode" role="group" aria-label={T.focusMode}>
+                <button type="button" aria-pressed={mode === 'fixed'} onClick={() => pickMode('fixed')}>{T.focusModeFixed}</button>
+                <button type="button" aria-pressed={mode === 'flowtime'} onClick={() => pickMode('flowtime')}>{T.focusModeFlowtime}</button>
+              </div>
+              <div className="focus-go"><button ref={startBtnRef} type="submit" className="btn primary big focus-act" disabled={!day}>{phase === 'focus' ? T.startFocus : T.focusStartBreak}</button></div>
+              {!resumePrompt && resumeSaved && (
+                <p className="muted focus-resume-status" role="status" data-resume-note-status>{T.resumeNoteSaved}</p>
+              )}
             </form>}
+            {!a && resumePrompt && (
+              <form className="focus-resume-form" onSubmit={(e) => {
+                e.preventDefault();
+                void setBlockResumeNote(resumePrompt.blockId, resumePrompt.value, resumePrompt.key);
+                closeResumePrompt(!!resumePrompt.value.trim());
+              }}>
+                <input
+                  ref={resumeInputRef}
+                  className="input"
+                  type="text"
+                  data-resume-note
+                  aria-label={T.resumeNoteLabel}
+                  placeholder={T.resumeNotePh}
+                  value={resumePrompt.value}
+                  onChange={(e) => setResumePrompt((p) => p ? { ...p, value: e.target.value } : null)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      closeResumePrompt(false);
+                    }
+                  }}
+                />
+                <div className="focus-resume-actions">
+                  <button type="submit" className="btn sm primary" data-resume-note-save>{T.resumeNoteSave}</button>
+                  <button type="button" className="btn sm ghost" data-resume-note-skip onClick={() => closeResumePrompt(false)}>{T.resumeNoteSkip}</button>
+                </div>
+              </form>
+            )}
 
             {a && (
               <div className="focus-run">
@@ -344,8 +399,8 @@ export function Focus() {
                 </div>
                 <div className="focus-secondary">
                   <button type="button" className={`btn ghost sm focus-act${stopAsk === 'reset' ? ' danger' : ''}`} aria-live="polite" disabled={!!a.roomId || (!!f.strict && a.phase === 'focus')} aria-describedby={a.roomId ? 'focus-reset-hint' : undefined} onClick={() => stop(true)}>{stopAsk === 'reset' && a ? <StopAsk a={a} /> : T.focusReset}</button>
-                  <button type="button" className="btn ghost sm focus-act num" disabled={a.plannedMin >= MAX_PLANNED} onClick={() => extendFocus(5, key)}>{T.plusFive}</button>
-                  <button type="button" className="btn ghost sm focus-act" disabled={skip.locked} onClick={skipPhase}>{T.skip}</button>
+                  {!(a.countUp && a.phase === 'focus') && <button type="button" className="btn ghost sm focus-act num" disabled={a.plannedMin >= MAX_PLANNED} onClick={() => extendFocus(5, key)}>{T.plusFive}</button>}
+                  <button type="button" className="btn ghost sm focus-act" disabled={skip.locked} onClick={skipPhase}>{a.countUp && a.phase === 'focus' ? T.focusFinish : T.skip}</button>
                   <span className="focus-sep" aria-hidden="true" />
                   <button type="button" className={`btn ghost sm focus-act focus-stop${stopAsk === 'stop' ? ' danger' : ''}`} aria-live="polite" disabled={!!f.strict && a.phase === 'focus'} onClick={() => stop()}>{stopAsk === 'stop' && a ? <StopAsk a={a} /> : T.stop}</button>
                 </div>
@@ -384,17 +439,20 @@ export function Focus() {
             );
           })()}
           {past ? (
-            <Chart label={T.focusFourWeeks} deps={[from28, vals.join(), T.locale]} draw={(el, C) => C.bars(el, {
+            <Chart label={T.focusFourWeeks} deps={[from28, vals.join(), T.locale, goalMin]} draw={(el, C) => {
+              // past two hours the axis counts hours, like the goal line beside it, so its steps stay round
+              const hours = Math.max(goalMin, ...vals.map((v) => v ?? 0)) >= 120, unit = hours ? 60 : 1;
+              return C.bars(el, {
               labels: days28.map((d) => shortDate(d)),
-              values: vals,
+              values: vals.map((v) => v == null ? v : v / unit),
               // today is the one bar in the data colour; with no focus yet today, a thin marker shows where today is
               highlight: 27, colour: themeColor('--hue'), mutedColour: themeColor('--chart-1'), height: Math.min(240, Math.max(120, el.clientHeight)),
               annotations: vals[27] ? undefined : [{ at: 27, label: T.nav.today, short: T.nav.today }],
               // the daily goal as a quiet line, so the days that reached it read at a glance
-              reference: goalMin ? { value: goalMin, label: T.focusStats.goal(duration(goalMin)), at: 'left' } : undefined,
-              format: (v: number) => duration(v), tickFormat: (v: number) => T.minShort(v),
+              reference: goalMin ? { value: goalMin / unit, label: T.focusStats.goal(duration(goalMin)), at: 'left' } : undefined,
+              format: (v: number) => duration(v * unit), tickFormat: (v: number) => hours ? duration(v * 60) : T.minShort(v),
               xAt: days28.map((_, i) => (i % (el.clientWidth < 640 ? 14 : 7) === 0 ? i : -1)).filter((i) => i >= 0),
-            })} />
+            }); }} />
           ) : <div className="chart skeleton" />}
         </section>
         </div>

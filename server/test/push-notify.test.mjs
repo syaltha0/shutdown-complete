@@ -110,6 +110,21 @@ test('focus announcements can be turned off', async () => {
   s.day(active()); await s.svc.tick(new Date(T0 + 26 * 60_000)); assert.equal(s.log.length, 0);
 });
 
+test('count-up focus phase schedules no end push, but the following break does', async () => {
+  const s = setup();
+  s.day(active({ phase: 'focus', plannedMin: 180, countUp: true }));
+  assert.equal(focusPlan(active({ phase: 'focus', plannedMin: 180, countUp: true }), {}), null);
+  assert.deepEqual(plan(s, T0 + 60_000), []);
+  await s.svc.tick(new Date(T0 + 181 * 60_000));
+  assert.equal(s.log.length, 0);
+  // break that follows has no countUp and its end is pushed
+  s.day(active({ phase: 'short', startedAt: iso(T0 + 50 * 60_000), plannedMin: 10 }));
+  assert.deepEqual(plan(s, T0 + 51 * 60_000).map((p) => [p.at, p.type]), [[T0 + 60 * 60_000, 'break-end']]);
+  await s.svc.tick(new Date(T0 + 60 * 60_000 + 1000));
+  assert.equal(s.log.length, 1);
+  assert.equal(s.log[0].payload.type, 'break-end');
+});
+
 test('morning and evening follow the device time zone, weekends and a finished shutdown', async () => {
   const s = setup({ settings: { notify: { morning: true, evening: true } } });
   const at = (z) => new Date(z);

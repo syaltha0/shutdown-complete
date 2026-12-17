@@ -73,3 +73,17 @@ test('reserves a whole-minute percentage of time left before closing', () => {
   assert.equal(forecast({ tasks, settings: { ...settings, interruptionReserve: 20 } }).finish, 1058);
   assert.equal(forecast({ from: 1080, tasks, settings: { ...settings, interruptionReserve: 20 } }).finish, 1160);
 });
+
+test('a free-form block counts for a same-titled task only when the title is unique', () => {
+  // two open "Review" tasks; one block titled "Review" stands for neither, so both estimates count
+  const two = forecast({ tasks: [task('a', 30, { text: 'Review' }), task('b', 30, { text: 'Review' })], blocks: [block('Review', 960, 990)] });
+  const one = forecast({ tasks: [task('a', 30, { text: 'Review' })], blocks: [block('Review', 960, 990)] });
+  assert.ok(two.finish > one.finish, `${two.finish} > ${one.finish}`);
+});
+
+test('the appointment buffer keeps work away from calendar events like day placement does', () => {
+  const events = [{ start: 990, end: 1020, allDay: false, status: 'confirmed', uid: 'e' }];
+  const plain = forecast({ tasks: [task('w', 30)], events });
+  const buffered = forecast({ tasks: [task('w', 30)], events, settings: { endHour: 18, wholeDay: true, setupDone: true, appointmentBuffer: 15 } });
+  assert.ok(buffered.finish > plain.finish, `${buffered.finish} > ${plain.finish}`);
+});

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from 'react';
 import { dragBlock, type BlockDragMode } from '../lib/blockDrag';
 import { offerUndo } from '../lib/undo';
 import { layoutBlocks } from '../lib/layout';
@@ -7,6 +7,7 @@ import { useT } from '../lib/i18n';
 import { IconRepeat } from '../components/Icons';
 import { lockSwipe } from '../lib/swipe';
 import { MAX_COLUMNS, uid, type Block, type Column, type DayDoc, type FocusSession, type Kind } from '../lib/model';
+import { findResumeNote } from '../lib/focus';
 import { eventUid, type CalEvent } from '../lib/calendar';
 import { Pop } from '../components/Pop';
 import { useSettings } from '../App';
@@ -229,12 +230,16 @@ export function TimeGrid({
     if (d.mode === 'create') createAt(d.start, d.end - d.start < 30 ? Math.min(r1, d.start + (settings.defaultBlockMinutes ?? 30)) : d.end);
     else if (d.moved) { suppressTap.current = true; commit(d); }
   }
+  const blockHintId = useId();
+  const [announce, setAnnounce] = useState('');
   function onBlockKey(e: React.KeyboardEvent, b: Block) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(b.id); return; }
     if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
     e.preventDefault();
     const times = dragBlock(b, e.shiftKey ? 'end' : 'move', e.key === 'ArrowUp' ? -5 : 5, floor, r1);
+    if (times.start === b.start && times.end === b.end) return;
     commit({ mode: 'move', id: b.id, original: b, ...times, moved: true, x0: 0, y0: 0, pointerId: -1 });
+    setAnnounce(T.blockMoved(b.label || T.untitledBlock, clock(times.start), clock(times.end)));
   }
 
   // lines: one per half hour, the hour lines a step darker
@@ -246,6 +251,8 @@ export function TimeGrid({
 
   return (
     <div className="grid-wrap" ref={gridRef}>
+      <p id={blockHintId} className="sr-only">{T.blockDragHelp}</p>
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announce}</div>
       <div className="hours" aria-hidden="true" ref={hoursRef}>
         <div className="hours-head" style={{ height: 36, borderBottom: '1px solid var(--border)' }} />
         <div style={{ position: 'relative', height }}>
@@ -266,7 +273,7 @@ export function TimeGrid({
             <section
               key={ci}
               className={`col${isActive ? ' active' : ' closed'}${ci === shownCol && !isActive ? ' shown' : ''}`}
-              aria-label={`${name}${col.closedAt != null ? T.revisedAt(clock(col.closedAt)) : ''}`}
+              aria-label={`${name}${col.from != null ? `, ${T.fromT(clock(col.from))}` : ''}${col.closedAt != null ? T.revisedAt(clock(col.closedAt)) : ''}`}
             >
               <div className="col-head">
                 <b>{name}</b>
@@ -318,9 +325,11 @@ export function TimeGrid({
                     <GridBlock
                       key={b.id}
                       trackCurrent={isActive && isToday} start={b.start} end={b.end}
-                      role={isActive ? 'button' : undefined}
+                      role={isActive ? 'button' : 'group'}
                       tabIndex={isActive ? 0 : undefined}
-                      aria-label={T.blockAria(b.label || T.untitledBlock, clock(start), clock(end), T.kinds[b.kind].name, crossed) + (driftText ? `. ${driftText}` : '') + (isActive ? `. ${T.blockDragHelp}` : '')}
+                      aria-label={T.blockAria(b.label || T.untitledBlock, clock(start), clock(end), T.kinds[b.kind].name, crossed) + (driftText ? `. ${driftText}` : '')}
+                      aria-describedby={isActive ? blockHintId : undefined}
+                      aria-keyshortcuts={isActive ? 'Enter Space Alt+ArrowUp Alt+ArrowDown Alt+Shift+ArrowUp Alt+Shift+ArrowDown' : undefined}
                       title={driftText || undefined}
                       className={`block k-${b.kind}${crossed ? ' crossed' : ''}${short ? ' short' : ''}${tiny ? ' tiny' : ''}${b.label ? '' : ' untitled'}${drift ? ' drifted' : ''}${live && (live.mode !== 'move' || live.moved) ? ' dragging' : ''}`}
                       data-lanes={lanes}
@@ -335,6 +344,7 @@ export function TimeGrid({
                       <span className="bl">{b.repeatId && <span className="rep" title={T.repeatsWeekly}><IconRepeat /></span>}{b.label || T.untitled}{day.tasks.find(t => b.task ? t.id === b.task.id : t.text === b.label)?.done && <span aria-label={T.taskBlock.done}> {T.taskBlock.done}</span>}{b.task?.list === 'day' && b.task.day && !day.tasks.some(t => t.id === b.task!.id) && <span>{T.taskBlock.deleted}</span>}</span>
                       <span className="bt">{lanes === 1 && b.subject && <span className="subj">{b.subject} · </span>}{clock(start)}–{clock(end)}{short || lanes > 1 ? '' : ` · ${duration(end - start)}`}</span>
                       {!short && b.note && h >= 64 && <span className="bn">{b.note}</span>}
+                      {(() => { const rn = !tiny ? findResumeNote(b, day) : undefined; return rn ? <span className="br" data-resume-note-display title={rn}>{rn}</span> : null; })()}
                       {driftText && !tiny && <span className="bd">{driftText}</span>}
                       {isActive && <><span className="grip grip-start" data-edge="start" aria-hidden="true" /><span className="grip" data-edge="end" aria-hidden="true" /></>}
                       {live && <span className="block-drag-time" role="status">{clock(start)}–{clock(end)}</span>}

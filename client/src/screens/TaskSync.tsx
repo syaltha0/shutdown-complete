@@ -2,7 +2,7 @@ import { confirmAction } from '../components/ConfirmDialog';
 import { useAccount } from '../App';
 import { useEffect, useState } from 'react';
 import { IconCopy, IconX } from '../components/Icons';
-import { api, ApiError, type DavInfo, type NextcloudLink } from '../lib/api';
+import { api, ApiError, type ApiTokenScope, type ApiTokensInfo, type DavInfo, type NextcloudLink } from '../lib/api';
 import { getLang, useT } from '../lib/i18n';
 import { LoadFailed } from '../components/Common';
 import { useAction } from './AccountSettings';
@@ -84,6 +84,74 @@ export function TaskApps() {
           <div className="field grow"><label htmlFor="a-dav-name">{W.deviceName}</label>
             <input id="a-dav-name" className="input" maxLength={80} placeholder={W.devicePh} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <button className="btn primary" type="submit" disabled={busy || !name.trim()}>{W.makePassword}</button>
+        </form>
+        {actionFailed && <p className="err-line" role="alert">{T.somethingWrong}</p>}
+      </>}
+    </SettingDisclosure>
+  );
+}
+
+/**
+ * Scoped API tokens for self-hosted automations: capture (POST /api/v1/tasks) or read (GET /api/v1/tasks).
+ */
+export function ApiTokens() {
+  const T = useT(), W = T.dav, S = T.settingsUi;
+  const [info, setInfo] = useState<ApiTokensInfo | null>(null);
+  const [name, setName] = useState('');
+  const [scope, setScope] = useState<ApiTokenScope>('capture');
+  const [fresh, setFresh] = useState<{ name: string; token: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [actionFailed, setActionFailed] = useState(false);
+  const revoke = useAction();
+  const load = () => { setFailed(false); api.apiTokens().then(setInfo).catch(() => setFailed(true)); };
+  useEffect(load, []);
+  const scopeLabel = (sc: ApiTokenScope) => sc === 'capture' ? W.apiScopeCaptureShort : W.apiScopeReadShort;
+  const list = failed ? <LoadFailed retry={load} /> : info && (info.tokens.length > 0 || fresh) ? <>
+    {fresh && (
+      <div className="dav-fresh" role="status">
+        <p>{W.apiTokenMadeFor(fresh.name)}</p>
+        <div className="dav-pw"><code className="num">{fresh.token}</code><Copy text={fresh.token} label={W.apiTokenCopy} /></div>
+        <p className="muted">{W.apiTokenOnlyNow}</p>
+      </div>
+    )}
+    {info.tokens.length > 0 && (
+      <div className="set-list">
+        {info.tokens.map((t) => (
+          <div className="set-item session-row" key={t.id}>
+            <span><b>{t.name}</b> <small>({scopeLabel(t.scope)})</small><small className="num">{W.made(ago(t.created))} · {t.lastUsed ? W.lastUsed(ago(t.lastUsed)) : W.neverUsed}</small></span>
+            <button type="button" className="btn ghost icon" aria-label={W.apiTokenRevoke(t.name)} title={W.apiTokenRevoke(t.name)} disabled={revoke.busy}
+              onClick={() => { setActionFailed(false); void revoke.run(async () => { setInfo(await api.apiTokenRemove(t.id)); if (fresh?.name === t.name) setFresh(null); }); }}><IconX /></button>
+          </div>
+        ))}
+      </div>
+    )}
+    {revoke.error && <p className="err-line" role="alert">{T.somethingWrong}</p>}
+  </> : null;
+  return (
+    <SettingDisclosure id="a-api-tokens" title={W.apiTokensTitle} about={S.apiTokensAbout} summary={info ? S.apiTokensSummary(info.tokens.length) : undefined} action={S.setUp} list={list}
+      actions={info && info.tokens.length > 0 && <button type="button" className="btn" disabled={revoke.busy} onClick={async () => {
+        if (await confirmAction(W.apiTokensRevokeConfirm, info.tokens.map((t) => t.name).join('\n'), T.accountTools.revokeAll, T.cancel)) revoke.run(async () => { setInfo(await api.apiTokensRevoke()); setFresh(null); });
+      }}>{T.accountTools.revokeAll}</button>}>
+      {!info ? <div className="skeleton" style={{ height: 56 }} /> : <>
+        <dl className="set-facts one">
+          <div className="set-address"><dt>{W.apiTokensEndpoint}</dt><dd><code>{info.url}</code><Copy text={info.url} label={W.copyAddress} /></dd></div>
+        </dl>
+        <form className="set-fields" onSubmit={(e) => {
+          e.preventDefault();
+          const n = name.trim();
+          if (!n) return;
+          setBusy(true); setActionFailed(false);
+          api.apiTokenAdd(n, scope).then((r) => { setInfo(r); setFresh({ name: n, token: r.token }); setName(''); }).catch(() => setActionFailed(true)).finally(() => setBusy(false));
+        }}>
+          <div className="field grow"><label htmlFor="a-api-tok-name">{W.apiTokenName}</label>
+            <input id="a-api-tok-name" className="input" maxLength={80} placeholder={W.apiTokenPh} value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div className="field"><label htmlFor="a-api-tok-scope">{W.apiTokenScope}</label>
+            <select id="a-api-tok-scope" className="input" value={scope} onChange={(e) => setScope(e.target.value as ApiTokenScope)}>
+              <option value="capture">{W.apiScopeCapture}</option>
+              <option value="read">{W.apiScopeRead}</option>
+            </select></div>
+          <button className="btn primary" type="submit" disabled={busy || !name.trim()}>{W.apiTokenMake}</button>
         </form>
         {actionFailed && <p className="err-line" role="alert">{T.somethingWrong}</p>}
       </>}

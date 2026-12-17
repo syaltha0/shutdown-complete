@@ -112,3 +112,20 @@ test('handles past and future periods cleanly', () => {
   assert.equal(future.weekIndex, 0);
   assert.equal(future.elapsedPct, 0);
 });
+
+for (const goalKey of ['month:2026-12', 'quarter:2026-Q4']) {
+  test(`excludes cancelled linked work and counts restored work for ${goalKey}`, () => {
+    const tasks = [true, true, false].map((done, i) => ({
+      id: `task-${i}`, done, cancelled: i === 2, up: { key: goalKey, id: 'g1' },
+    }));
+    const progress = () => computeGoalProgress({
+      goalKey, goalId: 'g1', weeks: ['2026-W50'], currentWeek: '2026-W50',
+      dayDocs: new Map([['day:2026-12-10', { tasks }]]),
+    });
+    assert.deepEqual([progress().done, progress().total], [2, 2]);
+    tasks[2].done = true;
+    assert.deepEqual([progress().done, progress().total], [2, 2]);
+    Object.assign(tasks[2], { done: false, cancelled: undefined });
+    assert.deepEqual([progress().done, progress().total], [2, 3]);
+  });
+}
