@@ -99,14 +99,17 @@
 }
 .grades-field { display: grid; gap: 4px; min-width: 0; }
 .grades-field .input { width: 100%; min-width: 0; }
+/* a table to fill in, not a form: compact rows with a pointer, full touch size on phones (the coarse rule below) */
+.grades-editor .input { height: 34px; min-height: 34px; padding-block: 0; }
+.grades-parts .input.num, .grades-fields .input.num { text-align: right; }
 .grades-parts { display: grid; gap: 6px; min-width: 0; }
 .grades-part {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(68px, .35fr) minmax(62px, .35fr) minmax(130px, .6fr) auto;
+  grid-template-columns: minmax(0, 1fr) 96px 96px 156px 44px;
   align-items: end;
   gap: 6px 8px;
 }
-.grades-part-head { grid-template-columns: minmax(0, 1fr) minmax(68px, .35fr) minmax(62px, .35fr) minmax(130px, .6fr) 44px; }
+.grades-part-head { grid-template-columns: minmax(0, 1fr) 96px 96px 156px 44px; }
 .grades-part:not(.grades-part-head) .grades-field > span { display: none; }
 .grades-remove { width: 44px; min-height: 32px; padding-inline: 0; font-size: 20px; }
 .grades-add-part { justify-self: start; }

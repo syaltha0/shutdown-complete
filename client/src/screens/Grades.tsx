@@ -177,7 +177,8 @@ export function Grades() {
   const [open, setOpen] = useState<string>();
   const [newCourse, setNewCourse] = useState<string>();
   const addButton = useRef<HTMLButtonElement>(null);
-  const formatter = new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 });
+  // one decimal on a 0-100 scale, two on a 4.0 one, the same everywhere on the page
+  const formatter = new Intl.NumberFormat(T.locale, { maximumFractionDigits: value?.scale?.kind === 'gpa4' ? 2 : 1 });
   const format = (number?: number) => number == null ? W.noGrade : formatter.format(number);
 
   const active = value?.courses.filter(course => !course.archived) ?? [];
