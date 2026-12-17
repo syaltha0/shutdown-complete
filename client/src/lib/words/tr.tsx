@@ -308,7 +308,19 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
     loadError: 'Notlar yüklenemedi.',
   },
 
-  timeReport: { title: 'Zaman raporu', empty: 'Henüz zaman raporu yok.' },
+  timeReport: {
+    title: 'Zaman raporu', empty: 'Bu dönemde henüz zaman bloğu yok.',
+    thisWeek: 'Bu hafta', lastWeek: 'Geçen hafta', thisMonth: 'Bu ay', lastMonth: 'Geçen ay', custom: 'Özel aralık',
+    from: 'Başlangıç', to: 'Bitiş', invalidRange: 'Başlangıç ve bitiş tarihlerini doğru sırayla seç.',
+    total: 'Toplam süre', focus: 'Odak süresi', plan: 'Planla arasındaki fark',
+    planDetail: (planned, actual) => `Planlanan ${planned} · Gerçekleşen ${actual}`,
+    byProject: 'Projeye göre', byKind: 'Blok türüne göre', byDay: 'Güne göre', activeDays: 'Zaman bloğu olan günler',
+    byLabel: 'Etikete göre', noProject: 'Proje yok', noLabel: 'Etiket yok', other: 'Diğer etiketler',
+    label: 'Etiket', project: 'Proje', hours: 'Saat', share: 'Pay',
+    clearProject: (project) => `Filtreyi kaldır: ${project}`,
+    hoursValue: (value) => `${value} sa`,
+    export: 'CSV olarak indir', csvColumns: ['Tarih', 'Başlangıç', 'Bitiş', 'Dakika', 'Saat', 'Tür', 'Proje', 'Etiket', 'Odak süresi (dk.)'],
+  },
 
   routines: {
     title: 'Rutinler',
