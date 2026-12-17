@@ -56,8 +56,16 @@ export function navigate(to: string, replace = false) {
   const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
   // the settings tabs (/settings, /settings/account…) switch in place: a whole-page cross-fade reads as a jump
   const sameScreen = /^\/settings(\/|$)/.test(to) && /^\/settings(\/|$)/.test(location.pathname);
-  if (doc.startViewTransition && !reduce && !replace && !sameScreen) doc.startViewTransition(() => go(true));
-  else go(false);
+  if (doc.startViewTransition && !reduce && !replace && !sameScreen) {
+    // the previous or next day, week, month… slides in from its side; any other move cross-fades
+    const step = /^\/(day|week|month|quarter|year)\/([^/?#]+)/;
+    const from = step.exec(location.pathname), next = step.exec(to.split(/[?#]/)[0]);
+    const root = document.documentElement;
+    if (from && next && from[1] === next[1] && from[2] !== next[2]) root.dataset.navStep = next[2] > from[2] ? 'forward' : 'back';
+    const t = doc.startViewTransition(() => go(true)) as { finished?: Promise<void> } | undefined;
+    const done = () => { delete root.dataset.navStep; };
+    if (t?.finished) t.finished.finally(done); else done();
+  } else go(false);
 }
 
 export function usePath() {

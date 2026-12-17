@@ -42,6 +42,15 @@
 .rail-item, .tab-item { transition: background-color var(--t-hover) var(--ease-out), color var(--t-hover) var(--ease-out), transform var(--t-press) var(--ease-out); }
 /* Route snapshots cross-fade while the individual cards provide the lift. */
 ::view-transition-group(root) { animation-duration: var(--t-ui); animation-timing-function: var(--ease-out); }
+/* stepping to the next or previous day/week/month: the page slides a little toward where it came from */
+@keyframes step-out-left { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes step-in-right { from { opacity: 0; transform: translateX(24px); } }
+@keyframes step-out-right { to { opacity: 0; transform: translateX(24px); } }
+@keyframes step-in-left { from { opacity: 0; transform: translateX(-24px); } }
+:root[data-nav-step="forward"]::view-transition-old(root) { animation: step-out-left 160ms var(--ease-out) both; }
+:root[data-nav-step="forward"]::view-transition-new(root) { animation: step-in-right 240ms var(--ease-out) both; }
+:root[data-nav-step="back"]::view-transition-old(root) { animation: step-out-right 160ms var(--ease-out) both; }
+:root[data-nav-step="back"]::view-transition-new(root) { animation: step-in-left 240ms var(--ease-out) both; }
 /* the rail and the phone tab bar are their own layers, so only the page moves; they swap in place (the current item
    changes without a fade or a lift) */
 .rail { view-transition-name: nav-rail; }
