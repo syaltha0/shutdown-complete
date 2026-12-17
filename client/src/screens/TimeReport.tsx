@@ -16,14 +16,28 @@ type Period = typeof periods[number];
 const readNow = () => ({ day: today(), minutes: nowMinutes() });
 const exportTime = (m: number) => [Math.floor(m / 60), m % 60].map((n) => String(n).padStart(2, '0')).join(':');
 
+function queryRange(): ReportRange | null {
+  const params = new URLSearchParams(location.search);
+  const from = params.get('from'), to = params.get('to');
+  const isoDay = (value: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
+    const date = new Date(`${value}T00:00:00Z`);
+    return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value ? +date : NaN;
+  };
+  if (!from || !to) return null;
+  const span = (isoDay(to) - isoDay(from)) / 86_400_000;
+  return span >= 0 && span <= 400 ? { from, to } : null;
+}
+
 export function TimeReport() {
   const T = useT();
   const W = T.timeReport;
   const { settings } = useSettings();
-  const [period, setPeriod] = useState<Period>('thisWeek');
+  const [initialRange] = useState(queryRange);
+  const [period, setPeriod] = useState<Period>(initialRange ? 'custom' : 'thisWeek');
   const [now, setNow] = useState(readNow);
   const start = weekStart(weekOf(now.day, settings.weekStart), settings.weekStart);
-  const [custom, setCustom] = useState<ReportRange>({ from: start, to: now.day });
+  const [custom, setCustom] = useState<ReportRange>(initialRange ?? { from: start, to: now.day });
 
   useEffect(() => {
     const update = () => setNow((old) => {

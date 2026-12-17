@@ -30,6 +30,40 @@ test('snippet includes distant match without splitting surrogate pairs', () => {
   const s=snippet('😀'.repeat(100)+' İSTANBUL '+ 'x'.repeat(100),['istanbul']);
   assert.ok(s.includes('İSTANBUL')); assert.ok([...s].length<=82); assert.ok(s.startsWith('…'));
 });
+test('feature documents are searchable only for their owner with the feature enabled', (t) => {
+  const db = openDb(':memory:');
+  t.after(() => db.close());
+  const owner = db.users.create({ email: 'owner@test.dev', name: 'Owner', password: 'hash' }).id;
+  const other = db.users.create({ email: 'other@test.dev', name: 'Other', password: 'hash' }).id;
+  db.docs.put(owner, 'courses', { courses: [{ id: 'c+&?', name: 'Astronomy', parts: [{ name: 'Orbit quiz' }] }] }, 0);
+  db.docs.put(owner, 'routines', { routines: [{ name: 'Desk reset', steps: [{ text: 'Wipe the monitor' }] }] }, 0);
+  db.docs.put(owner, 'bills', { items: [{ name: 'Fibre Internet', note: 'Router rental included' }] }, 0);
+  const examples = [
+    ['astronomy', 'Astronomy', 'grades', '/grades?course=c%2B%26%3F'],
+    ['orbit quiz', 'Orbit quiz', 'grades', '/grades?course=c%2B%26%3F'],
+    ['desk reset', 'Desk reset', 'routines', '/routines'],
+    ['wipe the monitor', 'Wipe the monitor', 'routines', '/routines'],
+    ['fibre internet', 'Fibre Internet', 'bills', '/bills'],
+    ['router rental', 'Router rental', 'bills', '/bills'],
+  ];
+  for (const [query] of examples) assert.deepEqual(search(db, owner, query), []);
+
+  const features = { grades: true, routines: true, bills: true };
+  db.docs.put(owner, 'settings', { features }, 0);
+  db.docs.put(other, 'settings', { features }, 0);
+  for (const [query, match, kind, href] of examples) {
+    const hits = search(db, owner, query);
+    assert.equal(hits.length, 1);
+    assert.ok(hits[0].title);
+    assert.ok(hits[0].snippet.includes(match));
+    assert.equal(hits[0].kind, kind);
+    assert.equal(hits[0].href, href);
+    assert.deepEqual(search(db, other, query), []);
+  }
+
+  db.docs.put(owner, 'settings', { features: { grades: false, routines: true, bills: 'true' } }, 1);
+  for (const [query, , kind] of examples) assert.equal(search(db, owner, query).length, kind === 'routines' ? 1 : 0);
+});
 test('every document surface and calendar period order', () => {
   const docs = [
     {key:'day:2026-01-02',value:{notes:'needle',columns:[{blocks:[{label:'needle',note:'detail'}]}],tasks:[{text:'needle',notes:'detail'}]}},

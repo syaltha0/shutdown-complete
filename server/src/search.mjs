@@ -12,7 +12,9 @@ export function search(db, user, query, limit = 50) {
   const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
   if (normalize(query).trim().length < 2) return [];
   const results = [];
-  const docs = [...db.docs.all(user).filter(d => !d.key.startsWith('team:')), ...db.teams.of(user).filter(t => db.teams.role(t.id, user)).map(t => db.teams.doc(t.id)).filter(Boolean)];
+  const personal = db.docs.all(user).filter(d => !d.key.startsWith('team:'));
+  const features = personal.find(d => d.key === 'settings')?.value?.features;
+  const docs = [...personal, ...db.teams.of(user).filter(t => db.teams.role(t.id, user)).map(t => db.teams.doc(t.id)).filter(Boolean)];
   for (const { key, value: v } of docs) {
     if (!v) continue;
     const [scale, id] = key.split(':'), dated = /^(day|week|month|quarter|year)$/.test(scale);
@@ -34,6 +36,30 @@ export function search(db, user, query, limit = 50) {
     if (key === 'settings') {
       for (const c of v.countdowns ?? []) add('countdown', c.name, '', '/countdown', c.date);
       for (const e of v.exams ?? []) add('exam', e.name, [e.subject, ...(e.topics ?? [])].filter(Boolean).join(' '), '/countdown', e.date);
+    }
+    if (key === 'courses' && features?.grades === true && Array.isArray(v.courses)) {
+      for (const course of v.courses) {
+        if (typeof course?.id !== 'string' || !course.id) continue;
+        const url = `/grades?course=${encodeURIComponent(course.id)}`;
+        if (typeof course.name === 'string') add('grades', course.name, '', url);
+        if (Array.isArray(course.parts)) for (const part of course.parts) {
+          if (typeof part?.name === 'string') add('grades', part.name, '', url);
+        }
+      }
+    }
+    if (key === 'routines' && features?.routines === true && Array.isArray(v.routines)) {
+      for (const routine of v.routines) {
+        if (typeof routine?.name === 'string') add('routines', routine.name, '', '/routines');
+        if (Array.isArray(routine?.steps)) for (const step of routine.steps) {
+          if (typeof step?.text === 'string') add('routines', step.text, '', '/routines');
+        }
+      }
+    }
+    if (key === 'bills' && features?.bills === true && Array.isArray(v.items)) {
+      for (const bill of v.items) {
+        if (!bill) continue;
+        add('bills', typeof bill.name === 'string' ? bill.name : '', typeof bill.note === 'string' ? bill.note : '', '/bills');
+      }
     }
     const boards = (list, base) => { for (const b of list ?? []) for (const l of b.lists ?? []) for (const c of l.cards ?? []) add('card', c.title, c.description, `${base}/${encodeURIComponent(b.id)}/${encodeURIComponent(c.id)}`, c.due || c.created?.slice(0, 10)); };
     if (key === 'boards') { for (const p of v.projects ?? []) boards(p.boards, `/project/${encodeURIComponent(p.id)}`); for (const b of v.boards ?? []) boards([b], '/board'); }

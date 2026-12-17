@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { launch } from '../lib/browser.mjs';
-import { demoAccount, iso } from '../lib/demo.mjs';
+import { demoAccount, iso, weekOf } from '../lib/demo.mjs';
 import { client, startServer } from '../lib/server.mjs';
 
 process.env.TZ = 'Europe/Istanbul';
@@ -57,13 +57,17 @@ try {
   await page.getByRole('heading', { name: 'Time report', exact: true }).waitFor();
 
   const total = page.locator('.tr-total');
-  const checkTotal = async (rows, locale = 'en-US', unit = 'h') => {
-    await total.waitFor();
-    const minutes = rows.reduce((sum, row) => sum + row.minutes, 0);
-    assert.equal(await total.getAttribute('data-minutes'), String(minutes));
+  const sum = rows => rows.reduce((minutes, row) => minutes + row.minutes, 0);
+  const formatted = (minutes, unit = 'h') => {
     // shown like every duration in the planner: "18 h 10 m" / "18 sa 10 dk"
     const m = Math.round(minutes), h = Math.floor(m / 60), r = m % 60, [hu, mu] = unit === 'h' ? ['h', 'm'] : ['sa', 'dk'];
-    assert.equal(await total.innerText(), !h ? `${r} ${mu}` : r ? `${h} ${hu} ${r} ${mu}` : `${h} ${hu}`);
+    return !h ? `${r} ${mu}` : r ? `${h} ${hu} ${r} ${mu}` : `${h} ${hu}`;
+  };
+  const checkTotal = async (rows, unit = 'h') => {
+    await total.waitFor();
+    const minutes = sum(rows);
+    assert.equal(await total.getAttribute('data-minutes'), String(minutes));
+    assert.equal(await total.innerText(), formatted(minutes, unit));
   };
   const weekRows = expected(weekFrom, weekTo);
   await checkTotal(weekRows);
@@ -134,11 +138,57 @@ try {
   await checkTotal(expected(today, today));
   console.log('PASS last week, month presets, empty state and inclusive custom dates');
 
+  const reviewPath = `/review/${weekOf(today)}`;
+  const summary = page.getByRole('region', { name: 'Where the time went' });
+  await page.goto(server.url + '/review/2025-W01');
+  await page.locator('.wr-stats').waitFor();
+  assert.equal(await summary.count(), 0);
+  await page.goto(server.url + reviewPath);
+  await summary.waitFor();
+  const reviewFrom = date(-3), reviewTo = date(3);
+  const reviewRows = expected(reviewFrom, reviewTo);
+  const reviewDocs = [...docs].filter(([day]) => day >= reviewFrom && day <= today).map(([, value]) => value);
+  const planned = reviewDocs.flatMap(value => value.columns[0]?.blocks ?? []).reduce((n, block) => n + block.end - block.start, 0);
+  const focus = reviewDocs.flatMap(value => value.focus?.sessions ?? []).reduce((n, session) => n + session.minutes, 0);
+  const actual = sum(reviewRows);
+  assert.deepEqual(await summary.locator('dl dd').allTextContents(), [
+    formatted(actual), formatted(focus), `${formatted(planned)} planned · ${formatted(actual)} actual`,
+  ]);
+  const projectsByTime = Map.groupBy(reviewRows.filter(row => row.subject), row => row.subject);
+  const topProjects = [...projectsByTime].sort(([, a], [, b]) => sum(b) - sum(a)).slice(0, 3);
+  assert.deepEqual(await summary.locator('li span').allTextContents(), topProjects.map(([name]) => name));
+  assert.deepEqual(await summary.locator('li b').allTextContents(), topProjects.map(([, rows]) => formatted(sum(rows))));
+  const reportLink = summary.getByRole('link', { name: 'Full report' });
+  const reportPath = `/time?from=${reviewFrom}&to=${reviewTo}`;
+  assert.equal(await reportLink.getAttribute('href'), reportPath);
+  await shots('review', false);
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await reportLink.click();
+  await page.waitForURL(server.url + reportPath);
+  await page.getByLabel('From', { exact: true }).waitFor();
+  assert.equal(await period('Custom').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByLabel('From', { exact: true }).inputValue(), reviewFrom);
+  assert.equal(await page.getByLabel('To', { exact: true }).inputValue(), reviewTo);
+  await checkTotal(reviewRows);
+  console.log('PASS week review summary and link match the reviewed Monday–Sunday custom range');
+
+  for (const query of ['from=2026-02-30&to=2026-03-01', 'from=2026-12-17&to=2026-12-16', 'from=2025-01-01&to=2026-12-17']) {
+    await page.goto(`${server.url}/time?${query}`);
+    assert.equal(await period('This week').getAttribute('aria-pressed'), 'true');
+  }
+  console.log('PASS invalid, reversed, and oversized query ranges fall back to the default');
+
   const saved = (await api.get('settings')).value;
+  await api.put('settings', { ...saved, features: { ...saved.features, timeReport: false } });
+  await page.goto(server.url + reviewPath);
+  await page.locator('.wr-stats').waitFor();
+  assert.equal(await summary.count(), 0);
   await api.put('settings', { ...saved, lang: 'tr' });
-  await page.reload();
+  await page.goto(server.url + '/time');
   await page.getByRole('heading', { name: 'Zaman raporu', exact: true }).waitFor();
-  await checkTotal(weekRows, 'tr-TR', 'sa');
+  await checkTotal(weekRows, 'sa');
   assert.ok(await page.getByRole('button', { name: 'CSV olarak indir' }).isVisible());
   assert.ok(await page.getByRole('heading', { name: 'Etikete göre' }).isVisible());
   console.log('PASS Turkish labels and number formatting');
