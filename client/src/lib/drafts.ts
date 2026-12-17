@@ -92,13 +92,14 @@ function changeDrafts(key: string, change: () => void) {
   return navigator.locks ? navigator.locks.request(id, change) : withJournalLock(id, change);
 }
 
-export function saveDrafts(key: string, values: unknown[], serverVersion: number) {
+/** Keep the values a save lost; `scope` says when only some top-level fields were edited (the Home layout or note). */
+export function saveDrafts(key: string, values: unknown[], serverVersion: number, scope?: (value: unknown) => DraftScope | undefined) {
   return changeDrafts(key, () => {
     let drafts = fresh(storedDrafts(key));
     for (const value of values) {
       // The notice uses the timestamp to reset its comparison when the selected draft changes.
       const at = Math.max(Date.now(), (drafts[0]?.at ?? 0) + 1);
-      const draft: Draft = { key, at, value: JSON.parse(JSON.stringify(value)), serverVersion };
+      const draft: Draft = { key, at, value: JSON.parse(JSON.stringify(value)), serverVersion, scope: scope?.(value) };
       drafts = [draft, ...drafts.filter((old) => !same(old.value, value))];
     }
     write(key, fresh(drafts));

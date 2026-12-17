@@ -26,6 +26,9 @@ interface Entry {
   error: string | null;
   pending: PendingWrite | null;
   recovered?: PendingWrite[]; // independent journal entries for this document
+  // which top-level fields the unsaved edits touched (Home layout/note), and whether anything else changed too
+  scopeFields?: Set<HomeField>;
+  scopeOther?: boolean;
   inflight: boolean;
   sentAt?: number; // when the save in flight left
   timer?: number;
@@ -148,6 +151,8 @@ function nextRecovered(e: Entry) {
   e.pending = write;
   e.value = write.value;
   e.version = write.version;
+  e.scopeFields = write.fields?.length ? new Set(write.fields as HomeField[]) : undefined;
+  e.scopeOther = write.fields?.length ? !!write.other : undefined;
   e.loaded = true;
   e.status = navigator.onLine ? 'unsaved' : 'offline';
   return true;
@@ -285,6 +290,7 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
     e.error = null;
     await retireDraft(key, v);
     if (sent) forgetPending(sent);
+    if (e.pending == null) { e.scopeFields = undefined; e.scopeOther = undefined; }
     return 'saved';
   } catch (err) {
     if (err instanceof ApiError && err.status === 409 && err.body?.current) {
@@ -300,7 +306,10 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
       for (const edit of [sent, next]) {
         if (edit && !same(edit.value, cur.value)) lost.push(edit.value);
       }
-      if (lost.length) await saveDrafts(key, lost, cur.version);
+      // edits that only touched the Home layout or note keep just those fields, so restoring them leaves the rest as the server has it
+      const fields = e.scopeFields?.size ? [...e.scopeFields] : null, other = !!e.scopeOther;
+      e.scopeFields = undefined; e.scopeOther = undefined;
+      if (lost.length) await saveDrafts(key, lost, cur.version, fields ? (value) => ({ fields: Object.fromEntries(fields.map((f) => [f, { value: (value as Record<string, unknown>)[f] }])), other }) : undefined);
       if (sent && same(sent.value, cur.value)) await retireDraft(key, sent.value);
       if (sent) forgetPending(sent);
       if (next) forgetPending(next);
@@ -353,10 +362,11 @@ export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) =>
     const current = (e.value as T | null) ?? fallback();
     const next = fn(current);
     if (field && same((current as Record<string, unknown>)[field], (next as Record<string, unknown>)[field])) return;
+    if (field) (e.scopeFields ??= new Set()).add(field); else e.scopeOther = true;
     e.edits = (e.edits ?? 0) + 1;
     e.value = next;
     const previous = e.pending;
-    e.pending = keepPending(owner, { key, value: next, version: e.version });
+    e.pending = keepPending(owner, { key, value: next, version: e.version, ...(e.scopeFields?.size ? { fields: [...e.scopeFields], other: !!e.scopeOther } : {}) });
     if (previous) forgetPending(previous);
     if (e.status !== 'error' && e.status !== 'offline') e.status = 'unsaved';
     emit(e);

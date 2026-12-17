@@ -244,10 +244,11 @@ try {
   await button(page, 'Done').click();
   await page.locator('.home-edit-actions [role="status"]').filter({ hasText: 'Offline' }).waitFor();
   await page.evaluate(() => {
-    const key = Object.keys(localStorage).find(key => key.startsWith('sc-outbox:') && key.endsWith(':settings'));
+    // the journal keeps each write under its own id; find the Settings one
+    const key = Object.keys(localStorage).find(key => key.startsWith('sc-outbox:') && JSON.parse(localStorage.getItem(key))?.key === 'settings');
     const write = JSON.parse(localStorage.getItem(key));
-    if (!write.scope.fields.home.value) throw new Error('The outbox lost the Home field');
-    write.scope.other = true;
+    if (!write.fields?.includes('home') || !write.value.home) throw new Error('The outbox lost the Home field');
+    write.other = true;
     write.value.endHour = 20;
     localStorage.setItem(key, JSON.stringify(write));
   });
