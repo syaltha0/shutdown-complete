@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { api, ApiError, type Doc } from './api';
-import { keepPending, openOutbox } from './outbox';
-import { clearDrafts, readDrafts, same, saveDraft, setDraftOwner } from './drafts';
+import { keepPending, openOutbox, type PendingDoc } from './outbox';
+import { applyHomeField, clearDrafts, readDrafts, same, saveDraft, setDraftOwner, type DraftScope, type HomeField } from './drafts';
 
 export type SaveStatus = 'loading' | 'saved' | 'saving' | 'unsaved' | 'error' | 'conflict' | 'offline';
 
@@ -22,6 +22,9 @@ interface Entry {
   status: SaveStatus;
   error: string | null;
   pending: unknown | null; // the value waiting to be saved
+  pendingScope?: DraftScope;
+  sentScope?: DraftScope;
+  sentValue?: unknown;
   inflight: boolean;
   sentAt?: number; // when the save in flight left
   timer?: number;
@@ -35,11 +38,24 @@ interface Entry {
 
 const entries = new Map<string, Entry>();
 const queueListeners = new Set<() => void>();
+function combineScopes(earlier?: DraftScope, later?: DraftScope): DraftScope | undefined {
+  if (!earlier && !later) return undefined;
+  return { fields: { ...earlier?.fields, ...later?.fields }, other: !earlier || !later || earlier.other || later.other };
+}
+
+function keepQueued(key: string, e: Entry) {
+  const value = e.pending ?? e.sentValue;
+  const scope = e.pending == null ? e.sentScope : e.sentValue === undefined ? e.pendingScope : combineScopes(e.sentScope, e.pendingScope);
+  const doc: (PendingDoc & { scope?: DraftScope }) | null = value === undefined ? null : { key, value, version: e.version, scope };
+  keepPending(doc, key);
+}
+
 export async function restorePending(user: string) {
   setDraftOwner(user);
   for (const doc of await openOutbox(user)) {
     const e = entry(doc.key);
     e.edits = (e.edits ?? 0) + 1;
+    e.pendingScope = (doc as PendingDoc & { scope?: DraftScope }).scope;
     e.value = e.pending = doc.value; e.version = doc.version; e.loaded = true; e.status = 'offline'; emit(e);
   }
   if (navigator.onLine) retryPending();
@@ -126,13 +142,16 @@ function load(key: string, force = false, background = false): Promise<void> {
   return e.loading;
 }
 
-async function flush(key: string, keepalive = false, restore?: { value: unknown; version: number }) {
+async function flush(key: string, keepalive = false, restore?: { value: unknown; version: number; field?: HomeField }) {
   const e = entry(key);
   window.clearTimeout(e.timer);
   if (e.inflight || (!restore && e.pending == null)) return;
   const v = restore ? restore.value : e.pending;
+  const scope = restore ? undefined : e.pendingScope;
   const previousStatus = e.status;
   e.pending = null;
+  e.pendingScope = undefined;
+  if (!restore) { e.sentScope = scope; e.sentValue = v; }
   e.inflight = true;
   e.sentAt = Date.now();
   e.status = 'saving';
@@ -141,9 +160,12 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
   try {
     const doc: Doc<unknown> = await api.put(key, v, restore?.version ?? e.version, keepalive);
     saveWorked();
-    if (readDrafts(key).some((d) => same(d.value, v))) clearDrafts(key);
+    if (!restore?.field && readDrafts(key).some((d) => same(d.value, v))) clearDrafts(key);
     e.version = doc.version;
     if (restore && e.pending == null) e.value = doc.value;
+    if (restore?.field && e.pending != null && !entry(key).pendingScope?.fields[restore.field]) {
+      e.value = e.pending = applyHomeField(e.pending, restore.field, { value: (doc.value as Record<string, unknown>)[restore.field] });
+    }
     e.status = e.pending != null ? 'unsaved' : 'saved';
     e.error = null;
     return 'saved';
@@ -152,11 +174,13 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
       saveWorked(); // the server answered
       const cur = err.body.current as Doc<unknown>;
       const mine = e.pending ?? v; // the newest local text (edits made while the save was out sit on top of it)
-      if (!restore && !same(v, mine) && !same(v, cur.value)) saveDraft(key, v, cur.version);
-      if ((!restore || e.pending != null) && !same(mine, cur.value)) saveDraft(key, mine, cur.version);
+      const mineScope = e.pending == null ? scope : restore ? e.pendingScope : combineScopes(scope, e.pendingScope);
+      if (!restore && !mineScope && !same(v, mine) && !same(v, cur.value)) saveDraft(key, v, cur.version);
+      if ((!restore || e.pending != null) && !same(mine, cur.value)) saveDraft(key, mine, cur.version, mineScope);
       e.version = cur.version;
       e.value = cur.value;
       e.pending = null;
+      e.pendingScope = undefined;
       e.status = 'conflict';
       return 'changed';
     } else if (restore) {
@@ -164,7 +188,10 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
       e.status = e.pending != null ? 'unsaved' : previousStatus;
       return 'failed';
     } else {
-      if (e.pending == null) e.pending = v; // keep it for the retry
+      if (e.pending == null) {
+        e.pending = v;
+        e.pendingScope = scope;
+      } else e.pendingScope = combineScopes(scope, e.pendingScope);
       const offline = err instanceof ApiError && err.status === 0;
       e.status = offline ? 'offline' : 'error';
       e.error = offline ? null : err instanceof Error ? err.message : 'Could not save';
@@ -178,7 +205,9 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
     e.inflight = false;
     e.sentAt = undefined;
     judgeOutage();
-    keepPending(e.pending == null ? null : { key, value: e.pending, version: e.version }, key);
+    e.sentScope = undefined;
+    e.sentValue = undefined;
+    keepQueued(key, e);
     emit(e);
     if (e.refreshQueued && e.pending == null && e.listeners.size) refreshKey(key, REFRESH_INTERVAL);
     if (e.pending != null && e.status !== 'error' && e.status !== 'offline') e.timer = window.setTimeout(() => flush(key), DEBOUNCE);
@@ -191,14 +220,18 @@ export async function saveKey(key: string) {
   if (entry(key).status !== 'saved') throw new Error('Document was not saved');
 }
 
-export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) => T) {
+export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) => T, field?: HomeField) {
   const e = entry(key);
   if (!e.loaded) await load(key);
-  const next = fn(((e.pending ?? e.value) as T | null) ?? fallback());
+  const current = ((e.pending ?? e.value) as T | null) ?? fallback();
+  const next = fn(current);
+  if (field && same((current as Record<string, unknown>)[field], (next as Record<string, unknown>)[field])) return;
+  const scope: DraftScope | undefined = field ? { fields: { [field]: { value: (next as Record<string, unknown>)[field] } }, other: false } : undefined;
+  e.pendingScope = e.pending == null ? scope : combineScopes(e.pendingScope, scope);
   e.edits = (e.edits ?? 0) + 1;
   e.value = next;
   e.pending = next;
-  keepPending({ key, value: next, version: e.version }, key);
+  keepQueued(key, e);
   if (e.status !== 'error' && e.status !== 'offline') e.status = 'unsaved';
   emit(e);
   window.clearTimeout(e.timer);
@@ -225,12 +258,13 @@ function refreshOpen() {
 }
 
 /** Replace only the server revision shown when the person opened the confirmation. */
-export async function restoreDraft(key: string, value: unknown, reviewedVersion: number) {
+export async function restoreDraft(key: string, value: unknown, reviewedVersion: number, field?: HomeField) {
   const e = entry(key);
   if (e.version !== reviewedVersion) return 'changed';
   if (!e.loaded || e.pending != null || e.inflight) return 'failed';
   e.edits = (e.edits ?? 0) + 1;
-  return (await flush(key, false, { value, version: reviewedVersion })) ?? 'failed';
+  const replacement = field ? applyHomeField(e.value, field, value as { value?: unknown }) : value;
+  return (await flush(key, false, { value: replacement, version: reviewedVersion, field })) ?? 'failed';
 }
 
 /** Forget a document (a team project one has left): the next use loads it anew. */
@@ -256,7 +290,7 @@ export function useDoc<T>(key: string, fallback: () => T) {
   const subscribe = useCallback((l: () => void) => { const en = entry(key); en.listeners.add(l); return () => { en.listeners.delete(l); }; }, [key]);
   const snap = useSyncExternalStore(subscribe, () => entry(key).snap);
   useEffect(() => { load(key); }, [key]);
-  const update = useCallback((fn: (v: T) => T) => updateKey(key, fallback, fn), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const update = useCallback((fn: (v: T) => T, field?: HomeField) => updateKey(key, fallback, fn, field), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const value = snap.version != null ? ((snap.value as T | null) ?? fallback()) : null;
   return {
     value,

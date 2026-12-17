@@ -65,3 +65,22 @@ export function resolveHome(value: unknown): { layout?: HomeV1; future: boolean 
   }
   return { layout: { ...value, version: 1, cards }, future: false };
 }
+
+export function changeHomeCard(layout: HomeV1, id: HomeCardId, change: Partial<Pick<HomeEntry, 'hidden' | 'size' | 'options'>>): HomeV1 {
+  const existing = layout.cards.find(card => card.id === id);
+  if (existing) return { ...layout, cards: layout.cards.map(card => card === existing ? { ...card, ...change } : card) };
+  if (layout.cards.length >= 32) return layout;
+  const card = { id, size: homeSizes[id][0], hidden: false, options: {}, ...change };
+  return { ...layout, cards: [...layout.cards, card] };
+}
+
+export function moveHomeCard(layout: HomeV1, id: HomeCardId, target: HomeCardId, after: boolean): HomeV1 {
+  if (id === target) return layout;
+  const moving = layout.cards.find(card => card.id === id);
+  if (!moving) return layout;
+  const cards = layout.cards.filter(card => card !== moving);
+  const index = cards.findIndex(card => card.id === target);
+  if (index < 0) return layout;
+  cards.splice(index + Number(after), 0, moving);
+  return { ...layout, cards };
+}

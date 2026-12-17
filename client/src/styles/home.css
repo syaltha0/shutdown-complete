@@ -314,7 +314,52 @@ dialog.sheet .kb-dlg form { padding: 0; }
   .home.overview.home-personal > .home-card { grid-column: 1; grid-row: auto; min-height: 180px; }
   .home.overview.home-personal > [data-home-size="small"] { min-height: 144px; }
   .home.overview.home-personal > [data-home-size="tall"] { min-height: 320px; }
-  .home.overview.home-personal .home-card-body > .panel, .home-personal .b-today-content { overflow: visible; }
+  .home.overview.home-personal .home-card-body > .panel, .home-personal .b-today-content { overflow: visible; max-height: none; }
   .home.overview.home-personal .home-card-body > .b-heat { min-height: 260px; }
   .home.overview.home-personal .home-card-body > .b-recent { min-height: 230px; }
+}
+
+.home-title .home-edit-actions, .home-edit-conflict { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.home-title .home-edit-actions { justify-content: flex-end; }
+.home-title .week-nudge { min-width: 0; }
+.home-title .week-nudge span { min-width: 0; }
+.home-edit-actions > span, .home-edit-conflict > span { color: var(--muted); font-size: 13px; }
+.home-edit-conflict { padding-bottom: 8px; }
+.home.bento.home-editing > .home-card {
+  overflow: visible; border: 1px dashed var(--control);
+}
+.home.bento.home-editing > .home-card .home-card-body { pointer-events: none; }
+.home.overview.home-default .home-card-body > .panel { overflow: hidden; }
+.home.overview.home-default .home-card-body > :is(.b-focus, .b-streak, .b-timeline) { min-height: 0; }
+.home.bento.home-editing > .home-card > .home-card-controls {
+  display: flex; gap: 2px; justify-content: flex-end; padding: 2px 4px 0;
+  position: absolute; inset: 0 0 auto auto; z-index: 1;
+  background: var(--surface); border-radius: 0 var(--radius-card) 0 8px;
+}
+.home.bento.home-editing .home-card-body .b-head { padding-inline-end: 66px; }
+.home-card-controls > .btn { width: 28px; height: 28px; }
+.home-card-controls > .btn svg { width: 16px; height: 16px; }
+.home-card-actions { display: grid; gap: 4px; }
+.home-card-actions > button { justify-self: start; }
+.home-card-actions fieldset { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; margin: 4px 0; padding: 6px; border: 1px solid var(--border); }
+.home-card-actions legend { font-size: 12px; color: var(--muted); }
+.home-card-actions label { display: flex; align-items: center; gap: 5px; }
+.home-gallery-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.home-gallery-list li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.home-gallery-list li:last-child { border: 0; }
+.home-gallery-list h3 { margin: 0; font-size: 15px; font-weight: 500; }
+.home-gallery-list p { margin: 3px 0; font-size: 13px; }
+.home-gallery-list small, .home-gallery-list .muted { color: var(--muted); font-size: 12px; }
+.home-gallery-list .muted { max-width: 18ch; }
+.home-empty { grid-column: 1 / -1; align-self: start; }
+@media (max-width: 860px) {
+  .title-row.home-title { flex-flow: row wrap; align-items: start; column-gap: 8px; }
+  .home-title .week-nudge { flex-basis: 100%; order: 2; justify-content: flex-start; margin: 0; }
+  .home-title .home-edit-actions { justify-content: flex-start; }
+}
+@media (pointer: coarse) {
+  .home-edit-actions .btn, .home-edit-conflict .btn, .home-gallery .btn, .home-empty .btn,
+  .home-card-pop .btn, .home-card-actions label, .home-card-controls > .btn { min-height: 44px; min-width: 44px; }
+  .home-card-controls > .home-move { display: none; }
+  .home.bento.home-editing .home-card-body .b-head { padding-inline-end: 47px; }
 }

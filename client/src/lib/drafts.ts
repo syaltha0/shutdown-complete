@@ -5,7 +5,19 @@ import type { DayDoc, Item, Settings } from './model';
  * that was refused is kept here instead: the last 3 per document, for 7 days. localStorage can be unavailable
  * (private windows, blocked storage), so everything also lives in memory for the session.
  */
-export interface Draft { key: string; at: number; value: unknown; serverVersion: number }
+export type HomeField = 'home' | 'homeScratchpad';
+export interface DraftScope {
+  fields: Partial<Record<HomeField, { value?: unknown }>>;
+  other: boolean;
+}
+export interface Draft { key: string; at: number; value: unknown; serverVersion: number; scope?: DraftScope }
+
+export function applyHomeField(value: unknown, field: HomeField, change: { value?: unknown }) {
+  const next = { ...(value as Record<string, unknown> | null) };
+  if (change.value === undefined) delete next[field];
+  else next[field] = change.value;
+  return next;
+}
 
 export const MAX_DRAFTS = 3;
 export const DRAFT_DAYS = 7;
@@ -47,8 +59,8 @@ export function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
 }
 
-export function saveDraft(key: string, value: unknown, serverVersion: number): Draft {
-  const d: Draft = { key, at: Date.now(), value: JSON.parse(JSON.stringify(value)), serverVersion };
+export function saveDraft(key: string, value: unknown, serverVersion: number, scope?: DraftScope): Draft {
+  const d: Draft = { key, at: Date.now(), value: JSON.parse(JSON.stringify(value)), serverVersion, scope };
   const old = readDrafts(key).filter((x) => !same(x.value, value));
   write(key, fresh([d, ...old]));
   live.add(key);
@@ -57,6 +69,18 @@ export function saveDraft(key: string, value: unknown, serverVersion: number): D
 }
 
 export function clearDrafts(key: string) { write(key, []); live.delete(key); emit(); }
+
+export function finishFieldRestore(draft: Draft, field: HomeField) {
+  const list = readDrafts(draft.key).flatMap(current => {
+    if (current.at !== draft.at || !current.scope) return [current];
+    const fields = { ...current.scope.fields };
+    delete fields[field];
+    return current.scope.other || Object.keys(fields).length ? [{ ...current, scope: { ...current.scope, fields } }] : [];
+  });
+  write(draft.key, list);
+  if (!list.length) live.delete(draft.key);
+  emit();
+}
 
 /** Every document with a kept draft (this session's and the ones stored before). */
 export function draftKeys(): string[] {
@@ -125,7 +149,7 @@ export const toText = (sections: Section[]) => sections.filter((s) => s.lines.le
 export function keysForPath(path: string, today: string): string[] {
   const [, section, arg] = path.split('/');
   switch (section) {
-    case '': return [`day:${today}`];
+    case '': return ['settings', `day:${today}`];
     case 'day': case 'shutdown': return arg ? [`day:${arg}`] : [`day:${today}`];
     case 'week': case 'plan': case 'review': return arg ? [`week:${arg}`] : [];
     case 'month': return arg ? [`month:${arg}`] : [];

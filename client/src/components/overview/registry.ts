@@ -17,7 +17,7 @@ type Words = ReturnType<typeof useT>;
 type OptionEditorProps = { options: HomeOptions; update: (options: HomeOptions) => void };
 interface CardDefinition<Id extends HomeCardId> {
   title: (words: Words) => string;
-  description?: (words: Words) => string;
+  description: (words: Words) => string;
   available: (settings: Settings) => boolean;
   className: string;
   sizes: (typeof homeSizes)[Id];
@@ -29,12 +29,12 @@ interface CardDefinition<Id extends HomeCardId> {
 
 function card<Id extends HomeCardId>(id: Id, className: string, Render: CardDefinition<Id>['Render'],
   title: CardDefinition<Id>['title'], available: CardDefinition<Id>['available'] = () => true): CardDefinition<Id> {
-  return { className, Render, title, available, sizes: homeSizes[id], defaultSize: homeSizes[id][0],
+  return { className, Render, title, description: T => T.homeEdit.descriptions[id], available, sizes: homeSizes[id], defaultSize: homeSizes[id][0],
     normalizeOptions: options => options };
 }
 
 export const homeRegistry = {
-  hello: card('hello', 'b-hello', Hello, T => T.homeTitle),
+  hello: card('hello', 'b-hello', Hello, T => T.homeEdit.titles.hello),
   habits: card('habits', 'b-habits', Habits, T => T.nav.habits, settings => featureOn(settings, 'habits')),
   timeline: card('timeline', 'b-timeline', Timeline, T => T.bento.timeline),
   today: card('today', 'b-today', Today, T => T.bento.today),
