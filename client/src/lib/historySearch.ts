@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
-export type SearchKind = 'day-note' | 'note' | 'block' | 'task' | 'goal' | 'inbox' | 'list' | 'card' | 'countdown' | 'exam';
+export type SearchKind = 'day-note' | 'note' | 'block' | 'task' | 'goal' | 'inbox' | 'list' | 'card' | 'countdown' | 'exam' | 'grades' | 'routines' | 'bills';
 export interface SearchResult { key: string; kind: SearchKind; date?: string; title: string; snippet: string; href: string }
 export function useHistorySearch(query: string) {
   const [state, setState] = useState<{query:string; results:SearchResult[]; error:boolean; loading:boolean}>({query:'', results:[], error:false, loading:false});
