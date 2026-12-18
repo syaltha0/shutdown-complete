@@ -152,6 +152,28 @@ try {
     await p.getByText(label, { exact: true }).waitFor();
     check(await p.locator('.quarter-periods a[aria-current]').count() === (date === '2026-12-31' ? 1 : 0), 'quarter boundary ' + date);
   }
+
+  // January 1 falls outside the first ISO week assigned to this quarter.
+  for (const [date, deep] of [['2022-12-31', 6], ['2023-01-01', 1.5], ['2023-02-10', 2], ['2023-02-11', 4], ['2023-03-31', 1], ['2023-04-01', 7]]) {
+    await api.put('day:' + date, {
+      columns: [{ from: null, closedAt: null, blocks: [] }], tasks: [], notes: '', metrics: { deep },
+      shutdown: { done: true, at: date + 'T17:00:00Z', steps: {} },
+    });
+  }
+  const summaryButton = p.getByRole('button', { name: 'Dönem özeti' });
+  const dialog = p.getByRole('dialog', { name: 'Dönem özeti' });
+  for (const [date, minutes, days] of [['2023-02-10', '3 sa 30 dk', '2'], ['2023-04-02', '8 sa 30 dk', '4']]) {
+    await p.clock.setFixedTime(new Date(date + 'T12:00:00'));
+    await p.goto(s.url + '/quarter/2023-Q1');
+    await summaryButton.click();
+    const totals = await dialog.locator('tfoot td').allTextContents();
+    check(totals[0] === minutes && totals[1] === days, 'quarter summary counts calendar days only through ' + date);
+    check(await dialog.locator('tbody tr:last-child td').first().innerText() === (days === '2' ? '—' : '1 sa'), 'future months are distinct from recorded time');
+    check(await dialog.locator('.overlay-body').evaluate(el => el.scrollWidth <= el.clientWidth), 'summary fits the phone');
+    await p.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    check(await summaryButton.evaluate(el => el === document.activeElement), 'closing the summary restores keyboard focus');
+  }
 } finally {
   await b.close();
   s.stop();

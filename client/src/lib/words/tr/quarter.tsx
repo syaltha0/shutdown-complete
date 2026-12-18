@@ -25,6 +25,7 @@ export const quarter: typeof EnglishArea = {
   addGoal: 'Hedef ekle',
   strategy: 'Strateji ve notlar',
   strategyPh: 'Önemli tarihler, öncelikli projeler ve bu çeyrekte erteleyeceklerin…',
+  quarterSummary: 'Dönem özeti', quarterTotal: 'Toplam',
   quarterTime: (days) => days < 0 ? 'Çeyrek sona erdi' : days === 0 ? 'Son gün' : `${days} gün kaldı`,
   quarterStarts: (days) => `${days} gün sonra başlıyor`,
   quarterPlan: 'Haftayı planla', quarterPreview: (week) => `${week} planı`,

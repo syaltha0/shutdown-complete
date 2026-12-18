@@ -25,6 +25,7 @@ export const quarter = {
   addGoal: 'Add a goal for the season',
   strategy: 'Strategy and notes',
   strategyPh: 'Big deadlines, the projects that serve each goal, what to say no to',
+  quarterSummary: 'Quarter summary', quarterTotal: 'Total',
   quarterTime: (days: number) => days < 0 ? 'Quarter ended' : days === 0 ? 'Last day' : `${days} day${days === 1 ? '' : 's'} left`,
   quarterStarts: (days: number) => `Starts in ${days} day${days === 1 ? '' : 's'}`,
   quarterPlan: 'Plan the week', quarterPreview: (week: string) => `Plan for ${week}`,

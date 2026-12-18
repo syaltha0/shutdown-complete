@@ -87,3 +87,18 @@
   .quarter-screen .quarter-review input { min-width: 0; }
   .quarter-screen .title-actions { row-gap: 4px; }
 }
+
+.q-week-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 4px 16px; font-size: var(--fs-small); }
+.q-week-meta .card-link { min-height: 32px; margin-block: -6px; }
+.q-summary table { table-layout: fixed; font-variant-numeric: tabular-nums; }
+.q-summary :is(th, td) { padding: 12px 4px; height: auto; white-space: normal; vertical-align: middle; }
+.q-summary th:first-child { padding-left: 0; }
+.q-summary :is(th, td):last-child { padding-right: 0; }
+.q-summary tbody th { border-bottom-color: var(--rule); }
+.q-summary tfoot :is(th, td) { border-bottom: none; font-weight: 500; color: var(--text); }
+.q-bar { display: block; height: 4px; margin-top: 5px; background: var(--border); border-radius: 2px; }
+.q-bar i { display: block; height: 100%; background: var(--hue); border-radius: inherit; }
+@media (max-width: 480px) {
+  .q-summary table { font-size: var(--fs-small); }
+  .q-week-meta { gap: 4px 8px; }
+}

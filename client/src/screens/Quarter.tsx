@@ -1,10 +1,13 @@
 import { Fragment, useRef, useState } from 'react';
+import { useSettings } from '../App';
+import { OverlayDialog } from '../components/OverlayDialog';
+import { dayFocus } from '../lib/focus';
 import { ProseArea } from '../components/ProseArea';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconLeft, IconRight } from '../components/Icons';
 import {
-  addQuarters, monthName, monthRange, parseISODate, quarterMonths, quarterOf, quarterRange, quarterWeeks, rangeLabel, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
+  addQuarters, duration, monthDays, monthName, monthRange, parseISODate, quarterMonths, quarterOf, quarterRange, quarterWeeks, rangeLabel, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
 import { emptyQuarter, YEAR_INTENTION, type DayDoc, type Item, type QuarterDoc, type WeekDoc, type YearDoc } from '../lib/model';
 import { computeGoalProgress, type GoalProgress } from '../lib/goalProgress';
@@ -89,6 +92,51 @@ export function GoalCheckpoints({ goal, progress, change }: {
   );
 }
 
+function QuarterSummary({ id, today, docs, onClose }: {
+  id: string;
+  today: string;
+  docs: Map<string, DayDoc>;
+  onClose: () => void;
+}) {
+  const T = useT();
+  const { settings } = useSettings();
+  const [from, to] = quarterRange(id);
+  const months = quarterMonths(id).map(month => {
+    let minutes = 0, shutdowns = 0;
+    for (const day of monthDays(month)) {
+      if (day > today) break;
+      const doc = docs.get(`day:${day}`);
+      if (!doc) continue;
+      minutes += dayFocus(doc, settings).minutes;
+      if (doc.shutdown?.done) shutdowns++;
+    }
+    return { month, minutes, shutdowns };
+  });
+  const peak = Math.max(1, ...months.map(m => m.minutes));
+  return <OverlayDialog title={T.quarterSummary} onClose={onClose} className="q-summary">
+    <p className="muted">{rangeLabel(from, today < to ? today : to)}</p>
+    <table aria-label={T.quarterSummary}>
+      <thead><tr><th>{T.nav.month}</th><th className="n">{T.year.heat}</th><th className="n">{T.year.shutdowns}</th></tr></thead>
+      <tbody>{months.map(({ month, minutes, shutdowns }) => {
+        const future = month > today.slice(0, 7);
+        return <tr key={month}>
+          <th scope="row"><a className="card-link" href={`/month/${month}`} onClick={onLinkClick}>{monthName(month)}</a></th>
+          <td className="n">{future ? '—' : <>
+            {duration(minutes)}
+            <span className="q-bar" aria-hidden="true"><i style={{ width: `${minutes / peak * 100}%` }} /></span>
+          </>}</td>
+          <td className="n">{future ? '—' : shutdowns}</td>
+        </tr>;
+      })}</tbody>
+      <tfoot><tr>
+        <th scope="row">{T.quarterTotal}</th>
+        <td className="n">{duration(months.reduce((sum, m) => sum + m.minutes, 0))}</td>
+        <td className="n">{months.reduce((sum, m) => sum + m.shutdowns, 0)}</td>
+      </tr></tfoot>
+    </table>
+  </OverlayDialog>;
+}
+
 export function Quarter({ id }: { id: string }) {
   const T = useT();
   const { value: q, update, status, error, retry } = useDoc<QuarterDoc>(`quarter:${id}`, emptyQuarter);
@@ -96,7 +144,9 @@ export function Quarter({ id }: { id: string }) {
   const [from, to] = quarterRange(id);
   const firstDay = weekDays(weeks[0])[0], lastDay = weekDays(weeks[weeks.length - 1])[6];
   const { docs: weekDocs, error: weekError, retry: retryWeeks } = useRange<WeekDoc>(`week:${weeks[0]}`, `week:${weeks[weeks.length - 1]}`);
-  const { docs: dayDocs, error: dayError, retry: retryDays } = useRange<DayDoc>(`day:${firstDay}`, `day:${lastDay}`);
+  const { docs: dayDocs, error: dayError, retry: retryDays } = useRange<DayDoc>(
+    `day:${firstDay < from ? firstDay : from}`, `day:${lastDay > to ? lastDay : to}`,
+  );
   const t = today();
   const cur = weekOf(t);
   const idx = weeks.indexOf(cur);
@@ -123,6 +173,7 @@ export function Quarter({ id }: { id: string }) {
   }
   const [yy, qq] = id.split('-Q');
   const { value: yearDoc } = useDoc<YearDoc>(`year:${yy}`, () => ({ good: '', change: '' }));
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [checkin, setCheckin] = useState(false);
   const intention = yearDoc?.intention?.trim();
   const yearChoices: Choice[] = intention ? [{ key: `year:${yy}`, id: YEAR_INTENTION, text: intention, done: false, where: `${T.year.title} ${yy}` }] : [];
@@ -222,7 +273,11 @@ export function Quarter({ id }: { id: string }) {
         <section className="panel flush span-6 quarter-agenda" aria-labelledby="weeks-h">
           <header>
             <h2 id="weeks-h" ref={weeksHeading} tabIndex={-1}>{T.theWeeks}</h2>
-            <span className="meta num">{t < from ? T.quarterStarts(dayDistance(from)) : T.quarterTime(dayDistance(to))}</span>
+            <span className="q-week-meta">
+              {t >= from && <button type="button" className="card-link" aria-haspopup="dialog" disabled={!dayDocs}
+                onClick={() => setSummaryOpen(true)}>{T.quarterSummary}</button>}
+              <span className="meta num">{t < from ? T.quarterStarts(dayDistance(from)) : T.quarterTime(dayDistance(to))}</span>
+            </span>
           </header>
           <nav className="quarter-periods" aria-label={T.quarterTitle(qq, yy)}>
             {quarterMonths(id).map(m => {
@@ -289,6 +344,7 @@ export function Quarter({ id }: { id: string }) {
           </table>
         </section>
       </div>
+      {summaryOpen && dayDocs && <QuarterSummary id={id} today={t} docs={dayDocs} onClose={() => setSummaryOpen(false)} />}
       {checkin && <CheckinDialog quarter={id} goals={goals} onClose={() => setCheckin(false)} />}
     </div>
   );
