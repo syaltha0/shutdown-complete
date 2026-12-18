@@ -57,7 +57,7 @@ export const focus: typeof EnglishArea = {
   noSessions: 'Bugün henüz odak oturumu yok',
   focusSummary: (n, d) => `Bugün ${n} oturum · ${d} odak`,
   nextLong: (n) => (n <= 1 ? 'Bu oturumdan sonra uzun mola var' : `${n} oturum sonra uzun mola`),
-  addsTo: (name) => `Derin bloklardaki odak süresi ${name} metriğine eklenir`,
+  addsTo: (name) => `Derin bloklardaki odak süresi “${name}” metriğine eklenir`,
   focusDone: 'Odak oturumu bitti', breakOver: 'Mola bitti',
   takeBreak: (m) => `${m} dakika mola ver.`,
   backToPlan: 'Plana dön.',

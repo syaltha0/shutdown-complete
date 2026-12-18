@@ -304,7 +304,7 @@ export function Focus() {
       <div className="title-row focus-title">
         <div>
           <h1>{T.focusTitle}</h1>
-          <p className="sub num">{day ? <>{T.focusSummary(sessions.length, duration(total))}{dayFocus(day, settings).manual && <> <small>{T.focusManual}</small></>}{a || mode === 'flowtime' ? null : <>{' · '}{T.nextLong(untilLong)}</>}</> : ' '}</p>
+          <p className="sub num">{day ? <>{T.focusSummary(sessions.length, duration(total))}{dayFocus(day, settings).manual && <> ({T.focusManual})</>}{a || mode === 'flowtime' ? null : <>{' · '}{T.nextLong(untilLong)}</>}</> : ' '}</p>
         </div>
         <div className="title-actions"><SaveStamp status={status} /></div>
       </div>
