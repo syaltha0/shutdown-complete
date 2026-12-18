@@ -1,4 +1,3 @@
-import { Pop } from '../components/Pop';
 import { numericDate } from '../lib/dates';
 import { ProseArea } from '../components/ProseArea';
 import { ReviewPrompt } from '../components/ReviewPrompt';
@@ -6,24 +5,20 @@ import { ListedRows } from '../components/overview/Today';
 import { inView } from '../lib/tasks';
 import { confirmAction } from '../components/ConfirmDialog';
 import { busyCalendarIntervals, shiftTouchingBlocks, suggestBlockStart } from '../lib/layout';
-import { finishForecast, forecastText } from '../lib/forecast';
 import { splitBlock } from '../lib/blockSplit';
-import { closeShutdown, emptyInbox, type InboxDoc } from '../lib/model';
-import { decideMoves } from '../lib/taskDeferral';
-import { FocusLog } from '../components/FocusLog';
+import {  emptyInbox, type InboxDoc } from '../lib/model';
 import { CalendarView } from '../components/CalendarView';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { MenuButton } from '../components/SettingRow';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp, ScreenLoading } from '../components/Common';
-import { IconCalendar, IconLeft, IconPrint, IconRevise, IconRight, IconTemplate } from '../components/Icons';
-import { addDays, clock, duration, gridHours, longDate, nowMinutes, parseISODate, shortDate, today, weekNumber, displayWeekOf as weekOf } from '../lib/dates';
+import { IconCalendar, IconLeft, IconPrint, IconRight, IconTemplate } from '../components/Icons';
+import { addDays, duration, gridHours, longDate, nowMinutes, shortDate, today, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { unionMinutes } from '../lib/intervals';
 import {
   activeColumn, emptyDay, emptyWeek, KIND_IDS, MAX_COLUMNS, minutesOfKind, plannedByKind, uid,
-  type Block, type DayDoc, type DayTemplate, type Item, type MetricDef, type WeekDoc,
+  type Block, type DayDoc, type DayTemplate, type Item, type WeekDoc,
   featureOn,
 } from '../lib/model';
 import { onLinkClick } from '../lib/router';
@@ -31,7 +26,7 @@ import { useSwipeNav } from '../lib/swipe';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
 import { isExcepted, placeRepeats, repeatFromBlock } from '../lib/repeat';
 import { estimateFor, insights } from '../lib/insights';
-import { dayFocus, focusCount, settingsFocus, sourceDayTask, startFocus } from '../lib/focus';
+import {  settingsFocus, sourceDayTask } from '../lib/focus';
 import { CapacityNote } from '../components/CapacityNote';
 import { BlockEditor, ReviseDialog } from './BlockDialogs';
 import { kindSwatch, PPM, revise, TimeGrid, undoRevision, useDayClock } from './TimeGrid';
@@ -43,12 +38,12 @@ import { Segmented } from '../components/Segmented';
 import { eventUid, refreshCalendars, useCalendar, type CalEvent } from '../lib/calendar';
 import { DRIFT_SPAN, driftOf } from '../lib/drift';
 import { offerUndo } from '../lib/undo';
-import { SHORTCUT, type ShortcutAction } from '../components/Shortcuts';
 import { TaskMeta } from '../components/TaskMeta';
 import { FromLists, InboxPicker, toDay } from './DayTaskLists';
 import { CardChip, PartOf, whereOf } from '../components/Links';
 import { choicesOf, syncCards } from '../lib/links';
 
+import { PlanActions, FocusCurrentBlock, Finding, MetricsBox, DaySkeleton, PrintHeader, useShortcut, daysBetween, useCarry, Overload } from './day/DayParts';
 const loadScheduleDraft = () => import('../components/ScheduleDraftDialog');
 const ScheduleDraftDialog = lazy(() => loadScheduleDraft().then((m) => ({ default: m.ScheduleDraftDialog })));
 
@@ -625,226 +620,5 @@ export function Day({ date }: { date: string }) {
         }}
       />
     </div>
-  );
-}
-
-function PlanActions({ day, onAdd, onRevise }: {
-  day: DayDoc; onAdd: (opener?: HTMLButtonElement) => void; onRevise: (opener?: HTMLButtonElement) => void;
-}) {
-  const T = useT();
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const hasBlocks = activeColumn(day).blocks.length > 0 || day.columns.length > 1;
-  const full = day.columns.length >= MAX_COLUMNS;
-  if (!hasBlocks) return <button type="button" className="btn primary" onClick={e => onAdd(e.currentTarget)}>{T.addBlock}</button>;
-  const actions = (inMenu: boolean) => <div className="day-actions-list">
-    <button type="button" className="btn primary" onClick={e => { if (inMenu) setOpen(false); onAdd(inMenu ? trigger.current ?? undefined : e.currentTarget); }}>{T.addBlock}</button>
-    <button type="button" className="btn" onClick={e => { if (inMenu) setOpen(false); onRevise(inMenu ? trigger.current ?? undefined : e.currentTarget); }} disabled={full} data-tour="revise"
-      title={full ? T.allColumnsUsed : undefined}>
-      <IconRevise />{full ? T.noColumnsLeft : T.reviseFromNow}
-    </button>
-  </div>;
-  return <div className="day-actions-menu">
-    <button ref={trigger} type="button" className="btn day-actions-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{T.dayActions}</button>
-    {actions(false)}
-    <Pop open={open} triggerRef={trigger} onClose={() => setOpen(false)} title={T.dayActions} align="right" className="day-actions-pop">
-      {actions(true)}
-    </Pop>
-  </div>;
-}
-
-function FocusCurrentBlock({ blocks, minutes }: { blocks: Block[]; minutes: number }) {
-  const T = useT();
-  const block = useDayClock(true, now => blocks.find(b => now >= b.start && now < b.end && b.kind !== 'personal'));
-  if (!block) return null;
-  const label = block.label || T.untitledBlock;
-  return <button type="button" className="btn focus-start" onClick={() => startFocus({ blockId: block.id, label, minutes })}>
-    <span className="dot" aria-hidden="true" />{T.focusOn(label)}
-  </button>;
-}
-
-/** The line under the title: the one thing to know about this day. */
-function Finding({ day, isToday, past }: { day: DayDoc; isToday: boolean; past: boolean }) {
-  const now = useDayClock(isToday) ?? 0;
-  const T = useT();
-  const col = activeColumn(day);
-  const rev = day.columns.length > 1 ? T.revisionSuffix(day.columns.length - 1) : '';
-  const deep = minutesOfKind(day, 'deep');
-  const open = day.tasks.filter((t) => !t.done).length;
-  const at = day.shutdown.at ? new Date(day.shutdown.at) : null;
-  const atClock = at ? clock(at.getHours() * 60 + at.getMinutes()) : null;
-  if (isToday) {
-    const cur = col.blocks.find((b) => now >= b.start && now < b.end);
-    if (cur) {
-      return <><span className="now">{T.nowLabel(cur.label || T.untitledBlock)}</span>{T.untilLeft(clock(cur.end), duration(cur.end - now))}{rev}</>;
-    }
-    const next = col.blocks.find((b) => b.start > now);
-    if (next) return <>{T.unplannedUntil(clock(next.start))}<strong>{next.label || T.untitledBlock}</strong>{rev}</>;
-    if (col.blocks.length === 0) return <>{T.noBlocksYet}</>;
-    return day.shutdown.done
-      ? <>{T.shutdownCompleteAt(atClock ?? '—')}</>
-      : <>{T.planEnded}<a className="card-link" href={`/shutdown/${today()}`} onClick={onLinkClick}>{T.runShutdown}</a></>;
-  }
-  if (past) {
-    return <>{T.pastSummary(duration(deep), open)}{day.shutdown.done ? T.shutdownAtLower(atClock) : T.noShutdownRecorded}</>;
-  }
-  const n = col.blocks.length;
-  return <>{n ? T.futureSummary(n, duration(deep)) : T.nothingBlocked}</>;
-}
-
-function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: string; defs: MetricDef[]; update: (fn: (d: DayDoc) => DayDoc) => void }) {
-  const T = useT();
-  const { settings } = useSettings();
-  const deepPlanned = minutesOfKind(day, 'deep');
-  const setMetric = (id: string, v: number | boolean | null) => update((d) => ({ ...d, metrics: { ...d.metrics, [id]: v } }));
-  const [allMetrics, setAllMetrics] = useState(false);
-  const at = day.shutdown.at ? new Date(day.shutdown.at) : null;
-  return (
-    <section className="panel metrics-box" aria-labelledby="metrics-h" data-tour="metrics" data-anim>
-      <header>
-        <h2 id="metrics-h">{T.dailyMetrics}</h2>
-        <a className="card-link" style={{ fontWeight: 400 }} href={`/week/${weekOf(date)}`} onClick={onLinkClick}>{T.weekN(weekNumber(weekOf(date)))}</a>
-      </header>
-      <div className="metric-rows">
-        {defs.length === 0 && <div className="empty">{T.noMetricsYet} <a className="card-link" href="/metrics#s-metrics" onClick={onLinkClick}>{T.editMetrics}</a></div>}
-        {(allMetrics ? defs : defs.slice(0, 6)).map((m) => {
-          const v = day.metrics[m.id];
-          const hint = m.kind === 'number'
-            ? [m.target != null ? T.target(`${m.target} ${m.unit}`.trim()) : '', m.id === 'deep' ? T.plannedDeep(duration(deepPlanned)) : ''].filter(Boolean).join(' · ')
-            : '';
-          return (
-            <div className={`metric-row${m.kind === 'check' ? ' metric-check' : ''}${hint ? ' metric-wide' : ''}`} key={m.id}>
-              <label className="name" htmlFor={`m-${m.id}`}>{m.name}{hint && <small>{hint}</small>}</label>
-              {m.kind === 'check' ? (
-                <input id={`m-${m.id}`} type="checkbox" className="check lg" checked={v === true} onChange={(e) => setMetric(m.id, e.target.checked)} />
-              ) : (
-                <span className="metric-input">
-                  <input id={`m-${m.id}`} type="number" inputMode="decimal" min={0} step="any" placeholder="—"
-                    value={typeof v === 'number' ? v : ''}
-                    onChange={(e) => setMetric(m.id, e.target.value === '' ? null : Number(e.target.value))} />
-                  <span className="unit">{m.unit}</span>
-                </span>
-              )}
-            </div>
-          );
-        })}
-        {(dayFocus(day, settings).manual || dayFocus(day, settings).minutes > 0) && (
-          <div className="metric-row metric-focus">
-            <span className="name">{T.focusMetric}</span>
-            <a className="card-link num" style={{ fontWeight: 400 }} href="/focus" onClick={onLinkClick}>{T.focusRow(focusCount(day), duration(dayFocus(day, settings).minutes))}{dayFocus(day, settings).manual && <small>{T.focusManual}</small>}</a>
-          </div>
-        )}
-      </div>
-      {defs.length > 6 && <button type="button" className="metric-more" aria-expanded={allMetrics} onClick={() => setAllMetrics(v => !v)}>{allMetrics ? T.dayMetricsLess : T.dayMetricsMore(defs.length - 6)} <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d={allMetrics ? "m4 10 4-4 4 4" : "m4 6 4 4 4-4"} fill="none" stroke="currentColor" strokeWidth="1.5" /></svg></button>}
-      {!(dayFocus(day, settings).manual || dayFocus(day, settings).minutes > 0) && <a className="card-link day-focus-link" href="/focus" onClick={onLinkClick}>{T.openFocus}</a>}
-      <FocusLog day={day} date={date} destination />
-      <div className="shutdown-line">
-        <a className="card-link" style={{ fontWeight: 400 }} href={`/shutdown/${date}`} onClick={onLinkClick}>{T.shutdownRitual}</a>
-        <span className="spacer" />
-        {day.shutdown.done && at && <span className="when num">{clock(at.getHours() * 60 + at.getMinutes())}</span>}
-        <label>
-          {T.shutdownComplete}
-          <input type="checkbox" className="check lg" checked={day.shutdown.done}
-            onChange={(e) => update((d) => ({ ...d, shutdown: closeShutdown(d.shutdown, e.target.checked, settings.ritual) }))} />
-        </label>
-      </div>
-    </section>
-  );
-}
-
-function DaySkeleton() {
-  return (
-    <div className="spread" aria-busy="true">
-      <div className="page-left">
-        <div className="panel" style={{ height: 196 }}><div className="skeleton" style={{ width: 120, height: 20 }} /></div>
-        <div className="panel" style={{ height: 360 }}><div className="skeleton" style={{ width: 80, height: 20 }} /></div>
-      </div>
-      <div className="panel page-right" style={{ height: 620 }}><div className="skeleton" style={{ width: 110, height: 20 }} /></div>
-    </div>
-  );
-}
-
-
-/** Only on paper: the date and the product's name, like the planner's page header. */
-function PrintHeader({ date }: { date: string }) {
-  const T = useT();
-  return <div className="print-only print-head"><b>{longDate(date)}</b><span>{T.weekN(weekNumber(weekOf(date)))} · Shutdown Complete</span></div>;
-}
-
-/** A handler (set on each render) for the shortcuts the shell passes on to this screen. */
-function useShortcut() {
-  const ref = useRef<(a: ShortcutAction) => void>(() => {});
-  useEffect(() => {
-    const on = (e: Event) => ref.current((e as CustomEvent<ShortcutAction>).detail);
-    window.addEventListener(SHORTCUT, on);
-    return () => window.removeEventListener(SHORTCUT, on);
-  }, []);
-  return ref;
-}
-
-const daysBetween = (a: string, b: string) => Math.round((parseISODate(b).getTime() - parseISODate(a).getTime()) / 86400000);
-
-/**
- * Open tasks left on the last seven days, for today: offered in a note ("3 open tasks from yesterday: bring them"),
- * or moved by themselves when Settings says so. Moving takes them off the earlier day and keeps the day they were
- * first written down, so the list shows how long each has waited.
- */
-function useCarry(date: string | null, mode: 'ask' | 'auto') {
-  const T = useT();
-  const from = date ? addDays(date, -7) : '0000-00-00', to = date ? addDays(date, -1) : '0000-00-00';
-  const { docs } = useRange<DayDoc>(`day:${from}`, `day:${to}`);
-  const [gone, setGone] = useState(() => { try { return date != null && localStorage.getItem(`sc-carry-${date}`) === 'left'; } catch { return false; } });
-  const left: { day: string; tasks: Item[] }[] = [];
-  if (date && docs) {
-    for (const [k, d] of docs) {
-      const open = d.tasks.filter((x) => !x.done && x.text.trim());
-      if (open.length) left.push({ day: k.slice(4), tasks: open });
-    }
-  }
-  left.sort((a, b) => (a.day < b.day ? 1 : -1));
-  const count = left.reduce((n, x) => n + x.tasks.length, 0);
-  const bring = async () => {
-    if (!date || !count) return;
-    const moving = [...left].reverse().flatMap((x) => x.tasks.map((it) => ({ ...it, since: it.since ?? x.day })));
-    const decisions = await decideMoves(moving, T); if (!decisions) return;
-    if(decisions.back.length || decisions.deleted.length) await updateKey<InboxDoc>('inbox',emptyInbox,b=>({...b,items:[...b.items,...decisions.back],trash:[...(b.trash??[]),...decisions.deleted.map(item=>({item,deletedAt:new Date().toISOString()}))]}));
-    for (const x of left) updateKey<DayDoc>(`day:${x.day}`, emptyDay, (d) => ({ ...d, tasks: d.tasks.filter((it) => it.done || !it.text.trim()) }));
-    updateKey<DayDoc>(`day:${date}`, emptyDay, (d) => ({ ...d, tasks: [...decisions.moving, ...d.tasks] }));
-  };
-  const auto = mode === 'auto' && count > 0;
-  useEffect(() => { if (auto) bring(); }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dismiss = () => { try { if (date) localStorage.setItem(`sc-carry-${date}`, 'left'); } catch { /* private mode */ } setGone(true); };
-  return { offer: date && count && mode === 'ask' && !gone ? { count, from: left[0].day } : null, bring, dismiss };
-}
-
-/**
- * Whether the day's open tasks fit in its free time (Sunsama's workload check): the estimates of tasks not yet on the
- * grid against the time no block takes, from now on for today. Quiet when they fit; a plain warning when they do not.
- */
-function Overload({ day, date, events, floor, isToday, past }: { day: DayDoc; date: string; events: readonly CalEvent[]; floor: number; isToday: boolean; past: boolean }) {
-  const now = useDayClock(isToday);
-  const T = useT();
-  const { settings } = useSettings();
-  if (past) return null;
-  const r0 = settings.startHour * 60;
-  const r1 = settings.endHour * 60;
-  const col = activeColumn(day);
-  const forecast = now == null ? '' : forecastText(finishForecast({
-    date, from: Math.max(now, col.from ?? 0), settings, blocks: col.blocks, tasks: day.tasks, events,
-  }), T.forecast, clock);
-  const onGrid = new Set(col.blocks.map((b) => b.label.trim().toLocaleLowerCase()));
-  const open = day.tasks.filter((x) => !x.done && x.estimate && !onGrid.has(x.text.trim().toLocaleLowerCase()));
-  const need = open.reduce((n, x) => n + (x.estimate ?? 0), 0);
-  const from = Math.max(r0, floor, now ?? 0);
-  const busy = unionMinutes(col.blocks, from, r1); // blocks that overlap take the same minutes once
-  const free = Math.max(0, r1 - from - busy);
-  const over = need - free;
-  return (
-    <>
-      {need > 0 && <p className={`overload${over > 0 ? ' over' : ''}`} role={over > 0 ? 'status' : undefined}>
-        {over > 0 ? T.overloaded(duration(need), duration(free), duration(over)) : T.fits(duration(need), duration(free))} · {T.workBudget(clock(r0), clock(r1))}
-      </p>}
-      {forecast && <p className="muted"><small>{forecast}</small></p>}
-    </>
   );
 }
