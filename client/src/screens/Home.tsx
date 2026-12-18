@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flip, measure } from '../lib/motion';
 import { useWholeRows } from './useWholeRows';
 import { featureOn } from "../lib/model";
-import { defaultHome } from "../lib/homeLayout";
+import { defaultHome, packHome } from "../lib/homeLayout";
 import { longDate } from "../lib/dates";
 import { useOverviewData } from "../components/overview/data";
 import "./Year.css";
@@ -13,6 +13,19 @@ import { useHomeEditor } from "../components/overview/HomeEditor";
 import { homeRegistry } from "../components/overview/registry";
 
 const stock = defaultHome();
+
+/** The personal grid's columns at this width (they follow home.css: 12, 6 from 601 to 860 px, one below). */
+function useHomeColumns() {
+  const read = () => matchMedia('(max-width: 600px)').matches ? 1 : matchMedia('(max-width: 860px)').matches ? 6 : 12;
+  const [cols, setCols] = useState(read);
+  useEffect(() => {
+    const queries = ['(max-width: 600px)', '(max-width: 860px)'].map(q => matchMedia(q));
+    const update = () => setCols(read());
+    for (const q of queries) q.addEventListener('change', update);
+    return () => { for (const q of queries) q.removeEventListener('change', update); };
+  }, []);
+  return cols;
+}
 
 export function Home() {
   const data = useOverviewData();
@@ -30,9 +43,12 @@ export function Home() {
     editor.start();
   }, [session, editor.busy]); // eslint-disable-line react-hooks/exhaustive-deps
   const cards = editor.visible(layout ?? (session ? editor.seed : stock));
+  // a saved layout is packed into full rows, so it stays symmetric whatever the sizes and order
+  const cols = useHomeColumns();
+  const places = layout && cols > 1 ? packHome(cards, cols) : null;
   // while editing, cards glide to their new place when they move, change size or another card leaves or arrives
   const boxes = useRef<ReturnType<typeof measure>>(new Map());
-  const arrangement = cards.map(card => `${card.id}:${card.size}`).join(',');
+  const arrangement = cards.map(card => `${card.id}:${card.size}:${places?.get(card.id)?.span ?? ''}`).join(',');
   useLayoutEffect(() => {
     boxes.current = session ? flip(grid.current, 'data-home-card', boxes.current) : measure(grid.current, 'data-home-card');
   }, [arrangement, !!session, !!layout]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -42,14 +58,7 @@ export function Home() {
       <div className="title-row home-title">
         <div><h1>{T.homeTitle}</h1><p className="sub">{longDate(data.t)}</p></div>
         {!session && <ReviewPrompt />}
-        {session ? <div className="home-edit-actions" role="group" aria-label={W.toolbar}>
-          <button ref={editor.addCards} type="button" className="btn sm" onClick={() => editor.setGallery(true)}>{W.addCards}</button>
-          <button type="button" className="btn ghost sm" disabled={!session.history.length} onClick={editor.undo}>{T.undo}</button>
-          <button type="button" className="btn ghost sm" disabled={!session.layout} onClick={() => editor.apply()}>{W.reset}</button>
-          <button type="button" className="btn ghost sm" disabled={editor.saving} onClick={editor.close}>{T.cancel}</button>
-          <button type="button" className="btn primary sm" disabled={editor.saving || !!editor.move}
-            onClick={() => void editor.save()}>{W.done}</button>
-        </div> : <div className="home-edit-actions">
+        {session ? null : <div className="home-edit-actions">
           {future && <span className="muted">{W.future}</span>}
           {editor.busy && <span role="status">{T.save[editor.status]}</span>}
           {(editor.status === 'error' || editor.status === 'offline')
@@ -58,6 +67,18 @@ export function Home() {
             onClick={() => { if (!editor.busy) editor.start(); }}>{W.customize}</button>
         </div>}
       </div>
+      {/* editing: a bar slides in under the title and says so; the grid behind it changes to a work surface */}
+      {session && <div className="home-edit-bar" role="group" aria-label={W.toolbar}>
+        <div className="home-edit-bar-text"><strong>{W.editingTitle}</strong><span>{W.editingHint}</span></div>
+        <div className="home-edit-actions">
+          <button ref={editor.addCards} type="button" className="btn sm" onClick={() => editor.setGallery(true)}>{W.addCards}</button>
+          <button type="button" className="btn ghost sm" disabled={!session.history.length} onClick={editor.undo}>{T.undo}</button>
+          <button type="button" className="btn ghost sm" disabled={!session.layout} onClick={() => editor.apply()}>{W.reset}</button>
+          <button type="button" className="btn ghost sm" disabled={editor.saving} onClick={editor.close}>{T.cancel}</button>
+          <button type="button" className="btn primary sm" disabled={editor.saving || !!editor.move}
+            onClick={() => void editor.save()}>{W.done}</button>
+        </div>
+      </div>}
       {session && editor.conflict && <div className="home-edit-conflict" role="status">
         <span>{W.changed}</span>
         <button type="button" className="btn sm" onClick={editor.reload}>{W.loadLatest}</button>
@@ -68,11 +89,13 @@ export function Home() {
         className={`home overview bento ${layout ? 'home-personal' : 'home-default'}${session ? ' home-editing' : ''}${featureOn(settings, "habits") ? "" : " no-habits"}${data.ready ? "" : " is-loading"}`}
         aria-busy={data.ready ? undefined : true}
       >
-        {cards.map(card => {
+        {cards.map((card, order) => {
           const def = homeRegistry[card.id];
           const content = data.ready ? <def.Render key={card.id} {...data} options={def.normalizeOptions(card.options)} /> : null;
           if (!layout && !session) return content ?? <section key={card.id} className={`panel ${def.className}`} />;
+          const place = places?.get(card.id);
           return <CardShell key={card.id} card={card} title={def.title(T, card.options)} scrollLabel={layout ? def.title(T, card.options) : undefined}
+            style={place || session ? { ...(place && { gridColumn: `span ${place.span}`, gridRow: `span ${place.rows}` }), ['--i' as string]: order } : undefined}
             className={layout ? undefined : card.id === 'today' ? 'b-open b-today' : def.className}
             controls={session && <HomeCardControls card={card} editor={editor} />}>{content}</CardShell>;
         })}

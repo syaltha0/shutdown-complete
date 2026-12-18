@@ -103,7 +103,7 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
       if (discardApproved.current) return true;
       if (!confirming.current && !savingRef.current) {
         confirming.current = true;
-        void confirmAction(W.discard, W.unsaved, W.discardAction, T.cancel).then(approved => {
+        void confirmAction(W.discard, W.unsaved, W.discardAction, W.keepEditing).then(approved => {
           if (approved) {
             discardApproved.current = true;
             close();
@@ -114,7 +114,7 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
       return false;
     });
     return () => { unregister(); window.removeEventListener('beforeunload', unload); };
-  }, [dirty, T.cancel, W.discard, W.unsaved, W.discardAction]);
+  }, [dirty, W.keepEditing, W.discard, W.unsaved, W.discardAction]);
 
   const apply = (next?: HomeV1) => {
     setMove(undefined);

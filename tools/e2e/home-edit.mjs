@@ -276,7 +276,7 @@ try {
   const focusLink = page.locator('.rail a[href="/focus"]');
   await focusLink.click();
   const discard = page.getByRole('dialog', { name: 'Discard Home changes?' });
-  await button(discard, 'Cancel').click();
+  await button(discard, 'Keep editing').click();
   assert.ok(await page.locator('.home-editing').isVisible());
   await focusLink.click();
   await button(discard, 'Discard changes').click();

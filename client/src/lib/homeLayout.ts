@@ -97,3 +97,69 @@ export function moveHomeCard(layout: HomeV1, id: HomeCardId, target: HomeCardId,
   cards.splice(index + Number(after), 0, moving);
   return { ...layout, cards };
 }
+
+/** Where a card sits in the packed grid: how many columns it spans and on how many rows. */
+export interface HomePlace { span: number; rows: 1 | 2 }
+
+/**
+ * Packs the visible cards into full rows, whatever their sizes and order: cards keep their order and fill a row while
+ * their usual widths fit (small a quarter, medium and tall a half, wide the whole row); the columns a row leaves over
+ * are shared out among its cards, so every row ends flush and the grid stays symmetric. A tall card covers two rows;
+ * when nothing would stand beside it on the second one, its neighbours grow as tall as it (or, alone, it stays one row
+ * high) instead of leaving a hole.
+ */
+export function packHome(cards: readonly { id: string; size: string }[], cols: number): Map<string, HomePlace> {
+  const places = new Map<string, HomePlace>();
+  if (cols <= 1) {
+    for (const card of cards) places.set(card.id, { span: 1, rows: 1 });
+    return places;
+  }
+  const base = (size: string) => size === 'wide' ? cols : size === 'small' ? Math.max(1, Math.round(cols / 4)) : Math.round(cols / 2);
+  // each row: free columns, the cards that start on it, the tall cards that reach into it from the row above
+  type Row = { free: number; own: string[]; from: string[] };
+  const rows: Row[] = [];
+  const row = (i: number) => (rows[i] ??= { free: cols, own: [], from: [] });
+  let current = 0;
+  /**
+   * Ends row i. When it holds only the lower halves of tall cards, their neighbours on the row above grow two rows high
+   * beside them, which fills it; with no neighbours the tall cards stay one row high instead, and the row is free again
+   * (false).
+   */
+  const close = (i: number) => {
+    const r = row(i);
+    if (!r.own.length && r.from.length) {
+      const beside = (rows[i - 1]?.own ?? []).filter(id => places.get(id)!.rows === 1);
+      if (beside.length) {
+        for (const id of beside) { places.get(id)!.rows = 2; r.free -= places.get(id)!.span; r.from.push(id); }
+        return true;
+      }
+      for (const id of r.from) places.get(id)!.rows = 1;
+      rows[i] = { free: cols, own: [], from: [] };
+      return false;
+    }
+    if (r.free <= 0) return true;
+    // share the rest among the cards that start here, one-row cards first (a tall card's width also binds the row below)
+    const flat = r.own.filter(id => places.get(id)!.rows === 1);
+    const takers = flat.length ? flat : r.own;
+    // in proportion to their widths (small beside medium stays one to two); the remainder goes to the widest first
+    const total = takers.reduce((sum, id) => sum + places.get(id)!.span, 0), extra = r.free;
+    const grow = (id: string, by: number) => {
+      const place = places.get(id)!;
+      place.span += by; r.free -= by;
+      if (place.rows === 2) row(i + 1).free -= by;
+    };
+    for (const id of takers) grow(id, Math.floor(extra * places.get(id)!.span / total));
+    const widest = [...takers].sort((x, y) => places.get(y)!.span - places.get(x)!.span);
+    for (let k = 0; r.free > 0 && widest.length; k = (k + 1) % widest.length) grow(widest[k], 1);
+    return true;
+  };
+  for (const card of cards) {
+    const span = Math.min(cols, base(card.size)), tall = card.size === 'tall' && span < cols;
+    while (row(current).free < span || (tall && row(current + 1).free < span)) { if (close(current)) current += 1; }
+    places.set(card.id, { span, rows: tall ? 2 : 1 });
+    row(current).free -= span; row(current).own.push(card.id);
+    if (tall) { row(current + 1).free -= span; row(current + 1).from.push(card.id); }
+  }
+  for (let i = current; i < rows.length; i += 1) close(i);
+  return places;
+}

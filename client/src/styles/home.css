@@ -326,3 +326,97 @@
   .home-personal .b-habits .b-habit-list { overflow-y: auto; overscroll-behavior-y: contain; }
 }
 .home-personal .home-card-body :focus-visible { scroll-margin: 4px; }
+
+/* A tall card the packing kept on one row is as high as its row. */
+.home-personal > .home-card[data-home-size="tall"][data-home-rows="1"] { min-height: 0; }
+
+/* ---------- Editing the overview ----------
+   A bar slides in under the title and says what is going on; the grid turns into a work surface (a raised tray), the
+   cards settle onto it one after another, and each shows a handle on its top edge to drag it by. */
+.home-edit-bar {
+  position: sticky; top: 8px; z-index: 6;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  margin: -6px 0 16px; padding: 10px 12px 10px 16px;
+  border: 1px solid var(--text); border-radius: var(--radius-card); background: var(--surface);
+  animation: home-bar-in 280ms var(--ease-out) backwards;
+}
+.home-edit-bar-text { display: grid; gap: 2px; min-width: 0; }
+.home-edit-bar-text strong { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; }
+.home-edit-bar-text strong::before {
+  content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hue);
+  animation: home-edit-pulse 1.6s ease-in-out infinite;
+}
+.home-edit-bar-text span { color: var(--muted); font-size: 13px; }
+.home-edit-bar .home-edit-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+@keyframes home-bar-in { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes home-edit-pulse { 50% { opacity: .3; } }
+
+.home.bento.home-editing {
+  padding: 18px 14px 14px; border-radius: calc(var(--radius-card) + 6px);
+  background: var(--raised); outline: 1px dashed var(--control); outline-offset: -1px;
+  animation: home-surface-in 320ms var(--ease-out) backwards;
+}
+@keyframes home-surface-in { from { background-color: transparent; outline-color: transparent; } }
+.home.bento.home-editing > .home-card {
+  border: 1px solid var(--control);
+  animation: home-card-in 360ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 35ms);
+}
+.home.bento.home-editing > .home-card:hover { border-color: var(--text); }
+.home.bento.home-editing > .home-card .home-card-body { opacity: .88; }
+@keyframes home-card-in { from { transform: translateY(6px) scale(.97); opacity: 0; } }
+
+/* the controls: the handle sits on the card's top edge, centred; the menu in the corner */
+.home.bento.home-editing > .home-card > .home-card-controls {
+  position: absolute; inset: 0; display: block; padding: 0; z-index: 3;
+  background: none; border-radius: 0; pointer-events: none;
+}
+.home-card-controls > .btn, .home-card-controls > .home-card-pop { pointer-events: auto; }
+.home-card-controls > .home-move {
+  position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+  width: 48px; height: 26px; padding: 0; border: 1px solid var(--control); border-radius: 999px;
+  background: var(--surface); color: var(--muted);
+  transition: color var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out), transform 160ms var(--ease-out);
+}
+.home-card-controls > .home-move svg { width: 20px; height: 20px; }
+.home-card:hover > .home-card-controls > .home-move, .home-card-controls > .home-move:focus-visible { color: var(--text); border-color: var(--text); }
+.home-card-controls > .home-move:active, .home-card-controls[data-home-grabbed] > .home-move { transform: translateX(-50%) scale(1.06); }
+.home-card-controls > .home-card-menu { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; background: var(--surface); }
+.home.bento.home-editing .home-card-body .b-head { padding-inline-end: 40px; }
+.home-card:has(> .home-card-controls[data-home-grabbed]) { transform: scale(.98); }
+
+/* the card's menu: sizes as shape tiles, its own options, order as a pair, hide at the foot */
+.home-card-pop .home-card-actions { display: grid; gap: 16px; min-width: 264px; }
+.home-card-actions .hca-section { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.home-card-actions .hca-label { padding: 0; margin: 0; font-size: 12px; color: var(--muted); }
+.hca-sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.home-card-actions .hca-size {
+  position: relative; display: grid; justify-items: center; gap: 6px; padding: 10px 6px 8px;
+  border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 13px; cursor: pointer;
+  transition: border-color var(--t-hover) var(--ease-out), background-color var(--t-hover) var(--ease-out), color var(--t-hover) var(--ease-out);
+}
+.home-card-actions .hca-size input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.home-card-actions .hca-size:hover { border-color: var(--control); color: var(--text); }
+.home-card-actions .hca-size:has(input:checked) { border-color: var(--text); background: var(--raised); color: var(--text); }
+.home-card-actions .hca-size:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hca-shape { width: 30px; height: 20px; }
+.hca-order { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.hca-order .btn { justify-content: center; gap: 6px; }
+.hca-order .btn svg, .hca-hide svg { width: 16px; height: 16px; }
+.home-card-actions > .hca-hide { justify-self: stretch; justify-content: center; gap: 6px; margin-top: -4px; padding-top: 12px; border-top: 1px solid var(--rule); border-radius: 0; }
+.home-card-actions .home-card-options { padding: 0; }
+
+:root[data-motion="reduce"] :is(.home-edit-bar, .home.bento.home-editing, .home.bento.home-editing > .home-card, .home-edit-bar-text strong::before) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.home-edit-bar, .home.bento.home-editing, .home.bento.home-editing > .home-card, .home-edit-bar-text strong::before) { animation: none; }
+}
+@media (max-width: 860px) {
+  .home-edit-bar { position: static; }
+}
+/* the card whose menu is open sits above its neighbours, so the menu is never under the next card */
+.home.bento.home-editing > .home-card:has(.home-card-menu[aria-expanded="true"]) { z-index: 10; }
+/* while editing, rows part a little more so each handle sits in the gap above its card, and the stock layout grows
+   with its cards instead of squeezing them into the window */
+.home.overview.bento.home-editing { row-gap: 26px; }
+.home.overview.bento.home-editing.home-default { height: auto; min-height: 0; grid-template-rows: repeat(5, auto); }
+.home-card-controls > .home-card-menu { border: 1px solid var(--control); border-radius: 999px; color: var(--muted); }
+.home-card:hover > .home-card-controls > .home-card-menu, .home-card-controls > .home-card-menu[aria-expanded="true"] { color: var(--text); border-color: var(--text); }
