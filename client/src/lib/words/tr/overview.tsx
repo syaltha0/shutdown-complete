@@ -4,7 +4,7 @@ import type { overview as EnglishArea } from '../en/overview';
 export const overview: typeof EnglishArea = {
   helloReady: 'Günün seni bekliyor', helloNoPlan: 'Henüz plan yok', helloPlan: 'Bugünü planla', helloResume: 'Odağa dön',
   helloFirst: (time: string) => `İlk blok ${time} saatinde`, helloNext: (label: string, time: string) => `Sırada: ${label} · ${time}`,
-  helloClose: 'Günü zihnin rahat bir şekilde kapat.', helloMakeRoom: 'Bugün önem verdiklerine yer aç.',
+  helloClose: 'Günü rahat bir kafayla kapat.', helloMakeRoom: 'Bugün önem verdiklerine yer aç.',
   helloTasksDone: (tasks: number) => `${tasks} görev tamamlandı`, helloClosedAt: (t: string) => `Kapanış ${t}`, helloSummary: (tasks: number, focus: string) => `${tasks} görev tamamlandı · ${focus} odaklanıldı`, helloFocusError: 'Odak başlatılamadı. Tekrar dene.',
   overviewToday: 'Bugün — planlanan ve yapılan', overviewOpen: 'Bugün açık kalanlar', overviewAhead: 'Yaklaşanlar', overviewRecent: 'Son günler',
   overviewTasksEmpty: 'Bugün için görev yok', overviewTasksAllDone: 'Hepsi bitti', overviewTasksAdd: 'Görev ekle', overviewTasksMore: (n: number) => `+${n} görev daha`, overviewTaskFinished: (text: string) => `Tamamlandı: ${text}`,
