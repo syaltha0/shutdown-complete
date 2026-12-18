@@ -128,7 +128,7 @@ try {
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   await toggle.click();
   await page.locator('.app.app-rail-labels').waitFor();
-  await settled(224);
+  await settled(220);
   assert.equal(await homeName.isVisible(), true);
   assert.ok(await mainLeft() > left + 150, 'the open sidebar pushes the page');
   assert.equal(await page.locator('nav.rail a.rail-item .label').evaluateAll(els => els.every(el => el.scrollWidth <= el.clientWidth + 1)), true);
@@ -142,7 +142,7 @@ try {
   await saveSettings(page);
   await page.locator('.app.app-rail-hover').waitFor();
   await page.locator('nav.rail a.rail-item[href="/"]').hover();
-  await settled(224);
+  await settled(220);
   assert.equal(await mainLeft(), left, 'on hover the page does not move');
   await page.mouse.move(900, 500);
   await settled(56);

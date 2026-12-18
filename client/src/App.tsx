@@ -300,6 +300,8 @@ function Shell() {
   const { settings, update: updateSettings } = useSettings();
   // the desktop sidebar opens and collapses from its own button or [ ; the choice stays with the account
   const railOpen = railMode(settings) === 'open';
+  // on hover: a click inside shuts the rail at once (no width animation into the page change) until the pointer leaves
+  const [railRest, setRailRest] = useState(false);
   const toggleRail = () => updateSettings(s => ({ ...s, nav: { ...s.nav, rail: railMode(s) === 'open' ? 'icons' : 'open', labels: undefined } }));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -413,7 +415,9 @@ function Shell() {
 
   return (
     <div className={`app app-rail-${railMode(settings) === 'open' ? 'labels' : railMode(settings)}`}>
-      <nav className={personaItems.length ? 'rail rail-expanded' : 'rail'} aria-label="Shutdown Complete">
+      <nav className={`rail${personaItems.length ? ' rail-expanded' : ''}${railRest ? ' rail-rest' : ''}`} aria-label="Shutdown Complete"
+        onClick={event => { if (railMode(settings) === 'hover' && (event.target as Element).closest('a, button')) setRailRest(true); }}
+        onPointerLeave={() => setRailRest(false)}>
         <a href="/" className="mark" onClick={onLinkClick} title="Shutdown Complete">
           <Mark /><span className="rail-brand" aria-hidden="true">Shutdown Complete</span><span className="sr-only">Shutdown Complete</span>
         </a>
@@ -426,7 +430,7 @@ function Shell() {
           <div className="rail-group">{railTools.filter(showOnRail).map(item => link(item))}</div>
         </>}
         <div className="bottom">
-          <button type="button" className="rail-item rail-toggle" aria-expanded={railOpen} onClick={toggleRail}
+          <button type="button" className="rail-item rail-toggle" aria-expanded={railOpen} onClick={toggleRail} title={railOpen ? T.personalize.railCollapse : undefined}
             aria-label={`${railOpen ? T.personalize.railCollapse : T.personalize.railExpand} ([)`}>
             {railOpen ? <IconSidebarClose /> : <IconSidebarOpen />}
             <span className="label" aria-hidden="true">{railOpen ? T.personalize.railCollapse : T.personalize.railExpand}</span>
