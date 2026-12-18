@@ -45,6 +45,8 @@ export const habits = {
   habitLongest: 'Best run (loaded history)', habitMonthly: 'Monthly completion',
   habitCompleted: 'Completed', habitMapHint: 'Monday first · each column is a week',
   habitWindow: (n: number) => `Last ${n} days`,
+  /** after a percentage on a habit card: "53% in the last 30 days" */
+  habitWindowRate: (n: number) => `in the last ${n} days`,
   habitWeeklySummary: (n: number) => `${n} times per week`,
   habitFrequency: 'Frequency',
   habitDaily: 'Every day',

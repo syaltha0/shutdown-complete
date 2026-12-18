@@ -44,6 +44,7 @@ export const habits: typeof EnglishArea = {
   habitLongest: 'En iyi seri (yüklü geçmişte)', habitMonthly: 'Aylık tamamlanma',
   habitCompleted: 'Tamamlandı', habitMapHint: 'Pazartesi başlar · her sütun bir hafta',
   habitWindow: (n: number) => `Son ${n} gün`,
+  habitWindowRate: (n: number) => `son ${n} günde`,
   habitWeeklySummary: (n: number) => `Haftada ${n} kez`,
   habitFrequency: 'Sıklık',
   habitDaily: 'Her gün',
