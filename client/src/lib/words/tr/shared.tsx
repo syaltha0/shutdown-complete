@@ -3,7 +3,7 @@ import type { shared as EnglishArea } from '../en/shared';
 
 export const shared: typeof EnglishArea = {
  historySearch: {sub:'Her günün notları, planları, görevleri ve kartları',count:(n: number) => `${n} sonuç`,title:'Arama',history:'Geçmişte',placeholder:'Geçmişte ara',hint:'Geçmişteki notlarını, planlarını, görevlerini ve kartlarını bul. En az iki harf yaz.',none:'Sonuç yok. Başka bir kelime dene.',loading:'Aranıyor…',error:'Arama yapılamadı. Tekrar dene.',all:'Tümü',undated:'Tarihsiz',more:'Tüm sonuçları gör',kinds:{'day-note':'Gün notu',note:'Not',block:'Blok',task:'Günün görevi',goal:'Hedef',inbox:'Listedeki görev',list:'Liste',card:'Kart',countdown:'Sayaç',exam:'Sınav',grades:'Ders notları',routines:'Rutinler',bills:'Faturalar'}},
- sectionNav: "Bölümler", backSections: "Bölümlere dön",
+ sectionNav: "Bölümler", 
  uiux: {"yearScroll":"Ocak–Aralık · Yılı görmek için yana kaydır. Ayrıntılar için bir gün seç.","advanced":"Diğer görev seçenekleri","scroll":"Diğer ayarlar için kaydır"},
  dayOff: {mark: 'İzinli olarak işaretle', summary: (n: number) => `Bu ay izinler: ${n}`, "end":"Gün sonu","title":"Tatil / izin","make":"Bu günü izinli yap","remove":"İzni kaldır","select":"Günleri seç","name":"Ad (isteğe bağlı)"},
  scheduleExceptions: {"title":"İstisnalar","from":"Başlangıç","to":"Bitiş","label":"Ad","all":"Tüm tekrarlar","selected":"Seçili tekrarlar","add":"İstisna ekle","remove":"İstisnayı sil","affected":"Etkilenen günler","lessons":"blok","noClasses":"Ders yok"},
@@ -65,8 +65,6 @@ export const shared: typeof EnglishArea = {
   nav: { grades: 'Ders notları', timeReport: 'Zaman raporu', routines: 'Rutinler', bills: 'Faturalar', year: 'Yıl', home: 'Genel bakış', inbox: 'Görevler', countdown: 'Geri sayım', boards: 'Panolar', today: 'Bugün', week: 'Hafta', month: 'Ay', quarter: 'Çeyrek', focus: 'Odak', habits: 'Alışkanlıklar', metrics: 'Metrikler', shutdown: 'Kapanış', settings: 'Ayarlar', more: 'Daha fazla' },
 
   save: { loading: 'Yükleniyor…', saved: 'Kaydedildi', saving: 'Kaydediliyor…', unsaved: 'Kaydediliyor…', error: 'Kaydedilmedi', conflict: 'Başka cihazdan güncellendi', offline: 'Çevrimdışı' },
-  offlineNotice: 'Çevrimdışısın. Değişikliklerin bu ekranda duruyor; bağlantı gelince kaydedilecek.',
-  conflictNotice: 'Bu sayfa başka bir cihazda değiştirildi. Şimdi o sürümü görüyorsun.',
   errorKept: 'Son değişikliklerin bu ekranda duruyor.',
   somethingWrong: 'Bir şeyler ters gitti.',
   loadFailed: 'Yüklenemedi. Bağlantını kontrol et.',

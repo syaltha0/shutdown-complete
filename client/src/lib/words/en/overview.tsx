@@ -1,18 +1,13 @@
 // Overview greeting, summaries, and dashboard.
-import { s } from '../plural';
 
 export const overview = {
   helloReady: 'Your day is ahead', helloNoPlan: 'Nothing planned yet', helloPlan: 'Plan today', helloResume: 'Return to focus',
   helloFirst: (time: string) => `First block at ${time}`, helloNext: (label: string, time: string) => `Next: ${label} · ${time}`,
   helloClose: 'Close your day with a clear mind.', helloMakeRoom: 'Make room for what matters today.',
   helloTasksDone: (tasks: number) => `${tasks} ${tasks === 1 ? 'task' : 'tasks'} done`, helloClosedAt: (t: string) => `Closed at ${t}`, helloSummary: (tasks: number, focus: string) => `${tasks} ${tasks === 1 ? 'task' : 'tasks'} done · ${focus} focused`, helloFocusError: 'Could not start focus. Try again.',
-  overviewToday: 'Today — planned and done', overviewOpen: 'Still open today', overviewAhead: 'Ahead', overviewRecent: 'Recent days',
-  overviewTasksEmpty: 'No tasks for today', overviewTasksAllDone: 'All done', overviewTasksAdd: 'Add a task', overviewTasksMore: (n: number) => `+${n} more`, overviewTaskFinished: (text: string) => `Completed: ${text}`,
-  overviewNoPlan: 'Nothing planned today', overviewDone: 'Done', overviewNothingOpen: 'Nothing left open today', overviewShutdown: 'Shutdown not done',
-  overviewNoHistory: 'Your completed days will appear here.', overviewLegend: 'Day · deep focus · shutdown · tasks · habits',
-  overviewMetric: (name: string) => `${name}: not recorded`,
-  overviewSummary: (done: number, total: number, focus: string, tasks: number, all: number) => `${done} of ${total} blocks · ${focus} focused · ${tasks} of ${all} tasks`,
-  overviewWeek: (focus: string, streak: number) => `This week: ${focus} focused · ${streak} day shutdown streak`,
+  
+  overviewTasksAdd: 'Add a task', 
+  
   bento: {
     today: 'Today',
     tasksLine: (open: number, done: number, inbox: number | null) => `${open} open · ${done} done${inbox == null ? '' : ` · ${inbox} in the inbox`}`,
@@ -128,10 +123,6 @@ export const overview = {
     tasksProgress: (done: number, total: number) => `${done}/${total} completed`,
     tasksReady: 'Start today with one small step.',
   },
-  homeTitle: 'Overview', openToday: 'Open today', homeClosed: 'The day is closed. The rest can wait until tomorrow.',
-  homePlanned: (n: number, total: string, deep: string) => `${n} ${s(n, 'block', 'blocks')} · ${total} planned · ${deep} deep focus`,
-  homeNow: 'Now', homeNext: 'Next', homeStartsIn: (d: string) => `starts in ${d}`,
-  homeDone: 'Today’s plan is behind you.', homeEmpty: 'Nothing planned for today yet.',
-  homeLeft: 'Left to do today', homeNoTasks: 'No tasks today. Write one below.',
-  comingUp: 'Coming up', nothingComing: 'Nothing in the next three weeks. Add exams and dates in Month.',
+  homeTitle: 'Overview', 
+  
 };

@@ -20,5 +20,4 @@ export const month = {
   prevMonth: 'Previous month', nextMonth: 'Next month', thisMonth: 'This month',
   monthCalendar: 'The month',
   legendShutdown: 'Shutdown complete', legendHabits: 'Habits done', legendDate: 'Date to remember',
-  monthsOfQuarter: 'The months',
 };

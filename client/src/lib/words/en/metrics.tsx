@@ -5,8 +5,6 @@ import { s } from '../plural';
 export const metrics = {
   // metrics
   metricsTitle: 'Metrics', metric: 'Metric', period: 'Period', eightWeeks: '8 weeks',
-  noMetricsDefined: 'No metrics are defined.',
-  addOneInSettings: 'Add one in Settings',
   daysThisWeek: 'Days this week', thisWeekKpi: 'This week',
   againstFive: (v: string) => `against ${v} for the week`,
   daysLogged: 'Days logged', dailyAverage: 'Daily average',
@@ -18,7 +16,6 @@ export const metrics = {
   streak: 'Shutdown streak',
   workdays: (n: number) => s(n, 'day', 'days'),
   inARow: 'in a row, up to today',
-  daysPerWeek: (name: string) => `${name}, days per week`,
   perWorkday: (name: string) => `${name} per day`,
   thisWeekInBlue: 'this week in blue',
   wk: (n: number) => `Wk ${n}`,

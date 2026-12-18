@@ -7,7 +7,7 @@ export const countdown: typeof EnglishArea = {
   cdAdd: 'Ekle', cdName: 'Ne', cdNamePh: 'Matematik sınavı, tatil, Ece’nin doğum günü', cdTime: 'Saat (isteğe bağlı)',
   cdToday: 'Bugün', cdDays: () => 'gün kaldı', cdHours: () => 'saat kaldı',
   cdWeeks: (w, d) => `${w} hafta${d ? ` ${d} gün` : ''}`,
-  cdPassed: 'Geçenler', examWord: 'Sınav',
+  cdPassed: 'Geçenler', 
   cdNew: 'Yeni geri sayım', cdEditTitle: 'Geri sayımı değiştir', cdEdit: 'Değiştir', cdSave: 'Kaydet', cdDelete: 'Sil',
   cdFirst: 'Bir şeye geri say', cdFirstBody: 'Sınav, teslim, tatil, doğum günü: tarihi ekle, her baktığında kaç gün kaldığını gör.',
   cdKind: 'Tür', cdKinds: { exam: 'Sınav', due: 'Teslim', event: 'Etkinlik', birthday: 'Doğum günü', trip: 'Tatil' },

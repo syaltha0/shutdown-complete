@@ -14,7 +14,6 @@ export const calendars = {
   },
   calTitle: 'Calendars',
   calAbout: 'Link a calendar to plan around it: its events show on the day’s grid, faintly, and one click blocks an event out. Read-only; nothing is written back.',
-  calHowTo: 'Connect a calendar using its iCal address to see events alongside your plans.',
   calName: 'Name', calNamePh: 'Classes', calUrl: 'Calendar address', calAdd: 'Add calendar', calChecking: 'Checking…',
   calAdded: (n: number) => `Linked. ${n} ${n === 1 ? 'event' : 'events'} in the next 30 days.`,
   calPreview: 'Preview',
@@ -24,7 +23,7 @@ export const calendars = {
   calPreviewNamed: (zone: string) => `Source time zone: ${zone}`,
   calPreviewUnknown: (zone: string) => `Unknown zone, treated as ${zone}`,
   calPreviewTreatment: { 'all-day': 'All day', utc: 'UTC', floating: 'Floating, uses your time zone' },
-  calRemove: (n: string) => `Remove ${n}`, calNone: 'No calendars linked.',
+  calRemove: (n: string) => `Remove ${n}`, 
   calErrors: {
     url: 'That is not a calendar address (it starts with https:// or webcal://).',
     private: 'Connecting to this address needs a change to the server settings.',
@@ -41,7 +40,6 @@ export const calendars = {
   calBatchResult: (added: number, skipped: number) => added + ' added; ' + skipped + ' overlapping or unavailable events skipped.',
   calEventAria: (t: string, from: string, to: string) => `Calendar: ${t}, ${from} to ${to}. Block it out`,
   calBlockOut: (n: number) => ('Add calendar events to plan (' + n + ')'),
-  calBlocked: (n: number) => (n === 1 ? '1 event blocked out' : `${n} events blocked out`),
   calDrift: {
     mark: 'Changed in calendar',
     goneMark: 'Not in calendar',

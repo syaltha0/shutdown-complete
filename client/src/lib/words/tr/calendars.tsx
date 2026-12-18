@@ -14,7 +14,6 @@ export const calendars: typeof EnglishArea = {
   },
   calTitle: 'Takvimler',
   calAbout: 'Planını etrafına kurmak için bir takvim bağla: etkinlikleri günün tablosunda soluk görünür, bir tıkla bloğa dönüşür. Yalnızca okunur; takvime hiçbir şey yazılmaz.',
-  calHowTo: 'Etkinlikleri planlarının yanında görmek için takvimini iCal adresiyle bağla.',
   calName: 'Ad', calNamePh: 'Dersler', calUrl: 'Takvim adresi', calAdd: 'Takvimi ekle', calChecking: 'Kontrol ediliyor…',
   calAdded: (n) => `Bağlandı. Önümüzdeki 30 günde ${n} etkinlik var.`,
   calPreview: 'Önizle',
@@ -24,7 +23,7 @@ export const calendars: typeof EnglishArea = {
   calPreviewNamed: (zone: string) => `Kaynak saat dilimi: ${zone}`,
   calPreviewUnknown: (zone: string) => `Bilinmeyen saat dilimi, ${zone} olarak yorumlandı`,
   calPreviewTreatment: { 'all-day': 'Tüm gün', utc: 'UTC', floating: 'Saat dilimi belirtilmemiş, senin saat dilimin kullanılıyor' },
-  calRemove: (n) => `${n} takvimini kaldır`, calNone: 'Bağlı takvim yok.',
+  calRemove: (n) => `${n} takvimini kaldır`, 
   calErrors: {
     url: 'Bu bir takvim adresi değil (https:// ya da webcal:// ile başlar).',
     private: 'Bu adrese bağlanmak için sunucu ayarlarının güncellenmesi gerekiyor.',
@@ -41,7 +40,6 @@ export const calendars: typeof EnglishArea = {
   calBatchResult: (added, skipped) => added + ' eklendi; \u00e7ak\u0131\u015fan veya uygun olmayan ' + skipped + ' olay atland\u0131.',
   calEventAria: (t, from, to) => `Takvim: ${t}, ${from}–${to}. Bloğa dönüştür`,
   calBlockOut: (n) => 'Takvimdekileri plana al (' + n + ')',
-  calBlocked: (n) => `${n} etkinlik bloğa dönüştü`,
   calDrift: {
     mark: 'Takvimde değişti',
     goneMark: 'Takvimde yok',

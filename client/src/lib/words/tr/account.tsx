@@ -46,13 +46,7 @@ serverStatus: { mailOff: 'Parola kurtarma için sunucu sahibinin yardımı gerek
 
   signInSub: 'Zaman bloklu planlayıcın. Günü planlamak için giriş yap.',
   password: 'Şifre', signIn: 'Giriş yap', signingIn: 'Giriş yapılıyor…',
-  wrongPassword: 'Şifre yanlış.',
-  tooMany: 'Çok fazla deneme yapıldı. 15 dakika sonra tekrar dene.',
-  couldNotSignIn: 'Giriş yapılamadı.',
-  otherLang: 'English',
   session: 'Oturum',
-  sessionAbout: 'Bu cihazda planlayıcıdan çık. Şifre sunucuda belirlenir.',
-  signOut: 'Çıkış yap',
   dav: {
     duplicateWarning: 'Aynı listeyi iki hesap üzerinden eşitlemek görevleri iki kez gösterebilir.',
     viaNextcloud: 'Nextcloud üzerinden', publishDirect: 'Görev uygulamalarında da göster',

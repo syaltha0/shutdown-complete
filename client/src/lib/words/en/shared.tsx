@@ -3,7 +3,7 @@ import { s } from '../plural';
 
 export const shared = {
   historySearch: {"sub":"Notes, plans, tasks and cards from every day","count":(n: number) => n === 1 ? '1 result' : `${n} results`,"title":"Search","history":"In history","placeholder":"Search your history","hint":"Find notes, plans, tasks and cards across your history. Enter at least two characters.","none":"No results. Try another word.","loading":"Searching...","error":"Search failed. Try again.","all":"All","undated":"Without a date","more":"View all results","kinds":{"day-note":"Day note","note":"Note","block":"Block","task":"Day task","goal":"Goal","inbox":"Listed task","list":"List","card":"Card","countdown":"Countdown","exam":"Exam","grades":"Grades","routines":"Routines","bills":"Bills"}},
- sectionNav: "Sections", backSections: "Back to sections",
+ sectionNav: "Sections", 
  uiux: {"yearScroll":"January–December · Scroll sideways to explore the year. Select a day to open its details.","advanced":"More task options","scroll":"Scroll for more settings"},
  dayOff: {mark: 'Mark as day off', summary: (n: number) => `Days off this month: ${n}`, "end":"End of day","title":"Holiday / day off","make":"Make this day a day off","remove":"Remove day off","select":"Select days","name":"Name (optional)"},
  scheduleExceptions: {"title":"Exceptions","from":"From","to":"To","label":"Name","all":"All repeats","selected":"Selected repeats","add":"Add exception","remove":"Delete exception","affected":"Affected days","lessons":"blocks","noClasses":"No classes"},
@@ -65,8 +65,6 @@ export const shared = {
   nav: { grades: 'Grades', timeReport: 'Time report', routines: 'Routines', bills: 'Bills', home: 'Overview', inbox: 'Tasks', countdown: 'Countdown', boards: 'Boards', today: 'Today', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year', focus: 'Focus', habits: 'Habits', metrics: 'Metrics', shutdown: 'Shutdown', settings: 'Settings', more: 'More' },
 
   save: { loading: 'Loading…', saved: 'Saved', saving: 'Saving…', unsaved: 'Saving…', error: 'Not saved', conflict: 'Updated from another device', offline: 'Offline' },
-  offlineNotice: 'You are offline. Your changes are kept on this screen and will be saved when the connection is back.',
-  conflictNotice: 'This page was changed on another device. You are now seeing that version.',
   errorKept: 'Your last changes are kept on this screen.',
   somethingWrong: 'Something went wrong.',
   loadFailed: 'Could not load this. Check your connection.',

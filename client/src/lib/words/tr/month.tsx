@@ -19,5 +19,4 @@ export const month: typeof EnglishArea = {
   prevMonth: 'Önceki ay', nextMonth: 'Sonraki ay', thisMonth: 'Bu ay',
   monthCalendar: 'Ay görünümü',
   legendShutdown: 'Kapanış tamam', legendHabits: 'Yapılan alışkanlıklar', legendDate: 'Hatırlanacak tarih',
-  monthsOfQuarter: 'Aylar',
 };

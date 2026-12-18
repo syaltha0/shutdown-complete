@@ -6,13 +6,9 @@ export const overview: typeof EnglishArea = {
   helloFirst: (time: string) => `İlk blok ${time} saatinde`, helloNext: (label: string, time: string) => `Sırada: ${label} · ${time}`,
   helloClose: 'Günü rahat bir kafayla kapat.', helloMakeRoom: 'Bugün önem verdiklerine yer aç.',
   helloTasksDone: (tasks: number) => `${tasks} görev tamamlandı`, helloClosedAt: (t: string) => `Kapanış ${t}`, helloSummary: (tasks: number, focus: string) => `${tasks} görev tamamlandı · ${focus} odaklanıldı`, helloFocusError: 'Odak başlatılamadı. Tekrar dene.',
-  overviewToday: 'Bugün — planlanan ve yapılan', overviewOpen: 'Bugün açık kalanlar', overviewAhead: 'Yaklaşanlar', overviewRecent: 'Son günler',
-  overviewTasksEmpty: 'Bugün için görev yok', overviewTasksAllDone: 'Hepsi bitti', overviewTasksAdd: 'Görev ekle', overviewTasksMore: (n: number) => `+${n} görev daha`, overviewTaskFinished: (text: string) => `Tamamlandı: ${text}`,
-  overviewNoPlan: 'Bugün için plan yok', overviewDone: 'Bitti', overviewNothingOpen: 'Bugün açık kalan bir şey yok', overviewShutdown: 'Kapanış yapılmadı',
-  overviewNoHistory: 'Tamamladığın günler burada görünecek.', overviewLegend: 'Gün · derin odak · kapanış · görevler · alışkanlıklar',
-  overviewMetric: (name: string) => `${name}: kaydedilmedi`,
-  overviewSummary: (done: number, total: number, focus: string, tasks: number, all: number) => `${total} bloktan ${done} bitti · ${focus} odak · ${all} görevden ${tasks} bitti`,
-  overviewWeek: (focus: string, streak: number) => `Bu hafta: ${focus} odak · ${streak} günlük kapanış serisi`,
+  
+  overviewTasksAdd: 'Görev ekle', 
+  
   bento: {
     today: 'Bugün',
     tasksLine: (open: number, done: number, inbox: number | null) => `${open} açık · ${done} bitti${inbox == null ? '' : ` · gelen kutusunda ${inbox}`}`,
@@ -128,10 +124,6 @@ export const overview: typeof EnglishArea = {
     tasksProgress: (done: number, total: number) => `${done}/${total} tamamlandı`,
     tasksReady: 'Bugüne küçük bir adımla başla.',
   },
-  homeTitle: 'Genel bakış', openToday: 'Bugünü aç', homeClosed: 'Gün kapandı. Gerisi yarına kadar bekleyebilir.',
-  homePlanned: (n, total, deep) => `${n} blok · ${total} planlı · ${deep} derin odak`,
-  homeNow: 'Şimdi', homeNext: 'Sırada', homeStartsIn: (d) => `${d} sonra başlıyor`,
-  homeDone: 'Bugünün planı geride kaldı.', homeEmpty: 'Bugün için henüz plan yok.',
-  homeLeft: 'Bugün kalanlar', homeNoTasks: 'Bugün görev yok. Aşağıya bir tane yaz.',
-  comingUp: 'Yaklaşanlar', nothingComing: 'Önümüzdeki üç haftada bir şey yok. Sınavları ve tarihleri Ay ekranından ekle.',
+  homeTitle: 'Genel bakış', 
+  
 };

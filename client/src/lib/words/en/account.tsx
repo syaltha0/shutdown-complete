@@ -47,13 +47,7 @@ serverStatus: { mailOff: 'Password recovery needs help from the server owner.', 
   // sign in
   signInSub: 'Your time-block planner. Sign in to plan the day.',
   password: 'Password', signIn: 'Sign in', signingIn: 'Signing in…',
-  wrongPassword: 'That password is not right.',
-  tooMany: 'Too many attempts. Try again in 15 minutes.',
-  couldNotSignIn: 'Could not sign in.',
-  otherLang: 'Türkçe',
   session: 'Session',
-  sessionAbout: 'Sign out of the planner on this device. The password is set on the server.',
-  signOut: 'Sign out',
   dav: {
     duplicateWarning: 'Syncing the same list through two accounts can show duplicate tasks.',
     viaNextcloud: 'Via Nextcloud', publishDirect: 'Also show in task apps',

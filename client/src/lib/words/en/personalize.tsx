@@ -57,7 +57,6 @@ export const personalize = {
   },
   dailyProfile: 'Daily flow', allProfile: 'Everything', profileChoice: 'Choose your features',
   featuresTitle: 'Features',
-  featureOffNote: 'Turning off keeps your data; everything is there when you turn it back on.',
   featuresAbout: 'Turn off what you do not use to hide it from the menu, shortcuts and overview.',
   featureNames: {
     grades: ['Grades', 'Track course grades and see what you need to reach your targets.'],

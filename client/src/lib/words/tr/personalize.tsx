@@ -58,7 +58,6 @@ export const personalize: typeof EnglishArea = {
   },
   dailyProfile: 'Günlük akış', allProfile: 'Hepsi', profileChoice: 'Özelliklerini seç',
   featuresTitle: 'Özellikler',
-  featureOffNote: 'Kapatmak veriyi silmez; açınca her şey yerinde.',
   featuresAbout: 'Kullanmadığını kapat: menüden, kısayollardan ve genel bakıştan kalkar.',
   featureNames: {
     grades: ['Ders notları', 'Ders notlarını takip et, hedefine ulaşmak için hangi notları alman gerektiğini gör.'],

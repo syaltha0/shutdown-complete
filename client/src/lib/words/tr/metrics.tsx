@@ -3,8 +3,6 @@ import type { metrics as EnglishArea } from '../en/metrics';
 
 export const metrics: typeof EnglishArea = {
   metricsTitle: 'Metrikler', metric: 'Metrik', period: 'Dönem', eightWeeks: '8 hafta',
-  noMetricsDefined: 'Tanımlı metrik yok.',
-  addOneInSettings: 'Ayarlar’dan ekle',
   daysThisWeek: 'Bu hafta gün', thisWeekKpi: 'Bu hafta',
   againstFive: (v) => `haftalık hedef ${v}`,
   daysLogged: 'Kayıtlı gün', dailyAverage: 'Günlük ortalama',
@@ -16,7 +14,6 @@ export const metrics: typeof EnglishArea = {
   streak: 'Kapanış serisi',
   workdays: () => 'gün',
   inARow: 'art arda, bugüne kadar',
-  daysPerWeek: (name) => `${name}, haftada kaç gün`,
   perWorkday: (name) => `${name}, gün başına`,
   thisWeekInBlue: 'bu hafta mavi',
   wk: (n) => `H${n}`,
