@@ -141,6 +141,7 @@ try {
   await press('s-rail-mode', 'On hover');
   await saveSettings(page);
   await page.locator('.app.app-rail-hover').waitFor();
+  assert.equal(await page.locator('nav.rail .rail-toggle').count(), 0, 'no toggle when the rail opens on hover');
   await page.locator('nav.rail a.rail-item[href="/"]').hover();
   await settled(220);
   assert.equal(await mainLeft(), left, 'on hover the page does not move');
