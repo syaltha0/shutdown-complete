@@ -72,7 +72,7 @@ export function Home() {
           const def = homeRegistry[card.id];
           const content = data.ready ? <def.Render key={card.id} {...data} options={def.normalizeOptions(card.options)} /> : null;
           if (!layout && !session) return content ?? <section key={card.id} className={`panel ${def.className}`} />;
-          return <CardShell key={card.id} card={card} title={def.title(T)} scrollLabel={layout ? def.title(T) : undefined}
+          return <CardShell key={card.id} card={card} title={def.title(T, card.options)} scrollLabel={layout ? def.title(T, card.options) : undefined}
             className={layout ? undefined : card.id === 'today' ? 'b-open b-today' : def.className}
             controls={session && <HomeCardControls card={card} editor={editor} />}>{content}</CardShell>;
         })}

@@ -12,13 +12,13 @@ import { Streak } from './Streak';
 import { Ahead } from './Ahead';
 import { LastDays } from './LastDays';
 import { Weeks } from './Weeks';
-import { AheadOptions, HabitsOptions, RecentOptions, StreakOptions, TodayOptions, WeeksOptions } from './options';
+import { AHEAD_DAYS, AheadOptions, HabitsOptions, pick, RECENT_DAYS, RecentOptions, StreakOptions, TodayOptions, WEEKS, WeeksOptions } from './options';
 import { BillsCard, GradesCard, NoteCard, RoutinesCard, TimeWeekCard } from './extra';
 
 type Words = ReturnType<typeof useT>;
 type OptionEditorProps = { options: HomeOptions; update: (options: HomeOptions) => void };
 interface CardDefinition<Id extends HomeCardId> {
-  title: (words: Words) => string;
+  title: (words: Words, options?: HomeOptions) => string;
   description: (words: Words) => string;
   available: (settings: Settings) => boolean;
   className: string;
@@ -43,9 +43,10 @@ export const homeRegistry = {
   today: card('today', 'b-today', Today, T => T.bento.today, undefined, TodayOptions),
   focus: card('focus', 'b-focus', FocusToday, T => T.bento.focus),
   streak: card('streak', 'b-streak', Streak, T => T.streak, undefined, StreakOptions),
-  ahead: card('ahead', 'b-ahead', Ahead, T => T.bento.ahead, undefined, AheadOptions),
-  recent: card('recent', 'b-recent', LastDays, T => T.bento.recent, undefined, RecentOptions),
-  weeks: card('weeks', 'b-heat', Weeks, T => T.bento.weeks, undefined, WeeksOptions),
+  // titles follow the range a card shows, so its menu and label match its heading
+  ahead: card('ahead', 'b-ahead', Ahead, (T, o) => { const n = pick(o, 'days', AHEAD_DAYS, 14); return n === 14 ? T.bento.ahead : T.bento.aheadDays(n); }, undefined, AheadOptions),
+  recent: card('recent', 'b-recent', LastDays, (T, o) => { const n = pick(o, 'days', RECENT_DAYS, 7); return n === 7 ? T.bento.recent : T.bento.recentDays(n); }, undefined, RecentOptions),
+  weeks: card('weeks', 'b-heat', Weeks, (T, o) => { const n = pick(o, 'weeks', WEEKS, 12); return n === 12 ? T.bento.weeks : T.bento.weeksN(n); }, undefined, WeeksOptions),
   routines: card('routines', 'b-routines', RoutinesCard, T => T.nav.routines, settings => featureOn(settings, 'routines')),
   bills: card('bills', 'b-bills', BillsCard, T => T.nav.bills, settings => featureOn(settings, 'bills')),
   grades: card('grades', 'b-grades', GradesCard, T => T.nav.grades, settings => featureOn(settings, 'grades')),

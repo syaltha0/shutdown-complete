@@ -44,7 +44,7 @@ export function HomeCardControls({ card, editor }: {
   card: HomeEntry & { id: HomeCardId }; editor: ReturnType<typeof useHomeEditor>;
 }) {
   const T = useT(), W = T.homeEdit;
-  const def = homeRegistry[card.id], title = def.title(T);
+  const def = homeRegistry[card.id], title = def.title(T, card.options);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const visible = editor.visible(editor.layout ?? editor.seed);
