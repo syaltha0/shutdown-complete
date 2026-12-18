@@ -11,6 +11,8 @@ const lastWeek = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDa
 try {
   for (const [lang, file, heading] of [['en', `week-review-${lastWeek}.md`, /^# Week \d+ in review$/m], ['tr', `haftalik-inceleme-${lastWeek}.md`, /^# \d+\. haftanın özeti$/m]]) {
     const api = await demoAccount(client(s.url), { lang });
+    // with Time report on, the file also says where the week's time went
+    const st = (await api.get('settings')).value; await api.put('settings', { ...st, features: { ...st.features, timeReport: true } });
     const c = await b.newContext({ viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce', acceptDownloads: true });
     await c.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: s.url }]);
     const p = await c.newPage();
@@ -34,6 +36,7 @@ try {
     check(text.includes(span), `${lang}: the file carries the week's span (${span})`);
     check(text.includes(focused) && text.includes(closed), `${lang}: focused (${focused}) and closed days (${closed}) match the screen`);
     check((text.match(/^\| .+ \| .+ \| .+ \| .+ \|$/gm) || []).length === 8, `${lang}: a header row and seven day rows`);
+    check(text.includes(lang === 'en' ? '## Where the time went' : '## Zaman nereye gitti'), `${lang}: the time summary is in the file`);
     await c.close();
   }
 } finally { await b.close(); s.stop(); }

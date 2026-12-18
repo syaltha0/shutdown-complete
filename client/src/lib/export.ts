@@ -133,7 +133,9 @@ type ReviewForExport = {
   plan: { done: number; total: number }; focusOn: { name: string; minutes: number }[]; habits: { name: string; days: number }[];
 };
 /** One week's review as Markdown, from the numbers already shown on the Week Review screen. */
-export function weekReviewMarkdown(r: ReviewForExport, labels: { title: string; span: string; experiment?: string; day: (date: string) => string; hours: (m: number) => string }, T: Words) {
+export function weekReviewMarkdown(r: ReviewForExport, labels: { title: string; span: string; experiment?: string; day: (date: string) => string; hours: (m: number) => string;
+  /** where the week's time went (Time report on): total, plan against it, the largest projects */
+  time?: { total: number; planned?: number; projects: { name: string; minutes: number }[] } }, T: Words) {
   const W = T.review, M = W.md;
   const out = [`# ${md(labels.title)}`, '', labels.span, ''];
   out.push(`- ${M.focused}: ${labels.hours(r.totals.focused)} (${M.deepPlanned}: ${labels.hours(r.totals.deep)})`);
@@ -144,6 +146,12 @@ export function weekReviewMarkdown(r: ReviewForExport, labels: { title: string; 
   out.push('', `## ${W.byDay}`, '', `| ${M.day} | ${M.planned} | ${M.focused} | ${M.closed} |`, '|---|---|---|---|');
   for (const d of r.days) out.push(`| ${labels.day(d.date)} | ${labels.hours(d.planned)} | ${labels.hours(d.focused)} | ${d.shutdown ? T.yes : '—'} |`);
   if (r.focusOn.length) { out.push('', `## ${W.where}`, ''); for (const x of r.focusOn) out.push(`- ${md(x.name)}: ${labels.hours(x.minutes)}`); }
+  if (labels.time && labels.time.total > 0) {
+    const R = T.timeReport;
+    out.push('', `## ${R.weekSummary}`, '', `- ${R.total}: ${labels.hours(labels.time.total)}`);
+    if (labels.time.planned != null) out.push(`- ${R.plan}: ${R.planDetail(labels.hours(labels.time.planned), labels.hours(labels.time.total))}`);
+    for (const p of labels.time.projects) out.push(`- ${md(p.name || R.noProject)}: ${labels.hours(p.minutes)}`);
+  }
   if (r.habits.length) { out.push('', `## ${W.habits}`, ''); for (const h of r.habits) out.push(`- ${md(h.name)}: ${h.days}/7`); }
   // one line, as typed in its field; an imported multi-line value must not turn into Markdown rules or headings
   if (labels.experiment?.trim()) out.push('', `## ${T.experiment.label}`, '', md(labels.experiment.replace(/\s+/g, ' ').trim()).replace(/^([-+=]|\d+\.)/, '\\$1'));

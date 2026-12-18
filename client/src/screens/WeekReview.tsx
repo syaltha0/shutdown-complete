@@ -96,6 +96,10 @@ export function WeekReview({ id }: { id: string }) {
         <div className="title-actions">
           <button type="button" className="btn ghost" disabled={!r || !week} onClick={() => r && week && downloadText(W.file(id), weekReviewMarkdown(r, {
             title: W.title(weekNumber(id)), span: rangeLabel(r.from, r.to), experiment: week?.experiment, day: weekdayShort, hours,
+            time: timeReportOn && daily.docs ? (() => {
+              const rep = aggregate(daily.docs, { from: r.from, to: r.to }, { day: today(), minutes: nowMinutes() });
+              return { total: rep.total, planned: rep.plan?.planned, projects: [...rep.bySubject].sort(([, a], [, b]) => b.minutes - a.minutes).slice(0, 5).map(([name, v]) => ({ name, minutes: v.minutes })) };
+            })() : undefined,
           }, T))}>{W.download}</button>
           <a className="btn" href={`/week/${id}`} onClick={onLinkClick}>{W.toWeek}</a>
           <div className="stepper">
