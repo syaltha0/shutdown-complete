@@ -1,26 +1,39 @@
 import { MARK } from '../lib/mark';
-// One outline icon set, 1.5px stroke, drawn on a 20px box.
+// One outline icon set, 1.5px stroke. The navigation icons come from Lucide (ISC, see THIRD_PARTY_NOTICES.md); the rest are our own.
 const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
+/** Lucide “graduation-cap” (ISC) */
 export const IconGrades = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
-    <path d="M3 9l9-5 9 5-9 5-9-5Zm4 2.2v5c3 2.4 7 2.4 10 0v-5M21 9v6" />
+    <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+    <path d="M22 10v6" />
+    <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
   </svg>
 );
+/** Lucide “chart-pie” (ISC) */
 export const IconTimeReport = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 7v5l3 2" />
+    <path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" />
+    <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
   </svg>
 );
+/** Lucide “list-checks” (ISC) */
 export const IconRoutines = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
-    <path d="m4 7 1.5 1.5L8 6m-4 7 1.5 1.5L8 12m-4 7 1.5 1.5L8 18M12 7h8m-8 6h8m-8 6h8" />
+    <path d="M13 5h8" />
+    <path d="M13 12h8" />
+    <path d="M13 19h8" />
+    <path d="m3 17 2 2 4-4" />
+    <path d="m3 7 2 2 4-4" />
   </svg>
 );
+/** Lucide “receipt-text” (ISC) */
 export const IconBills = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
-    <path d="M6 4h12v16l-3-2-3 2-3-2-3 2V4Zm3 5h6m-6 4h6" />
+    <path d="M13 16H8" />
+    <path d="M14 8H8" />
+    <path d="M16 12H8" />
+    <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" />
   </svg>
 );
 
@@ -34,45 +47,78 @@ export const Mark = () => (
   </svg>
 );
 
+/** Lucide “calendar-clock” (ISC) */
 export const IconDay = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <rect x="3" y="3.5" width="14" height="13.5" rx="2" />
-    <path d="M3 7.5h14M7 2v3M13 2v3M6.5 10.5h4M6.5 13.5h7" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M16 2v3" />
+    <path d="M17 15.5v1.7l1 .625" />
+    <path d="M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935" />
+    <path d="M3 9h9.873" />
+    <path d="M8 2v3" />
+    <circle cx="17" cy="17" r="5" />
   </svg>
 );
+/** Lucide “calendar-range” (ISC) */
 export const IconWeek = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <rect x="3" y="3.5" width="14" height="13.5" rx="2" />
-    <path d="M6.5 8h1M6.5 11h1M6.5 14h1M9.5 8h4M9.5 11h4M9.5 14h4" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M16 2v3" />
+    <path d="M3 9h18" />
+    <path d="M8 2v3" />
+    <path d="M17 13h-6" />
+    <path d="M13 17H7" />
+    <path d="M7 13h.01" />
+    <path d="M17 17h.01" />
   </svg>
 );
+/** Lucide “goal” (ISC) */
 export const IconQuarter = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <circle cx="10" cy="10" r="7" />
-    <path d="M10 3v7h7" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M12 13V2l8 4-8 4" />
+    <path d="M20.561 10.222a9 9 0 1 1-12.55-5.29" />
+    <path d="M8.002 9.997a5 5 0 1 0 8.9 2.02" />
   </svg>
 );
+/** Lucide “chart-line” (ISC) */
 export const IconMetrics = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <path d="M3 17h14M5.5 14V9M10 14V5M14.5 14v-3" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+    <path d="m19 9-5 5-4-4-3 3" />
   </svg>
 );
+/** Lucide “power” (ISC) */
 export const IconShutdown = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <path d="M10 2.5v6.5M6 5.2a6 6 0 1 0 8 0" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M12 2v10" />
+    <path d="M18.4 6.6a9 9 0 1 1-12.77.04" />
   </svg>
 );
+/** Lucide “keyboard” (ISC) */
 export const IconKeyboard = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <rect x="2.5" y="5" width="15" height="10" rx="2" />
-    <path d="M6 8.5h.01M9 8.5h.01M12 8.5h.01M15 8.5h.01M7 11.5h6" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M10 8h.01" />
+    <path d="M12 12h.01" />
+    <path d="M14 8h.01" />
+    <path d="M16 12h.01" />
+    <path d="M18 8h.01" />
+    <path d="M6 8h.01" />
+    <path d="M7 16h10" />
+    <path d="M8 12h.01" />
+    <rect width="20" height="16" x="2" y="4" rx="2" />
   </svg>
 );
+/** Lucide “sliders-horizontal” (ISC) */
 export const IconSettings = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <path d="M3 6h8M15 6h2M3 14h2M9 14h8" />
-    <circle cx="13" cy="6" r="2" />
-    <circle cx="7" cy="14" r="2" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M10 5H3" />
+    <path d="M12 19H3" />
+    <path d="M14 3v4" />
+    <path d="M16 17v4" />
+    <path d="M21 12h-9" />
+    <path d="M21 19h-5" />
+    <path d="M21 5h-7" />
+    <path d="M8 10v4" />
+    <path d="M8 12H3" />
   </svg>
 );
 export const IconLeft = () => (
@@ -106,29 +152,41 @@ export const IconX = () => (
 export const IconRevise = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M4 6h9M4 10h5M12 10l4 4M16 10l-4 4" /></svg>
 );
+/** Lucide “calendar-days” (ISC) */
 export const IconMonth = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <rect x="3" y="3.5" width="14" height="13.5" rx="2" />
-    <path d="M3 7.5h14M7.7 7.5v9.5M12.3 7.5v9.5M3 10.7h14M3 13.9h14" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M8 2v3" />
+    <path d="M16 2v3" />
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M3 9h18" />
+    <path d="M8 13h.01" />
+    <path d="M12 13h.01" />
+    <path d="M16 13h.01" />
+    <path d="M8 17h.01" />
+    <path d="M12 17h.01" />
+    <path d="M16 17h.01" />
   </svg>
 );
+/** Lucide “timer” (ISC) */
 export const IconFocus = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <circle cx="10" cy="11" r="6.5" />
-    <path d="M10 7.5V11l2.2 1.6M8 2.5h4" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <line x1="10" x2="14" y1="2" y2="2" />
+    <line x1="12" x2="15" y1="14" y2="11" />
+    <circle cx="12" cy="14" r="8" />
   </svg>
 );
+/** Lucide “repeat” (ISC) */
 export const IconHabits = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <rect x="3" y="3" width="5.5" height="5.5" rx="1.2" />
-    <rect x="11.5" y="3" width="5.5" height="5.5" rx="1.2" />
-    <rect x="3" y="11.5" width="5.5" height="5.5" rx="1.2" />
-    <path d="M12 14.2l1.6 1.6 3-3.4" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="m17 2 4 4-4 4" />
+    <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+    <path d="m7 22-4-4 4-4" />
+    <path d="M21 13v1a4 4 0 0 1-4 4H3" />
   </svg>
 );
 export const IconMore = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <circle cx="5" cy="10" r="1" /><circle cx="10" cy="10" r="1" /><circle cx="15" cy="10" r="1" />
+  <svg viewBox="0 0 20 20" aria-hidden="true">
+    <g fill="currentColor"><circle cx="4.5" cy="10" r="1.6" /><circle cx="10" cy="10" r="1.6" /><circle cx="15.5" cy="10" r="1.6" /></g>
   </svg>
 );
 export const IconPrint = () => (
@@ -140,6 +198,10 @@ export const IconPrint = () => (
 export const IconGrip = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><circle cx="7.5" cy="5" r="1.3" /><circle cx="12.5" cy="5" r="1.3" /><circle cx="7.5" cy="10" r="1.3" /><circle cx="12.5" cy="10" r="1.3" /><circle cx="7.5" cy="15" r="1.3" /><circle cx="12.5" cy="15" r="1.3" /></g></svg>
 );
+/** a drag handle lying down: two rows of three dots */
+export const IconGripHorizontal = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="7.5" r="1.3" /><circle cx="10" cy="7.5" r="1.3" /><circle cx="15" cy="7.5" r="1.3" /><circle cx="5" cy="12.5" r="1.3" /><circle cx="10" cy="12.5" r="1.3" /><circle cx="15" cy="12.5" r="1.3" /></g></svg>
+);
 export const IconTemplate = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><rect x="3" y="3" width="14" height="14" rx="2" /><path d="M6 7h8M6 10h5M6 13h6" /></svg>
 );
@@ -150,27 +212,44 @@ export const IconRepeat = () => (
   </svg>
 );
 
+/** Lucide “layout-dashboard” (ISC) */
 export const IconHome = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <path d="M3.5 9 10 3.5 16.5 9M5 7.8V16.5h3.5v-4.5h3v4.5H15V7.8" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <rect width="7" height="9" x="3" y="3" rx="1" />
+    <rect width="7" height="5" x="14" y="3" rx="1" />
+    <rect width="7" height="9" x="14" y="12" rx="1" />
+    <rect width="7" height="5" x="3" y="16" rx="1" />
   </svg>
 );
 
+/** Lucide “list-todo” (ISC) */
 export const IconInbox = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <path d="M3 11.5V15a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 17 15v-3.5M3 11.5 5 4.5h10l2 7M3 11.5h4l1 2h4l1-2h4" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M13 5h8" />
+    <path d="M13 12h8" />
+    <path d="M13 19h8" />
+    <path d="m3 17 2 2 4-4" />
+    <rect x="3" y="4" width="6" height="6" rx="1" />
   </svg>
 );
 
+/** Lucide “hourglass” (ISC) */
 export const IconHourglass = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <path d="M5.5 3h9M5.5 17h9M6.5 3c0 4 7 4 7 7s-7 3-7 7M13.5 3c0 4-7 4-7 7s7 3 7 7" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M5 22h14" />
+    <path d="M5 2h14" />
+    <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />
+    <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
   </svg>
 );
 
+/** Lucide “square-kanban” (ISC) */
 export const IconBoard = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}>
-    <rect x="3" y="3.5" width="4" height="13" rx="1.2" /><rect x="8.5" y="3.5" width="4" height="9" rx="1.2" /><rect x="14" y="3.5" width="3" height="6" rx="1.2" />
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M8 7v7" />
+    <path d="M12 7v4" />
+    <path d="M16 7v9" />
   </svg>
 );
 
@@ -189,8 +268,12 @@ export const IconTasks = () => (
 export const IconNotes = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M4 5h12M4 8.5h12M4 12h12M4 15.5h7" /></svg>
 );
+/** Lucide “search” (ISC) */
 export const IconSearch = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><circle cx="9" cy="9" r="5" /><path d="M13 13l3.5 3.5" /></svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="m21 21-4.34-4.34" />
+    <circle cx="11" cy="11" r="8" />
+  </svg>
 );
 export const IconDue = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><circle cx="10" cy="10" r="6.5" /><path d="M10 6.5V10l2.5 1.5" /></svg>
@@ -223,7 +306,17 @@ export const IconSteps = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M4 5h7M8 10h8M8 15h8M4 5v10h3M4 10h3" /></svg>
 );
 
-export const IconYear = () => <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><rect x="3" y="3.5" width="14" height="13.5" rx="2"/><path d="M3 7.5h14M7 2v3M13 2v3M6.5 10.5h1M10 10.5h1M13.5 10.5h.1M6.5 13.5h1M10 13.5h1M13.5 13.5h.1"/></svg>;
+/** Lucide “calendars” (ISC) */
+export const IconYear = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M12 2v2" />
+    <path d="M15.726 21.01A2 2 0 0 1 14 22H4a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2" />
+    <path d="M18 2v2" />
+    <path d="M2 13h2" />
+    <path d="M8 8h14" />
+    <rect x="8" y="3" width="14" height="14" rx="2" />
+  </svg>
+);
 /** A link that leaves the planner (opens in a new tab). */
 export const IconExternal = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M11.5 4H16v4.5M16 4l-7 7M14 11.5v3a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 4 14.5v-7A1.5 1.5 0 0 1 5.5 6h3" /></svg>
