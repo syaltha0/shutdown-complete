@@ -178,39 +178,47 @@ textarea.input { height: auto; padding: 8px 12px; line-height: 20px; resize: ver
   :root[data-density="compact"] { --row-height: 44px; --check-row-inset: 11px; }
 }
 
-/* Names in the sidebar (Personalize → Navigation): a wider desktop rail, each shortcut an icon and its name; the phone tab bar is unchanged */
+/* ---------- The desktop sidebar ----------
+   One geometry in every mode: each shortcut is a 40 px icon cell and its name, the rail clips what does not fit, so
+   collapsed it shows only the icons and opening it only widens it. Open (the toggle at its foot, or [ ), it pushes the
+   page aside and shows the app's name and section headings; "on hover" opens it over the page after a short pause. */
 @media (min-width: 861px) {
-  .app-rail-labels { --rail-width: 184px; }
-  .app-rail-labels .rail { align-items: stretch; padding-inline: 10px; }
-  .app-rail-labels .rail .mark { margin-inline-start: 2px; }
-  .app-rail-labels .rail-group, .app-rail-labels .rail .bottom { justify-items: stretch; }
-  .app-rail-labels .rail .sep { align-self: center; }
-  .app-rail-labels .rail-item { width: auto; grid-template-columns: 18px minmax(0, 1fr); justify-content: start; justify-items: start; column-gap: 12px; padding-inline: 11px; }
-  .app-rail-labels .rail-item .label { position: static; width: auto; height: auto; clip: auto; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-small); line-height: 1.2; }
-  .app-rail-labels .rail-item .tip { display: none; }
-  .app-rail-labels .rail .bottom button.rail-item { text-align: start; padding-inline: 11px; }
-}
+  .app { transition: grid-template-columns 220ms var(--ease-out); }
+  .app .rail { align-items: stretch; padding-inline: 8px; overflow: hidden auto; scrollbar-width: none; transition: width 220ms var(--ease-out), box-shadow 220ms var(--ease-out); }
+  .app .rail .mark { align-self: stretch; display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 10px; width: auto; margin-inline-start: 2px; color: var(--text); text-decoration: none; }
+  .app .rail .mark .rail-brand { overflow: hidden; white-space: nowrap; font-size: 15px; font-weight: 500; opacity: 0; transition: opacity 160ms var(--ease-out); }
+  .app .rail .sep { align-self: flex-start; margin-inline-start: 10px; }
+  .app .rail-heading { height: 0; margin: 0; overflow: hidden; padding-inline-start: 12px; color: var(--muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; opacity: 0; }
+  .app .rail-group, .app .rail .bottom { justify-items: stretch; }
+  /* nothing in the rail shrinks to fit; a rail taller than the window scrolls instead */
+  .app .rail > * { flex-shrink: 0; }
+  .app .rail-item { width: auto; min-width: 40px; grid-template-columns: 40px minmax(0, 1fr); place-items: center start; overflow: hidden; }
+  .app .rail-item > svg { justify-self: center; }
+  .app .rail-item .label { position: static; width: auto; height: auto; clip: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; opacity: 0; transition: opacity 120ms var(--ease-out); }
+  .app .rail-item .count { right: auto; left: 22px; }
+  .app .rail .bottom button.rail-item { padding: 0; text-align: start; }
 
-/* Sidebar "on hover" (the default): the icon rail opens to the right over the page, names beside the icons, after a short
-   pause so a pointer passing by does not open it; keyboard focus inside opens it too. The page never moves. */
+  /* open: wider, pushes the page; names, brand and headings fade in once it has room */
+  .app-rail-labels { --rail-width: 224px; }
+  .app-rail-labels .rail { padding-inline: 10px; }
+  .app-rail-labels .rail-item .tip { display: none; }
+  .app-rail-labels :is(.rail-item .label, .rail .mark .rail-brand) { opacity: 1; transition-delay: 90ms; }
+  .app-rail-labels .rail .sep { display: none; }
+  .app-rail-labels .rail-heading { height: auto; margin: 10px 0 2px; opacity: 1; transition: opacity 160ms var(--ease-out) 90ms; }
+  .app-rail-labels .rail-item[aria-current="page"] { font-weight: 500; }
+
+  .rail-toggle svg { transition: transform 220ms var(--ease-out); }
+}
+/* "on hover": collapsed until the pointer rests on it, then open over the page (the page never moves) */
 @media (min-width: 861px) and (hover: hover) {
-  .app-rail-hover .rail {
-    width: var(--rail-width); justify-self: start; align-items: stretch; padding-inline: 8px; overflow: hidden;
-    transition: width 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
-  }
-  .app-rail-hover .rail .mark { align-self: flex-start; margin-inline-start: 2px; }
-  .app-rail-hover .rail .sep { align-self: flex-start; margin-inline-start: 10px; }
-  .app-rail-hover .rail-group, .app-rail-hover .rail .bottom { justify-items: stretch; }
-  .app-rail-hover .rail-item { width: auto; min-width: 40px; grid-template-columns: 40px minmax(0, 1fr); place-items: center start; justify-items: center start; overflow: hidden; }
-  .app-rail-hover .rail-item > svg { justify-self: center; }
-  .app-rail-hover .rail-item .label { position: static; width: auto; height: auto; clip: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-small); opacity: 0; transition: opacity 120ms var(--ease-out); }
+  .app-rail-hover .rail { width: var(--rail-width); justify-self: start; }
   .app-rail-hover .rail-item .tip { display: none; }
-  .app-rail-hover .rail-item .count { right: auto; left: 22px; }
   .app-rail-hover .rail:is(:hover, :has(:focus-visible)) {
-    width: 200px; z-index: 30; box-shadow: var(--overlay-shadow, 0 12px 32px rgb(0 0 0 / 10%));
-    transition-delay: 140ms;
+    width: 224px; z-index: 30; box-shadow: var(--overlay-shadow, 0 12px 32px rgb(0 0 0 / 10%)); transition-delay: 160ms;
   }
-  .app-rail-hover .rail:is(:hover, :has(:focus-visible)) .rail-item .label { opacity: 1; transition-delay: 200ms; }
-  :root[data-motion="reduce"] .app-rail-hover .rail,
-  :root[data-motion="reduce"] .app-rail-hover .rail-item .label { transition: none; }
+  .app-rail-hover .rail:is(:hover, :has(:focus-visible)) :is(.rail-item .label, .mark .rail-brand) { opacity: 1; transition-delay: 220ms; }
+}
+:root[data-motion="reduce"] :is(.app, .app .rail, .app .rail-item .label, .app .rail .mark .rail-brand, .app .rail-heading, .rail-toggle svg) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.app, .app .rail, .app .rail-item .label, .app .rail .mark .rail-brand, .app .rail-heading, .rail-toggle svg) { transition: none; }
 }

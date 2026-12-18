@@ -14,7 +14,7 @@ import { useA } from './lib/i18n-auth';
 import { ScreenLoading } from './components/Common';
 import { canonicalDateId, monthOf, quarterOf, setDateFormat, setDayStart, setTimeFormat, setWeekStart, today, displayWeekOf as weekOf } from './lib/dates';
 import {
-  IconSearch, IconPlus, IconBoard, IconDay, IconFocus, IconHome, IconHourglass, IconInbox, IconHabits, IconMetrics, IconMonth, IconMore, IconQuarter, IconYear, IconSettings, IconShutdown, IconWeek, IconX, Mark, IconKeyboard, IconGrades, IconTimeReport, IconRoutines, IconBills } from './components/Icons';
+  IconSearch, IconPlus, IconBoard, IconSidebarClose, IconSidebarOpen, IconDay, IconFocus, IconHome, IconHourglass, IconInbox, IconHabits, IconMetrics, IconMonth, IconMore, IconQuarter, IconYear, IconSettings, IconShutdown, IconWeek, IconX, Mark, IconKeyboard, IconGrades, IconTimeReport, IconRoutines, IconBills } from './components/Icons';
 import { FocusRunner } from './components/FocusTimer';
 import { BlockReminders } from './components/Reminders';
 import { FriendsWatcher } from './components/Friends';
@@ -297,7 +297,20 @@ function Shell() {
     window.addEventListener('focus', refresh);
     return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, []);
-  const { settings } = useSettings();
+  const { settings, update: updateSettings } = useSettings();
+  // the desktop sidebar opens and collapses from its own button or [ ; the choice stays with the account
+  const railOpen = railMode(settings) === 'open';
+  const toggleRail = () => updateSettings(s => ({ ...s, nav: { ...s.nav, rail: railMode(s) === 'open' ? 'icons' : 'open', labels: undefined } }));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest('input, textarea, select, [contenteditable="true"], dialog[open]')) return;
+      e.preventDefault(); toggleRail();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const r = route(path, settings.startScreen);
   const dayCanvas = r?.el.type === Day;
   const T = useT();
@@ -402,15 +415,23 @@ function Shell() {
     <div className={`app app-rail-${railMode(settings) === 'open' ? 'labels' : railMode(settings)}`}>
       <nav className={personaItems.length ? 'rail rail-expanded' : 'rail'} aria-label="Shutdown Complete">
         <a href="/" className="mark" onClick={onLinkClick} title="Shutdown Complete">
-          <Mark /><span className="sr-only">Shutdown Complete</span>
+          <Mark /><span className="rail-brand" aria-hidden="true">Shutdown Complete</span><span className="sr-only">Shutdown Complete</span>
         </a>
         {customRailOrder ? <div className="rail-group" data-tour="nav-scales">{orderedRail.map(item => link(item))}</div> : <>
           <div className="rail-group">{[home, inbox].filter(showOnRail).map(item => link(item))}</div>
+          <span className="rail-heading" aria-hidden="true">{T.personalize.railPlan}</span>
           <div className="rail-group" data-tour="nav-scales">{plan.filter(showOnRail).map(item => link(item))}</div>
           <span className="sep" aria-hidden="true" />
+          <span className="rail-heading" aria-hidden="true">{T.personalize.railTools}</span>
           <div className="rail-group">{railTools.filter(showOnRail).map(item => link(item))}</div>
         </>}
         <div className="bottom">
+          <button type="button" className="rail-item rail-toggle" aria-expanded={railOpen} onClick={toggleRail}
+            aria-label={`${railOpen ? T.personalize.railCollapse : T.personalize.railExpand} ([)`}>
+            {railOpen ? <IconSidebarClose /> : <IconSidebarOpen />}
+            <span className="label" aria-hidden="true">{railOpen ? T.personalize.railCollapse : T.personalize.railExpand}</span>
+            <span className="tip" aria-hidden="true">{T.personalize.railExpand} · [</span>
+          </button>
           {/* the keyboard shortcuts, one click away for those who never press ? (user, 2026-11-17) */}
           <button type="button" className="rail-item rail-keys" onClick={() => window.dispatchEvent(new CustomEvent('sc:help'))} aria-label={`${T.keys.title} (?)`}><IconKeyboard /><span className="label" aria-hidden="true">{T.keys.title}</span><span className="tip" aria-hidden="true">{T.keys.title} · ?</span></button>
           {!customRailOrder && link(settingsItem)}

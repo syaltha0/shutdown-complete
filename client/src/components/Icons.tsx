@@ -198,6 +198,21 @@ export const IconPrint = () => (
 export const IconGrip = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><circle cx="7.5" cy="5" r="1.3" /><circle cx="12.5" cy="5" r="1.3" /><circle cx="7.5" cy="10" r="1.3" /><circle cx="12.5" cy="10" r="1.3" /><circle cx="7.5" cy="15" r="1.3" /><circle cx="12.5" cy="15" r="1.3" /></g></svg>
 );
+/** Lucide “panel-left-open” / “panel-left-close” (ISC): the sidebar toggle */
+export const IconSidebarOpen = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M9 3v18" />
+    <path d="m14 9 3 3-3 3" />
+  </svg>
+);
+export const IconSidebarClose = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M9 3v18" />
+    <path d="m16 15-3-3 3-3" />
+  </svg>
+);
 /** a drag handle lying down: two rows of three dots */
 export const IconGripHorizontal = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="7.5" r="1.3" /><circle cx="10" cy="7.5" r="1.3" /><circle cx="15" cy="7.5" r="1.3" /><circle cx="5" cy="12.5" r="1.3" /><circle cx="10" cy="12.5" r="1.3" /><circle cx="15" cy="12.5" r="1.3" /></g></svg>
