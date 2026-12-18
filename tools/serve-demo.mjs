@@ -2,7 +2,7 @@
 //   npm run build && node tools/serve-demo.mjs [--port 3200] [--lang en|tr]
 // Starts a throwaway server with a demo account (tools/lib) and a small proxy on --port that adds the demo session
 // cookie to every request, so http://localhost:3200/day/<date> opens already signed in. Add ?theme=dark (or light)
-// to any page to switch the theme on that browser. Ctrl+C stops it and deletes the temporary data.
+// to any page to switch the theme on that browser; without it the demo always opens in the light theme. Ctrl+C stops it and deletes the temporary data.
 // --full: every feature on, and the opt-in ones filled too (courses and grades, bills, routines, a project board).
 // --fresh: a new account that has not been through the first-run setup, so / shows it; add ?step=2 (or 3) to open the
 // setup at that step with sample answers (it writes the setup's own draft into the tab).
@@ -22,7 +22,7 @@ if (fresh) {
 } else api = await demoAccount(client(srv.url), { lang });
 if (full && !fresh) await fillEverything(api, lang);
 const target = new URL(srv.url);
-const THEME = '<script>(function(){var m=/[?&]theme=(dark|light|system)/.exec(location.search);if(m)try{localStorage.setItem("sc-theme",m[1])}catch(e){}'
+const THEME = '<script>(function(){var m=/[?&]theme=(dark|light|system)/.exec(location.search);try{localStorage.setItem("sc-theme",m?m[1]:"light")}catch(e){}'
   + 'var s=/[?&]step=(\\d)/.exec(location.search);if(s)try{var n=+s[1]-1;sessionStorage.setItem("sc-welcome-2",JSON.stringify({step:n,reached:n,person:"' + (lang === 'tr' ? 'Deniz' : 'Robin') + '",uses:["school","personal"],picked:["deep","exercise","sleep"],start:9,end:17,whole:false}))}catch(e){}})()</script>';
 
 createServer((req, res) => {

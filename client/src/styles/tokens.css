@@ -70,37 +70,39 @@
 
 /* dark: true neutral greys, elevation by lightness, the hue lifted so it reads on dark (taste-skill app-screens §9.3) */
 :root[data-theme="dark"] {
-  --ground: #0b0b0b;
-  --surface: #171717;
-  --raised: #242424;
-  --floating: #2c2c2c;
-  --active: #343434;
-  --border: #444444;
-  --rule: #303030;
-  --control: #666666;
-  --text: #f2f2f2;
-  --muted: #b5b5b5;
-  --faint: #a8a8a8;
-  --accent: #f2f2f2;
+  /* a soft dark, not black: the page a deep grey, cards a step lighter, text off-white (about 13:1) and secondary text
+     clearly greyer (about 6.5:1), so the two read apart without the glare of white on black (user, 2026-12-18) */
+  --ground: #161616;
+  --surface: #1e1e1e;
+  --raised: #282828;
+  --floating: #242424;
+  --active: #333333;
+  --border: #383838;
+  --rule: #2c2c2c;
+  --control: #5c5c5c;
+  --text: #e6e6e6;
+  --muted: #a3a3a3;
+  --faint: #9a9a9a;
+  --accent: #e6e6e6;
   --hue: var(--accent-dark, #5b93ef);
   --kb-list: var(--surface); --kb-card: var(--raised); --kb-dim: 38%;
-  --primary: #f2f2f2;
-  --primary-ink: #0b0b0b;
-  --primary-hover: #d9d9d9;
+  --primary: #e6e6e6;
+  --primary-ink: #161616;
+  --primary-hover: #cfcfcf;
   --positive: #3fc07a;
   --negative: #ef6b6b;
   --warning: #e5a93b;
   --pill-positive-bg: #172a1d; --pill-positive-ink: #5fd394;
   --pill-negative-bg: #2c1a1a; --pill-negative-ink: #ff8a8a;
   --pill-warning-bg: #2b2414; --pill-warning-ink: #e5a93b;
-  --pill-neutral-bg: #262626; --pill-neutral-ink: #d6d6d6;
-  --chart-1: #b5b5b5; --chart-2: #929292; --chart-3: var(--hue); --chart-muted: #666666;
-  --line-strong: #939393; --line-mid: #747474; --line-soft: #555555;
-  --ghost: rgba(255, 255, 255, 0.05);
+  --pill-neutral-bg: #2a2a2a; --pill-neutral-ink: #d0d0d0;
+  --chart-1: #a3a3a3; --chart-2: #7d7d7d; --chart-3: var(--hue); --chart-muted: #4d4d4d;
+  --line-strong: #8c8c8c; --line-mid: #6b6b6b; --line-soft: #4d4d4d;
+  --ghost: rgba(255, 255, 255, 0.04);
   --overlay-shadow: 0 16px 48px rgb(0 0 0 / 48%);
-  --overlay-scrim: rgb(0 0 0 / 54%);
+  --overlay-scrim: rgb(0 0 0 / 50%);
   --notice-border: #5c4a1c; --error-border: #5a2a2a;
-  --hatch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 2 2-2M0 8 8 0M6 10 10 6' stroke='%23333333' stroke-width='1'/%3E%3C/svg%3E");
+  --hatch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 2 2-2M0 8 8 0M6 10 10 6' stroke='%232f2f2f' stroke-width='1'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 :root[data-theme="dark"] .qr-box .qr { background: #ffffff; }
