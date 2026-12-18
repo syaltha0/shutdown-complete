@@ -637,7 +637,7 @@ button.bp-chip:hover { background: var(--raised); }
 
 /* Focus settings: section tabs that stay on top (opaque, so nothing shows through), and one cycle drawn to scale */
 .focus-config .fc-nav { position: sticky; top: 0; z-index: 2; display: flex; align-items: stretch; gap: 4px; padding: 5px 0; background: var(--surface); border-bottom: 1px solid var(--rule); }
-.fc-nav button { min-width: 0; padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--muted); font: inherit; cursor: pointer; line-height: 1.15; }
+.fc-nav button { min-width: 0; padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--muted); font: inherit; cursor: pointer; line-height: 1.15; transition: color var(--t-hover) var(--ease-out), background-color var(--t-hover) var(--ease-out); }
 .fc-nav button:hover { color: var(--text); background: var(--ground); }
 .fc-nav button.on { color: var(--text); border-color: var(--border); background: var(--ground); font-weight: 500; }
 .fc-nav button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }

@@ -25,7 +25,8 @@
 .tabs a { position: relative; padding: 10px 0; color: var(--muted); white-space: nowrap; transition: color var(--t-hover) var(--ease-out); }
 .tabs a:hover { color: var(--text); }
 .tabs a[aria-current="page"] { color: var(--text); font-weight: 500; }
-.tabs a[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--text); }
+.tabs a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--text); opacity: 0; transition: opacity var(--t-hover) var(--ease-out); }
+.tabs a[aria-current="page"]::after { opacity: 1; }
 
 .how-link { display: none; }
 @media (max-width: 900px) {

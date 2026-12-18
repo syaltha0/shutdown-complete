@@ -231,48 +231,57 @@ dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
 
 /* Keep native overlays in their top layer until their closing transition finishes. */
 :is(dialog.overlay-surface, dialog.hv-drawer, .kb-pop.overlay-pop[popover]) {
-  --overlay-shift: 0 6px;
+  --overlay-shift: none;
+  --overlay-scale: .97;
   opacity: 0;
   translate: var(--overlay-shift);
-  transition: opacity var(--t-press) var(--ease-out), translate var(--t-press) var(--ease-out),
-    visibility var(--t-press), display var(--t-press) allow-discrete, overlay var(--t-press) allow-discrete;
+  scale: var(--overlay-scale);
+  transition: opacity var(--t-exit) var(--ease-out), translate var(--t-exit) var(--ease-out), scale var(--t-exit) var(--ease-out),
+    display var(--t-exit) allow-discrete, overlay var(--t-exit) allow-discrete;
 }
-dialog.hv-drawer { --overlay-shift: 16px 0; }
+dialog.hv-drawer { --overlay-shift: 16px 0; --overlay-scale: 1; }
+.kb-pop.overlay-pop { --overlay-scale: .98; --pop-align: left; transform-origin: var(--pop-align) top; }
+.kb-pop.overlay-pop.right { --pop-align: right; }
+.kb-pop.overlay-pop[data-side="top"] { transform-origin: var(--pop-align) bottom; }
+.kb-pop.overlay-pop[data-side="left"] { transform-origin: right top; }
+.kb-pop.overlay-pop[data-side="right"] { transform-origin: left top; }
+.kb-pop.overlay-pop[data-side="center"] { transform-origin: center; }
 :is(dialog.overlay-surface[open], dialog.hv-drawer[open], .kb-pop.overlay-pop:popover-open) {
   animation: none;
   opacity: 1;
   translate: none;
-  transition-duration: var(--t-ui);
+  scale: none;
+  transition-duration: var(--t-enter);
 }
+dialog.overlay-surface.command-palette { --overlay-scale: .98; }
+dialog.overlay-surface.command-palette[open] { transition-duration: var(--t-press); }
 :is(dialog.overlay-surface, dialog.hv-drawer)::backdrop {
   opacity: 0;
-  transition: opacity var(--t-press) var(--ease-out), display var(--t-press) allow-discrete,
-    overlay var(--t-press) allow-discrete;
+  transition: opacity var(--t-exit) var(--ease-out), display var(--t-exit) allow-discrete,
+    overlay var(--t-exit) allow-discrete;
 }
 :is(dialog.overlay-surface, dialog.hv-drawer)[open]::backdrop {
   opacity: 1;
-  transition-duration: var(--t-ui);
+  transition-duration: var(--t-enter);
 }
 @starting-style {
   :is(dialog.overlay-surface[open], dialog.hv-drawer[open], .kb-pop.overlay-pop:popover-open) {
     opacity: 0;
     translate: var(--overlay-shift);
+    scale: var(--overlay-scale);
   }
   :is(dialog.overlay-surface, dialog.hv-drawer)[open]::backdrop { opacity: 0; }
 }
 /* reduced motion: overlays appear and leave at once, without the fade or the shift */
 :root[data-motion="reduce"] :is(dialog.overlay-surface, dialog.hv-drawer, .kb-pop.overlay-pop[popover]),
-:root[data-motion="reduce"] :is(dialog.overlay-surface, dialog.hv-drawer)::backdrop { transition: none; translate: none; }
+:root[data-motion="reduce"] :is(dialog.overlay-surface, dialog.hv-drawer)::backdrop { transition: none; translate: none; scale: none; }
 @media (prefers-reduced-motion: reduce) {
-  :is(dialog.overlay-surface, dialog.hv-drawer, .kb-pop.overlay-pop[popover]), :is(dialog.overlay-surface, dialog.hv-drawer)::backdrop { transition: none; translate: none; }
+  :is(dialog.overlay-surface, dialog.hv-drawer, .kb-pop.overlay-pop[popover]), :is(dialog.overlay-surface, dialog.hv-drawer)::backdrop { transition: none; translate: none; scale: none; }
 }
 @media (max-width: 699px) {
   dialog.overlay-surface.overlay-sheet,
   dialog.overlay-surface.quick-capture,
-  dialog.hv-drawer { --overlay-shift: 0 0; }
-}
-:root[data-motion="reduce"] :is(dialog.overlay-surface, dialog.hv-drawer, .kb-pop.overlay-pop[popover]) {
-  translate: none;
+  dialog.hv-drawer { --overlay-shift: 0 12px; --overlay-scale: 1; }
 }
 
 :root[data-theme="dark"] :is(.overlay-surface, .kb-pop, .settings-search-results, dialog.hv-drawer) {

@@ -28,7 +28,7 @@ export function ScreenLoading({ label, full }: { label?: string; full?: boolean 
 export function SaveStamp({ status }: { status: SaveStatus }) {
   const save = useT().save;
   const text = status === 'error' ? save[status] : '';
-  return <span className="stamp" role="status" aria-live="polite">{text}</span>;
+  return <span className="stamp" role="status" aria-live="polite">{text && <span className="m-fade">{text}</span>}</span>;
 }
 
 /** A part of a screen that could not load: says so and offers another try, instead of showing it as empty. */
