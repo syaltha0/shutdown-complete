@@ -300,8 +300,17 @@ function Shell() {
   const { settings, update: updateSettings } = useSettings();
   // the desktop sidebar opens and collapses from its own button or [ ; the choice stays with the account
   const railOpen = railMode(settings) === 'open';
-  // on hover: a click inside shuts the rail at once (no width animation into the page change) until the pointer leaves
-  const [railRest, setRailRest] = useState(false);
+  // on hover: the rail stays open while the pointer is on it, also across page changes. A view transition briefly
+  // covers the page, so the browser drops :hover mid-change; the state is kept here instead, and a leave only counts
+  // when the pointer is really gone a moment later.
+  const [railHover, setRailHover] = useState(false);
+  const railRef = useRef<HTMLElement>(null);
+  const railLeave = useRef(0);
+  const enterRail = () => { window.clearTimeout(railLeave.current); setRailHover(true); };
+  const leaveRail = () => {
+    window.clearTimeout(railLeave.current);
+    railLeave.current = window.setTimeout(() => { if (!railRef.current?.matches(':hover')) setRailHover(false); }, 320);
+  };
   const toggleRail = () => updateSettings(s => railMode(s) === 'hover' ? s : ({ ...s, nav: { ...s.nav, rail: railMode(s) === 'open' ? 'icons' : 'open', labels: undefined } }));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -415,9 +424,9 @@ function Shell() {
 
   return (
     <div className={`app app-rail-${railMode(settings) === 'open' ? 'labels' : railMode(settings)}`}>
-      <nav className={`rail${personaItems.length ? ' rail-expanded' : ''}${railRest ? ' rail-rest' : ''}`} aria-label="Shutdown Complete"
-        onClick={event => { if (railMode(settings) === 'hover' && (event.target as Element).closest('a, button')) setRailRest(true); }}
-        onPointerLeave={() => setRailRest(false)}>
+      <nav ref={railRef} className={`rail${personaItems.length ? ' rail-expanded' : ''}${railHover ? ' rail-hovered' : ''}`} aria-label="Shutdown Complete"
+        onPointerEnter={event => { if (event.pointerType === 'mouse' || event.pointerType === 'pen') enterRail(); }}
+        onPointerLeave={leaveRail}>
         <a href="/" className="mark" onClick={onLinkClick} title="Shutdown Complete">
           <Mark /><span className="rail-brand" aria-hidden="true">Shutdown Complete</span><span className="sr-only">Shutdown Complete</span>
         </a>

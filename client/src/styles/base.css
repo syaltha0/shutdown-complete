@@ -219,12 +219,11 @@ textarea.input { height: auto; padding: 8px 12px; line-height: 20px; resize: ver
 @media (min-width: 861px) and (hover: hover) {
   .app-rail-hover .rail { width: var(--rail-width); justify-self: start; }
   .app-rail-hover .rail-item .tip { display: none; }
-  .app-rail-hover .rail:not(.rail-rest):is(:hover, :has(:focus-visible)) {
+  /* open while the pointer is on it (kept by the app, so a page change does not shut it) or keyboard focus is inside */
+  .app-rail-hover .rail:is(.rail-hovered, :has(:focus-visible)) {
     width: 220px; z-index: 30; box-shadow: var(--overlay-shadow, 0 12px 32px rgb(0 0 0 / 10%)); transition-delay: 150ms;
   }
-  .app-rail-hover .rail:not(.rail-rest):is(:hover, :has(:focus-visible)) :is(.rail-item .label, .mark .rail-brand) { opacity: 1; transition-delay: 200ms; }
-  /* after a click inside: shut at once, no animation running into the page change */
-  .app-rail-hover .rail.rail-rest, .app-rail-hover .rail.rail-rest :is(.rail-item .label, .mark .rail-brand) { transition: none; }
+  .app-rail-hover .rail:is(.rail-hovered, :has(:focus-visible)) :is(.rail-item .label, .mark .rail-brand) { opacity: 1; transition-delay: 200ms; }
 }
 :root[data-motion="reduce"] :is(.app, .app .rail, .app .rail-item .label, .app .rail .mark .rail-brand, .app .rail-heading) { transition: none; }
 @media (prefers-reduced-motion: reduce) {

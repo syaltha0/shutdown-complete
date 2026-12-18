@@ -145,6 +145,14 @@ try {
   await page.locator('nav.rail a.rail-item[href="/"]').hover();
   await settled(220);
   assert.equal(await mainLeft(), left, 'on hover the page does not move');
+  // choosing a page keeps it open while the pointer stays on it, across the page change
+  await page.locator('nav.rail a.rail-item[href^="/day/"]').click();
+  await page.waitForURL('**/day/**');
+  await page.waitForTimeout(800);
+  assert.equal(await railWidth(), 220, 'still open after choosing a page');
+  await page.mouse.move(900, 500);
+  await settled(56);
+  await open();
   await page.mouse.move(900, 500);
   await settled(56);
   await press('s-rail-mode', 'Collapsed');
