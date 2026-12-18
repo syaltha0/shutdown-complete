@@ -302,7 +302,7 @@ function Shell() {
   const railOpen = railMode(settings) === 'open';
   // on hover: a click inside shuts the rail at once (no width animation into the page change) until the pointer leaves
   const [railRest, setRailRest] = useState(false);
-  const toggleRail = () => updateSettings(s => ({ ...s, nav: { ...s.nav, rail: railMode(s) === 'open' ? 'icons' : 'open', labels: undefined } }));
+  const toggleRail = () => updateSettings(s => railMode(s) === 'hover' ? s : ({ ...s, nav: { ...s.nav, rail: railMode(s) === 'open' ? 'icons' : 'open', labels: undefined } }));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
@@ -430,12 +430,13 @@ function Shell() {
           <div className="rail-group">{railTools.filter(showOnRail).map(item => link(item))}</div>
         </>}
         <div className="bottom">
-          <button type="button" className="rail-item rail-toggle" aria-expanded={railOpen} onClick={toggleRail} title={railOpen ? T.personalize.railCollapse : undefined}
+          {/* on hover the rail opens by itself: no toggle there */}
+          {railMode(settings) !== 'hover' && <button type="button" className="rail-item rail-toggle" aria-expanded={railOpen} onClick={toggleRail} title={railOpen ? T.personalize.railCollapse : undefined}
             aria-label={`${railOpen ? T.personalize.railCollapse : T.personalize.railExpand} ([)`}>
             {railOpen ? <IconSidebarClose /> : <IconSidebarOpen />}
             <span className="label" aria-hidden="true">{railOpen ? T.personalize.railCollapse : T.personalize.railExpand}</span>
             <span className="tip" aria-hidden="true">{T.personalize.railExpand} · [</span>
-          </button>
+          </button>}
           {/* the keyboard shortcuts, one click away for those who never press ? (user, 2026-11-17) */}
           <button type="button" className="rail-item rail-keys" onClick={() => window.dispatchEvent(new CustomEvent('sc:help'))} aria-label={`${T.keys.title} (?)`}><IconKeyboard /><span className="label" aria-hidden="true">{T.keys.title}</span><span className="tip" aria-hidden="true">{T.keys.title} · ?</span></button>
           {!customRailOrder && link(settingsItem)}
