@@ -3,6 +3,7 @@ import { useT } from '../lib/i18n';
 import { uid, type Item } from '../lib/model';
 import { IconGrip, IconPlus, IconSteps, IconX } from './Icons';
 import { insertAt, offerUndo } from '../lib/undo';
+import { useListMotion } from '../lib/motion';
 
 /**
  * The paper planner's checkbox rows: tick, edit in place, Enter adds the next one. A row can hold smaller steps
@@ -39,6 +40,8 @@ export function Checklist({
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const stepsOpen = (it: Item) => shown[it.id] ?? !!it.steps?.some((x) => !x.done);
   const rowRefs = useRef(new Map<string, HTMLLIElement>());
+  const list = useRef<HTMLUListElement>(null);
+  const animateRows = useListMotion(list, items.map(item => item.id));
   const addStep = (it: Item) => {
     setShown((m) => ({ ...m, [it.id]: true }));
     window.setTimeout(() => rowRefs.current.get(it.id)?.querySelector<HTMLInputElement>('.row-steps .adder input')?.focus(), 0);
@@ -54,7 +57,10 @@ export function Checklist({
     remove(it.id);
     if (it.text.trim()) offerUndo(T.deleted(it.text), () => latest.current.onChange(insertAt(latest.current.items, at, it)));
   };
-  const remove = (id: string) => onChange(items.filter((i) => i.id !== id));
+  const remove = (id: string) => {
+    animateRows(id);
+    onChange(items.filter((i) => i.id !== id));
+  };
   const add = () => {
     const text = draft.trim();
     if (!text) return;
@@ -63,7 +69,7 @@ export function Checklist({
   };
 
   return (
-    <ul className={`checklist${nested ? ' nested' : ''}`} aria-label={label}>
+    <ul className={`checklist m-list${nested ? ' nested' : ''}`} aria-label={label} ref={list}>
       {items.map((it, idx) => {
         const change = (p: Partial<Item>) => set(it.id, p);
         const lineBits = line?.(it, change);
@@ -71,7 +77,7 @@ export function Checklist({
         const sd = st.filter((x) => x.done).length;
         const open = steps && stepsOpen(it);
         return (
-        <li key={it.id} ref={(el) => { if (el) rowRefs.current.set(it.id, el); else rowRefs.current.delete(it.id); }}
+        <li key={it.id} data-motion-row={it.id} ref={(el) => { if (el) rowRefs.current.set(it.id, el); else rowRefs.current.delete(it.id); }}
           className={`check-row${it.done ? ' done' : ''}${onGrab ? ' grabbable' : ''}`}>
           {onGrab && onSchedule && !readOnly && (
             <button type="button" className="grip" aria-label={T.scheduleTask(it.text || T.untitled)} title={T.dragTask(it.text || T.untitled)}

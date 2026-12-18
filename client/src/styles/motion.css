@@ -17,6 +17,25 @@
 .canvas .settings-frame [data-stagger] { animation: none; }
 @keyframes surface-in { from { opacity: 0; translate: 0 6px; } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
+.m-fade { animation: fade-in var(--t-hover) var(--ease-out) backwards; }
+.m-rise, .undo-note { animation: toast-in var(--t-enter) var(--ease-out) backwards; }
+.m-collapse { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--t-exit) var(--ease-in-out), opacity var(--t-exit) var(--ease-out); }
+.m-collapse > * { min-height: 0; overflow: hidden; }
+.m-collapse[data-collapsed] { grid-template-rows: 0fr; opacity: 0; }
+
+/* The committed list occupies its final space. Only an inert copy of a departing row is clipped. */
+.m-list { position: relative; }
+.m-list > .m-ghost {
+  position: absolute;
+  inset: var(--ghost-y) auto auto var(--ghost-x);
+  width: var(--ghost-w);
+  height: var(--ghost-h);
+  z-index: 1;
+  margin: 0;
+  pointer-events: none;
+  background: var(--surface);
+  animation: none;
+}
 .notice, .draft, .announcement-bar { animation: fade-in var(--t-hover) var(--ease-out); }
 /* reduced motion: screens appear without the card entrance (a small press scale on controls stays: it is feedback, not travel) */
 :root[data-motion="reduce"] :is(.canvas [data-stagger], .notice, .draft, .announcement-bar, .undo-note) { animation: none; }
@@ -68,7 +87,7 @@
 .bb-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .bb-top .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bb-track { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
-.bb-track i { display: block; height: 100%; border-radius: 3px; background: var(--text); transform-origin: left; animation: grow-x 800ms var(--ease-out) both; animation-delay: 300ms; }
+.bb-track i { display: block; height: 100%; border-radius: 3px; background: var(--text); transition: width var(--t-emph) var(--ease-out); }
 @keyframes grow-x { from { transform: scaleX(0); } }
 .cal-row.cur .cal-day .hb i { background: var(--hue); }
 .focus-line { font-size: 15px; }
@@ -92,3 +111,23 @@
 /* Settings tabs remount their content: entrance and tick animations would replay on every tab switch */
 .canvas:has(> nav.tabs) [data-stagger], .canvas:has(> nav.tabs) .notice,
 .canvas:has(> nav.tabs) .invite-link { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root :is(.canvas, .canvas *, .rail, .rail *, .tabbar, .tabbar *, .undo-note, .undo-note *) {
+    animation: none !important;
+    transition: none !important;
+  }
+  :root :is(.canvas, .rail, .tabbar) *::before, :root :is(.canvas, .rail, .tabbar) *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  :root::view-transition-group(root), :root::view-transition-old(root), :root::view-transition-new(root) { animation: none !important; }
+}
+:root[data-motion="reduce"] .m-ghost { display: none; }
+:root[data-motion="reduce"] :is(.btn, .tab-item, .rail-item, .check):active { transform: none; }
+:root[data-motion="reduce"] input.switch:active::after { scale: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root .m-ghost { display: none; }
+  :root :is(.btn, .tab-item, .rail-item, .check):active { transform: none; }
+  :root input.switch:active::after { scale: none; }
+}

@@ -48,6 +48,7 @@ export function Pop({ open, onClose, title, children, align = 'left', className 
       const minUsable = Math.min(height, chromeHeight + 120, availH);
       const verticalFits = Math.max(below, above) >= minUsable;
       const centerFallback = !side && !verticalFits;
+      el.dataset.side = side ? (sideX > r.left ? 'right' : 'left') : centerFallback ? 'center' : flip ? 'top' : 'bottom';
       const capacity = side || centerFallback ? availH : flip ? above : below;
       const panelHeight = Math.min(height, capacity);
       const desiredX = side ? sideX : centerFallback ? leftEdge + (availW - width) / 2 : align === 'right' ? r.right - width : r.left;

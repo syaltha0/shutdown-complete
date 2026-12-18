@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { confirmAction } from '../components/ConfirmDialog';
 import { IconLeft, IconPlus, IconRight } from '../components/Icons';
 import { OverlayDialog } from '../components/OverlayDialog';
@@ -11,6 +11,7 @@ import { addMonths, fmtDay, monthOf, monthRange, toISODate } from '../lib/dates'
 import { T, useT } from '../lib/i18n';
 import { uid } from '../lib/model';
 import { useDoc } from '../lib/useDoc';
+import { useListMotion } from '../lib/motion';
 
 const emptyBills = (): BillsDoc => ({ currency: defaultBillCurrency(T().locale), items: [] });
 const currencies = Intl.supportedValuesOf('currency');
@@ -156,6 +157,8 @@ export function Bills() {
   const format = new Intl.NumberFormat(t.locale, { style: 'currency', currency }).format;
   const cutoff = paymentCutoff(today);
   const items = value?.items ?? [];
+  const rows = useRef<HTMLDivElement>(null);
+  const animateRows = useListMotion(rows, value ? items.map(bill => bill.id) : undefined);
   const currentRows = dueIn(items, ...monthRange(currentMonth));
   const monthRows = month === currentMonth ? currentRows : dueIn(items, ...monthRange(month));
   const current = dueTotals(currentRows, today);
@@ -186,6 +189,7 @@ export function Bills() {
 
   async function remove(bill: Bill) {
     if (await confirmAction(w.deleteQuestion, w.deleteMessage(bill.name), w.delete, t.cancel, true)) {
+      animateRows(bill.id);
       await updateItems(list => list.filter(item => item.id !== bill.id));
       requestAnimationFrame(() => document.getElementById('bills-add')?.focus());
     }
@@ -202,7 +206,7 @@ export function Bills() {
     </select>
   </label>;
 
-  return <div className="bills-page">
+  return <div className="bills-page m-list" ref={rows}>
     <div className="title-row bills-title">
       <h1>{w.title}</h1>
       {value && items.length > 0 && <button id="bills-add" type="button" className="btn sm" onClick={openAdd}><IconPlus />{w.add}</button>}
@@ -246,7 +250,7 @@ export function Bills() {
       <section className="panel bills-section" aria-labelledby="bills-all">
         <div className="bills-section-head"><h2 id="bills-all">{w.all}</h2>{currencyField}</div>
         <ul className="bills-list bills-management">
-          {items.map(bill => <li className="bills-row bills-managed-row" key={bill.id}>
+          {items.map(bill => <li className="bills-row bills-managed-row" key={bill.id} data-motion-row={bill.id}>
             <div className="bills-detail">
               <span className="bills-name">{bill.name}</span>
               <span className="bills-muted">

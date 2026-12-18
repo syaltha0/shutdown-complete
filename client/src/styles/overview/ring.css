@@ -9,6 +9,7 @@
   height: 100%;
   display: block;
 }
+.b-ring circle[stroke-dasharray] { transition: stroke-dasharray var(--t-emph) var(--ease-out), opacity var(--t-emph) var(--ease-out); }
 .b-ring strong {
   position: absolute;
   inset: 0;

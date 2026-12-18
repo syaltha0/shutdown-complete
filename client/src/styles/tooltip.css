@@ -1,13 +1,13 @@
 /* The one hover note of the app (lib/tooltips.ts): the inverse of the page, the first part of a note on its own line. */
 .app-tip { position:fixed; inset:auto; left:0; top:0; z-index:1000; margin:0; width:max-content; max-width:min(280px, calc(100vw - 16px)); height:auto; overflow:visible; padding:6px 10px 7px; border:0; border-radius:6px; background:var(--text); color:var(--ground); font:inherit; font-size:12px; line-height:16px; text-align:left; pointer-events:none; opacity:0; display:none; }
-.app-tip.on { display:block; animation:tip-in var(--t-hover) var(--ease-out) both; }
+.app-tip { scale: .98; transform-origin: center bottom; transition: opacity var(--t-quick) var(--ease-out), scale var(--t-quick) var(--ease-out), display var(--t-quick) allow-discrete, overlay var(--t-quick) allow-discrete; }
+.app-tip[data-side="bottom"] { transform-origin: center top; }
+.app-tip.on { display:block; opacity:1; scale:1; transition-duration: var(--t-press); }
+@starting-style { .app-tip.on { opacity:0; scale:.98; } }
 .app-tip strong { display:block; font-weight:500; overflow-wrap:anywhere; }
 .app-tip span { display:block; margin-top:1px; font-size:11px; opacity:.72; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-@keyframes tip-in { from { opacity:0; transform:translateY(2px); } to { opacity:1; transform:none; } }
-.app-tip[data-side="bottom"].on { animation-name:tip-in-below; }
-@keyframes tip-in-below { from { opacity:0; transform:translateY(-2px); } to { opacity:1; transform:none; } }
-:root[data-motion="reduce"] .app-tip.on { animation:none; opacity:1; }
-@media (prefers-reduced-motion: reduce) { .app-tip.on { animation:none; opacity:1; } }
+:root[data-motion="reduce"] .app-tip { transition:none; scale:none; }
+@media (prefers-reduced-motion: reduce) { .app-tip { transition:none; scale:none; } }
 
 /* Quick add (to today, to the task list): one line, the field and its button side by side, under a small title. */
 .quick-capture:not(.triage) { padding:16px 18px calc(18px + env(safe-area-inset-bottom)); }

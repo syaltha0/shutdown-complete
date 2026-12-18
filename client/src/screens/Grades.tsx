@@ -10,6 +10,7 @@ import {
 } from '../lib/grades';
 import { useT } from '../lib/i18n';
 import { useDoc } from '../lib/useDoc';
+import { useListMotion } from '../lib/motion';
 import { featureOn, uid } from '../lib/model';
 import type { Exam } from '../lib/exam';
 
@@ -79,6 +80,8 @@ function GradeCard({ course, scale, open, focusName, focusPart, linked, toggle, 
 }) {
   const W = useT().grades;
   const [newPart, setNewPart] = useState<string>();
+  const parts = useRef<HTMLDivElement>(null);
+  const animateParts = useListMotion(parts, open ? course.parts.map(part => part.id) : undefined);
   const totals = gradeTotals(course.parts);
   const { average, scored, remaining, total } = totals;
   const weight = Math.min(100, scored);
@@ -112,7 +115,10 @@ function GradeCard({ course, scale, open, focusName, focusPart, linked, toggle, 
       </button>
     </h2>
     <div className="grades-course-meta">
-      <progress value={weight} max={100} aria-label={W.completedWeight} />
+      <div className="grades-progress">
+        <progress className="sr-only" value={weight} max={100} aria-label={W.completedWeight} />
+        <i aria-hidden="true" style={{ width: `${weight}%` }} />
+      </div>
       <p className="grades-progress-label">{W.completed(format(scored))}</p>
       {course.target != null && <p className="grades-target">
         <strong>{W.targetValue(format(course.target))}</strong><span>{targetNote}</span>
@@ -120,7 +126,7 @@ function GradeCard({ course, scale, open, focusName, focusPart, linked, toggle, 
       {course.parts.length > 0 && Math.abs(total - 100) > 1e-7 && <p className="grades-weight-warning">{W.weightWarning(format(total))}</p>}
     </div>
     <div id={detailId} hidden={!open}>
-      {open && <div className="grades-editor">
+      {open && <div className="grades-editor m-list" ref={parts}>
         <div className="grades-fields">
           <label className="grades-field">
             <span>{W.courseName}</span>
@@ -143,7 +149,7 @@ function GradeCard({ course, scale, open, focusName, focusPart, linked, toggle, 
           </div>
           {course.parts.map((part, index) => {
             const label = (field: string) => W.partField(field, index + 1);
-            return <div className="grades-part" key={part.id} role="group" aria-label={W.partGroup(index + 1)}>
+            return <div className="grades-part" key={part.id} data-motion-row={part.id} role="group" aria-label={W.partGroup(index + 1)}>
               <label className="grades-field grades-part-name">
                 <span>{W.partName}</span>
                 <input className="input" aria-label={label(W.partName)} value={part.name}
@@ -166,7 +172,10 @@ function GradeCard({ course, scale, open, focusName, focusPart, linked, toggle, 
                   onChange={event => patchPart(part.id, { date: event.target.value || undefined })} />
               </label>
               <button className="btn ghost sm grades-remove" type="button" aria-label={label(W.removePart)}
-                onClick={() => onEdit(item => ({ ...item, parts: item.parts.filter(p => p.id !== part.id) }))}>
+                onClick={() => {
+                  animateParts(part.id);
+                  onEdit(item => ({ ...item, parts: item.parts.filter(p => p.id !== part.id) }));
+                }}>
                 <span aria-hidden="true">×</span>
               </button>
             </div>;

@@ -31,6 +31,7 @@ import { SettingRow, SwitchRow } from '../components/SettingRow';
 import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '../lib/taskQuickAdd';
 import { cleanTrash, trashTasks, restoreTasks } from '../lib/taskTrash';
 import { taskMatches } from '../lib/taskSearch';
+import { useListMotion } from '../lib/motion';
 
 import {  safeUrl, store, planOn, forTemplate, fromTemplate, noTasks } from './tasks/shared';
 import { TaskTemplatesDialog } from './tasks/TaskTemplates';
@@ -138,6 +139,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   // in a list, its done tasks fold away under the open ones
   const doneHere = useMemo(() => isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view && taskMatches(t, q)), sort) : noTasks,
     [items, isList, view, q, sort]);
+  const animateRows = useListMotion(taskRows, doc ? items.map(t => t.id) : undefined, JSON.stringify(shown.map(t => t.id)));
   const { counts, openCount } = useMemo(() => {
     const counts = new Map<string, number>();
     const increment = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -171,17 +173,26 @@ function InboxTasks({ view: asked }: { view?: string }) {
     }
     if (t.repeat) {
       const p = rollOn(t);
+      animateTick(t, p);
       set(t.id, p);
       // the last time of a rule that ends: done for good
       offerUndo(p.done ? T.tkSeriesDone(t.text) : T.tkNext(t.text, shortDate(p.due ?? p.start!)),
         () => set(t.id, { repeat: t.repeat, due: t.due, start: t.start, percent: t.percent, steps: t.steps, doneCount: t.doneCount, lastDone: t.lastDone, done: false, doneAt: undefined }));
       return;
     }
+    animateTick(t, { done: true });
     set(t.id, { done: true, doneAt: today() });
     offerUndo(T.doneLabel(t.text), () => set(t.id, { done: false, doneAt: undefined }));
   };
+  const animateTick = (task: Item, patch: Partial<Item>) => {
+    const next = { ...task, ...patch };
+    if (shown.includes(task) && !(filter ? matchesFilter(next, filter, date) : inView(next, view, byId, date))) {
+      animateRows(task.id, true);
+    }
+  };
   const remove = (t: Item, onUndone?: () => void) => {
     const at = items.findIndex((x) => x.id === t.id);
+    animateRows(t.id);
     update((b) => trashTasks(b, [t.id]));
     if (openId === t.id) setOpenId(null);
     offerUndo(T.deleted(t.text), () => { update((b) => ({ ...b, ...restoreTasks(b, [t.id]), items: insertAt(b.items.filter((x) => x.id !== t.id), at, t) })); onUndone?.(); });
@@ -279,6 +290,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   };
   /** One's own order: compute the rank against the full list order so hidden siblings never collide. */
   const reorder = (id: string, target: string, after: boolean) => {
+    animateRows();
     const ids = shown.map((x) => x.id).filter((x) => x !== id);
     ids.splice(ids.indexOf(target) + (after ? 1 : 0), 0, id);
     update((b) => {
@@ -429,7 +441,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
     const blockers = active ? blockedBy(t, byId) : noTasks;
     const late = t.due && active && daysTo(t.due) < 0;
     return (
-      <li key={t.id} data-id={t.id} className={`tk-row${t.id === openId ? ' on' : ''}${sel?.has(t.id) ? ' picked' : ''}${t.waiting ? ' waiting' : ''}${t.done ? ' done' : ''}${t.cancelled ? ' cancelled' : ''}${t.priority ? ` p${t.priority}` : ''}${drag?.t.id === t.id ? ' lifted' : ''}${drag?.over?.kind === 'row' && drag.over.id === t.id ? (drag.over.after ? ' drop-after' : ' drop-before') : ''}`}>
+      <li key={t.id} data-id={t.id} data-motion-row={t.id} className={`tk-row${t.id === openId ? ' on' : ''}${sel?.has(t.id) ? ' picked' : ''}${t.waiting ? ' waiting' : ''}${t.done ? ' done' : ''}${t.cancelled ? ' cancelled' : ''}${t.priority ? ` p${t.priority}` : ''}${drag?.t.id === t.id ? ' lifted' : ''}${drag?.over?.kind === 'row' && drag.over.id === t.id ? (drag.over.after ? ' drop-after' : ' drop-before') : ''}`}>
         {!active ? <span className="tk-grip" aria-hidden="true" />
           : <button type="button" className="tk-grip" aria-label={T.tkKeyboardMove(t.text)} title={T.tkDrag(t.text)}
               aria-keyshortcuts="ArrowUp ArrowDown"
@@ -584,7 +596,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             {editingFilter.date === 'range' && <>{(['from','to'] as const).map((key) => <label key={key}>{T.tkFilterRange}<input type="date" className="input" value={editingFilter[key] ?? ''} onChange={(e) => setEditingFilter({ ...editingFilter, [key]: e.target.value })} /></label>)}</>}
             <button className="btn" type="submit">{T.tkFilterSave}</button><button className="btn ghost" type="button" onClick={() => setEditingFilter(null)}>{T.tkClose}</button>
           </form>}
-          <div className="tk-rows" ref={taskRows}>
+          <div className="tk-rows m-list" ref={taskRows}>
           {view === 'trash' && doc && (doc.trash?.length ? <>
             <div className="tk-trash-actions">
               <p className="muted">{T.tkTrashHelp}</p>
