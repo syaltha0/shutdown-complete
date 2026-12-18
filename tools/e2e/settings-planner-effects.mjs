@@ -164,7 +164,9 @@ try {
    columns: [{ from: null, closedAt: null, blocks: [{ id: 'clock-test', start: 540, end: 600, label: 'Tomorrow block', kind: 'deep', note: '' }] }],
    tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} },
  });
- for (const [label, hour, overviewTime] of [['12-hour', '9 AM', '9:00 AM'], ['24-hour', '09:00', '09:00']]) {
+ // the grid hides the hour label beside the now line, so read an hour away from the current time
+ const away = Math.abs(new Date().getHours() - 13) <= 1 ? 15 : 13;
+ for (const [label, hour, overviewTime] of [['12-hour', `${away - 12} PM`, '9:00 AM'], ['24-hour', `${away}:00`, '09:00']]) {
    await personalize('s-time-format');
    await card('s-time-format').getByRole('button', { name: label, exact: true }).click();
    await go('/day/' + date);
