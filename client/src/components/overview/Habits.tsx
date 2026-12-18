@@ -6,14 +6,19 @@ import { addDays, fmtDay, longDate } from "../../lib/dates";
 import { onLinkClick } from "../../lib/router";
 import { RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
+import type { HomeOptions } from "../../lib/homeLayout";
+import { chosen } from "./options";
 
 /**
  * Today's habits (user, 2026-11-21): a row each with the tick for today, the name, the last seven days as the small
  * blue squares of the Habits screen (today ringed, days off and skips told apart) and the habit's own run on the
  * right; the weekday letters sit once above the squares. More habits than fit scroll inside the tile.
  */
-export function Habits({ T, settings, day, update, B, recent, docOf, t }: OverviewData) {
-  const habits = settings.metrics.filter((m) => isHabit(m) && !m.archived && featureOn(settings, "habits"));
+export function Habits({ T, settings, day, update, B, recent, docOf, t, options }: OverviewData & { options?: HomeOptions }) {
+  const every = settings.metrics.filter((m) => isHabit(m) && !m.archived && featureOn(settings, "habits"));
+  // the card's option: only the chosen habits (when some of them still exist), else every habit
+  const only = chosen(options).filter((id) => every.some((h) => h.id === id));
+  const habits = only.length ? every.filter((h) => only.includes(h.id)) : every;
   // the same rule as the Habits page and the closing card: done today, or still open (planned, not skipped, quota not yet met)
   const todays = habitsToday(habits, t, docOf), due = todays.list, done = todays.done;
   const week = [...recent].reverse();
@@ -49,7 +54,7 @@ export function Habits({ T, settings, day, update, B, recent, docOf, t }: Overvi
           {shown.map((m, i) => {
             const state = habitState(m, day), checked = state === "done", due = planned(m, t);
             const weekly = m.frequency?.mode === "weekly";
-            return <div className={`b-habit-row${checked ? " is-done" : ""}`} key={m.id}>
+            return <div className={`b-habit-row${checked ? " is-done" : ""}`} key={m.id} data-habit={m.id}>
               <button type="button" className={`b-chip${checked ? " on" : ""}${state === "skipped" ? " skipped" : ""}`} disabled={!due} aria-label={m.name} aria-pressed={checked}
                 title={!due ? B.habitsOff : state === "skipped" ? B.habitsSkipped : undefined}
                 onClick={() => update((d) => tickToday(m, d))}>

@@ -57,6 +57,7 @@ export const en = {
     gradesNone: 'Add a course to see your averages here.', timeFocus: (d: string) => `${d} of focus`,
   },
   homeOptions: {
+    todayParts: { routines: 'Routines', grades: 'Scores to enter', metrics: 'Metrics to log', shutdown: 'Shutdown', inbox: 'Inbox' },
     title: 'Options', days: 'Days', weeks: 'Weeks', show: 'Show',
     sources: { grades: 'Assessments', exams: 'Exams', dates: 'Month dates', countdown: 'Countdowns', bills: 'Bills' },
   },

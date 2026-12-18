@@ -64,6 +64,16 @@ try {
   await open();
   check('a reload keeps them', (await counts()).ahead === 7);
 
+  // habits: only the chosen ones; Today: parts can be left out (tasks stay)
+  const habitIds = settings.metrics.filter((m) => m.kind === 'habit' || m.habit || m.type === 'habit').map((m) => m.id);
+  const allHabits = await (async () => { await api.put('settings', { ...settings, home: { version: 1, cards: [entry('habits', 'wide'), entry('today', 'tall')] } }); await page.goto(server.url); await page.locator('.home-personal .b-habits').waitFor(); return page.locator('.b-habits .b-habit-row').count(); })();
+  const firstHabit = await page.locator('.b-habits .b-habit-row').first().getAttribute('data-habit').catch(() => null);
+  const pickId = firstHabit ?? settings.metrics.find((m) => m.kind !== 'number')?.id;
+  await api.put('settings', { ...settings, home: { version: 1, cards: [entry('habits', 'wide', { only: [pickId] }), entry('today', 'tall', { hide: ['shutdown', 'metrics'] })] } });
+  await page.goto(server.url); await page.locator('.home-personal .b-habits').waitFor();
+  check('the habits card shows only the chosen habit', allHabits > 1 && await page.locator('.b-habits .b-habit-row').count() === 1);
+  check('Today leaves out the hidden parts', await page.locator('.b-today a[href^="/shutdown/"]').count() === 0);
+
   // gallery cards: offered only with their feature on, added from the gallery, the note saves as you type
   await api.put('settings', { ...settings, features: { ...settings.features, bills: false, routines: true }, home: layout() });
   await open();

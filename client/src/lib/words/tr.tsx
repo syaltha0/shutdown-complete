@@ -55,6 +55,7 @@ export const tr: Words = {
     gradesNone: 'Ortalamalarını burada görmek için bir ders ekle.', timeFocus: (d: string) => `${d} odak`,
   },
   homeOptions: {
+    todayParts: { routines: 'Rutinler', grades: 'Girilecek notlar', metrics: 'Kaydedilecek metrikler', shutdown: 'Kapanış', inbox: 'Gelen kutusu' },
     title: 'Seçenekler', days: 'Gün', weeks: 'Hafta', show: 'Göster',
     sources: { grades: 'Değerlendirmeler', exams: 'Sınavlar', dates: 'Ayın tarihleri', countdown: 'Geri sayımlar', bills: 'Faturalar' },
   },

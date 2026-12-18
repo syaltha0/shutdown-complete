@@ -13,6 +13,8 @@ import { offerUndo } from "../../lib/undo";
 import { useLayoutEffect, useRef, useState } from "react";
 import { AddTodayDialog, RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
+import type { HomeOptions } from "../../lib/homeLayout";
+import { hidden } from "./options";
 import { IconInbox, IconMetrics, IconShutdown } from "../Icons";
 
 export function Today(data: OverviewData) {
@@ -72,15 +74,19 @@ function TodayWithRoutines(data: TodayData) {
   return <TodayCard {...data} routines={routinesDueToday(value, data.t)} />;
 }
 
-function TodayCard({ T, settings, t, day, update, tasks: dayTasks, B, now, plan, routines = [], scoreRows, scoreCount = 0 }: TodayData & { routines?: Routine[] }) {
+function TodayCard({ T, settings, t, day, update, tasks: dayTasks, B, now, plan, routines: dueRoutines = [], scoreRows: gradeRows, scoreCount: gradeCount = 0, options }: TodayData & { routines?: Routine[]; options?: HomeOptions }) {
+  // the card's option: parts it leaves out (tasks always stay)
+  const off = hidden(options);
+  const routines = off.includes('routines') ? [] : dueRoutines;
+  const scoreRows = off.includes('grades') ? undefined : gradeRows, scoreCount = off.includes('grades') ? 0 : gradeCount;
   const { value: inbox, update: updateInbox } = useDoc<InboxDoc>("inbox", emptyInbox);
   const unified = !!settings.unifiedTasks && featureOn(settings, "inbox");
   const incoming = unified ? (inbox?.items ?? []).filter(x => inView(x, 'today')) : [];
   const tasks = [...dayTasks, ...incoming];
   const [adding, setAdding] = useState(false);
-  const metrics = settings.metrics.filter(m => m.kind === "number" && featureOn(settings, "metrics") && day?.metrics[m.id] == null);
-  const inboxCount = !unified && featureOn(settings, "inbox") ? (inbox?.items.filter(x => inView(x, "today")).length ?? 0) : 0;
-  const shutdown = !day?.shutdown.done;
+  const metrics = off.includes("metrics") ? [] : settings.metrics.filter(m => m.kind === "number" && featureOn(settings, "metrics") && day?.metrics[m.id] == null);
+  const inboxCount = !unified && featureOn(settings, "inbox") && !off.includes("inbox") ? (inbox?.items.filter(x => inView(x, "today")).length ?? 0) : 0;
+  const shutdown = !day?.shutdown.done && !off.includes('shutdown');
   const ended = now >= 1080 || (plan.length > 0 && plan.every(b => b.end <= now));
   const doneToday = day?.tasks.filter(x => x.done && x.text.trim()) ?? [];
   const total = (day?.tasks.filter(x => x.text.trim()).length ?? 0) + incoming.length;

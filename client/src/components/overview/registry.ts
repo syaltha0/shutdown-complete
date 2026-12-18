@@ -12,7 +12,7 @@ import { Streak } from './Streak';
 import { Ahead } from './Ahead';
 import { LastDays } from './LastDays';
 import { Weeks } from './Weeks';
-import { AheadOptions, RecentOptions, StreakOptions, WeeksOptions } from './options';
+import { AheadOptions, HabitsOptions, RecentOptions, StreakOptions, TodayOptions, WeeksOptions } from './options';
 import { BillsCard, GradesCard, NoteCard, RoutinesCard, TimeWeekCard } from './extra';
 
 type Words = ReturnType<typeof useT>;
@@ -38,9 +38,9 @@ function card<Id extends HomeCardId>(id: Id, className: string, Render: CardDefi
 
 export const homeRegistry = {
   hello: card('hello', 'b-hello', Hello, T => T.homeEdit.titles.hello),
-  habits: card('habits', 'b-habits', Habits, T => T.nav.habits, settings => featureOn(settings, 'habits')),
+  habits: card('habits', 'b-habits', Habits, T => T.nav.habits, settings => featureOn(settings, 'habits'), HabitsOptions),
   timeline: card('timeline', 'b-timeline', Timeline, T => T.bento.timeline),
-  today: card('today', 'b-today', Today, T => T.bento.today),
+  today: card('today', 'b-today', Today, T => T.bento.today, undefined, TodayOptions),
   focus: card('focus', 'b-focus', FocusToday, T => T.bento.focus),
   streak: card('streak', 'b-streak', Streak, T => T.streak, undefined, StreakOptions),
   ahead: card('ahead', 'b-ahead', Ahead, T => T.bento.ahead, undefined, AheadOptions),
