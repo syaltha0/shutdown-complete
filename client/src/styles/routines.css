@@ -65,19 +65,37 @@ dialog.overlay-surface.routine-room { width: min(620px, calc(100% - 24px)); box-
 .routine-room .overlay-body { padding: 0 clamp(18px, 5vw, 42px); }
 .routine-stage { display: grid; justify-items: center; text-align: center; padding: 24px 0 30px; gap: 28px; }
 .routine-progress { display: flex; gap: 4px; flex-wrap: wrap; width: min(100%, 320px); }
-.routine-progress span { flex: 1 0 3px; height: 3px; border-radius: 2px; background: var(--border); }
-.routine-progress [data-state="past"] { background: var(--muted); }
-.routine-progress [data-state="current"] { background: var(--hue); }
+.routine-progress span { flex: 1 0 3px; height: 3px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.routine-progress span::before {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--muted);
+  transform-origin: left;
+  transition: transform var(--t-enter) var(--ease-out), background-color var(--t-enter) var(--ease-out);
+}
+.routine-progress [data-state="later"]::before { transform: scaleX(0); }
+.routine-progress [data-state="current"]::before { background: var(--hue); }
+.routine-stage [data-step-direction="forward"] { animation: step-in-right var(--t-enter) var(--ease-out) backwards; }
+.routine-stage [data-step-direction="back"] { animation: step-in-left var(--t-enter) var(--ease-out) backwards; }
+.routine-announcement { width: 100%; min-width: 0; }
 .routine-cue { display: grid; justify-items: center; gap: 6px; width: 100%; }
 .routine-cue p, .routine-clock-label { margin: 0; color: var(--muted); font-size: 14px; }
 .routine-cue h3 { margin: 0; font-size: clamp(24px, 5vw, 34px); font-weight: 500; line-height: 1.18; overflow-wrap: anywhere; max-width: 100%; }
 .routine-clock { display: grid; gap: 4px; max-width: 100%; }
 .routine-clock-value { font-size: clamp(46px, 12vw, 70px); line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.routine-complete-mark { color: var(--positive); }
+.routine-complete-mark { display: inline-flex; color: var(--positive); }
 .routine-complete-mark svg { width: 26px; height: 26px; }
 .routine-room .overlay-footer { justify-content: center; padding-block: 12px; margin-bottom: env(safe-area-inset-bottom); }
 .routine-room .overlay-footer .btn { min-height: 44px; min-width: 70px; }
 .routine-room .overlay-footer .btn.primary { min-width: 100px; }
+:root[data-motion="reduce"] .routine-stage [data-step-direction] { animation: none; }
+:root[data-motion="reduce"] .routine-progress span::before { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .routine-stage [data-step-direction] { animation: none; }
+  .routine-progress span::before { transition: none; }
+}
 
 @media (max-width: 600px) {
   .routine-card.panel { grid-template-columns: minmax(0, 1fr) auto; padding: 14px; }

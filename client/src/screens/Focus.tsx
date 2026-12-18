@@ -6,7 +6,7 @@ import { FocusConfig } from '../components/FocusConfig';
 import type { FocusPhase } from '../lib/model';
 import { useSettings } from '../App';
 import { DocNotice, SaveStamp } from '../components/Common';
-import { RingLive, TimeLeft, useTick, useWatch } from '../components/FocusTimer';
+import { FocusPhaseLabel, RingLive, TimeLeft, useTick, useWatch } from '../components/FocusTimer';
 import { SkipChoice, useSkip } from '../components/SkipChoice';
 import { BlockChip, BlockSheet } from '../components/BlockPicker';
 import { addDays, clock, duration, nowMinutes, shortDate, today } from '../lib/dates';
@@ -31,7 +31,7 @@ const ranMinutes = (a: FocusActive) => a.phase === 'focus' ? Math.floor((a.plann
 function StopAsk({ a }: { a: FocusActive }) {
   const T = useT();
   useTick(true);
-  return <>{T.stopAsk(ranMinutes(a))}</>;
+  return <span className="focus-stop-question">{T.stopAsk(ranMinutes(a))}</span>;
 }
 
 /**
@@ -331,9 +331,9 @@ export function Focus() {
           <div className={`focus-card-body${config ? ' is-config' : ''}`}><div className="focus-stage" inert={config || skip.asking || picking} aria-hidden={config || skip.asking || picking || undefined}>
             {activeResumeNote && <p className="muted focus-resume-note" data-resume-note-display>{activeResumeNote}</p>}
             <div className="focus-ring">
-              {a ? <RingLive a={a} size={248} stroke={5} /> : <svg width={248} height={248} viewBox="0 0 248 248" aria-hidden="true"><circle cx={124} cy={124} r={121.5} fill="none" stroke="var(--phase-color)" strokeWidth={5} /></svg>}
+              <RingLive a={a} size={248} stroke={5} />
               <div className="focus-read">
-                <span className="phase-name">{T.phase[phase]}</span>
+                <FocusPhaseLabel className="phase-name" phase={phase} paused={a?.pausedLeft != null} />
                 <b className="num" role="timer" aria-label={T.roomTimerLabel(T.phase[phase], a ? !!a.countUp && a.phase === 'focus' : mode === 'flowtime')} aria-live="off">{a ? <TimeLeft a={a} /> : mode === 'flowtime' ? mmss(0) : mmss(minutes * 60)}</b>
                 <span className="muted focus-label">{a ? (a.label || T.freeFocus) : chosenBlock ? chosenBlock.label || T.untitledBlock : T.freeFocus}</span>
               </div>

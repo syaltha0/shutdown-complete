@@ -1,4 +1,5 @@
 import { CardHead } from "./CardHead";
+import { IconOk } from "../Icons";
 import { useLayoutEffect, useRef, useState } from "react";
 import { habitStats, habitsToday, planned, habitState, isHabit, tickToday } from '../../lib/habits';
 import { featureOn } from "../../lib/model";
@@ -72,7 +73,7 @@ export function Habits({ T, settings, day, update, B, recent, docOf, t, options 
           })}
           {hidden > 0 && <a className="b-habit-more" href="/habits" onClick={onLinkClick}>{B.habitsMore(hidden)}<span aria-hidden="true">›</span></a>}
         </div>
-        {due.length > 0 && done === due.length && <small className="b-habits-summary b-habits-complete">{B.habitsComplete}</small>}
+        {due.length > 0 && done === due.length && <small className="b-habits-summary b-habits-complete m-settle"><span className="m-settle-tick" aria-hidden="true"><IconOk /></span>{B.habitsComplete}</small>}
       </> : <RoundAction href="/habits" title={B.habitsAdd} hint={B.roundHabits} />}
     </section>
   );
