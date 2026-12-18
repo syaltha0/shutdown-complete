@@ -1,6 +1,6 @@
 import { estimateCalibration, type calibrateEstimates } from './calibration';
 import { interruptionReserves } from './forecast';
-import { busyCalendarIntervals, type BusyCalendarEvent, type Interval } from './layout';
+import { busyCalendarIntervals, freeIntervals, type BusyCalendarEvent, type Interval } from './layout';
 import {
   MAX_COLUMNS,
   activeColumn,
@@ -18,7 +18,6 @@ import { ceilDraftStep as ceilStep, DRAFT_STEP as STEP, scheduledDraftEnd, type 
 
 export { collectEligibleDraftTasks, draftRevisionPoint, type DraftTaskRef } from './draftEligibility';
 
-const floorStep = (m: number) => Math.floor(m / STEP) * STEP;
 
 export type DraftUnplacedReason =
   | 'no-estimate'
@@ -130,45 +129,6 @@ function compareCandidates(a: Candidate, b: Candidate): number {
   if (ca !== cb) return ca.localeCompare(cb);
 
   return a.ref.task.id.localeCompare(b.ref.task.id);
-}
-
-function mergeIntervals(intervals: readonly Interval[]): Interval[] {
-  if (intervals.length === 0) return [];
-  const sorted = [...intervals].sort((a, b) => a.start - b.start || a.end - b.end);
-  const merged: Interval[] = [{ start: sorted[0].start, end: sorted[0].end }];
-  for (let i = 1; i < sorted.length; i++) {
-    const cur = sorted[i];
-    const last = merged[merged.length - 1];
-    if (cur.start <= last.end) {
-      if (cur.end > last.end) last.end = cur.end;
-    } else {
-      merged.push({ start: cur.start, end: cur.end });
-    }
-  }
-  return merged;
-}
-
-function computeGaps(occupied: readonly Interval[], windowStart: number, windowEnd: number): Interval[] {
-  const clipped = occupied
-    .map((iv) => ({ start: Math.max(windowStart, iv.start), end: Math.min(windowEnd, iv.end) }))
-    .filter((iv) => iv.end > iv.start);
-  const merged = mergeIntervals(clipped);
-  const gaps: Interval[] = [];
-  let cursor = windowStart;
-  for (const iv of merged) {
-    if (iv.start > cursor) {
-      const s = ceilStep(cursor);
-      const e = floorStep(iv.start);
-      if (e - s >= STEP) gaps.push({ start: s, end: e });
-    }
-    if (iv.end > cursor) cursor = iv.end;
-  }
-  if (windowEnd > cursor) {
-    const s = ceilStep(cursor);
-    const e = floorStep(windowEnd);
-    if (e - s >= STEP) gaps.push({ start: s, end: e });
-  }
-  return gaps;
 }
 
 function isFixedAnchor(b: Block, keepExisting: boolean): boolean {
@@ -354,7 +314,7 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
   const bufferedFixed = buffer > 0
     ? fixed.map((b) => (b.source ? { start: Math.max(windowStart, b.start - buffer), end: Math.min(windowEnd, b.end + buffer) } : b))
     : fixed;
-  const gaps = computeGaps([...bufferedFixed, ...busy], windowStart, windowEnd);
+  const gaps = freeIntervals([...bufferedFixed, ...busy], windowStart, windowEnd, STEP);
 
   const placed: DraftPlacement[] = [];
   for (const c of ordered) {

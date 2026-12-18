@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 const code = ts.transpileModule(readFileSync('client/src/lib/layout.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { layoutBlocks, suggestBlockStart: slot, busyCalendarIntervals, shiftTouchingBlocks } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { freeIntervals, layoutBlocks, suggestBlockStart: slot, busyCalendarIntervals, shiftTouchingBlocks } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 const b = (id, start, end) => ({ id, start, end });
 test('touching blocks and isolated groups use full width without mutating input', () => {
   const blocks = [b('b', 60, 90), b('a', 0, 60)];
@@ -88,4 +88,13 @@ test('shiftTouchingBlocks shifts a block and following touching chain when it fi
   // Does not fit before dayEnd
   const noRoom = shiftTouchingBlocks([b('a', 960, 1020), b('b', 1020, 1080)], 'b', 15, 1080);
   assert.equal(noRoom.ok, false);
+});
+
+test('free time merges overlaps and rounds inward within the active revision', () => {
+  const blocks = [b('later', 700, 735), b('earlier', 600, 650), b('overlap', 630, 664)];
+  assert.deepEqual(freeIntervals(blocks, 557, 779, 15), [
+    { start: 570, end: 600 }, { start: 675, end: 690 }, { start: 735, end: 765 },
+  ]);
+  assert.equal(blocks[0].id, 'later');
+  assert.deepEqual(freeIntervals(blocks, 604, 665, 15), []);
 });

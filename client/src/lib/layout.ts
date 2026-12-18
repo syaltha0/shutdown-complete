@@ -76,6 +76,25 @@ export function shiftTouchingBlocks<T extends Interval & { id: string }>(
   };
 }
 
+/** Free time on the scheduling grid. Clip overlapping events before rounding each gap inward. */
+export function freeIntervals(occupied: readonly Interval[], start: number, end: number, step: number): Interval[] {
+  const gaps: Interval[] = [];
+  let cursor = start;
+  function addGap(until: number) {
+    const left = Math.ceil(cursor / step) * step;
+    const right = Math.floor(until / step) * step;
+    if (right > left) gaps.push({ start: left, end: right });
+  }
+  for (const item of [...occupied].sort((a, b) => a.start - b.start)) {
+    if (item.start >= end) break;
+    if (item.end <= cursor || item.end <= item.start) continue;
+    if (item.start > cursor) addGap(item.start);
+    cursor = item.end;
+  }
+  addGap(end);
+  return gaps;
+}
+
 /** Half-open intervals: touching blocks can reuse a lane. */
 export function layoutBlocks(blocks: readonly (Interval & { id: string })[]) {
   const result = new Map<string, { lane: number; lanes: number }>();
