@@ -25,10 +25,7 @@
 @keyframes surface-in { from { opacity: 0; translate: 0 6px; } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
 .m-fade { animation: fade-in var(--t-hover) var(--ease-out) backwards; }
-.m-rise, .undo-note { animation: toast-in var(--t-enter) var(--ease-out) backwards; }
-.m-collapse { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--t-exit) var(--ease-in-out), opacity var(--t-exit) var(--ease-out); }
-.m-collapse > * { min-height: 0; overflow: hidden; }
-.m-collapse[data-collapsed] { grid-template-rows: 0fr; opacity: 0; }
+.undo-note { animation: toast-in var(--t-enter) var(--ease-out) backwards; }
 
 /* The committed list occupies its final space. Only an inert copy of a departing row is clipped. */
 .m-list { position: relative; }
@@ -90,7 +87,7 @@
 :root[data-motion="reduce"] .now-line::after { display: none; }
 
 /* v2 fixes: block focus, habit rates, month current week, scrolling segmented controls */
-.byblock, .rates { display: grid; gap: 14px; }
+.byblock { display: grid; gap: 14px; }
 .bb-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .bb-top .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bb-track { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
@@ -105,8 +102,6 @@
 @media (max-width: 860px) {
   .title-actions .segmented { max-width: 100%; }
 }
-.kind-dot { display: inline-block; width: 12px; height: 9px; border-radius: 2px; margin-right: 8px; vertical-align: 0; }
-.rate-sub { margin-top: 4px; font-size: 12px; }
 .cal-row.cur .cal-day .shut { background: var(--hue); }
 .focus-panel { min-height: 0; }
 .block.crossed .bl { align-self: flex-start; max-width: 100%; }

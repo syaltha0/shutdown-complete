@@ -250,7 +250,6 @@
 .focus-config section { display: grid; gap: 8px; min-width: 0; }
 .focus-config section + section { border-top: 1px solid var(--rule); padding-top: 16px; }
 .focus-config h3 { font-size: 16px; font-weight: 500; margin: 0; }
-.focus-config .fc-sub { font-size: 13px; font-weight: 500; color: var(--muted); margin: 8px 0 0; }
 .focus-config label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
 .focus-config .field { display: grid; gap: 2px; min-width: 0; }
 .focus-config output { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); font-weight: 400; }
@@ -523,11 +522,6 @@ button.bp-chip:hover { background: var(--raised); }
 .focus-cycle-reset:hover { color: var(--text); }
 .focus-cycle-reset:focus-visible { border-radius: 999px; }
 @media (pointer: coarse) { .focus-grid .focus-cycle-reset { min-height: 44px; margin-block: -12px; } }
-
-/* On a desktop window the note field of a break is one line (its placeholder says what it is), so the break fits the card */
-@media (min-width: 1000px) and (min-height: 601px) {
-}
-/* and while a break carries that field the ring is a little smaller, so the card still holds everything */
 
 /* Focus settings: section tabs that stay on top (opaque, so nothing shows through), and one cycle drawn to scale */
 .focus-config .fc-nav { position: sticky; top: 0; z-index: 2; display: flex; align-items: stretch; gap: 4px; padding: 5px 0; background: var(--surface); border-bottom: 1px solid var(--rule); }

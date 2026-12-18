@@ -15,8 +15,8 @@
 .b-round-action:focus-visible { outline: 0; }
 .b-round-action:focus-visible .b-round { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 
-/* the empty focus and task tiles: the action takes the ring's place and the rest of the tile */
-.bento :is(.b-focus, .b-tasks).is-empty > .b-round-action { grid-column: 1 / -1; grid-row: 2; align-self: center; }
+/* In an empty focus tile, the action takes the ring's place and the rest of the tile. */
+.bento .b-focus.is-empty > .b-round-action { grid-column: 1 / -1; grid-row: 2; align-self: center; }
 .b-focus.is-empty { text-align: left; }
 .b-habits.is-empty > .b-round-action { margin-block: auto; }
 
@@ -30,9 +30,9 @@
   .b-round-action[data-layout="stack"] { gap: 8px; }
 }
 @media (max-width: 860px) {
-  /* the open list spans the phone; the focus and task tiles sit two to a row, so they stack */
+  /* The open list spans the phone while the focus tile stacks its action. */
   .b-open > .b-round-action[data-layout="stack"] { flex-direction: row; text-align: left; gap: 16px; }
-  .bento :is(.b-focus, .b-tasks).is-empty > .b-round-action { flex-direction: column; justify-content: center; gap: 10px; text-align: center; }
-  .bento :is(.b-focus, .b-tasks).is-empty { display: flex; flex-direction: column; }
+  .bento .b-focus.is-empty > .b-round-action { flex-direction: column; justify-content: center; gap: 10px; text-align: center; }
+  .bento .b-focus.is-empty { display: flex; flex-direction: column; }
 }
 :root[data-motion="reduce"] .b-round { transition: none; }

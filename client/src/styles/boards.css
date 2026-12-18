@@ -29,8 +29,6 @@ button.lbl[aria-pressed="true"] { opacity: 1; outline: 1.5px solid currentColor;
 .kb-due-chip.today { background: color-mix(in srgb, var(--hue) 14%, var(--surface)); color: var(--hue); }
 .kb-due-chip.late { background: var(--pill-negative-bg); color: var(--pill-negative-ink); }
 .btn.sm { height: 28px; padding: 0 10px; font-size: 13px; }
-.kb-dlg { display: grid; gap: 14px; }
-.kb-dlg h2 { margin: 0; font-size: 20px; font-weight: 500; }
 
 
 /* ======================= boards, Planka's layout ======================= */
@@ -413,14 +411,9 @@ dialog.kb-board-sheet .kb-sketch-list i:nth-of-type(n+3) { display: none; }
 
 /* ======================= a background colour of one's own ======================= */
 .kb-bg.own { position: relative; flex-direction: column; justify-content: flex-end; align-items: flex-start; overflow: hidden; cursor: pointer; }
-.kb-bg.own.unset { align-items: center; justify-content: center; gap: 0; background: transparent; color: var(--muted); border: 1.5px dashed var(--line-mid); }
-.kb-bg.own.unset svg { width: 14px; height: 14px; }
-.kb-bg.own.unset span { font-size: 10px; }
 .kb-bg.own[aria-pressed="true"] { border-color: var(--text); outline: 2px solid var(--surface); outline-offset: -4px; }
 .kb-bg:focus { outline: none; }
 .kb-bg:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.kb-bg-hex { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.kb-bg-hex .input { width: 96px; height: 28px; font-size: 13px; text-transform: lowercase; }
 /* dark words on a light colour of one's own (light theme: .ink-l, dark theme: .ink-d) */
 :root:not([data-theme="dark"]) .has-bg.ink-l, :root[data-theme="dark"] .has-bg.ink-d {
   --kb-on: #141414; --kb-on-muted: rgba(0, 0, 0, 0.64); --kb-tab-on: rgba(0, 0, 0, 0.09); --kb-ghost: rgba(0, 0, 0, 0.07);
@@ -433,7 +426,6 @@ dialog.kb-board-sheet .kb-sketch-list i:nth-of-type(n+3) { display: none; }
 .kb-bg span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 /* ======================= the background colour picker ======================= */
-.cp { display: grid; gap: 8px; }
 
 .kb-bg.own.has-bg { background: color-mix(in srgb, var(--kb-bg), #000 var(--kb-dim)); }
 /* a tile's menu sits beside the tile, as wide as it (placed by Pop `beside`) */
@@ -456,7 +448,6 @@ dialog.kb-board-sheet .kb-sketch-list i:nth-of-type(n+3) { display: none; }
  .kb-board:has(.kanban) .kb-members-btn > span:not(.kb-faces) { display: none; }
  .kb-board:has(.kanban) .kb-bar-btn { min-height: var(--control-height); }
  .kb-board:has(.kanban) .kb-bar-end { position: absolute; top: 0; right: 0; }
- .kb-board:has(.kanban) .kb-bar-end > .save-stamp { display: none; }
  .kb-bar-end .kb-bar-btn { width: 36px; padding: 0; }
  .kb-bar-end .kb-bar-btn > span { display: none; }
  .kb-mobile-project { display: block; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }

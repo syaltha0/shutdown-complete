@@ -74,7 +74,6 @@ td a { font-weight: 500; }
 .def-row + .def-row .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .ritual-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 36px; gap: 8px; align-items: center; }
 .ritual-row .idx { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-.hours-row { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
 
 /* ---------- shutdown ---------- */
 .ritual { display: grid; }
@@ -115,26 +114,14 @@ td a { font-weight: 500; }
 /* ---------- sign in ---------- */
 .login { min-height: 100svh; display: grid; place-items: center; padding: 16px; }
 .login form { width: min(380px, 100%); display: grid; gap: 20px; padding: 28px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
-.login .brand { display: flex; align-items: center; gap: 10px; }
-.login .brand svg { width: 28px; height: 28px; }
 .login h1 { font-size: 22px; line-height: 28px; font-weight: 500; }
 .login p { color: var(--muted); }
-.login .err { color: var(--negative); font-size: 13px; }
 
 /* ---------- the chart wrapper ---------- */
 .chart { position: relative; min-width: 0; }
 .chart-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 8px; }
 .notif-panel { display: grid; gap: 12px; }
-.notif-status { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.notif-choices { display: grid; gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
-.notif-choices:disabled { opacity: .55; }
-.notif-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.notif-line .input { width: auto; min-width: 7.5rem; }
 .set-panel.features { display: grid; gap: 6px; }
-.feature-row { align-items: flex-start; }
-.feature-row > span { display: grid; gap: 1px; }
-.feature-row b { font-weight: 500; }
-.feature-row small { font-size: 13px; }
 
 .focus-log { margin: 12px 0; font-size: .9rem; }
 .focus-log summary { cursor: pointer; color: var(--muted); }

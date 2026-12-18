@@ -47,8 +47,6 @@
 .hgrid { --cell: 26px; display: grid; padding: 0 var(--card-pad) 8px; overflow-x: auto; }
 .hgrid .hrow { display: grid; grid-template-columns: minmax(140px, 1fr) repeat(var(--days), var(--cell)) 76px 76px; align-items: center; gap: 4px; min-height: 40px; border-bottom: 1px solid var(--rule); }
 .hgrid .hrow.head { min-height: 30px; color: var(--muted); font-size: 11px; border-bottom-color: var(--border); }
-.hgrid .hd { text-align: center; }
-.hd.is-today { color: var(--hue); font-weight: 500; }
 .hname { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 8px; }
 .hrow .n { text-align: right; font-size: 13px; }
 .hcell { position: relative; width: var(--cell, 26px); height: var(--cell, 26px); padding: 0; border: 1.5px solid var(--line-soft); border-radius: 5px; background: var(--surface); cursor: pointer; transition: border-color var(--t-hover) ease, transform var(--t-press) var(--ease-out); }
@@ -61,19 +59,11 @@
 .hcell.is-today { border-color: var(--hue); }
 .hcell.on.is-today::after { background: var(--hue); }
 .habit-add { display: grid; grid-template-columns: minmax(0, 420px) auto; gap: 8px; padding: 16px var(--card-pad) 20px; }
-.hweek { padding: 0 16px 8px; }
-.hweek-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.hweek .hrow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; gap: 6px; }
-.hweek .hrow.head { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
-.hweek .hcell { --cell: 36px; }
-.hweek-habit { padding: 10px 0; border-top: 1px solid var(--rule); }
-.hweek-name { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 15px; }
 
 /* phone tab bar and the More sheet */
 .tabbar { display: none; }
 .more-sheet { position: fixed; inset: 0; z-index: 40; background: rgba(10, 10, 10, 0.32); display: flex; align-items: flex-end; animation: fade-in 200ms ease both; }
 .more-card { width: 100%; max-height: calc(100dvh - 12px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--surface); animation: sheet-up 320ms var(--ease-out) both; }
-.more-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 4px; font-size: 16px; }
 .more-item { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 8px; border-radius: 8px; font-size: 16px; }
 .more-item svg { width: 20px; height: 20px; }
 .more-item .tip { display: none; }
@@ -84,7 +74,6 @@
 .tour-spot { position: absolute; top: 0; left: 0; border-radius: 10px; box-shadow: 0 0 0 200vmax rgba(10, 10, 10, 0.55); pointer-events: none; transition: transform 480ms var(--ease-out), width 480ms var(--ease-out), height 480ms var(--ease-out); } /* taste-skill-ignore: the tour's dimmer */
 .tour-spot.none { transform: translate(50vw, 50vh); width: 0; height: 0; }
 .tour-card { position: absolute; width: 360px; padding: 20px; border-radius: 12px; background: var(--surface); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); outline: none; animation: rise-in 380ms var(--ease-out) both; } /* taste-skill-ignore: a floating card */
-.tour-card.centred { left: 50%; top: 50%; translate: -50% -50%; width: min(440px, calc(100vw - 32px)); }
 .tour.phone .tour-card { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); top: auto; width: auto; translate: none; }
 .tour-card h2 { font-size: 18px; line-height: 24px; font-weight: 500; margin: 4px 0 8px; }
 .tour-card p { color: var(--muted); font-size: 15px; line-height: 22px; }
