@@ -16,7 +16,7 @@ export const focus: typeof EnglishArea = {
   fwAdded: 'Gelen kutusuna eklendi',
   fwGoal: 'Derin odak hedefi',
   fwToday: (time: string) => `Bugün ${time} odak`,
-  fwEnds: (time: string) => `Bu blok ${time}’da bitiyor`,
+  fwEnds: (time: string) => `Bu bloğun bitişi: ${time}`,
   fwNext: (name: string, start: string, end: string) => `sonra: ${name} (${start}–${end})`,
   fwGoalLeft: (time: string) => `${time} kaldı`,
   fwGoalMet: 'Hedefe ulaşıldı',
