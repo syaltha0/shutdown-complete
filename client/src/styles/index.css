@@ -5,6 +5,7 @@
 @import './common.css';
 @import './responsive.css';
 @import './scales.css';
+@import './focus.css';
 @import './motion.css';
 @import './auth.css';
 @import './account.css';

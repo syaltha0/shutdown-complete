@@ -1,0 +1,744 @@
+/* Focus screen, shared timer controls, and Focus preferences. */
+
+/* the right column matches the timer card. The sessions card keeps its own height (a stretched list left an empty
+   band above Total); the four-week card, last in the column, takes the spare height: three figures, then the chart
+   drawn into all the rest. On a wide, tall window the grid reaches the bottom of the window (the user saw the lower
+   half of the page empty), and the chart grows with it, so neither the page nor the card is left blank. */
+.ring-fill { stroke: var(--hue); transition: stroke-dashoffset 1s linear; }
+:root[data-motion="reduce"] .ring-fill { transition: none; }
+.ring.phase-short .ring-fill, .ring.phase-long .ring-fill { stroke: var(--positive); }
+.session-scroll { max-height: var(--rows-h, none); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scroll-padding: 8px; }
+.focus-sessions :is(a, .session-scroll):focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 2px; }
+
+/* the floating timer (it floats, so it may carry a shadow) */
+.mini-timer { position: fixed; right: 24px; bottom: 24px; z-index: 30; display: flex; flex-direction: column; align-items: stretch; width: 300px; max-width: calc(100vw - 24px); border: 1px solid var(--border); border-radius: 26px; background: var(--surface); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12); overflow: hidden; animation: rise-in 420ms var(--ease-out) both; transition: border-radius 200ms var(--ease-out), width 200ms var(--ease-out); } /* taste-skill-ignore: a floating timer */
+.mini-timer[data-open="true"] { border-radius: 18px; }
+/* the corner it sits in (dragged there, or picked in the details); the details open away from the screen edge */
+.mini-timer[data-h="left"] { right: auto; left: calc(var(--rail-width, 56px) + 24px); }
+.mini-timer[data-v="top"] { bottom: auto; top: 24px; }
+/* shrunk to a ring: only the phase ring stays; hover, focus or a tap brings the whole card back */
+.mini-timer[data-compact="true"]:not([data-open="true"]) { width: 44px; border-radius: 999px; }
+.mini-timer[data-compact="true"]:not([data-open="true"]) .mt-row { position: relative; padding: 3px; }
+.mini-timer[data-compact="true"]:not([data-open="true"]) .mt-trigger { position: absolute; inset: 0; border-radius: 999px; }
+.mini-timer[data-compact="true"]:not([data-open="true"]) :is(.mt-trigger > *, .mt-pause) { display: none; }
+/* carried: a small ring chip under the pointer, lifted by a deeper shadow; it lands as the full card */
+.mini-timer[data-dragging="true"] { width: 52px; border-radius: 999px; transition: none; animation: none; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24); scale: 1.04; cursor: grabbing; }
+.mini-timer[data-dragging="true"] .mt-panel, .mini-timer[data-dragging="true"] :is(.mt-trigger > *, .mt-pause) { display: none; }
+.mini-timer[data-dragging="true"] .mt-row { position: relative; justify-content: center; padding: 7px; }
+.mini-timer[data-dragging="true"] .mt-trigger { position: absolute; inset: 0; }
+.mini-timer[data-v="top"] .mt-body { border-bottom: 0; border-top: 1px solid var(--rule); }
+.mt-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; transition: padding var(--t-ui) var(--ease-out); cursor: grab; touch-action: none; user-select: none; }
+.mini-timer[data-dragging="true"] .mt-row { cursor: grabbing; }
+.mt-row .mt-trigger { cursor: inherit; }
+.mt-row .mt-trigger { flex: 1; }
+.mini-timer .mt-text { display: grid; line-height: 16px; min-width: 0; max-width: 200px; }
+.mini-timer .mt-text b { font-size: 16px; line-height: 20px; font-weight: 500; }
+.mini-timer .mt-text span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-timer .btn { height: 32px; border-radius: 999px; }
+.mt-trigger { border: 0; background: none; color: inherit; padding: 0; text-align: left; cursor: pointer; font: inherit; }
+/* the details grow out of the pill itself: the row stays at the bottom, the card gets taller and wider */
+.mt-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-ui) var(--ease-out); }
+.mini-timer[data-open="true"] .mt-panel { grid-template-rows: 1fr; }
+.mt-panel-clip { min-height: 0; overflow: hidden; }
+.mt-body { padding: 16px 16px 12px; border-bottom: 1px solid var(--rule); opacity: 0; transition: opacity var(--t-hover) var(--ease-out); max-height: calc(100dvh - 150px); overflow-y: auto; }
+.mini-timer[data-open="true"] .mt-body { opacity: 1; transition-delay: 60ms; }
+.mt-phase { color: var(--phase-color); font-size: 13px; }
+.mt-label { display: block; margin-top: 4px; font-weight: 500; overflow-wrap: anywhere; }
+.mt-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.mt-meta, .mt-next { color: var(--muted); font-size: 12px; }
+.mt-start-next { margin-top: 12px; width: 100%; }
+.mt-block { margin-top: 2px; overflow-wrap: anywhere; }
+.mt-tools { display: flex; gap: 2px; margin-left: auto; }
+.mini-timer .mt-tools .btn.icon { width: 32px; padding: 0; display: grid; place-items: center; color: var(--muted); }
+.mini-timer .mt-tools .btn.icon:hover { color: var(--text); }
+.mt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.mt-actions { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+.mini-timer .mt-link { font-size: 13px; font-weight: 400; color: var(--muted); }
+.mini-timer .mt-link:hover { color: var(--text); text-decoration: none; }
+/* the phase change cue: the edge turns the phase colour and back (border-color only, no glow) */
+.mini-timer::after { content: ""; position: absolute; inset: 0; border: 2px solid transparent; border-radius: inherit; pointer-events: none; }
+.mini-timer.mt-flash::after { animation: mt-flash 1200ms ease-in-out 1; }
+@keyframes mt-flash { 0%, 100% { border-color: transparent; } 50% { border-color: var(--phase-color); } }
+:root[data-motion="reduce"] .mini-timer.mt-flash::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .mini-timer.mt-flash::after { animation: none; } }
+:root[data-motion="reduce"] :is(.mini-timer, .mt-row, .mt-panel, .mt-body) { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { :is(.mini-timer, .mt-row, .mt-panel, .mt-body) { animation: none; transition: none; } }
+
+@media (max-width: 860px) {
+  .mini-timer { right: 12px; left: 12px; bottom: 76px; }
+  .mini-timer[data-h] { right: 12px; left: auto; }
+  .mini-timer[data-v="top"] { top: calc(env(safe-area-inset-top, 0px) + 52px); bottom: auto; }
+  .mini-timer .mt-text { flex: 1; max-width: none; }
+  .mini-timer, .mini-timer[data-open="true"] { width: calc(100vw - 24px); max-width: none; }
+}
+
+/* Phase accents are confined to the timer and its controls. */
+.ring.phase-short .ring-fill, .ring.phase-long .ring-fill, .ring-fill { stroke: var(--phase-color, var(--hue)); }
+.ring .ring-tone .ring-fill { stroke: inherit; }
+.ring-tone { stroke: var(--phase-color, var(--hue)); }
+:is(.focus-ring, .room-arc) .ring-tone { transition: stroke var(--t-enter) var(--ease-out); }
+:is(.focus-ring, .room-arc) .ring { transition: opacity var(--t-enter) var(--ease-out); }
+.focus-ring .ring[data-paused="true"] { opacity: .55; }
+/* Compact context and capture above today's sessions; keep the chart last. */
+.fw-goal { display: flex; align-items: center; gap: 16px; padding: 8px 0 20px; }
+.fw-goal svg { flex: 0 0 56px; }
+.fw-goal circle:last-child { stroke: var(--hue); stroke-linecap: round; }
+.fw-goal circle.complete { stroke: var(--hue); }
+.fw-goal-copy { display: grid; gap: 4px; min-width: 0; }
+.fw-caption { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.fw-value { font-size: 24px; font-weight: 500; line-height: 1.25; }
+.fw-target { color: var(--muted); font-size: 16px; font-weight: 400; white-space: nowrap; }
+.fw-next { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; border-top: 1px solid var(--rule); color: var(--text); overflow-wrap: anywhere; font-size: 13px; line-height: 1.6; text-decoration: none; }
+.fw-next-copy { display: grid; gap: 4px; min-width: 0; }
+.fw-arrow { flex: 0 0 16px; color: var(--muted); }
+.fw-next:hover .fw-next-copy > span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+.fw-day { padding: 0 0 16px; }
+.fw-strip { position: relative; height: 10px; border-radius: 3px; background: var(--ground); overflow: hidden; }
+.fw-seg { position: absolute; top: 0; bottom: 0; min-width: 2px; border-right: 1px solid var(--surface); background: var(--border); }
+.fw-seg.deep { background: var(--text); }
+.fw-seg.past { opacity: .45; }
+.fw-now { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--hue); }
+.fw-strip-scale { display: flex; justify-content: space-between; margin-top: 4px; color: var(--muted); font-size: 11px; }
+.fw-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0 0; }
+.fw-stats > div { min-width: 0; }
+.fw-stats dt { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.fw-stats dd { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.4; }
+.fw-capture { padding-top: 16px; border-top: 1px solid var(--rule); }
+.fw-capture label { display: block; margin-bottom: 10px; font-size: 13px; }
+.fw-capture-field { position: relative; }
+.fw-capture .input { width: 100%; min-width: 0; padding-right: 44px; font-size: 13px; min-height: 44px; }
+.fw-submit { position: absolute; right: 4px; top: 4px; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 4px; background: transparent; color: var(--text); cursor: pointer; }
+.fw-submit:disabled { color: var(--muted); opacity: .45; cursor: default; }
+.fw-submit:hover:not(:disabled) { background: var(--rule); }
+.fw-next:focus-visible, .fw-submit:focus-visible, .fw-capture .input:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+
+/* Focus preferences share one layout in Settings and the timer card. */
+.focus-config :is(input, select, button):focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+
+/* Both views occupy the timer's existing space; only preferences scroll. */
+/* The scrollbar runs in the card's own right padding, clear of the switches and values. */
+@keyframes focus-config-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Keep the timer self-sized while preferences overlay its measured content. */
+/* Keep the history below the timer without stretching the timer itself. */
+
+/* At 100% zoom on a desktop window every card fits the screen with no gap below either column (user, 2026-11-13):
+   the grid is at least the window's remaining height and both columns end together; the chart card takes what the
+   timer leaves on the left and the sessions card what the widgets leave on the right (a long list scrolls inside its
+   card and never stretches the grid). A window too short for the cards falls back to page scrolling. */
+/* shorter desktop windows: a smaller ring and tighter timer spacing so everything still fits */
+/* Focus: base styles, preferences and responsive layout (cascade order preserved). */
+.grid.top.focus-grid { align-items: stretch; }
+.focus-grid > .stack { display: flex; flex-direction: column; }
+.focus-grid > .stack > .focus-sessions { flex: 0 0 auto; display: flex; flex-direction: column; }
+@media (min-width: 1040px) and (min-height: 700px) {
+  .grid.top.focus-grid { min-height: calc(100dvh - 128px); }
+}
+.focus-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 4px 0 20px; }
+.focus-stats dt { color: var(--muted); font-size: 13px; }
+.focus-stats dd { margin: 2px 0 0; font-size: 20px; line-height: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.focus-stats dd small { font-size: 13px; color: var(--muted); }
+.focus-room-btn { position: absolute; top: 16px; right: 16px; }
+.focus-ring svg { display: block; width: 100%; height: auto; }
+.focus-read { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; text-align: center; padding: 0 28px; }
+.focus-label { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus-setup .field { gap: 6px; }
+.focus-setup .field > label, .focus-setup .field > .label { font-size: 13px; font-weight: 500; }
+.focus-setup .segmented { display: flex; width: 100%; }
+.focus-setup .segmented button { flex: 1; padding: 0 6px; }
+.focus-setup .segmented button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
+.focus-setup .btn.big { height: 44px; font-size: 15px; }
+.focus-go { display: grid; }
+.focus-intent { font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
+.focus-resume-note { font-size: 13px; line-height: 18px; min-height: 18px; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus-resume-form { width: 100%; max-width: 320px; }
+.focus-resume-form .input { width: 100%; }
+.focus-resume-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+.focus-resume-status { font-size: 13px; line-height: 18px; text-align: center; }
+.focus-controls { display: flex; gap: 4px 8px; flex-wrap: wrap; justify-content: center; }
+.focus-note { font-size: 13px; text-align: center; }
+.focus-sessions > header { gap: 16px; align-items: baseline; }
+.focus-sessions .card-link { font-size: 13px; font-weight: 400; color: var(--muted); min-height: 32px; }
+.focus-sessions .card-link:hover { color: var(--text); }
+.focus-sessions > .empty { min-height: 112px; display: grid; place-content: center; padding: 24px 0; text-align: center; font-size: 14px; }
+.sessions { display: flex; flex-direction: column; min-height: 0; }
+.session { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; column-gap: 16px; row-gap: 4px; align-items: baseline; min-height: 56px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.session-scroll .session:last-child { border-bottom: 0; }
+.session .t { color: var(--muted); font-size: 12px; }
+.session .l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.session .n { text-align: right; white-space: nowrap; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.session .more { grid-column: 2 / -1; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.session.total { grid-template-columns: minmax(0, 1fr) auto; border-top: 1px solid var(--rule); border-bottom: 0; padding-bottom: 0; min-height: 44px; font-weight: 500; }
+.session.total .l { color: var(--muted); font-weight: 400; }
+.focus-byblock .byblock { gap: 20px; }
+.focus-byblock .bb-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 10px; }
+.focus-byblock .bb-top .l { white-space: normal; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
+.focus-byblock .bb-top .num { font-size: 12px; }
+.focus-byblock .bb-track { height: 3px; border-radius: 0; background: var(--rule); }
+.focus-byblock .bb-track i { border-radius: 0; animation: none; }
+.btn.focus-start .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hue); }
+.mini-timer.phase-focus { --phase-color: #1d5fbf; }
+@media (max-width: 1180px) {
+  .focus-panel { min-height: 0; padding-top: 28px; padding-bottom: 28px; }
+}
+@media (max-width: 860px) {
+  .focus-room-btn { top: 12px; right: 12px; }
+  .focus-title { position: relative; }
+  .focus-title .title-actions { position: absolute; top: 5px; right: 0; }
+  .focus-title > div:first-child { padding-right: 64px; }
+  .session { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 3px; }
+  .session .l { grid-column: 1; grid-row: 1; }
+  .session .n { grid-column: 2; grid-row: 1; }
+  .session .t { grid-column: 1 / -1; grid-row: 2; }
+  .session .more { grid-column: 1 / -1; }
+  .focus-setup { gap: 14px; }
+  .focus-go { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 2; margin: -12px 0; padding: 12px 0; background: var(--surface); }
+}
+.phase-focus { --phase-color: var(--hue); }
+.phase-short { --phase-color: var(--positive); }
+.phase-long { --phase-color: var(--focus-long); }
+.focus-panel { position: relative; display: flex; align-items: center; min-height: 460px; align-self: start; min-width: 0; flex-direction: column; justify-content: flex-start; padding: var(--card-pad); }
+.focus-card-actions { display: flex; align-items: center; gap: 4px; }
+.focus-card-head .focus-room-btn { position: static; }
+.focus-stage { display: grid; justify-items: center; width: 100%; flex: 1; align-content: start; gap: 16px; padding: 24px 0 8px; }
+.focus-ring { position: relative; width: 264px; height: 264px; margin: 4px 0; }
+.focus-read b { font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.035em; font-size: 50px; line-height: 56px; }
+.focus-read .focus-label { display: none; }
+.focus-controls .btn.primary { min-width: 180px; height: 44px; }
+.focus-secondary { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 4px; width: 100%; padding-top: 12px; border-top: 1px solid var(--rule); }
+.focus-secondary .btn { font-size: 13px; }
+.focus-run { display: grid; justify-items: center; width: min(420px, 100%); text-align: center; gap: 16px; }
+.focus-cycle-summary { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 12px; margin: 2px 0; }
+.focus-read .phase-name { font-size: 13px; color: var(--phase-color); }
+.focus-phase-label { position: relative; }
+.focus-phase-label > [data-paused="true"] { opacity: .6; }
+.focus-phase-label .focus-phase-previous {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: focus-phase-out var(--t-enter) var(--ease-out) forwards;
+}
+.focus-phase-previous::before { content: attr(data-label); }
+.phase-name .focus-phase-previous { color: var(--phase-color); }
+.focus-phase-label .focus-phase-current { animation: fade-in var(--t-enter) var(--ease-out) backwards; }
+@keyframes focus-phase-out { to { opacity: 0; visibility: hidden; } }
+.focus-panel .btn.primary { background: var(--phase-color); border-color: var(--phase-color); color: var(--surface); }
+.focus-rounds { display: flex; gap: 10px; }
+.focus-rounds i { width: 10px; height: 10px; border: 1px solid var(--control); background: var(--raised); border-radius: 50%; }
+.focus-rounds i.done { background: var(--phase-color); border-color: var(--phase-color); }
+.focus-rounds i.current { background: var(--surface); border: 2px solid var(--phase-color); outline: 1px solid var(--phase-color); outline-offset: 2px; }
+
+.focus-config-hint { font-size: 13px; line-height: 1.5; margin: 0; }
+.focus-setup { display: grid; gap: 16px; width: min(220px, 100%); }
+@media (max-width: 860px) {
+  .focus-card-actions .btn { padding: 0 8px; font-size: 12px; }
+  .focus-stage { padding: 24px 0 12px; }
+  .focus-ring { width: 224px; height: 224px; }
+  .focus-read b { font-size: 42px; line-height: 48px; }
+  .focus-go { position: static; margin: 0; padding: 0; }
+}
+.focus-config > label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 10px; }
+.focus-special .input { min-width: 0; max-width: 100%; }
+.focus-config > label:has(input[type="checkbox"]) { flex-wrap: nowrap; margin: 0; }
+.focus-config input[type="checkbox"] { width: 16px; height: 16px; min-height: 16px; flex: 0 0 16px; }
+.focus-widgets { min-width: 0; }
+.focus-config { display: grid; gap: 16px; width: 100%; min-width: 0; margin: 0; }
+.focus-config:has(.focus-config-hint) { row-gap: 10px; }
+.focus-config section { display: grid; gap: 8px; min-width: 0; }
+.focus-config section + section { border-top: 1px solid var(--rule); padding-top: 16px; }
+.focus-config h3 { font-size: 16px; font-weight: 500; margin: 0; }
+.focus-config .fc-sub { font-size: 13px; font-weight: 500; color: var(--muted); margin: 8px 0 0; }
+.focus-config label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+.focus-config .field { display: grid; gap: 2px; min-width: 0; }
+.focus-config output { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); font-weight: 400; }
+.focus-bell-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.focus-bell-pick select { min-width: 0; flex: 1; }
+.focus-range { position: relative; min-width: 0; }
+.focus-range input { z-index: 1; }
+.focus-range::before, .focus-range::after { content: ""; position: absolute; left: 9px; top: calc(50% - 2px); height: 4px; border-radius: 2px; pointer-events: none; }
+.focus-range::before { right: 9px; background: var(--border); }
+.focus-range::after { width: clamp(0px, calc(var(--fill) - 9px), calc(100% - 18px)); background: var(--text); }
+.focus-bell-pick { display: flex; align-items: center; gap: 8px; }
+.focus-range input[type=range] { -webkit-appearance: none; appearance: none; display: block; width: 100%; position: relative; height: 36px; min-height: 36px; margin: 0; padding: 0; background: transparent; cursor: pointer; }
+.focus-range input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: transparent; }
+.focus-range input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--surface); border: 2px solid var(--text); transition: transform 120ms ease; }
+.focus-range input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
+.focus-range input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--border); }
+.focus-range input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--text); }
+.focus-range input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 2px solid var(--text); }
+.focus-range input[type=range]:focus-visible { border-radius: 4px; }
+.focus-range input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--text); outline-offset: 2px; }
+.focus-range input[type=range]:focus-visible::-moz-range-thumb { outline: 2px solid var(--text); outline-offset: 2px; }
+:root[data-motion="reduce"] .focus-range input[type=range]::-webkit-slider-thumb { transition: none; }
+@media (prefers-reduced-motion: reduce) { .focus-config .focus-range input[type=range]::-webkit-slider-thumb { transition: none; } }
+.focus-switch-row span { flex: 1; min-width: 0; }
+.focus-config .focus-switch-row { flex-wrap: nowrap; min-height: 44px; cursor: pointer; gap: 16px; }
+.focus-switch-row small { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 4px; }
+.focus-config input[role=switch] { appearance: none; flex: 0 0 36px; width: 36px; height: 22px; min-height: 22px; border-radius: 12px; background: var(--border); border: 1px solid var(--muted); position: relative; cursor: pointer; }
+.focus-config input[role=switch]::after { content: ''; position: absolute; width: 16px; height: 16px; top: 2px; left: 2px; border-radius: 50%; background: var(--muted); }
+.focus-config input[role=switch]:checked { background: var(--text); }
+.focus-config input[role=switch]:checked::after { left: 16px; background: var(--surface); }
+.focus-special { display: grid; gap: 16px; }
+.focus-special .field { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.focus-special input { min-width: 0; width: 100%; }
+.focus-card-body { position: relative; display: flex; flex: 1; width: 100%; min-width: 0; }
+.focus-card-body .focus-stage { transition: opacity var(--t-hover) var(--ease-out), transform var(--t-hover) var(--ease-out); }
+.focus-card-body.is-config .focus-stage { visibility: hidden; opacity: 0; transform: translateY(4px); pointer-events: none; }
+.focus-settings-view { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--control) var(--surface); scroll-padding-block: 64px 8px; padding-inline: 5px; animation: focus-config-in var(--t-hover) var(--ease-out) both; }
+.focus-config-time { display: block; margin-top: 4px; color: var(--phase-color); font-size: 12px; font-weight: 400; }
+:root[data-motion="reduce"] .focus-card-body .focus-stage { transition: none; }
+:root[data-motion="reduce"] .focus-settings-view { animation: none; }
+@media (max-width: 420px) { .focus-bell-pick { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .focus-card-body .focus-stage { transition: none; } .focus-settings-view { animation: none; } }
+.focus-panel > .focus-card-head { width: 100%; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--rule); margin: 0; min-height: 68px; }
+.focus-panel .focus-card-body { flex: 0 0 auto; }
+.focus-panel .focus-secondary .btn { min-height: 40px; }
+.focus-panel .focus-intent { max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .focus-panel > .focus-card-head { flex-wrap: wrap; gap: 10px; }
+}
+.focus-grid > .focus-left { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.focus-left > .focus-panel { width: 100%; }
+.focus-left > .focus-history { min-width: 0; }
+@media (min-width: 1000px) and (max-width: 1180px) {
+  .focus-grid > .span-7 { grid-column: span 7; }
+  .focus-grid > .span-5 { grid-column: span 5; }
+}
+@media (max-width: 999px) {
+  .focus-grid > .focus-left { display: contents; }
+  .focus-left > .focus-panel { grid-column: 1 / -1; order: 0; }
+  .focus-grid > .span-5 { order: 1; }
+  .focus-left > .focus-history { grid-column: 1 / -1; order: 2; }
+}
+@media (max-width: 480px) {
+  .focus-left .focus-stats { grid-template-columns: minmax(0, 1fr); }
+  .focus-left .focus-stats dd { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+}
+/* The desktop timer and history share the left column. */
+.session-count { display: inline; margin-left: 10px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.focus-sessions > .empty { border: 0; border-radius: 0; place-content: start; text-align: left; }
+.focus-history .chart { height: 160px; min-height: 120px; max-height: 240px; }
+@media (min-width: 1000px) and (min-height: 601px) {
+  .grid.top.focus-grid { height: calc(100dvh - 128px); min-height: 0; align-items: stretch; }
+  .focus-grid > .focus-left, .focus-grid > .stack { min-height: 0; }
+  .focus-left > .focus-panel { flex: 1 1 0; min-height: 0; }
+  .focus-left > .focus-history { flex: 0 0 auto; min-height: 0; }
+  .focus-history .chart { height: clamp(120px, 14vh, 240px); }
+  .focus-ring { width: 220px; height: 220px; }
+  .focus-grid .session { padding: 6px 0; min-height: 32px; }
+  .focus-grid .session.total { flex: 0 0 32px; height: 32px; min-height: 32px; padding: 4px 0; line-height: 24px; }
+  .focus-grid .session .more { line-height: 16px; }
+  .focus-grid > .stack > * { flex: 0 0 auto; }
+  .focus-grid > .stack > .focus-sessions { flex: 1 1 0; min-height: 0; }
+  .focus-sessions > .empty { flex: 1; min-height: 0; padding: 12px 0; }
+  .focus-sessions > .sessions { flex: 1 1 0; min-height: 0; }
+  .focus-sessions .session-scroll { flex: 0 0 auto; height: var(--rows-h); min-height: 0; max-height: none; }
+  .focus-panel .focus-card-body { flex: 1; min-height: 0; }
+  .focus-panel > .focus-card-head { min-height: 44px; padding-bottom: 8px; }
+  .focus-run { min-height: 104px; }
+}
+@media (min-width: 1000px) and (max-height: 960px) {
+  .focus-ring { width: 180px; height: 180px; }
+  .focus-read b { font-size: 40px; line-height: 48px; }
+  .focus-stage { gap: 8px; padding: 8px 0; }
+  .focus-grid .panel { padding: var(--card-pad-fit); }
+  .focus-grid .panel > header, .focus-grid .chart-head { margin-bottom: 8px; }
+  .focus-history .focus-stats { margin-bottom: 8px; }
+  .focus-grid .fw-goal { padding: 0 0 8px; }
+  .focus-grid .fw-next { padding: 8px 0; }
+  .focus-grid .fw-capture { padding-top: 8px; }
+  .focus-grid .fw-capture label { margin-bottom: 4px; }
+}
+@media (min-width: 1000px) and (max-height: 820px) {
+  .focus-grid { --gap: 12px; }
+  .focus-ring { width: 140px; height: 140px; }
+  .focus-read b { font-size: 32px; line-height: 38px; }
+  .focus-grid .panel { padding: 12px; }
+  .focus-stage, .focus-run, .focus-setup { gap: 6px; }
+  .focus-run { min-height: 96px; }
+  .focus-grid .fw-goal svg { width: 40px; flex-basis: 40px; height: 40px; }
+  .focus-grid .fw-next { padding: 4px 0; }
+  .focus-grid .fw-caption { font-size: 11px; }
+  .focus-grid .focus-byblock { padding-block: 8px; }
+  .focus-grid .focus-byblock .bb-top { gap: 0; margin-bottom: 4px; }
+  .focus-grid .focus-byblock .bb-top .l { line-height: 1.3; }
+  .focus-grid .focus-byblock .byblock { gap: 8px; }
+  .focus-grid .fw-next { line-height: 1.3; }
+  .focus-grid .fw-capture .input { height: 32px; min-height: 32px; }
+  .focus-grid .focus-sessions > header { margin-bottom: 4px; }
+  .focus-grid .friends, .focus-grid .friends-main, .focus-grid .friends-options { gap: 2px; }
+  .focus-grid .friends { padding-block: 8px; }
+
+  .focus-grid .friends > header { margin-bottom: 0; }
+  .focus-grid .friends .invite-row { padding: 2px 8px; }
+
+  .focus-stats dd { font-size: 16px; line-height: 22px; }
+}
+@media (min-width: 1000px) and (min-height: 601px) and (max-height: 700px) {
+  .grid.top.focus-grid { height: calc(100dvh - 128px); }
+  .focus-grid .panel { padding: 8px; }
+  .focus-ring { width: 100px; height: 100px; margin: 0; }
+  .focus-read { padding: 0 12px; gap: 0; }
+  .focus-read b { font-size: 28px; line-height: 32px; }
+  .focus-stage { padding: 0; gap: 4px; }
+  .focus-panel > .focus-card-head { min-height: 36px; padding-bottom: 4px; }
+  .focus-history .focus-stats { margin: 0 0 4px; }
+  .focus-run { min-height: 88px; }
+  .focus-grid .focus-secondary { padding-top: 4px; }
+  .focus-grid .focus-panel .focus-secondary .btn { min-height: 32px; }
+  /* two sessions and their total stay inside the card on a 657px laptop window */
+  .focus-grid .session { min-height: 0; padding: 6px 0; row-gap: 0; }
+  .focus-grid .session .more { -webkit-line-clamp: 1; line-clamp: 1; }
+  .focus-grid .session.total { min-height: 28px; padding-top: 4px; }
+  .focus-grid > .stack > .focus-sessions:has(.total) { min-height: max-content; }
+}
+@media (min-width: 1000px) and (max-height: 600px) {
+  .grid.top.focus-grid { min-height: 0; }
+  .focus-stage { padding-top: 0; }
+}
+
+@media (max-width: 860px) { .focus-setup { gap: 14px; } }
+
+/* One title rhythm across focus cards; nested section labels remain secondary. */
+.focus-grid .panel h2 { font-size: 16px; font-weight: 500; margin-block: 0; }
+.focus-grid .panel > h3 { font-size: 14px; font-weight: 500; }
+@media (pointer: coarse) {
+  .focus-grid .focus-panel .btn,
+  .focus-grid :is(button, .btn, select, input:not([type="checkbox"])),
+  .focus-room :is(button, .btn, select, input:not([type="checkbox"])) { min-height: 44px; }
+  .focus-grid button, .focus-room button { min-width: 44px; } }
+
+@media (min-width: 1201px) and (max-height: 820px) {
+  .focus-grid .friends :is(.btn, .input, .friends-opt) { min-height: 28px; height: 28px; }
+}
+
+/* the last card on the right lines up with the chart card (see useAlignedBottomRow) */
+@media (min-width: 1000px) and (min-height: 601px) {
+  .focus-grid[data-align-rows="one"] > .stack > :last-child { flex: 0 0 var(--history-h); height: var(--history-h); min-height: 0; }
+  /* four cards: the blocks summary takes what Focus together leaves of the chart card's height */
+  .focus-grid[data-align-rows="pair"] > .stack > :nth-last-child(2) { flex: 0 0 var(--pair-h); height: var(--pair-h); min-height: 0; }
+  .focus-grid[data-align-rows="pair"] > .stack > .focus-sessions { flex: 1 1 0; }
+  .focus-grid[data-align-rows="one"] > .stack > :last-child:not(.focus-sessions) { align-content: start; }
+  .focus-grid[data-align-rows="one"] > .stack > .focus-sessions:not(:last-child) { flex: 1 1 0; }
+  .focus-grid[data-align-rows="one"] > .stack > .focus-sessions:last-child ~ *, .focus-grid[data-align-rows="one"] > .stack > :first-child:has(~ .focus-sessions:last-child) { flex: 1 1 0; }
+}
+
+/* on a desktop window each block in "Focus by block" is one line (name, then the minutes), saving the right column the
+   room an incoming friend request needs; the full name stays in the tooltip */
+@media (min-width: 1000px) and (min-height: 601px) {
+  .focus-grid .focus-byblock .bb-top { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+  .focus-grid .focus-byblock .bb-top .l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .focus-grid .focus-byblock > header { margin-bottom: 8px; }
+}
+
+/* Skipping a focus phase that has run for a while asks what to count (card: over the timer's body; mini timer and room: below the buttons) */
+.skip-choice { display: grid; gap: 4px; justify-items: center; text-align: center; }
+.skip-choice strong { font-size: 15px; font-weight: 500; }
+.skip-choice p { margin: 0; font-size: 13px; }
+.skip-actions { display: grid; gap: 6px; width: min(320px, 100%); margin-top: 8px; }
+.focus-card-body > .skip-choice { position: absolute; inset: 0; z-index: 3; align-content: safe center; padding: 12px 0; background: var(--surface); overflow-y: auto; }
+.mt-skip { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.mt-skip .skip-actions { width: 100%; }
+.room-stage > .skip-choice { margin-top: 16px; }
+@media (min-width: 1000px) and (max-height: 820px) { .skip-choice:not(.skip-card) .skip-actions { gap: 4px; margin-top: 4px; } .skip-choice:not(.skip-card) .skip-actions .btn { height: 32px; } }
+.focus-card-body > .skip-card { padding: 16px 6px; text-align: start; }
+.skip-card-content { width: min(460px, 100%); }
+.focus-stop-question { display: inline-block; }
+:is(.skip-card-content, .focus-stop-question) { animation: toast-in var(--t-enter) var(--ease-out) backwards; }
+:root[data-motion="reduce"] :is(.focus-ring .ring, .room-arc .ring, .ring-tone) { transition: none; }
+:root[data-motion="reduce"] :is(.focus-phase-current, .skip-card-content, .focus-stop-question) { animation: none; }
+:root[data-motion="reduce"] .focus-phase-previous { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.focus-ring .ring, .room-arc .ring, .ring-tone) { transition: none; }
+  :is(.focus-phase-current, .skip-card-content, .focus-stop-question) { animation: none; }
+  .focus-phase-previous { display: none; }
+}
+.skip-card h3 { margin: 0 0 4px; font-size: 24px; font-weight: 500; line-height: 1.2; }
+.skip-card p { font-size: 14px; }
+.skip-progress { height: 4px; margin-block: 14px 18px; border-radius: 4px; background: var(--rule); overflow: hidden; }
+.skip-progress span { display: block; height: 100%; border-radius: inherit; background: var(--phase-color); }
+.skip-card .skip-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 0; }
+.skip-card .skip-actions .btn { display: grid; justify-items: start; justify-content: stretch; gap: 2px; height: auto; min-height: 58px; padding: 8px 12px; text-align: start; white-space: normal; line-height: 1.3; }
+.skip-card .skip-actions small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.skip-card .skip-actions .skip-back { grid-column: 1 / -1; justify-self: start; min-height: 40px; margin-top: 4px; border-color: var(--raised); background: var(--raised); }
+.skip-card .skip-actions .skip-back:hover { border-color: var(--control); }
+@media (max-width: 480px) {
+  .skip-card .skip-actions { grid-template-columns: minmax(0, 1fr); }
+  .skip-card h3 { font-size: 21px; }
+}
+
+/* The block the focus belongs to: a chip on the timer card; pressing it opens the list over the card's body */
+.bp-chip, .focus-picker-placeholder { width: min(320px, 100%); min-height: 40px; border-radius: var(--radius-control); }
+.bp-chip { display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--control); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; text-align: left; }
+button.bp-chip { cursor: pointer; transition: background-color var(--t-hover) ease; }
+button.bp-chip:hover { background: var(--raised); }
+.bp-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-chip .bp-name { font-weight: 500; }
+.bp-time { flex: none; color: var(--muted); font-size: 12px; }
+.bp-chevron { flex: none; width: 12px; height: 12px; background: var(--muted); -webkit-mask: var(--chevron) center / 12px no-repeat; mask: var(--chevron) center / 12px no-repeat; rotate: 90deg; }
+.bp-chip[aria-expanded="true"] .bp-chevron { rotate: -90deg; }
+.bp-chip.is-locked { border-color: var(--rule); color: var(--muted); }
+.bp-chip.is-locked .bp-name { font-weight: 400; }
+.bp-kind { flex: none; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; }
+.bp-kind.deep { background: currentColor; }
+.bp-sheet { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; gap: 6px; min-height: 0; padding-top: 8px; background: var(--surface); }
+.bp-search { display: flex; align-items: center; gap: 8px; }
+.bp-search .input { flex: 1; }
+.bp-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: var(--control) var(--surface); scroll-padding-top: 26px; }
+.bp-heading { padding: 10px 12px 4px; font-size: 12px; color: var(--muted); }
+.bp-group.bp-free { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--rule); }
+.bp-option { display: grid; gap: 2px; padding: 8px 12px; border-radius: var(--radius-control); cursor: pointer; }
+.bp-option[data-active="true"] { background: var(--raised); }
+.bp-option[aria-selected="true"] { box-shadow: inset 2px 0 0 var(--text); }
+.bp-option.is-past { color: var(--muted); }
+.bp-meta { color: var(--muted); font-size: 12px; }
+.bp-none { margin: 8px 12px; font-size: 13px; }
+:root[data-motion="reduce"] button.bp-chip { transition: none; }
+@media (min-width: 1000px) and (max-height: 820px) { .bp-chip, .focus-picker-placeholder { min-height: 32px; } .bp-chip { font-size: 13px; } .bp-option { padding: 4px 12px; } .bp-heading { padding-top: 6px; } }
+@media (min-width: 1000px) and (min-height: 601px) and (max-height: 700px) { .bp-chip, .focus-picker-placeholder { min-height: 0; height: 20px; } .bp-chip { padding: 0 8px; font-size: 12px; line-height: 18px; gap: 6px; } .bp-time { font-size: 11px; } .bp-option { padding: 2px 12px; } }
+
+/* The running controls share one look (card, mini timer, room): the same pill shape, hover, focus ring and disabled state.
+   Reset, +5 and Skip are the quiet row; a thin rule sets Stop apart, and asking for its second press turns it to the danger tone. */
+.focus-act { border-radius: 999px; }
+.focus-act:focus-visible { border-radius: 999px; outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.focus-act:disabled { cursor: not-allowed; color: var(--muted); opacity: 0.55; }
+.focus-act.ghost:disabled:hover { background: transparent; }
+.focus-act.danger { color: var(--negative); border-color: var(--error-border); }
+.focus-act.danger:hover { background: color-mix(in srgb, var(--negative) 8%, transparent); }
+.focus-sep { flex: none; width: 1px; height: 16px; margin: 0 8px; background: var(--border); }
+.focus-secondary .btn { flex: 0 1 auto; }
+@media (max-width: 480px) {
+  .focus-secondary { gap: 2px; min-width: 0; } .focus-secondary .btn { padding: 0 8px; } .focus-sep { margin: 0 4px; }
+  /* while one asks for its second press (a longer label), the others give up their padding so the row stays one line */
+  .focus-secondary:has(.danger) .btn:not(.danger) { padding: 0 4px; } .focus-secondary:has(.danger) .focus-sep { margin: 0 2px; }
+}
+@media (pointer: coarse) { .mt-panel .btn, .mt-panel .mt-link { min-height: 44px; } }
+
+/* Reset cycle sits beside the round count and keeps that row's height (the card does not grow when it appears) */
+.focus-cycle-summary { min-height: 20px; }
+.focus-cycle-reset { height: 20px; min-height: 0; padding: 0 8px; font-size: 12px; font-weight: 400; color: var(--muted); border-radius: 999px; }
+.focus-cycle-reset:hover { color: var(--text); }
+.focus-cycle-reset:focus-visible { border-radius: 999px; }
+@media (pointer: coarse) { .focus-grid .focus-cycle-reset { min-height: 44px; margin-block: -12px; } }
+
+/* On a desktop window the note field of a break is one line (its placeholder says what it is), so the break fits the card */
+@media (min-width: 1000px) and (min-height: 601px) {
+}
+/* and while a break carries that field the ring is a little smaller, so the card still holds everything */
+
+/* Focus settings: section tabs that stay on top (opaque, so nothing shows through), and one cycle drawn to scale */
+.focus-config .fc-nav { position: sticky; top: 0; z-index: 2; display: flex; align-items: stretch; gap: 4px; padding: 5px 0; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.fc-nav button { min-width: 0; padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--muted); font: inherit; cursor: pointer; line-height: 1.15; transition: color var(--t-hover) var(--ease-out), background-color var(--t-hover) var(--ease-out); }
+.fc-nav button:hover { color: var(--text); background: var(--ground); }
+.fc-nav button.on { color: var(--text); border-color: var(--border); background: var(--ground); font-weight: 500; }
+.fc-nav button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.fc-cycle { display: grid; gap: 6px; margin: 0 0 4px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--radius-control); }
+.fc-cycle figcaption { font-size: 13px; font-weight: 500; }
+.focus-config section { scroll-margin-top: 72px; }
+/* the Fixed / Flowtime switch spans the durations grid, which has two columns on short desktop windows */
+.fc-durations .fc-mode { grid-column: 1 / -1; justify-self: start; }
+.settings.focus-config .segmented.fc-mode { padding: 2px; }
+.settings.focus-config .segmented.fc-mode > button { height: 28px; min-height: 28px; padding: 0 12px; font-size: 13px; }
+@media (pointer: coarse) { .settings.focus-config .segmented.fc-mode > button { min-height: 44px; } }
+.fc-cycle-bar { display: flex; gap: 2px; height: 8px; }
+.fc-cycle-bar i { display: block; min-width: 2px; border-radius: 2px; background: var(--phase-color); }
+.fc-cycle-key { display: flex; flex-wrap: wrap; gap: 2px 12px; list-style: none; margin: 0; padding: 0; color: var(--muted); font-size: 12px; }
+.fc-cycle-key li { display: flex; align-items: center; gap: 4px; }
+.fc-cycle-key li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--phase-color); }
+@media (min-width: 1000px) and (max-height: 940px) {
+  .focus-config .fc-durations { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+  .fc-durations .fc-cycle { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .focus-config .fc-nav { display: grid; grid-template-columns: auto auto auto 1fr; }
+  .focus-config .fc-nav { gap: 2px; }
+  .fc-nav button { padding-inline: 6px; white-space: nowrap; font-size: 13px; }
+  .focus-config .focus-range input[type=range] { min-height: 40px; }
+}
+@media (pointer: coarse) {
+  .focus-config .focus-range input[type=range],
+  .skip-card .skip-actions .skip-back { min-height: 44px; }
+}
+
+/* Two cards on the right share the column in equal halves; with Focus together last (lined up with the chart), Today
+   and the sessions share what is above it equally. Inside a stretched card the content spreads instead of leaving an
+   empty band at the bottom (user, 2026-11-14). */
+@media (min-width: 1000px) and (min-height: 601px) {
+  .focus-grid[data-align-rows="halves"] > .stack { display: grid; grid-template-rows: minmax(min-content, 1fr) minmax(0, 1fr); }
+  .focus-grid[data-align-rows="halves"] > .stack > * { min-height: 0; }
+  .focus-grid[data-align-rows="one"] > .stack:has(> .focus-widgets + .focus-sessions + .friends:last-child) { display: grid; grid-template-rows: minmax(min-content, 1fr) minmax(0, 1fr) var(--history-h); }
+  .focus-grid[data-align-rows="one"] > .stack:has(> .focus-widgets + .focus-sessions + .friends:last-child) > * { min-height: 0; }
+  .focus-grid[data-align-rows] .focus-widgets { display: flex; flex-direction: column; justify-content: space-between; }
+  .focus-grid[data-align-rows] .focus-sessions > .empty { display: grid; place-content: center; text-align: center; }
+  .focus-grid[data-align-rows="one"] .friends { display: flex; flex-direction: column; gap: 12px; }
+}
+@media (min-width: 1000px) and (min-height: 601px) {
+  /* three cards with Focus together last: Today tightens so it and the sessions card can share the space equally */
+  .focus-grid[data-align-rows="one"] > .stack:has(> .focus-widgets + .focus-sessions + .friends:last-child) .fw-goal { padding: 0 0 10px; }
+  .focus-grid[data-align-rows="one"] > .stack:has(> .focus-widgets + .focus-sessions + .friends:last-child) .fw-next { padding: 10px 0; }
+  .focus-grid[data-align-rows="one"] > .stack:has(> .focus-widgets + .focus-sessions + .friends:last-child) .fw-capture { padding-top: 10px; }
+  .focus-grid[data-align-rows="one"] > .stack:has(> .focus-widgets + .focus-sessions + .friends:last-child) .focus-widgets > header { margin-bottom: 8px; }
+}
+.mini-timer[data-compact="true"]:not([data-open="true"]) .mt-trigger > .mt-phase-label { display: block; position: absolute; right: 48px; top: 12px; padding: 1px 5px; border-radius: 4px; background: var(--surface); color: var(--text); }
+.mini-timer[data-compact="true"][data-h="left"]:not([data-open="true"]) .mt-trigger > .mt-phase-label { right: auto; left: 48px; }
+
+/* the day strip only shows where Today has room of its own: hidden when it must line up in a tight row */
+@media (min-width: 1000px) { .focus-grid:not([data-align-rows="halves"]) .fw-day { display: none; } }
+@media (min-width: 1000px) and (max-height: 820px) { .focus-grid .fw-day { display: none; } }
+
+/* Today's sessions: an empty card shows what it will hold */
+.focus-sessions > .fs-empty, .focus-grid[data-align-rows] .focus-sessions > .fs-empty { display: flex; flex-direction: column; flex: 1 1 auto; justify-content: center; align-items: stretch; gap: 20px; width: 100%; text-align: left; }
+.fs-empty-copy { display: grid; gap: 4px; }
+.fs-empty-copy b { font-weight: 500; font-size: 14px; color: var(--text); }
+.fs-empty-copy span { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.fs-empty-copy { text-align: center; justify-items: center; }
+.fs-empty:has(.fs-plan) .fs-empty-copy { text-align: left; justify-items: start; }
+.fs-plan { display: grid; width: 100%; min-height: 0; overflow: hidden; }
+.fs-plan > small { color: var(--muted); font-size: 12px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); }
+.fs-plan .session { color: var(--muted); }
+
+/* Focus together in its own row: empty seats fill the online box; tight rows drop the hint */
+@media (min-width: 1000px) and (min-height: 601px) {
+  .focus-grid > .stack:has(> :nth-child(4)) .together-hint { display: none; }
+}
+@media (min-width: 1000px) and (max-height: 820px) {
+  .focus-grid .together-hint, .focus-grid .friends-nobody .seats { display: none; }
+  .focus-grid .friend-list li.with-avatar { grid-template-columns: 22px minmax(0, 1fr) auto; }
+  .focus-grid .friend-list .avatar { width: 22px; height: 22px; font-size: 11px; }
+}
+/* the "time to go" line under the goal only where Today has room: not in a four-card column or a short window */
+.focus-grid > .stack:has(> :nth-child(4)) .fw-left { display: none; }
+@media (min-width: 1000px) and (max-height: 820px) { .focus-grid .fw-left { display: none; } }
+
+/* Focus together lined up with the chart has a fixed height: the extras step aside when it is short */
+@media (min-width: 1000px) and (min-height: 601px) {
+  .focus-grid[data-align-rows="one"] .friends { container-type: size; container-name: together; }
+  /* with the card's own row there is room: nobody online shows as an empty box of seats */
+  .focus-grid[data-align-rows="one"] .friends-online.is-empty { flex: 1 1 auto; flex-direction: column; align-items: stretch; gap: 6px; }
+  .focus-grid[data-align-rows="one"] .friends-nobody { flex: 1 1 auto; display: grid; place-content: center; justify-items: center; gap: 6px; min-height: 64px; padding: 12px; border: 1px dashed var(--border); border-radius: var(--radius-control); text-align: center; }
+  .focus-grid[data-align-rows="one"] .friends-nobody .seats { display: block; color: var(--control); }
+  /* Options scroll inside the card's own height: they never make it taller than the chart card beside it */
+  .focus-grid .friends.is-options .friends-options { contain: size; min-height: 200px; }
+}
+@container together (max-height: 220px) { .friends-nobody .seats { display: none !important; } }
+@container together (max-height: 200px) { .together-hint { display: none; } }
+
+/* The block list over the timer card: a title, a search field with its icon, unplanned focus first, then rows with
+   their hours in a column of their own, the kind as a word, a check on the chosen one and the running block's progress */
+.bp-sheet { gap: 12px; padding-top: 4px; }
+.bp-sheet > * { width: min(500px, 100%); margin-inline: auto; }
+.bp-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bp-top h3 { margin: 0; font-size: 18px; font-weight: 500; }
+.bp-close { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.bp-search { position: relative; }
+.bp-search-icon { position: absolute; left: 12px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+.bp-search .input { padding-left: 36px; }
+.bp-list { display: grid; align-content: start; gap: 4px; padding: 0 4px 6px 0; border-block: 1px solid var(--rule); }
+.bp-group { display: grid; gap: 2px; }
+.bp-group.bp-free { margin: 0; padding: 4px 0; border-top: 0; border-bottom: 1px solid var(--rule); }
+.bp-heading { position: sticky; top: 0; z-index: 1; padding: 3px 8px; background: var(--surface); font-size: 12px; font-weight: 500; }
+.bp-now .bp-heading { color: var(--text); }
+.bp-option { grid-template-columns: 74px minmax(0, 1fr) 18px; align-items: start; column-gap: 8px; min-height: 40px; padding: 6px 8px; border: 1px solid transparent; }
+.bp-option[aria-selected="true"] { box-shadow: none; border-color: var(--control); }
+.bp-when { padding-top: 1px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.bp-body { display: grid; gap: 1px; min-width: 0; font-size: 14px; line-height: 1.35; }
+.bp-now .bp-name, .bp-option[aria-selected="true"] .bp-name { font-weight: 500; }
+.bp-check { display: grid; place-items: center; padding-top: 1px; color: var(--text); }
+.bp-progress { display: block; width: min(100%, 120px); height: 3px; margin-top: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
+.bp-progress i { display: block; height: 100%; background: var(--hue); }
+.bp-option.is-past .bp-name { color: var(--muted); }
+@media (max-width: 480px) { .bp-top h3 { font-size: 16px; } .bp-search .input { min-height: 40px; } }
+
+/* Unplanned by default: the chip is a quiet "+ Link to a block"; a logged unplanned session offers the same link */
+.bp-chip.is-empty { border-style: dashed; background: transparent; color: var(--muted); }
+.bp-chip.is-empty:hover { color: var(--text); background: var(--raised); }
+.bp-chip.is-empty .bp-name { flex: 0 1 auto; font-weight: 400; }
+.bp-chip.is-empty .bp-time { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-plus { flex: none; display: block; width: 14px; height: 14px; }
+.focus-sessions { position: relative; }
+.focus-sessions > .bp-sheet { padding: 16px var(--card-pad, 20px); border-radius: inherit; }
+.session-link { justify-self: end; margin: 0; padding: 0 4px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.session-link:hover { color: var(--text); }
+
+.session:has(> .session-link) { grid-template-columns: 96px minmax(0, 1fr) auto auto; }
+@media (max-width: 860px) {
+  .session:has(> .session-link) { grid-template-columns: minmax(0, 1fr) auto; }
+  .session:has(> .session-link) .t { grid-column: 1; }
+  .session .session-link { grid-column: 2; grid-row: 2; }
+}
+.fs-empty:has(.fs-plan) { justify-content: flex-start; gap: 10px; padding-top: 0; }
+.fs-empty:has(.fs-plan) .fs-empty-copy span { display: none; }
+.fs-plan .session { min-height: 0; padding: 8px 0; }
+.fs-plan .session:last-child { border-bottom: 0; }
+.fs-plan { grid-auto-rows: max-content; }
+.fs-plan .session { align-items: center; }
+@media (min-width: 1000px) and (max-height: 960px) { .fs-plan .session:nth-child(n+4) { display: none; } }
+
+@media (width > 860px) and (min-height: 600px) {
+  .grid.top.focus-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .focus-grid > .focus-left { display: flex; grid-column: 1; }
+  .focus-grid > .focus-side { grid-column: 2; }
+  .focus-grid > .focus-left, .focus-grid > .focus-side { min-width: 0; min-height: 0; }
+  .focus-side { position: relative; overflow-y: auto; overscroll-behavior-y: contain; }
+}
+@media (width > 860px) and (min-height: 600px) and ((max-height: 700px) or (width < 1000px)) {
+  .grid.top.focus-grid { --gap: 8px; }
+  .focus-grid .panel { padding: 8px 10px; }
+  .focus-grid .panel > header, .focus-grid .chart-head { margin-bottom: 4px; }
+  .focus-left > .focus-panel { flex: 1; min-height: 0; }
+  .focus-panel .focus-card-body { flex: 1; min-height: 0; }
+  .focus-grid .focus-panel > .focus-card-head { min-height: 36px; padding-bottom: 4px; }
+  .focus-grid .focus-stage { overflow-y: auto; gap: 4px; padding: 0; }
+  .focus-grid .focus-setup, .focus-grid .focus-run { gap: 4px; }
+  .focus-grid .focus-secondary { padding-top: 2px; }
+  .focus-grid .focus-panel .focus-secondary .btn { min-height: 32px; }
+  .focus-grid :is(.bp-chip, .focus-picker-placeholder) { min-height: 28px; }
+  .focus-grid .focus-note:not(#focus-reset-hint) { margin: 0; }
+  .focus-grid .fw-goal { padding: 0 0 4px; }
+  .focus-grid .fw-goal svg { width: 36px; height: 36px; flex-basis: 36px; }
+  .focus-grid .fw-next { padding: 4px 0; line-height: 1.3; }
+  .focus-grid .fw-capture { padding-top: 4px; }
+  .focus-grid .fw-capture label { margin-bottom: 2px; }
+  .focus-grid .fw-capture .input { height: 32px; min-height: 32px; }
+  .focus-grid .focus-ring { width: 100px; height: 100px; margin: 0; }
+  .focus-grid .focus-read b { font-size: 28px; line-height: 32px; }
+  .focus-grid .focus-history .chart { height: 120px; }
+  .focus-grid .focus-history { flex: none; }
+  .focus-grid .focus-history .chart svg { max-width: 100%; }
+  .focus-grid .focus-history .focus-stats { margin-block: 0 4px; }
+  .focus-side { display: flex; flex-direction: column; }
+  .focus-side > .focus-widgets { flex: none; }
+  .focus-grid > .focus-side > .focus-sessions { flex: 1 0 144px; min-height: 0; }
+  .focus-side .focus-sessions > .sessions { flex: 1; min-height: 0; }
+  .focus-side .session { padding: 6px 0; min-height: 32px; }
+  .focus-side .session.total { flex: 0 0 32px; min-height: 32px; }
+  .focus-side .session:has(.session-link) { grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 8px; }
+  .focus-side .focus-sessions .session-scroll { flex: none; height: var(--rows-h); max-height: none; }
+  .focus-side .focus-sessions > .fs-empty { gap: 4px; padding: 0; overflow: auto; }
+  .focus-side .fs-plan { overflow: auto; }
+  .focus-side :is(.focus-byblock, .friends) { flex: 0 1 auto; min-height: 82px; overflow-y: auto; }
+  .focus-side .friends { min-height: 104px; gap: 4px; }
+  .focus-side .together-hint { display: none; }
+  .focus-side .fw-day, .focus-side .fw-left { display: none; }
+  .focus-side :is(.focus-byblock, .friends) > header { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+}
+
+@media (width > 860px) and (600px <= height <= 635px) {
+  .focus-grid .focus-ring { width: 84px; height: 84px; }
+  .focus-grid .focus-read { padding-inline: 6px; }
+  .focus-grid .focus-note:not(#focus-reset-hint) { display: none; }
+}
+
+@media (width > 860px) and (600px <= height <= 700px) and (pointer: fine) {
+  .focus-grid .friends :is(.btn, .input, .friends-opt) { min-height: 28px; height: 28px; }
+}
+
+:root[data-theme="dark"] .mini-timer.phase-focus { --phase-color: var(--hue); }
+:root[data-theme="dark"] .focus-panel .btn.primary:not(:disabled, [aria-disabled="true"]) { color: var(--primary-ink); }
