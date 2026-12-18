@@ -1,10 +1,10 @@
-import { numericDate } from '../lib/dates';
+import { OverlayDialog } from '../components/OverlayDialog';
 import { ProseArea } from '../components/ProseArea';
 import { ReviewPrompt } from '../components/ReviewPrompt';
 import { ListedRows } from '../components/overview/Today';
 import { inView } from '../lib/tasks';
 import { confirmAction } from '../components/ConfirmDialog';
-import { busyCalendarIntervals, shiftTouchingBlocks, suggestBlockStart } from '../lib/layout';
+import { busyCalendarIntervals, freeIntervals, type Interval, shiftTouchingBlocks, suggestBlockStart } from '../lib/layout';
 import { splitBlock } from '../lib/blockSplit';
 import {  emptyInbox, type InboxDoc } from '../lib/model';
 import { CalendarView } from '../components/CalendarView';
@@ -13,8 +13,8 @@ import { MenuButton } from '../components/SettingRow';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp, ScreenLoading } from '../components/Common';
-import { IconCalendar, IconLeft, IconPrint, IconRight, IconTemplate } from '../components/Icons';
-import { addDays, duration, gridHours, longDate, nowMinutes, shortDate, today, displayWeekOf as weekOf } from '../lib/dates';
+import { IconCalendar, IconPlus, IconLeft, IconPrint, IconRight, IconTemplate } from '../components/Icons';
+import { addDays, clock, duration, gridHours, numericDate, longDate, nowMinutes, shortDate, today, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import {
   activeColumn, emptyDay, emptyWeek, KIND_IDS, MAX_COLUMNS, minutesOfKind, plannedByKind, uid,
@@ -95,6 +95,8 @@ export function Day({ date }: { date: string }) {
   const [draftOpen, setDraftOpen] = useState<boolean | null>(null);
   const revisionMinute = useDayClock(isToday && revising, now => Math.floor(now / 15) * 15);
   const draftMinute = useDayClock(isToday && draftOpen === true);
+  const [gapsOpen, setGapsOpen] = useState(false);
+  const gapTrigger = useRef<HTMLButtonElement>(null);
   const addTrigger = useRef<HTMLButtonElement>(null);
   const reviseTrigger = useRef<HTMLButtonElement>(null);
   const draftTrigger = useRef<HTMLButtonElement>(null);
@@ -267,19 +269,21 @@ export function Day({ date }: { date: string }) {
     setOpenId(null);
   }
 
+  const buffer = settings.appointmentBuffer ?? 0;
+  const busy = busyCalendarIntervals(calDay, floor, r1, col.blocks.flatMap(b => b.source ? [b.source] : []), date, buffer);
+  const occupied = buffer > 0
+    ? col.blocks.map(b => b.source ? { start: b.start - buffer, end: b.end + buffer } : b)
+    : col.blocks;
+  const gaps = freeIntervals([...occupied, ...busy], floor, r1, 15);
+  const freeMinutes = gaps.reduce((sum, gap) => sum + gap.end - gap.start, 0);
   const suggestedSlot = (task?: Item) => {
     const start = isToday ? floor : Math.max(floor, settings.startHour * 60);
-    const buffer = settings.appointmentBuffer ?? 0;
-    const busy = busyCalendarIntervals(calDay, start, r1, col.blocks.flatMap((b) => (b.source ? [b.source] : [])), date, buffer);
-    const blocks = buffer > 0
-      ? col.blocks.map((b) => (b.source ? { ...b, start: Math.max(start, b.start - buffer), end: Math.min(r1, b.end + buffer) } : b))
-      : col.blocks;
-    return suggestBlockStart(blocks, start, r1, isToday ? nowMinutes() : undefined, task?.estimate ?? settings.defaultBlockMinutes, busy);
+    return suggestBlockStart(occupied, start, r1, isToday ? nowMinutes() : undefined, task?.estimate ?? settings.defaultBlockMinutes, busy);
   };
 
-  function addBlock(task?: Item, opener?: HTMLButtonElement) {
+  function addBlock(task?: Item, opener?: HTMLButtonElement, chosen?: Interval) {
     addTrigger.current = opener ?? null;
-    const { noGap, ...slot } = suggestedSlot(task);
+    const { noGap, ...slot } = chosen ? { ...chosen, noGap: false } : suggestedSlot(task);
     const b: Block = task
       ? { id: uid(), ...slot, label: task.text, taskLabel: task.text, task: { id: task.id, day: date, list: 'day' }, note: '', kind: 'shallow' }
       : { id: uid(), ...slot, label: '', note: '', kind: 'deep' };
@@ -324,10 +328,10 @@ export function Day({ date }: { date: string }) {
     });
     return result.status;
   }
+  const taskCount = day.tasks.length + incoming.length;
+  const doneCount = day.tasks.filter(task => task.done).length;
   const totals = plannedByKind(col);
-  const span = r1 - floor;
   const workMinutes = col.blocks.filter(b => b.kind !== 'personal').reduce((sum,b) => sum + Math.max(0,b.end-b.start),0);
-  const planned = col.blocks.reduce((s, b) => s + b.end - b.start, 0);
   const kindsOnScreen = KIND_IDS.filter((k) => blocks.some((b) => b.kind === k));
   // what was really done shows next to the plan on a day that has begun, never on one still to come
   const actual = date <= t ? day.focus?.sessions ?? [] : [];
@@ -437,14 +441,26 @@ export function Day({ date }: { date: string }) {
           <button type="button" className="btn" onClick={() => setOpenId(drifts[0].block.id)}>{T.calDrift.review}</button>
         </div>
       )}
+      <nav className="day-jumps" aria-label={T.sectionNav}>
+        {([['tasks-h', T.tasks], ['metrics-h', T.nav.metrics], ['notes-h', T.notes]] as const).map(([id, label]) => {
+          if (id === 'metrics-h' && settings.views?.day?.metrics === false) return null;
+          if (id === 'notes-h' && settings.views?.day?.notes === false) return null;
+          return <button key={id} type="button" onClick={() => {
+            const heading = document.getElementById(id);
+            heading?.focus({ preventScroll: true });
+            heading?.scrollIntoView({ block: 'start' });
+          }}>{label}<IconRight /></button>;
+        })}
+      </nav>
       <div className="spread">
         <div className="page-left">
           <section className="panel capture" data-tour="capture" data-anim>
             <section className="day-tasks" aria-labelledby="tasks-h" style={settings.views?.day?.notes === false ? { gridColumn: '1 / -1' } : undefined}>
               <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <h2 id="tasks-h">{T.tasks}</h2>
-                <span className="meta num">{(day.tasks.length + incoming.length) ? T.tasksDone(day.tasks.filter((x) => x.done).length, day.tasks.length + incoming.length) : ''}</span>
+                <h2 id="tasks-h" tabIndex={-1}>{T.tasks}</h2>
+                <span className="meta num">{taskCount ? T.tasksDone(doneCount, taskCount) : ''}</span>
               </header>
+              {taskCount > 0 && <span className="day-progress" aria-hidden="true"><i style={{ width: `${doneCount / taskCount * 100}%` }} /></span>}
               <Overload day={day} date={date} events={calDay} floor={floor} isToday={isToday} past={date < t} />
               <Checklist label={T.tasks} items={day.tasks} placeholder={T.captureTask} onChange={(tasks) => { syncCards(day.tasks, tasks); update((d) => ({ ...d, tasks })); }} onGrab={grabTask}
                 onSchedule={async (task) => { if (!task.waiting || await confirmAction(T.addBlock, T.waitingBlockConfirm, T.addBlock, T.cancel)) addBlock(task); }}
@@ -471,7 +487,7 @@ export function Day({ date }: { date: string }) {
                 onTake={(items) => update((d) => ({ ...d, tasks: [...d.tasks, ...items] }))} />
             </section>
             {settings.views?.day?.notes !== false && <section className="day-notes" aria-labelledby="notes-h">
-              <h2 id="notes-h">{T.notes}</h2>
+              <h2 id="notes-h" tabIndex={-1}>{T.notes}</h2>
               <ProseArea className="notes-area" aria-labelledby="notes-h" value={day.notes}
                 placeholder={T.notesPh}
                 onChange={(e) => update((d) => ({ ...d, notes: e.target.value }))} />
@@ -487,23 +503,29 @@ export function Day({ date }: { date: string }) {
             {canDraft && (
               <button ref={draftTrigger} type="button" className="btn ghost draft-btn" onClick={() => setDraftOpen(true)}>{T.draftButton}</button>
             )}
-            <details className="plan-guide">
-              <summary>{T.dayGuide}</summary>
-              <div className="plan-guide-body">
-            <p className="meta plan-actual-help">{T.planActualHelp}</p>
-            <div className="plan-totals num" aria-label={T.plannedInColumn}>
-              <span>{T.deep} <b>{duration(totals.deep)}</b></span>
-              <span>{T.shallow} <b>{duration(totals.shallow + totals.meeting)}</b></span>
-              <span>{T.open} <b>{duration(Math.max(0, span - planned))}</b></span>
+            <div className="plan-summary">
+              <div className="plan-totals num" aria-label={T.plannedInColumn}>
+                <span>{T.deep} <b>{duration(totals.deep)}</b></span>
+                <span>{T.shallow} <b>{duration(totals.shallow)}</b></span>
+                <button type="button" className="day-free" ref={gapTrigger} aria-haspopup="dialog"
+                  onClick={() => setGapsOpen(true)}>
+                  {T.open} <b>{duration(freeMinutes)}</b><IconRight />
+                </button>
+              </div>
+              <details className="plan-guide">
+                <summary>{T.dayGuide}<IconRight /></summary>
+                <div className="plan-guide-body">
+                  <p className="meta plan-actual-help">{T.planActualHelp}</p>
+                  {(kindsOnScreen.length > 0 || actual.length > 0) && (
+                    <div className="legend" aria-label={T.kindsOfBlock}>
+                      {kindsOnScreen.map(k => <span key={k}><i style={kindSwatch(k)} />{T.kinds[k].name}
+                        {totals[k] > 0 && <b className="num">{duration(totals[k])}</b>}</span>)}
+                      {actual.length > 0 && <span><i className="lg-actual" />{T.actualLegend}</span>}
+                    </div>
+                  )}
+                </div>
+              </details>
             </div>
-            {(kindsOnScreen.length > 0 || actual.length > 0) && (
-              <div className="legend" aria-label={T.kindsOfBlock}>
-                {kindsOnScreen.map((k) => <span key={k}><i style={kindSwatch(k)} />{T.kinds[k].name}</span>)}
-                {actual.length > 0 && <span><i className="lg-actual" />{T.actualLegend}</span>}
-              </div>
-            )}
-              </div>
-            </details>
             {day.columns.length > 1 && (
               <div className="phone-only">
                 <Segmented className="sm" role="group" aria-label={T.column}>
@@ -539,6 +561,24 @@ export function Day({ date }: { date: string }) {
             preview={drag?.slot ? { ...drag.slot, label: drag.item.text } : null} events={timedEvents} buffer={settings.appointmentBuffer ?? 0} onEvent={blockOutEvent} />
         </section>
       </div>
+
+      {gapsOpen && <OverlayDialog title={T.dayFreeTitle} onClose={() => setGapsOpen(false)} className="day-gaps" triggerRef={gapTrigger}>
+        <p className="muted">{gaps.length ? T.dayFreeHint : T.dayFull}</p>
+        {gaps.length > 0 && <ul>
+          {gaps.map(gap => <li key={gap.start}>
+            <button type="button" className="num" onClick={() => {
+              setGapsOpen(false);
+              addBlock(undefined, gapTrigger.current ?? undefined, {
+                start: gap.start, end: Math.min(gap.end, gap.start + (settings.defaultBlockMinutes ?? 60)),
+              });
+            }}>
+              <span>{clock(gap.start)}–{clock(gap.end)}</span>
+              <span className="muted">{duration(gap.end - gap.start)}</span>
+              <IconPlus />
+            </button>
+          </li>)}
+        </ul>}
+      </OverlayDialog>}
 
       <BlockEditor
         triggerRef={draft ? addTrigger : undefined}

@@ -40,7 +40,7 @@
 .grid-wrap { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); flex: 1; }
 .hours { position: relative; border-right: 1px solid var(--border); background: var(--ground); }
 .hours span { white-space: nowrap; position: absolute; right: 8px; transform: translateY(-50%); font-size: var(--fs-small); color: var(--muted); font-variant-numeric: tabular-nums; }
-.hours span:first-child { transform: translateY(-50%); }
+.hours span:first-child:not(.end) { transform: none; }
 .hours span.end { top: auto; bottom: 4px; transform: none; }
 .cols { position: relative; display: flex; min-width: 0; }
 .col { position: relative; flex: 1 1 0; min-width: 0; }
@@ -175,15 +175,11 @@
   .day-screen .page-right { grid-column: span 7; order: 0; }
   .day-screen .capture { grid-template-columns: minmax(0, 1fr); }
   .day-screen .capture > section + section { border-left: 0; border-top: 1px solid var(--border); }
-  .day-screen .plan-guide { flex-basis: auto; }
-  .day-screen .plan-guide[open] { flex-basis: 100%; }
-  .day-screen .plan-guide > summary { display: list-item; }
-  .day-screen .plan-guide:not([open])::details-content { content-visibility: hidden; }
-  .day-screen .plan-guide:not([open]) > .plan-guide-body { display: none; }
 }
 .day-screen .block { box-sizing: border-box; }
 .day-screen .meta, .day-screen .capacity-note, .day-screen .legend,
-.day-screen .metric-row small, .day-screen .bt { font-size: 12px; }
+.day-screen .metric-row small { font-size: var(--fs-small); }
+.day-screen .bt { font-size: 12px; }
 .day-screen .metric-rows { grid-template-columns: repeat(2, minmax(0, 1fr) 54px max-content); gap: 0 6px; column-gap: 6px; }
 .day-screen .metric-row { grid-column: span 3; grid-template-columns: subgrid; gap: 6px; min-width: 0; }
 .day-screen .metric-row:nth-child(2n + 1 of :not(.metric-wide, .metric-focus)) { margin-right: 10px; }
@@ -205,12 +201,6 @@
 .day-screen .shutdown-line .spacer { display: block; }
 .day-screen .shutdown-line label, .day-screen .shutdown-line .card-link,
 .day-screen .day-focus-link { min-height: 44px; font-size: 14px; font-weight: 400; align-items: center; }
-@media (max-width: 860px) {
-  .day-screen .plan-guide > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; list-style: none; }
-  .day-screen .plan-guide > summary::-webkit-details-marker { display: none; }
-  .day-screen .plan-guide > summary::after { content: '?'; font-size: 20px; }
-  .day-screen .plan-guide[open] > summary::after { transform: rotate(90deg); }
-}
 @media (max-width: 720px) {
   .day-screen .spread, .day-screen .page-left, .day-screen .capture { display: contents; }
   .day-screen { display: flex; flex-direction: column; gap: var(--gap); }
@@ -234,7 +224,6 @@
 .day-screen .metric-more { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (max-width: 720px) {
   .day-screen.day-screen .page-left { display: contents; }
-  .day-screen .plan-guide > summary::after { content: '\203a'; }
 }
 .day-screen .day-tasks .check-row { min-height: 44px; }
 .day-screen .check-row .item-age { font-size: 12px; }

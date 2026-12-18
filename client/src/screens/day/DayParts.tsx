@@ -69,7 +69,10 @@ export function Finding({ day, isToday, past }: { day: DayDoc; isToday: boolean;
   if (isToday) {
     const cur = col.blocks.find((b) => now >= b.start && now < b.end);
     if (cur) {
-      return <><span className="now">{T.nowLabel(cur.label || T.untitledBlock)}</span>{T.untilLeft(clock(cur.end), duration(cur.end - now))}{rev}</>;
+      return <><button type="button" className="now" title={T.dayJumpNow}
+        onClick={() => document.querySelector('.day-screen .now-tag')?.scrollIntoView({ block: 'center', inline: 'nearest' })}>
+        {T.nowLabel(cur.label || T.untitledBlock)}
+      </button>{T.untilLeft(clock(cur.end), duration(cur.end - now))}{rev}</>;
     }
     const next = col.blocks.find((b) => b.start > now);
     if (next) return <>{T.unplannedUntil(clock(next.start))}<strong>{next.label || T.untitledBlock}</strong>{rev}</>;
@@ -95,7 +98,7 @@ export function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: str
   return (
     <section className="panel metrics-box" aria-labelledby="metrics-h" data-tour="metrics" data-anim>
       <header>
-        <h2 id="metrics-h">{T.dailyMetrics}</h2>
+        <h2 id="metrics-h" tabIndex={-1}>{T.dailyMetrics}</h2>
         <a className="card-link" style={{ fontWeight: 400 }} href={`/week/${weekOf(date)}`} onClick={onLinkClick}>{T.weekN(weekNumber(weekOf(date)))}</a>
       </header>
       <div className="metric-rows">
@@ -107,7 +110,13 @@ export function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: str
             : '';
           return (
             <div className={`metric-row${m.kind === 'check' ? ' metric-check' : ''}${hint ? ' metric-wide' : ''}`} key={m.id}>
-              <label className="name" htmlFor={`m-${m.id}`}>{m.name}{hint && <small>{hint}</small>}</label>
+              <label className="name" htmlFor={`m-${m.id}`}>{m.name}{hint && <small>{hint}</small>}
+                {m.kind === 'number' && m.target != null && m.target > 0 && (
+                  <span className="day-progress" aria-hidden="true">
+                    <i style={{ width: `${typeof v === 'number' ? Math.max(0, Math.min(100, v / m.target * 100)) : 0}%` }} />
+                  </span>
+                )}
+              </label>
               {m.kind === 'check' ? (
                 <input id={`m-${m.id}`} type="checkbox" className="check lg" checked={v === true} onChange={(e) => setMetric(m.id, e.target.checked)} />
               ) : (

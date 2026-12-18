@@ -97,6 +97,15 @@ try {
       { id: 'fit-task', text: 'Drag this task', done: false },
     ] });
     await open(future);
+    await page.locator('.day-free').click();
+    const gaps = page.locator('.day-gaps li button');
+    assert.equal(await gaps.count(), 2);
+    await gaps.last().click();
+    await page.locator('#be-label').waitFor();
+    assert.equal(await page.locator('#be-start').inputValue(), '1020');
+    await page.keyboard.press('Escape');
+    await page.locator('#be-label').waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('.col.active .block').count(), 1, 'cancelling the slot leaves the plan unchanged');
     const late = page.getByRole('button', { name: /Late block/ });
     const grid = page.locator('.grid-wrap');
     const bounds = await grid.boundingBox(), target = await late.boundingBox();
@@ -130,7 +139,12 @@ try {
     await open();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
       document.documentElement.scrollHeight > innerHeight), 'phone uses natural document flow without horizontal overflow');
-    console.log('PASS print overflow and phone flow');
+    await page.locator('.day-jumps button').first().click();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'tasks-h');
+    await page.locator('.plan-guide summary').click();
+    assert.ok(await page.locator('.plan-actual-help').isVisible());
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    console.log('PASS print overflow, phone shortcuts and plan guide');
   } finally {
     await browser.close();
   }
