@@ -1,4 +1,4 @@
-.routines-screen { width: min(100%, 900px); margin-inline: auto; }
+.routines-screen { width: min(100%, 1200px); margin-inline: auto; }
 .routines-screen .title-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .routines-screen .title-row > :is(h1, .btn) { align-self: center; }
 .routine-plan-notice { margin-block-end: 12px; }
@@ -22,14 +22,17 @@
 .routine-meta, .routine-history-label { margin: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
 .routine-history { display: grid; gap: 6px; }
 .routine-history-label { display: flex; flex-wrap: wrap; gap: 2px 12px; }
-.routine-done { display: inline-flex; align-items: center; gap: 3px; color: var(--positive); }
+.routine-done { display: inline-flex; align-items: center; gap: 3px; color: var(--hue); }
 .routine-done svg { width: 16px; height: 16px; }
-.routine-dots { display: flex; gap: 8px; align-items: center; min-block-size: 14px; }
-.routine-dots span {
-  width: 8px; height: 8px; border: 1px solid var(--border); border-radius: 50%; background: var(--ground);
+.routine-dots { display: flex; gap: 6px; align-items: end; }
+.routine-dot { display: grid; justify-items: center; gap: 3px; width: 14px; }
+.routine-dot > i { color: var(--muted); font-size: 11px; font-style: normal; line-height: 1; }
+.routine-dot > span {
+  width: 10px; height: 10px; border: 1px solid var(--control); border-radius: 50%; background: var(--surface);
 }
-.routine-dots [data-today="true"] { outline: 1px solid var(--muted); outline-offset: 2px; }
-.routine-dots [data-done="true"] { border-color: var(--positive); background: var(--positive); }
+.routine-dot > span[data-planned="false"] { border-style: dashed; border-color: var(--border); }
+.routine-dot > span[data-today="true"] { outline: 1px solid var(--text); outline-offset: 2px; }
+.routine-dot > span[data-done="true"] { border-color: var(--hue); background: var(--hue); }
 .routine-card-actions { justify-content: flex-end; }
 
 dialog.overlay-surface.routine-editor { width: min(680px, calc(100% - 24px)); box-shadow: none; }
@@ -128,3 +131,39 @@ dialog.overlay-surface.routine-room { width: min(620px, calc(100% - 24px)); box-
 }
 
 :root[data-motion="reduce"] :is(.routine-editor, .routine-room, .routine-confirm) { animation: none; transition: none; }
+
+/* ---- Today beside the routines: what is planned today, in order, and what is next ---- */
+.routines-layout { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1100px) {
+  .routines-layout { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); }
+  .routines-layout > .routine-today { grid-column: 2; grid-row: 1; position: sticky; top: 16px; }
+  .routines-layout > .routines-list { grid-column: 1; grid-row: 1; }
+}
+.routine-today.panel { padding: 16px 20px; box-shadow: none; }
+.routine-today-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.routine-today-head h2 { margin: 0; font-size: var(--fs-section); font-weight: 500; }
+.routine-today-count { color: var(--muted); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.routine-today-list { margin: 10px 0 0; padding: 0; list-style: none; }
+.routine-today-list li { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid var(--rule); }
+.routine-today-time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.routine-today-name { display: grid; min-width: 0; }
+.routine-today-name b { font-weight: 500; overflow-wrap: anywhere; }
+.routine-today-name small { color: var(--muted); font-size: var(--fs-small); }
+.routine-today-list li[data-state="next"] .routine-today-time { color: var(--hue); font-weight: 500; }
+.routine-today-list li[data-state="next"] .routine-today-name small { color: var(--hue); }
+.routine-today-list li[data-state="done"] :is(.routine-today-time, .routine-today-name b) { color: var(--muted); }
+.routine-today-done { display: grid; place-items: center; width: 32px; color: var(--hue); }
+.routine-today-done svg { width: 18px; height: 18px; }
+.routine-today-none { margin: 10px 0 0; color: var(--muted); }
+/* the phone: info, then the week, then the actions, each on its own line */
+@media (max-width: 700px) {
+  .routine-card.panel { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .routine-history-label { justify-content: space-between; }
+  .routine-card-actions { justify-content: stretch; }
+  .routine-card-actions .btn { flex: 1 1 auto; }
+  .routine-card-actions .btn.primary { flex: 1.4 1 auto; }
+}
+/* a routine's steps as one quiet line, separated by arrows */
+.routine-steps-line { display: flex; flex-wrap: wrap; gap: 2px 0; margin: 8px 0 0; padding: 0; list-style: none; color: var(--text); font-size: 14px; }
+.routine-steps-line li + li::before { content: "→"; margin-inline: 8px; color: var(--muted); }
+.routine-steps-line small { color: var(--muted); font-size: var(--fs-small); }

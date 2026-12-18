@@ -11,7 +11,7 @@ import { useT } from '../lib/i18n';
 import { emptyDay, uid } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { completeRoutine, emptyRoutines, moveStep, removeRoutine, routineMinutes, trimRoutineLog, type Routine, type Step } from '../lib/routines';
-import { weekdayNames } from '../lib/templates';
+import { weekdayIndex, weekdayNames } from '../lib/templates';
 import { useDoc } from '../lib/useDoc';
 import { useListMotion } from '../lib/motion';
 import { onPlanningScale } from '../../../server/src/planday.mjs';
@@ -33,6 +33,19 @@ export function Routines() {
   const week = displayWeekDays(displayWeekOf(day));
   const recent = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6));
   const weekdays = weekdayNames();
+  // the screen's question: which routines are planned today, in their order, and which are done
+  const planned = (routine: Routine, date: string) => !routine.days?.length || routine.days.includes(weekdayIndex(date));
+  const todays = (value?.routines ?? []).filter(routine => routine.steps.length && routine.days?.includes(weekdayIndex(day)))
+    .sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
+  const doneToday = (routine: Routine) => value?.log?.[day]?.includes(routine.id) ?? false;
+  const minuteNow = nowMinutes();
+  const late = (routine: Routine) => {
+    if (!routine.time) return false;
+    const [h, m] = routine.time.split(':').map(Number);
+    return h * 60 + m + 60 <= minuteNow;
+  };
+  const nextId = todays.find(routine => !doneToday(routine) && !late(routine))?.id;
+  const stateOf = (routine: Routine) => doneToday(routine) ? 'done' : routine.id === nextId ? 'next' : late(routine) ? 'late' : 'later';
 
   useEffect(() => {
     const sync = () => setRunId(runFromUrl());
@@ -111,6 +124,26 @@ export function Routines() {
         </div>
       </div>
     ) : (
+      <div className="routines-layout">
+      <section className="panel routine-today" aria-labelledby="routine-today-title">
+        <div className="routine-today-head">
+          <h2 id="routine-today-title">{R.todayTitle}</h2>
+          {todays.length > 0 && <span className="routine-today-count">{R.todayProgress(todays.filter(doneToday).length, todays.length)}</span>}
+        </div>
+        {todays.length ? <ol className="routine-today-list">
+          {todays.map(routine => {
+            const state = stateOf(routine);
+            return <li key={routine.id} data-state={state}>
+              <span className="routine-today-time">{routine.time ? clockText(routine.time) : R.todayAnytime}</span>
+              <span className="routine-today-name"><b>{routine.name}</b><small>{R.todayStates[state]} · {R.totalMinutes(routineMinutes(routine))}</small></span>
+              {state === 'done'
+                ? <span className="routine-today-done" aria-hidden="true"><IconOk /></span>
+                : <button type="button" className={`btn sm ${state === 'next' ? 'primary' : 'ghost'}`} aria-label={R.startNamed(routine.name)}
+                  onClick={() => setRunId(routine.id)}>{R.start}</button>}
+            </li>;
+          })}
+        </ol> : <p className="routine-today-none">{R.todayNone}</p>}
+      </section>
       <ul className="routines-list">
         {value.routines.map(routine => {
           const done = (date: string) => value.log?.[date]?.includes(routine.id) ?? false;
@@ -124,16 +157,24 @@ export function Routines() {
               {(suggestions || time) && <p className="routine-meta">
                 {[suggestions, time].filter(Boolean).join(' · ')}
               </p>}
+              {/* its steps in order, so the right routine is picked without opening it */}
+              {routine.steps.length > 0 && <ol className="routine-steps-line" aria-label={R.stepsLabel}>
+                {routine.steps.map(step => <li key={step.id}>{step.text || R.untitledStep}{step.minutes ? <small> {R.totalMinutes(step.minutes)}</small> : null}</li>)}
+              </ol>}
             </div>
             <div className="routine-history">
               <div className="routine-history-label">
                 {done(day) && <span className="routine-done"><IconOk />{R.doneToday}</span>}
                 <span>{R.thisWeek(week.filter(done).length)}</span>
               </div>
+              {/* the last seven days, each under its weekday letter; a day it is not planned for is quieter */}
               <div className="routine-dots" role="group" aria-label={R.lastSeven}>
                 {recent.map(date => {
                   const label = R.historyDay(fmtDay(date, { weekday: 'long', day: 'numeric', month: 'short' }), done(date));
-                  return <span key={date} role="img" aria-label={label} title={label} data-done={done(date)} data-today={date === day} />;
+                  return <span key={date} className="routine-dot" role="img" aria-label={label} title={label}>
+                    <i aria-hidden="true">{fmtDay(date, { weekday: 'narrow' })}</i>
+                    <span data-done={done(date)} data-today={date === day} data-planned={planned(routine, date)} />
+                  </span>;
                 })}
               </div>
             </div>
@@ -148,6 +189,7 @@ export function Routines() {
           </li>;
         })}
       </ul>
+      </div>
     ))}
     {editor && <RoutineEditor initial={editor.routine} existing={editor.existing} onClose={() => setEditor(null)}
       onSave={routine => save(routine, editor.existing)} onDelete={() => void remove(editor.routine.id)} />}
