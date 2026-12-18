@@ -8,6 +8,7 @@
 import { createServer, request } from 'node:http';
 import { client, startServer } from './lib/server.mjs';
 import { demoAccount, iso } from './lib/demo.mjs';
+import { contentSecurityPolicy } from '../server/src/hardening.mjs';
 
 const arg = (name, def) => (process.argv.includes(`--${name}`) ? process.argv[process.argv.indexOf(`--${name}`) + 1] : def);
 const port = Number(arg('port', 3200)), lang = arg('lang', 'en'), fresh = process.argv.includes('--fresh');
@@ -36,6 +37,8 @@ createServer((req, res) => {
     r.on('end', () => {
       const out = body.replace('<head>', `<head>${THEME}`);
       const h = { ...r.headers }; delete h['content-length'];
+      // the added script needs its own hash in the policy, or the browser blocks it
+      if (h['content-security-policy']) h['content-security-policy'] = contentSecurityPolicy(out);
       res.writeHead(r.statusCode, h); res.end(out);
     });
   });
