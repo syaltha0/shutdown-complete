@@ -270,7 +270,7 @@ try {
     const blk = pp.locator('.block', { hasText: 'Hold me' });
     // the grid centres on now a few times in its first 1.2 s; scrolling before that settles is undone late at night
     await blk.waitFor(); await wait(1400);
-    await blk.scrollIntoViewIfNeeded();
+    await blk.evaluate((el) => el.scrollIntoView({ block: 'center' })); await wait(200);
     const bb = await blk.boundingBox();
     const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2;
     await touch('touchStart', x, y);
