@@ -81,6 +81,7 @@ body:has(.drag-chip) { cursor: grabbing; user-select: none; }
 .week-cal-dayhead a:hover b { text-decoration: underline; }
 .week-cal-dayhead small { color: var(--muted); font-size: 12px; }
 .week-cal-dayhead.is-today { background: var(--raised); }
+.week-cal-dayhead.is-today :is(a, small) { color: var(--hue); }
 .week-cal-dayhead.is-past a { color: var(--muted); }
 .week-cal-dayhead.is-drop { background: var(--active); }
 .week-cal-dayhead.is-refused { opacity: 0.6; }
@@ -94,13 +95,13 @@ body:has(.drag-chip) { cursor: grabbing; user-select: none; }
 .week-cal-col.is-drop { background: var(--active); }
 .week-cal-col.is-refused { background: var(--ground); }
 .week-cal-line { position: absolute; left: 0; right: 0; height: 1px; background: var(--rule); pointer-events: none; }
-.week-cal-block { position: absolute; text-align: left; padding: 3px 6px; font: inherit; border-radius: 5px; overflow: hidden; display: flex; flex-direction: column; gap: 1px; z-index: 2; }
+.week-cal-block { position: absolute; text-align: left; padding: 2px 6px; font: inherit; border-radius: 5px; overflow: hidden; display: flex; flex-direction: column; gap: 0; z-index: 2; }
 .week-cal-block.is-movable { cursor: grab; touch-action: none; }
 .week-cal-block.is-movable:active { cursor: grabbing; }
 .week-cal-block.is-locked { cursor: pointer; opacity: 0.78; }
 .week-cal-block.is-origin { opacity: 0.35; }
-.week-cal-block .bl { font-size: 12px; font-weight: 500; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.week-cal-block .bt { font-size: 11px; color: var(--muted); line-height: 1.1; }
+.week-cal-block .bl { font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.week-cal-block .bt { font-size: 11px; color: var(--muted); line-height: 14px; }
 .week-cal-ghost { position: absolute; left: 2px; right: 2px; padding: 3px 6px; border-radius: 5px; border: 1px dashed var(--text); background: var(--ghost); pointer-events: none; z-index: 3; display: flex; flex-direction: column; gap: 1px; }
 .week-cal-ghost.is-refused { border-style: dotted; opacity: 0.45; }
 .week-cal-pop-body { display: grid; gap: 12px; min-width: 220px; }
@@ -453,7 +454,8 @@ kbd { white-space: nowrap; flex-shrink: 0; display: inline-grid; place-items: ce
 .keys-group h3 { margin: 0 0 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
 
 /* Keep reading, decisions and the forward action within one column. */
-.panel.plan-week { max-width: 880px; padding: var(--card-pad); }
+.week-plan-screen { width: 100%; max-width: 880px; margin-inline: auto; }
+.panel.plan-week { padding: var(--card-pad); }
 .plan-week .plan-progress { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
 .plan-week .plan-progress > span { grid-column: auto; margin-inline-start: 6px; }
 .plan-week .welcome-foot { border-top: 1px solid var(--rule); padding-top: 16px; }

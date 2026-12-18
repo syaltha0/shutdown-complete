@@ -393,6 +393,7 @@ export function WeekCalendar({
                 {blocks.map((b) => {
                   const top = (b.start - r0) * WEEK_PPM + 1;
                   const height = Math.max(18, (b.end - b.start) * WEEK_PPM - 2);
+                  const showTime = height >= 36;
                   const pos = lanes.get(b.id) ?? { lane: 0, lanes: 1 };
                   const isDraggingThis = drag?.moved && drag.sourceDate === d && drag.block.id === b.id;
                   const widthPct = 100 / pos.lanes;
@@ -403,9 +404,10 @@ export function WeekCalendar({
                       key={b.id}
                       type="button"
                       data-testid="week-block"
+                      title={b.label || T.untitled}
                       data-block-id={b.id}
                       data-date={d}
-                      className={`block k-${b.kind} week-cal-block${isFuture ? ' is-movable' : ' is-locked'}${isDraggingThis ? ' is-origin' : ''}${height < 30 ? ' tiny' : ''}`}
+                      className={`block k-${b.kind} week-cal-block${isFuture ? ' is-movable' : ' is-locked'}${isDraggingThis ? ' is-origin' : ''}${showTime ? '' : ' tiny'}`}
                       style={{
                         top,
                         height,
@@ -426,7 +428,7 @@ export function WeekCalendar({
                       }}
                     >
                       <span className="bl">{b.label || T.untitled}</span>
-                      {height >= 30 && <span className="bt num">{clock(b.start)}–{clock(b.end)}</span>}
+                      {showTime && <span className="bt num">{clock(b.start)}–{clock(b.end)}</span>}
                     </button>
                   );
                 })}

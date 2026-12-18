@@ -13,7 +13,7 @@ const week = weekOf(date);
 const quarter = `${now.getFullYear()}-Q${Math.floor(now.getMonth() / 3) + 1}`;
 const screens = [
   ['week', '/week/' + week, '.week-layout', '.week-layout > .panel, .week-summary > .panel'],
-  ['plan', '/plan/' + week, '.plan-week', '.plan-week, .welcome-step'],
+  ['plan', '/plan/' + week, '.week-plan-screen', '.plan-week, .welcome-step'],
   ['quarter', '/quarter/' + quarter, '.quarter-layout', '.quarter-layout > .panel'],
   ['boards', '/boards', '.boards-content', '.boards-content, .kb-soon'],
   ['board', '/project/fit-project/fit-board', '.kanban', '.kanban, .kb-list, .kb-cards'],
