@@ -1,4 +1,4 @@
-.bills-page { min-width: 0; }
+.bills-page { width: 100%; max-width: 1200px; min-width: 0; margin-inline: auto; }
 .bills-page .bills-title { flex-direction: row; align-items: center; gap: 12px; }
 .bills-toolbar { display: flex; align-items: center; gap: 8px; }
 .bills-title > div:first-child { min-width: 0; overflow-wrap: anywhere; }

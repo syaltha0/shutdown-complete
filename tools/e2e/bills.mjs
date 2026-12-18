@@ -124,14 +124,17 @@ try {
   for (const [width, height] of [[1920, 1080], [1440, 900], [1366, 768], [1280, 650], [861, 600]]) {
     await page.setViewportSize({ width, height });
     const layout = await screen.evaluate(el => {
+      const canvas = el.closest('.canvas').getBoundingClientRect();
       const [left, right] = [...el.querySelectorAll('.bills-columns > .panel')].map(panel => panel.getBoundingClientRect());
       return {
+        width: right.right - left.left,
+        offset: Math.abs((left.left - canvas.left) - (canvas.right - right.right)),
         difference: Math.max(Math.abs(left.width - right.width), Math.abs(left.top - right.top), Math.abs(left.bottom - right.bottom)),
         gutter: innerHeight - left.bottom,
         overflow: Math.max(document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight),
       };
     });
-    assert.ok(layout.difference < 1 && Math.abs(layout.gutter - 32) <= 1 && layout.overflow <= 1, JSON.stringify({ width, height, layout }));
+    assert.ok(layout.width <= 1200 && layout.offset <= 1 && layout.difference < 1 && Math.abs(layout.gutter - 32) <= 1 && layout.overflow <= 1, JSON.stringify({ width, height, layout }));
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await capture('this-month');
