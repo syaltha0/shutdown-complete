@@ -11,7 +11,11 @@ import { useDoc } from "../../lib/useDoc";
 import { emptyWeek, type WeekDoc } from "../../lib/model";
 import { displayWeekOf as weekOf } from "../../lib/dates";
 import { addDays } from "../../lib/dates";
-export function Hello({ T, settings, t, now, plan, B, day, docs, docOf, monday }: OverviewData) {
+import type { HomeOptions } from "../../lib/homeLayout";
+import { shows } from "./options";
+export function Hello({ T, settings, t, now, plan, B, day, docs, docOf, monday, options }: OverviewData & { options?: HomeOptions }) {
+  // the card's parts: the blocks up next (or the week's items), this week in figures, the day's summary line
+  const showNext = shows(options, "next"), showWeek = shows(options, "week"), showSummary = shows(options, "summary");
   const { value: week } = useDoc<WeekDoc>(`week:${weekOf(t)}`, emptyWeek);
   const weekItems = week?.items.filter(x => !x.done && x.text.trim()).slice(0, 2) ?? [];
   const template = settings.templates?.find(x => x.days.includes(weekdayOf(t)));
@@ -35,7 +39,9 @@ export function Hello({ T, settings, t, now, plan, B, day, docs, docOf, monday }
   const later = plan.filter(b => b.start > now);
   const tomorrowDoc = docs?.get(`day:${addDays(t, 1)}`);
   const tomorrow = later.length || !tomorrowDoc ? [] : [...activeColumn(tomorrowDoc).blocks].sort((a, b) => a.start - b.start);
-  const side = later.length ? { title: B.helloUpNext, items: later } : tomorrow.length ? { title: B.helloTomorrow, items: tomorrow } : null;
+  const side = !showNext ? null : later.length ? { title: B.helloUpNext, items: later } : tomorrow.length ? { title: B.helloTomorrow, items: tomorrow } : null;
+  const weekList = showNext ? weekItems : [];
+  const aside = !!side || weekList.length > 0 || showWeek;
   async function focus() {
     if (active) { navigate('/focus'); return; }
     if (!cur || starting) return;
@@ -48,7 +54,7 @@ export function Hello({ T, settings, t, now, plan, B, day, docs, docOf, monday }
   // this week so far, Monday to today: days with a plan, minutes focused, days closed
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const sofar = weekDays.reduce((w, d) => { const doc = docOf(d); return { days: w.days, planned: w.planned + (doc && doc.columns.some(c => c.blocks.length) ? 1 : 0), focus: w.focus + dayFocus(doc, settings).minutes, closed: w.closed + (doc?.shutdown?.done ? 1 : 0) }; }, { days: 7, planned: 0, focus: 0, closed: 0 });
-  return <section className={`panel b-hello has-side`}>
+  return <section className={`panel b-hello${aside ? " has-side" : ""}`}>
     <div className="b-hello-main">
     <CardHead title={<>{B.greeting(Math.floor(now / 60), user.name.trim())}</>} />
     <div className="b-now" title={closed ? T.shutdownComplete : cur ? label : ended ? B.ended : next ? T.helloReady : T.helloNoPlan}>
@@ -68,21 +74,21 @@ export function Hello({ T, settings, t, now, plan, B, day, docs, docOf, monday }
       {template && <a className="b-act" href={`/day/${t}`} onClick={onLinkClick}><span>{B.helloTemplate(template.name)}</span><Chev /></a>}
       {scheduled > 0 && <a className="b-act" href={`/day/${t}`} onClick={onLinkClick}><span>{B.helloSchedule(scheduled)}</span><Chev /></a>}
     </div>}
-    <small className="b-hello-summary">{plan.length ? B.helloDaySummary(plan.length, duration(plan.filter(b => b.kind === "deep").reduce((n, b) => n + b.end - b.start, 0)), clock(plan[0].start), clock(Math.max(...plan.map(b => b.end)))) : B.helloStartHint}</small>
+    {showSummary && <small className="b-hello-summary">{plan.length ? B.helloDaySummary(plan.length, duration(plan.filter(b => b.kind === "deep").reduce((n, b) => n + b.end - b.start, 0)), clock(plan[0].start), clock(Math.max(...plan.map(b => b.end)))) : B.helloStartHint}</small>}
     {failed && <span role="alert" className="b-hello-error">{T.helloFocusError}</span>}
     </div>
-    <aside className={`b-hello-side${!side && !weekItems.length ? " is-quiet" : ""}`} aria-label={side?.title ?? B.helloThisWeek}>
+    {aside && <aside className={`b-hello-side${!side && !weekList.length ? " is-quiet" : ""}`} aria-label={side?.title ?? B.helloThisWeek}>
       {side ? <><h3>{side.title}</h3>
         <ul>{side.items.slice(0, 3).map((b, i) => <li key={b.id}><span className="num">{clock(b.start)}</span><span title={b.label || T.untitledBlock} className={b.kind === "deep" ? "deep" : undefined}>{b.label || T.untitledBlock}</span>{i === 2 && side.items.length > 3 && <small className="b-hello-more" title={B.helloMore(side.items.length - 3)}>{B.helloMore(side.items.length - 3)}</small>}</li>)}</ul></>
-        : weekItems.length > 0 && <><h3>{B.helloWeek}</h3><ul>{weekItems.map(x => <li className="b-hello-week-item" key={x.id}><a href={`/week/${weekOf(t)}`} onClick={onLinkClick}>{x.text}</a></li>)}</ul></>}
+        : weekList.length > 0 && <><h3>{B.helloWeek}</h3><ul>{weekList.map(x => <li className="b-hello-week-item" key={x.id}><a href={`/week/${weekOf(t)}`} onClick={onLinkClick}>{x.text}</a></li>)}</ul></>}
       {/* always there: the week so far in three figures, meaningful even on a brand-new account */}
-      <h3 className="b-hello-week-title">{B.helloThisWeek}</h3>
+      {showWeek && <><h3 className="b-hello-week-title">{B.helloThisWeek}</h3>
       <dl className="b-hello-week b-number-sm">
         <div><dt>{B.helloWeekPlanned}</dt><dd className="num">{sofar.planned}/{sofar.days}</dd></div>
         <div><dt>{B.helloWeekFocus}</dt><dd className="num">{sofar.focus ? duration(sofar.focus) : "–"}</dd></div>
         <div><dt>{B.helloWeekClosed}</dt><dd className="num">{sofar.closed}</dd></div>
-      </dl>
-    </aside>
+      </dl></>}
+    </aside>}
   </section>;
 }
 

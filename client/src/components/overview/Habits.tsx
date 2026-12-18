@@ -8,7 +8,7 @@ import { onLinkClick } from "../../lib/router";
 import { RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
 import type { HomeOptions } from "../../lib/homeLayout";
-import { chosen } from "./options";
+import { chosen, shows } from "./options";
 
 /**
  * Today's habits (user, 2026-11-21): a row each with the tick for today, the name, the last seven days as the small
@@ -19,7 +19,10 @@ export function Habits({ T, settings, day, update, B, recent, docOf, t, options 
   const every = settings.metrics.filter((m) => isHabit(m) && !m.archived && featureOn(settings, "habits"));
   // the card's option: only the chosen habits (when some of them still exist), else every habit
   const only = chosen(options).filter((id) => every.some((h) => h.id === id));
-  const habits = only.length ? every.filter((h) => only.includes(h.id)) : every;
+  const picked = only.length ? every.filter((h) => only.includes(h.id)) : every;
+  // and, when asked, only the ones planned for today; the last seven days and each run can be left out
+  const habits = options?.due === true ? picked.filter((h) => planned(h, t)) : picked;
+  const showWeek = shows(options, "week"), showRun = shows(options, "run");
   // the same rule as the Habits page and the closing card: done today, or still open (planned, not skipped, quota not yet met)
   const todays = habitsToday(habits, t, docOf), due = todays.list, done = todays.done;
   const week = [...recent].reverse();
@@ -46,7 +49,7 @@ export function Habits({ T, settings, day, update, B, recent, docOf, t, options 
   }, [habits.length]);
   const shown = habits.slice(0, fit), hidden = habits.length - shown.length;
   return (
-    <section className={`panel b-habits${habits.length <= 2 ? " is-sparse" : ""}${habits.length ? "" : " is-empty"}`}>
+    <section className={`panel b-habits${habits.length <= 2 ? " is-sparse" : ""}${habits.length ? "" : " is-empty"}${showWeek ? "" : " no-week"}${showRun ? "" : " no-run"}`}>
       <CardHead title={T.nav.habits} aside={<>{habits.length > 0 && <a className="b-habits-count num" href="/habits" onClick={onLinkClick} aria-label={`${B.habitsToday(done, due.length)} · ${B.habitsOpen}`}><span aria-live="polite">{B.habitsToday(done, due.length)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></a>}</>} />
       {habits.length > 0 ? <>
         {due.length > 0 && <div className="b-habits-progress" aria-hidden="true"><i style={{ width: `${(done / due.length) * 100}%` }} /></div>}

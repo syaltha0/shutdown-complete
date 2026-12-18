@@ -16,3 +16,25 @@ a.b-extra-main:hover b { text-decoration: underline; text-underline-offset: 3px;
 .b-note-text { flex: 1 1 auto; min-height: 96px; width: 100%; resize: none; padding: 10px 12px; line-height: 1.5; font: inherit; font-size: 14px; }
 @media (pointer: coarse) { .b-extra-list li { min-height: 44px; } }
 .b-metricchart .chart { flex: 1 1 auto; min-height: 120px; }
+
+/* ---- Card views chosen in a card's menu ---- */
+/* Last days as a list: a row a day, its bar beside it */
+.b-recent-list { display: grid; margin: 0; padding: 0; list-style: none; min-height: 0; overflow: auto; }
+.b-recent-list a { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 26px; color: inherit; text-decoration: none; border-top: 1px solid var(--rule); }
+.b-recent-list li:first-child a { border-top: 0; }
+.b-recent-list a[aria-current="date"] .b-recent-list-day { color: var(--text); font-weight: 500; }
+.b-recent-list-day { color: var(--muted); font-size: 13px; }
+.b-recent-list-bar { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.b-recent-list-bar i { display: block; height: 100%; border-radius: inherit; background: var(--chart-1, var(--text)); }
+.b-recent-list-bar i.today { background: var(--hue); }
+.b-recent-list-value { min-width: 4.5em; text-align: end; font-size: 13px; }
+/* Weeks as bars: one column a week, the current one in the data colour */
+.b-weekbars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; flex: 1 1 auto; min-height: 110px; }
+.b-weekbars a { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; gap: 4px; color: var(--muted); text-decoration: none; text-align: center; }
+.b-weekbars-track { display: flex; align-items: flex-end; justify-content: center; min-height: 60px; }
+.b-weekbars-track i { display: block; width: min(100%, 28px); min-height: 2px; border-radius: 3px 3px 0 0; background: var(--chart-1, var(--text)); }
+.b-weekbars a[aria-current] .b-weekbars-track i { background: var(--hue); }
+.b-weekbars small { font-size: 10px; white-space: nowrap; overflow: hidden; }
+/* Bills this month: a paid one is quieter */
+.b-extra-list li.is-done b { color: var(--muted); font-weight: 400; }
+.b-extra-main small { display: block; }

@@ -6,8 +6,13 @@ import { onLinkClick } from "../../lib/router";
 import { OverviewRing } from "./Ring";
 import { RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
+import type { HomeOptions } from "../../lib/homeLayout";
+import { FOCUS_LOOKS, pickView, shows } from "./options";
 
-export function FocusToday({ T, settings, day, B, plan, now: minute }: OverviewData) {
+export function FocusToday({ T, settings, day, B, plan, now: minute, options, size }: OverviewData & { options?: HomeOptions; size?: string }) {
+  // a ring or just the number; the next deep block and the sessions line can go (a small card drops the sessions)
+  const look = pickView(options, "look", FOCUS_LOOKS, "ring");
+  const showNext = shows(options, "next"), showSessions = shows(options, "sessions") && size !== "small";
   const { active } = useFocusDay();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -22,7 +27,7 @@ export function FocusToday({ T, settings, day, B, plan, now: minute }: OverviewD
   const sessions = day?.focus?.sessions ?? [];
   const complete = goal > 0 && focused >= goal;
   const next = plan.find(b => b.kind === "deep" && b.start > minute);
-  const nextLine = !active && next && <p className="b-focus-next" title={`${B.focusNext} ${clock(next.start)} ${next.label}`}><span>{B.focusNext}</span> <span className="num">{clock(next.start)}</span> {next.label}</p>;
+  const nextLine = showNext && !active && next && <p className="b-focus-next" title={`${B.focusNext} ${clock(next.start)} ${next.label}`}><span>{B.focusNext}</span> <span className="num">{clock(next.start)}</span> {next.label}</p>;
   if (!active && !sessions.length && !focused) return <section className="panel b-focus is-empty" aria-labelledby="overview-focus-title" data-complete={false}>
     <CardHead id="overview-focus-title" title={B.focus} />
     <RoundAction href="/focus" icon="play" title={T.startFocus} hint={B.roundFocus} />
@@ -32,7 +37,7 @@ export function FocusToday({ T, settings, day, B, plan, now: minute }: OverviewD
     <CardHead id="overview-focus-title" title={B.focus} />
     <div className="b-rt-body">
       <div className="b-focus-main">
-        <OverviewRing value={focused} total={goal} label={`${B.focus}: ${duration(focused)} / ${duration(goal)}`} text={goal ? `${Math.min(100, Math.round(focused / goal * 100))}%` : duration(focused)} complete={complete} />
+        {look === "ring" && <OverviewRing value={focused} total={goal} label={`${B.focus}: ${duration(focused)} / ${duration(goal)}`} text={goal ? `${Math.min(100, Math.round(focused / goal * 100))}%` : duration(focused)} complete={complete} />}
         <div className="b-focus-values">
           {active ? <>
             <span className="b-focus-phase">{T.phase[active.phase]}{active.pausedLeft != null ? ` · ${B.focusPaused}` : ""}</span>
@@ -42,7 +47,7 @@ export function FocusToday({ T, settings, day, B, plan, now: minute }: OverviewD
             {goal > 0 && <span className="b-focus-goal">{complete ? B.focusReached : `${B.focusRemaining} ${duration(goal - focused)}`}</span>}
           </>}
       {active && <p className="b-focus-detail b-number-sm">{B.focusTodayTotal} <span className="num">{duration(focused)}</span>{manual && <span className="b-focus-manual">{T.focusManual}</span>}</p>}
-      {!active && sessions.length > 0 && <p className="b-focus-detail b-number-sm">{B.focusSessions(sessions.length)} · {B.focusLongest} <span className="num">{duration(Math.max(...sessions.map(s => s.minutes)))}</span></p>}
+      {showSessions && !active && sessions.length > 0 && <p className="b-focus-detail b-number-sm">{B.focusSessions(sessions.length)} · {B.focusLongest} <span className="num">{duration(Math.max(...sessions.map(s => s.minutes)))}</span></p>}
         </div>
       </div>
       {nextLine}

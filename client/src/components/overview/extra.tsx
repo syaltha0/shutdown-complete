@@ -16,26 +16,28 @@ import { featureOn } from '../../lib/model';
 import { nextCountdownDate } from '../../lib/countdown';
 import { useT } from '../../lib/i18n';
 import type { HomeOptions } from '../../lib/homeLayout';
-import { pick } from './options';
+import { BILLS_LOOKS, GRADES_LOOKS, listLimit, NEXT_DATE_COUNTS, pick, pickView } from './options';
 import type { OverviewData } from './data';
 
 const go = (href: string, text: string) => <a className="b-act" href={href} onClick={onLinkClick}><span>{text}</span><span aria-hidden="true">›</span></a>;
 
-export function RoutinesCard({ T, t }: OverviewData) {
+export function RoutinesCard({ T, t, size }: OverviewData & { size?: string }) {
   const C = T.homeCards;
   const { value } = useDoc<RoutinesDoc>('routines', emptyRoutines);
   const due = routinesDueToday(value ?? null, t);
   const done = (value?.log?.[t] ?? []).length;
   return <section className="panel b-extra b-routines">
     <CardHead title={T.nav.routines} aside={go('/routines', C.open)} />
-    {due.length ? <ul className="b-extra-list">{due.slice(0, 4).map(r => <li key={r.id}>
+    {due.length ? <ul className="b-extra-list">{due.slice(0, listLimit(size, 4)).map(r => <li key={r.id}>
       <span className="b-extra-main"><b>{r.name}</b><small className="muted num">{[r.time, routineMinutes(r) ? T.routines.totalMinutes(routineMinutes(r)) : ''].filter(Boolean).join(' · ')}</small></span>
       <a className="btn ghost sm" href={routineRunHref(r.id)} onClick={onLinkClick}>{T.routines.start}</a>
     </li>)}</ul> : <p className="b-extra-empty muted">{value && done ? C.routinesDone(done) : C.routinesNone}</p>}
   </section>;
 }
 
-export function BillsCard({ T, t }: OverviewData) {
+export function BillsCard({ T, t, size, options }: OverviewData & { size?: string; options?: HomeOptions }) {
+  // coming up (unpaid, overdue first) or this month's bills with what is paid
+  const look = pickView(options, 'look', BILLS_LOOKS, 'list');
   const C = T.homeCards;
   const { value } = useDoc<BillsDoc>('bills', () => emptyBillsDoc(T.locale));
   const money = value ? new Intl.NumberFormat(T.locale, { style: 'currency', currency: value.currency }).format : (n: number) => String(n);
@@ -46,14 +48,20 @@ export function BillsCard({ T, t }: OverviewData) {
   return <section className="panel b-extra b-bills">
     <CardHead title={T.nav.bills} aside={go('/bills', C.open)} />
     <p className="b-extra-figure"><strong className="num b-number-lg">{money(remaining)}</strong><small className="muted">{C.billsLeft}</small></p>
-    {next.length ? <ul className="b-extra-list">{next.slice(0, 3).map(d => <li key={d.bill.id + d.date}>
+    {look === 'total' ? thisMonth.length ? <ul className="b-extra-list">{thisMonth.slice(0, listLimit(size, 4)).map(d => <li key={d.bill.id + d.date} className={isPaid(d, t) ? 'is-done' : undefined}>
+      <span className="b-extra-main"><b>{d.bill.name}</b><small className="num muted">{fmtDay(d.date, { day: 'numeric', month: 'short' })}{isPaid(d, t) ? ` · ${C.billsPaid}` : ''}</small></span>
+      <span className="num">{money(d.bill.amount)}</span>
+    </li>)}</ul> : <p className="b-extra-empty muted">{C.billsNone}</p>
+    : next.length ? <ul className="b-extra-list">{next.slice(0, listLimit(size, 3)).map(d => <li key={d.bill.id + d.date}>
       <span className="b-extra-main"><b>{d.bill.name}</b><small className={`num ${isOverdue(d, t) ? 'b-extra-late' : 'muted'}`}>{fmtDay(d.date, { day: 'numeric', month: 'short' })}</small></span>
       <span className="num">{money(d.bill.amount)}</span>
     </li>)}</ul> : <p className="b-extra-empty muted">{C.billsNone}</p>}
   </section>;
 }
 
-export function GradesCard({ T }: OverviewData) {
+export function GradesCard({ T, t, size, options }: OverviewData & { size?: string; options?: HomeOptions }) {
+  // each course's average, or the assessments coming up with their dates
+  const look = pickView(options, 'look', GRADES_LOOKS, 'courses');
   const C = T.homeCards;
   const { value } = useDoc<GradesDoc>('courses', emptyGrades);
   const doc = value ?? emptyGrades();
@@ -65,19 +73,26 @@ export function GradesCard({ T }: OverviewData) {
     <CardHead title={T.nav.grades} aside={go('/grades', C.open)} />
     {courses.length ? <>
       <p className="b-extra-figure"><strong className="num b-number-lg b-extra-hue">{overall == null ? '—' : fmt(overall)}</strong><small className="muted">{T.grades.overall}</small></p>
-      <ul className="b-extra-list">{courses.slice(0, 4).map(c => { const avg = gradeTotals(c.parts).average; return <li key={c.id}>
+      {look === 'upcoming' ? (() => {
+        const coming = courses.flatMap(c => c.parts.filter(p => p.date && p.date >= t && p.score == null).map(p => ({ c, p })))
+          .sort((a, b) => a.p.date!.localeCompare(b.p.date!)).slice(0, listLimit(size, 4));
+        return coming.length ? <ul className="b-extra-list">{coming.map(({ c, p }) => <li key={c.id + p.id}>
+          <a className="b-extra-main" href={gradeCourseHref(c.id)} onClick={onLinkClick}><b>{p.name || T.grades.untitled}</b><small className="muted">{c.name || T.grades.untitled}</small></a>
+          <span className="num">{fmtDay(p.date!, { day: 'numeric', month: 'short' })}</span>
+        </li>)}</ul> : <p className="b-extra-empty muted">{C.gradesNone}</p>;
+      })() : <ul className="b-extra-list">{courses.slice(0, listLimit(size, 4)).map(c => { const avg = gradeTotals(c.parts).average; return <li key={c.id}>
         <a className="b-extra-main" href={gradeCourseHref(c.id)} onClick={onLinkClick}><b>{c.name || T.grades.untitled}</b></a>
         <span className="num">{avg == null ? '—' : fmt(avg)}</span>
-      </li>; })}</ul>
+      </li>; })}</ul>}
     </> : <p className="b-extra-empty muted">{C.gradesNone}</p>}
   </section>;
 }
 
-export function TimeWeekCard({ T, t, docs, monday, now }: OverviewData) {
+export function TimeWeekCard({ T, t, docs, monday, now, size }: OverviewData & { size?: string }) {
   const C = T.homeCards;
   const week = { from: monday, to: addDays(monday, 6) };
   const report = docs ? aggregate(docs, week, { day: t, minutes: now }) : null;
-  const top = report ? [...report.bySubject].sort(([, a], [, b]) => b.minutes - a.minutes).slice(0, 3) : [];
+  const top = report ? [...report.bySubject].sort(([, a], [, b]) => b.minutes - a.minutes).slice(0, listLimit(size, 3)) : [];
   return <section className="panel b-extra b-timeweek">
     <CardHead title={C.timeWeek} aside={go(`/time?from=${week.from}&to=${week.to}`, C.open)} />
     <p className="b-extra-figure"><strong className="num b-number-lg">{duration(report?.total ?? 0)}</strong><small className="muted">{C.timeFocus(duration(report?.focusMinutes ?? 0))}</small></p>
@@ -113,7 +128,8 @@ export function NoteCard({ T, settings }: OverviewData) {
 }
 
 /** The nearest exam or countdown and how many days are left, with the next two after it. */
-export function NextDateCard({ T, t, settings }: OverviewData) {
+export function NextDateCard({ T, t, settings, options }: OverviewData & { options?: HomeOptions }) {
+  const count = pick(options, 'count', NEXT_DATE_COUNTS, 3);
   const C = T.homeCards;
   const days = (d: string) => Math.round((Date.parse(`${d}T12:00:00`) - Date.parse(`${t}T12:00:00`)) / 86_400_000);
   const items = [
@@ -125,7 +141,7 @@ export function NextDateCard({ T, t, settings }: OverviewData) {
     <CardHead title={C.nextDate} aside={first && go(first.href, C.open)} />
     {first ? <>
       <p className="b-extra-figure"><strong className="num b-number-lg">{days(first.date) === 0 ? C.today : C.daysLeft(days(first.date))}</strong><small className="muted">{first.name} · {fmtDay(first.date, { day: 'numeric', month: 'short' })}</small></p>
-      {rest.length > 0 && <ul className="b-extra-list">{rest.slice(0, 2).map((x) => <li key={x.id}>
+      {count > 1 && rest.length > 0 && <ul className="b-extra-list">{rest.slice(0, count - 1).map((x) => <li key={x.id}>
         <span className="b-extra-main"><b>{x.name}</b><small className="muted num">{fmtDay(x.date, { day: 'numeric', month: 'short' })}</small></span>
         <span className="num">{C.daysLeft(days(x.date))}</span>
       </li>)}</ul>}

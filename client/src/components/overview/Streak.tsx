@@ -3,9 +3,11 @@ import { addDays, clockOf, longDate } from "../../lib/dates";
 import { onLinkClick } from "../../lib/router";
 import type { OverviewData } from "./data";
 import type { HomeOptions } from "../../lib/homeLayout";
-import { pick, STREAK_DAYS } from "./options";
-export function Streak({ T, day, t, docOf, B, now, plan, options }: OverviewData & { options?: HomeOptions }) {
-  const shown = pick(options, 'days', STREAK_DAYS, 14);
+import { pick, shows, STREAK_DAYS } from "./options";
+export function Streak({ T, day, t, docOf, B, now, plan, options, size }: OverviewData & { options?: HomeOptions; size?: string }) {
+  // a small card shows a week of squares and leaves the month figures out; each part can also be turned off
+  const shown = size === 'small' ? 7 : pick(options, 'days', STREAK_DAYS, 14);
+  const showDays = shows(options, 'days'), showStats = shows(options, 'stats') && size !== 'small', showAction = shows(options, 'action');
   let streak = 0;
   for (let d = day?.shutdown.done ? t : addDays(t, -1);
     streak < 60 && docOf(d)?.shutdown.done; d = addDays(d, -1)) streak++;
@@ -25,7 +27,7 @@ export function Streak({ T, day, t, docOf, B, now, plan, options }: OverviewData
       <div className="b-streak-summary"><strong className="b-streak-number num b-number-lg">{streak}</strong><span>{B.streakUnit(streak)}</span></div>
 
     </div>
-    <div className="b-streak-days" aria-label={B.streakRecent}>
+    {showDays && <div className="b-streak-days" aria-label={B.streakRecent}>
       {Array.from({ length: shown }, (_, i) => addDays(t, i - shown + 1)).map(d => {
         const done = !!docOf(d)?.shutdown.done;
         const weekend = [0, 6].includes(new Date(d + "T12:00:00").getDay());
@@ -33,12 +35,12 @@ export function Streak({ T, day, t, docOf, B, now, plan, options }: OverviewData
         return <a key={d} href={`/day/${d}`} onClick={onLinkClick} title={label} aria-label={label} aria-current={d === t ? "date" : undefined}
           className={[done ? "on" : "", weekend ? "weekend" : "", d === t ? "today" : ""].join(" ")} />;
       })}
-    </div>
-      <dl className="b-streak-stats b-number-sm">
+    </div>}
+      {showStats && <dl className="b-streak-stats b-number-sm">
         <div><dt>{B.streakMonthLabel}</dt><dd className="num">{count}<small>/{elapsed}</small></dd></div>
         <div title={B.streakWindow}><dt>{B.streakBestLabel}</dt><dd className="num">{best}</dd></div>
-      </dl>
-    {closed ? <span className="b-streak-status">{at && Number.isFinite(at.getTime()) ? B.streakDoneAt(clockOf(at)) : B.streakClosed}</span>
+      </dl>}
+    {!showAction ? null : closed ? <span className="b-streak-status">{at && Number.isFinite(at.getTime()) ? B.streakDoneAt(clockOf(at)) : B.streakClosed}</span>
       : <a className="b-act" href={`/shutdown/${t}`} onClick={onLinkClick}><span>{!streak ? B.streakStart : nearEnd ? B.streakRun : B.streakTonight}</span><span aria-hidden="true">›</span></a>}
   </section>;
 }

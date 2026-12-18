@@ -4,9 +4,14 @@ import { clock, duration } from "../../lib/dates";
 import { onLinkClick } from "../../lib/router";
 import { OverviewTimelineLabel } from "./TimelineLabel";
 import type { OverviewData } from "./data";
-export function Timeline({ T, settings, t, now, day, plan, B }: OverviewData) {
-  const from = Math.min(settings.startHour * 60, plan[0]?.start ?? 1440);
-  const to = Math.max(from + 60, settings.endHour * 60, ...plan.map(b => b.end));
+import type { HomeOptions } from "../../lib/homeLayout";
+import { pickView, TIMELINE_RANGES } from "./options";
+export function Timeline({ T, settings, t, now, day, plan, B, options }: OverviewData & { options?: HomeOptions }) {
+  // the hours it spans: the working day (with any block outside it), the whole day, or six hours around now
+  const range = pickView(options, 'range', TIMELINE_RANGES, 'work');
+  const nowFrom = Math.max(0, Math.min(1440 - 360, Math.floor(now / 60) * 60 - 60));
+  const from = range === 'day' ? 0 : range === 'now' ? nowFrom : Math.min(settings.startHour * 60, plan[0]?.start ?? 1440);
+  const to = range === 'day' ? 1440 : range === 'now' ? nowFrom + 360 : Math.max(from + 60, settings.endHour * 60, ...plan.map(b => b.end));
   const at = (n: number) =>
     Math.max(0, Math.min(100, ((n - from) / (to - from)) * 100));
   const tick =

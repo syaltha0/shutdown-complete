@@ -91,7 +91,7 @@ export function Home() {
       >
         {cards.map((card, order) => {
           const def = homeRegistry[card.id];
-          const content = data.ready ? <def.Render key={card.id} {...data} options={def.normalizeOptions(card.options)} /> : null;
+          const content = data.ready ? <def.Render key={card.id} {...data} options={def.normalizeOptions(card.options)} size={layout || session ? card.size : undefined} /> : null;
           if (!layout && !session) return content ?? <section key={card.id} className={`panel ${def.className}`} />;
           const place = places?.get(card.id);
           return <CardShell key={card.id} card={card} title={def.title(T, card.options)} scrollLabel={layout ? def.title(T, card.options) : undefined}

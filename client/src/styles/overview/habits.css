@@ -58,3 +58,12 @@
   .b-habits .b-chip { grid-column: 1 / -1; }
   .b-habit-run { grid-column: 8; }
 }
+
+/* Options: without the last seven days, without the runs, or both */
+.b-habits.no-week :is(.b-habit-days, .b-habit-week) { display: none; }
+.b-habits.no-run .b-habit-run { display: none; }
+.home.bento .b-habits.no-week .b-habit-row, .b-habits.no-week .b-habit-row { grid-template-columns: minmax(0, 1fr) 34px; }
+.home.bento .b-habits.no-run .b-habit-row, .b-habits.no-run .b-habit-row { grid-template-columns: minmax(0, 1fr) repeat(7, 11px); }
+.home.bento .b-habits.no-run .b-habit-days, .b-habits.no-run .b-habit-days { grid-template-columns: minmax(0, 1fr) repeat(7, 11px); }
+.home.bento .b-habits.no-week.no-run .b-habit-row, .b-habits.no-week.no-run .b-habit-row { grid-template-columns: minmax(0, 1fr); }
+.b-habits.no-run .b-habit-days > span:last-child { display: none; }
