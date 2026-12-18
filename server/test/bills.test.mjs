@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   defaultBillCurrency, dueIn, dueTotals, isOverdue, isPaid, monthlyEquivalent, occurrences,
-  parseBillAmount, paymentCutoff, recurringTotals, trimPayments,
+  parseBillAmount, paymentCutoff, paymentPreview, recurringTotals, trimPayments,
 } from '../../client/src/lib/bills.ts';
 
 const bill = (fields = {}) => ({
@@ -79,4 +79,11 @@ test('accepts decimal comma and decimal point and defaults currency from the app
   for (const input of ['', '-1', '1,2.3', '1e2', 'NaN']) assert.equal(parseBillAmount(input), undefined);
   assert.equal(defaultBillCurrency('tr-TR'), 'TRY');
   assert.equal(defaultBillCurrency('en-GB'), 'EUR');
+});
+
+test('preview covers three upcoming annual dates and respects the end date', () => {
+  const annual = bill({ anchor: '2024-02-29', cycle: 'yearly' });
+  assert.deepEqual(paymentPreview(annual, '2026-05-15'), ['2027-02-28', '2028-02-29', '2029-02-28']);
+  assert.deepEqual(paymentPreview({ ...annual, endsOn: '2028-02-29' }, '2026-05-15'), ['2027-02-28', '2028-02-29']);
+  assert.deepEqual(paymentPreview(bill({ anchor: '9999-12-31' }), '2026-05-15'), ['9999-12-31']);
 });

@@ -31,6 +31,14 @@ export interface BillDue {
 
 const monthlyRates = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
 
+/** Allow three complete cycles even if the next due date is nearly a full cycle away. */
+export function paymentPreview(bill: Pick<Bill, 'anchor' | 'cycle' | 'endsOn'>, today: string) {
+  const from = bill.anchor > today ? bill.anchor : today;
+  const months = { weekly: 1, monthly: 3, quarterly: 9, yearly: 36 }[bill.cycle];
+  const until = from >= '9997-01-01' ? '9999-12-31' : addBillMonths(from, months);
+  return occurrences(bill, from, until).slice(0, 3);
+}
+
 export function dueIn(items: Bill[], from: string, to: string): BillDue[] {
   return items.flatMap(bill => occurrences(bill, from, to).map(date => ({ bill, date })))
     .sort((a, b) => a.date.localeCompare(b.date) || a.bill.name.localeCompare(b.bill.name));
