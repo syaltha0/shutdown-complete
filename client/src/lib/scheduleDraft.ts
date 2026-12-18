@@ -16,7 +16,7 @@ import { closingTime } from './notify';
 import { blockedBy, isOpen } from './tasks';
 import { ceilDraftStep as ceilStep, DRAFT_STEP as STEP, scheduledDraftEnd, type DraftTaskRef } from './draftEligibility';
 
-export { collectEligibleDraftTasks, draftRevisionPoint, scheduledDraftEnd, type DraftTaskRef } from './draftEligibility';
+export { collectEligibleDraftTasks, draftRevisionPoint, type DraftTaskRef } from './draftEligibility';
 
 const floorStep = (m: number) => Math.floor(m / STEP) * STEP;
 

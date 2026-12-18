@@ -197,7 +197,6 @@ html.from-setup .welcome-sketch .ws-spread, html.from-setup .spread { view-trans
 .day-span span.in { color: var(--text); }
 .pick-group { display: grid; gap: 10px; }
 .pick-group .label { font-weight: 500; font-size: 14px; }
-.picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .pick { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 10px; border: 1px solid var(--control); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; transition: border-color var(--t-hover) ease, background var(--t-hover) ease; }
 .pick:hover { border-color: var(--line-strong); }
 .pick .tick { width: 16px; height: 16px; border: 1.5px solid var(--control); border-radius: 50%; display: grid; place-items: center; transition: background 200ms ease, border-color 200ms ease; }
@@ -352,9 +351,6 @@ html.from-setup .welcome-sketch .ws-spread, html.from-setup .spread { view-trans
 /* ======================= shortcuts and undo ======================= */
 dialog.keys-sheet { width: min(820px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0 !important; overflow: hidden; }
 .keys-sheet[open] { display: flex; flex-direction: column; animation: rise-in 220ms var(--ease-out) both; }
-.keys-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; flex-shrink: 0; }
-.keys-head h2 { margin: 0; font-size: 20px; font-weight: 500; }
-.keys-head button { min-width: 44px; min-height: 44px; }
 .keys-search { padding: 0 20px 16px; border-bottom: 1px solid var(--rule); }
 .keys-search label { display: block; font-size: 13px; margin-bottom: 6px; color: var(--muted); }
 .keys-search input { width: 100%; min-height: 44px; }

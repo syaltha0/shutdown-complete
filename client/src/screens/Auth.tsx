@@ -157,7 +157,7 @@ const goWith = (path: string, email: string) => (e: React.MouseEvent) => {
 };
 
 // The server's password rules live in lib/authRules.ts (the shell sets them before this screen loads).
-export { isAuthPath, setPasswordPolicy } from '../lib/authRules';
+export { setPasswordPolicy } from '../lib/authRules';
 
 // Tells password managers (Chrome, Safari and iCloud Keychain, 1Password…) the rules a new password must meet, so the
 // strong password they offer is accepted the first time. `passwordrules` is Safari's own attribute.
@@ -697,5 +697,3 @@ function Verify({ token, onIn }: { token: string; onIn: () => void }) {
 /** The name of a sign-up mode, as the setup screen and Settings show it. */
 export const modeName = (A: ReturnType<typeof useA>, m: SignupMode) =>
   ({ open: A.modeOpen, approve: A.modeApprove, invite: A.modeInvite, closed: A.modeClosed })[m];
-
-export const goHome = () => navigate('/', true);

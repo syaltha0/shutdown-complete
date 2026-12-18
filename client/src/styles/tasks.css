@@ -171,11 +171,7 @@
 .from-lists > .card-link { margin-top: 4px; font-size: 13px; }
 
 /* Settings: task apps (CalDAV) and the Nextcloud link */
-.dav-facts { display: grid; gap: 8px; margin: 0; }
-.dav-facts > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 12px; }
-.dav-facts dt { color: var(--muted); font-size: 13px; }
-.dav-facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; margin: 0; }
-.dav-facts code, .dav-pw code { overflow-wrap: anywhere; padding: 3px 8px; border-radius: 6px; background: var(--ground); font-size: 13px; }
+.dav-pw code { overflow-wrap: anywhere; padding: 3px 8px; border-radius: 6px; background: var(--ground); font-size: 13px; }
 .dav-fresh { display: grid; gap: 8px; padding: 14px 16px; border-radius: 10px; background: var(--ground); }
 .dav-pw { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dav-pw code { font-size: 17px; letter-spacing: 0.04em; background: var(--surface); }
@@ -183,7 +179,6 @@
 .dav-linked p b { display: block; overflow-wrap: anywhere; font-weight: 500; }
 .dav-linked p small { color: var(--muted); font-size: 12px; }
 .btn.sm svg { width: 14px; height: 14px; }
-@media (max-width: 560px) { .dav-facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 
 /* importing a timetable into the weekly schedule */
 .sched-import form { display: grid; gap: 14px; }
@@ -192,8 +187,6 @@
 .sched-kind select { width: auto; }
 
 /* Settings -> Server: backups */
-.backup-row { grid-template-columns: minmax(0, 1fr) auto; }
-.backup-row .row-actions { display: inline-flex; gap: 6px; }
 .backup-sure { grid-column: 1 / -1; display: grid; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--pill-negative-bg); }
 .backup-sure p { color: var(--pill-negative-ink); }
 label.btn { cursor: pointer; }
@@ -291,7 +284,6 @@ label.btn { cursor: pointer; }
 .quick-capture.triage { padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
 @media (min-width: 700px) { .quick-capture.triage { inset: 0; margin: auto; height: fit-content; border-radius: 16px; padding: 20px 24px 24px; } }
 .triage-card { display: grid; gap: 12px; outline: none; }
-.triage-card .more-head { padding: 0; }
 .triage-progress { height: 2px; border-radius: 2px; background: var(--rule); overflow: hidden; }
 .triage-progress i { display: block; height: 100%; background: var(--hue); transition: width var(--t-emph) var(--ease-out); }
 .triage-count { margin: 0; color: var(--muted); font-size: 13px; }

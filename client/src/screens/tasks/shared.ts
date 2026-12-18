@@ -19,7 +19,6 @@ export function safeUrl(v?: string): string | undefined {
     return undefined;
   }
 }
-export const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
 
 /** One task put on a day, with an undo that takes it back off and returns the task as it was. */
 export async function planOn(t: Item, date: string, message: string, T: import('../../lib/words/en').Words, onUndone?: () => void) {

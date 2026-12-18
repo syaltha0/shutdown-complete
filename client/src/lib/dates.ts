@@ -32,7 +32,6 @@ export function addDays(s: string, n: number): string {
 export type WeekStart = 1 | 0 | 6;
 let firstWeekday: WeekStart = 1;
 export const setWeekStart = (value: unknown) => { firstWeekday = value === 0 || value === 6 ? value : 1; };
-export const getWeekStart = () => firstWeekday;
 
 export function weekOf(s: string, start: WeekStart = 1): string {
   if (start !== 1) {
@@ -189,22 +188,12 @@ export function monthDays(id: string): string[] {
   return out;
 }
 
-/** The ISO weeks that touch the month, Monday first, for a calendar grid */
-export function monthWeeks(id: string): string[] {
-  const [from, to] = monthRange(id);
-  const out: string[] = [];
-  for (let w = weekOf(from); weekStart(w) <= to; w = addWeeks(w, 1)) out.push(w);
-  return out;
-}
-
 export const monthTitle = (id: string) => fmtDay(`${id}-01`, { month: 'long', year: 'numeric' });
 export const monthName = (id: string) => fmtDay(`${id}-01`, { month: 'long' });
 export const quarterMonths = (q: string) => {
   const [y, n] = q.split('-Q').map(Number);
   return [0, 1, 2].map((i) => `${y}-${pad((n - 1) * 3 + i + 1)}`);
 };
-
-export const fmtDateTime = (s: string) => new Date(s).toLocaleString(T().locale, {year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'short'});
 
 /** Validate route identifiers before dated screens can access documents. */
 export function canonicalDateId(section: string, id: string, now: string): string {

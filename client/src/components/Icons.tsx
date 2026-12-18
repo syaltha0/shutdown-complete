@@ -258,4 +258,3 @@ export const IconLink = () => (
     <path d="M8.5 11.5l3-3M10.5 6.5l1.8-1.8a2.8 2.8 0 0 1 4 4l-1.8 1.8M9.5 13.5l-1.8 1.8a2.8 2.8 0 0 1-4-4l1.8-1.8" />
   </svg>
 );
-export const IconInfo = () => <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6v.2"/></svg>;

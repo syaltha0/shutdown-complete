@@ -12,9 +12,6 @@ import { updateKey } from './useDoc';
 /** The items of `items` that serve the item `id` of the document `key`. */
 export const servingOf = (items: Item[], key: string, id: string) => items.filter((x) => x.up?.key === key && x.up.id === id);
 
-/** Done of all, for a list of items (steps or the items serving one). */
-export const tally = (items: Item[]) => ({ done: items.filter((x) => x.done).length, total: items.length });
-
 /** One of the plans an item can serve, as offered in the "serves" picker. */
 export interface Choice { key: string; id: string; text: string; done: boolean; where: string }
 export const choicesOf = (key: string, items: Item[] | undefined, where: string): Choice[] =>
@@ -61,7 +58,6 @@ export function aboveKeys(key: string): string[] {
   if (kind === 'day') return [`week:${weekOf(id)}`];
   return [];
 }
-export const itemsOf = (key: string, doc: unknown): Item[] => ((doc as Record<string, Item[]> | null)?.[itemsField(key)] ?? []);
 
 // ---------------- board cards and the tasks made from them ----------------
 
