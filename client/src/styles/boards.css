@@ -522,3 +522,17 @@ dialog.kb-board-sheet .kb-sketch-list i:nth-of-type(n+3) { display: none; }
   .kb-board .kb-list > :not(.kb-cards) { flex-shrink: 0; }
   .kb-board .kb-cards { min-height: 0; }
 }
+
+/* ---- The boards page: projects on the left, this week's due cards beside them on a wide screen ---- */
+@media (min-width: 1180px) {
+  .boards-content:has(> .kb-soon) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); column-gap: 24px; align-items: start; align-content: start; }
+  .boards-content:has(> .kb-soon) > .kb-part { grid-column: 1; }
+  .boards-content > .kb-soon { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: 0; margin-bottom: 0; }
+}
+/* the create tile is the page's call to action only while it is alone; beside projects it is as quiet as the rest */
+.kb-tiles > .kb-new.kb-first-project:not(:only-child) { border-style: dashed; border-color: var(--control); font-weight: 400; }
+/* an empty part (no team projects, no templates yet) keeps a short create tile instead of a tall empty box */
+.kb-tiles > .kb-new:only-child { min-height: 88px; }
+/* the side panel of due cards: its note under the heading, not squeezed beside it; quieter dashed create tiles */
+.boards-content > .kb-soon > header { display: grid; gap: 2px; }
+.kb-new { border-color: var(--control); }
