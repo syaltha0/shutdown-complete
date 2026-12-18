@@ -109,6 +109,7 @@ try {
   await rentPaid().check();
   assert.equal(await metric('Still to pay this month').textContent(), eur(155));
   assert.equal(await metric('Paid this month').textContent(), eur(100.50));
+  assert.equal(await month().locator('.bills-month-total').textContent(), eur(255.50) + ' in total · 1 of 3 paid');
   const upcoming = page.getByRole('region', { name: 'Next 30 days' });
   assert.equal(await upcoming.getByRole('checkbox', { name: /^Paid: Rent,/ }).isChecked(), true);
   assert.equal(await upcoming.getByText('Streaming subscription', { exact: true }).count(), 0);

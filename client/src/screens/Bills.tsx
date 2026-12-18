@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { confirmAction } from '../components/ConfirmDialog';
-import { IconLeft, IconPlus, IconRight } from '../components/Icons';
+import { IconArchive, IconLeft, IconPencil, IconPlus, IconRight, IconTrash, IconUnarchive } from '../components/Icons';
 import { OverlayDialog } from '../components/OverlayDialog';
 import {
   addBillDays, defaultBillCurrency, dueIn, dueTotals, isAutopaid, isOverdue, isPaid, occurrences,
@@ -134,7 +134,7 @@ function DueList({ rows, today, cutoff, format, empty, onToggle }: {
               <label className="bills-check" title={auto ? w.autopaid : date < cutoff ? w.historyLimit : undefined}>
                 <input type="checkbox" checked={isPaid(row, today)} disabled={auto || date < cutoff}
                   aria-label={w.paidFor(bill.name, label)} onChange={() => onToggle(row)} />
-                {w.paid}
+                <span className="bills-check-text">{w.paid}</span>
               </label>
             </li>;
           })}
@@ -163,6 +163,7 @@ export function Bills() {
   const monthRows = month === currentMonth ? currentRows : dueIn(items, ...monthRange(month));
   const current = dueTotals(currentRows, today);
   const monthTotal = month === currentMonth ? current.due : dueTotals(monthRows, today).due;
+  const monthPaid = monthRows.filter(row => isPaid(row, today)).length;
   const recurring = recurringTotals(items, today);
   const upcoming = dueIn(items, today, addBillDays(today, 29));
   const monthLabel = fmtDay(`${month}-01`, { month: 'long', year: 'numeric' });
@@ -229,49 +230,55 @@ export function Bills() {
         <div><dt>{w.yearly}</dt><dd>{format(recurring.yearly)}</dd></div>
       </dl>
 
-      <section className="panel bills-section" aria-labelledby="bills-month">
-        <div className="bills-section-head">
-          <h2 id="bills-month">{month === currentMonth ? w.thisMonth : w.monthSchedule}</h2>
-          <div className="bills-month-nav">
-            <button type="button" className="btn ghost icon" aria-label={w.previousMonth} onClick={() => setMonth(addMonths(month, -1))}><IconLeft /></button>
-            <span aria-live="polite">{monthLabel}</span>
-            <button type="button" className="btn ghost icon" aria-label={w.nextMonth} onClick={() => setMonth(addMonths(month, 1))}><IconRight /></button>
-          </div>
+      {/* wide screens: what is due on the left, the bills themselves on the right */}
+      <div className="bills-columns">
+        <div className="bills-main">
+          <section className="panel bills-section" aria-labelledby="bills-month">
+            <div className="bills-section-head">
+              <h2 id="bills-month">{month === currentMonth ? w.thisMonth : w.monthSchedule}</h2>
+              <div className="bills-month-nav">
+                <button type="button" className="btn ghost icon" aria-label={w.previousMonth} onClick={() => setMonth(addMonths(month, -1))}><IconLeft /></button>
+                <span aria-live="polite">{monthLabel}</span>
+                <button type="button" className="btn ghost icon" aria-label={w.nextMonth} onClick={() => setMonth(addMonths(month, 1))}><IconRight /></button>
+              </div>
+            </div>
+            <p className="bills-muted bills-month-total">{monthRows.length ? w.monthSummary(format(monthTotal), monthPaid, monthRows.length) : w.dueTotal(format(monthTotal))}</p>
+            <DueList rows={monthRows} today={today} cutoff={cutoff} format={format} empty={w.noMonth} onToggle={togglePaid} />
+          </section>
+
+          <section className="panel bills-section" aria-labelledby="bills-upcoming">
+            <div className="bills-section-head"><h2 id="bills-upcoming">{w.upcoming}</h2></div>
+            <DueList rows={upcoming} today={today} cutoff={cutoff} format={format} empty={w.noUpcoming} onToggle={togglePaid} />
+          </section>
         </div>
-        <p className="bills-muted bills-month-total">{w.dueTotal(format(monthTotal))}</p>
-        <DueList rows={monthRows} today={today} cutoff={cutoff} format={format} empty={w.noMonth} onToggle={togglePaid} />
-      </section>
 
-      <section className="panel bills-section" aria-labelledby="bills-upcoming">
-        <div className="bills-section-head"><h2 id="bills-upcoming">{w.upcoming}</h2></div>
-        <DueList rows={upcoming} today={today} cutoff={cutoff} format={format} empty={w.noUpcoming} onToggle={togglePaid} />
-      </section>
-
-      <section className="panel bills-section" aria-labelledby="bills-all">
-        <div className="bills-section-head"><h2 id="bills-all">{w.all}</h2>{currencyField}</div>
-        <ul className="bills-list bills-management">
-          {items.map(bill => <li className="bills-row bills-managed-row" key={bill.id} data-motion-row={bill.id}>
-            <div className="bills-detail">
-              <span className="bills-name">{bill.name}</span>
-              <span className="bills-muted">
-                {w.kinds[bill.kind]} · {w.cycles[bill.cycle]}
-                {bill.archived ? <> · {w.archived}</> : bill.endsOn && bill.endsOn < today ? <> · {w.ended}</> : null}
-              </span>
-            </div>
-            <span className="bills-amount">{format(bill.amount)}</span>
-            <div className="bills-actions">
-              <button type="button" className="btn ghost sm" aria-label={w.actionFor(w.edit, bill.name)}
-                onClick={() => setEditor({ bill })}>{w.edit}</button>
-              <button type="button" className="btn ghost sm" aria-label={w.actionFor(bill.archived ? w.restore : w.archive, bill.name)}
-                onClick={() => void updateItems(list => list.map(item => item.id === bill.id ? { ...item, archived: !item.archived } : item))}>
-                {bill.archived ? w.restore : w.archive}
-              </button>
-              <button type="button" className="btn ghost sm" aria-label={w.actionFor(w.delete, bill.name)}
-                onClick={() => void remove(bill)}>{w.delete}</button>
-            </div>
-          </li>)}
-        </ul>
-      </section>
+        <section className="panel bills-section" aria-labelledby="bills-all">
+          <div className="bills-section-head"><h2 id="bills-all">{w.all}</h2>{currencyField}</div>
+          <ul className="bills-list bills-management">
+            {items.map(bill => <li className="bills-row bills-managed-row" key={bill.id} data-motion-row={bill.id}>
+              <div className="bills-detail">
+                <span className="bills-name">{bill.name}</span>
+                <span className="bills-muted">
+                  {w.kinds[bill.kind]} · {w.cycles[bill.cycle]}
+                  {bill.archived ? <> · {w.archived}</> : bill.endsOn && bill.endsOn < today ? <> · {w.ended}</> : null}
+                </span>
+              </div>
+              <span className="bills-amount">{format(bill.amount)}</span>
+              <div className="bills-actions">
+                <button type="button" className="btn ghost icon sm" aria-label={w.actionFor(w.edit, bill.name)} title={w.edit}
+                  onClick={() => setEditor({ bill })}><IconPencil /></button>
+                <button type="button" className="btn ghost icon sm" aria-label={w.actionFor(bill.archived ? w.restore : w.archive, bill.name)}
+                  title={bill.archived ? w.restore : w.archive}
+                  onClick={() => void updateItems(list => list.map(item => item.id === bill.id ? { ...item, archived: !item.archived } : item))}>
+                  {bill.archived ? <IconUnarchive /> : <IconArchive />}
+                </button>
+                <button type="button" className="btn ghost icon sm" aria-label={w.actionFor(w.delete, bill.name)} title={w.delete}
+                  onClick={() => void remove(bill)}><IconTrash /></button>
+              </div>
+            </li>)}
+          </ul>
+        </section>
+      </div>
     </>)}
     {editor && <BillEditor bill={editor.bill} today={today} currency={currency} onSave={save} onClose={() => setEditor(undefined)} />}
   </div>;

@@ -10,6 +10,7 @@ export const bills = {
     thisMonth: 'This month', monthSchedule: 'Monthly schedule', previousMonth: 'Previous month', nextMonth: 'Next month',
     upcoming: 'Next 30 days', all: 'All bills', noMonth: 'No bills due this month.', noUpcoming: 'Nothing due in the next 30 days.',
     dueTotal: (amount: string) => `${amount} due in total`,
+    monthSummary: (amount: string, paid: number, count: number) => `${amount} in total · ${paid} of ${count} paid`,
     paid: 'Paid', paidFor: (name: string, date: string) => `Paid: ${name}, ${date}`,
     markPaid: 'Mark paid', markPaidFor: (name: string, date: string) => `Mark paid: ${name}, ${date}`,
     autopay: 'Autopay', autopaid: 'Paid automatically', overdue: 'Overdue payments',

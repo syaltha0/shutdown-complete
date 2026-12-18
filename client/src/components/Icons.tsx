@@ -213,6 +213,23 @@ export const IconSidebarClose = () => (
     <path d="m16 15-3-3 3-3" />
   </svg>
 );
+/** Lucide “archive” / “archive-restore” (ISC) */
+export const IconArchive = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <rect width="20" height="5" x="2" y="3" rx="1" />
+    <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+    <path d="M10 12h4" />
+  </svg>
+);
+export const IconUnarchive = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d="M12 13v8" />
+    <path d="M20 8v11a2 2 0 0 1-2 2h-2" />
+    <path d="M4 8v11a2 2 0 0 0 2 2h2" />
+    <path d="m9 16 3-3 3 3" />
+    <rect x="2" y="3" width="20" height="5" rx="1" />
+  </svg>
+);
 /** a drag handle lying down: two rows of three dots */
 export const IconGripHorizontal = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="7.5" r="1.3" /><circle cx="10" cy="7.5" r="1.3" /><circle cx="15" cy="7.5" r="1.3" /><circle cx="5" cy="12.5" r="1.3" /><circle cx="10" cy="12.5" r="1.3" /><circle cx="15" cy="12.5" r="1.3" /></g></svg>
