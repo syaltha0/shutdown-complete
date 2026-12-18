@@ -1,6 +1,6 @@
 .bills-page { width: 100%; max-width: 1200px; min-width: 0; margin-inline: auto; }
 .bills-page .bills-title { flex-direction: row; align-items: center; gap: 12px; }
-.bills-toolbar { display: flex; align-items: center; gap: 8px; }
+.bills-toolbar { flex: none; display: flex; align-items: center; gap: 8px; }
 .bills-title > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 .bills-title .btn { flex-shrink: 0; }
 .bills-summary {
@@ -11,7 +11,7 @@
   margin: 0;
   padding-block: 18px;
 }
-.bills-summary > div { min-width: 0; }
+.bills-summary > div { min-width: 0; container-type: inline-size; }
 .bills-summary > div + div { border-inline-start: 1px solid var(--border); padding-inline-start: 18px; }
 .bills-summary dt, .bills-muted {
   color: var(--muted);
@@ -24,7 +24,7 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.bills-primary dd { color: var(--hue); font-size: clamp(27px, 4vw, 40px); font-weight: 500; }
+.bills-primary dd { color: var(--hue); font-size: clamp(20px, 17cqi, 40px); font-weight: 500; }
 .bills-columns { display: grid; gap: 16px; margin-top: 16px; }
 .bills-section { min-width: 0; }
 .bills-section-head {
@@ -162,6 +162,7 @@ dialog.overlay-surface.currency-picker { width: min(440px, calc(100% - 24px)); }
   .canvas:has(> .bills-page .bills-columns) { display: flex; flex-direction: column; height: 100dvh; }
   .canvas > .bills-page:has(.bills-columns) { display: flex; flex-direction: column; min-height: 0; flex: 1; }
   .bills-page > :not(.bills-columns) { flex: none; }
+  .bills-title .sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .bills-columns { flex: 1; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
   .bills-columns > .panel { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
   .bills-columns > .panel > * { flex-shrink: 0; }
@@ -169,10 +170,11 @@ dialog.overlay-surface.currency-picker { width: min(440px, calc(100% - 24px)); }
   .bills-columns > .panel > :is(.bills-dates, .bills-management) {
     flex: 1 1 auto; min-height: 110px; overflow-y: auto; display: flex; flex-direction: column;
   }
-  .bills-management:has(.bills-row:only-child) .bills-row,
-  .bills-dates:has(.bills-date-group:only-child) .bills-date-group { flex-grow: 0; }
+  .bills-management .bills-row:only-child, .bills-date-group:only-child { flex-grow: 0; }
+  .bills-dates, .bills-management { overscroll-behavior: contain; scroll-padding-block: 6px; }
   .bills-date-group, .bills-management .bills-row { flex: 1 0 auto; }
   .bills-date-group h3 { align-self: center; }
+  .bills-date-group:has(li + li) h3 { align-self: start; position: sticky; top: 0; background: var(--surface); }
   .bills-date-group ul { display: flex; flex-direction: column; }
   .bills-date-group li { flex: 1 0 auto; }
   .bills-none { margin-block: auto; text-align: center; }
@@ -213,7 +215,7 @@ dialog.overlay-surface.currency-picker { width: min(440px, calc(100% - 24px)); }
   .bills-schedule .bills-row { min-height: 54px; }
   .bills-schedule .bills-row .bills-check { justify-content: end; }
   .bills-balance { font-size: var(--fs-small); }
-  .bills-primary dd { font-size: clamp(20px, 6vw, 27px); }
+  .bills-primary dd { font-size: clamp(18px, 17cqi, 27px); }
   .bills-row { gap: 8px; }
   .bills-check-text { display: none; }
   .bills-management .bills-row { grid-template-columns: minmax(0, 1fr) auto; }

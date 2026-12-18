@@ -5,7 +5,7 @@ import { Segmented } from '../components/Segmented';
 import { OverlayDialog } from '../components/OverlayDialog';
 import {
   addBillDays, defaultBillCurrency, dueIn, dueTotals, isAutopaid, isOverdue, isPaid, occurrences,
-  parseBillAmount, paymentCutoff, recurringTotals, trimPayments,
+  parseBillAmount, paymentCutoff, paymentPreview, recurringTotals, trimPayments,
   type Bill, type BillDue, type BillsDoc,
 } from '../lib/bills';
 import { addMonths, fmtDay, monthOf, monthRange, shortDate, toISODate } from '../lib/dates';
@@ -79,10 +79,7 @@ function BillEditor({ bill, today, currency, onSave, onClose }: {
   // Editing an amount or note must not turn a short month's due date into the recurring anchor.
   const anchor = bill && cycle === bill.cycle && nextDue === initialDate ? bill.anchor : nextDue;
 
-  const previewFrom = nextDue > today ? nextDue : today;
-  const preview = nextDue && nextDue.length === 10
-    ? occurrences({ anchor, cycle, endsOn }, previewFrom, previewFrom >= '9997-01-01' ? '9999-12-31' : addBillDays(previewFrom, 732)).slice(0, 3)
-    : [];
+  const preview = nextDue.length === 10 ? paymentPreview({ anchor, cycle, endsOn }, today) : [];
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -167,7 +164,7 @@ function DueList({ rows, today, cutoff, format, empty, onToggle }: {
   cutoff: string;
   format: (amount: number) => string;
   empty: string;
-  onToggle: (due: BillDue) => void;
+  onToggle: (due: BillDue, input: HTMLInputElement) => void;
 }) {
   const w = useT().bills;
   if (!rows.length) return <p className="bills-muted bills-none">{empty}</p>;
@@ -200,7 +197,7 @@ function DueList({ rows, today, cutoff, format, empty, onToggle }: {
               <span className="bills-amount">{format(bill.amount)}</span>
               <label className="bills-check" title={auto ? w.autopaid : date < cutoff ? w.historyLimit : undefined}>
                 <input type="checkbox" checked={isPaid(row, today)} disabled={auto || date < cutoff}
-                  aria-label={w.paidFor(bill.name, label)} onChange={() => onToggle(row)} />
+                  aria-label={w.paidFor(bill.name, label)} onChange={event => onToggle(row, event.currentTarget)} />
                 <span className="bills-check-text">{date < cutoff ? '—' : isPaid(row, today) ? w.paid : w.pending}</span>
               </label>
             </li>;
@@ -228,7 +225,7 @@ export function Bills() {
   const [editor, setEditor] = useState<{ bill: Bill | null }>();
   const month = selectedMonth ?? currentMonth;
   const currency = value?.currency ?? defaultBillCurrency(t.locale);
-  const format = new Intl.NumberFormat(t.locale, { style: 'currency', currency }).format;
+  const format = useMemo(() => new Intl.NumberFormat(t.locale, { style: 'currency', currency }).format, [t.locale, currency]);
   const cutoff = paymentCutoff(today);
   const items = value?.items ?? [];
   const term = normalize(query.trim());
@@ -239,11 +236,11 @@ export function Bills() {
   });
   const rows = useRef<HTMLDivElement>(null);
   const animateRows = useListMotion(rows, value ? items.map(bill => bill.id) : undefined);
-  const currentRows = dueIn(items, ...monthRange(currentMonth));
+  const currentRows = useMemo(() => dueIn(value?.items ?? [], ...monthRange(currentMonth)), [value?.items, currentMonth]);
   const current = dueTotals(currentRows, today);
   const recurring = recurringTotals(items, today);
   const end = addBillDays(today, 29);
-  const upcoming = dueIn(items, today, end);
+  const upcoming = useMemo(() => dueIn(value?.items ?? [], today, end), [value?.items, today, end]);
   const next = upcoming.find(row => !isPaid(row, today));
   const overdue = useMemo(() => dueIn(value?.items ?? [], cutoff, addBillDays(today, -1))
     .filter(row => isOverdue(row, today)), [value?.items, cutoff, today]);
@@ -261,7 +258,15 @@ export function Bills() {
     return update(doc => ({ ...doc, items: trimPayments(change(doc.items), cutoff) }));
   }
 
-  function togglePaid({ bill, date }: BillDue) {
+  function togglePaid({ bill, date }: BillDue, input: HTMLInputElement) {
+    // A paid row disappears immediately in these views. Keep keyboard users in the list.
+    if ((view === 'overdue' || unpaidOnly) && input.matches(':focus-visible')) {
+      const panel = input.closest('.bills-schedule');
+      const checks = [...(panel?.querySelectorAll<HTMLInputElement>('.bills-dates input:enabled') ?? [])];
+      const index = checks.indexOf(input);
+      const target = checks[index + 1] ?? checks[index - 1] ?? panel?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      target?.focus();
+    }
     const wasPaid = bill.paid.includes(date);
     function setPaid(paid: boolean) {
       void updateItems(list => list.map(item => {

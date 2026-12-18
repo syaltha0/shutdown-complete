@@ -252,13 +252,32 @@ try {
   assert.deepEqual(await late.locator('.bills-name').allTextContents(), ['boundary', 'previous', 'yesterday']);
   assert.ok((await late.locator('.bills-month-total').textContent()).includes(tryFormat(45)));
   await checkFit();
-  await late.getByRole('checkbox', { name: /previous/ }).click();
+  await late.getByRole('checkbox', { name: /previous/ }).focus();
+  await page.keyboard.press('Space');
+  assert.ok(await late.getByRole('checkbox', { name: /yesterday/ }).evaluate(el => el === document.activeElement));
   await button('Gecikenler (2)').waitFor();
   assert.ok((await late.locator('.bills-month-total').textContent()).includes(tryFormat(30)));
   await page.locator('.undo-note .btn').first().click();
   await button('Gecikenler (3)').waitFor();
   await saved(value => value.items.some(b => b.id === 'previous' && b.paid.length === 0));
   console.log('PASS overdue view includes prior months, respects the cutoff and supports undo');
+
+  const many = Array.from({ length: 45 }, (_, i) => ({
+    ...once('scheduled-' + i, '2026-05-20'), name: i === 0 ? 'A'.repeat(120) : 'Bill ' + i,
+  }));
+  await api.put('bills', { ...bills, items: many });
+  await page.setViewportSize({ width: 861, height: 600 });
+  await page.reload();
+  await month().locator('.bills-row').last().waitFor();
+  await checkFit();
+  for (const selector of ['.bills-dates', '.bills-management']) {
+    const list = screen.locator(selector);
+    assert.ok(await list.evaluate(el => el.scrollHeight > el.clientHeight && el.scrollWidth <= el.clientWidth + 1));
+    await list.locator('.bills-row').last().scrollIntoViewIfNeeded();
+    assert.ok(await list.evaluate(el => el.scrollTop > 0));
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0);
+  console.log('PASS long bill names and 45 same-day payments stay inside the two desktop lists');
 
   await api.put('bills', { ...bills, currency: 'EUR', items: [...bills.items,
     due('overdue', 'Water bill', '2026-05-12'), due('today', 'Phone bill', '2026-05-15'),
