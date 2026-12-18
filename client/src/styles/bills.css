@@ -80,6 +80,19 @@
 .bills-detail { display: grid; gap: 2px; overflow-wrap: anywhere; min-width: 0; line-height: 1.35; }
 .bills-name, .bills-amount { overflow-wrap: anywhere; }
 .bills-amount { text-align: end; font-variant-numeric: tabular-nums; }
+.bills-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block: 8px; }
+.bills-find { flex: 1 1 160px; min-width: 0; display: flex; align-items: center; gap: 8px; padding-inline: 10px 4px; border-radius: var(--radius-control); border: 1px solid var(--control); }
+.bills-find:focus-within { border-color: var(--text); }
+.bills-find > svg { width: 16px; height: 16px; color: var(--muted); }
+.bills-find input { flex: 1; min-width: 0; min-height: 36px; padding: 0; background: transparent; color: var(--text); border: 0; font: inherit; font-size: var(--fs-small); outline: none; }
+.bills-find input::-webkit-search-cancel-button { display: none; }
+.bills-filter .segmented { flex: 1 0 auto; }
+.bills-filter .segmented button { flex: 1; }
+.bills-directory .bills-none p { margin: 0 0 8px; }
+@media (max-width: 600px) {
+  .bills-find input { font-size: 16px; }
+  .bills-filter .segmented.sm button { padding-inline: 5px; }
+}
 .bills-management { border-top: 1px solid var(--border); }
 .bills-actions .btn.icon svg { width: 16px; height: 16px; }
 .bills-actions .btn.icon { color: var(--muted); }
@@ -148,7 +161,11 @@ dialog.overlay-surface.currency-picker { width: min(440px, calc(100% - 24px)); }
   .bills-columns > .panel { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
   .bills-columns > .panel > * { flex-shrink: 0; }
   .bills-columns .bills-section-head { min-height: 38px; }
-  .bills-dates, .bills-management { flex-grow: 1; display: flex; flex-direction: column; }
+  .bills-columns > .panel > :is(.bills-dates, .bills-management) {
+    flex: 1 1 auto; min-height: 110px; overflow-y: auto; display: flex; flex-direction: column;
+  }
+  .bills-management:has(.bills-row:only-child) .bills-row,
+  .bills-dates:has(.bills-date-group:only-child) .bills-date-group { flex-grow: 0; }
   .bills-date-group, .bills-management .bills-row { flex: 1 0 auto; }
   .bills-date-group h3 { align-self: center; }
   .bills-date-group ul { display: flex; flex-direction: column; }

@@ -114,6 +114,14 @@ try {
   await month().getByLabel('Unpaid only').check();
   assert.equal(await rentPaid().count(), 0);
   assert.equal(await month().getByText('7 days overdue').count(), 1);
+  const internet = month().getByRole('checkbox', { name: /^Paid: Internet,/ });
+  // The unpaid filter removes the checkbox as soon as it is selected.
+  await internet.click();
+  assert.equal(await internet.count(), 0);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  assert.equal(await internet.isChecked(), false);
+  assert.equal(await rentPaid().count(), 0);
+  assert.equal(await metric('Paid this month').textContent(), eur(100.50));
   await month().getByLabel('Unpaid only').uncheck();
   await button('Next 30 days').click();
   const upcoming = page.getByRole('region', { name: 'Next 30 days' });
@@ -168,9 +176,22 @@ try {
   await edit.getByLabel('Note (optional)').fill('Home connection');
   await edit.getByRole('button', { name: 'Save', exact: true }).click();
   await saved(value => value.items.some(bill => bill.amount === 40.25 && bill.note === 'Home connection'));
+  const search = screen.getByRole('searchbox', { name: 'Search names or notes' });
+  await search.fill('HOME connection');
+  assert.equal(await screen.locator('.bills-managed-row').count(), 1);
+  await button('Subscriptions').click();
+  await button('Clear filters').click();
+  assert.equal(await search.inputValue(), '');
+  await button('Subscriptions').click();
+  assert.equal(await screen.locator('.bills-managed-row').count(), 1);
+  assert.equal(await month().locator('.bills-row').count(), 3);
+  await button('All').click();
   await button('Archive: Internet').click();
+  await button('Archive').click();
+  assert.equal(await screen.locator('.bills-managed-row').count(), 1);
   assert.equal(await month().getByText('Internet', { exact: true }).count(), 0);
   await button('Restore: Internet').click();
+  await button('All').click();
   await month().getByText('Internet', { exact: true }).waitFor();
   console.log('PASS  360px fits with 44px payment targets, editing, archive and restore');
 

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { confirmAction } from '../components/ConfirmDialog';
-import { IconArchive, IconCaret, IconOk, IconSearch, IconLeft, IconPencil, IconPlus, IconRight, IconTrash, IconUnarchive } from '../components/Icons';
+import { IconArchive, IconCaret, IconOk, IconSearch, IconX, IconLeft, IconPencil, IconPlus, IconRight, IconTrash, IconUnarchive } from '../components/Icons';
 import { Segmented } from '../components/Segmented';
 import { OverlayDialog } from '../components/OverlayDialog';
 import {
@@ -10,6 +10,7 @@ import {
 } from '../lib/bills';
 import { addMonths, fmtDay, monthOf, monthRange, shortDate, toISODate } from '../lib/dates';
 import { T, useT } from '../lib/i18n';
+import { offerUndo } from '../lib/undo';
 import { uid } from '../lib/model';
 import { useDoc } from '../lib/useDoc';
 import { useListMotion } from '../lib/motion';
@@ -19,6 +20,9 @@ const currencies = Intl.supportedValuesOf('currency');
 const cycles = ['weekly', 'monthly', 'quarterly', 'yearly'] as const;
 const kinds = ['bill', 'subscription'] as const;
 type BillFields = Omit<Bill, 'id' | 'paid' | 'archived'>;
+
+const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
+const scopes = ['all', 'bill', 'subscription', 'archive'] as const;
 
 function CurrencyPicker({ currency, select, close }: {
   currency: string;
@@ -32,7 +36,6 @@ function CurrencyPicker({ currency, select, close }: {
     return [...new Set([currency, 'TRY', 'EUR', 'USD', 'GBP', ...currencies])]
       .map(code => ({ code, name: display.of(code) ?? code }));
   }, [currency, locale]);
-  const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
   const term = normalize(query.trim());
   const matches = names.filter(({ code, name }) => normalize(code + ' ' + name).includes(term));
   return <OverlayDialog title={w.currency} onClose={close} className="currency-picker">
@@ -202,6 +205,10 @@ export function Bills() {
   const { value, status, update, retry } = useDoc<BillsDoc>('bills', emptyBills);
   const today = toISODate(new Date());
   const currentMonth = monthOf(today);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [scope, setScope] = useState<typeof scopes[number]>('all');
+  const [query, setQuery] = useState('');
+  function resetFilters() { setQuery(''); setScope('all'); }
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [rolling, setRolling] = useState(false);
   const [unpaidOnly, setUnpaidOnly] = useState(false);
@@ -212,6 +219,12 @@ export function Bills() {
   const format = new Intl.NumberFormat(t.locale, { style: 'currency', currency }).format;
   const cutoff = paymentCutoff(today);
   const items = value?.items ?? [];
+  const term = normalize(query.trim());
+  const managed = items.filter(bill => {
+    if (scope === 'archive' && !bill.archived) return false;
+    if ((scope === 'bill' || scope === 'subscription') && (bill.archived || bill.kind !== scope)) return false;
+    return !term || normalize(bill.name + ' ' + (bill.note ?? '')).includes(term);
+  });
   const rows = useRef<HTMLDivElement>(null);
   const animateRows = useListMotion(rows, value ? items.map(bill => bill.id) : undefined);
   const currentRows = dueIn(items, ...monthRange(currentMonth));
@@ -234,9 +247,15 @@ export function Bills() {
   }
 
   function togglePaid({ bill, date }: BillDue) {
-    void updateItems(list => list.map(item => item.id !== bill.id ? item : {
-      ...item, paid: item.paid.includes(date) ? item.paid.filter(day => day !== date) : [...item.paid, date],
-    }));
+    const wasPaid = bill.paid.includes(date);
+    function setPaid(paid: boolean) {
+      void updateItems(list => list.map(item => {
+        if (item.id !== bill.id || item.paid.includes(date) === paid) return item;
+        return { ...item, paid: paid ? [...item.paid, date] : item.paid.filter(day => day !== date) };
+      }));
+    }
+    setPaid(!wasPaid);
+    offerUndo(w.paymentChanged(bill.name, shortDate(date), !wasPaid), () => setPaid(wasPaid));
   }
 
   function save(fields: BillFields) {
@@ -244,6 +263,7 @@ export function Bills() {
     void updateItems(list => id
       ? list.map(item => item.id === id ? { ...item, ...fields } : item)
       : [...list, { ...fields, id: uid(), paid: [] }]);
+    if (!id) resetFilters();
     setEditor(undefined);
     if (!items.length) requestAnimationFrame(() => document.getElementById('bills-add')?.focus());
   }
@@ -324,10 +344,30 @@ export function Bills() {
             empty={periodRows.length ? w.allPaid : rolling ? w.noUpcoming : w.noMonth} onToggle={togglePaid} />
         </section>
 
-        <section className="panel bills-section" aria-labelledby="bills-all">
-          <div className="bills-section-head"><h2 id="bills-all">{w.all}</h2><span className="bills-muted num">{w.records(items.length)}</span></div>
-          <ul className="bills-list bills-management">
-            {items.map(bill => <li className="bills-row bills-managed-row" key={bill.id} data-motion-row={bill.id}>
+        <section className="panel bills-section bills-directory" aria-labelledby="bills-all">
+          <div className="bills-section-head">
+            <h2 id="bills-all">{w.all}</h2>
+            <span className="bills-muted num" role="status">{w.records(managed.length)}</span>
+          </div>
+          <div className="bills-filter">
+            <div className="bills-find">
+              <IconSearch />
+              <input ref={searchInput} type="search" placeholder={w.searchBills} aria-label={w.searchBills}
+                autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
+              {query && <button type="button" className="btn ghost icon sm" aria-label={w.clearSearch}
+                onClick={() => { setQuery(''); searchInput.current?.focus(); }}><IconX /></button>}
+            </div>
+            <Segmented className="sm" role="group" aria-label={w.filter}>
+              {scopes.map(key => <button type="button" key={key} aria-pressed={scope === key}
+                onClick={() => setScope(key)}>{w.scopes[key]}</button>)}
+            </Segmented>
+          </div>
+          {!managed.length && <div className="bills-none bills-muted" role="status">
+            <p>{w.noMatches}</p>
+            <button className="btn ghost sm" type="button" onClick={() => { resetFilters(); searchInput.current?.focus(); }}>{w.resetFilters}</button>
+          </div>}
+          {managed.length > 0 && <ul className="bills-list bills-management">
+            {managed.map(bill => <li className="bills-row bills-managed-row" key={bill.id} data-motion-row={bill.id}>
               <div className="bills-detail">
                 <span className="bills-name">{bill.name}</span>
                 <span className="bills-muted">
@@ -348,7 +388,7 @@ export function Bills() {
                   onClick={() => void remove(bill)}><IconTrash /></button>
               </div>
             </li>)}
-          </ul>
+          </ul>}
         </section>
       </div>
     </>)}
