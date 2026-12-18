@@ -7,7 +7,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   --fs-section: 1rem;
   --fs-kpi: 1.875rem;
   --fs-body: .875rem;
-  --fs-small: .75rem;
+  --fs-small: .8125rem;
   --check-row-inset: 11px;
 }
 :root[data-text="small"] { font-size: 93.75%; }

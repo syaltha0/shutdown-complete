@@ -12,7 +12,7 @@
 .tr-summary dd, .tr-kinds dd { margin: 0; }
 .tr-summary dd.num { font-size: clamp(24px, 4vw, 36px); line-height: 1.3; font-weight: 500; }
 .tr-summary .tr-total { color: var(--hue); }
-.tr-breakdowns { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+.tr-breakdowns { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .tr-list { list-style: none; padding: 0; margin: 8px 0 0; }
 .tr-list button {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 16px; align-items: baseline;
@@ -24,7 +24,7 @@
 .tr-list button[aria-pressed="true"] { border-color: var(--control); }
 .tr-list button > span:first-child, .tr-label-table :is(th, td), .tr-summary dd { overflow-wrap: anywhere; }
 .tr-track { grid-column: 1 / -1; height: 5px; border-radius: 4px; background: var(--raised); }
-.tr-track i { display: block; height: 100%; border-radius: inherit; background: var(--chart-1); transition: width var(--t-emph) var(--ease-out); }
+.tr-track i { display: block; height: 100%; border-radius: inherit; background: var(--hue); transition: width var(--t-emph) var(--ease-out); }
 .tr-kinds { display: grid; margin-top: 8px; }
 .tr-kinds > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; }
 .tr-kinds > div + div { border-top: 1px solid var(--border); }

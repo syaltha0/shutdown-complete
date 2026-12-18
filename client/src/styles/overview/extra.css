@@ -34,7 +34,7 @@ a.b-extra-main:hover b { text-decoration: underline; text-underline-offset: 3px;
 .b-weekbars-track { display: flex; align-items: flex-end; justify-content: center; min-height: 60px; }
 .b-weekbars-track i { display: block; width: min(100%, 28px); min-height: 2px; border-radius: 3px 3px 0 0; background: var(--chart-1, var(--text)); }
 .b-weekbars a[aria-current] .b-weekbars-track i { background: var(--hue); }
-.b-weekbars small { font-size: 10px; white-space: nowrap; overflow: hidden; }
+.b-weekbars small { font-size: 11px; white-space: nowrap; overflow: hidden; }
 /* Bills this month: a paid one is quieter */
 .b-extra-list li.is-done b { color: var(--muted); font-weight: 400; }
 .b-extra-main small { display: block; }

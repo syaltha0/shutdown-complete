@@ -146,7 +146,7 @@
 .focus-setup .field > label, .focus-setup .field > .label { font-size: 13px; font-weight: 500; }
 .focus-setup .segmented { display: flex; width: 100%; }
 .focus-setup .segmented button { flex: 1; padding: 0 6px; }
-.focus-setup .segmented button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
+.focus-setup .segmented button[aria-pressed="true"]:not(:focus-visible) { background: var(--surface); outline: 1px solid var(--border); }
 .focus-setup .btn.big { height: 44px; font-size: 15px; }
 .focus-go { display: grid; }
 .focus-intent { font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
@@ -724,7 +724,7 @@ button.bp-chip:hover { background: var(--raised); }
   .focus-side :is(.focus-byblock, .friends) > header { position: sticky; top: 0; background: var(--surface); z-index: 1; }
 }
 
-@media (width > 860px) and (600px <= height <= 635px) {
+@media (width > 860px) and (600px <= height <= 680px) {
   .focus-grid .focus-ring { width: 84px; height: 84px; }
   .focus-grid .focus-read { padding-inline: 6px; }
   .focus-grid .focus-note:not(#focus-reset-hint) { display: none; }
