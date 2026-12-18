@@ -323,7 +323,7 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
 .settings.focus-config .set-row .about p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 18px; }
 .settings.focus-config .set-row .about label { font-size: 15px; }
 .settings.focus-config .set-row .about label, .settings.focus-config .set-row h3 { margin: 0; }
-.screen-editor .set-panel > div:last-child:not(.def-row):not(.ritual-row):not(.tpl-set) { justify-self: end; }
+.screen-editor .set-panel > div:last-child:not(.def-row):not(.ritual-row):not(.tpl-set):not(.metric-add-row) { justify-self: end; }
 .screen-editor .def-row { width: 100%; }
 @media (max-width: 700px) {
   .screen-editor .ritual-row > button:nth-of-type(1) { justify-self: end; }
@@ -448,3 +448,10 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
   color: var(--pill-negative-ink);
 }
 @media (pointer: coarse) { .settings.focus-config .fc-nav button { min-height: 44px; } }
+/* Add a metric, with one-tap suggestions on its left */
+.screen-editor .set-panel > .metric-add-row { justify-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; }
+.metric-add-row > .btn { margin-inline-start: auto; }
+.metric-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.metric-suggest .btn { padding-inline: 8px; }
+.metric-suggest > .muted { margin-inline-end: 4px; font-size: var(--fs-small); }
+.metric-suggest .btn svg { width: 14px; height: 14px; }

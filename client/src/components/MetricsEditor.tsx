@@ -4,6 +4,8 @@ import { uid } from '../lib/model';
 import { IconPlus, IconX } from './Icons';
 import { insertAt, offerUndo } from '../lib/undo';
 import { type MetricDef } from '../lib/model';
+const METRIC_SUGGESTIONS = ['sleep', 'energy', 'mood', 'water', 'steps'] as const;
+
 export function MetricsEditor() {
 const T=useT(); const {settings,update}=useSettings(); const setMetric = (id: string, patch: Partial<MetricDef>) => update(s => ({...s, metrics:s.metrics.map(m => m.id === id ? {...m,...patch} : m)}));
 return (<section className="settings screen-editor" aria-labelledby="s-metrics"><h2 id="s-metrics" tabIndex={-1}>{T.dailyMetrics}</h2>          <div className="set-panel">
@@ -36,7 +38,18 @@ return (<section className="settings screen-editor" aria-labelledby="s-metrics">
                   }}><IconX /></button></div>
               </div>
             ))}
-            <div>
+            <div className="metric-add-row">
+              {/* common daily measures, one tap each; a suggestion already in the list is not offered again */}
+              {(() => {
+                const have = new Set(settings.metrics.map(m => m.name.trim().toLocaleLowerCase()));
+                const offer = METRIC_SUGGESTIONS.filter(k => !have.has(T.metricSuggestions[k].name.toLocaleLowerCase()));
+                return offer.length > 0 && <div className="metric-suggest" role="group" aria-label={T.metricSuggestTitle}>
+                  <span className="muted">{T.metricSuggestTitle}</span>
+                  {offer.map(k => { const s = T.metricSuggestions[k]; return <button key={k} type="button" className="btn sm ghost"
+                    onClick={() => update(st => ({ ...st, metrics: [...st.metrics, { id: uid(), name: s.name, kind: 'number', unit: s.unit, target: s.target }] }))}>
+                    <IconPlus />{s.name}</button>; })}
+                </div>;
+              })()}
               <button type="button" className="btn" onClick={() => update((s) => ({ ...s, metrics: [...s.metrics, { id: uid(), name: T.newMetric, kind: 'number', unit: '', target: null }] }))}>
                 <IconPlus />{T.addMetric}
               </button>

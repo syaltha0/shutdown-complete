@@ -158,6 +158,8 @@ export const settings: typeof EnglishArea = {
   nameCol: 'Ad', aNumber: 'Sayı', yesNo: 'Evet / hayır', unitCol: 'Birim', dailyTarget: 'Günlük hedef',
   unitPh: 'sa',
   addMetric: 'Metrik ekle', newMetric: 'Yeni metrik',
+  metricSuggestTitle: 'Öneriler',
+  metricSuggestions: { sleep: { name: 'Uyku', unit: 'sa', target: 8 }, energy: { name: 'Enerji', unit: '/5', target: null }, mood: { name: 'Ruh hâli', unit: '/5', target: null }, water: { name: 'Su', unit: 'bardak', target: 8 }, steps: { name: 'Adım', unit: '', target: 8000 } },
   ritualAbout: 'Her akşam aynı adımlar, aynı sırayla; böylece günü bitirdiğinde hiçbir şey askıda kalmaz. Son adım hep aynıdır: kapanış tamamlandı.',
   stepN: (n) => `${n}. adım`,
   removeStep: (n) => `${n}. adımı kaldır`,

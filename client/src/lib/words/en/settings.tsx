@@ -160,6 +160,8 @@ export const settings = {
   nameCol: 'Name', aNumber: 'A number', yesNo: 'Yes or no', unitCol: 'Unit', dailyTarget: 'Daily target',
   unitPh: 'h',
   addMetric: 'Add a metric', newMetric: 'New metric',
+  metricSuggestTitle: 'Suggestions',
+  metricSuggestions: { sleep: { name: 'Sleep', unit: 'h', target: 8 }, energy: { name: 'Energy', unit: '/5', target: null }, mood: { name: 'Mood', unit: '/5', target: null }, water: { name: 'Water', unit: 'glasses', target: 8 }, steps: { name: 'Steps', unit: '', target: 8000 } } as Record<'sleep' | 'energy' | 'mood' | 'water' | 'steps', { name: string; unit: string; target: number | null }>,
   ritualAbout: 'The same steps, in the same order, every evening, so nothing is left hanging when you stop. The last step is always to say it: schedule shutdown, complete.',
   stepN: (n: number) => `Step ${n}`,
   removeStep: (n: number) => `Remove step ${n}`,
