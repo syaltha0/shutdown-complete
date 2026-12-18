@@ -21,7 +21,8 @@ import { navigate, onLinkClick, settingsGroupForSection, usePath } from '../lib/
 import { useAccount } from '../App';
 import { AccountSettings, ServerSettings } from './AccountSettings';
 import { useT } from '../lib/i18n';
-import { uid, type Repeat, workDaysOf, reviewDayOf } from '../lib/model';
+import { featureOn, uid, type Repeat, workDaysOf, reviewDayOf } from '../lib/model';
+import { billsCsv, downloadText, gradesCsv } from '../lib/export';
 import { ScheduleImport } from './ScheduleImport';
 import { insertAt, offerUndo } from '../lib/undo';
 import { useDoc } from '../lib/useDoc';
@@ -223,6 +224,7 @@ function WeeklySchedule() {
 /** Download and import, one row each; the restore preview and the task import open below their row. */
 function DataRows() {
   const T = useT(), W = T.settingsUi;
+  const { settings } = useSettings();
   const [preview, setPreview] = useState<{ data: unknown; count: number; dates: string[]; kinds: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -272,6 +274,9 @@ function DataRows() {
         <MenuButton label={W.downloadMenu} title={W.downloadTitle} disabled={exporter.busy} items={[
           { key: 'json', label: W.downloadBackup, hint: W.downloadHints.json, href: '/api/export', download: true },
           ...(['markdown', 'blocks', 'metrics'] as const).map((f) => ({ key: f, label: { markdown: W.downloadMarkdown, blocks: W.downloadBlocks, metrics: W.downloadMetrics }[f], hint: W.downloadHints[f], onSelect: () => void exporter.download(f) })),
+          // the study and life features' own tables, when they are on
+          ...(featureOn(settings, 'grades') ? [{ key: 'grades', label: W.downloadGrades, hint: W.downloadHints.grades, onSelect: () => void api.get('courses').then((d) => downloadText('shutdown-complete-grades.csv', gradesCsv(d.value as Parameters<typeof gradesCsv>[0], W.gradesColumns), 'text/csv;charset=utf-8')).catch(() => {}) }] : []),
+          ...(featureOn(settings, 'bills') ? [{ key: 'bills', label: W.downloadBills, hint: W.downloadHints.bills, onSelect: () => void api.get('bills').then((d) => downloadText('shutdown-complete-bills.csv', billsCsv(d.value as Parameters<typeof billsCsv>[0], W.billsColumns), 'text/csv;charset=utf-8')).catch(() => {}) }] : []),
         ]} />
       </SettingRow>
       <FocusSessionsExport />

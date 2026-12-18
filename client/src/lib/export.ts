@@ -120,6 +120,22 @@ export function focusSessionsCsv(
 }
 
 /** Saves text as a file in the browser; nothing leaves the device. */
+/** Every assessment of every course, one row each, for a spreadsheet (the scale says what the scores are out of). */
+export function gradesCsv(doc: { scale?: { kind?: string; max?: number }; courses?: { name?: string; credits?: number; target?: number; archived?: boolean; parts?: { name?: string; weight?: number; score?: number; date?: string }[] }[] } | null, columns: string[]) {
+  const rows: unknown[][] = [columns];
+  for (const c of doc?.courses ?? []) for (const p of c.parts ?? []) {
+    rows.push([c.name ?? '', p.name ?? '', p.weight ?? '', p.score ?? '', doc?.scale?.max ?? '', p.date ?? '', c.credits ?? '', c.target ?? '', c.archived ? 'archived' : '']);
+  }
+  return csv(rows);
+}
+
+/** Bills and subscriptions with their cycle and what has been marked paid. */
+export function billsCsv(doc: { currency?: string; items?: { name?: string; amount?: number; cycle?: string; anchor?: string; kind?: string; autopay?: boolean; endsOn?: string; archived?: boolean; paid?: string[] }[] } | null, columns: string[]) {
+  const rows: unknown[][] = [columns];
+  for (const b of doc?.items ?? []) rows.push([b.name ?? '', b.amount ?? '', doc?.currency ?? '', b.kind ?? '', b.cycle ?? '', b.anchor ?? '', b.autopay ? 'yes' : '', b.endsOn ?? '', b.archived ? 'archived' : '', (b.paid ?? []).join(' ')]);
+  return csv(rows);
+}
+
 export function downloadText(name: string, text: string, type = 'text/markdown;charset=utf-8') {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a'); a.href = url; a.download = name;
