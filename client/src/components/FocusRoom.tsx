@@ -7,7 +7,7 @@ import { cycleDone, cancelFocus, extendFocus, findResumeNote, finishPhase, MAX_P
 import { useT } from '../lib/i18n';
 import { emptyDay, uid, type DayDoc, type FocusActive } from '../lib/model';
 import { useDoc } from '../lib/useDoc';
-import { RingLive, TimeLeft, useWatch } from './FocusTimer';
+import { FocusPhaseLabel, RingLive, TimeLeft, useWatch } from './FocusTimer';
 import { SkipChoice, useSkip } from './SkipChoice';
 import { IconX } from './Icons';
 import { fill } from './FocusConfig';
@@ -195,10 +195,10 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
         {roomResumeNote && <p className="muted focus-resume-note" data-resume-note-display>{roomResumeNote}</p>}
         <div className="room-ring" data-paused={paused}>
           <div className="room-arc">
-            {a ? <RingLive a={a} size={360} stroke={3} /> : <svg viewBox="0 0 360 360" aria-hidden="true"><circle cx={180} cy={180} r={178.5} fill="none" stroke="var(--phase-color)" strokeWidth={3} /></svg>}
+            <RingLive a={a} size={360} stroke={3} />
           </div>
           <div className="room-read">
-            <span className="room-phase" role="status">{T.phase[phase]}</span>
+            <FocusPhaseLabel className="room-phase" phase={phase} paused={paused} announce />
             <b className="room-time num" role="timer" aria-label={T.roomTimerLabel(T.phase[phase], !!(a ? a.countUp && a.phase === 'focus' : start.countUp))} aria-live="off">{a ? <TimeLeft a={a} /> : start.countUp ? mmss(0) : mmss(start.minutes * 60)}</b>
             <span className="room-paused" role="status">{paused ? T.roomPaused : ''}</span>
           </div>

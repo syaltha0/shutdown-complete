@@ -5,7 +5,7 @@ import { useSettings } from '../App';
 import { clock, clockOf, nowMinutes, today } from '../lib/dates';
 import { chime, cycleDone, extendFocus, flowtimeBreakMin, resetCycle, MAX_PLANNED, finishPhase, mmss, notify, pauseFocus, refreshFocus, resumeFocus, secondsElapsed, secondsLeft, settingsFocus, startFocus, useFocusDay } from '../lib/focus';
 import { useT } from '../lib/i18n';
-import { type Block, type FocusActive, activeColumn, featureOn } from '../lib/model';
+import { type Block, type FocusActive, type FocusPhase, activeColumn, featureOn } from '../lib/model';
 import { onLinkClick, usePath } from '../lib/router';
 import { ambientPlaying, stopAmbient } from '../lib/ambient';
 import { api } from '../lib/api';
@@ -50,25 +50,42 @@ export function TimeLeft({ a }: { a: FocusActive }) {
 }
 
 /** The ring, drawn again every second while its timer runs, so the screen around it does not have to be. */
-export function RingLive({ a, size, stroke }: { a: FocusActive; size: number; stroke: number }) {
-  useTick(a.pausedLeft == null);
+export function RingLive({ a, size, stroke }: { a: FocusActive | null; size: number; stroke: number }) {
+  useTick(!!a && a.pausedLeft == null);
   return <Ring a={a} size={size} stroke={stroke} />;
 }
 
 /** The time-left ring: full when idle and at the start of a phase, draining to empty as the phase runs (or filling for count-up). */
-export function Ring({ a, size, stroke }: { a: FocusActive; size: number; stroke: number }) {
-  const total = a.plannedMin * 60;
-  const left = secondsLeft(a);
+export function Ring({ a, size, stroke }: { a: FocusActive | null; size: number; stroke: number }) {
+  const total = a ? a.plannedMin * 60 : 0;
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
-  const remaining = total ? Math.min(1, Math.max(0, (a.countUp && a.phase === 'focus' ? secondsElapsed(a) : left) / total)) : 1;
+  const remaining = a && total ? Math.min(1, Math.max(0, (a.countUp && a.phase === 'focus' ? secondsElapsed(a) : secondsLeft(a)) / total)) : 1;
   return (
-    // keyed by the phase's start, so a new phase draws full at once instead of sweeping back up
-    <svg key={`${a.phase}:${a.startedAt}`} className={`ring phase-${a.phase}`} width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--raised)" strokeWidth={stroke} />
-      <circle className="ring-fill" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
-        strokeDasharray={c} strokeDashoffset={c * (1 - remaining)} opacity={remaining > 0 ? 1 : 0} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+    <svg className={`ring phase-${a?.phase ?? 'focus'}`} data-paused={a?.pausedLeft != null} width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+      {a && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--raised)" strokeWidth={stroke} />}
+      <g className="ring-tone">
+        {/* Reset the arc instantly on a new phase while its parent interpolates the colour. */}
+        <circle key={a ? `${a.phase}:${a.startedAt}` : 'idle'} className="ring-fill" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - remaining)} opacity={remaining > 0 ? 1 : 0} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      </g>
     </svg>
   );
+}
+
+export function FocusPhaseLabel({ phase, paused, className, announce }: {
+  phase: FocusPhase; paused: boolean; className: string; announce?: boolean;
+}) {
+  const T = useT();
+  const [transition, setTransition] = useState({ phase, paused, previous: null as { phase: FocusPhase; paused: boolean } | null, revision: 0 });
+  if (phase !== transition.phase || paused !== transition.paused) {
+    setTransition({ phase, paused, previous: { phase: transition.phase, paused: transition.paused }, revision: transition.revision + 1 });
+  }
+  const { previous, revision } = transition;
+  return <span className={`${className} focus-phase-label`} role={announce ? 'status' : undefined}>
+    {previous && <span key={`previous-${revision}`} className={`focus-phase-previous phase-${previous.phase}`} data-paused={previous.paused}
+      data-label={T.phase[previous.phase]} aria-hidden="true" />}
+    <span key={revision} className={previous ? 'focus-phase-current' : undefined} data-paused={paused}>{T.phase[phase]}</span>
+  </span>;
 }
 
 /**

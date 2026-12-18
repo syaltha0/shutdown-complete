@@ -283,7 +283,7 @@ function RoutineEditor({ initial, existing, onSave, onClose, onDelete }: {
   </>;
 }
 
-function StepTimer({ started, minutes }: { started: number; minutes?: number }) {
+function StepTimer({ started, minutes, direction }: { started: number; minutes?: number; direction: '' | 'forward' | 'back' }) {
   const R = useT().routines;
   const [elapsed, setElapsed] = useState(0);
   const target = (minutes ?? 0) * 60;
@@ -293,7 +293,7 @@ function StepTimer({ started, minutes }: { started: number; minutes?: number }) 
     const interval = window.setInterval(tick, 250);
     return () => window.clearInterval(interval);
   }, [started]);
-  return <div className="routine-clock" role="timer">
+  return <div className="routine-clock" data-step-direction={direction} role="timer">
     <span className="routine-clock-value">{mmss(target ? Math.max(0, target - elapsed) : elapsed)}</span>
     <span className="routine-clock-label">{target ? R.remaining : R.elapsed}</span>
   </div>;
@@ -304,7 +304,7 @@ function RoutineRoom({ routine: initial, onClose, onComplete }: { routine: Routi
   const R = T.routines;
   const [routine] = useState(initial);
   const [started] = useState(() => performance.now());
-  const [cursor, setCursor] = useState({ index: 0, since: started });
+  const [cursor, setCursor] = useState<{ index: number; since: number; direction: '' | 'forward' | 'back' }>({ index: 0, since: started, direction: '' });
   const [total, setTotal] = useState<number | null>(null);
   const heading = useId();
   const primary = useRef<HTMLButtonElement>(null);
@@ -320,7 +320,7 @@ function RoutineRoom({ routine: initial, onClose, onComplete }: { routine: Routi
       onComplete();
       primary.current?.focus();
     } else {
-      setCursor({ index: cursor.index + 1, since: performance.now() });
+      setCursor({ index: cursor.index + 1, since: performance.now(), direction: 'forward' });
     }
   }
 
@@ -334,7 +334,7 @@ function RoutineRoom({ routine: initial, onClose, onComplete }: { routine: Routi
     footer={<>
       {!complete && <button type="button" className="btn ghost" disabled={cursor.index === 0}
         onClick={() => {
-          setCursor({ index: cursor.index - 1, since: performance.now() });
+          setCursor({ index: cursor.index - 1, since: performance.now(), direction: 'back' });
           primary.current?.focus();
         }}>{R.back}</button>}
       <button ref={primary} type="button" className="btn primary" data-overlay-focus onClick={advance}>
@@ -349,14 +349,19 @@ function RoutineRoom({ routine: initial, onClose, onComplete }: { routine: Routi
       <div className="routine-progress" aria-hidden="true">
         {routine.steps.map((item, i) => <span key={item.id} data-state={complete || i < cursor.index ? 'past' : i === cursor.index ? 'current' : 'later'} />)}
       </div>
-      <div className="routine-cue" aria-live="polite" aria-atomic="true">
-        {complete ? <span className="routine-complete-mark"><IconOk /></span> : <p>{R.progress(cursor.index + 1, routine.steps.length)}</p>}
-        <h3 id={heading}>{complete ? R.complete : step.text}</h3>
+      <div className="routine-announcement" aria-live="polite" aria-atomic="true">
+        {complete ? <div className="routine-cue m-settle">
+          <span className="routine-complete-mark m-settle-tick"><IconOk /></span>
+          <h3 id={heading}>{R.complete}</h3>
+        </div> : <div key={cursor.index} className="routine-cue" data-step-direction={cursor.direction}>
+          <p>{R.progress(cursor.index + 1, routine.steps.length)}</p>
+          <h3 id={heading}>{step.text}</h3>
+        </div>}
       </div>
       {complete ? <div className="routine-clock">
         <span className="routine-clock-value">{mmss(total)}</span>
         <span className="routine-clock-label">{R.totalTime}</span>
-      </div> : <StepTimer key={cursor.since} started={cursor.since} minutes={step.minutes} />}
+      </div> : <StepTimer key={cursor.index} started={cursor.since} minutes={step.minutes} direction={cursor.direction} />}
     </div>
   </OverlayDialog>;
 }

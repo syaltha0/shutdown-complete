@@ -75,7 +75,7 @@
    band above Total); the four-week card, last in the column, takes the spare height: three figures, then the chart
    drawn into all the rest. On a wide, tall window the grid reaches the bottom of the window (the user saw the lower
    half of the page empty), and the chart grows with it, so neither the page nor the card is left blank. */
-.ring-fill { stroke: var(--hue); transition: stroke-dashoffset 1s linear, stroke 400ms ease; }
+.ring-fill { stroke: var(--hue); transition: stroke-dashoffset 1s linear; }
 :root[data-motion="reduce"] .ring-fill { transition: none; }
 .ring.phase-short .ring-fill, .ring.phase-long .ring-fill { stroke: var(--positive); }
 .session-scroll { max-height: var(--rows-h, none); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scroll-padding: 8px; }
@@ -187,6 +187,11 @@
 }
 /* Phase accents are confined to the timer and its controls. */
 .ring.phase-short .ring-fill, .ring.phase-long .ring-fill, .ring-fill { stroke: var(--phase-color, var(--hue)); }
+.ring .ring-tone .ring-fill { stroke: inherit; }
+.ring-tone { stroke: var(--phase-color, var(--hue)); }
+:is(.focus-ring, .room-arc) .ring-tone { transition: stroke var(--t-enter) var(--ease-out); }
+:is(.focus-ring, .room-arc) .ring { transition: opacity var(--t-enter) var(--ease-out); }
+.focus-ring .ring[data-paused="true"] { opacity: .55; }
 /* Compact context and capture above today's sessions; keep the chart last. */
 .fw-goal { display: flex; align-items: center; gap: 16px; padding: 8px 0 20px; }
 .fw-goal svg { flex: 0 0 56px; }
@@ -318,6 +323,21 @@
 .focus-run { display: grid; justify-items: center; width: min(420px, 100%); text-align: center; gap: 16px; }
 .focus-cycle-summary { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 12px; margin: 2px 0; }
 .focus-read .phase-name { font-size: 13px; color: var(--phase-color); }
+.focus-phase-label { position: relative; }
+.focus-phase-label > [data-paused="true"] { opacity: .6; }
+.focus-phase-label .focus-phase-previous {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: focus-phase-out var(--t-enter) var(--ease-out) forwards;
+}
+.focus-phase-previous::before { content: attr(data-label); }
+.phase-name .focus-phase-previous { color: var(--phase-color); }
+.focus-phase-label .focus-phase-current { animation: fade-in var(--t-enter) var(--ease-out) backwards; }
+@keyframes focus-phase-out { to { opacity: 0; visibility: hidden; } }
 .focus-panel .btn.primary { background: var(--phase-color); border-color: var(--phase-color); color: var(--surface); }
 .focus-rounds { display: flex; gap: 10px; }
 .focus-rounds i { width: 10px; height: 10px; border: 1px solid var(--control); background: var(--raised); border-radius: 50%; }
@@ -562,6 +582,16 @@
 @media (min-width: 1000px) and (max-height: 820px) { .skip-choice:not(.skip-card) .skip-actions { gap: 4px; margin-top: 4px; } .skip-choice:not(.skip-card) .skip-actions .btn { height: 32px; } }
 .focus-card-body > .skip-card { padding: 16px 6px; text-align: start; }
 .skip-card-content { width: min(460px, 100%); }
+.focus-stop-question { display: inline-block; }
+:is(.skip-card-content, .focus-stop-question) { animation: toast-in var(--t-enter) var(--ease-out) backwards; }
+:root[data-motion="reduce"] :is(.focus-ring .ring, .room-arc .ring, .ring-tone) { transition: none; }
+:root[data-motion="reduce"] :is(.focus-phase-current, .skip-card-content, .focus-stop-question) { animation: none; }
+:root[data-motion="reduce"] .focus-phase-previous { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.focus-ring .ring, .room-arc .ring, .ring-tone) { transition: none; }
+  :is(.focus-phase-current, .skip-card-content, .focus-stop-question) { animation: none; }
+  .focus-phase-previous { display: none; }
+}
 .skip-card h3 { margin: 0 0 4px; font-size: 24px; font-weight: 500; line-height: 1.2; }
 .skip-card p { font-size: 14px; }
 .skip-progress { height: 4px; margin-block: 14px 18px; border-radius: 4px; background: var(--rule); overflow: hidden; }
