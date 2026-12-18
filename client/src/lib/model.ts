@@ -491,9 +491,9 @@ export interface Settings {
   appointmentBuffer?: number;
   startScreen?: "home" | "day";
   weekStart: 1 | 0 | 6;
-  /** how times are shown: the 24-hour clock (missing) or the 12-hour one with AM/PM; stored times stay "HH:MM" */
   /** the day of the week the planner suggests reviewing the week and sends the weekly e-mail (0 = Sunday … 6); missing = the day before the first day of the week */
   reviewDay?: number;
+  /** how times are shown: the 24-hour clock (missing) or the 12-hour one with AM/PM; stored times stay "HH:MM" */
   timeFormat?: '24h' | '12h';
   /** the days of the week that are work days (0 = Sunday … 6); missing = Monday to Friday. Morning and evening reminders go out only on these. */
   workDays?: number[];
