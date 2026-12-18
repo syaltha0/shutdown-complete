@@ -3,6 +3,13 @@ import { useA } from './i18n-auth';
 import { settingsGroupForSection } from './router';
 import { FEATURES } from './model';
 
+/** Where the device's reduce-motion switch is, for the system this browser runs on. */
+function motionWhere(T: ReturnType<typeof useT>) {
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  const os = /iPhone|iPad|iPod/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : /Mac OS X/.test(ua) ? 'mac' : /Windows/.test(ua) ? 'windows' : null;
+  return os ? T.motionWhere[os] : '';
+}
+
 export function pageViewMetadata(P: ReturnType<typeof useT>['personalize']['pageViews']) {
   const row = ([title, about]: readonly string[]) => ({ title, about, path: '/personalize' });
   return {
@@ -49,7 +56,7 @@ export function settingMetadata() {
     's-task-settings': { title: T.settingsSuggestions.tasks, about: T.settingsSuggestions.tasksAbout, path: '/settings/' + settingsGroupForSection('s-task-settings') },
     's-lang': { title: T.language, about: T.languageAbout, path: '/personalize' },
     's-colour': { title: T.themeLabel, about: T.appearanceAbout, path: '/personalize' },
-    's-motion': { title: T.motionLabel, about: T.motionAbout, path: '/personalize' },
+    's-motion': { title: T.motionLabel, about: [T.motionAbout, motionWhere(T)].filter(Boolean).join(' '), path: '/personalize' },
     's-capture': { title: captureWords.preference, about: T.captureAbout, path: '/personalize' },
     's-features': { title: T.featuresTitle, about: [W.featuresAbout, ...FEATURES.map((f) => T.featureNames[f][0])].join(' '), path: '/personalize' },
     's-start-screen': { title: T.startScreen, about: T.settingDescriptions.startScreen, path: '/personalize' },

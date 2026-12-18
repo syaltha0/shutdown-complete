@@ -145,7 +145,9 @@ export const settings = {
   themeLabel: 'Theme',
   themeLight: 'Light', themeDark: 'Dark', themeSystem: 'System',
   motionLabel: 'Motion', motionFull: 'On', motionReduce: 'Reduced',
-  motionAbout: 'System follows the device’s “reduce motion” setting (on Windows: Animation effects).',
+  motionAbout: 'System follows the device’s “reduce motion” setting.',
+  /** where that setting lives on the device in use (none on other systems) */
+  motionWhere: { windows: 'On Windows: Animation effects.', mac: 'On a Mac: Accessibility › Reduce motion.', ios: 'On iPhone and iPad: Accessibility › Reduce Motion.', android: 'On Android: Accessibility › Remove animations.' } as Record<'windows' | 'mac' | 'ios' | 'android', string>,
   languageAbout: 'The language of the planner, the same on every device you sign in on.',
   workday: 'Hours of the day',
   workdayAbout: 'The hours the day’s grid shows: a school day, a working day or every waking hour. Plan every minute of them, then protect the end.',
