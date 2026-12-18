@@ -4,6 +4,7 @@ import { same } from '../../lib/drafts';
 import { changeHomeCard, defaultHome, isHomeCard, moveHomeCard, resolveHome, type HomeCardId, type HomeEntry, type HomeLayout, type HomeSize, type HomeV1 } from '../../lib/homeLayout';
 import { useT } from '../../lib/i18n';
 import { setNavigationGuard } from '../../lib/router';
+import { prefersMotion } from '../../lib/motion';
 import { confirmAction } from '../ConfirmDialog';
 import { homeRegistry, visibleHomeCard } from './registry';
 
@@ -30,17 +31,35 @@ interface PointerMove {
   startY: number;
   active: boolean;
   target?: DropTarget;
+  /** where the other cards were when the drag began: the drop is read from these, so cards gliding aside never move it */
+  rects?: Map<HomeCardId, DOMRect>;
+  /** the label that follows the pointer */
+  ghost?: HTMLElement;
 }
 
 function findDropTarget(grid: HTMLElement, drag: PointerMove, x: number, y: number): DropTarget | undefined {
-  const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-home-card]');
-  const id = hit?.dataset.homeCard;
-  if (!hit || !id || id === drag.id || !grid.contains(hit) || !isHomeCard(id)) return;
-  const rect = hit.getBoundingClientRect();
-  const inline = Math.abs(x - drag.startX) > Math.abs(y - drag.startY) && rect.width < grid.clientWidth - 1;
-  const after = inline ? x >= rect.left + rect.width / 2 : y >= rect.top + rect.height / 2;
-  return { id, after, axis: inline ? 'inline' : 'block' };
+  for (const [id, rect] of drag.rects ?? []) {
+    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) continue;
+    const inline = Math.abs(x - drag.startX) > Math.abs(y - drag.startY) && rect.width < grid.clientWidth - 1;
+    const after = inline ? x >= rect.left + rect.width / 2 : y >= rect.top + rect.height / 2;
+    return { id, after, axis: inline ? 'inline' : 'block' };
+  }
+  return drag.target; // over a gap: the last place holds
 }
+
+/** A small label with the card's name that rides along with the pointer while a card is dragged. */
+function makeGhost(card: HTMLElement | null, x: number, y: number) {
+  const ghost = document.createElement('div');
+  ghost.className = 'home-drag-ghost';
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.textContent = card?.getAttribute('aria-label') ?? '';
+  document.body.append(ghost);
+  moveGhost(ghost, x, y);
+  return ghost;
+}
+const moveGhost = (ghost: HTMLElement | undefined, x: number, y: number) => {
+  if (ghost) ghost.style.transform = `translate(${Math.round(x + 14)}px, ${Math.round(y + 14)}px)`;
+};
 
 export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
   const T = useT(), W = T.homeEdit;
@@ -134,17 +153,28 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
     if (index < 0 || !target) return;
     const next = moveHomeCard(source, id, target.id, offset > 0);
     if (preview) setMove({ id, preview: next });
-    else apply(next);
+    else { apply(next); highlight(id); }
     announce(next, id);
     focus(id, true);
   };
-  const resize = (id: HomeCardId, size: HomeSize) => {
+  /** After a change from a card's menu: the card is brought into view and marked for a moment, so the eye can follow it. */
+  const highlight = (id: HomeCardId) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const card = grid.current?.querySelector<HTMLElement>(`[data-home-card="${id}"]`);
+    if (!card) return;
+    card.scrollIntoView({ block: 'nearest', behavior: prefersMotion() ? 'smooth' : 'instant' });
+    card.classList.remove('is-changed');
+    void card.offsetWidth;
+    card.classList.add('is-changed');
+    window.setTimeout(() => card.classList.remove('is-changed'), 1400);
+  }));
+  /** fromMenu: the menu stays open and keeps the focus, beside the card as it settles */
+  const resize = (id: HomeCardId, size: HomeSize, fromMenu = false) => {
     const source = layout ?? seed;
     if (source.cards.find(card => card.id === id)?.size === size) return;
     const next = changeHomeCard(source, id, { size });
     apply(next);
     announce(next, id);
-    focus(id);
+    if (fromMenu) highlight(id); else focus(id);
   };
   // a card's own options (range, sources…) change like any other edit: previewed now, undoable, saved on Done
   const setOptions = (id: HomeCardId, options: HomeEntry['options']) => apply(changeHomeCard(layout ?? seed, id, { options }));
@@ -189,6 +219,7 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
     const drag = pointer.current;
     if (!drag) return;
     pointer.current = undefined;
+    drag.ghost?.remove();
     if (drag.handle.hasPointerCapture(drag.pointerId)) drag.handle.releasePointerCapture(drag.pointerId);
     setDragging(undefined);
     if (!drag.active) return;
@@ -215,8 +246,15 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
       const drag = pointer.current;
       if (!drag || drag.pointerId !== event.pointerId || !grid.current) return;
       if (!drag.active && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) return;
-      if (!drag.active) announce(layout ?? seed, id, W.pickedUp);
+      if (!drag.active) {
+        announce(layout ?? seed, id, W.pickedUp);
+        drag.rects = new Map([...grid.current.querySelectorAll<HTMLElement>(':scope > [data-home-card]')]
+          .filter(el => el.dataset.homeCard !== id && isHomeCard(el.dataset.homeCard ?? ''))
+          .map(el => [el.dataset.homeCard as HomeCardId, el.getBoundingClientRect()]));
+        drag.ghost = makeGhost(grid.current.querySelector(`[data-home-card="${id}"]`), event.clientX, event.clientY);
+      }
       drag.active = true;
+      moveGhost(drag.ghost, event.clientX, event.clientY);
       const target = findDropTarget(grid.current, drag, event.clientX, event.clientY);
       setDragging(current => current && same(current.target, target) ? current : { id, target });
       drag.target = target;
@@ -274,5 +312,7 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
     session, layout, seed, future, customize, addCards, gallery, setGallery, start, close, apply, undo,
     conflict, reload: () => { if (future) close(); else start(); }, save, saving, busy, status, retry, visible, moveRelative,
     show, hide, resize, setOptions, move, moveKeys, cancelMove: () => setMove(undefined), dragging, handlePointer, announcement,
+    // while a card is dragged, the layout as it would be if dropped now: the cards make room for it as it travels
+    preview: dragging?.target ? moveHomeCard(layout ?? seed, dragging.id, dragging.target.id, dragging.target.after) : undefined,
   };
 }

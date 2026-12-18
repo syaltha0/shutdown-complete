@@ -85,7 +85,7 @@ try {
   await button(page, 'Undo').click();
   assert.deepEqual(await ids(page), first);
 
-  // Only the handle starts a drag. Preview keeps the grid fixed until a drop.
+  // Only the handle starts a drag. While dragging, the cards make room live (the dragged card's slot moves); Escape puts them back.
   const greeting = await tile(page, 'hello').boundingBox();
   const habitsHandle = await handle(page, 'habits').boundingBox();
   const from = { x: habitsHandle.x + habitsHandle.width / 2, y: habitsHandle.y + habitsHandle.height / 2 };
@@ -99,8 +99,9 @@ try {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 5 });
-  await marker.waitFor();
-  assert.deepEqual(await ids(page), first);
+  await marker.waitFor({ state: 'attached' });
+  assert.deepEqual(await ids(page), ['habits', ...first.filter(id => id !== 'habits')]);
+  assert.equal(await page.locator('.home-drag-ghost').count(), 1);
   await page.keyboard.press('Escape');
   await page.mouse.up();
   assert.equal(await marker.count(), 0);

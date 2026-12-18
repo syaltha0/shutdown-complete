@@ -61,7 +61,7 @@ export function HomeCardControls({ card, editor }: {
       }}><IconGripHorizontal /></button>
     <button ref={trigger} type="button" className="btn ghost sm icon home-card-menu" aria-label={W.editCard(title)}
       aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}><IconMore /></button>
-    <Pop open={open} onClose={() => setOpen(false)} title={W.editCard(title)} triggerRef={trigger} floating align="right" className="home-card-pop">
+    <Pop open={open} onClose={() => setOpen(false)} title={W.editCard(title)} triggerRef={trigger} floating follow align="right" className="home-card-pop">
       <div className="home-card-actions">
         {/* size: one tile per size, each drawing its shape on the 12-column grid */}
         <fieldset className="hca-section">
@@ -69,7 +69,7 @@ export function HomeCardControls({ card, editor }: {
           <div className="hca-sizes">
             {def.sizes.map(size => <label key={size} className="hca-size">
               <input type="radio" name={`home-size-${card.id}`} checked={card.size === size}
-                onChange={() => run(() => editor.resize(card.id, size))} />
+                onChange={() => editor.resize(card.id, size, true)} />
               <SizeShape size={size} /><span>{W.sizes[size]}</span>
             </label>)}
           </div>

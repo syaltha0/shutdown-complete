@@ -420,3 +420,27 @@
 .home.overview.bento.home-editing.home-default { height: auto; min-height: 0; grid-template-rows: repeat(5, auto); }
 .home-card-controls > .home-card-menu { border: 1px solid var(--control); border-radius: 999px; color: var(--muted); }
 .home-card:hover > .home-card-controls > .home-card-menu, .home-card-controls > .home-card-menu[aria-expanded="true"] { color: var(--text); border-color: var(--text); }
+/* no padding by height: a tall card is as high as the two rows beside it (its neighbours set them), and the
+   calendar of days ahead keeps day-sized tiles instead of stretching them into empty boxes */
+@media (min-width: 601px) { .home.overview.home-personal > .home-card[data-home-size="tall"] { min-height: 0; } }
+.home.overview.home-personal .b-ahead .b-calendar { flex: 0 0 auto; grid-template-rows: auto repeat(var(--ahead-weeks, 2), minmax(64px, 96px)); }
+
+/* Dragging: the card's own place stays open as a dashed slot that travels as the others make room; a label with its
+   name rides with the pointer. No drop line is drawn: the slot is where it lands. */
+.home.bento.home-editing > .home-card:has(> .home-card-controls[data-home-grabbed]) {
+  opacity: 1; transform: none; border: 1.5px dashed var(--text); background: transparent;
+}
+.home.bento.home-editing > .home-card:has(> .home-card-controls[data-home-grabbed]) > .home-card-body { opacity: .18; }
+.home-card:has(> .home-card-controls[data-home-drop])::after { content: none; }
+.home-drag-ghost {
+  position: fixed; top: 0; left: 0; z-index: 1000; pointer-events: none;
+  padding: 6px 12px; border-radius: 999px; background: var(--text); color: var(--primary-ink);
+  font-size: 13px; font-weight: 500; white-space: nowrap; box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+/* a card just changed from its menu: a ring that fades, so the eye finds where it went */
+.home.bento.home-editing > .home-card.is-changed { animation: home-card-changed 1.3s var(--ease-out); }
+@keyframes home-card-changed {
+  0%, 35% { outline: 2px solid var(--text); outline-offset: 4px; }
+  100% { outline: 2px solid transparent; outline-offset: 10px; }
+}
+:root[data-motion="reduce"] .home.bento.home-editing > .home-card.is-changed { animation: none; outline: 2px solid var(--text); outline-offset: 4px; }

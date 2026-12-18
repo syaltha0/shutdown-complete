@@ -2,9 +2,9 @@ import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { containOverlayTab, focusOverlay, OverlayHeader, useOverlayPresence } from './OverlayDialog';
 
 export function Pop({ open, onClose, title, children, align = 'left', className = '', beside = false,
-  floating = false, compact = false, triggerRef }: {
+  floating = false, compact = false, follow = false, triggerRef }: {
   open: boolean; onClose: () => void; title: string; children: ReactNode; align?: 'left' | 'right';
-  className?: string; beside?: boolean; floating?: boolean; compact?: boolean;
+  className?: string; beside?: boolean; floating?: boolean; compact?: boolean; follow?: boolean;
   triggerRef?: RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -72,11 +72,20 @@ export function Pop({ open, onClose, title, children, align = 'left', className 
       closeRef.current();
     };
     window.addEventListener('pointerdown', down, true);
+    // follow: an anchor that glides (a card moving to its new place) keeps its menu beside it, frame by frame
+    let frame = 0, last = '';
+    const track = () => {
+      const r = anchor.getBoundingClientRect(), key = `${r.left},${r.top},${r.width},${r.height}`;
+      if (key !== last) { last = key; place(); }
+      frame = requestAnimationFrame(track);
+    };
+    if (follow) frame = requestAnimationFrame(track);
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
     window.visualViewport?.addEventListener('resize', place);
     window.visualViewport?.addEventListener('scroll', place);
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
       mutations.disconnect();
       window.removeEventListener('pointerdown', down, true);
@@ -87,7 +96,7 @@ export function Pop({ open, onClose, title, children, align = 'left', className 
       if (el.matches(':popover-open')) el.hidePopover();
       if (restore && trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
-  }, [open, beside, align, floating, compact, triggerRef]);
+  }, [open, beside, align, floating, compact, follow, triggerRef]);
   const present = useOverlayPresence(open, ref);
   if (!present) return null;
   return <div ref={ref} inert={!open} popover="manual" className={`kb-pop overlay-surface overlay-pop ${align} ${className}`}

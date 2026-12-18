@@ -34,8 +34,8 @@ try {
     }));
     assert.equal(columns, width <= 600 ? 1 : width <= 860 ? 6 : 12);
     assert.equal(widthOver, false, `No horizontal overflow at ${width}`);
-    // rows size to their cards (at least 96 px); a tall card spans two rows and keeps at least 380 px
-    if (width > 600) assert.ok(heights.every(h => h >= 96) && heights[1] >= 380, `heights ${heights}`);
+    // rows size to their cards (at least 96 px); a tall card spans two rows, so it is as high as two of them
+    if (width > 600) assert.ok(heights.every(h => h >= 96) && heights[1] >= 2 * 96, `heights ${heights}`);
     else {
       assert.ok(heights[0] >= 144 && heights[1] >= 320 && heights[2] >= 180);
       assert.equal(over, true);

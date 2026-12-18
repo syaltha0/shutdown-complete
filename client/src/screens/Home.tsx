@@ -42,10 +42,10 @@ export function Home() {
     history.replaceState(history.state, '', location.pathname + location.hash);
     editor.start();
   }, [session, editor.busy]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cards = editor.visible(layout ?? (session ? editor.seed : stock));
+  const cards = editor.visible(editor.preview ?? layout ?? (session ? editor.seed : stock));
   // a saved layout is packed into full rows, so it stays symmetric whatever the sizes and order
   const cols = useHomeColumns();
-  const places = layout && cols > 1 ? packHome(cards, cols) : null;
+  const places = (layout || editor.preview) && cols > 1 ? packHome(cards, cols) : null;
   // while editing, cards glide to their new place when they move, change size or another card leaves or arrives
   const boxes = useRef<ReturnType<typeof measure>>(new Map());
   const arrangement = cards.map(card => `${card.id}:${card.size}:${places?.get(card.id)?.span ?? ''}`).join(',');
