@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { ProseArea } from '../components/ProseArea';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconLeft, IconRight } from '../components/Icons';
 import {
-  addQuarters, monthName, quarterMonths, quarterOf, quarterRange, quarterWeeks, rangeLabel, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
+  addQuarters, monthName, monthRange, parseISODate, quarterMonths, quarterOf, quarterRange, quarterWeeks, rangeLabel, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
 import { emptyQuarter, YEAR_INTENTION, type DayDoc, type Item, type QuarterDoc, type WeekDoc, type YearDoc } from '../lib/model';
 import { computeGoalProgress, type GoalProgress } from '../lib/goalProgress';
@@ -95,12 +95,18 @@ export function Quarter({ id }: { id: string }) {
   const weeks = quarterWeeks(id);
   const [from, to] = quarterRange(id);
   const firstDay = weekDays(weeks[0])[0], lastDay = weekDays(weeks[weeks.length - 1])[6];
-  const { docs: weekDocs } = useRange<WeekDoc>(`week:${weeks[0]}`, `week:${weeks[weeks.length - 1]}`);
-  const { docs: dayDocs } = useRange<DayDoc>(`day:${firstDay}`, `day:${lastDay}`);
+  const { docs: weekDocs, error: weekError, retry: retryWeeks } = useRange<WeekDoc>(`week:${weeks[0]}`, `week:${weeks[weeks.length - 1]}`);
+  const { docs: dayDocs, error: dayError, retry: retryDays } = useRange<DayDoc>(`day:${firstDay}`, `day:${lastDay}`);
   const t = today();
   const cur = weekOf(t);
   const idx = weeks.indexOf(cur);
+  const weeksHeading = useRef<HTMLHeadingElement>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const weekDates = new Intl.DateTimeFormat(T.locale, { day: 'numeric', month: 'short' });
+  const dayDistance = (date: string) => (Date.parse(date) - Date.parse(t)) / 86400000;
   const goals = q?.goals ?? [];
+  const namedGoals = goals.filter(g => g.text.trim());
+  const completed = namedGoals.filter(g => g.done).length;
   const qkey = `quarter:${id}`;
   const [mFrom, mTo] = belowRange(qkey)!;
   const { docs: monthDocs } = useRange<MonthDoc>(mFrom, mTo);
@@ -130,8 +136,7 @@ export function Quarter({ id }: { id: string }) {
           <h1>{T.quarterTitle(qq, yy)}</h1>
           <p className="sub num">
             {rangeLabel(from, to)}
-            {idx >= 0 && <> · <strong>{T.weekOfN(idx + 1, weeks.length)}</strong></>}
-            {goals.length > 0 && T.goalsDone(goals.filter((g) => g.done).length, goals.length)}
+            {idx >= 0 && t >= from && t <= to && <> · <strong>{T.weekOfN(idx + 1, weeks.length)}</strong></>}
             {' · '}<a className="card-link" href={`/year/${yy}`} onClick={onLinkClick}>{T.year.title} {yy}</a>
           </p>
         </div>
@@ -147,6 +152,10 @@ export function Quarter({ id }: { id: string }) {
           {qq === '1' && <CarryForward year={Number(yy)} defaultQuarter={id} />}
         </div>}
           <SaveStamp status={status} />
+          <button type="button" className="q-jump btn ghost" onClick={() => {
+            weeksHeading.current?.focus({ preventScroll: true });
+            weeksHeading.current?.scrollIntoView({ block: 'start' });
+          }}>{T.theWeeks}<IconRight /></button>
           <div className="stepper">
             <a className="btn icon" href={`/quarter/${addQuarters(id, -1)}`} onClick={onLinkClick} aria-label={T.prevQuarter}><IconLeft /></a>
             <a className="btn" href={`/quarter/${quarterOf(t)}`} onClick={onLinkClick}>{T.thisQuarter}</a>
@@ -158,7 +167,11 @@ export function Quarter({ id }: { id: string }) {
 
       <div className="grid quarter-layout">
         <section className="panel span-6 fill" aria-labelledby="goals-h">
-          <header><h2 id="goals-h">{T.seasonFor}</h2><span className="meta hide-phone">{T.goalsMeta}</span></header>
+          <header>
+            <h2 id="goals-h">{T.seasonFor}</h2>
+            {namedGoals.length ? <span className="meta num" aria-live="polite">{T.year.progress(completed, namedGoals.length)}</span>
+              : q && <span className="meta hide-phone">{T.goalsMeta}</span>}
+          </header>
           {q ? <Checklist label={T.quarterGoals} items={goals} placeholder={T.addGoal} onChange={(goals) => update((x) => ({ ...x, goals }))} steps
             line={(g, change) => {
               const prog = progressFor(g);
@@ -206,28 +219,71 @@ export function Quarter({ id }: { id: string }) {
           )}
         </section>
 
-        <section className="panel flush span-6" aria-labelledby="weeks-h">
-          <header><h2 id="weeks-h">{T.theWeeks}</h2><nav className="quarter-periods" aria-label={T.nWeeks(weeks.length)}>
-            {quarterMonths(id).map((m) => <a key={m} className="card-link" href={`/month/${m}`} onClick={onLinkClick}>{monthName(m)}</a>)}
-          </nav></header>
-          <table className="quarter-weeks" style={{ marginTop: 8 }}>
+        <section className="panel flush span-6 quarter-agenda" aria-labelledby="weeks-h">
+          <header>
+            <h2 id="weeks-h" ref={weeksHeading} tabIndex={-1}>{T.theWeeks}</h2>
+            <span className="meta num">{t < from ? T.quarterStarts(dayDistance(from)) : T.quarterTime(dayDistance(to))}</span>
+          </header>
+          <nav className="quarter-periods" aria-label={T.quarterTitle(qq, yy)}>
+            {quarterMonths(id).map(m => {
+              const [start, end] = monthRange(m);
+              const elapsed = t < start ? 0 : t > end ? 100 : Number(t.slice(-2)) / Number(end.slice(-2)) * 100;
+              return <a key={m} href={`/month/${m}`} onClick={onLinkClick} aria-current={t.startsWith(m) ? 'date' : undefined}>
+                {monthName(m)}<IconRight />
+                <span aria-hidden="true"><i style={{ width: `${elapsed}%` }} /></span>
+              </a>;
+            })}
+          </nav>
+          {(weekError || dayError) && <div className="notice error">{T.quarterLoadError}
+            <button type="button" className="btn sm" onClick={() => { if (weekError) retryWeeks(); if (dayError) retryDays(); }}>{T.retry}</button>
+          </div>}
+          <table className="quarter-weeks" aria-labelledby="weeks-h">
             <thead>
-              <tr><th>{T.weekCol}</th><th className="hide-phone">{T.datesCol}</th><th className="n">{T.planDoneCol}</th><th className="n">{T.shutdownsCol}</th></tr>
+              <tr><th>{T.weekCol}</th><th className="q-dates">{T.datesCol}</th><th className="n">{T.planDoneCol}</th><th className="n">{T.shutdownsCol}</th></tr>
             </thead>
             <tbody>
-              {weeks.map((w) => {
-                const wd = weekDocs?.get(`week:${w}`);
+              {weeks.map(w => {
+                const items = weekDocs?.get(`week:${w}`)?.items.filter(i => i.text.trim()) ?? [];
                 const days = weekDays(w);
-                const sd = days.filter((d) => dayDocs?.get(`day:${d}`)?.shutdown.done).length;
-                const past = w <= cur;
-                return (
-                  <tr key={w} className={w === cur ? 'is-current' : w < cur ? 'is-past' : 'is-future'}>
-                    <td><a href={`/week/${w}`} onClick={onLinkClick}><b>{T.weekN(weekNumber(w))}</b></a>{w === cur && <span className="muted">{T.thisWeekSuffix}</span>}</td>
-                    <td className="hide-phone muted num">{rangeLabel(days[0], days[6])}</td>
-                    <td className="n">{wd?.items.length ? T.of(wd.items.filter((i) => i.done).length, wd.items.length) : <span className="muted">—</span>}</td>
-                    <td className="n">{past && dayDocs ? T.of(sd, 7) : <span className="muted">—</span>}</td>
+                const marks = days.map(d => !!dayDocs?.get(`day:${d}`)?.shutdown.done);
+                const dates = weekDates.formatRange(parseISODate(days[0]), parseISODate(days[6]));
+                const label = T.weekN(weekNumber(w));
+                const open = expanded === w;
+                const count = T.of(items.filter(i => i.done).length, items.length);
+                return <Fragment key={w}>
+                  <tr className={w === cur ? 'is-current' : w < cur ? 'is-past' : 'is-future'}>
+                    <td>
+                      <a href={`/week/${w}`} onClick={onLinkClick} aria-current={w === cur ? 'date' : undefined}>
+                        <b>{label}</b>{w === cur && <span>{T.thisWeekSuffix}</span>}
+                        <small className="q-mobile-dates">{dates}</small>
+                      </a>
+                    </td>
+                    <td className="q-dates muted num">{dates}</td>
+                    <td className="n">
+                      {items.length ? <button type="button" className="q-preview"
+                        aria-expanded={open} aria-label={`${T.quarterPreview(label)}, ${count}`}
+                        onClick={() => setExpanded(open ? null : w)}>
+                        {count}<IconRight />
+                      </button> : weekDocs && w >= cur ? (
+                        <a className="q-preview" href={`/plan/${w}`} onClick={onLinkClick} aria-label={`${T.quarterPlan} · ${label}`}>
+                          {T.year.plan}<IconRight />
+                        </a>
+                      ) : '—'}
+                    </td>
+                    <td className="n">
+                      {w <= cur && dayDocs ? <div className="q-shutdowns">
+                        <span aria-hidden="true">{marks.map((done, i) => <i key={days[i]} className={done ? 'done' : undefined} />)}</span>
+                        {T.of(marks.filter(Boolean).length, 7)}
+                      </div> : '—'}
+                    </td>
                   </tr>
-                );
+                  {open && items.length > 0 && <tr className="q-expanded"><td colSpan={4}>
+                    <ul>{items.map(item => <li key={item.id}>
+                      {item.done ? <s>{item.text}</s> : item.text}
+                    </li>)}</ul>
+                    <a className="card-link" href={`/plan/${w}`} onClick={onLinkClick}>{T.quarterPlan}</a>
+                  </td></tr>}
+                </Fragment>;
               })}
             </tbody>
           </table>

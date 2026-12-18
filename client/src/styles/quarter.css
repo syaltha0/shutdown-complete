@@ -1,17 +1,52 @@
+.quarter-agenda { container-type: inline-size; }
+.quarter-agenda > header { align-items: center; }
+.quarter-periods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 var(--card-pad) 12px; }
+.quarter-periods a { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 2px; min-height: 40px; font-size: var(--fs-small); color: var(--muted); text-decoration: none; }
+.quarter-periods svg, .q-preview svg { width: 14px; height: 14px; }
+.quarter-periods a[aria-current], .quarter-periods a:hover { color: var(--text); font-weight: 500; }
+.quarter-periods a > span { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--border); }
+.quarter-periods i { display: block; height: 100%; border-radius: inherit; background: var(--hue); }
+.quarter-periods a:hover > span { background: var(--control); }
+
 .quarter-weeks th { font-weight: 500; }
-.quarter-weeks td.n { font-variant-numeric: tabular-nums; }
+.quarter-weeks td { padding-block: 0; height: 39px; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.quarter-weeks td:first-child a { display: inline-flex; align-items: center; min-height: 36px; text-decoration: none; }
 .quarter-weeks b { font-weight: 500; }
+.quarter-weeks a:hover b { text-decoration: underline; }
 .quarter-weeks .is-past, .quarter-weeks .is-future { color: var(--muted); }
-.quarter-weeks .is-future b { font-weight: 400; }
-.quarter-weeks .is-current td:first-child { box-shadow: inset 2px 0 var(--today-ring); }
-.quarter-weeks .is-current td:first-child b { color: var(--text); }
+.quarter-weeks .is-current { background: var(--raised); }
+.quarter-weeks .is-current td:first-child a { color: var(--hue); }
+.quarter-weeks .is-current span { white-space: pre; }
+.q-mobile-dates { display: none; }
+.q-preview { display: inline-flex; align-items: center; justify-content: end; gap: 3px; min-width: 44px; min-height: 32px; padding: 0 4px; margin-right: -4px; background: transparent; border: 0; border-radius: var(--radius-control); color: var(--text); font: inherit; text-decoration: none; cursor: pointer; }
+.q-preview:hover, .q-preview[aria-expanded="true"] { background: var(--active); }
+.q-preview[aria-expanded="true"] svg { transform: rotate(90deg); }
+.quarter-weeks .q-expanded td { white-space: normal; overflow-wrap: anywhere; padding-block: 12px; background: var(--raised); }
+.q-expanded ul { margin: 0 0 8px; }
+.q-expanded ul { padding-inline-start: 18px; }
+.q-expanded li + li { margin-top: 4px; }
+.q-expanded s { color: var(--muted); }
+.q-shutdowns { display: flex; align-items: center; justify-content: end; gap: 12px; }
+.q-shutdowns span { display: flex; gap: 3px; }
+.q-shutdowns i { width: 6px; height: 10px; border-radius: 1px; background: var(--border); }
+.q-shutdowns .done { background: var(--text); }
+@container (max-width: 580px) {
+  .q-dates { display: none; }
+  .quarter-weeks td:first-child a { flex-wrap: wrap; align-content: center; padding-block: 6px; }
+  .q-mobile-dates { display: block; flex-basis: 100%; color: var(--muted); font-weight: 400; font-size: 12px; }
+  .quarter-weeks th, .quarter-weeks td { padding-inline: 8px; }
+  .quarter-weeks th:first-child, .quarter-weeks td:first-child { padding-left: 12px; }
+  .quarter-weeks th:last-child, .quarter-weeks td:last-child { padding-right: 12px; }
+}
+@container (max-width: 425px) {
+  .q-shutdowns span, .quarter-weeks .is-current a span { display: none; }
+  .quarter-weeks th { white-space: normal; }
+}
+@media (pointer: coarse) {
+  .quarter-weeks td:first-child a, .q-preview, .quarter-periods a { min-height: 44px; }
+}
 
-/* Keep the strategy editor at its natural height next to a full quarter of weeks. */
 .quarter-layout { align-items: start; }
-.quarter-periods { display: flex; align-items: baseline; gap: 4px 14px; font-size: var(--fs-small); }
-.quarter-periods .card-link { font-weight: 400; color: var(--muted); }
-.quarter-periods .card-link:hover { color: var(--text); }
-
 @media screen and (width > 860px) and (min-height: 600px) {
   .quarter-screen > .quarter-layout {
     flex: 1;
@@ -25,21 +60,26 @@
     overflow: auto;
   }
 
-  .quarter-weeks td { padding-block: 8px; }
+  .quarter-weeks th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
   .quarter-weeks th, .quarter-weeks td { white-space: normal; }
 }
 
 /* the quarter's review date sits in the title meta row as a quiet chip */
 .quarter-review input { height: 24px; padding: 0 2px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-small); cursor: pointer; }
 
+.q-jump.btn { display: none; }
 @media (max-width: 860px) {
-  .quarter-periods { flex-wrap: wrap; }
-  .quarter-layout > .panel { overflow-x: auto; }
+  .quarter-screen .title-actions { width: 100%; }
+  .quarter-screen .quarter-plan { justify-content: flex-start; }
+  .q-jump.btn { display: inline-flex; margin-inline-start: auto; order: 1; }
+  .q-jump svg { width: 16px; height: 16px; transform: rotate(90deg); }
+  #weeks-h { scroll-margin-top: 64px; }
 }
-
-@media (max-width: 480px) {
-  .quarter-weeks th, .quarter-weeks td { padding-inline: 8px; }
-  .quarter-weeks th, .quarter-weeks td:first-child { white-space: normal; }
-  .quarter-weeks th:first-child, .quarter-weeks td:first-child { padding-left: 12px; }
-  .quarter-weeks th:last-child, .quarter-weeks td:last-child { padding-right: 12px; }
+@media (max-width: 600px) {
+  .quarter-screen .title-row { gap: 8px; margin-bottom: 12px; }
+  .quarter-screen .quarter-plan { width: 100%; gap: 2px 8px; }
+  .quarter-screen .quarter-plan > * { padding-inline: 4px; }
+  .quarter-screen .quarter-review { order: 1; }
+  .quarter-screen .quarter-review input { min-width: 0; }
+  .quarter-screen .title-actions { row-gap: 4px; }
 }

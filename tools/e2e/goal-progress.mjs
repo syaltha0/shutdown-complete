@@ -72,6 +72,18 @@ try {
     await p.goto(`${s.url}/${screen}`);
     const row = rows.filter({ hasText: goal }).first();
     await p.getByText(`${done} of ${total} linked items done`).waitFor();
+    if (period === 'quarter') {
+      const preview = p.locator('.quarter-weeks tr').filter({ has: p.locator('a[href="/week/2026-W50"]') }).locator('.q-preview');
+      await preview.focus();
+      await p.keyboard.press('Enter');
+      const detail = p.locator('.q-expanded');
+      await detail.getByText('Run QA').waitFor();
+      check(await detail.locator('s').count() === 2 && await detail.locator('li').count() === 3, 'quarter preview distinguishes completed weekly items');
+      check(await detail.locator('a').getAttribute('href') === '/plan/2026-W50', 'preview links to the chosen weekly plan');
+      await p.keyboard.press('Enter');
+      check(await detail.count() === 0 && await preview.getAttribute('aria-expanded') === 'false', 'keyboard collapses the preview');
+      check(await p.locator('.quarter-periods a').count() === 3, 'quarter timeline links to three months');
+    }
     const history = row.locator('.goal-checkpoints');
     const summary = history.locator('summary');
     await summary.waitFor();
@@ -115,10 +127,31 @@ try {
   const settings = (await api.get('settings')).value;
   await api.put('settings', { ...settings, lang: 'tr' });
   await p.goto(`${s.url}/month/2026-12`);
-  await p.getByText("Bağlı 3 işten 2'ü bitti").waitFor();
+  await p.getByText("Bağlı işlerde ilerleme: 2/3").waitFor();
   const trText = (await linkedRow.locator('.goal-progress-text').innerText()).trim();
-  check(trText.includes("Bağlı 3 işten 2'ü bitti") && trText.includes('haftanın'), 'TR progress line shows localized text');
+  check(trText.includes("Bağlı işlerde ilerleme: 2/3") && trText.includes('haftanın'), 'TR progress line shows localized text');
   check(await linkedRow.locator('.goal-checkpoints summary').innerText() === 'Ara notlar', 'TR checkpoint control shows localized text');
+
+  await api.put('week:2026-W52', { items: [], notes: '' });
+  await p.setViewportSize({ width: 360, height: 800 });
+  await p.clock.setFixedTime(new Date(2026, 11, 18, 12));
+  await p.goto(s.url + '/quarter/2026-Q4');
+  await p.getByText('13 gün kaldı', { exact: true }).waitFor();
+  await p.locator('.q-jump').click();
+  check(await p.locator('#weeks-h').evaluate(el => el === document.activeElement), 'phone shortcut moves focus to the weeks');
+  const plan = p.locator('.quarter-weeks a[href="/plan/2026-W52"]');
+  await plan.waitFor();
+  check(await p.locator('.quarter-agenda').evaluate(el => el.scrollWidth <= el.clientWidth), 'phone week dates fit without sideways scrolling');
+  check(await p.locator('.quarter-periods a[aria-current]').getAttribute('href') === '/month/2026-12', 'timeline highlights the current month');
+  await plan.click();
+  await p.locator('.week-plan-screen').waitFor();
+  check(new URL(p.url()).pathname === '/plan/2026-W52', 'an empty week opens the planner directly');
+  for (const [date, label] of [['2026-09-30', '1 gün sonra başlıyor'], ['2026-12-31', 'Son gün'], ['2027-01-01', 'Çeyrek sona erdi']]) {
+    await p.clock.setFixedTime(new Date(date + 'T12:00:00'));
+    await p.goto(s.url + '/quarter/2026-Q4');
+    await p.getByText(label, { exact: true }).waitFor();
+    check(await p.locator('.quarter-periods a[aria-current]').count() === (date === '2026-12-31' ? 1 : 0), 'quarter boundary ' + date);
+  }
 } finally {
   await b.close();
   s.stop();
