@@ -89,7 +89,7 @@ export function FocusConfig() {
   const cycle = Array.from({ length: f.longEvery }, (_, i) => [['focus', f.focusMin], [i === f.longEvery - 1 ? 'long' : 'short', i === f.longEvery - 1 ? f.longMin : f.shortMin]] as const).flat();
   const cycleMin = cycle.reduce((n, [, m]) => n + m, 0);
   // the durations of one mode at a time (the one the timer uses), so the tab fits without scrolling
-  const [shown, setShown] = useState<FocusMode>(readFocusMode);
+  const [shown, setShown] = useState<FocusMode>(() => readFocusMode(settings));
   return <div className="settings focus-config" ref={root}>
     <nav className="fc-nav" aria-label={T.focusSettings}>{sections.map(([key, label]) => <button key={key} type="button" className={current === key ? 'on' : undefined} aria-current={current === key ? 'true' : undefined} onClick={() => go(key)}>{label}</button>)}</nav>
     {active && <p id={`${id}-hint`} className="muted focus-config-hint">{T.focusSettingsHint}</p>}
