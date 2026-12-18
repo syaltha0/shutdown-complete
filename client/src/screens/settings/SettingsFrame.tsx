@@ -18,11 +18,12 @@ function SettingsDraftBody({ children, previewAppearance = false }: { children: 
   const [draft, setDraft] = useState<typeof saved.settings | null>(null);
   const textSize = draft?.textSize ?? saved.settings.textSize;
   const density = draft?.density ?? saved.settings.density;
+  const accent = draft?.accent ?? saved.settings.accent;
   useLayoutEffect(() => {
     if (!previewAppearance) return;
-    applyAppearance(textSize, density);
-    return () => applyAppearance(saved.settings.textSize, saved.settings.density);
-  }, [previewAppearance, textSize, density, saved.settings.textSize, saved.settings.density]);
+    applyAppearance(textSize, density, accent);
+    return () => applyAppearance(saved.settings.textSize, saved.settings.density, saved.settings.accent);
+  }, [previewAppearance, textSize, density, accent, saved.settings.textSize, saved.settings.density, saved.settings.accent]);
   // Undo callbacks can outlive the render that offered them.
   const currentSettings = useRef(draft ?? saved.settings);
   currentSettings.current = draft ?? saved.settings;

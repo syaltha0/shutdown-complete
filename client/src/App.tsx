@@ -175,13 +175,15 @@ function Unreachable({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-export function applyAppearance(textSize: Settings['textSize'], density: Settings['density']) {
+const ACCENTS = ['blue', 'teal', 'violet', 'amber', 'rose', 'graphite'];
+export function applyAppearance(textSize: Settings['textSize'], density: Settings['density'], accent?: Settings['accent'] | null) {
   document.documentElement.dataset.text = textSize === 'small' || textSize === 'large' ? textSize : 'default';
   document.documentElement.dataset.density = density === 'compact' ? 'compact' : 'comfortable';
+  document.documentElement.dataset.accent = accent && ACCENTS.includes(accent) ? accent : 'blue';
 }
 
 try {
-  applyAppearance(localStorage.getItem('sc-text') as Settings['textSize'], localStorage.getItem('sc-density') as Settings['density']);
+  applyAppearance(localStorage.getItem('sc-text') as Settings['textSize'], localStorage.getItem('sc-density') as Settings['density'], localStorage.getItem('sc-accent') as Settings['accent']);
 } catch {
   applyAppearance(undefined, undefined);
 }
@@ -198,13 +200,14 @@ function Planner() {
   }, [value?.metrics]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (!value) return;
-    applyAppearance(value.textSize, value.density);
+    applyAppearance(value.textSize, value.density, value.accent);
     try {
-      const { text, density } = document.documentElement.dataset;
+      const { text, density, accent } = document.documentElement.dataset;
       localStorage.setItem('sc-text', text!);
       localStorage.setItem('sc-density', density!);
+      localStorage.setItem('sc-accent', accent!);
     } catch { /* Storage can be unavailable. */ }
-  }, [value?.textSize, value?.density, !!value]);
+  }, [value?.textSize, value?.density, value?.accent, !!value]);
   if (!value) return <div className="loading-screen">{useT().loading}</div>;
   // the language stored with the settings wins, so every device shows the same one
   if (!location.pathname.startsWith('/settings') && location.pathname !== '/personalize' && value.lang && value.lang !== getLang()) setLang(value.lang);

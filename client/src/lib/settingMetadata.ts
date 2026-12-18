@@ -29,6 +29,7 @@ export function settingMetadata() {
     ...pageViewMetadata(T.personalize.pageViews),
     's-text-size': { title: T.personalize.textSize, about: T.personalize.textSizeAbout, path: '/personalize' },
     's-density': { title: T.personalize.density, about: T.personalize.densityAbout, path: '/personalize' },
+    's-accent': { title: T.personalize.accent, about: T.personalize.accentAbout, path: '/personalize' },
     's-rail': { title: T.personalize.rail, about: T.personalize.railAbout, path: '/personalize' },
     's-phone-tabs': { title: T.personalize.phone, about: T.personalize.phoneAbout, path: '/personalize' },
     's-cal': { title: T.calTitle, about: W.calAbout, path: '/settings/calendars' },

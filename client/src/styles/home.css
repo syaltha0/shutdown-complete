@@ -92,7 +92,7 @@
 .bento a:has(> span):hover { text-decoration: none; }
 
 
-.key-task-selected, .key-task[aria-pressed="true"] { border-inline-start:2px solid #1d5fbf; padding-inline-start:6px; }
+.key-task-selected, .key-task[aria-pressed="true"] { border-inline-start:2px solid var(--hue); padding-inline-start:6px; }
 .key-task { max-width:100%; white-space:normal; min-width:24px; min-height:24px; }
 
 .profile-intro { display:grid; gap:4px; }

@@ -232,7 +232,7 @@ label.btn { cursor: pointer; }
 .week-focus-blocks { list-style: none; padding: 0; margin: 0; }
 .week-focus-blocks li { padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .week-focus-blocks li > div { display: flex; justify-content: space-between; gap: 16px; overflow-wrap: anywhere; }
-.week-focus-blocks i { display: block; height: 2px; background: #1d5fbf; margin-top: 8px; }
+.week-focus-blocks i { display: block; height: 2px; background: var(--hue); margin-top: 8px; }
 .week-focus-notes { margin-top: 20px; }
 .week-focus-notes summary { cursor: pointer; }
 .week-focus-notes h3 { font-size: 13px; margin-top: 18px; }

@@ -58,6 +58,23 @@ try {
   assert.deepEqual(await attrs(), ['large', 'compact', '17px']);
   console.log('PASS appearance previews, persists and can be discarded');
 
+  // accent colour: one swatch radio group; the data colour follows it at once, persists, and blue is the default
+  const hue = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--hue').trim());
+  assert.equal(await hue(), '#1d5fbf');
+  const swatch = name => row('s-accent').getByRole('radio', { name });
+  assert.equal(await swatch('Blue').getAttribute('aria-checked'), 'true');
+  await swatch('Teal').click();
+  assert.equal(await hue(), '#0b7373');
+  assert.equal(await swatch('Teal').getAttribute('aria-checked'), 'true');
+  await saveSettings(page);
+  await page.reload();
+  await row('s-accent').waitFor();
+  assert.equal(await hue(), '#0b7373');
+  await swatch('Blue').click();
+  await saveSettings(page);
+  assert.equal(await hue(), '#1d5fbf');
+  console.log('PASS accent colour previews and persists');
+
   await row('s-rail').locator('.set-toggle').click();
   const rail = page.locator('.rail a.rail-item');
   const railRow = id => page.locator(`[data-rail-item="${id}"]`);

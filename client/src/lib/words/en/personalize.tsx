@@ -34,6 +34,8 @@ export const personalize = {
     density: 'Density',
     densityAbout: 'Choose how much space cards and lists use.',
     densities: { comfortable: 'Comfortable', compact: 'Compact' },
+    accent: 'Accent colour', accentAbout: 'The one colour the planner uses for your key figures and today. Graphite keeps everything grey.',
+    accents: { blue: 'Blue', teal: 'Teal', violet: 'Violet', amber: 'Amber', rose: 'Rose', graphite: 'Graphite' },
     rail: 'Desktop sidebar',
     railAbout: 'Reorder shortcuts and choose which ones appear.',
     phone: 'Phone tab bar',

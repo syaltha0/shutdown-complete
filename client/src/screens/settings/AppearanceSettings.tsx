@@ -51,5 +51,12 @@ export function AppearanceSettings() {
           onClick={() => update(s => ({ ...s, density }))}>{P.densities[density]}</button>)}
       </Segmented>
     </SettingRow>
+    <SettingRow id="s-accent" {...settingMetadata()['s-accent']}>
+      <div className="accent-picks" role="radiogroup" aria-labelledby="s-accent">
+        {(['blue', 'teal', 'violet', 'amber', 'rose', 'graphite'] as const).map(accent => <button key={accent} type="button" role="radio"
+          className="accent-pick" data-swatch={accent} aria-checked={(settings.accent ?? 'blue') === accent} aria-label={P.accents[accent]} title={P.accents[accent]}
+          onClick={() => update(s => ({ ...s, accent }))}><i aria-hidden="true" /></button>)}
+      </div>
+    </SettingRow>
   </>;
 }

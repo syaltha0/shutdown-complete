@@ -152,12 +152,12 @@ dialog.hv-drawer::backdrop { background: rgb(10 10 10 / 32%); }
 :root[data-motion="reduce"] :is(.tour-card, .tour-spot) { animation: none; transition: none; }
 
 :is(.overlay-surface, .kb-card-sheet, .overlay-pop) {
-  --hue: #1d5fbf;
+  --hue: var(--accent-light, #1d5fbf);
   --negative: var(--text);
   --error-border: var(--border);
 }
 /* the dark theme's data hue: the light blue sinks into a dark surface */
-:root[data-theme="dark"] :is(.overlay-surface, .kb-card-sheet, .overlay-pop, .bp-sheet) { --hue: #5b93ef; }
+:root[data-theme="dark"] :is(.overlay-surface, .kb-card-sheet, .overlay-pop, .bp-sheet) { --hue: var(--accent-dark, #5b93ef); }
 .overlay-pop .btn.permanent-delete {
   color: var(--overlay-danger-ink);
   border-color: var(--overlay-danger-border);

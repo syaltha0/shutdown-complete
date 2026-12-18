@@ -35,6 +35,8 @@ export const personalize: typeof EnglishArea = {
     density: 'Yerleşim',
     densityAbout: 'Kartların ve listelerin ne kadar yer kaplayacağını seç.',
     densities: { comfortable: 'Ferah', compact: 'Kompakt' },
+    accent: 'Vurgu rengi', accentAbout: 'Planlayıcının önemli sayılar ve bugün için kullandığı tek renk. Grafit her şeyi gri tutar.',
+    accents: { blue: 'Mavi', teal: 'Camgöbeği', violet: 'Mor', amber: 'Kehribar', rose: 'Gül', graphite: 'Grafit' },
     rail: 'Yan menü',
     railAbout: 'Bilgisayarda hangi kısayolların hangi sırayla görüneceğini seç.',
     phone: 'Telefonda alt çubuk',

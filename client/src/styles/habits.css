@@ -4,7 +4,7 @@
 .hv-summary strong { font-size: 30px; font-weight: 400; margin-right: 8px; }
 .hv-summary span, .hv-date { color: var(--muted); font-size: 14px; }
 .hv-summary-line { width: 200px; height: 4px; margin-top: 8px; background: var(--raised); }
-.hv-summary-line i { display: block; height: 100%; background: #1d5fbf; }
+.hv-summary-line i { display: block; height: 100%; background: var(--hue); }
 .hv-next p { margin: 4px 0 0; font-size: 15px; }
 .hv-date { margin-left: auto; text-align: right; }
 .hv-page-footer { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 28px; color: var(--muted); font-size: 13px; }
@@ -20,12 +20,12 @@
 .habits-v2 .hcell { display: grid; place-items: center; padding: 0; margin: 0; border: 0; background: none; border-radius: 0; color: var(--muted); font: inherit; cursor: pointer; }
 .habits-v2 .hcell::after { display: none; }
 .habits-v2 .hcell > span { display: grid; place-items: center; border: 1px solid var(--control); font-size: 11px; line-height: 1; }
-.habits-v2 .hcell.on > span { background: #1d5fbf; border-color: #1d5fbf; }
+.habits-v2 .hcell.on > span { background: var(--hue); border-color: var(--hue); }
 .habits-v2 .hcell.is-today > span { outline: 1px solid var(--text); }
 .habits-v2 .hcell.not-due > span { opacity: .3; }
 .habits-v2 .hcell:not(:disabled):hover > span { outline: 1px solid var(--text); outline-offset: 2px; }
 .hv-today { border: 1px solid var(--control); border-radius: 50%; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
-.hv-today.on { border-color: #1d5fbf; }
+.hv-today.on { border-color: var(--hue); }
 .hv-today:disabled { cursor: default; }
 .hv-today.on:disabled { background: var(--raised); border-color: var(--control); color: var(--muted); }
 .hv-streak { text-align: right; color: var(--muted); font-size: 13px; }
@@ -48,7 +48,7 @@
 .hv-map-months { margin-bottom: 5px; color: var(--muted); font-size: 11px; white-space: nowrap; }
 .hv-map-months span:nth-child(n+2) { justify-self: center; }
 .hv-map-cell { display: grid; place-items: center; width: 11px; height: 11px; border-radius: 2px; background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--muted); font-size: 9px; line-height: 1; font-style: normal; }
-.hv-map-cell[data-state="done"], .hv-map-cell[data-level="4"] { background: #1d5fbf; }
+.hv-map-cell[data-state="done"], .hv-map-cell[data-level="4"] { background: var(--hue); }
 .hv-map-cell[data-partial="true"] { background: rgb(29 95 191 / 45%); }
 .hv-map-cell[data-state="unavailable"] { background: color-mix(in srgb, var(--text) 4%, transparent); }
 .hv-map-cell[data-future="true"] { opacity: .22; }
@@ -72,7 +72,7 @@
 .hv-month .num { text-align: end; }
 .hv-bar-track { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--text) 8%, transparent); }
 .hv-bar-track i { display: block; height: 100%; border-radius: inherit; background: rgb(29 95 191 / 42%); }
-.hv-bar-track .is-current { background: #1d5fbf; }
+.hv-bar-track .is-current { background: var(--hue); }
 .hv-month[data-empty="true"] .hv-bar-track { height: 1px; }
 .hv-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; padding-top: 12px; }
 .hv-controls .input { width: 100%; min-width: 0; }
@@ -175,8 +175,8 @@
 .hv-amount { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; gap: 6px; }
 .hv-habit:has(.hv-amount) .hv-history { grid-row: 3; }
 .hv-amount .btn { min-width: 40px; min-height: 40px; height: 40px; }
-.habits-v2 .hcell.partial > span { border-color: #1d5fbf; overflow: hidden; }
-.hv-cell-fill { position: absolute; bottom: 0; left: 0; right: 0; background: #1d5fbf; opacity: .55; }
+.habits-v2 .hcell.partial > span { border-color: var(--hue); overflow: hidden; }
+.hv-cell-fill { position: absolute; bottom: 0; left: 0; right: 0; background: var(--hue); opacity: .55; }
 .habits-v2 .hcell > span { position: relative; }
 .hv-note-dot { position: absolute; bottom: 2px; right: 2px; width: 3px; height: 3px; border-radius: 50%; background: var(--text); }
 .hcell.on .hv-note-dot { background: white; }
@@ -200,7 +200,7 @@
 .hv-ring { position: relative; border: 0; display: grid; place-items: center; font-size: 16px; padding: 0; }
 .hv-ring svg { position: absolute; inset: 0; width: 44px; height: 44px; transform: rotate(-90deg); fill: none; stroke-width: 2; }
 .hv-ring-track { stroke: var(--control); }
-.hv-ring-fill { stroke: #1d5fbf; }
+.hv-ring-fill { stroke: var(--hue); }
 .hv-habit.is-paused > .hrow > :not(.hv-row-menu):not(.hv-ident), .hv-habit.is-paused .hv-ident > * { opacity: .6; }
 .hv-entry-save { justify-self: end; background: var(--primary); color: var(--primary-ink); border-color: transparent; }
 .hv-entry-save:hover { background: var(--primary-hover); }
@@ -378,7 +378,7 @@
 .habits-v2 .hcell.partial > span { width: 10px; height: 10px; }
 .habits-v2 .hcell.is-today > span { outline-color: var(--control); outline-offset: 5px; }
 .hv-today { width: 32px; height: 32px; min-height: 32px; font-size: 19px; }
-.hv-today.on { color: #1d5fbf; background: rgb(29 95 191 / 7%); }
+.hv-today.on { color: var(--hue); background: color-mix(in srgb, var(--hue) 7%, transparent); }
 .hv-today:disabled { opacity: .6; border-style: dashed; }
 .hv-layout-list .hv-today svg { width: 32px; height: 32px; }
 .hv-layout-list .hv-amount { gap: 2px; }
@@ -431,7 +431,7 @@
 .hv-layout-grid .hv-today.hv-ring { border: 1px solid var(--control); }
 /* One daily action and a shared, quiet history texture. */
 button.hv-progress { padding: 0; border: 0; background: transparent; color: var(--text); cursor: pointer; font: inherit; }
-button.hv-progress:focus-visible { outline: 2px solid #1d5fbf; outline-offset: 4px; border-radius: 50%; }
+button.hv-progress:focus-visible { outline: 2px solid var(--hue); outline-offset: 4px; border-radius: 50%; }
 button.hv-progress:disabled { cursor: default; }
 .hv-layout-grid .hv-progress.hv-today { grid-column: 1; grid-row: 1; width: 70px; height: 70px; background: transparent; border: 0; }
 .hv-layout-grid .hv-progress.hv-today svg { width: 70px; height: 70px; }

@@ -476,6 +476,8 @@ export interface Settings {
   nav?: NavigationPreferences;
   textSize?: 'small' | 'default' | 'large';
   density?: 'comfortable' | 'compact';
+  /** the one data colour: blue by default; graphite makes the planner fully achromatic */
+  accent?: 'blue' | 'teal' | 'violet' | 'amber' | 'rose' | 'graphite';
   defaultCaptureList?: string;
   smartTaskSyntax?: boolean;
   newTaskPosition?: 'top' | 'bottom';
