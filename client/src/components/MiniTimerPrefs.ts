@@ -38,4 +38,6 @@ export function usePhone(): boolean {
   return phone;
 }
 
-export { reducedMotion } from '../lib/theme';
+import { prefersMotion } from '../lib/motion';
+/** the mini timer's moves follow the interface animations rule */
+export const reducedMotion = () => !prefersMotion();

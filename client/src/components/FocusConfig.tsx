@@ -1,4 +1,4 @@
-import { reducedMotion } from '../lib/theme';
+import { prefersMotion } from '../lib/motion';
 import { SwitchRow } from './SettingRow';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useSettings } from '../App';
@@ -80,7 +80,7 @@ export function FocusConfig() {
   const go = (key: string) => {
     const view = root.current?.closest<HTMLElement>('.focus-settings-view'), el = document.getElementById(`${id}-${key}`), nav = root.current?.querySelector<HTMLElement>('.fc-nav');
     if (!el) return;
-    const reduce = reducedMotion();
+    const reduce = !prefersMotion();
     const behavior = reduce ? 'auto' : 'smooth';
     if (view) view.scrollTo({ top: view.scrollTop + el.getBoundingClientRect().top - view.getBoundingClientRect().top - (nav?.offsetHeight ?? 0), behavior });
     else window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 90, behavior });

@@ -44,8 +44,8 @@ export function getMotionPref(): MotionPref {
   return 'system';
 }
 
-/** True when animations should be reduced: the app's Motion setting or the system preference (the one check every screen uses). */
-export const reducedMotion = () => document.documentElement.dataset.motion === 'reduce' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+/** True when the app's Motion setting (already resolved from the system when it is "system") asks for less motion; an explicit Full wins. Media playback uses this. */
+export const reducedMotion = () => document.documentElement.dataset.motion === 'reduce';
 
 function applyMotion() {
   const p = getMotionPref();

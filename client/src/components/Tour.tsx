@@ -1,4 +1,4 @@
-import { reducedMotion } from '../lib/theme';
+import { prefersMotion } from '../lib/motion';
 import { containOverlayTab, useModalSurface } from './OverlayDialog';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useSettings } from '../App';
@@ -43,7 +43,7 @@ export function Tour({ onDismiss }: { onDismiss: () => void }) {
     const el = findTarget(step.target);
     if (el) {
       const r = el.getBoundingClientRect();
-      if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'instant' : 'smooth' });
+      if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center', behavior: !prefersMotion() ? 'instant' : 'smooth' });
     }
     measure();
     const t = window.setTimeout(measure, 450); // after a smooth scroll

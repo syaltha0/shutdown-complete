@@ -4,8 +4,8 @@ import { reducedMotion } from './theme';
 // Motion helpers shared by screens. Every one of them does nothing when the person asked for less motion
 // (the app's Motion setting or the system's), so callers never branch on it themselves.
 
-/** Either the app setting or the system preference can reduce motion. */
-export const prefersMotion = () => !reducedMotion();
+/** Interface animations: either the app setting or the system preference reduces them (as the CSS @media rules do). */
+export const prefersMotion = () => !reducedMotion() && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 export const EASE_MOVE = 'cubic-bezier(0.76, 0, 0.24, 1)';
