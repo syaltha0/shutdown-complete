@@ -16,6 +16,8 @@ const gallerySizes = {
   grades: ['medium', 'small', 'tall'],
   timeWeek: ['medium', 'small', 'wide'],
   note: ['medium', 'tall', 'wide'],
+  nextDate: ['small', 'medium'],
+  metricChart: ['medium', 'wide'],
 } as const;
 export const homeSizes = { ...stockSizes, ...gallerySizes } as const;
 

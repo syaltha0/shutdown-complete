@@ -13,7 +13,7 @@ import { Ahead } from './Ahead';
 import { LastDays } from './LastDays';
 import { Weeks } from './Weeks';
 import { AHEAD_DAYS, AheadOptions, HabitsOptions, pick, RECENT_DAYS, RecentOptions, StreakOptions, TodayOptions, WEEKS, WeeksOptions } from './options';
-import { BillsCard, GradesCard, NoteCard, RoutinesCard, TimeWeekCard } from './extra';
+import { BillsCard, GradesCard, MetricChartCard, MetricChartOptions, NextDateCard, NoteCard, RoutinesCard, TimeWeekCard } from './extra';
 
 type Words = ReturnType<typeof useT>;
 type OptionEditorProps = { options: HomeOptions; update: (options: HomeOptions) => void };
@@ -52,6 +52,8 @@ export const homeRegistry = {
   grades: card('grades', 'b-grades', GradesCard, T => T.nav.grades, settings => featureOn(settings, 'grades')),
   timeWeek: card('timeWeek', 'b-timeweek', TimeWeekCard, T => T.homeCards.timeWeek, settings => featureOn(settings, 'timeReport')),
   note: card('note', 'b-note', NoteCard, T => T.homeCards.note),
+  nextDate: card('nextDate', 'b-nextdate', NextDateCard, T => T.homeCards.nextDate, settings => featureOn(settings, 'exams') || featureOn(settings, 'countdown')),
+  metricChart: card('metricChart', 'b-metricchart', MetricChartCard, T => T.homeCards.metricChart, settings => featureOn(settings, 'metrics'), MetricChartOptions),
 } satisfies { [Id in HomeCardId]: CardDefinition<Id> };
 
 export function visibleHomeCard(entry: HomeEntry, settings: Settings): entry is HomeEntry & { id: HomeCardId } {

@@ -55,10 +55,12 @@ export const en = {
     routinesNone: 'No routine planned for today.', routinesDone: (n: number) => `${n} done today.`,
     billsLeft: 'still to pay this month', billsNone: 'Nothing due in the next 30 days.',
     gradesNone: 'Add a course to see your averages here.', timeFocus: (d: string) => `${d} of focus`,
+    nextDate: 'Next date', today: 'Today', daysLeft: (n: number) => n === 1 ? '1 day' : `${n} days`, nextDateNone: 'No exam or countdown ahead.',
+    metricChart: 'Metric chart', metricAverage: (n: number) => `average of the last ${n} days`, metricNone: 'Nothing logged in this period yet.', metricNoMetrics: 'Add a number metric to chart it here.',
   },
   homeOptions: {
     todayParts: { routines: 'Routines', grades: 'Scores to enter', metrics: 'Metrics to log', shutdown: 'Shutdown', inbox: 'Inbox' },
-    title: 'Options', days: 'Days', weeks: 'Weeks', show: 'Show',
+    title: 'Options', days: 'Days', weeks: 'Weeks', show: 'Show', metric: 'Metric',
     sources: { grades: 'Assessments', exams: 'Exams', dates: 'Month dates', countdown: 'Countdowns', bills: 'Bills' },
   },
   homeEdit: {
@@ -86,6 +88,7 @@ export const en = {
       weeks: 'Focus history across recent weeks.',
       routines: 'Routines planned for today, ready to start.', bills: 'What is still to pay this month and what is next.',
       grades: 'Your overall average and each course.', timeWeek: 'Where this week’s time went so far.', note: 'A note you keep in sight.',
+      nextDate: 'Days left to your next exam or countdown.', metricChart: 'One metric over the last two weeks or month.',
     },
   },
   researchSettings: {"capture":"Default capture list","captureAbout":"Tasks captured without a destination go to this list.","position":"New task position","positionAbout":"Place new tasks at the top or bottom when using manual order.","top":"Top","bottom":"Bottom","date":"Date format","dateAbout":"Choose how numeric dates are displayed.","language":"Language default","workload":"Daily workload limit","workloadAbout":"Warns when planned work goes past this many hours.","warning":"Planned work exceeds your daily workload limit.","zone":"Time-zone change warning","zoneAbout":"Show a notice when this device changes time zone.","zoneExplanation":"Planning blocks keep their local clock times; calendar events follow the device time zone.","spell":"Spellcheck in notes","spellAbout":"Use browser spellcheck in notes and descriptions."},

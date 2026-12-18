@@ -53,10 +53,12 @@ export const tr: Words = {
     routinesNone: 'Bugün için planlı rutin yok.', routinesDone: (n: number) => `Bugün ${n} rutin tamamlandı.`,
     billsLeft: 'bu ay ödenecek', billsNone: 'Önümüzdeki 30 günde ödeme yok.',
     gradesNone: 'Ortalamalarını burada görmek için bir ders ekle.', timeFocus: (d: string) => `${d} odak`,
+    nextDate: 'Sıradaki tarih', today: 'Bugün', daysLeft: (n: number) => `${n} gün`, nextDateNone: 'Önünde sınav ya da geri sayım yok.',
+    metricChart: 'Metrik grafiği', metricAverage: (n: number) => `son ${n} günün ortalaması`, metricNone: 'Bu dönemde henüz kayıt yok.', metricNoMetrics: 'Burada grafiğini görmek için sayısal bir metrik ekle.',
   },
   homeOptions: {
     todayParts: { routines: 'Rutinler', grades: 'Girilecek notlar', metrics: 'Kaydedilecek metrikler', shutdown: 'Kapanış', inbox: 'Gelen kutusu' },
-    title: 'Seçenekler', days: 'Gün', weeks: 'Hafta', show: 'Göster',
+    title: 'Seçenekler', days: 'Gün', weeks: 'Hafta', show: 'Göster', metric: 'Metrik',
     sources: { grades: 'Değerlendirmeler', exams: 'Sınavlar', dates: 'Ayın tarihleri', countdown: 'Geri sayımlar', bills: 'Faturalar' },
   },
   homeEdit: {
@@ -84,6 +86,7 @@ export const tr: Words = {
       weeks: 'Son haftaların odak geçmişi.',
       routines: 'Bugüne planlı rutinler, başlatmaya hazır.', bills: 'Bu ay ödenecekler ve sıradaki ödeme.',
       grades: 'Genel ortalaman ve her ders.', timeWeek: 'Bu hafta zamanın şimdiye kadar nereye gittiği.', note: 'Gözünün önünde tuttuğun bir not.',
+      nextDate: 'Sıradaki sınavına ya da geri sayımına kalan gün.', metricChart: 'Bir metriğin son iki haftası ya da ayı.',
     },
   },
  researchSettings: {capture:'Varsayılan yakalama listesi',captureAbout:'Hedefi belirtilmeyen görevler bu listeye eklenir.',position:'Yeni görevin konumu',positionAbout:'Elle sıralamada yeni görevleri listenin başına veya sonuna ekler.',top:'Başına',bottom:'Sonuna',date:'Tarih biçimi',dateAbout:'Sayısal tarihlerin nasıl gösterileceğini seç.',language:'Dilin varsayılanı',workload:'Günlük iş yükü sınırı',workloadAbout:'Planlanan çalışma bu saati aşarsa uyarır.',warning:'Planlanan çalışma günlük iş yükü sınırını aşıyor.',zone:'Saat dilimi değişikliği uyarısı',zoneAbout:'Bu cihazın saat dilimi değiştiğinde uyarı gösterir.',zoneExplanation:'Plan blokları yerel saatlerini korur; takvim etkinlikleri cihazın saat dilimini izler.',spell:'Notlarda yazım denetimi',spellAbout:'Notlarda ve açıklamalarda tarayıcının yazım denetimini kullanır.'},

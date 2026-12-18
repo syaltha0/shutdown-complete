@@ -15,3 +15,4 @@ a.b-extra-main:hover b { text-decoration: underline; text-underline-offset: 3px;
 .b-extra-empty { margin: auto 0; font-size: var(--fs-small); }
 .b-note-text { flex: 1 1 auto; min-height: 96px; width: 100%; resize: none; padding: 10px 12px; line-height: 1.5; font: inherit; font-size: 14px; }
 @media (pointer: coarse) { .b-extra-list li { min-height: 44px; } }
+.b-metricchart .chart { flex: 1 1 auto; min-height: 120px; }

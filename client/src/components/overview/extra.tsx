@@ -10,6 +10,13 @@ import { aggregate } from '../../lib/timeReport';
 import { onLinkClick } from '../../lib/router';
 import { useDoc } from '../../lib/useDoc';
 import { CardHead } from './CardHead';
+import { Chart, themeColor } from '../Chart';
+import { Segmented } from '../Segmented';
+import { featureOn } from '../../lib/model';
+import { nextCountdownDate } from '../../lib/countdown';
+import { useT } from '../../lib/i18n';
+import type { HomeOptions } from '../../lib/homeLayout';
+import { pick } from './options';
 import type { OverviewData } from './data';
 
 const go = (href: string, text: string) => <a className="b-act" href={href} onClick={onLinkClick}><span>{text}</span><span aria-hidden="true">›</span></a>;
@@ -103,4 +110,67 @@ export function NoteCard({ T, settings }: OverviewData) {
     <textarea className="input b-note-text" aria-label={C.note} placeholder={C.notePlaceholder} maxLength={8000}
       value={text} onChange={e => change(e.target.value)} />
   </section>;
+}
+
+/** The nearest exam or countdown and how many days are left, with the next two after it. */
+export function NextDateCard({ T, t, settings }: OverviewData) {
+  const C = T.homeCards;
+  const days = (d: string) => Math.round((Date.parse(`${d}T12:00:00`) - Date.parse(`${t}T12:00:00`)) / 86_400_000);
+  const items = [
+    ...(featureOn(settings, 'exams') ? settings.exams ?? [] : []).map((x) => ({ id: `e${x.id}`, date: x.date, name: x.name, href: `/month/${x.date.slice(0, 7)}` })),
+    ...(featureOn(settings, 'countdown') ? settings.countdowns ?? [] : []).map((x) => ({ id: `c${x.id}`, date: nextCountdownDate(x, t), name: x.name, href: '/countdown' })),
+  ].filter((x) => x.date >= t).sort((a, b) => a.date.localeCompare(b.date));
+  const [first, ...rest] = items;
+  return <section className="panel b-extra b-nextdate">
+    <CardHead title={C.nextDate} aside={first && go(first.href, C.open)} />
+    {first ? <>
+      <p className="b-extra-figure"><strong className="num b-number-lg">{days(first.date) === 0 ? C.today : C.daysLeft(days(first.date))}</strong><small className="muted">{first.name} · {fmtDay(first.date, { day: 'numeric', month: 'short' })}</small></p>
+      {rest.length > 0 && <ul className="b-extra-list">{rest.slice(0, 2).map((x) => <li key={x.id}>
+        <span className="b-extra-main"><b>{x.name}</b><small className="muted num">{fmtDay(x.date, { day: 'numeric', month: 'short' })}</small></span>
+        <span className="num">{C.daysLeft(days(x.date))}</span>
+      </li>)}</ul>}
+    </> : <p className="b-extra-empty muted">{C.nextDateNone}</p>}
+  </section>;
+}
+
+export const METRIC_DAYS = [14, 30] as const;
+/** One metric over the last two weeks or month, as bars; the card's options choose which metric. */
+export function MetricChartCard({ T, t, settings, docOf, options }: OverviewData & { options?: HomeOptions }) {
+  const C = T.homeCards;
+  const numbers = settings.metrics.filter((m) => !m.archived && m.kind === 'number');
+  const metric = numbers.find((m) => m.id === options?.metric) ?? numbers[0];
+  const span = pick(options, 'days', METRIC_DAYS, 14);
+  const dates = Array.from({ length: span }, (_, i) => addDays(t, i - span + 1));
+  const values = dates.map((d) => { const v = metric ? docOf(d)?.metrics[metric.id] : null; return typeof v === 'number' ? v : null; });
+  const logged = values.filter((v): v is number => v != null);
+  const fmt = new Intl.NumberFormat(T.locale, { maximumFractionDigits: 1 }).format;
+  const unit = metric?.unit ? ` ${metric.unit}` : '';
+  return <section className="panel b-extra b-metricchart">
+    <CardHead title={metric?.name ?? C.metricChart} aside={go('/metrics', C.open)} />
+    {metric && logged.length ? <>
+      <p className="b-extra-figure"><strong className="num">{fmt(logged.reduce((a, b) => a + b, 0) / logged.length)}{unit}</strong><small className="muted">{C.metricAverage(span)}</small></p>
+      <Chart label={metric.name} deps={[metric.id, values.join(), T.locale]} draw={(el, Ch) => Ch.bars(el, {
+        labels: dates.map((d) => fmtDay(d, { day: 'numeric', month: 'short' })), values, height: Math.min(140, Math.max(90, el.clientHeight)),
+        colour: themeColor('--hue'), mutedColour: themeColor('--chart-1'), highlight: span - 1,
+        reference: metric.target ? { value: metric.target, label: fmt(metric.target) + unit, at: 'left' } : undefined,
+        format: (v: number) => fmt(v) + unit, xAt: [0, Math.floor(span / 2), span - 1],
+      })} />
+    </> : <p className="b-extra-empty muted">{numbers.length ? C.metricNone : C.metricNoMetrics}</p>}
+  </section>;
+}
+
+export function MetricChartOptions({ options, update }: { options: HomeOptions; update: (o: HomeOptions) => void }) {
+  const T = useT(), O = T.homeOptions;
+  const { settings } = useSettings();
+  const numbers = settings.metrics.filter((m) => !m.archived && m.kind === 'number');
+  const current = numbers.find((m) => m.id === options.metric)?.id ?? numbers[0]?.id ?? '';
+  return <>
+    <label className="home-option"><span className="home-option-label">{O.metric}</span>
+      <select className="input" value={current} onChange={(e) => update({ ...options, metric: e.target.value })}>
+        {numbers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+      </select></label>
+    <div className="home-option" role="group" aria-label={O.days}><span className="home-option-label">{O.days}</span>
+      <Segmented className="sm">{METRIC_DAYS.map((n) => <button key={n} type="button" className="num" aria-pressed={pick(options, 'days', METRIC_DAYS, 14) === n} onClick={() => update({ ...options, days: n })}>{n}</button>)}</Segmented>
+    </div>
+  </>;
 }
