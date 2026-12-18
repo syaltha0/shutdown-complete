@@ -292,3 +292,23 @@ dialog.overlay-surface.command-palette[open] { transition-duration: var(--t-pres
   background: var(--overlay-scrim);
 }
 :root[data-theme="dark"] .settings-search-results button[aria-selected="true"] { background: var(--raised); }
+
+/* Confirmations: a compact alert, not a sheet — no rules between its parts, no close button (Cancel and Esc do that),
+   the question in front, the consequence under it, the two answers side by side; it eases in. */
+dialog.overlay-surface.confirm-dialog:not(.triage) {
+  width: min(440px, calc(100vw - 32px));
+  animation: confirm-in 180ms var(--ease-out) backwards;
+}
+dialog.overlay-surface.confirm-dialog .overlay-header { padding: 22px 24px 0; border-bottom: 0; }
+dialog.overlay-surface.confirm-dialog .overlay-header h2 { font-size: 18px; line-height: 1.35; }
+dialog.overlay-surface.confirm-dialog .overlay-close { display: none; }
+dialog.overlay-surface.confirm-dialog .overlay-layout > .overlay-body { padding: 8px 24px 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+dialog.overlay-surface.confirm-dialog .overlay-footer { padding: 22px 24px 20px; border-top: 0; gap: 8px; }
+dialog.overlay-surface.confirm-dialog .overlay-footer .btn { min-height: 38px; padding-inline: 14px; }
+@keyframes confirm-in { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+:root[data-motion="reduce"] dialog.overlay-surface.confirm-dialog { animation: none; }
+@media (prefers-reduced-motion: reduce) { dialog.overlay-surface.confirm-dialog { animation: none; } }
+@media (max-width: 480px) {
+  dialog.overlay-surface.confirm-dialog .overlay-footer { display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (pointer: coarse) { dialog.overlay-surface.confirm-dialog .overlay-footer .btn { min-height: 44px; } }

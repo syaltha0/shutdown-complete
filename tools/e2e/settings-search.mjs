@@ -29,7 +29,7 @@ try {
   await p.locator('#s-reset-settings').click();
   await p.getByRole('dialog').waitFor();
   await p.screenshot({path:`${dir}/${width}-reset.png`});
-  await p.getByRole('dialog').locator('button').first().click();
+  await p.getByRole('dialog').locator('.overlay-footer button').first().click();
  }
  console.log(`settings-search: ${passed}/${passed} passed`);
 } finally {await browser.close();await srv.stop();}
