@@ -444,3 +444,10 @@
   100% { outline: 2px solid transparent; outline-offset: 10px; }
 }
 :root[data-motion="reduce"] .home.bento.home-editing > .home-card.is-changed { animation: none; outline: 2px solid var(--text); outline-offset: 4px; }
+
+/* countdowns: the cards after the lead share each row out evenly (no empty slot at the end), and the lead's days
+   sit at its right edge, a size larger, so its two halves balance */
+.cd-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.cd-card.lead { justify-content: space-between; }
+.cd-card.lead .cd-dots { grid-template-columns: repeat(7, 20px); grid-auto-rows: 20px; gap: 8px; }
+.cd-card.lead .cd-dots b { font-size: 12px; line-height: 20px; }
