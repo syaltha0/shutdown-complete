@@ -25,7 +25,7 @@ export function RoutinesCard({ T, t }: OverviewData) {
   const C = T.homeCards;
   const { value } = useDoc<RoutinesDoc>('routines', emptyRoutines);
   const due = routinesDueToday(value ?? null, t);
-  const done = (value?.log[t] ?? []).length;
+  const done = (value?.log?.[t] ?? []).length;
   return <section className="panel b-extra b-routines">
     <CardHead title={T.nav.routines} aside={go('/routines', C.open)} />
     {due.length ? <ul className="b-extra-list">{due.slice(0, 4).map(r => <li key={r.id}>

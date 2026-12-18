@@ -113,7 +113,7 @@ export function Routines() {
     ) : (
       <ul className="routines-list">
         {value.routines.map(routine => {
-          const done = (date: string) => value.log[date]?.includes(routine.id) ?? false;
+          const done = (date: string) => value.log?.[date]?.includes(routine.id) ?? false;
           const suggestions = weekdays.filter((_, i) => routine.days?.includes(i)).join(', ');
           const time = routine.time && clockText(routine.time);
           const summary = [R.stepCount(routine.steps.length), R.totalMinutes(routineMinutes(routine))];
