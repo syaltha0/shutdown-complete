@@ -49,6 +49,7 @@ export const personalize: typeof EnglishArea = {
     homeLayout: 'Genel bakış düzeni',
     homeAbout: 'Genel bakışta nelerin nerede görüneceğini seç.',
     customizeHome: 'Genel bakışı düzenle',
+    resetAppearance: 'Görünümü sıfırla', resetAppearanceAbout: 'Yazı boyutu, yerleşim ve vurgu rengi varsayılana döner.',
     resetHome: 'Genel bakış düzenini sıfırla',
     resetHomeAbout: 'Varsayılan yerleşime dön.',
     resetHomeConfirm: 'Genel bakışın varsayılan düzenine dönmek ister misin?',

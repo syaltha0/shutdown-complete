@@ -70,9 +70,18 @@ try {
   await page.reload();
   await row('s-accent').waitFor();
   assert.equal(await hue(), '#0b7373');
-  await swatch('Blue').click();
-  await saveSettings(page);
+  // arrow keys move the choice inside the group (one tab stop)
+  await swatch('Teal').focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await swatch('Violet').getAttribute('aria-checked'), 'true');
+  assert.equal(await swatch('Violet').evaluate(el => el === document.activeElement), true);
+  assert.equal(await row('s-accent').locator('[role=radio][tabindex="0"]').count(), 1);
+  // Reset appearance brings the default colour back
+  await row('s-appearance-reset').getByRole('button').click();
   assert.equal(await hue(), '#1d5fbf');
+  await saveSettings(page);
+  assert.equal((await api.get('settings')).value.accent, undefined);
+  assert.equal(await row('s-appearance-reset').count(), 0);
   console.log('PASS accent colour previews and persists');
 
   await row('s-rail').locator('.set-toggle').click();

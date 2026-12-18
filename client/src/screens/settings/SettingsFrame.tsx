@@ -16,9 +16,11 @@ export function SettingsDraftFrame({ children, previewAppearance = false }: { ch
 function SettingsDraftBody({ children, previewAppearance = false }: { children: ReactNode; previewAppearance?: boolean }) {
   const saved = useSettings();
   const [draft, setDraft] = useState<typeof saved.settings | null>(null);
-  const textSize = draft?.textSize ?? saved.settings.textSize;
-  const density = draft?.density ?? saved.settings.density;
-  const accent = draft?.accent ?? saved.settings.accent;
+  // a draft is the whole settings object, so a field it leaves out means "back to the default", not "as saved"
+  const look = draft ?? saved.settings;
+  const textSize = look.textSize;
+  const density = look.density;
+  const accent = look.accent;
   useLayoutEffect(() => {
     if (!previewAppearance) return;
     applyAppearance(textSize, density, accent);

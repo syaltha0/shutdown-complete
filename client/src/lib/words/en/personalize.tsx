@@ -48,6 +48,7 @@ export const personalize = {
     homeLayout: 'Overview layout',
     homeAbout: 'Choose what you see on your overview and where it appears.',
     customizeHome: 'Customize the overview',
+    resetAppearance: 'Reset appearance', resetAppearanceAbout: 'Text size, layout and accent colour go back to their defaults.',
     resetHome: 'Reset overview layout',
     resetHomeAbout: 'Restore the default arrangement.',
     resetHomeConfirm: 'Restore the default layout for your overview?',

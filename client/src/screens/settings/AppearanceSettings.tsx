@@ -6,10 +6,13 @@ import { getMotionPref, getThemePref, setMotionPref, setThemePref, type MotionPr
 import { translateDefaults } from '../../lib/model';
 import { Segmented } from '../../components/Segmented';
 
+const ACCENTS = ['blue', 'teal', 'violet', 'amber', 'rose', 'graphite'] as const;
+
 export function AppearanceSettings() {
   const T = useT(), P = T.personalize;
   const { settings, update } = useSettings();
   const theme = getThemePref(), motion = getMotionPref();
+  const accent = settings.accent ?? 'blue';
   function switchLang(to: Lang) {
     const from = getLang();
     if (from === to) return;
@@ -52,11 +55,22 @@ export function AppearanceSettings() {
       </Segmented>
     </SettingRow>
     <SettingRow id="s-accent" {...settingMetadata()['s-accent']}>
-      <div className="accent-picks" role="radiogroup" aria-labelledby="s-accent">
-        {(['blue', 'teal', 'violet', 'amber', 'rose', 'graphite'] as const).map(accent => <button key={accent} type="button" role="radio"
-          className="accent-pick" data-swatch={accent} aria-checked={(settings.accent ?? 'blue') === accent} aria-label={P.accents[accent]} title={P.accents[accent]}
-          onClick={() => update(s => ({ ...s, accent }))}><i aria-hidden="true" /></button>)}
+      {/* a radio group: one tab stop, arrow keys move the choice */}
+      <div className="accent-picks" role="radiogroup" aria-labelledby="s-accent" onKeyDown={e => {
+        const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const next = ACCENTS[(ACCENTS.indexOf(accent) + step + ACCENTS.length) % ACCENTS.length];
+        update(s => ({ ...s, accent: next }));
+        e.currentTarget.querySelector<HTMLElement>(`[data-swatch="${next}"]`)?.focus();
+      }}>
+        {ACCENTS.map(a => <button key={a} type="button" role="radio" tabIndex={accent === a ? 0 : -1}
+          className="accent-pick" data-swatch={a} aria-checked={accent === a} aria-label={P.accents[a]} title={P.accents[a]}
+          onClick={() => update(s => ({ ...s, accent: a }))}><i aria-hidden="true" /></button>)}
       </div>
     </SettingRow>
+    {(settings.textSize && settings.textSize !== 'default' || settings.density === 'compact' || accent !== 'blue') && <SettingRow id="s-appearance-reset" title={P.resetAppearance} about={P.resetAppearanceAbout}>
+      <button className="btn ghost sm" type="button" onClick={() => update(s => ({ ...s, textSize: undefined, density: undefined, accent: undefined }))}>{T.settingsDraft.reset}</button>
+    </SettingRow>}
   </>;
 }
