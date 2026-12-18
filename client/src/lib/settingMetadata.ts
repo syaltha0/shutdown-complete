@@ -3,10 +3,30 @@ import { useA } from './i18n-auth';
 import { settingsGroupForSection } from './router';
 import { FEATURES } from './model';
 
+export function pageViewMetadata(P: ReturnType<typeof useT>['personalize']['pageViews']) {
+  const row = ([title, about]: readonly string[]) => ({ title, about, path: '/personalize' });
+  return {
+    's-view-day-notes': row(P.dayNotes),
+    's-view-day-metrics': row(P.dayMetrics),
+    's-view-week-notes': row(P.weekNotes),
+    's-view-week-goals': row(P.weekGoals),
+    's-view-month-notes': row(P.monthNotes),
+    's-view-month-dates': row(P.monthDates),
+    's-view-tasks-start': row(P.tasksStart),
+    's-view-tasks-sort': row(P.tasksSort),
+    's-view-tasks-done': row(P.tasksDone),
+    's-view-focus-mode': row(P.focusMode),
+    's-view-focus-history': row(P.focusHistory),
+    's-view-habits-layout': row(P.habitLayout),
+    's-view-habits-period': row(P.habitPeriod),
+  };
+}
+
 /** Shared title/description metadata used by both rows and the settings search. */
 export function settingMetadata() {
   const T = useT(), A = useA(), W = T.settingsUi, N = T.notif, captureWords = T.quickCapture;
   return {
+    ...pageViewMetadata(T.personalize.pageViews),
     's-text-size': { title: T.personalize.textSize, about: T.personalize.textSizeAbout, path: '/personalize' },
     's-density': { title: T.personalize.density, about: T.personalize.densityAbout, path: '/personalize' },
     's-rail': { title: T.personalize.rail, about: T.personalize.railAbout, path: '/personalize' },

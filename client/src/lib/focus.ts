@@ -3,7 +3,7 @@
 // focus metric (Deep work, in hours) so the daily metrics fill themselves in.
 import { addDays, today } from './dates';
 import {
-  activeColumn, defaultFocus, emptyDay, emptyInbox, uid, type Block, type DayDoc, type InboxDoc, type FocusActive, type FocusSession, type FocusPhase, type FocusSettings, type Kind, type Settings,
+  activeColumn, defaultFocus, emptyDay, emptyInbox, readLegacyView, uid, type Block, type DayDoc, type InboxDoc, type FocusActive, type FocusSession, type FocusPhase, type FocusSettings, type Kind, type Settings,
 } from './model';
 import { refreshKey, updateKey, useDoc } from './useDoc';
 import { showNotification } from './pwa';
@@ -31,12 +31,8 @@ export const MAX_PLANNED = 240;
 export const FLOWTIME_MAX_MIN = 180;
 
 export type FocusMode = 'fixed' | 'flowtime';
-const FOCUS_MODE_KEY = 'sc:focus:mode';
-export function readFocusMode(): FocusMode {
-  try { return localStorage.getItem(FOCUS_MODE_KEY) === 'flowtime' ? 'flowtime' : 'fixed'; } catch { return 'fixed'; }
-}
-export function saveFocusMode(mode: FocusMode) {
-  try { localStorage.setItem(FOCUS_MODE_KEY, mode); } catch { /* ignore */ }
+export function readFocusMode(settings?: Settings): FocusMode {
+  return settings?.views?.focus?.mode ?? (readLegacyView('sc:focus:mode') === 'flowtime' ? 'flowtime' : 'fixed');
 }
 
 export function secondsLeft(a: FocusActive, now = Date.now()): number {

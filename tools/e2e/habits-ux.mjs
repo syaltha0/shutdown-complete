@@ -169,8 +169,9 @@ try {
   await p.setViewportSize({width,height:width===390?844:1000});
   const tag=`${width}-${theme}`;
   await p.evaluate(th=>localStorage.setItem('sc-theme',th),theme);
-  await p.evaluate(()=>localStorage.setItem('sc-habits-layout','list'));
   await open();await p.evaluate(th=>document.documentElement.setAttribute('data-theme',th),theme);
+  await p.locator('.hv-layout-toggle button').nth(1).click();
+  await p.locator('.hv-layout-list').waitFor();
   await p.locator('.hv-filter button').first().click();
   await shot(`list-${tag}`);
   await p.locator('.hv-layout-toggle button').first().click();await shot(`grid-${tag}`);

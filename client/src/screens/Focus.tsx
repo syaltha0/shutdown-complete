@@ -12,11 +12,11 @@ import { BlockChip, BlockSheet } from '../components/BlockPicker';
 import { addDays, clock, duration, nowMinutes, shortDate, today } from '../lib/dates';
 import { Chart, themeColor } from '../components/Chart';
 import {
-  dayFocus, cancelFocus, cycleDone, findResumeNote, FLOWTIME_MAX_MIN, linkSession, extendFocus, MAX_PLANNED, mmss, pauseFocus, readFocusMode, resumeFocus, saveFocusMode, secondsLeft,
+  dayFocus, cancelFocus, cycleDone, findResumeNote, FLOWTIME_MAX_MIN, linkSession, extendFocus, MAX_PLANNED, mmss, pauseFocus, readFocusMode, resumeFocus, secondsLeft,
   resetCycle, setBlockResumeNote, settingsFocus, startFocus, resetFocus, useFocusDay, type FocusMode,
 } from '../lib/focus';
 import { useT } from '../lib/i18n';
-import { activeColumn, type DayDoc, type FocusActive, featureOn } from '../lib/model';
+import { activeColumn, type DayDoc, type FocusActive, featureOn, setPageView } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { useRange } from '../lib/useDoc';
 import { FocusRoom } from '../components/FocusRoom';
@@ -126,7 +126,7 @@ function useAlignedBottomRow() {
 export function Focus() {
   const gridRef = useAlignedBottomRow();
   const T = useT();
-  const { settings } = useSettings();
+  const { settings, update } = useSettings();
   const f = settingsFocus(settings);
   // today's document; the timer may still live in yesterday's (a session begun before midnight)
   const { value: day, status, error, retry, active: a, key, holder } = useFocusDay();
@@ -140,8 +140,8 @@ export function Focus() {
   const running = blocks.find((b) => now >= b.start && now < b.end && b.kind !== 'personal');
   const current = running ?? blocks.find((b) => b.start > now && b.kind === 'deep') ?? blocks.find((b) => b.start > now && b.kind !== 'personal') ?? null;
   const [blockId, setBlockId] = useState<string | null | undefined>(undefined);
-  const [mode, setMode] = useState<FocusMode>(readFocusMode);
-  const pickMode = (m: FocusMode) => { setMode(m); saveFocusMode(m); };
+  const mode = readFocusMode(settings);
+  const pickMode = (mode: FocusMode) => update(s => setPageView(s, 'focus', { mode }));
   const [config, setConfig] = useState(location.hash === "#s-focus");
   useEffect(() => { const reveal=()=>{if(location.hash === '#s-focus') setConfig(true);};window.addEventListener('hashchange',reveal);window.addEventListener('popstate',reveal);return ()=>{window.removeEventListener('hashchange',reveal);window.removeEventListener('popstate',reveal);}; }, []);
   const configButton = useRef<HTMLButtonElement>(null);
@@ -415,7 +415,7 @@ export function Focus() {
           </div>
         </section>
 
-        <section className="panel focus-history" aria-labelledby="f4-h" data-anim>
+        {settings.views?.focus?.history !== false && <section className="panel focus-history" aria-labelledby="f4-h" data-anim>
           <div className="chart-head">
             <h2 id="f4-h">{T.focusFourWeeks}</h2>
           </div>
@@ -454,7 +454,7 @@ export function Focus() {
               xAt: days28.map((_, i) => (i % (el.clientWidth < 640 ? 14 : 7) === 0 ? i : -1)).filter((i) => i >= 0),
             }); }} />
           ) : <div className="chart skeleton" />}
-        </section>
+        </section>}
         </div>
 
         <div className="stack span-5 focus-side" ref={focusSide}>

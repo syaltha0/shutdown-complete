@@ -120,7 +120,10 @@ try {
  assert.deepEqual(dueAt(9,5),['09:00']);assert.deepEqual(dueAt(18,40),['18:30']);assert.deepEqual(dueAt(13,0),[]);
  assert.deepEqual(habitsDue({metrics:[st]},t,18*60+40,()=>({metrics:{stretch:true}})),[],'done: no more reminders');
  assert.deepEqual(habitsDue({metrics:[{...st,pauseRanges:[{from:t}]}]},t,18*60+40,()=>undefined),[],'paused: none');
- await rem.getByRole('button',{name:'09:00 saatini kaldır',exact:true}).click();await p.waitForTimeout(600);
+ await Promise.all([
+  p.waitForResponse(r=>r.url().endsWith('/api/doc/settings') && r.request().method()==='PUT' && r.ok()),
+  rem.getByRole('button',{name:'09:00 saatini kaldır',exact:true}).click(),
+ ]);
  st=(await saved()).find(x=>x.id==='stretch');assert.equal(st.remindAt,'18:30');assert.deepEqual(st.reminders,[]);
  await p.locator('.hv-drawer-close').click();
  console.log('PASS reminders: add/remove several times, saved as remindAt + reminders, decision rules per time, done/paused stop them');

@@ -14,7 +14,7 @@ import { useSettings } from '../App';
 import { IconLeft, IconPlus, IconRight, IconPencil, IconPause, IconSkip, IconSettings, IconX } from '../components/Icons';
 import { addMonths, fmtDay, longDate, monthDays, monthOf, monthRange, monthTitle, today, displayWeekDays, displayWeekOf, weekDays, weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { emptyDay, uid, type DayDoc, type MetricDef } from '../lib/model';
+import { emptyDay, readLegacyView, setPageView, uid, type DayDoc, type MetricDef } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { updateKey, useRange } from '../lib/useDoc';
 
@@ -28,8 +28,14 @@ export function Habits({ id }: { id: string }) {
   const [filter,setFilter] = useState<'all' | 'remaining'>('all'), [query,setQuery] = useState(''), [held,setHeld] = useState<Set<string>>(new Set());
   const [pauseFrom,setPauseFrom] = useState(today()), [pauseTo,setPauseTo] = useState('');
   const t = today(), [, to] = monthRange(id), end = t;
-  const [view, setView] = useState<'recent' | 'month'>(() => new URLSearchParams(location.search).get('view') === 'month' ? 'month' : 'recent');
-  const [layout,setLayout] = useState<'grid' | 'list'>(() => {try {return localStorage.getItem('sc-habits-layout') === 'list' ? 'list' : 'grid';} catch {return 'grid';}});
+  const [linkedPeriod, setLinkedPeriod] = useState(() => new URLSearchParams(location.search).get('view') === 'month' ? 'month' as const : undefined);
+  const view = linkedPeriod ?? settings.views?.habits?.period ?? 'recent';
+  const layout = settings.views?.habits?.layout ?? (readLegacyView('sc-habits-layout') === 'list' ? 'list' : 'grid');
+  const setView = (period: 'recent' | 'month') => {
+    setLinkedPeriod(undefined);
+    update(s => setPageView(s, 'habits', { period }));
+  };
+  const setLayout = (layout: 'grid' | 'list') => update(s => setPageView(s, 'habits', { layout }));
   const [adding, setAdding] = useState(false);
   const [draftFrom, setDraftFrom] = useState(false);
   const [direction, setDirection] = useState<'build' | 'avoid'>('build');
@@ -377,7 +383,7 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
     <div className="title-row"><div><h1>{T.habitsTitle}</h1><p className="sub">{T.habitDesign.subtitle}</p></div><button className="btn hv-primary-add" onClick={() => {setAdding(true);window.setTimeout(() => document.getElementById('habit-name')?.focus(),0);}}><IconPlus />{T.addHabit}</button></div>
     <div className="hv-summary"><div><strong>{doneToday} / {due.length}</strong><span>{T.habitDesign.completedToday}</span><div className="hv-summary-line"><i style={{width:(due.length ? doneToday/due.length*100 : 0)+'%'}} /></div></div><div className="hv-next"><span>{T.habitDesign.nextStep}</span><p>{nextHabit ? cueLine(nextHabit) || nextHabit.name : T.habitUx.nothingRemaining}</p></div><div className="hv-date">{fmtDay(t,{day:'numeric',month:'long',year:'numeric'})}<br />{fmtDay(t,{weekday:'long'})} · {T.habitDesign.week(Number(weekOf(t).split('W')[1]))}</div></div>
     <div className="hv-toolbar"><div className="segmented"><button className="btn ghost" aria-pressed={view === 'recent'} onClick={() => {void changeView(() => setView('recent'));}}>{T.habitRecent}</button><button className="btn ghost" aria-pressed={view === 'month'} onClick={() => {void changeView(() => setView('month'));}}>{T.habitMonthView}</button></div>
-      <div className="segmented hv-layout-toggle">{(['grid','list'] as const).map(mode => <button key={mode} className="btn ghost" aria-label={T.habitLayout[mode]} title={T.habitLayout[mode]} aria-pressed={layout === mode} onClick={() => {void changeView(() => setLayout(mode));try {localStorage.setItem('sc-habits-layout',mode);} catch { /* Device storage may be unavailable. */ }}}>{T.habitLayout[mode]}</button>)}</div>
+      <div className="segmented hv-layout-toggle">{(['grid','list'] as const).map(mode => <button key={mode} className="btn ghost" aria-label={T.habitLayout[mode]} title={T.habitLayout[mode]} aria-pressed={layout === mode} onClick={() => {void changeView(() => setLayout(mode));}}>{T.habitLayout[mode]}</button>)}</div>
       {habits.length > 0 && <div className="segmented hv-filter" role="group" aria-label={T.habitUx.filterLabel}>{(['all','remaining'] as const).map(mode => <button key={mode} className="btn ghost" aria-pressed={filter === mode} onClick={() => {void changeView(() => {setFilter(mode);setHeld(new Set());});}}>{T.habitUx[mode]} <span className="num">{mode === 'all' ? habits.length : docs ? dueNow.length : '—'}</span></button>)}</div>}
       {habits.some(h => h.slot) && <div className="segmented hv-slots" role="group" aria-label={T.habitB.slotFilter}>{(['all',...SLOTS] as const).map(slot => <button key={slot} className="btn ghost" aria-pressed={slotFilter === slot} onClick={() => {setSlotFilter(slot);setHeld(new Set());}}>{slot === 'all' ? T.habitB.slotAll : T.habitB.slots[slot]} <span className="num">{slotCount(slot)}</span></button>)}</div>}
       <div className="hv-tool-end">{habits.length > 0 && <input className="input hv-search" type="search" aria-label={T.habitUx.search} placeholder={T.habitUx.search} value={query} onChange={e => {setQuery(e.target.value);setHeld(new Set());}} />}

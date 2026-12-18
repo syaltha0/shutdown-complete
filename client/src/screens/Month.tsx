@@ -11,7 +11,7 @@ import {
   addMonths, duration, fmtDay, monthDays, monthOf, monthTitle, displayMonthWeeks as monthWeeks, quarterOf, shortDate, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { emptyMonth, featureOn, minutesOfKind, uid, type DayDoc, type MonthDoc } from '../lib/model';
+import { emptyMonth, featureOn, minutesOfKind, readLegacyView, setPageView, uid, type DayDoc, type MonthDoc } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { useSwipeNav } from '../lib/swipe';
 import { useDoc, useRange } from '../lib/useDoc';
@@ -89,7 +89,7 @@ function MonthList({ children }: { children: ReactNode }) {
 
 export function Month({ id }: { id: string }) {
   const T = useT();
-  const { settings } = useSettings();
+  const { settings, update: updateSettings } = useSettings();
   const { value: month, update, status, error, retry } = useDoc<MonthDoc>(`month:${id}`, emptyMonth);
   const weeks = monthWeeks(id);
   const first = weekDays(weeks[0])[0], last = weekDays(weeks[weeks.length - 1])[6];
@@ -101,16 +101,11 @@ export function Month({ id }: { id: string }) {
   const [anchor, setAnchor] = useState<string>();
   const [newDate, setNewDate] = useState(`${id}-01`);
   const [newText, setNewText] = useState('');
-  const [datesExpanded, setDatesExpanded] = useState(() => {
-    try { return localStorage.getItem('sc-month-dates-expanded') === 'true'; } catch { return false; }
-  });
+  const datesExpanded = settings.views?.month?.datesExpanded ?? (readLegacyView('sc-month-dates-expanded') === 'true');
   function toggleDates() {
-    const next = !datesExpanded;
-    setDatesExpanded(next);
-    try { localStorage.setItem('sc-month-dates-expanded', String(next)); } catch { /* Storage may be unavailable. */ }
+    updateSettings(s => setPageView(s, 'month', { datesExpanded: !datesExpanded }));
   }
   const [examOpen, setExamOpen] = useState<{ exam: Exam | null } | null>(null);
-  const { update: updateSettings } = useSettings();
   const exams = [...(settings.exams ?? [])].filter((x) => x.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
   const t = today();
   const days = monthDays(id);
@@ -266,13 +261,13 @@ export function Month({ id }: { id: string }) {
             </section>
           )}
 
-          <section className="panel fill" aria-labelledby="mn-h" data-anim>
+          {settings.views?.month?.notes !== false && <section className="panel fill" aria-labelledby="mn-h" data-anim>
             <div className="field grow">
               <label id="mn-h" htmlFor="m-notes" style={{ fontSize: 16 }}>{T.monthNotes}</label>
               {month ? <ProseArea id="m-notes" className="input" rows={3} value={month.notes} placeholder={T.monthNotesPh}
                 onChange={(e) => update((m) => ({ ...m, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
             </div>
-          </section>
+          </section>}
         </div>
 
         <section className="panel flush span-7 month-cal" aria-labelledby="cal-h" data-anim>

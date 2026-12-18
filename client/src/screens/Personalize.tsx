@@ -11,6 +11,7 @@ import { AppearanceSettings } from './settings/AppearanceSettings';
 import { DayWeekSettings } from './settings/DayWeekSettings';
 import { FeatureSettings } from './settings/FeatureSettings';
 import { NavigationSettings } from './settings/NavigationSettings';
+import { PageViewSettings } from './settings/PageViewSettings';
 import { SettingsDraftFrame, SettingsFrame } from './settings/SettingsFrame';
 import { TaskViewSettings } from './settings/TaskViewSettings';
 
@@ -27,6 +28,7 @@ function PersonalizeContent() {
     { id: 'home', label: T.nav.home, Component: OverviewSettings },
     { id: 'day-week', label: P.dayWeek, Component: DayWeekSettings },
     { id: 'tasks', label: P.tasks, Component: TaskViewSettings },
+    { id: 'pages', label: P.pages, Component: PageViewSettings, subsections: true },
     { id: 'features', label: P.features, Component: FeatureSettings },
   ].map(section => ({ ...section, id: 'personalize-' + section.id }));
 
@@ -55,7 +57,9 @@ function PersonalizeContent() {
     }}>
       <SettingsIndex label={T.sectionNav} groups={sections} />
       <div className="settings" tabIndex={0}>
-        {sections.map(({ id, label, Component }) => <SettingsGroup key={id} id={id} title={label}><Component /></SettingsGroup>)}
+        {sections.map(({ id, label, Component, subsections }) => subsections
+          ? <section key={id} aria-labelledby={id}><h2 className="settings-group" id={id}>{label}</h2><Component /></section>
+          : <SettingsGroup key={id} id={id} title={label}><Component /></SettingsGroup>)}
       </div>
     </div>
   </SettingsFrame>;

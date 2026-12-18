@@ -117,7 +117,7 @@ export function Week({ id }: { id: string }) {
                 <BrokenDown parent={{ key: wkey, item: it }} serving={servingFor(it)} place="tool" />
               </>} />
           ) : <div className="skeleton" style={{ height: 176 }} />}
-          {week && (
+          {week && settings.views?.week?.notes !== false && (
             <div className="field grow" style={{ marginTop: 20 }}>
               <label htmlFor="wk-notes">{T.weekNotes}</label>
               <ProseArea id="wk-notes" className="input" rows={3} value={week.notes}
@@ -157,7 +157,7 @@ export function Week({ id }: { id: string }) {
             </div>
           </section>
 
-          <section className="panel" aria-labelledby="qg-h">
+          {settings.views?.week?.seasonGoals !== false && <section className="panel" aria-labelledby="qg-h">
             <header>
               <h2 id="qg-h">{T.seasonGoals}</h2>
               {longTerm && <a className="card-link" href={`/quarter/${q}`} onClick={onLinkClick}>{T.quarterShort(q)}</a>}
@@ -172,7 +172,7 @@ export function Week({ id }: { id: string }) {
                 ))}
               </ul>
             ) : quarter ? <div className="empty">{T.noGoalsFor(T.quarterShort(q))}</div> : <div className="skeleton" style={{ height: 120 }} />}
-          </section>
+          </section>}
         </div>
       </div>
     </div>
