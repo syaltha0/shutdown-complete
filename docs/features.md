@@ -20,7 +20,7 @@
   Monday and Tuesday.
 - **On a phone** — swipe sideways between days, weeks and months; hold a block for a moment to move it.
 - **Keyboard shortcuts** (press `?`) and **undo** for anything deleted (the note at the bottom, or Ctrl+Z).
-- **Focus** — a pomodoro timer that runs inside your blocks. A finished session is logged on the day, and time spent
+- **Focus** — a pomodoro timer that runs inside your blocks, or **Flowtime**, which counts up and gives a break in proportion to the work. A finished session is logged on the day, and time spent
   in a deep-focus block is added to your *Deep focus* metric by itself.
 - **Tasks** — task lists of your own plus Today, Next 7 days, Important, In progress and Completed: start and due
   dates, priority, progress, tags, notes, subtasks, a time estimate, and tasks that **repeat** (every day, every 2 days,
@@ -29,7 +29,13 @@
   need more time than it has free. Phone and desktop task apps keep them over **CalDAV**, and they can stay in step
   with a **Nextcloud** (see below).
 - **Plans that hang together** — a month goal can serve a season goal, a week's item a month goal, a day's task a week's item; each shows what it serves and how far what serves it has come, and breaks down into the scale below in one click. Tasks take smaller steps, and a task made from a board card moves the card when it is done.
-- **Only what you use** — Settings → Features turns off the inbox, boards, countdowns, habits, metrics, focusing together or the exam planner.
+- **Only what you use** — Personalize → Features turns parts on and off, grouped for study, work and the rest of life, each open to anyone, with one-tap presets (the first-run answers turn on the matching group).
+- **Personalize** — `/personalize`: text size and density, the order of the desktop rail and which items it shows, the three middle slots of the phone tab bar, the start screen, day/week and task view preferences, and the features.
+- **Your overview** — *Customize* on the overview: move cards (drag or keyboard), make them small, medium, wide or tall, hide and bring them back, undo, reset; cards carry their own options (how far ahead the dates calendar looks and which dates it shows, 7 or 14 recent days, 4/8/12 weeks, a 14 or 28 day shutdown streak, which habits, which parts of Today). A gallery adds routines, bills, grades, this week's time, the next date, a metric chart and a quick note. The layout follows your account; a page that grows past the screen scrolls, the default one fits it.
+- **Grades** — courses with weighted parts and scores, the average per course and overall (0–100, 4.0 or your own scale), a target and what you need on what is left; created from the exam planner's exams, with assessments on the overview calendar and a reminder to enter a score.
+- **Time report** — where the hours went over a week, a month or any range: by project/subject, block kind, day and label, planned against actual, with a CSV export; a short version in the week in review.
+- **Routines** — steps in order (a morning, starting work, a weekly reset) with a calm runner that times each step; put one on today's plan in one tap and see today's routines on the overview.
+- **Bills & subscriptions** — what is due this month and what is paid, overdue ones, monthly and yearly totals in your currency; due bills show in the coming-dates calendar, the shutdown and the morning reminder.
 - **Boards** — Planka-style projects and kanban boards for work that runs over several days: personal projects and team projects shared with friends on the same server (title, optional description, members), each holding boards as tabs, lists you drag by their header, cards with labels, due dates, estimates, tasks, a description and a stopwatch, a filter by label or text, a colour per project (a few tones or any colour of your own), board templates of your own (made from scratch or saved from a board, with or without its cards); any card can go to today's tasks or the inbox.
 - **Countdown** — the days left to the dates that matter (exams, deadlines, trips, birthdays that come back every year); the nearest one shows its days as a small calendar, exams planned in Month count down by themselves, and an exam can be prepared for straight from its countdown.
 - **Focus room** — the whole screen for one session, with rain, waves, a fire or brown noise made in the browser.
@@ -55,7 +61,7 @@
   person's name and easily guessed ones are refused too). The rules tick themselves off under the field as people type,
   and the server checks the same. Turning on the strong rules asks you to meet them first; everyone else whose password
   does not meet them picks a new one at their next sign-in.
-- **Light and dark**, or whatever the device is set to; animations on, reduced, or as the system says.
+- **Light and dark**, or whatever the device is set to; animations on, reduced, or as the system says. Pages slide toward the next or previous day, week or month, and overview cards glide while you arrange them.
 - **Installable** on a phone or desktop (a PWA): it opens in its own window, shows your last plan without a
   connection and notifies you when a focus session ends.
 - **Week in review** — a page for each finished week (`/review/<week>`): planned against done, focus and deep time,
