@@ -7,6 +7,7 @@ import { navigate } from '../lib/router';
 import { useSettings } from '../App';
 import { featureOn } from '../lib/model';
 import { dismissUndo, undo, useUndoOffer } from '../lib/undo';
+import { prefersMotion } from '../lib/motion';
 
 // Keyboard shortcuts for the planner, and the note that offers to undo a deletion.
 // Single keys work anywhere except while typing in a field or with a dialog open; ? lists them.
@@ -127,7 +128,18 @@ export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
 function UndoNote() {
   const T = useT();
   const offer = useUndoOffer();
-  if (!offer) return null;
+  // when the note goes (undone, dismissed or timed out) its last words fade out instead of vanishing at once
+  const [leaving, setLeaving] = useState<typeof offer>(null);
+  const last = useRef(offer);
+  useEffect(() => {
+    const was = last.current;
+    last.current = offer;
+    if (offer || !was || !prefersMotion()) { setLeaving(null); return; }
+    setLeaving(was);
+    const t = window.setTimeout(() => setLeaving(null), 180);
+    return () => window.clearTimeout(t);
+  }, [offer]);
+  if (!offer) return leaving ? <div className="undo-note is-leaving" aria-hidden="true" inert key={leaving.id}><span>{leaving.message}</span></div> : null;
   return (
     <div className="undo-note" role="status" key={offer.id}>
       <span>{offer.message}</span>

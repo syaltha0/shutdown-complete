@@ -131,3 +131,6 @@
   :root :is(.btn, .tab-item, .rail-item, .check):active { transform: none; }
   :root input.switch:active::after { scale: none; }
 }
+/* the undo note fades and drops a little as it goes */
+@keyframes toast-out { to { opacity: 0; transform: translateY(6px); } }
+.undo-note.is-leaving { animation: toast-out var(--t-exit, 170ms) var(--ease-out) forwards; pointer-events: none; }
