@@ -58,7 +58,13 @@ async function fillEverything(api, lang) {
   const created = new Date().toISOString();
   const { value: settings } = await api.get('settings');
   const features = Object.fromEntries(['inbox', 'longTerm', 'habits', 'metrics', 'routines', 'friends', 'exams', 'grades', 'countdown', 'boards', 'timeReport', 'bills'].map((f) => [f, true]));
-  await api.put('settings', { ...settings, features: { ...settings.features, ...features } });
+  const countdowns = [
+    { id: 'cd-final', name: t('Statistics final', 'İstatistik finali'), date: day(9), time: 600, kind: 'exam' },
+    { id: 'cd-thesis', name: t('Thesis chapter 5 due', 'Tez 5. bölüm teslimi'), date: day(23), time: null, kind: 'due' },
+    { id: 'cd-ece', name: t('Ece’s birthday', 'Ece’nin doğum günü'), date: day(41), time: null, kind: 'birthday', yearly: true },
+    { id: 'cd-trip', name: t('Trip to İzmir', 'İzmir tatili'), date: day(67), time: null, kind: 'trip' },
+  ].map(x => ({ ...x, created: day(-20) }));
+  await api.put('settings', { ...settings, features: { ...settings.features, ...features }, countdowns });
   await api.put('courses', {
     scale: { kind: 'percent', max: 100, pass: 50 },
     courses: [
