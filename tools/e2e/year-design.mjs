@@ -157,7 +157,7 @@ try {
                 'monthly activity, accessible label and date states');
               check(bar.textContent === monthLabels[index], 'chart month abbreviation');
               const fill = bar.querySelector('i');
-              check(getComputedStyle(fill).backgroundColor === 'rgb(29, 95, 191)', 'bar colour');
+              check(getComputedStyle(fill).backgroundColor === (document.documentElement.dataset.theme === 'dark' ? 'rgb(91, 147, 239)' : 'rgb(29, 95, 191)'), 'bar colour (the data colour of the theme)');
               check(Math.abs(rect(fill).height - rect(fill.parentElement).height * minutes / scale) <= 1, 'proportional bar');
             });
             const notes = screen.querySelector('.year-notes');
