@@ -1,6 +1,6 @@
-.bills-page { min-width: 0; }
+.bills-page { min-width: 0; max-width: 1380px; margin-inline: auto; }
 .bills-page .bills-title { flex-direction: row; align-items: center; gap: 12px; }
-.bills-title h1 { min-width: 0; }
+.bills-title > div { min-width: 0; overflow-wrap: anywhere; }
 .bills-title .btn { flex-shrink: 0; }
 .bills-summary {
   display: grid;
@@ -25,9 +25,9 @@
 }
 .bills-primary dd { color: var(--hue); font-size: clamp(27px, 4vw, 40px); font-weight: 500; }
 .bills-columns { display: grid; gap: 16px; margin-top: 16px; }
-.bills-main { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.bills-section { min-width: 0; }
 @media (min-width: 1180px) {
-  .bills-columns { grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); align-items: start; }
+  .bills-columns { grid-template-columns: minmax(0, 1.38fr) minmax(340px, 1fr); align-items: start; }
 }
 .bills-section-head {
   display: flex;
@@ -41,13 +41,30 @@
 .bills-month-nav { font-size: var(--fs-small); }
 .bills-currency { gap: 8px; }
 .bills-currency .input { width: auto; max-width: 100%; }
-.bills-month-total { margin: 2px 0 0; }
+.bills-schedule .bills-section-head { gap: 8px 12px; }
+.bills-month-nav > span { min-width: 9em; text-align: center; font-weight: 500; }
+.bills-progress-head { display: flex; gap: 4px 12px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.bills-month-total { margin: 0; }
+.bills-schedule .bills-section-head + .bills-progress-head { margin-top: 14px; }
+.bills-progress { height: 5px; margin-block: 10px 4px; background: var(--border); border-radius: 3px; }
+.bills-progress i { display: block; height: 100%; background: var(--hue); border-radius: inherit; }
+.bills-balance { font-weight: 500; overflow-wrap: anywhere; }
+.bills-progress-head .card-link { font-size: var(--fs-small); }
+.bills-schedule .bills-dates { margin-top: 4px; }
+.bills-schedule .bills-row { min-height: 64px; }
+.bills-schedule .bills-check-text { min-width: 4.5em; }
+.bills-schedule .bills-amount { font-weight: 500; }
+.bills-date-group h3 > span { display: block; font-weight: 400; }
+.bills-date-group h3 > time { color: var(--text); }
+.bills-date-group h3 > .bills-overdue { color: var(--negative); }
+.bills-schedule .bills-row:has(:checked) .bills-amount { color: var(--muted); font-weight: 400; }
+.bills-management .bills-row { min-height: 58px; }
 .bills-none { margin: 12px 0 2px; }
 .bills-dates, .bills-management { margin-top: 12px; }
-.bills-date-group { display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 16px; border-top: 1px solid var(--border); }
+.bills-date-group { display: grid; grid-template-columns: 110px minmax(0, 1fr); column-gap: 16px; border-top: 1px solid var(--border); }
 .bills-date-group h3 {
   margin: 0;
-  padding-top: 14px;
+  padding-block: 14px 8px;
   color: var(--muted);
   font-size: var(--fs-small);
   font-weight: 500;
@@ -64,7 +81,7 @@
   padding-block: 4px;
 }
 .bills-row + .bills-row { border-top: 1px solid var(--border); }
-.bills-detail { display: grid; min-width: 0; line-height: 1.35; }
+.bills-detail { display: grid; gap: 2px; overflow-wrap: anywhere; min-width: 0; line-height: 1.35; }
 .bills-name, .bills-amount { overflow-wrap: anywhere; }
 .bills-amount { text-align: end; font-variant-numeric: tabular-nums; }
 .bills-management { border-top: 1px solid var(--border); }
@@ -100,23 +117,26 @@ dialog.bills-dialog { box-shadow: none; }
 .bills-wide { grid-column: 1 / -1; }
 .bills-autopay { align-self: end; }
 .bills-error { margin: 0; }
-.bills-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 @media (max-width: 600px) {
+  .bills-page .bills-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
+  .bills-title > div { display: contents; }
+  .bills-title .sub { grid-column: 1 / -1; font-size: var(--fs-small); overflow-wrap: anywhere; text-wrap: balance; }
+  .bills-title .btn { grid-column: 2; grid-row: 1; }
   .bills-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
   .bills-summary > div + div { padding-inline-start: 10px; }
   .bills-summary > div:nth-child(odd) { border-inline-start: 0; padding-inline-start: 0; }
-  .bills-date-group { grid-template-columns: 64px minmax(0, 1fr); column-gap: 8px; }
+  .bills-schedule .segmented { width: 100%; }
+  .bills-schedule .segmented button { flex: 1; padding-inline: 6px; }
+  .bills-month-nav { width: 100%; justify-content: space-between; }
+  .bills-schedule .bills-section-head + .bills-progress-head { margin-top: 6px; }
+  .bills-date-group { grid-template-columns: minmax(0, 1fr); }
+  .bills-date-group h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-block: 10px 0; }
+  .bills-schedule .bills-row { min-height: 54px; }
+  .bills-schedule .bills-row .bills-check { justify-content: end; }
+  .bills-balance { font-size: var(--fs-small); }
+  .bills-primary dd { font-size: clamp(20px, 6vw, 27px); }
   .bills-row { gap: 8px; }
-  .bills-row .bills-check { justify-content: center; }
   .bills-check-text { display: none; }
   .bills-management .bills-row { grid-template-columns: minmax(0, 1fr) auto; }
   .bills-management .bills-amount { grid-area: 2 / 1; justify-self: start; }
@@ -124,7 +144,7 @@ dialog.bills-dialog { box-shadow: none; }
 }
 
 @media (pointer: coarse) {
-  .bills-page :is(.btn, .input, .bills-check),
+  .bills-page :is(.btn, .input, .bills-check, .segmented button, .card-link),
   .bills-dialog :is(.btn, .input, .bills-check) { min-height: 44px; }
   .bills-page :is(.btn.icon, .bills-check) { min-width: 44px; }
 }

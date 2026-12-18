@@ -104,16 +104,23 @@ try {
   assert.equal(await metric('Paid this month').textContent(), eur(0));
   assert.equal(await metric('Monthly subscription cost').textContent(), eur(10));
   assert.equal(await metric('Estimated yearly total').textContent(), eur(1746));
-  assert.deepEqual(await month().locator('.bills-overdue').evaluateAll(nodes => nodes.map(el => el.dateTime)), ['2026-05-08']);
+  assert.deepEqual(await month().locator('time.bills-overdue').evaluateAll(nodes => nodes.map(el => el.dateTime)), ['2026-05-08']);
   const rentPaid = () => month().getByRole('checkbox', { name: /^Paid: Rent,/ });
   await rentPaid().check();
   assert.equal(await metric('Still to pay this month').textContent(), eur(155));
   assert.equal(await metric('Paid this month').textContent(), eur(100.50));
   assert.equal(await month().locator('.bills-month-total').textContent(), eur(255.50) + ' in total · 1 of 3 paid');
+  assert.equal(await month().locator('.bills-progress i').evaluate(el => Math.round(parseFloat(el.style.width))), 33);
+  await month().getByLabel('Unpaid only').check();
+  assert.equal(await rentPaid().count(), 0);
+  assert.equal(await month().getByText('7 days overdue').count(), 1);
+  await month().getByLabel('Unpaid only').uncheck();
+  await button('Next 30 days').click();
   const upcoming = page.getByRole('region', { name: 'Next 30 days' });
   assert.equal(await upcoming.getByRole('checkbox', { name: /^Paid: Rent,/ }).isChecked(), true);
   assert.equal(await upcoming.getByText('Streaming subscription', { exact: true }).count(), 0);
   await saved(value => value.items.find(bill => bill.name === 'Rent')?.paid.includes('2026-05-18'));
+  await button('Monthly').click();
   await capture('this-month');
   console.log('PASS  add monthly and yearly bills, comma decimals, overdue date, upcoming list and updated totals');
 
@@ -122,6 +129,9 @@ try {
   assert.equal(await rentPaid().isChecked(), false);
   assert.equal(await month().getByText('Streaming subscription', { exact: true }).count(), 0);
   assert.equal(await metric('Paid this month').textContent(), eur(100.50));
+  await button('This month').click();
+  assert.equal(await rentPaid().isChecked(), true);
+  await button('Next month').click();
   await button('Previous month').click();
   assert.equal(await rentPaid().isChecked(), true);
   await page.reload();
@@ -172,6 +182,15 @@ try {
 
   const bills = (await api.get('bills')).value;
   const due = (id, name, anchor, extra = {}) => ({ id, name, anchor, amount: 15, cycle: 'yearly', kind: 'bill', paid: [], ...extra });
+  await api.put('bills', { ...bills, items: [due('old', 'Old bill', '2024-10-01')] });
+  await page.reload();
+  await month().waitFor();
+  for (let i = 0; i < 19; i++) await button('Önceki ay').click();
+  await month().getByText('Ödeme geçmişi 18 ay saklanır.').waitFor();
+  assert.equal(await month().locator('.bills-overdue, .bills-balance').count(), 0);
+  assert.ok(await month().getByRole('checkbox').isDisabled());
+  console.log('PASS expired payment history is not counted as unpaid');
+
   await api.put('bills', { ...bills, currency: 'EUR', items: [...bills.items,
     due('overdue', 'Water bill', '2026-05-12'), due('today', 'Phone bill', '2026-05-15'),
     due('tomorrow', 'Power bill', '2026-05-16'), due('autopay', 'Cloud bill', '2026-05-14', { autopay: true }),

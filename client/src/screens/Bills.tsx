@@ -1,13 +1,14 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { confirmAction } from '../components/ConfirmDialog';
 import { IconArchive, IconLeft, IconPencil, IconPlus, IconRight, IconTrash, IconUnarchive } from '../components/Icons';
+import { Segmented } from '../components/Segmented';
 import { OverlayDialog } from '../components/OverlayDialog';
 import {
   addBillDays, defaultBillCurrency, dueIn, dueTotals, isAutopaid, isOverdue, isPaid, occurrences,
   parseBillAmount, paymentCutoff, recurringTotals, trimPayments,
   type Bill, type BillDue, type BillsDoc,
 } from '../lib/bills';
-import { addMonths, fmtDay, monthOf, monthRange, toISODate } from '../lib/dates';
+import { addMonths, fmtDay, monthOf, monthRange, shortDate, toISODate } from '../lib/dates';
 import { T, useT } from '../lib/i18n';
 import { uid } from '../lib/model';
 import { useDoc } from '../lib/useDoc';
@@ -115,11 +116,13 @@ function DueList({ rows, today, cutoff, format, empty, onToggle }: {
   }
   return <div className="bills-dates">
     {[...groups].map(([date, group]) => {
-      const overdue = group.some(row => isOverdue(row, today));
+      const overdue = date >= cutoff && group.some(row => isOverdue(row, today));
+      const showDueDate = date >= cutoff && group.some(row => !isPaid(row, today));
+      const days = (Date.parse(date) - Date.parse(today)) / 86400000;
       const label = fmtDay(date, { weekday: 'short', day: 'numeric', month: 'short' });
       return <div className="bills-date-group" key={date}>
         <h3><time className={overdue ? 'bills-overdue' : undefined} dateTime={date}>{label}</time>
-          {overdue && <span className="bills-sr-only"> {w.overdue}</span>}
+          {showDueDate && <span className={overdue ? 'bills-overdue' : undefined}>{w.dueInDays(days)}</span>}
         </h3>
         <ul className="bills-list">
           {group.map(row => {
@@ -128,13 +131,13 @@ function DueList({ rows, today, cutoff, format, empty, onToggle }: {
             return <li className="bills-row" key={bill.id}>
               <div className="bills-detail">
                 <span className="bills-name">{bill.name}</span>
-                <span className="bills-muted">{w.cycles[bill.cycle]}{bill.autopay && <> · {w.autopay}</>}</span>
+                <span className="bills-muted">{w.cycles[bill.cycle]}{bill.autopay && <> · {auto ? w.autopaid : w.autopay}</>}</span>
               </div>
               <span className="bills-amount">{format(bill.amount)}</span>
               <label className="bills-check" title={auto ? w.autopaid : date < cutoff ? w.historyLimit : undefined}>
                 <input type="checkbox" checked={isPaid(row, today)} disabled={auto || date < cutoff}
                   aria-label={w.paidFor(bill.name, label)} onChange={() => onToggle(row)} />
-                <span className="bills-check-text">{w.paid}</span>
+                <span className="bills-check-text">{date < cutoff ? '—' : isPaid(row, today) ? w.paid : w.pending}</span>
               </label>
             </li>;
           })}
@@ -150,6 +153,8 @@ export function Bills() {
   const { value, status, update, retry } = useDoc<BillsDoc>('bills', emptyBills);
   const today = toISODate(new Date());
   const currentMonth = monthOf(today);
+  const [rolling, setRolling] = useState(false);
+  const [unpaidOnly, setUnpaidOnly] = useState(false);
   const [selectedMonth, setMonth] = useState<string>();
   const [editor, setEditor] = useState<{ bill: Bill | null }>();
   const month = selectedMonth ?? currentMonth;
@@ -160,12 +165,17 @@ export function Bills() {
   const rows = useRef<HTMLDivElement>(null);
   const animateRows = useListMotion(rows, value ? items.map(bill => bill.id) : undefined);
   const currentRows = dueIn(items, ...monthRange(currentMonth));
-  const monthRows = month === currentMonth ? currentRows : dueIn(items, ...monthRange(month));
   const current = dueTotals(currentRows, today);
-  const monthTotal = month === currentMonth ? current.due : dueTotals(monthRows, today).due;
-  const monthPaid = monthRows.filter(row => isPaid(row, today)).length;
   const recurring = recurringTotals(items, today);
-  const upcoming = dueIn(items, today, addBillDays(today, 29));
+  const end = addBillDays(today, 29);
+  const upcoming = dueIn(items, today, end);
+  const next = upcoming.find(row => !isPaid(row, today));
+  const periodRows = rolling ? upcoming : month === currentMonth ? currentRows : dueIn(items, ...monthRange(month));
+  const totals = periodRows === currentRows ? current : dueTotals(periodRows, today);
+  const unpaid = periodRows.filter(row => !isPaid(row, today));
+  const paidCount = periodRows.length - unpaid.length;
+  const incompleteHistory = periodRows.some(row => row.date < cutoff);
+  const visibleRows = unpaidOnly && !incompleteHistory ? unpaid : periodRows;
   const monthLabel = fmtDay(`${month}-01`, { month: 'long', year: 'numeric' });
   const openAdd = () => setEditor({ bill: null });
 
@@ -209,8 +219,11 @@ export function Bills() {
 
   return <div className="bills-page m-list" ref={rows}>
     <div className="title-row bills-title">
-      <h1>{w.title}</h1>
-      {value && items.length > 0 && <button id="bills-add" type="button" className="btn sm" onClick={openAdd}><IconPlus />{w.add}</button>}
+      <div>
+        <h1>{w.title}</h1>
+        {next && <p className="sub">{w.nextPayment(shortDate(next.date), next.bill.name, format(next.bill.amount))}</p>}
+      </div>
+      {value && items.length > 0 && <button id="bills-add" type="button" className="btn primary" onClick={openAdd}><IconPlus />{w.add}</button>}
     </div>
     {status === 'loading' && <p className="empty" role="status">{t.save.loading}</p>}
     {status === 'error' && <div className="notice error" role="status">
@@ -219,7 +232,7 @@ export function Bills() {
     {value && (items.length === 0 ? <>
       <div className="empty bills-empty">
         <p>{w.empty}</p>
-        <button id="bills-add" type="button" className="btn sm" onClick={openAdd}>{w.addFirst}</button>
+        <button id="bills-add" type="button" className="btn primary" onClick={openAdd}>{w.addFirst}</button>
       </div>
       <div className="bills-empty-currency">{currencyField}</div>
     </> : <>
@@ -232,25 +245,38 @@ export function Bills() {
 
       {/* wide screens: what is due on the left, the bills themselves on the right */}
       <div className="bills-columns">
-        <div className="bills-main">
-          <section className="panel bills-section" aria-labelledby="bills-month">
-            <div className="bills-section-head">
-              <h2 id="bills-month">{month === currentMonth ? w.thisMonth : w.monthSchedule}</h2>
+        <section className="panel bills-section bills-schedule" aria-labelledby={rolling ? 'bills-upcoming' : 'bills-month'}>
+          <div className="bills-section-head">
+            <Segmented className="sm" role="group" aria-label={w.monthSchedule}>
+              <button id="bills-month" type="button" aria-pressed={!rolling} onClick={() => setRolling(false)}>{w.monthView}</button>
+              <button id="bills-upcoming" type="button" aria-pressed={rolling} onClick={() => setRolling(true)}>{w.upcoming}</button>
+            </Segmented>
+            {rolling ? <span className="bills-muted num">{shortDate(today)} – {shortDate(end)}</span> :
               <div className="bills-month-nav">
                 <button type="button" className="btn ghost icon" aria-label={w.previousMonth} onClick={() => setMonth(addMonths(month, -1))}><IconLeft /></button>
                 <span aria-live="polite">{monthLabel}</span>
                 <button type="button" className="btn ghost icon" aria-label={w.nextMonth} onClick={() => setMonth(addMonths(month, 1))}><IconRight /></button>
-              </div>
+              </div>}
+          </div>
+          <div className="bills-progress-head">
+            <p className="bills-muted bills-month-total" aria-live="polite">
+              {incompleteHistory ? w.historyLimit : periodRows.length > 0 && w.monthSummary(format(totals.due), paidCount, periodRows.length)}
+            </p>
+            {!rolling && month !== currentMonth && <button type="button" className="card-link" onClick={() => setMonth(undefined)}>{w.thisMonth}</button>}
+          </div>
+          {periodRows.length > 0 && !incompleteHistory && <>
+            <div className="bills-progress" aria-hidden="true">
+              <i style={{ width: `${100 * paidCount / periodRows.length}%` }} />
             </div>
-            <p className="bills-muted bills-month-total">{monthRows.length ? w.monthSummary(format(monthTotal), monthPaid, monthRows.length) : w.dueTotal(format(monthTotal))}</p>
-            <DueList rows={monthRows} today={today} cutoff={cutoff} format={format} empty={w.noMonth} onToggle={togglePaid} />
-          </section>
-
-          <section className="panel bills-section" aria-labelledby="bills-upcoming">
-            <div className="bills-section-head"><h2 id="bills-upcoming">{w.upcoming}</h2></div>
-            <DueList rows={upcoming} today={today} cutoff={cutoff} format={format} empty={w.noUpcoming} onToggle={togglePaid} />
-          </section>
-        </div>
+            <div className="bills-progress-head">
+              <span className="bills-balance num">{w.balance(format(totals.remaining))}</span>
+              <label className="bills-check"><input type="checkbox" checked={unpaidOnly}
+                onChange={e => setUnpaidOnly(e.target.checked)} />{w.unpaidOnly}</label>
+            </div>
+          </>}
+          <DueList rows={visibleRows} today={today} cutoff={cutoff} format={format}
+            empty={periodRows.length ? w.allPaid : rolling ? w.noUpcoming : w.noMonth} onToggle={togglePaid} />
+        </section>
 
         <section className="panel bills-section" aria-labelledby="bills-all">
           <div className="bills-section-head"><h2 id="bills-all">{w.all}</h2>{currencyField}</div>
