@@ -12,7 +12,7 @@ export const bills: typeof EnglishArea = {
     upcoming: 'Önümüzdeki 30 gün', all: 'Tüm faturalar', noMonth: 'Bu ay ödenecek fatura yok.', noUpcoming: 'Önümüzdeki 30 gün içinde ödeme yok.',
     dueTotal: (amount: string) => `Toplam ${amount} ödenecek`,
     paid: 'Ödendi', paidFor: (name: string, date: string) => `Ödendi: ${name}, ${date}`,
-    markPaid: 'Ödendi olarak işaretle', markPaidFor: (name: string, date: string) => `Ödendi olarak işaretle: ${name}, ${date}`,
+    markPaid: 'Ödendi işaretle', markPaidFor: (name: string, date: string) => `Ödendi işaretle: ${name}, ${date}`,
     autopay: 'Otomatik ödeme', autopaid: 'Otomatik ödendi', overdue: 'Gecikmiş ödemeler',
     historyLimit: 'Ödeme geçmişi 18 ay saklanır.',
     name: 'Ad', nameRequired: 'Bir ad gir.', amount: (code: string) => `Tutar (${code})`,
