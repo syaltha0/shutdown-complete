@@ -7,7 +7,7 @@
 
 /* today's share of the due habits, one hairline under the title */
 .b-habits-progress { height: 2px; flex-shrink: 0; background: var(--rule); border-radius: 1px; overflow: hidden; }
-.b-habits-progress i { display: block; height: 100%; background: var(--hue); border-radius: 1px; transition: width var(--t-hover) ease; }
+.b-habits-progress i { display: block; height: 100%; background: var(--hue); border-radius: 1px; transition: width var(--t-emph) var(--ease-out); }
 
 /* one grid for the letters and every row, so the columns line up */
 .b-habit-days, .b-habit-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 11px) 34px; column-gap: 4px; align-items: center; }

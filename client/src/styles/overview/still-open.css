@@ -2,7 +2,7 @@
 .home.bento .b-today { min-height: 0; overflow: hidden; gap: 6px; }
 .b-today > .b-head { flex: none; }
 .b-today-hairline { height: 2px; flex: none; background: var(--rule); border-radius: 1px; overflow: hidden; }
-.b-today-hairline i { display: block; height: 100%; background: var(--hue); transition: width var(--t-hover) ease; }
+.b-today-hairline i { display: block; height: 100%; background: var(--hue); transition: width var(--t-emph) var(--ease-out); }
 .b-today-content { flex: 0 1 auto; min-height: 0; overflow: hidden; }
 .b-today .b-open-list { display: grid; flex: none; margin: 0; padding: 0; list-style: none; overflow: visible; }
 .b-today .b-open-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; min-height: 32px; font-size: 13px; }

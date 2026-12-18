@@ -7,7 +7,7 @@
 .b-hello-time { display:flex; justify-content:space-between; gap:8px; font-variant-numeric:tabular-nums; }
 .b-hello-time > :last-child { color:var(--hue); }
 .b-hello-progress { height:3px; background:var(--border); border-radius:2px; overflow:hidden; }
-.b-hello-progress > span { display:block; height:100%; background:var(--hue); }
+.b-hello-progress > span { display:block; height:100%; background:var(--hue); transition:width var(--t-emph) var(--ease-out); }
 .b-actions { display:flex; align-items:center; gap:18px; min-width:0; }
 .b-act { display:inline-flex; align-items:center; gap:2px; min-width:0; min-height:28px; padding:0; border:0; background:none; color:var(--muted); font:inherit; font-size:13px; cursor:pointer; text-decoration:none; }
 .b-act > span { overflow-wrap:anywhere; white-space:normal; }

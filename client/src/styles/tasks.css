@@ -49,7 +49,7 @@
 .tk-quick-help { font-size: 13px; margin: 0 0 16px; padding-bottom: 12px; min-height: 18px; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
 .tk-quick-help .card-link { display: inline; margin-left: 8px; text-decoration: underline; text-underline-offset: 2px; }
 .tk-list { display: grid; margin: 0; padding: 0; list-style: none; }
-.tk-row { position: relative; display: grid; grid-template-columns: 14px auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; margin-inline: calc(-1 * var(--card-pad)); padding-inline: var(--card-pad); border-bottom: 1px solid var(--rule); transition: background-color var(--t-hover) ease; animation: rise-in 260ms var(--ease-out) backwards; }
+.tk-row { position: relative; display: grid; grid-template-columns: 14px auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; margin-inline: calc(-1 * var(--card-pad)); padding-inline: var(--card-pad); border-bottom: 1px solid var(--rule); transition: background-color var(--t-hover) ease; }
 /* dragging: a grip on the left, the lifted row faded, a line where it would go, the side item it would go into */
 .tk-grip { display: grid; place-items: center; width: 14px; height: 32px; margin-left: -6px; padding: 0; border: 0; background: none; color: var(--muted); cursor: grab; opacity: 0; touch-action: none; transition: opacity var(--t-hover) ease; }
 .tk-grip svg { width: 14px; height: 14px; }
@@ -74,6 +74,12 @@
 .tk-open { display: grid; gap: 3px; min-width: 0; padding: 9px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .tk-title { overflow-wrap: anywhere; font-size: 16px; line-height: 21px; }
 .tk-row.done .tk-title, .tk-row.cancelled .tk-title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+.tk-row.m-complete .tk-title { position: relative; justify-self: start; text-decoration: none; }
+.tk-row.m-complete .tk-title::after {
+  content: ""; position: absolute; inset: 52% 0 auto; height: 1px;
+  background: var(--line-strong); transform-origin: left;
+  animation: strike var(--t-press) var(--ease-out) var(--t-quick) both;
+}
 .tk-row.cancelled .tk-open { opacity: .75; }
 .tk-line { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; color: var(--muted); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
 .tk-line:empty { display: none; }
@@ -287,7 +293,7 @@ label.btn { cursor: pointer; }
 .triage-card { display: grid; gap: 12px; outline: none; }
 .triage-card .more-head { padding: 0; }
 .triage-progress { height: 2px; border-radius: 2px; background: var(--rule); overflow: hidden; }
-.triage-progress i { display: block; height: 100%; background: var(--hue); transition: width var(--t-hover) var(--ease-out); }
+.triage-progress i { display: block; height: 100%; background: var(--hue); transition: width var(--t-emph) var(--ease-out); }
 .triage-count { margin: 0; color: var(--muted); font-size: 13px; }
 .quick-capture .triage-text { font-size: 18px; font-weight: 500; }
 .triage-note { width: 100%; resize: none; min-height: 64px; font: inherit; font-size: 16px; }

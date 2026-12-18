@@ -65,20 +65,13 @@
 }
 .grades-disclosure[aria-expanded="true"] .grades-chevron { transform: rotate(225deg); }
 .grades-course-meta { display: grid; gap: 4px; padding: 0 var(--card-pad) 14px; }
-.grades-course-meta progress {
-  appearance: none;
-  display: block;
-  width: 100%;
+.grades-progress {
   height: 4px;
-  border: 0;
   border-radius: 999px;
   overflow: hidden;
   background: var(--border);
-  color: var(--muted);
 }
-.grades-course-meta progress::-webkit-progress-bar { background: var(--border); }
-.grades-course-meta progress::-webkit-progress-value { background: var(--muted); border-radius: 999px; }
-.grades-course-meta progress::-moz-progress-bar { background: var(--muted); border-radius: 999px; }
+.grades-progress > i { display: block; height: 100%; border-radius: inherit; background: var(--muted); transition: width var(--t-emph) var(--ease-out); }
 .grades-progress-label, .grades-target, .grades-weight-warning, .grades-projection > p {
   margin: 0;
   color: var(--muted);

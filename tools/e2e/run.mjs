@@ -13,6 +13,7 @@ suite.push('email-change');
 suite.push('settings-timetable');
 suite.push('allpages-visual', 'overlays');
 suite.push('interaction-states');
+suite.push('motion');
 suite.push('load-flash');
 suite.push('day-tick');
 suite.push('time-report');

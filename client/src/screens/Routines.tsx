@@ -13,6 +13,7 @@ import { onLinkClick } from '../lib/router';
 import { completeRoutine, emptyRoutines, moveStep, removeRoutine, routineMinutes, trimRoutineLog, type Routine, type Step } from '../lib/routines';
 import { weekdayNames } from '../lib/templates';
 import { useDoc } from '../lib/useDoc';
+import { useListMotion } from '../lib/motion';
 import { onPlanningScale } from '../../../server/src/planday.mjs';
 
 const blankStep = (): Step => ({ id: uid(), text: '' });
@@ -161,6 +162,8 @@ function RoutineEditor({ initial, existing, onSave, onClose, onDelete }: {
   const T = useT();
   const R = T.routines;
   const [draft, setDraft] = useState(initial);
+  const steps = useRef<HTMLOListElement>(null);
+  const animateSteps = useListMotion(steps, draft.steps.map(step => step.id));
   const [confirming, setConfirming] = useState(false);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const dragged = useRef<string | null>(null);
@@ -178,6 +181,7 @@ function RoutineEditor({ initial, existing, onSave, onClose, onDelete }: {
 
   function move(from: number, to: number, button?: HTMLButtonElement) {
     if (to < 0 || to >= draft.steps.length || from === to) return;
+    animateSteps();
     focusAfterMove.current = button ?? null;
     setDraft(current => ({ ...current, steps: moveStep(current.steps, from, to) }));
   }
@@ -206,9 +210,9 @@ function RoutineEditor({ initial, existing, onSave, onClose, onDelete }: {
       </label>
       <fieldset className="routine-steps">
         <legend>{R.steps}</legend>
-        <ol>
+        <ol ref={steps} className="m-list">
           {draft.steps.map((step, i) => (
-            <li key={step.id} className="routine-step" data-drop={dropTarget === step.id}
+            <li key={step.id} className="routine-step" data-motion-row={step.id} data-drop={dropTarget === step.id}
               onDragOver={event => {
                 if (!dragged.current || dragged.current === step.id) return;
                 event.preventDefault();
@@ -244,7 +248,10 @@ function RoutineEditor({ initial, existing, onSave, onClose, onDelete }: {
                 <button type="button" className="btn ghost sm icon" aria-disabled={i === draft.steps.length - 1} aria-label={R.moveDown(i + 1)}
                   onClick={e => move(i, i + 1, e.currentTarget)}><IconCaret /></button>
                 <button type="button" className="btn ghost sm icon" aria-label={R.removeStep(i + 1)}
-                  onClick={() => setDraft(current => ({ ...current, steps: current.steps.filter(item => item.id !== step.id) }))}><IconTrash /></button>
+                  onClick={() => {
+                    animateSteps(step.id);
+                    setDraft(current => ({ ...current, steps: current.steps.filter(item => item.id !== step.id) }));
+                  }}><IconTrash /></button>
               </div>
             </li>
           ))}

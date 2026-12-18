@@ -515,7 +515,7 @@ button.hv-progress:disabled { cursor: default; }
 .hv-today { transition: transform var(--t-press) var(--ease-out); }
 .hv-today:active:not(:disabled), .hcell:active:not(:disabled) > span { transform: scale(.96); }
 .hv-today.on > span, .hv-today.on:not(:has(svg)), .hcell.on > span { animation: hv-check var(--t-hover) var(--ease-out); }
-.hv-ring-fill { transition: stroke-dasharray var(--t-ui) var(--ease-out); }
+.hv-ring-fill { transition: stroke-dasharray var(--t-emph) var(--ease-out); }
 .habits-v2 .hv-today svg.hv-checkmark { position: static; display: inline-block; width: 20px; height: 20px; vertical-align: middle; transform: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .hv-checkmark path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: hv-stroke var(--t-hover) var(--ease-out); }
 @keyframes hv-stroke { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
