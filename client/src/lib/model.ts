@@ -1,6 +1,8 @@
 import { dict, getLang, type Lang } from './i18n';
 import { unionMinutes } from './intervals';
 import type { HomeLayout } from './homeLayout';
+import type { FocusMode } from './focus';
+import type { Collection, Sort } from './tasks';
 
 // The planner's documents. Each is stored whole under one key on the server (see server/src/db.mjs).
 
@@ -444,7 +446,31 @@ export function phoneSlots(settings: Settings) {
   });
 }
 
+export interface PageViews {
+  day?: { notes?: boolean; metrics?: boolean };
+  week?: { notes?: boolean; seasonGoals?: boolean };
+  month?: { notes?: boolean; datesExpanded?: boolean };
+  tasks?: { collection?: Collection | 'inbox'; sort?: Sort; showCompleted?: boolean };
+  focus?: { mode?: FocusMode; history?: boolean };
+  habits?: { layout?: 'grid' | 'list'; period?: 'recent' | 'month' };
+}
+
+export function setPageView<Page extends keyof PageViews>(settings: Settings, page: Page, change: NonNullable<PageViews[Page]>): Settings {
+  return { ...settings, views: { ...settings.views, [page]: { ...settings.views?.[page], ...change } } };
+}
+
+/** Device preferences that predate the account's page views. Read them until that option is saved. */
+export function readLegacyView(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+export function readLegacyChoice<T extends string>(key: string, choices: readonly T[]): T | undefined {
+  const value = readLegacyView(key);
+  return choices.find(choice => choice === value);
+}
+
 export interface Settings {
+  views?: PageViews;
   home?: HomeLayout;
   homeScratchpad?: string;
   nav?: NavigationPreferences;

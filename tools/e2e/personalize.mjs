@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { launch } from '../lib/browser.mjs';
-import { demoAccount } from '../lib/demo.mjs';
+import { demoAccount, iso, weekOf } from '../lib/demo.mjs';
 import { client, startServer } from '../lib/server.mjs';
 import { saveSettings } from '../lib/settings.mjs';
 
 const server = await startServer();
 const browser = await launch();
-const sections = ['appearance', 'navigation', 'home', 'day-week', 'tasks', 'features'];
+const sections = ['appearance', 'navigation', 'home', 'day-week', 'tasks', 'pages', 'features'];
 const report = 'reports/shots/personalize';
 const desktop = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
@@ -26,6 +26,8 @@ try {
   const row = id => page.locator(`section[aria-labelledby="${id}"]`);
   const press = (id, name) => row(id).getByRole('button', { name, exact: true }).click();
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  const sortLabelsFit = () => row('s-view-tasks-sort').getByRole('button')
+    .evaluateAll(buttons => buttons.every(button => button.scrollWidth <= button.clientWidth));
   const attrs = () => page.evaluate(() => {
     const root = document.documentElement;
     return [root.dataset.text, root.dataset.density, getComputedStyle(root).fontSize];
@@ -110,6 +112,106 @@ try {
   assert.equal(await row('s-overview-reset').count(), 0);
   console.log('PASS moved preferences, start screen and overview actions');
 
+  const date = iso(new Date()), month = date.slice(0, 7);
+  const monthDoc = (await api.get(`month:${month}`)).value;
+  await api.put(`month:${month}`, { ...monthDoc, dates: Array.from({ length: 6 }, (_, i) => ({
+    id: `date-${i}`, date: `${month}-0${i + 1}`, text: `Remember date ${i + 1}`,
+  })) });
+  const inbox = (await api.get('inbox')).value;
+  await api.put('inbox', { ...inbox, items: [
+    { id: 'z', text: 'Zebra task', due: `${month}-01`, done: false },
+    { id: 'a', text: 'Apple task', done: false },
+    { id: 'd', text: 'Finished task', done: true },
+  ] });
+  const visit = async (path, ready) => {
+    await page.goto(server.url + path);
+    await page.locator(ready).first().waitFor({ state: 'attached' });
+  };
+  const taskTitles = () => page.locator('.tk-main .tk-row .tk-title').allTextContents();
+  const monthDates = () => page.locator('#month-dates .date-row').count();
+  const dayPath = `/day/${date}`, weekPath = `/week/${weekOf(date)}`, monthPath = `/month/${month}`;
+  const has = async (selector, expected = true) => assert.equal(await page.locator(selector).count() > 0, expected, selector);
+
+  await visit(dayPath, '#notes-h');
+  await has('#metrics-h');
+  await visit(weekPath, '#wk-notes');
+  await has('#qg-h');
+  await visit(monthPath, '.month-dates-toggle');
+  await has('#m-notes');
+  assert.equal(await monthDates(), 5);
+  await visit('/tasks', '.tk-main .tk-row');
+  assert.equal(await page.locator('#tk-h').innerText(), 'All');
+  assert.deepEqual(await taskTitles(), ['Zebra task', 'Apple task']);
+  await visit('/tasks/inbox', '.tk-main .tk-row');
+  assert.deepEqual(await taskTitles(), ['Zebra task', 'Apple task']);
+  await visit('/focus', '.focus-mode');
+  await has('.focus-history');
+  await has('.focus-mode button:first-child[aria-pressed="true"]');
+  await visit('/habits', '.hv-layout-grid.hv-view-recent');
+  assert.equal((await api.get('settings')).value.views, undefined);
+  console.log('PASS legacy accounts keep existing screen defaults');
+
+  await page.evaluate(() => localStorage.setItem('sc:focus:mode', 'flowtime'));
+  await visit('/focus', '.focus-mode');
+  assert.equal((await page.getByRole('timer').innerText()).trim(), '00:00');
+  await open('s-view-focus-mode');
+  assert.equal(await row('s-view-focus-mode').getByRole('button', { name: 'Flowtime' }).getAttribute('aria-pressed'), 'true');
+  await page.evaluate(() => localStorage.removeItem('sc:focus:mode'));
+  console.log('PASS Focus keeps the device preference as a fallback');
+
+  const switches = {
+    's-view-day-notes': false, 's-view-day-metrics': false,
+    's-view-week-notes': false, 's-view-week-goals': false,
+    's-view-month-notes': false, 's-view-month-dates': true,
+    's-view-tasks-done': true, 's-view-focus-history': false,
+  };
+  await open('personalize-pages');
+  for (const [id, checked] of Object.entries(switches)) await row(id).getByRole('switch').setChecked(checked);
+  for (const [id, choice] of [
+    ['s-view-tasks-start', 'Inbox'], ['s-view-tasks-sort', 'Title'], ['s-view-focus-mode', 'Flowtime'],
+    ['s-view-habits-layout', 'List'], ['s-view-habits-period', 'Month'],
+  ]) await press(id, choice);
+  await saveSettings(page);
+
+  await visit(dayPath, '#tasks-h');
+  await has('#notes-h', false);
+  await has('#metrics-h', false);
+  await visit(weekPath, '#wp-h');
+  await has('#wk-notes', false);
+  await has('#qg-h', false);
+  await visit(monthPath, '.month-dates-toggle');
+  await has('#m-notes', false);
+  assert.equal(await monthDates(), 6);
+  await visit('/tasks', '.tk-main .tk-row');
+  assert.equal(await page.locator('#tk-h').innerText(), 'Inbox');
+  assert.deepEqual(await taskTitles(), ['Apple task', 'Zebra task', 'Finished task']);
+  await visit('/tasks/all', '.tk-main .tk-row');
+  assert.equal(await page.locator('#tk-h').innerText(), 'All');
+  await visit('/focus', '.focus-mode');
+  await has('.focus-history', false);
+  assert.equal((await page.getByRole('timer').innerText()).trim(), '00:00');
+  await visit('/habits', '.hv-layout-list.hv-view-month');
+  console.log('PASS every saved page option changes its screen');
+
+  async function saveOnScreen(action) {
+    const response = page.waitForResponse(r => r.url().endsWith('/api/doc/settings') && r.request().method() === 'PUT' && r.ok());
+    await action();
+    await response;
+  }
+  await saveOnScreen(() => page.locator('.hv-layout-toggle').getByRole('button', { name: 'Grid' }).click());
+  await saveOnScreen(() => page.locator('.hv-toolbar').getByRole('button', { name: 'This week' }).click());
+  await visit('/habits?view=month', '.hv-layout-grid.hv-view-month');
+  await visit('/focus', '.focus-mode');
+  await saveOnScreen(() => page.locator('.focus-mode').getByRole('button', { name: 'Fixed' }).click());
+  await visit(monthPath, '.month-dates-toggle');
+  await saveOnScreen(() => page.locator('.month-dates-toggle').click());
+  await open('personalize-pages');
+  for (const [id, choice] of [['s-view-focus-mode', 'Fixed'], ['s-view-habits-layout', 'Grid'], ['s-view-habits-period', 'This week']]) {
+    assert.equal(await row(id).getByRole('button', { name: choice }).getAttribute('aria-pressed'), 'true');
+  }
+  assert.equal(await row('s-view-month-dates').getByRole('switch').isChecked(), false);
+  console.log('PASS existing screen controls update the corresponding preferences');
+
   await page.goto(server.url + '/settings');
   await page.locator('.settings-tabs').waitFor();
   await page.keyboard.press('/');
@@ -119,6 +221,20 @@ try {
   await page.waitForURL('**/personalize#s-start-screen');
   await row('s-start-screen').and(page.locator('.settings-search-highlight')).waitFor();
   console.log('PASS settings search opens the moved row');
+
+  for (const [id, label] of [
+    ['day-notes', 'Day notes'], ['week-notes', 'Week notes'], ['month-notes', 'Month notes'],
+    ['tasks-start', 'Task starting view'], ['focus-history', 'Four-week focus chart'], ['habits-layout', 'Habit layout'],
+  ]) {
+    await page.goto(server.url + '/settings');
+    await page.locator('.settings-tabs').waitFor();
+    await page.keyboard.press('/');
+    await search.fill(label);
+    await page.locator(`#setting-result-s-view-${id}`).click();
+    await page.waitForURL(`**/personalize#s-view-${id}`);
+    await row(`s-view-${id}`).and(page.locator('.settings-search-highlight')).waitFor();
+  }
+  console.log('PASS settings search jumps to an option for each page');
 
   for (const theme of ['light', 'dark']) for (const viewport of [desktop, phone]) {
     await page.setViewportSize(viewport);
@@ -145,6 +261,21 @@ try {
       assert.equal(await overflow(), false, `${section} overflow at ${viewport.width}`);
       await page.screenshot({ path: join(report, `${section}-${theme}-${viewport.width}.png`) });
       if (section === 'navigation') await row('s-phone-tabs').locator('.set-toggle').click();
+      if (section === 'pages') {
+        assert.equal(await sortLabelsFit(), true, `task sort labels at ${viewport.width}`);
+        for (const pageName of ['tasks', 'focus']) {
+          await page.locator(`#page-view-${pageName}`).evaluate(element => {
+            const top = element.getBoundingClientRect().top;
+            const scroller = element.closest('.settings');
+            if (getComputedStyle(scroller).overflowY === 'auto') {
+              scroller.scrollTop += top - scroller.getBoundingClientRect().top - 24;
+            } else {
+              window.scrollBy(0, top - 64);
+            }
+          });
+          await page.screenshot({ path: join(report, `pages-${pageName}-${theme}-${viewport.width}.png`) });
+        }
+      }
     }
   }
   await page.setViewportSize({ width: 360, height: 740 });
@@ -161,7 +292,8 @@ try {
   await page.getByRole('heading', { level: 1, name: 'Kişiselleştir' }).waitFor();
   assert.equal(await overflow(), false);
   assert.equal(await page.locator('html').getAttribute('lang'), 'tr-TR');
-  console.log('PASS 360px, Turkish and 24 screenshots');
+  assert.equal(await sortLabelsFit(), true, 'Turkish task sort labels at 360px');
+  console.log('PASS 360px, Turkish and 36 screenshots');
 } finally {
   await browser.close();
   await server.stop();

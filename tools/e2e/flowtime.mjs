@@ -1,4 +1,4 @@
-// Flowtime focus mode: count-up timer, mode remembered per device, mini timer elapsed, proportional break, 3h soft cap.
+// Flowtime focus mode: count-up timer, account preference, mini timer elapsed, proportional break, 3h soft cap.
 import { launch } from '../lib/browser.mjs';
 import { startServer, client } from '../lib/server.mjs';
 import { demoAccount, iso } from '../lib/demo.mjs';
@@ -28,7 +28,7 @@ try {
   check('flowtime idle clock shows 00:00', (await p.locator('.focus-read [role="timer"]').textContent())?.trim() === '00:00');
   await p.reload();
   await p.locator('.focus-mode').waitFor();
-  check('flowtime mode remembered on device', (await p.locator('.focus-mode button', { hasText: 'Flowtime' }).getAttribute('aria-pressed')) === 'true');
+  check('flowtime mode remembered on reload', (await p.locator('.focus-mode button', { hasText: 'Flowtime' }).getAttribute('aria-pressed')) === 'true');
 
   // 2. Start Flowtime, fast-forward 40 min -> counts up to 40:00, no +5m, Finish button shown
   await p.locator('.focus-setup button[type="submit"]').click();

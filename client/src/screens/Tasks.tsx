@@ -13,7 +13,7 @@ import { Pop } from '../components/Pop';
 import {  dueWords } from '../components/TaskMeta';
 import { addDays, clockText, duration, nowMinutes, shortDate, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { activeColumn, emptyDay, emptyInbox, MAX_COLUMNS, uid, type DayDoc, type InboxDoc, type Item, type TaskTemplate } from '../lib/model';
+import { activeColumn, emptyDay, emptyInbox, MAX_COLUMNS, readLegacyChoice, setPageView, uid, type DayDoc, type InboxDoc, type Item, type TaskTemplate } from '../lib/model';
 import { api } from '../lib/api';
 import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/draftEligibility';
 import type { DraftReview } from '../components/ScheduleDraftDialog';
@@ -33,7 +33,7 @@ import { cleanTrash, trashTasks, restoreTasks } from '../lib/taskTrash';
 import { taskMatches } from '../lib/taskSearch';
 import { useListMotion } from '../lib/motion';
 
-import {  safeUrl, store, planOn, forTemplate, fromTemplate, noTasks } from './tasks/shared';
+import { safeUrl, planOn, forTemplate, fromTemplate, noTasks } from './tasks/shared';
 import { TaskTemplatesDialog } from './tasks/TaskTemplates';
 import { ListsPart } from './tasks/TaskLists';
 import { Detail } from './tasks/TaskDetail';
@@ -57,7 +57,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const lists = listsOf(doc ?? emptyInbox(), T);
   const allTags = useMemo(() => [...new Set(items.flatMap((t) => t.tags ?? []))].sort((a, b) => a.localeCompare(b)), [items]);
   // the address names a collection, a list, or a tag (tag:<name>)
-  const wanted = asked ? decodeURIComponent(asked) : '';
+  const wanted = asked ? decodeURIComponent(asked) : settings.views?.tasks?.collection ?? 'all';
   const tagView = wanted.startsWith(TAG) ? wanted.slice(TAG.length) : null;
   const filter = doc?.filters?.find((f) => f.id === wanted);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -92,10 +92,12 @@ function InboxTasks({ view: asked }: { view?: string }) {
     setEditingFilter(null);
     go(f.id);
   };
-  const [sort, setSort] = useState<Sort>(() => (SORTS as string[]).includes(store.get('sc-tasks-sort') ?? '') ? store.get('sc-tasks-sort') as Sort : 'due');
+  const sort = settings.views?.tasks?.sort ?? readLegacyChoice('sc-tasks-sort', SORTS) ?? 'due';
+  const setSort = (sort: Sort) => updateSettings(s => setPageView(s, 'tasks', { sort }));
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('task'));
-  const [showDone, setShowDone] = useState(false);
+  const [completionOverride, setCompletionOverride] = useState<{ view: string; show: boolean }>();
+  const showDone = completionOverride?.view === view ? completionOverride.show : settings.views?.tasks?.showCompleted ?? false;
   // going through the inbox one task at a time: the tasks waiting when it opened
   const [triage, setTriage] = useState<string[] | null>(null);
   const [draft, setDraft] = useState('');
@@ -110,7 +112,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const addInput = useRef<HTMLInputElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   useEffect(() => { if (new URLSearchParams(location.search).has('add')) addInput.current?.focus(); }, [!!doc]);
-  useEffect(() => { setOpenId(null); setShowDone(false); }, [view]);
+  useEffect(() => { setOpenId(null); setCompletionOverride(undefined); }, [view]);
   // single keys on this screen: N writes a task, / searches, X starts or ends picking several (not while typing)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -318,7 +320,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
       }
       return { ...b, items: next };
     });
-    if (sort !== 'manual') { setSort('manual'); store.set('sc-tasks-sort', 'manual'); }
+    if (sort !== 'manual') setSort('manual');
   };
   /** Dropped on the side column: into a list, given a tag, starred, due today, started, or done. */
   const dropOn = (t: Item, v: string) => {
@@ -581,7 +583,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
 <SettingRow id="s-capture-list" title={T.researchSettings.capture} about={T.researchSettings.captureAbout}><select className="input" value={lists.some(l => l.id === settings.defaultCaptureList) ? settings.defaultCaptureList : DEFAULT_LIST} onChange={e => updateSettings(s => ({...s, defaultCaptureList:e.target.value}))}>{lists.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></SettingRow>
 <SettingRow id="s-task-position" title={T.researchSettings.position} about={T.researchSettings.positionAbout} body={<ol className="set-note">{[1, 2, 3].map(n => <li key={n}>{n === ((settings.newTaskPosition ?? 'bottom') === 'top' ? 1 : 3) ? T.settingsUi.taskPreviewNew : T.settingsUi.taskPreviewExisting}</li>)}</ol>}><div className="segmented" role="group" aria-labelledby="s-task-position">{(['top','bottom'] as const).map(p => <button type="button" key={p} aria-pressed={(settings.newTaskPosition ?? 'bottom') === p} onClick={() => updateSettings(s => ({...s,newTaskPosition:p}))}>{T.researchSettings[p]}</button>)}</div></SettingRow></div><button type="button" className="btn ghost" onClick={() => { setToolsOpen(false); setEditingFilter(newFilterDraft()); }}>{T.tkFilterNew}</button><label className="tk-sort">
               <span className="sr-only">{T.tkSortLabel}</span>
-              <select className="input" value={sort} onChange={(e) => { setSort(e.target.value as Sort); store.set('sc-tasks-sort', e.target.value); setToolsOpen(false); }}>
+              <select className="input" value={sort} onChange={(e) => { setSort(e.target.value as Sort); setToolsOpen(false); }}>
                 {SORTS.map((s) => <option key={s} value={s}>{T.tkSorts[s]}</option>)}
               </select>
             </label></Pop></details>
@@ -614,7 +616,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
           {view !== 'trash' && doc && shown.length === 0 && <p className="empty tk-empty">{q.trim() ? T.tkNoMatch : T.tkEmpty[view as keyof typeof T.tkEmpty] ?? T.tkEmpty.list}</p>}
           {(doneHere.length > 0 || (view === 'completed' && shown.length > 0)) && (
             <div className="tk-done-bar">
-              {view !== 'completed' && <button type="button" className="card-link quiet" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>{T.tkCompletedN(doneHere.length, showDone)}</button>}
+              {view !== 'completed' && <button type="button" className="card-link quiet" aria-expanded={showDone} onClick={() => setCompletionOverride({ view, show: !showDone })}>{T.tkCompletedN(doneHere.length, showDone)}</button>}
               <button type="button" className="card-link quiet" onClick={reopenDone}>{T.tkReopenDone}</button>
               <button type="button" className="card-link quiet" onClick={clearDone}>{T.tkDeleteDone}</button>
             </div>

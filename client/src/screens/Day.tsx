@@ -445,7 +445,7 @@ export function Day({ date }: { date: string }) {
       <div className="spread">
         <div className="page-left">
           <section className="panel capture" data-tour="capture" data-anim>
-            <section className="day-tasks" aria-labelledby="tasks-h">
+            <section className="day-tasks" aria-labelledby="tasks-h" style={settings.views?.day?.notes === false ? { gridColumn: '1 / -1' } : undefined}>
               <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <h2 id="tasks-h">{T.tasks}</h2>
                 <span className="meta num">{(day.tasks.length + incoming.length) ? T.tasksDone(day.tasks.filter((x) => x.done).length, day.tasks.length + incoming.length) : ''}</span>
@@ -475,14 +475,14 @@ export function Day({ date }: { date: string }) {
               <InboxPicker open={pickInbox} onClose={() => setPickInbox(false)}
                 onTake={(items) => update((d) => ({ ...d, tasks: [...d.tasks, ...items] }))} />
             </section>
-            <section className="day-notes" aria-labelledby="notes-h">
+            {settings.views?.day?.notes !== false && <section className="day-notes" aria-labelledby="notes-h">
               <h2 id="notes-h">{T.notes}</h2>
               <ProseArea className="notes-area" aria-labelledby="notes-h" value={day.notes}
                 placeholder={T.notesPh}
                 onChange={(e) => update((d) => ({ ...d, notes: e.target.value }))} />
-            </section>
+            </section>}
           </section>
-          <MetricsBox day={day} date={date} defs={settings.metrics.filter(m => !m.archived)} update={update} />
+          {settings.views?.day?.metrics !== false && <MetricsBox day={day} date={date} defs={settings.metrics.filter(m => !m.archived)} update={update} />}
         </div>
 
         <section className="panel plan page-right" aria-labelledby="plan-h" data-tour="grid" data-anim>
