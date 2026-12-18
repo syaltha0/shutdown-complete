@@ -113,21 +113,36 @@ try {
   assert.equal(await page.locator('.tabbar button').last().innerText(), 'More');
   console.log('PASS rail visibility, keyboard reorder and phone slots');
 
-  // names in the sidebar: the rail widens and each shortcut shows its name; off again returns the icon rail
+  // the sidebar: on hover by default (opens over the page, which does not move), always open, or icons only
   await page.setViewportSize(desktop);
-  await row('s-rail-labels').getByRole('switch').check();
+  const railWidth = () => page.locator('nav.rail').evaluate(el => Math.round(el.getBoundingClientRect().width));
+  const mainLeft = () => page.locator('main.canvas').evaluate(el => Math.round(el.getBoundingClientRect().left));
+  const homeName = page.locator('nav.rail a.rail-item[href="/"] .label');
+  assert.equal(await row('s-rail-mode').getByRole('button', { name: 'On hover' }).getAttribute('aria-pressed'), 'true');
+  await page.locator('.app.app-rail-hover').waitFor();
+  const left = await mainLeft();
+  await page.locator('nav.rail a.rail-item[href="/"]').hover();
+  await page.waitForFunction(() => document.querySelector('nav.rail').getBoundingClientRect().width > 190);
+  assert.equal(await homeName.isVisible(), true);
+  assert.equal(await mainLeft(), left, 'the page does not move');
+  await page.mouse.move(900, 500);
+  await page.waitForFunction(() => document.querySelector('nav.rail').getBoundingClientRect().width < 60);
+  await press('s-rail-mode', 'Always open');
   await saveSettings(page);
   await page.locator('.app.app-rail-labels').waitFor();
-  const railWidth = () => page.locator('nav.rail').evaluate(el => Math.round(el.getBoundingClientRect().width));
   assert.equal(await railWidth(), 184);
-  const homeName = page.locator('nav.rail a.rail-item[href="/"] .label');
-  assert.equal(await homeName.isVisible(), true);
   assert.equal(await page.locator('nav.rail a.rail-item .label').evaluateAll(els => els.every(el => el.scrollWidth <= el.clientWidth + 1)), true);
-  await row('s-rail-labels').getByRole('switch').uncheck();
+  await press('s-rail-mode', 'Icons');
   await saveSettings(page);
+  await page.locator('.app.app-rail-icons').waitFor();
+  await page.locator('nav.rail a.rail-item[href="/"]').hover();
+  await page.waitForTimeout(500);
   assert.equal(await railWidth(), 56);
+  await press('s-rail-mode', 'On hover');
+  await saveSettings(page);
+  assert.equal((await api.get('settings')).value.nav.rail, 'hover');
   await page.setViewportSize(phone);
-  console.log('PASS names in the sidebar');
+  console.log('PASS sidebar modes');
 
   await press('s-start-screen', 'Today');
   await row('s-block-length').locator('select').selectOption('45');

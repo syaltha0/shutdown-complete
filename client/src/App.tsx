@@ -8,7 +8,7 @@ import type { HomeField } from './lib/drafts';
 import { OfflineQueue } from './components/OfflineQueue';
 import { SyncDetailsProvider } from './components/SyncDetails';
 import { ConflictDraft } from './components/ConflictDraft';
-import { defaultSettings, fixedRailItem, navItemEnabled, phoneSlots, railOrder, type Settings } from './lib/model';
+import { defaultSettings, fixedRailItem, navItemEnabled, phoneSlots, railMode, railOrder, type Settings } from './lib/model';
 import { dict, getLang, setLang, useT } from './lib/i18n';
 import { useA } from './lib/i18n-auth';
 import { ScreenLoading } from './components/Common';
@@ -399,7 +399,7 @@ function Shell() {
   const moreActive = phoneMore.some((x) => x.id === r?.nav);
 
   return (
-    <div className={settings.nav?.labels ? 'app app-rail-labels' : 'app'}>
+    <div className={`app app-rail-${railMode(settings) === 'open' ? 'labels' : railMode(settings)}`}>
       <nav className={personaItems.length ? 'rail rail-expanded' : 'rail'} aria-label="Shutdown Complete">
         <a href="/" className="mark" onClick={onLinkClick} title="Shutdown Complete">
           <Mark /><span className="sr-only">Shutdown Complete</span>

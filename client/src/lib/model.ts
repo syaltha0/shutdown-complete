@@ -406,9 +406,14 @@ export interface NavigationPreferences {
   order?: string[];
   hidden?: string[];
   phone?: string[];
-  /** the desktop sidebar shows each shortcut's name beside its icon (wider rail) */
+  /** the desktop sidebar: icons only, opening over the page on hover (default), or always open with names */
+  rail?: RailMode;
+  /** earlier form of rail: 'open' */
   labels?: boolean;
 }
+
+export type RailMode = 'icons' | 'hover' | 'open';
+export const railMode = (s: { nav?: NavigationPreferences }): RailMode => s.nav?.rail ?? (s.nav?.labels ? 'open' : 'hover');
 
 export const RAIL_ITEMS = [
   'home', 'inbox', 'day', 'week', 'month', 'year', 'quarter', 'search', 'focus',

@@ -190,3 +190,27 @@ textarea.input { height: auto; padding: 8px 12px; line-height: 20px; resize: ver
   .app-rail-labels .rail-item .tip { display: none; }
   .app-rail-labels .rail .bottom button.rail-item { text-align: start; padding-inline: 11px; }
 }
+
+/* Sidebar "on hover" (the default): the icon rail opens to the right over the page, names beside the icons, after a short
+   pause so a pointer passing by does not open it; keyboard focus inside opens it too. The page never moves. */
+@media (min-width: 861px) and (hover: hover) {
+  .app-rail-hover .rail {
+    width: var(--rail-width); justify-self: start; align-items: stretch; padding-inline: 8px; overflow: hidden;
+    transition: width 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+  }
+  .app-rail-hover .rail .mark { align-self: flex-start; margin-inline-start: 2px; }
+  .app-rail-hover .rail .sep { align-self: flex-start; margin-inline-start: 10px; }
+  .app-rail-hover .rail-group, .app-rail-hover .rail .bottom { justify-items: stretch; }
+  .app-rail-hover .rail-item { width: auto; min-width: 40px; grid-template-columns: 40px minmax(0, 1fr); place-items: center start; justify-items: center start; overflow: hidden; }
+  .app-rail-hover .rail-item > svg { justify-self: center; }
+  .app-rail-hover .rail-item .label { position: static; width: auto; height: auto; clip: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-small); opacity: 0; transition: opacity 120ms var(--ease-out); }
+  .app-rail-hover .rail-item .tip { display: none; }
+  .app-rail-hover .rail-item .count { right: auto; left: 22px; }
+  .app-rail-hover .rail:is(:hover, :has(:focus-visible)) {
+    width: 200px; z-index: 30; box-shadow: var(--overlay-shadow, 0 12px 32px rgb(0 0 0 / 10%));
+    transition-delay: 140ms;
+  }
+  .app-rail-hover .rail:is(:hover, :has(:focus-visible)) .rail-item .label { opacity: 1; transition-delay: 200ms; }
+  :root[data-motion="reduce"] .app-rail-hover .rail,
+  :root[data-motion="reduce"] .app-rail-hover .rail-item .label { transition: none; }
+}
