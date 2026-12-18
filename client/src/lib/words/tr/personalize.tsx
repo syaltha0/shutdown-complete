@@ -15,7 +15,7 @@ export const personalize: typeof EnglishArea = {
     pageViews: {
       day: 'Gün',
       dayNotes: ['Gün notları', 'Günlük görevlerle birlikte not alanını da göster.'],
-      dayMetrics: ['Günlük metrikler', 'Günlük ölçümlerini kaydettiğin kartı göster.'],
+      dayMetrics: ['Günlük metrikler', 'Günlük metriklerini girdiğin kartı göster.'],
       weekNotes: ['Hafta notları', 'Haftalık planda not alanını göster.'],
       weekGoals: ['Çeyrek hedefleri', 'Haftanı planlarken çeyrek hedeflerini de gör.'],
       monthNotes: ['Ay notları', 'Not kartını aylık takvimin yanında göster.'],
