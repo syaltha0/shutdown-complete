@@ -37,6 +37,7 @@ export const personalize = {
     densities: { comfortable: 'Comfortable', compact: 'Compact' },
     accent: 'Accent colour', accentAbout: 'The one colour the planner uses for your key figures and today. Graphite keeps everything grey.',
     accents: { blue: 'Blue', teal: 'Teal', violet: 'Violet', amber: 'Amber', rose: 'Rose', graphite: 'Graphite' },
+    railLabels: 'Names in the sidebar', railLabelsAbout: 'Show each shortcut’s name beside its icon on a computer. The sidebar gets wider.',
     rail: 'Desktop sidebar',
     railAbout: 'Reorder shortcuts and choose which ones appear.',
     phone: 'Phone tab bar',

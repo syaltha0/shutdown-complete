@@ -38,6 +38,7 @@ export const personalize: typeof EnglishArea = {
     densities: { comfortable: 'Ferah', compact: 'Kompakt' },
     accent: 'Vurgu rengi', accentAbout: 'Planlayıcının önemli sayılar ve bugün için kullandığı tek renk. Grafit her şeyi gri tutar.',
     accents: { blue: 'Mavi', teal: 'Camgöbeği', violet: 'Mor', amber: 'Kehribar', rose: 'Gül', graphite: 'Grafit' },
+    railLabels: 'Yan menüde adlar', railLabelsAbout: 'Bilgisayarda her kısayolun adını simgesinin yanında göster. Yan menü genişler.',
     rail: 'Yan menü',
     railAbout: 'Bilgisayarda hangi kısayolların hangi sırayla görüneceğini seç.',
     phone: 'Telefonda alt çubuk',

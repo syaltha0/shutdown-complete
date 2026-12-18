@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useSettings } from '../../App';
 import { IconDown, IconGrip, IconUp } from '../../components/Icons';
 import { Segmented } from '../../components/Segmented';
-import { SettingDisclosure, SettingRow, Switch } from '../../components/SettingRow';
+import { SettingDisclosure, SettingRow, Switch, SwitchRow } from '../../components/SettingRow';
 import { useT } from '../../lib/i18n';
 import { fixedRailItem, navItemEnabled, phoneSlots, railOrder, RAIL_ITEMS } from '../../lib/model';
 import { settingMetadata } from '../../lib/settingMetadata';
@@ -47,6 +47,8 @@ export function NavigationSettings() {
         {(['home', 'day'] as const).map(v => <button key={v} type="button" aria-pressed={(settings.startScreen ?? 'home') === v} onClick={() => update(s => ({ ...s, startScreen: v }))}>{v === 'home' ? T.nav.home : T.nav.today}</button>)}
       </Segmented>
     </SettingRow>
+    <SwitchRow id="s-rail-labels" {...settingMetadata()['s-rail-labels']} checked={settings.nav?.labels === true}
+      onChange={labels => update(s => ({ ...s, nav: { ...s.nav, labels: labels || undefined } }))} />
     <SettingDisclosure id="s-rail" {...settingMetadata()['s-rail']}>
       <ul className="personalize-rail">
         {rail.map((id, index) => <li key={id} data-rail-item={id}

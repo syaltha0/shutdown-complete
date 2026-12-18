@@ -177,3 +177,16 @@ textarea.input { height: auto; padding: 8px 12px; line-height: 20px; resize: ver
 @media (pointer: coarse) {
   :root[data-density="compact"] { --row-height: 44px; --check-row-inset: 11px; }
 }
+
+/* Names in the sidebar (Personalize → Navigation): a wider desktop rail, each shortcut an icon and its name; the phone tab bar is unchanged */
+@media (min-width: 861px) {
+  .app-rail-labels { --rail-width: 184px; }
+  .app-rail-labels .rail { align-items: stretch; padding-inline: 10px; }
+  .app-rail-labels .rail .mark { margin-inline-start: 2px; }
+  .app-rail-labels .rail-group, .app-rail-labels .rail .bottom { justify-items: stretch; }
+  .app-rail-labels .rail .sep { align-self: center; }
+  .app-rail-labels .rail-item { width: auto; grid-template-columns: 18px minmax(0, 1fr); justify-content: start; justify-items: start; column-gap: 12px; padding-inline: 11px; }
+  .app-rail-labels .rail-item .label { position: static; width: auto; height: auto; clip: auto; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-small); line-height: 1.2; }
+  .app-rail-labels .rail-item .tip { display: none; }
+  .app-rail-labels .rail .bottom button.rail-item { text-align: start; padding-inline: 11px; }
+}

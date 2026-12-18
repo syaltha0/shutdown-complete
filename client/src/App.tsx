@@ -399,7 +399,7 @@ function Shell() {
   const moreActive = phoneMore.some((x) => x.id === r?.nav);
 
   return (
-    <div className="app">
+    <div className={settings.nav?.labels ? 'app app-rail-labels' : 'app'}>
       <nav className={personaItems.length ? 'rail rail-expanded' : 'rail'} aria-label="Shutdown Complete">
         <a href="/" className="mark" onClick={onLinkClick} title="Shutdown Complete">
           <Mark /><span className="sr-only">Shutdown Complete</span>
@@ -412,7 +412,7 @@ function Shell() {
         </>}
         <div className="bottom">
           {/* the keyboard shortcuts, one click away for those who never press ? (user, 2026-11-17) */}
-          <button type="button" className="rail-item rail-keys" onClick={() => window.dispatchEvent(new CustomEvent('sc:help'))} aria-label={`${T.keys.title} (?)`}><IconKeyboard /><span className="tip" aria-hidden="true">{T.keys.title} · ?</span></button>
+          <button type="button" className="rail-item rail-keys" onClick={() => window.dispatchEvent(new CustomEvent('sc:help'))} aria-label={`${T.keys.title} (?)`}><IconKeyboard /><span className="label" aria-hidden="true">{T.keys.title}</span><span className="tip" aria-hidden="true">{T.keys.title} · ?</span></button>
           {!customRailOrder && link(settingsItem)}
         </div>
       </nav>
