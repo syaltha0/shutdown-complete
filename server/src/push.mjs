@@ -120,6 +120,17 @@ export function habitsDue(settings, date, minute, dayOf) {
   return out;
 }
 
+/** Routines to remind of now: suggested for this weekday (Monday = 0) at a time that has just come, not yet done today (pure; unit tested). */
+export function routinesDue(doc, date, minute, weekday) {
+  const done = new Set(Array.isArray(doc?.log?.[date]) ? doc.log[date] : []);
+  return (Array.isArray(doc?.routines) ? doc.routines : []).filter((r) => {
+    if (!r || typeof r.time !== 'string' || !/^\d{2}:\d{2}$/.test(r.time) || !Array.isArray(r.days) || !r.days.includes(weekday)) return false;
+    if (!Array.isArray(r.steps) || !r.steps.length || done.has(r.id)) return false;
+    const d = minute - minutes(r.time);
+    return d >= 0 && d < DAILY_WINDOW;
+  });
+}
+
 export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto:admin@example.com', send = fetch, clock = Date.now, timers = true } = {}) {
   let keys = db.meta.get('vapid');
   if (!keys) { keys = JSON.stringify(vapidKeys()); db.meta.set('vapid', keys); }
@@ -211,6 +222,15 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
     for (const [time, count] of groups) await deliver(sub, `habit:${local.date}:${time}`, { type: 'habit', n: Math.min(count, 99) }, 1800, at);
   }
 
+  /** Routines with a suggested time: one push per time when their feature is on (only the count leaves the server). */
+  async function routines(sub, settings, local, at) {
+    if (settings?.features?.routines !== true) return;
+    const due = routinesDue(db.docs.get(sub.user_id, 'routines')?.value, local.date, local.minute, (local.weekday + 6) % 7);
+    const groups = new Map();
+    for (const r of due) groups.set(r.time, (groups.get(r.time) ?? 0) + 1);
+    for (const [time, count] of groups) await deliver(sub, `routine:${local.date}:${time}`, { type: 'routine', n: Math.min(count, 99) }, 1800, at);
+  }
+
   async function check(sub, at) {
     try {
       const settings = db.docs.get(sub.user_id, 'settings')?.value;
@@ -222,6 +242,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
       await focus(sub, settings, local, at);
       await daily(sub, settings, local, at);
       await habits(sub, settings, local, at);
+      await routines(sub, settings, local, at);
     } catch { /* one malformed document must not stop reminders for other accounts */ }
   }
 

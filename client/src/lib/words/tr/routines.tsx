@@ -3,6 +3,7 @@ import type { routines as EnglishArea } from '../en/routines';
 
 export const routines: typeof EnglishArea = {
   routines: {
+    pushTitle: 'Rutin zamanı', pushOne: 'Şimdi için planlı bir rutinin var.', pushMany: 'Şimdi için planlı {n} rutinin var.',
     title: 'Rutinler',
     today: 'Bugünün rutinleri',
     startRoutine: (name) => `${name} rutinini başlat`,

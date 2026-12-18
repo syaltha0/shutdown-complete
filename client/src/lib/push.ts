@@ -12,6 +12,7 @@ export function pushWords(T: Words) {
     morning: { title: p.morningTitle, body: p.morningBody, bodyOne: p.morningOne, bodyMany: p.morningMany, tasks: T.morningTasks.body, bills: T.bills.morningPush },
     evening: { title: p.eveningTitle, body: p.eveningBody },
     habit: { title: p.habitTitle, body: p.habitBody, bodyOne: p.habitOne, bodyMany: p.habitMany },
+    routine: { title: T.routines.pushTitle, body: T.routines.pushOne, bodyOne: T.routines.pushOne, bodyMany: T.routines.pushMany },
   };
 }
 export async function sendPushWords(T: Words) {

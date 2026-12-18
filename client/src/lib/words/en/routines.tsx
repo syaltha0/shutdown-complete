@@ -2,6 +2,7 @@
 
 export const routines = {
   routines: {
+    pushTitle: 'Routine time', pushOne: 'A routine is planned for now.', pushMany: '{n} routines are planned for now.',
     title: 'Routines',
     today: 'Routines today',
     startRoutine: (name: string) => `Start ${name}`,

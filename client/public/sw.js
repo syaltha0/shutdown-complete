@@ -101,6 +101,7 @@ const KINDS = {
   'focus-end': { tag: 'focus', url: () => '/focus', go: 'break', quiet: true },
   'break-end': { tag: 'focus', url: () => '/focus', go: 'focus', quiet: true },
   morning: { tag: 'plan', url: (date) => `/day/${date}` },
+  routine: { tag: 'routine', url: () => '/routines' },
   evening: { tag: 'plan', url: (date) => `/shutdown/${date}` },
   habit: { tag: 'habit', url: () => '/habits' },
 };

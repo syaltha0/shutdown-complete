@@ -231,3 +231,18 @@ test('the morning reminder counts bills due today that need paying by hand, only
   t.put(t.user.id, 'bills', bills);
   await t.svc.tick(new Date('2026-11-12T05:30:00Z')); assert.deepEqual(t.log.map((x) => x.payload), [{ type: 'morning', bills: 1 }]);
 });
+
+test('a routine with a suggested time reminds on its days until it is done, only with Routines on', async () => {
+  const routines = { routines: [{ id: 'r', name: 'Morning', steps: [{ id: 's', text: 'Water' }], days: [3], time: '08:30' }], log: {} };
+  const off = setup({ settings: {} });
+  off.put(off.user.id, 'routines', routines);
+  await off.svc.tick(new Date('2026-11-12T05:30:00Z')); assert.equal(off.log.length, 0);
+  const s = setup({ settings: { features: { routines: true } } });
+  s.put(s.user.id, 'routines', routines);
+  await s.svc.tick(new Date('2026-11-12T05:30:00Z')); assert.deepEqual(s.log.map((x) => x.payload), [{ type: 'routine', n: 1 }]);
+  s.log.length = 0;
+  await s.svc.tick(new Date('2026-11-13T05:30:00Z')); assert.equal(s.log.length, 0); // Friday is not one of its days
+  const done = setup({ settings: { features: { routines: true } } });
+  done.put(done.user.id, 'routines', { ...routines, log: { '2026-11-12': ['r'] } });
+  await done.svc.tick(new Date('2026-11-12T05:30:00Z')); assert.equal(done.log.length, 0);
+});
