@@ -10,7 +10,7 @@ export const shared = {
   palette: { syntax: 'Go: 12 Nov or week 47 · Block 3pm 1h deep Draft · Task: Report tomorrow 10am · Capture: An idea', sections: {"workday":"Settings: Working hours and day start capacity","notifications":"Settings: Notifications","focus":"Focus settings","data":"Settings: Data"},"title":"Command palette","placeholder":"Search commands or dates…","none":"No commands found","task":"Add task","capture":"Capture","date":"Go to date","start":"Start focus","pause":"Pause focus","resume":"Resume focus","skip":"Skip phase","reset":"Reset cycle","theme":"Toggle theme","motion":"Toggle reduced motion","error":"Could not save. Try again.","preview":"Preview","go":"Go","add":"Add","blockWord":"Block","taskWord":"Task","added":(what: string) => `Added: ${what}`,"taskAliases":["task","add task","g\u00f6rev ekle"],"captureAliases":["capture","yakala"]},
   publication: {
     title: 'Calendar subscription',
-    about: 'Read-only active plans: 7 days back and 30 days ahead. Keep the address private; it is shown only once. Renewing invalidates the previous address.',
+    about: 'Read-only active plans: 7 days back and 30 days ahead, with unpaid bills and upcoming assessments when Bills or Grades is on. Keep the address private; it is shown only once. Renewing invalidates the previous address.',
     create: 'Create address',
     renew: 'Renew address',
     disable: 'Disable subscription',

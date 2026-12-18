@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { zonedToUtc } from './calendar.mjs';
 import { icsEscape as esc, icsFold as fold } from './vtodo.mjs';
+import { occurrences } from './bill-recur.mjs';
 const date = (d) => d.replaceAll('-', '');
 const shift = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const clock = (d, min, zone) => {
@@ -57,6 +58,31 @@ export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy =
       if (privateIds.has(t.id) || !t.due || t.due < from || t.due > to || seen.has(t.id)) continue;
       seen.add(t.id);
       event(`task-${t.id}@shutdown-complete`, t.text, [`DTSTART;VALUE=DATE:${date(t.due)}`, `DTEND;VALUE=DATE:${date(shift(t.due, 1))}`]);
+    }
+  }
+  // with Bills or Grades turned on, unpaid bills' due dates and dated assessments come along as all-day events
+  // (never in a busy-only feed: they would say more than 'busy')
+  if (!busy) {
+    const doc = (k) => docs.find((x) => x.key === k)?.value;
+    const features = doc('settings')?.features ?? {};
+    const allDay = (uid, title, d, description) => event(uid, title, [`DTSTART;VALUE=DATE:${date(d)}`, `DTEND;VALUE=DATE:${date(shift(d, 1))}`,
+      'TRANSP:TRANSPARENT', ...(description ? [`DESCRIPTION:${esc(description)}`] : [])]);
+    const bills = features.bills === true ? doc('bills') : null;
+    for (const bill of Array.isArray(bills?.items) ? bills.items : []) {
+      if (!bill || typeof bill.anchor !== 'string' || typeof bill.name !== 'string') continue;
+      for (const d of occurrences(bill, today, to)) {
+        if ((bill.paid ?? []).includes(d)) continue;
+        const amount = Number.isFinite(bill.amount) && bills.currency ? new Intl.NumberFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { style: 'currency', currency: bills.currency }).format(bill.amount) : '';
+        allDay(`bill-${bill.id}-${d}@shutdown-complete`, bill.name, d, amount);
+      }
+    }
+    const courses = features.grades === true ? doc('courses')?.courses : null;
+    for (const course of Array.isArray(courses) ? courses : []) {
+      if (!course || course.archived) continue;
+      for (const part of Array.isArray(course.parts) ? course.parts : []) {
+        if (!part?.date || part.score != null || part.date < today || part.date > to) continue;
+        allDay(`grade-${course.id}-${part.id}@shutdown-complete`, `${course.name || ''} · ${part.name || ''}`.trim(), part.date);
+      }
     }
   }
   return [...lines, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';

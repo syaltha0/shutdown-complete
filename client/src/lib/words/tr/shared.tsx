@@ -10,7 +10,7 @@ export const shared: typeof EnglishArea = {
   palette: { syntax: 'Git: 12 Kasım ya da hafta 47 · Blok 15:00 1s derin Taslak · Görev ekle: Rapor yarın 10:00 · Yakala: Bir fikir', sections: {"workday":"Ayarlar: Çalışma saatleri, gün başlangıcı ve kapasite","notifications":"Ayarlar: Bildirimler","focus":"Odak ayarları","data":"Ayarlar: Veriler"},"title":"Komut paleti","placeholder":"Komut veya tarih ara…","none":"Komut bulunamadı","task":"Görev ekle","capture":"Yakala","date":"Tarihe git","start":"Odak başlat","pause":"Odağı duraklat","resume":"Odağa devam et","skip":"Aşamayı atla","reset":"Döngüyü sıfırla","theme":"Temayı değiştir","motion":"Azaltılmış hareketi değiştir","error":"Kaydedilemedi. Yeniden dene.","preview":"Önizleme","go":"Git","add":"Ekle","blockWord":"Blok","taskWord":"Görev","added":(what: string) => `Eklendi: ${what}`,"taskAliases":["task","add task","görev ekle"],"captureAliases":["capture","yakala"]},
   publication: {
     title: 'Takvim aboneliği',
-    about: 'Son 7 günün ve önümüzdeki 30 günün planları, salt okunur. Adresi kimseyle paylaşma; yalnızca bir kez gösterilir. Yenilersen eski adres çalışmaz.',
+    about: 'Son 7 günün ve önümüzdeki 30 günün planları, salt okunur; Faturalar ya da Ders notları açıksa ödenmemiş faturalar ve yaklaşan değerlendirmeler de eklenir. Adresi kimseyle paylaşma; yalnızca bir kez gösterilir. Yenilersen eski adres çalışmaz.',
     create: 'Adres oluştur',
     renew: 'Adresi yenile',
     disable: 'Aboneliği kapat',

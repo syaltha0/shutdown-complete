@@ -108,3 +108,27 @@ test('detailed publication hides private and confidential tasks and their linked
   assert.equal(blocksOnly.length, 5);
   assert.equal(blocksOnly.filter((e) => e.includes('SUMMARY:Busy\r\n')).length, 3);
 });
+
+test('bills due and dated assessments join the feed only with their feature on and never in a busy-only feed', async () => {
+  const { plannerIcs } = await import('../src/publication.mjs');
+  const now = new Date('2026-12-18T10:00:00Z');
+  const data = (features) => [
+    { key: 'settings', value: { features } },
+    { key: 'bills', value: { currency: 'EUR', items: [
+      { id: 'rent', name: 'Rent', amount: 650, cycle: 'monthly', anchor: '2026-12-20', kind: 'bill', paid: [] },
+      { id: 'phone', name: 'Phone', amount: 20, cycle: 'monthly', anchor: '2026-12-22', kind: 'bill', paid: ['2026-12-22'] },
+    ] } },
+    { key: 'courses', value: { courses: [{ id: 'c', name: 'Calculus', parts: [
+      { id: 'final', name: 'Final', weight: 60, date: '2026-12-28' }, { id: 'quiz', name: 'Quiz', weight: 40, date: '2026-12-21', score: 80 },
+    ] }] } },
+  ];
+  const on = plannerIcs(data({ bills: true, grades: true }), 'Europe/Istanbul', false, now, { lang: 'en' });
+  assert.match(on, /UID:bill-rent-2026-12-20@shutdown-complete/);
+  assert.match(on, /SUMMARY:Calculus · Final/);
+  assert.doesNotMatch(on, /Phone/, 'a paid bill stays out');
+  assert.doesNotMatch(on, /Quiz/, 'a scored assessment stays out');
+  const off = plannerIcs(data({}), 'Europe/Istanbul', false, now, { lang: 'en' });
+  assert.doesNotMatch(off, /Rent|Calculus/);
+  const busy = plannerIcs(data({ bills: true, grades: true }), 'Europe/Istanbul', false, now, { busy: true, lang: 'en', uidSecret: 'x' });
+  assert.doesNotMatch(busy, /Rent|Calculus/);
+});
