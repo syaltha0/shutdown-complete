@@ -378,6 +378,9 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
 @media (max-width: 700px) {
   /* the save status stays on the subtitle's line instead of a line of its own */
   .settings-frame > .title-row { flex-direction: row; align-items: flex-end; }
+  /* the closed search button sits beside the heading instead of on a line of its own; open, it takes the full width */
+  .settings-frame > .title-row > div:not(.settings-search) { flex: 1 1 0; min-width: 0; }
+  .settings-frame > .title-row > .settings-search:not(.is-open) { flex: none; align-self: flex-start; }
 }
 .exception-anchor { z-index: 30; }
 .exception-pop { padding: 12px; }
