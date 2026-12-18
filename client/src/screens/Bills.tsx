@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { confirmAction } from '../components/ConfirmDialog';
-import { IconArchive, IconLeft, IconPencil, IconPlus, IconRight, IconTrash, IconUnarchive } from '../components/Icons';
+import { IconArchive, IconCaret, IconOk, IconSearch, IconLeft, IconPencil, IconPlus, IconRight, IconTrash, IconUnarchive } from '../components/Icons';
 import { Segmented } from '../components/Segmented';
 import { OverlayDialog } from '../components/OverlayDialog';
 import {
@@ -20,6 +20,42 @@ const cycles = ['weekly', 'monthly', 'quarterly', 'yearly'] as const;
 const kinds = ['bill', 'subscription'] as const;
 type BillFields = Omit<Bill, 'id' | 'paid' | 'archived'>;
 
+function CurrencyPicker({ currency, select, close }: {
+  currency: string;
+  select: (code: string) => void;
+  close: () => void;
+}) {
+  const { locale, bills: w } = useT();
+  const [query, setQuery] = useState('');
+  const names = useMemo(() => {
+    const display = new Intl.DisplayNames(locale, { type: 'currency' });
+    return [...new Set([currency, 'TRY', 'EUR', 'USD', 'GBP', ...currencies])]
+      .map(code => ({ code, name: display.of(code) ?? code }));
+  }, [currency, locale]);
+  const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
+  const term = normalize(query.trim());
+  const matches = names.filter(({ code, name }) => normalize(code + ' ' + name).includes(term));
+  return <OverlayDialog title={w.currency} onClose={close} className="currency-picker">
+    <div className="currency-query">
+      <IconSearch />
+      <input type="search" className="input" data-overlay-focus autoComplete="off"
+        aria-label={w.searchCurrency} placeholder={w.searchCurrency} value={query}
+        onChange={e => setQuery(e.target.value)}
+        onKeyDown={e => {
+          if (e.key === 'Enter' && matches.length === 1) { e.preventDefault(); select(matches[0].code); }
+        }} />
+    </div>
+    <p className="bills-muted">{w.currencyHelp}</p>
+    <div className="currency-list" key={term}>
+      {matches.map(({ code, name }) => <button key={code} type="button" aria-pressed={currency === code}
+        onClick={() => select(code)}>
+        <b>{code}</b><span>{name}</span>{currency === code && <IconOk />}
+      </button>)}
+      {!matches.length && <p role="status">{w.noCurrency}</p>}
+    </div>
+  </OverlayDialog>;
+}
+
 function BillEditor({ bill, today, currency, onSave, onClose }: {
   bill: Bill | null;
   today: string;
@@ -32,6 +68,8 @@ function BillEditor({ bill, today, currency, onSave, onClose }: {
   const [initialDate] = useState(() => bill
     ? occurrences({ ...bill, archived: false }, today, addBillDays(today, 366))[0] ?? bill.anchor
     : today);
+  const [kind, setKind] = useState(bill?.kind ?? 'bill');
+  const [endsOn, setEndsOn] = useState(bill?.endsOn ?? '');
   const [nextDue, setNextDue] = useState(initialDate);
   const [cycle, setCycle] = useState(bill?.cycle ?? 'monthly');
   const [error, setError] = useState('');
@@ -49,10 +87,10 @@ function BillEditor({ bill, today, currency, onSave, onClose }: {
     }
     onSave({
       name, amount, cycle, anchor,
-      kind: form.get('kind') as Bill['kind'],
+      kind,
       autopay: form.has('autopay'),
       note: String(form.get('note')).trim() || undefined,
-      endsOn: String(form.get('endsOn')) || undefined,
+      endsOn: endsOn || undefined,
     });
   }
 
@@ -62,37 +100,48 @@ function BillEditor({ bill, today, currency, onSave, onClose }: {
       <button className="btn primary" type="submit">{w.save}</button>
     </>}>
     <div className="bills-fields">
-      <label className="bills-wide">{w.name}
-        <input className="input" name="name" defaultValue={bill?.name} required maxLength={120} data-overlay-focus />
+      <Segmented className="bills-wide" role="group" aria-label={w.kind}>
+        {kinds.map(k => <button type="button" key={k} aria-pressed={kind === k}
+          onClick={() => setKind(k)}>{w.kinds[k]}</button>)}
+      </Segmented>
+      <label className="bill-field">{w.name}
+        <input className="input" name="name" defaultValue={bill?.name} required maxLength={120}
+          placeholder={w.nameHint[kind]} data-overlay-focus />
       </label>
-      <label>{w.amount(currency)}
-        <input className="input" name="amount" inputMode="decimal" defaultValue={bill?.amount} required />
+      <label className="bill-field">{w.amount(currency)}
+        <input className="input num" name="amount" inputMode="decimal" defaultValue={bill?.amount}
+          placeholder={new Intl.NumberFormat(t.locale, { minimumFractionDigits: 2 }).format(0)} required />
       </label>
-      <label>{w.kind}
-        <select className="input" name="kind" aria-label={w.kind} defaultValue={bill?.kind ?? 'bill'}>
-          {kinds.map(kind => <option value={kind} key={kind}>{w.kinds[kind]}</option>)}
-        </select>
+      <div className="bill-field bills-wide">
+        <span>{w.cycle}</span>
+        <Segmented role="group" aria-label={w.cycle}>
+          {cycles.map(c => <button type="button" key={c} aria-pressed={cycle === c}
+            onClick={() => setCycle(c)}>{w.cycles[c]}</button>)}
+        </Segmented>
+      </div>
+      <label className="bill-field">{w.nextDue}
+        <span className="bill-date">
+          <input className="input" type="date" name="anchor" required min="0001-01-01" max="9999-12-31"
+            aria-label={w.nextDue} value={nextDue} onChange={e => setNextDue(e.target.value)} />
+          {nextDue && <span aria-hidden="true">{fmtDay(nextDue, { day: 'numeric', month: 'long', year: 'numeric' })}</span>}
+        </span>
       </label>
-      <label>{w.cycle}
-        <select className="input" aria-label={w.cycle} value={cycle}
-          onChange={event => setCycle(event.target.value as Bill['cycle'])}>
-          {cycles.map(cycle => <option value={cycle} key={cycle}>{w.cycles[cycle]}</option>)}
-        </select>
+      <label className="bills-autopay">
+        {w.autopay}<input className="switch" type="checkbox" name="autopay" defaultChecked={bill?.autopay} />
       </label>
-      <label>{w.nextDue}
-        <input className="input" type="date" name="anchor" required min="0001-01-01" max="9999-12-31"
-          value={nextDue} onChange={event => setNextDue(event.target.value)} />
-      </label>
-      <label>{w.endsOn}
-        <input className="input" type="date" name="endsOn" max="9999-12-31"
-          min={anchor || '0001-01-01'} defaultValue={bill?.endsOn} />
-      </label>
-      <label className="bills-check bills-autopay">
-        <input type="checkbox" name="autopay" defaultChecked={bill?.autopay} />{w.autopay}
-      </label>
-      <label className="bills-wide">{w.note}
-        <textarea className="input" name="note" rows={2} maxLength={1000} defaultValue={bill?.note} />
-      </label>
+      <details className="bills-wide bill-extras" open={!!(bill?.endsOn || bill?.note)}>
+        <summary>{w.extraFields}<IconCaret /></summary>
+        <label className="bill-field">{w.endsOn}
+          <span className="bill-date">
+            <input className="input" type="date" name="endsOn" max="9999-12-31" aria-label={w.endsOn}
+              min={anchor || '0001-01-01'} value={endsOn} onChange={e => setEndsOn(e.target.value)} />
+            <span aria-hidden="true">{endsOn ? fmtDay(endsOn, { day: 'numeric', month: 'long', year: 'numeric' }) : w.noEnd}</span>
+          </span>
+        </label>
+        <label className="bill-field">{w.note}
+          <textarea className="input" name="note" rows={2} maxLength={1000} defaultValue={bill?.note} />
+        </label>
+      </details>
       {error && <p className="bills-wide bills-error" role="alert">{error}</p>}
     </div>
   </OverlayDialog>;
@@ -153,6 +202,7 @@ export function Bills() {
   const { value, status, update, retry } = useDoc<BillsDoc>('bills', emptyBills);
   const today = toISODate(new Date());
   const currentMonth = monthOf(today);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
   const [rolling, setRolling] = useState(false);
   const [unpaidOnly, setUnpaidOnly] = useState(false);
   const [selectedMonth, setMonth] = useState<string>();
@@ -206,16 +256,10 @@ export function Bills() {
     }
   }
 
-  const currencyField = <label className="bills-currency">
-    <span>{w.currency}</span>
-    <select className="input" value={currency} aria-label={w.currency} title={w.currencyHelp}
-      onChange={event => {
-        const selected = event.target.value;
-        void update(doc => ({ ...doc, currency: selected, items: trimPayments(doc.items, cutoff) }));
-      }}>
-      {currencies.map(code => <option value={code} key={code}>{code}</option>)}
-    </select>
-  </label>;
+  const currencyField = <button type="button" className="btn bills-currency" aria-haspopup="dialog"
+    aria-label={`${w.currency} · ${currency}`} onClick={() => setCurrencyOpen(true)}>
+    {currency}<IconCaret />
+  </button>;
 
   return <div className="bills-page m-list" ref={rows}>
     <div className="title-row bills-title">
@@ -223,7 +267,10 @@ export function Bills() {
         <h1>{w.title}</h1>
         {next && <p className="sub">{w.nextPayment(shortDate(next.date), next.bill.name, format(next.bill.amount))}</p>}
       </div>
-      {value && items.length > 0 && <button id="bills-add" type="button" className="btn primary" onClick={openAdd}><IconPlus />{w.add}</button>}
+      {value && <div className="bills-toolbar">
+        {currencyField}
+        {items.length > 0 && <button id="bills-add" type="button" className="btn primary" onClick={openAdd}><IconPlus />{w.add}</button>}
+      </div>}
     </div>
     {status === 'loading' && <p className="empty" role="status">{t.save.loading}</p>}
     {status === 'error' && <div className="notice error" role="status">
@@ -234,7 +281,6 @@ export function Bills() {
         <p>{w.empty}</p>
         <button id="bills-add" type="button" className="btn primary" onClick={openAdd}>{w.addFirst}</button>
       </div>
-      <div className="bills-empty-currency">{currencyField}</div>
     </> : <>
       <dl className="panel bills-summary">
         <div className="bills-primary"><dt>{w.remaining}</dt><dd>{format(current.remaining)}</dd></div>
@@ -279,7 +325,7 @@ export function Bills() {
         </section>
 
         <section className="panel bills-section" aria-labelledby="bills-all">
-          <div className="bills-section-head"><h2 id="bills-all">{w.all}</h2>{currencyField}</div>
+          <div className="bills-section-head"><h2 id="bills-all">{w.all}</h2><span className="bills-muted num">{w.records(items.length)}</span></div>
           <ul className="bills-list bills-management">
             {items.map(bill => <li className="bills-row bills-managed-row" key={bill.id} data-motion-row={bill.id}>
               <div className="bills-detail">
@@ -306,6 +352,10 @@ export function Bills() {
         </section>
       </div>
     </>)}
+    {currencyOpen && <CurrencyPicker currency={currency} close={() => setCurrencyOpen(false)} select={code => {
+      if (code !== currency) void update(doc => ({ ...doc, currency: code, items: trimPayments(doc.items, cutoff) }));
+      setCurrencyOpen(false);
+    }} />}
     {editor && <BillEditor bill={editor.bill} today={today} currency={currency} onSave={save} onClose={() => setEditor(undefined)} />}
   </div>;
 }

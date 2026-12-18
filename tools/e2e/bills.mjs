@@ -76,8 +76,8 @@ try {
     await form.getByLabel('Name', { exact: true }).fill(name);
     await form.getByLabel('Amount (EUR)').fill(amount);
     await form.getByLabel('Next due date').fill(date);
-    await form.getByLabel('Frequency').selectOption(cycle);
-    await form.getByLabel('Type', { exact: true }).selectOption(kind);
+    await form.getByRole('group', { name: 'Frequency' }).getByRole('button', { name: cycle, exact: false }).click();
+    await form.getByRole('group', { name: 'Type' }).getByRole('button', { name: kind, exact: false }).click();
     await form.getByRole('button', { name: 'Save', exact: true }).click();
     await form.waitFor({ state: 'hidden' });
   }
@@ -85,7 +85,7 @@ try {
   await page.goto(`${server.url}/bills`);
   await screen.getByRole('heading', { name: 'Bills & subscriptions', level: 1 }).waitFor();
   await button('Add your first bill').waitFor();
-  assert.equal(await screen.getByLabel('Currency').inputValue(), 'EUR');
+  assert.equal(await screen.locator('.bills-currency').innerText(), 'EUR');
   await capture('empty');
   await button('Add your first bill').click();
   const addSheet = dialog('Add a bill');
@@ -121,6 +121,19 @@ try {
   assert.equal(await upcoming.getByText('Streaming subscription', { exact: true }).count(), 0);
   await saved(value => value.items.find(bill => bill.name === 'Rent')?.paid.includes('2026-05-18'));
   await button('Monthly').click();
+  for (const [width, height] of [[1920, 1080], [1440, 900], [1366, 768], [1280, 650], [861, 600]]) {
+    await page.setViewportSize({ width, height });
+    const layout = await screen.evaluate(el => {
+      const [left, right] = [...el.querySelectorAll('.bills-columns > .panel')].map(panel => panel.getBoundingClientRect());
+      return {
+        difference: Math.max(Math.abs(left.width - right.width), Math.abs(left.top - right.top), Math.abs(left.bottom - right.bottom)),
+        gutter: innerHeight - left.bottom,
+        overflow: Math.max(document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight),
+      };
+    });
+    assert.ok(layout.difference < 1 && Math.abs(layout.gutter - 32) <= 1 && layout.overflow <= 1, JSON.stringify({ width, height, layout }));
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
   await capture('this-month');
   console.log('PASS  add monthly and yearly bills, comma decimals, overdue date, upcoming list and updated totals');
 
@@ -148,6 +161,7 @@ try {
   const edit = dialog('Edit bill');
   await checkFit();
   await edit.getByLabel('Amount (EUR)').fill('40.25');
+  await edit.locator('.bill-extras summary').click();
   await edit.getByLabel('Note (optional)').fill('Home connection');
   await edit.getByRole('button', { name: 'Save', exact: true }).click();
   await saved(value => value.items.some(bill => bill.amount === 40.25 && bill.note === 'Home connection'));
@@ -169,14 +183,17 @@ try {
   assert.equal(await metric('Monthly subscription cost').textContent(), eur(0));
   console.log('PASS  delete requires confirmation and Escape restores focus');
 
-  await screen.getByLabel('Currency').selectOption('TRY');
+  await screen.locator('.bills-currency').click();
+  const picker = dialog('Currency');
+  await picker.getByRole('searchbox').fill('Turkish lira');
+  await picker.getByRole('button', { name: /^TRY/ }).click();
   await saved(value => value.currency === 'TRY');
   await api.put('settings', { ...enabled, lang: 'tr' });
   await page.reload();
   await screen.getByRole('heading', { name: 'Faturalar ve abonelikler', level: 1 }).waitFor();
   const tryFormat = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format;
   assert.equal(await metric('Bu ay ödenen').textContent(), tryFormat(100.50));
-  assert.equal(await screen.getByLabel('Para birimi').inputValue(), 'TRY');
+  assert.equal(await screen.locator('.bills-currency').innerText(), 'TRY');
   await checkFit();
   console.log('PASS  chosen currency persists and Turkish labels and TRY formatting fit at 360px');
 
