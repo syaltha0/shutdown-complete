@@ -60,6 +60,10 @@
     overflow: auto;
   }
 
+  .quarter-agenda { display: flex; flex-direction: column; }
+  .quarter-agenda > * { flex-shrink: 0; }
+  .quarter-weeks { flex-grow: 1; }
+
   .quarter-weeks th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
   .quarter-weeks th, .quarter-weeks td { white-space: normal; }
 }

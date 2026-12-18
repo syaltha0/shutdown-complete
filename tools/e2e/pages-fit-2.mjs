@@ -110,6 +110,11 @@ try {
             assert.deepEqual(layout.panelsPastBottom, [], `${label}: panels below the bottom gutter`);
             assert.deepEqual(layout.overflowing, [], `${label}: overflowing panels`);
             assert.deepEqual(layout.clipped, [], `${label}: clipped text`);
+            if (name === 'quarter') {
+              const gap = await page.locator('.quarter-agenda').evaluate(panel =>
+                panel.getBoundingClientRect().bottom - panel.querySelector('tbody tr:last-child').getBoundingClientRect().bottom);
+              assert.ok(gap <= 2, label + ': unused space below the last week: ' + gap + 'px');
+            }
             if (name === 'board') {
               assert.ok(layout.laneScroll <= 1, `${label}: the board lane scrolls vertically`);
               assert.ok(layout.listScroll[0] > 0, `${label}: long card list scrolls`);
