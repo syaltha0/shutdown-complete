@@ -91,6 +91,13 @@ try {
   const addSheet = dialog('Add a bill');
   await addSheet.waitFor();
   await capture('add-sheet');
+  await addSheet.getByLabel('Next due date').fill('2026-01-31');
+  const preview = addSheet.locator('.bill-preview time');
+  assert.deepEqual(await preview.evaluateAll(dates => dates.map(el => el.dateTime)), ['2026-05-31', '2026-06-30', '2026-07-31']);
+  await addSheet.locator('.bill-extras summary').click();
+  await addSheet.getByLabel('End date (optional)').fill('2026-06-30');
+  assert.equal(await preview.count(), 2);
+  console.log('PASS upcoming dates respect month ends and the last payment date');
   await page.keyboard.press('Escape');
   await addSheet.waitFor({ state: 'hidden' });
   assert.ok(await button('Add your first bill').evaluate(el => el === document.activeElement));
@@ -231,6 +238,27 @@ try {
   assert.equal(await month().locator('.bills-overdue, .bills-balance').count(), 0);
   assert.ok(await month().getByRole('checkbox').isDisabled());
   console.log('PASS expired payment history is not counted as unpaid');
+
+  const once = (id, anchor, extra = {}) => due(id, id, anchor, { endsOn: anchor, ...extra });
+  await api.put('bills', { ...bills, items: [
+    once('expired', '2024-11-14'), once('boundary', '2024-11-15'),
+    once('previous', '2026-04-30'), once('yesterday', '2026-05-14'), once('today', '2026-05-15'),
+    once('paid', '2026-05-13', { paid: ['2026-05-13'] }), once('auto', '2026-05-12', { autopay: true }),
+    once('archived', '2026-05-11', { archived: true }),
+  ] });
+  await page.reload();
+  await button('Gecikenler (3)').click();
+  const late = screen.locator('.bills-schedule');
+  assert.deepEqual(await late.locator('.bills-name').allTextContents(), ['boundary', 'previous', 'yesterday']);
+  assert.ok((await late.locator('.bills-month-total').textContent()).includes(tryFormat(45)));
+  await checkFit();
+  await late.getByRole('checkbox', { name: /previous/ }).click();
+  await button('Gecikenler (2)').waitFor();
+  assert.ok((await late.locator('.bills-month-total').textContent()).includes(tryFormat(30)));
+  await page.locator('.undo-note .btn').first().click();
+  await button('Gecikenler (3)').waitFor();
+  await saved(value => value.items.some(b => b.id === 'previous' && b.paid.length === 0));
+  console.log('PASS overdue view includes prior months, respects the cutoff and supports undo');
 
   await api.put('bills', { ...bills, currency: 'EUR', items: [...bills.items,
     due('overdue', 'Water bill', '2026-05-12'), due('today', 'Phone bill', '2026-05-15'),

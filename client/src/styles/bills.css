@@ -128,6 +128,11 @@ dialog.overlay-surface.bills-dialog { width: min(560px, calc(100% - 24px)); --ov
   position: absolute; inset: 2px 36px 2px 2px; display: flex; align-items: center; pointer-events: none;
   background: var(--surface); padding-left: 10px; color: var(--text); font-size: var(--fs-body);
 }
+.bill-preview { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--ground); font-size: var(--fs-small); }
+.bill-preview ol { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.bill-preview li { white-space: nowrap; }
+.bills-schedule[aria-labelledby="bills-overdue"] .bills-month-total { color: var(--text); font-weight: 500; margin-bottom: 12px; }
+.bills-schedule .segmented.sm button { padding-inline: 9px; }
 .bill-extras { border-top: 1px solid var(--border); }
 .bill-extras summary { display: flex; align-items: center; justify-content: space-between; min-height: 42px; cursor: pointer; list-style: none; font-size: var(--fs-body); }
 .bill-extras summary::-webkit-details-marker { display: none; }
@@ -200,7 +205,7 @@ dialog.overlay-surface.currency-picker { width: min(440px, calc(100% - 24px)); }
   .bills-summary > div + div { padding-inline-start: 10px; }
   .bills-summary > div:nth-child(odd) { border-inline-start: 0; padding-inline-start: 0; }
   .bills-schedule .segmented { width: 100%; }
-  .bills-schedule .segmented button { flex: 1; padding-inline: 6px; }
+  .bills-schedule .segmented.sm button { flex: 1; padding-inline: 4px; }
   .bills-month-nav { width: 100%; justify-content: space-between; }
   .bills-schedule .bills-section-head + .bills-progress-head { margin-top: 6px; }
   .bills-date-group { grid-template-columns: minmax(0, 1fr); }

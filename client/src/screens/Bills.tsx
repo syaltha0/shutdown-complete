@@ -79,6 +79,11 @@ function BillEditor({ bill, today, currency, onSave, onClose }: {
   // Editing an amount or note must not turn a short month's due date into the recurring anchor.
   const anchor = bill && cycle === bill.cycle && nextDue === initialDate ? bill.anchor : nextDue;
 
+  const previewFrom = nextDue > today ? nextDue : today;
+  const preview = nextDue && nextDue.length === 10
+    ? occurrences({ anchor, cycle, endsOn }, previewFrom, previewFrom >= '9997-01-01' ? '9999-12-31' : addBillDays(previewFrom, 732)).slice(0, 3)
+    : [];
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -132,6 +137,12 @@ function BillEditor({ bill, today, currency, onSave, onClose }: {
       <label className="bills-autopay">
         {w.autopay}<input className="switch" type="checkbox" name="autopay" defaultChecked={bill?.autopay} />
       </label>
+      <div className="bills-wide bill-preview" aria-live="polite">
+        <span className="bills-muted">{w.preview}</span>
+        {preview.length ? <ol>{preview.map(date => <li key={date}>
+          <time dateTime={date}>{fmtDay(date, { day: 'numeric', month: 'short', year: 'numeric' })}</time>
+        </li>)}</ol> : <span>{w.noDates}</span>}
+      </div>
       <details className="bills-wide bill-extras" open={!!(bill?.endsOn || bill?.note)}>
         <summary>{w.extraFields}<IconCaret /></summary>
         <label className="bill-field">{w.endsOn}
@@ -171,7 +182,8 @@ function DueList({ rows, today, cutoff, format, empty, onToggle }: {
       const overdue = date >= cutoff && group.some(row => isOverdue(row, today));
       const showDueDate = date >= cutoff && group.some(row => !isPaid(row, today));
       const days = (Date.parse(date) - Date.parse(today)) / 86400000;
-      const label = fmtDay(date, { weekday: 'short', day: 'numeric', month: 'short' });
+      const label = fmtDay(date, { weekday: 'short', day: 'numeric', month: 'short',
+        year: date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' });
       return <div className="bills-date-group" key={date}>
         <h3><time className={overdue ? 'bills-overdue' : undefined} dateTime={date}>{label}</time>
           {showDueDate && <span className={overdue ? 'bills-overdue' : undefined}>{w.dueInDays(days)}</span>}
@@ -210,7 +222,7 @@ export function Bills() {
   const [query, setQuery] = useState('');
   function resetFilters() { setQuery(''); setScope('all'); }
   const [currencyOpen, setCurrencyOpen] = useState(false);
-  const [rolling, setRolling] = useState(false);
+  const [view, setView] = useState<'month' | 'upcoming' | 'overdue'>('month');
   const [unpaidOnly, setUnpaidOnly] = useState(false);
   const [selectedMonth, setMonth] = useState<string>();
   const [editor, setEditor] = useState<{ bill: Bill | null }>();
@@ -233,7 +245,10 @@ export function Bills() {
   const end = addBillDays(today, 29);
   const upcoming = dueIn(items, today, end);
   const next = upcoming.find(row => !isPaid(row, today));
-  const periodRows = rolling ? upcoming : month === currentMonth ? currentRows : dueIn(items, ...monthRange(month));
+  const overdue = useMemo(() => dueIn(value?.items ?? [], cutoff, addBillDays(today, -1))
+    .filter(row => isOverdue(row, today)), [value?.items, cutoff, today]);
+  const periodRows = view === 'overdue' ? overdue : view === 'upcoming' ? upcoming
+    : month === currentMonth ? currentRows : dueIn(items, ...monthRange(month));
   const totals = periodRows === currentRows ? current : dueTotals(periodRows, today);
   const unpaid = periodRows.filter(row => !isPaid(row, today));
   const paidCount = periodRows.length - unpaid.length;
@@ -311,13 +326,17 @@ export function Bills() {
 
       {/* wide screens: what is due on the left, the bills themselves on the right */}
       <div className="bills-columns">
-        <section className="panel bills-section bills-schedule" aria-labelledby={rolling ? 'bills-upcoming' : 'bills-month'}>
+        <section className="panel bills-section bills-schedule" aria-labelledby={`bills-${view}`}>
           <div className="bills-section-head">
             <Segmented className="sm" role="group" aria-label={w.monthSchedule}>
-              <button id="bills-month" type="button" aria-pressed={!rolling} onClick={() => setRolling(false)}>{w.monthView}</button>
-              <button id="bills-upcoming" type="button" aria-pressed={rolling} onClick={() => setRolling(true)}>{w.upcoming}</button>
+              <button id="bills-month" type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}>{w.monthView}</button>
+              <button id="bills-upcoming" type="button" aria-pressed={view === 'upcoming'} onClick={() => setView('upcoming')} aria-label={w.upcoming}>{w.next30}</button>
+              <button id="bills-overdue" type="button" aria-pressed={view === 'overdue'} onClick={() => setView('overdue')}>
+                {w.late}{overdue.length > 0 && <span className="num"> ({overdue.length})</span>}
+              </button>
             </Segmented>
-            {rolling ? <span className="bills-muted num">{shortDate(today)} – {shortDate(end)}</span> :
+            {view === 'overdue' ? <span className="bills-muted">{w.historyRange}</span>
+              : view === 'upcoming' ? <span className="bills-muted num">{shortDate(today)} – {shortDate(end)}</span> :
               <div className="bills-month-nav">
                 <button type="button" className="btn ghost icon" aria-label={w.previousMonth} onClick={() => setMonth(addMonths(month, -1))}><IconLeft /></button>
                 <span aria-live="polite">{monthLabel}</span>
@@ -326,11 +345,12 @@ export function Bills() {
           </div>
           <div className="bills-progress-head">
             <p className="bills-muted bills-month-total" aria-live="polite">
-              {incompleteHistory ? w.historyLimit : periodRows.length > 0 && w.monthSummary(format(totals.due), paidCount, periodRows.length)}
+              {view === 'overdue' ? (overdue.length > 0 && w.lateTotal(format(totals.remaining)))
+                : incompleteHistory ? w.historyLimit : periodRows.length > 0 && w.monthSummary(format(totals.due), paidCount, periodRows.length)}
             </p>
-            {!rolling && month !== currentMonth && <button type="button" className="card-link" onClick={() => setMonth(undefined)}>{w.thisMonth}</button>}
+            {view === 'month' && month !== currentMonth && <button type="button" className="card-link" onClick={() => setMonth(undefined)}>{w.thisMonth}</button>}
           </div>
-          {periodRows.length > 0 && !incompleteHistory && <>
+          {view !== 'overdue' && periodRows.length > 0 && !incompleteHistory && <>
             <div className="bills-progress" aria-hidden="true">
               <i style={{ width: `${100 * paidCount / periodRows.length}%` }} />
             </div>
@@ -340,8 +360,8 @@ export function Bills() {
                 onChange={e => setUnpaidOnly(e.target.checked)} />{w.unpaidOnly}</label>
             </div>
           </>}
-          <DueList rows={visibleRows} today={today} cutoff={cutoff} format={format}
-            empty={periodRows.length ? w.allPaid : rolling ? w.noUpcoming : w.noMonth} onToggle={togglePaid} />
+          <DueList key={view === 'month' ? month : view} rows={visibleRows} today={today} cutoff={cutoff} format={format}
+            empty={view === 'overdue' ? w.noLate : periodRows.length ? w.allPaid : view === 'upcoming' ? w.noUpcoming : w.noMonth} onToggle={togglePaid} />
         </section>
 
         <section className="panel bills-section bills-directory" aria-labelledby="bills-all">
