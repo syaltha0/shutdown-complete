@@ -65,7 +65,7 @@
 .year-axis span:last-child::after { border-color: var(--border); }
 .year-bar { display: grid; grid-template-rows: 1fr 16px; padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; text-align: center; font-size: 10px; line-height: 16px; color: var(--muted); cursor: pointer; }
 .year-bar > span { position: relative; }
-.year-bar i { position: absolute; inset-inline: 16%; bottom: 0; background: #1d5fbf; border-radius: 2px 2px 0 0; }
+.year-bar i { position: absolute; inset-inline: 16%; bottom: 0; background: var(--hue); border-radius: 2px 2px 0 0; }
 .year-bar[data-state="partial"] { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .year-bar[data-state="future"] > span::after { content: "–"; position: absolute; inset-inline: 0; bottom: 0; }
 .year-chart-detail { min-height: 2.8em; margin-top: 3px; }
