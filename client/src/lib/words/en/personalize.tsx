@@ -26,6 +26,7 @@ export const personalize = {
       focusMode: ['Default focus mode', 'Start with a fixed timer or count up with Flowtime.'],
       focusHistory: ['Four-week focus chart', 'Show your recent focus time below the timer.'],
       habitLayout: ['Habit layout', 'See your habits as cards or in a compact list.'],
+      projectSort: ['Project order', 'Choose how projects are ordered on the Boards page.'],
       habitPeriod: ['Habit history period', 'Open Habits on the current week or the full month.'],
     },
     textSize: 'Text size',

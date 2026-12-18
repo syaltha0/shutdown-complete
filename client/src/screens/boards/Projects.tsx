@@ -9,7 +9,8 @@ import { dueWords } from '../../components/TaskMeta';
 import { api } from '../../lib/api';
 import { today } from '../../lib/dates';
 import { useT } from '../../lib/i18n';
-import { emptyTeam, uid, type BoardTemplate, type Project, type ProjectData, type TeamDoc } from '../../lib/model';
+import { emptyTeam, PROJECT_SORTS, readLegacyChoice, setPageView, uid, type BoardTemplate, type Project, type ProjectData, type ProjectSort, type TeamDoc } from '../../lib/model';
+import { useSettings } from '../../App';
 import { navigate, onLinkClick } from '../../lib/router';
 import { refreshTeams, useTeams, type Team } from '../../lib/teams';
 import { insertAt, offerUndo } from '../../lib/undo';
@@ -20,7 +21,7 @@ import { BgPicker } from './BgPicker';
 import { TemplateDialog } from './NewBoard';
 
 type Show = 'all' | 'personal' | 'team';
-type Sort = 'recent' | 'name' | 'created';
+type Sort = ProjectSort;
 type Tile = { kind: 'personal' | 'team'; id: string; href: string; data: ProjectData; team?: Team };
 
 /**
@@ -35,7 +36,10 @@ export function Boards() {
   const teams = useTeams();
   const [query, setQuery] = useState('');
   const [show, setShow] = useState<Show>('all');
-  const [sort, setSort] = useState<Sort>(() => { try { return (localStorage.getItem('sc-projects-sort') as Sort) || 'recent'; } catch { return 'recent'; } });
+  // the order is an account preference (Personalize → Pages); the old per-device choice is read until one is saved
+  const { settings, update: updateSettings } = useSettings();
+  const sort: Sort = settings.views?.projects?.sort ?? readLegacyChoice('sc-projects-sort', PROJECT_SORTS) ?? 'recent';
+  const setSort = (sort: Sort) => updateSettings(s => setPageView(s, 'projects', { sort }));
   const [favOnly, setFavOnly] = useState(false);
   const [dialog, setDialog] = useState<{ kind: 'personal' | 'team'; edit?: Tile } | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
@@ -174,8 +178,8 @@ export function Boards() {
         </Segmented>
         <label className="kb-sort">
           <span className="muted">{T.kbSort}</span>
-          <select className="input" value={sort} onChange={(e) => { const v = e.target.value as Sort; setSort(v); try { localStorage.setItem('sc-projects-sort', v); } catch { /* private window */ } }}>
-            {(['recent', 'name', 'created'] as Sort[]).map((k) => <option key={k} value={k}>{T.kbSorts[k]}</option>)}
+          <select className="input" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            {PROJECT_SORTS.map((k) => <option key={k} value={k}>{T.kbSorts[k]}</option>)}
           </select>
         </label>
         <button type="button" className={`btn kb-fav-only${favOnly ? ' on' : ''}`} aria-pressed={favOnly} onClick={() => setFavOnly(!favOnly)}>

@@ -27,6 +27,7 @@ export const personalize: typeof EnglishArea = {
       focusMode: ['Varsayılan odak modu', 'Sabit süreyle başla ya da Flowtime ile geçen süreyi ölç.'],
       focusHistory: ['Dört haftalık odak grafiği', 'Son haftalardaki odak süreni sayacın altında gör.'],
       habitLayout: ['Alışkanlık düzeni', 'Alışkanlıklarını kartlar hâlinde ya da liste olarak gör.'],
+      projectSort: ['Proje sırası', 'Panolar sayfasında projelerin hangi sırada görüneceğini seç.'],
       habitPeriod: ['Alışkanlık geçmişi aralığı', 'Alışkanlıklar sayfasını hafta ya da ay görünümünde aç.'],
     },
     textSize: 'Yazı boyutu',

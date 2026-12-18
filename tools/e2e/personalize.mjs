@@ -195,7 +195,7 @@ try {
   for (const [id, checked] of Object.entries(switches)) await row(id).getByRole('switch').setChecked(checked);
   for (const [id, choice] of [
     ['s-view-tasks-start', 'Inbox'], ['s-view-tasks-sort', 'Title'], ['s-view-focus-mode', 'Flowtime'],
-    ['s-view-habits-layout', 'List'], ['s-view-habits-period', 'Month'],
+    ['s-view-habits-layout', 'List'], ['s-view-habits-period', 'Month'], ['s-view-projects-sort', 'Name'],
   ]) await press(id, choice);
   await saveSettings(page);
 
@@ -217,6 +217,9 @@ try {
   await has('.focus-history', false);
   assert.equal((await page.getByRole('timer').innerText()).trim(), '00:00');
   await visit('/habits', '.hv-layout-list.hv-view-month');
+  await visit('/boards', '.kb-sort select');
+  assert.equal(await page.locator('.kb-sort select').inputValue(), 'name');
+  await visit('/habits', '.hv-layout-list.hv-view-month');
   console.log('PASS every saved page option changes its screen');
 
   async function saveOnScreen(action) {
@@ -231,8 +234,10 @@ try {
   await saveOnScreen(() => page.locator('.focus-mode').getByRole('button', { name: 'Fixed' }).click());
   await visit(monthPath, '.month-dates-toggle');
   await saveOnScreen(() => page.locator('.month-dates-toggle').click());
+  await visit('/boards', '.kb-sort select');
+  await saveOnScreen(() => page.locator('.kb-sort select').selectOption('created'));
   await open('personalize-pages');
-  for (const [id, choice] of [['s-view-focus-mode', 'Fixed'], ['s-view-habits-layout', 'Grid'], ['s-view-habits-period', 'This week']]) {
+  for (const [id, choice] of [['s-view-focus-mode', 'Fixed'], ['s-view-habits-layout', 'Grid'], ['s-view-habits-period', 'This week'], ['s-view-projects-sort', 'Newest']]) {
     assert.equal(await row(id).getByRole('button', { name: choice }).getAttribute('aria-pressed'), 'true');
   }
   assert.equal(await row('s-view-month-dates').getByRole('switch').isChecked(), false);

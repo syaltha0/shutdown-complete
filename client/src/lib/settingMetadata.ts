@@ -19,6 +19,7 @@ export function pageViewMetadata(P: ReturnType<typeof useT>['personalize']['page
     's-view-focus-history': row(P.focusHistory),
     's-view-habits-layout': row(P.habitLayout),
     's-view-habits-period': row(P.habitPeriod),
+    's-view-projects-sort': row(P.projectSort),
   };
 }
 

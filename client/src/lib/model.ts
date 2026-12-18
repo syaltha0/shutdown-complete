@@ -453,7 +453,12 @@ export interface PageViews {
   tasks?: { collection?: Collection | 'inbox'; sort?: Sort; showCompleted?: boolean };
   focus?: { mode?: FocusMode; history?: boolean };
   habits?: { layout?: 'grid' | 'list'; period?: 'recent' | 'month' };
+  projects?: { sort?: ProjectSort };
 }
+
+/** How the Boards page orders projects: last opened, by name, or newest first. */
+export const PROJECT_SORTS = ['recent', 'name', 'created'] as const;
+export type ProjectSort = typeof PROJECT_SORTS[number];
 
 export function setPageView<Page extends keyof PageViews>(settings: Settings, page: Page, change: NonNullable<PageViews[Page]>): Settings {
   return { ...settings, views: { ...settings.views, [page]: { ...settings.views?.[page], ...change } } };

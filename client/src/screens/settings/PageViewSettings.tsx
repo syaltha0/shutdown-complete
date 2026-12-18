@@ -3,7 +3,7 @@ import { Segmented } from '../../components/Segmented';
 import { SettingRow, SwitchRow } from '../../components/SettingRow';
 import { readFocusMode } from '../../lib/focus';
 import { useT } from '../../lib/i18n';
-import { readLegacyChoice, readLegacyView, setPageView, type PageViews } from '../../lib/model';
+import { featureOn, PROJECT_SORTS, readLegacyChoice, readLegacyView, setPageView, type PageViews } from '../../lib/model';
 import { pageViewMetadata } from '../../lib/settingMetadata';
 import { SORTS } from '../../lib/tasks';
 
@@ -54,6 +54,9 @@ export function PageViewSettings() {
       choose('s-view-habits-layout', views?.habits?.layout ?? (readLegacyView('sc-habits-layout') === 'list' ? 'list' : 'grid'), ['grid', 'list'] as const, key => T.habitLayout[key], layout => change('habits', { layout })),
       choose('s-view-habits-period', views?.habits?.period ?? 'recent', ['recent', 'month'] as const, key => key === 'recent' ? T.habitRecent : T.habitMonthView, period => change('habits', { period })),
     ] },
+    ...(featureOn(settings, 'boards') ? [{ id: 'projects', title: T.nav.boards, options: [
+      choose('s-view-projects-sort', views?.projects?.sort ?? readLegacyChoice('sc-projects-sort', PROJECT_SORTS) ?? 'recent', PROJECT_SORTS, key => T.kbSorts[key], sort => change('projects', { sort })),
+    ] }] : []),
   ];
   return groups.map(({ id, title, options }) => <section key={id} aria-labelledby={`page-view-${id}`}>
     <h3 id={`page-view-${id}`} style={{ fontSize: '1.0625rem', fontWeight: 500, marginBlock: '20px 8px' }}>{title}</h3>
