@@ -39,7 +39,7 @@ async function inspect(page, cdp, label, disabledButtonStyles) {
     ).map((el, index) => {
       el.dataset.interactionIndex = String(index);
       const css = getComputedStyle(el);
-      const row = el.closest('.check-row');
+      const row = el.closest('.check-row, .history-field');
       return {
         description: el.localName + '.' + [...el.classList].join('.') + ' ' +
           (el.getAttribute('aria-label') ?? el.getAttribute('placeholder') ?? el.textContent.trim().slice(0, 70)),
@@ -89,7 +89,7 @@ async function inspect(page, cdp, label, disabledButtonStyles) {
       const index = el?.dataset.interactionIndex;
       if (index === undefined) return null;
       const css = getComputedStyle(el);
-      const row = el.closest('.check-row');
+      const row = el.closest('.check-row, .history-field');
       return {
         index: Number(index), border: css.borderColor,
         hasBorder: [css.borderTopWidth, css.borderRightWidth, css.borderBottomWidth, css.borderLeftWidth].some(width => parseFloat(width) > 0),
