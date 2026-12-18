@@ -440,9 +440,6 @@ if (typeof document !== 'undefined') {
   window.setInterval(refreshOpen, REFRESH_INTERVAL);
 }
 
-/** Whether any document is still waiting to be saved. */
-export const hasPending = () => pendingEntries.size > 0;
-
 /** One document, loaded from the server and saved back a moment after each change. */
 export function useDoc<T>(key: string, fallback: () => T) {
   const subscribe = useCallback((l: () => void) => {

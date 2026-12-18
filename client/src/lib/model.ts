@@ -142,7 +142,7 @@ export interface ItemLink { key: string; id: string }
 /** A card on a board: its project ('p:<id>' for one's own, 't:<id>' for a team's), board and card. */
 export interface CardLink { project: string; board: string; card: string }
 
-/** Kanban boards (screens/Boards.tsx): lists of cards, each card a piece of work with labels, a due date, a checklist. */
+/** Kanban boards: lists of cards, each card a piece of work with labels, a due date, a checklist. */
 export type LabelColor = 'grey' | 'blue' | 'green' | 'amber' | 'red';
 export interface Card {
   id: string;

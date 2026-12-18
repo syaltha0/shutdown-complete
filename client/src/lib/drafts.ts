@@ -77,16 +77,6 @@ export function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
 }
 
-/** Keep one draft at once, with what it covers (the Home editor keeps a layout or a note as its own field). */
-export function saveDraft(key: string, value: unknown, serverVersion: number, scope?: DraftScope): Draft {
-  const d: Draft = { key, at: Date.now(), value: JSON.parse(JSON.stringify(value)), serverVersion, scope };
-  const old = readDrafts(key).filter((x) => !same(x.value, value));
-  write(key, fresh([d, ...old]));
-  live.add(key);
-  emit();
-  return d;
-}
-
 function changeDrafts(key: string, change: () => void) {
   const id = prefix() + key;
   return navigator.locks ? navigator.locks.request(id, change) : withJournalLock(id, change);

@@ -451,9 +451,6 @@ export function useDayClock<T>(enabled: boolean, select?: (now: number) => T) {
  *   are and are stepped around. Blocks that no longer fit before the end of the day come back as `leftover`.
  */
 export type ReviseMode = 'none' | 'cut' | 'shift';
-export function reviseColumns(cols: Column[], at: number, mode: ReviseMode | boolean, end = 24 * 60): Column[] {
-  return revise(cols, at, mode === true ? 'cut' : mode === false ? 'none' : mode, end).cols;
-}
 export function revise(cols: Column[], at: number, mode: ReviseMode, end: number): { cols: Column[]; leftover: Block[]; moved: number } {
   const prev = cols[cols.length - 1];
   const open = prev.blocks.filter((b) => b.end > at).sort((a, z) => a.start - z.start);

@@ -26,12 +26,6 @@ export function nearestCorner(cx: number, cy: number, w: number, h: number, phon
   return `${v}${phone ? side : cx < w / 2 ? 'l' : 'r'}` as Corner;
 }
 
-/** The next corner in the order bottom right, bottom left, top left, top right (phones: bottom, top). */
-export function nextCorner(c: Corner, phone: boolean): Corner {
-  if (phone) return `${c[0] === 'b' ? 't' : 'b'}${c[1]}` as Corner;
-  return CORNERS[(CORNERS.indexOf(c) + 1) % CORNERS.length];
-}
-
 /** True while the viewport is phone-sized (the tab bar layout); the corner is then only top or bottom. */
 export function usePhone(): boolean {
   const query = '(max-width: 860px)';

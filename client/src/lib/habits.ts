@@ -1,6 +1,6 @@
 import type { DayDoc, MetricDef } from './model.ts';
 import { planned, habitState, ruleAt, isAvoid, isHabit, habitDue } from '../../../server/src/habit-rules.mjs';
-export { planned, habitState, isHabit, isAvoid, reminderTimes, habitDue, ruleAt } from '../../../server/src/habit-rules.mjs';
+export { planned, habitState, isHabit, isAvoid, reminderTimes, habitDue } from '../../../server/src/habit-rules.mjs';
 
 export function shift(date: string, n: number) {
   const d = new Date(`${date}T12:00:00Z`);
