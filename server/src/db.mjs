@@ -21,6 +21,8 @@ export function openDb(file) {
   } catch (error) { db.close(); throw error; }
 
   const now = () => new Date().toISOString();
+  const securityLogCutoff = () => new Date(Date.now() - 90 * 86400_000).toISOString();
+  const pruneSecurityLog = () => db.prepare('DELETE FROM security_log WHERE at < ?').run(securityLogCutoff());
   const hasLegacy = !!db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'docs'").get();
 
   const q = {
@@ -168,9 +170,10 @@ export function openDb(file) {
       return user ? write(user) : null;
     }, true),
     securityLog: {
+      prune: pruneSecurityLog,
       add({kind, actor = null, target = null, ip = '', ua = ''}) {
         const at = now();
-        db.prepare("DELETE FROM security_log WHERE at < ?").run(new Date(Date.now() - 90 * 86400000).toISOString());
+        pruneSecurityLog();
         if (kind === 'login.failed' && db.prepare('SELECT COUNT(*) AS n FROM security_log WHERE ip=? AND kind=? AND at>=?').get(ip, kind, new Date(Date.now()-60000).toISOString()).n >= 20) return;
         db.prepare('INSERT INTO security_log(at,kind,actor_id,target_id,ip,ua) VALUES (?,?,?,?,?,?)').run(at,kind,actor,target,ip,ua);
         db.prepare('DELETE FROM security_log WHERE id NOT IN (SELECT id FROM security_log ORDER BY id DESC LIMIT 1000)').run();
@@ -178,7 +181,8 @@ export function openDb(file) {
       list(limit, before, group = '') {
         return db.prepare(`SELECT l.*, a.name AS actor_name, t.name AS target_name FROM security_log l
           LEFT JOIN users a ON a.id=l.actor_id LEFT JOIN users t ON t.id=l.target_id
-          WHERE l.id < ? AND (? = '' OR l.kind LIKE ?) ORDER BY l.id DESC LIMIT ?`).all(before, group, group + '%', limit).map(r => ({...r, detail: JSON.parse(r.detail)}));
+          WHERE l.at >= ? AND l.id < ? AND (? = '' OR l.kind LIKE ?) ORDER BY l.id DESC LIMIT ?`)
+          .all(securityLogCutoff(), before, group, group + '%', limit).map(r => ({...r, detail: JSON.parse(r.detail)}));
       },
     },
     close: () => db.close(),
@@ -212,7 +216,12 @@ export function openDb(file) {
       count: () => q.userCount.get().n,
       byId: (id) => q.userById.get(id) ?? null,
       byEmail: (email) => q.userByEmail.get(String(email).trim()) ?? null,
+      activeSession: activeUser,
       adminSession,
+      lastActiveAdmin(id) {
+        return !!db.prepare(`SELECT 1 FROM users WHERE id = ? AND is_admin = 1 AND suspended = 0
+          AND NOT EXISTS (SELECT 1 FROM users WHERE id <> ? AND is_admin = 1 AND suspended = 0)`).get(id, id);
+      },
       list: (withBytes = false) => withBytes ? q.users.all() : db.prepare('SELECT id, email, name, is_admin, email_verified, totp_enabled, approved, must_change, suspended, last_seen, created_at FROM users ORDER BY created_at').all(),
       create({ email, name, password, isAdmin = false, verified = false, approved = true, lang = 'en' }) {
         const id = randomUUID();
@@ -225,24 +234,27 @@ export function openDb(file) {
         db.prepare(`UPDATE users SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`).run(...cols.map((c) => fields[c]), id);
       },
       // actor: who deleted the account (an administrator, or the user themselves); history names them
-      remove: (id, actor = id) => tx(() => {
-        for (const team of q.teamIdsOf.all(id, 'member')) recordMembership(team.id, actor === id ? 'member-left' : 'member-removed', actor, id);
-        for (const team of db.prepare('SELECT id FROM teams WHERE owner=?').all(id)) {
-          const next = db.prepare('SELECT user_id FROM team_members WHERE team_id=? AND user_id!=? ORDER BY added_at, user_id LIMIT 1').get(team.id, id);
-          if (next) {
-            db.prepare('UPDATE teams SET owner=? WHERE id=?').run(next.user_id, team.id);
-            db.prepare("UPDATE team_members SET role='owner' WHERE team_id=? AND user_id=?").run(team.id, next.user_id);
-            recordMembership(team.id, 'ownership-transferred', actor, next.user_id);
+      remove(id, actor = id) {
+        const remove = () => {
+          for (const team of q.teamIdsOf.all(id, 'member')) recordMembership(team.id, actor === id ? 'member-left' : 'member-removed', actor, id);
+          for (const team of db.prepare('SELECT id FROM teams WHERE owner=?').all(id)) {
+            const next = db.prepare('SELECT user_id FROM team_members WHERE team_id=? AND user_id!=? ORDER BY added_at, user_id LIMIT 1').get(team.id, id);
+            if (next) {
+              db.prepare('UPDATE teams SET owner=? WHERE id=?').run(next.user_id, team.id);
+              db.prepare("UPDATE team_members SET role='owner' WHERE team_id=? AND user_id=?").run(team.id, next.user_id);
+              recordMembership(team.id, 'ownership-transferred', actor, next.user_id);
+            }
           }
-        }
-        for (const room of db.prepare('SELECT id FROM rooms WHERE host=?').all(id)) {
-          const next = db.prepare('SELECT user_id FROM room_people WHERE room_id=? AND user_id!=? AND joined != 0 AND joined IS NOT NULL ORDER BY joined DESC, user_id LIMIT 1').get(room.id, id);
-          if (next) db.prepare('UPDATE rooms SET host=? WHERE id=?').run(next.user_id, room.id);
-        }
-        db.prepare('DELETE FROM invites WHERE created_by=?').run(id);
-        db.prepare('DELETE FROM invite_requests WHERE email=(SELECT email FROM users WHERE id=?)').run(id);
-        q.userDelete.run(id);
-      }, true),
+          for (const room of db.prepare('SELECT id FROM rooms WHERE host=?').all(id)) {
+            const next = db.prepare('SELECT user_id FROM room_people WHERE room_id=? AND user_id!=? AND joined != 0 AND joined IS NOT NULL ORDER BY joined DESC, user_id LIMIT 1').get(room.id, id);
+            if (next) db.prepare('UPDATE rooms SET host=? WHERE id=?').run(next.user_id, room.id);
+          }
+          db.prepare('DELETE FROM invites WHERE created_by=?').run(id);
+          db.prepare('DELETE FROM invite_requests WHERE email=(SELECT email FROM users WHERE id=?)').run(id);
+          q.userDelete.run(id);
+        };
+        return db.isTransaction ? remove() : tx(remove, true);
+      },
       // stricter password rules: everyone but the owner who chose them picks a new password at their next sign-in
       // (unless theirs already meets them); back to the basic rules, those flags go (a temporary password's stays)
       askNewPasswords: (exceptId) => db.prepare('UPDATE users SET must_change = 1 WHERE id != ? AND must_change = 0').run(exceptId),

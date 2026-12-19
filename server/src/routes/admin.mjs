@@ -125,20 +125,22 @@ export function adminRoutes(app, {
   function adminAction(c, kind, actor, target) { securityEvent(c, 'admin.' + kind, actor, target); }
   async function manageAccount(c, kind) {
     const b = await body(c);
-    const actor = db.users.adminSession(uid(c), me(c).session.id), target = db.users.byId(c.req.param('id'));
-    if (!actor) return fail(c, 'forbidden', 403);
-    if (!target) return fail(c, 'gone', 404);
-    if (kind === 'delete' && !target.approved && !target.is_admin && !db.docs.all(target.id).length) {
-      db.users.remove(target.id);
-      return c.json({ users: userRows() });
-    }
-    if (['delete', 'suspend', 'demote'].includes(kind) && (actor.id === target.id || (target.is_admin && !target.suspended && db.users.list().filter(u => u.is_admin && !u.suspended).length <= 1))) return fail(c, 'invalid');
-    if (['delete', 'promote', 'demote'].includes(kind)) {
-      if (limited(`pw:${actor.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
-      if (!verifyPassword(b.current || '', actor.password)) return fail(c, 'wrong', 403);
-    }
-    if (kind === 'delete') db.users.remove(target.id, actor.id);
-    else db.tx(() => {
+    return adminWrite(c, (actor) => {
+      const target = db.users.byId(c.req.param('id'));
+      if (!target) return fail(c, 'gone', 404);
+      if (kind === 'delete' && !target.approved && !target.is_admin && !db.docs.all(target.id).length) {
+        db.users.remove(target.id);
+        return c.json({ users: userRows() });
+      }
+      if (['delete', 'suspend', 'demote'].includes(kind)) {
+        if (db.users.lastActiveAdmin(target.id)) return fail(c, 'last-admin', 409);
+        if (actor.id === target.id) return fail(c, 'invalid');
+      }
+      if (['delete', 'promote', 'demote'].includes(kind)) {
+        if (limited(`pw:${actor.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
+        if (!verifyPassword(b.current || '', actor.password)) return fail(c, 'wrong', 403);
+      }
+      if (kind === 'delete') db.users.remove(target.id, actor.id);
       if (kind === 'suspend' || kind === 'resume') db.users.set(target.id, { suspended: kind === 'suspend' ? 1 : 0 });
       if (kind === 'promote' || kind === 'demote') db.users.set(target.id, { is_admin: kind === 'promote' ? 1 : 0 });
       if (kind === 'reset-password') {
@@ -146,9 +148,9 @@ export function adminRoutes(app, {
         db.apiTokens.revokeAll(target.id);
       }
       if (['suspend', 'logout', 'reset-password'].includes(kind)) db.sessions.removeAll(target.id);
+      adminAction(c, kind, actor.id, target.id);
+      return c.json({ users: userRows() });
     });
-    adminAction(c, kind, actor.id, target.id);
-    return c.json({ users: userRows() });
   }
   for (const kind of ['suspend', 'resume', 'logout', 'reset-password', 'promote', 'demote']) app.post(`/api/admin/users/:id/${kind}`, c => manageAccount(c, kind));
   app.delete('/api/admin/users/:id', c => manageAccount(c, 'delete'));
