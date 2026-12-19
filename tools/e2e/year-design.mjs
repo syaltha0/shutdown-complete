@@ -152,7 +152,7 @@ try {
               const state = month === date.slice(0, 7) ? 'partial' : month > date.slice(0, 7) ? 'future' : 'complete';
               const label = bar.getAttribute('aria-label');
               check(Number(bar.dataset.minutes) === minutes && Number(bar.dataset.days) === focused && bar.dataset.state === state &&
-                label.startsWith(monthName + ' · ') && (state === 'future' ? label.includes('—') :
+                label.startsWith(monthLabels[index] + ', ' + monthName + ' · ') && (state === 'future' ? label.includes('—') :
                   label.includes(` · ${amount} · ${focused} `) && (state !== 'partial' || label.includes(shortDate(date)))),
                 'monthly activity, accessible label and date states');
               check(bar.textContent === monthLabels[index], 'chart month abbreviation');
@@ -197,7 +197,7 @@ try {
               const expected = weekdays.map(day => format({ weekday: 'narrow' }).format(day)).join(',');
               for (const month of months) {
                 check(all('.year-mini-weekday', month).map(el => el.textContent).join(',') === expected, 'phone weekday header');
-                check(month.getAttribute('aria-label')?.endsWith(month.querySelector('.year-month-detail').textContent), 'phone textual month detail');
+                check(!month.hasAttribute('aria-label') && month.querySelector('.year-month-detail').textContent.length > 0 && month.querySelector('.year-mobile-days').getAttribute('aria-hidden') === 'true', 'phone textual month detail (named by its visible text)');
               }
               check(all('.year-mini[data-focused]').length > 0 && getComputedStyle(all('.year-mini[data-focused]')[0]).fontWeight === '700', 'phone non-colour focus marker');
               window.scrollTo(0, root.scrollHeight);

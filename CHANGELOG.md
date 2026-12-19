@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   automate task capture and reading with scoped API tokens.
 - View active tasks in a Matrix grouped by priority and urgency.
 - Get an optional reminder to add an undoable 10-minute break between long stretches of deep focus.
+- Copy yesterday or the same day last week into today from the templates dialog,
+  with the same preview of which blocks fit.
 
 ### Fixed
 
@@ -22,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   individual fields. CalDAV better preserves recurring and timed tasks across
   time zones.
 - The Focus page no longer jumps while its right-hand column settles.
+- Readable past days and blocks on the overview, 24-pixel habit buttons, and
+  Year chart names that start with the label shown on screen.
 - Clearer past blocks in the week schedule, a tap target to schedule a task
   from the day, honest habit totals while history loads, reminder marks in the
   month on phones, and better keyboard focus in Tasks and Personalize.

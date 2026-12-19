@@ -203,8 +203,7 @@ export function Year({ id }: { id: string }) {
           </div>
         </div>
         <div className="year-mobile-months">
-          {calendar.map(month => <a className="year-mobile-month" key={month.key} href={`/month/${month.key}`} onClick={onLinkClick}
-            aria-label={`${longMonth.format(month.first)} · ${describeMonth(month)}`}>
+          {calendar.map(month => <a className="year-mobile-month" key={month.key} href={`/month/${month.key}`} onClick={onLinkClick}>
             <strong>{longMonth.format(month.first)}</strong>
             <span className="year-month-detail">{describeMonth(month)}</span>
             <span className="year-mobile-days" aria-hidden="true">
@@ -238,7 +237,8 @@ export function Year({ id }: { id: string }) {
               <div className="year-axis" aria-hidden="true">{[tick * 2, tick, 0].map(hours =>
                 <span key={hours}>{hours} {T.hUnit}</span>)}</div>
               {calendar.map((month, index) => {
-                const label = `${longMonth.format(month.first)} · ${describeMonth(month)}`;
+                // the name starts with the abbreviation on the bar, so "click Jan" works for voice control (WCAG 2.5.3)
+                const label = `${month.label}, ${longMonth.format(month.first)} · ${describeMonth(month)}`;
                 return <button type="button" key={month.key} className="year-bar" aria-label={label}
                   data-state={month.state} data-minutes={month.minutes} data-days={month.focused}
                   onFocus={() => setActiveMonth(index)} onPointerEnter={() => setActiveMonth(index)} onClick={() => setActiveMonth(index)}>
@@ -270,7 +270,7 @@ export function Year({ id }: { id: string }) {
             <CarryForward year={Number(id)} defaultQuarter={nextQuarterOfYear}/>
           </div>
           <div>{quarterRows.map(row => <a key={row.key} href={`/quarter/${row.key}`} onClick={onLinkClick}
-            aria-label={`${T.quarterTitle(String(row.number), id)} · ${Y.progress(row.done, row.goals.length)}`}>
+            aria-label={`${T.quarterShort(row.key).split(' ').at(-1)} ${row.done}/${row.goals.length} · ${T.quarterTitle(String(row.number), id)} · ${Y.progress(row.done, row.goals.length)}`}>
             {T.quarterShort(row.key).split(' ').at(-1)} <span className="num">{row.done}/{row.goals.length}</span>
           </a>)}</div>
         </div>
