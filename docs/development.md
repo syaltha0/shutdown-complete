@@ -9,8 +9,11 @@ npm run dev:client      # Vite on :5173, proxies /api to :3000
 ```
 
 Open `http://localhost:5173` and create the first account. The server is Hono on Node with the built-in `node:sqlite`;
-the client is React + TypeScript built with Vite. Every visible string lives in `client/src/lib/i18n.tsx` and
-`client/src/lib/i18n-auth.ts` (English and Turkish); adding a language means adding one more dictionary.
+the client is React + TypeScript built with Vite (type checking uses the native TypeScript 7 compiler). Every
+visible string lives in paired files, `client/src/lib/words/en/<area>.tsx` and `client/src/lib/words/tr/<area>.tsx`
+(sign-in screens: `client/src/lib/i18n-auth.ts`); the Turkish type follows the English one, so a missing key is a type
+error. `npm run build` also writes brotli and gzip copies of the built scripts and styles
+(`client/scripts/compress.mjs`), which the server sends to browsers that accept them.
 
 ```
 client/   React app (screens, components, the shared document store in lib/useDoc.ts)
@@ -25,6 +28,8 @@ tools/    recorder, screenshots and browser tests (below)
 The tools drive the built app in a real browser (Chrome, Edge or Chromium; set `CHROME_PATH` if it is somewhere
 unusual). Each one starts its own throwaway server with a demo account in a temporary folder and deletes it when it
 is done, so your own planner is never touched. Build first: `npm run build`.
+
+A new browser check in `tools/e2e/` runs in the full suite only once its name is listed in `tools/e2e/run.mjs`.
 
 | Command | What it does |
 |---|---|
