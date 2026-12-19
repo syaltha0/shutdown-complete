@@ -37,6 +37,8 @@ export const tasks: typeof EnglishArea = {
   smartTaskSyntax: 'Yazıdan tarih ve saat tanıma', smartTaskSyntaxAbout: 'Görev yazarken tarih, saat, liste ve etiketleri algıla.',
   tkTools: 'Görünüm ve ayarlar', tkFilterEmptyHint: 'Sık kullandığın görünümü burada sakla.', tkQuickExamples: ['yarın 9', '#İş', '!1'],
   tkSearch: 'Görevlerde ara', tkSortLabel: 'Sıralama',
+  tkLayout: { label: 'Görev görünümü', list: 'Liste', matrix: 'Matris' },
+  tkMatrix: { doNow: 'Şimdi yap', schedule: 'Planla', quickWins: 'Hızlı işler', later: 'Sonra', empty: 'Görev yok.' },
   tkSorts: { due: 'Teslim tarihine göre', priority: 'Önceliğe göre', start: 'Başlangıca göre', created: 'En yeni önce', title: 'Ada göre', manual: 'Kendi sıram' },
   tkFromLists: 'Listelerinden', tkDragHint: 'blok için saatlere sürükle', tkDragToDay: (t) => `${t}: saatlere sürükle`, tkAddToDay: (t) => `${t}: bu günün görevlerine ekle`, tkMoreInLists: (n) => `Listelerinde ${n} tane daha`,
   tkDrag: (t) => `${t}: sıralamak için sürükle, ya da bir listeye, etikete, koleksiyona bırak`, tkMovedTo: (t, where) => `${t}: ${where}`,

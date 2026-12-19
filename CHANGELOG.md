@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   planned versus actual hours in the time report and export them as CSV.
 - Use Flowtime with proportional breaks, draft a day from open tasks, or
   automate task capture and reading with scoped API tokens.
+- View active tasks in a Matrix grouped by priority and urgency.
 
 ### Fixed
 

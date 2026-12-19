@@ -28,6 +28,7 @@
   order them or onto a list or tag, drag one from the day onto its hours to give it a block. A day says when its tasks
   need more time than it has free. Phone and desktop task apps keep them over **CalDAV**, and they can stay in step
   with a **Nextcloud** (see below).
+  The **Matrix** groups active tasks in the current filter into Do now, Schedule, Quick wins, and Later. Priorities 1 and 2 are important. Overdue tasks and tasks due within two days are urgent. The layout choice is saved on the device.
 - **Plans that hang together** — a month goal can serve a season goal, a week's item a month goal, a day's task a week's item; each shows what it serves and how far what serves it has come, and breaks down into the scale below in one click. Tasks take smaller steps, and a task made from a board card moves the card when it is done.
 - **Only what you use** — Personalize → Features turns parts on and off, grouped for study, work and the rest of life, each open to anyone, with one-tap presets (the first-run answers turn on the matching group).
 - **Personalize** — `/personalize`: text size and density, the order of the desktop rail and which items it shows, the three middle slots of the phone tab bar, the start screen, day/week and task view preferences, and the features.

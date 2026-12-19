@@ -10,6 +10,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { DocNotice, SaveStamp, ScreenLoading } from '../components/Common';
 import { IconBell, IconGrip, IconLink, IconMapPin, IconNotes, IconRepeat, IconSearch, IconTag, IconCaret } from '../components/Icons';
 import { Pop } from '../components/Pop';
+import { Segmented } from '../components/Segmented';
 import {  dueWords } from '../components/TaskMeta';
 import { addDays, clockText, duration, nowMinutes, shortDate, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
@@ -21,7 +22,7 @@ import { refreshCalendars, useCalendar } from '../lib/calendar';
 import { navigate } from '../lib/router';
 import { useSettings } from '../App';
 import {
-  matchesFilter, COLLECTIONS, DEFAULT_LIST, SORTS, TAG, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, recurWords, rollOn, sortTasks, type Sort,
+  matchesFilter, COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, type Sort, type TaskQuadrant,
 } from '../lib/tasks';
 import { assignSortOrder } from '../../../server/src/task-order.mjs';
 import { insertAt, offerUndo } from '../lib/undo';
@@ -39,6 +40,9 @@ import { ListsPart } from './tasks/TaskLists';
 import { Detail } from './tasks/TaskDetail';
 const loadScheduleDraft = () => import('../components/ScheduleDraftDialog');
 const ScheduleDraftDialog = lazy(() => loadScheduleDraft().then((m) => ({ default: m.ScheduleDraftDialog })));
+const TASK_LAYOUT_KEY = 'sc-tasks-layout';
+const TASK_LAYOUTS = ['list', 'matrix'] as const;
+type TaskLayout = (typeof TASK_LAYOUTS)[number];
 
 /**
  * The task lists, after the tasks apps of calendar servers: lists of one's own (the first, "Inbox", always there) and
@@ -94,6 +98,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
   };
   const sort = settings.views?.tasks?.sort ?? readLegacyChoice('sc-tasks-sort', SORTS) ?? 'due';
   const setSort = (sort: Sort) => updateSettings(s => setPageView(s, 'tasks', { sort }));
+  const [layout, setLayout] = useState(() => readLegacyChoice(TASK_LAYOUT_KEY, TASK_LAYOUTS) ?? 'list');
+  const matrix = view !== 'trash' && layout === 'matrix';
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('task'));
   const [completionOverride, setCompletionOverride] = useState<{ view: string; show: boolean }>();
@@ -136,8 +142,14 @@ function InboxTasks({ view: asked }: { view?: string }) {
     update((b) => ({ ...b, items: b.items.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
   };
   const shown = useMemo(() => view === 'trash' ? noTasks : sortTasks(items.filter((t) =>
-    (filter ? matchesFilter(t, filter, date) : inView(t, view, byId, date)) && taskMatches(t, q)), sort),
-  [items, view, filter, date, byId, q, sort]);
+    (!matrix || isActive(t)) && (filter ? matchesFilter(t, filter, date) : inView(t, view, byId, date)) && taskMatches(t, q)), sort),
+  [items, view, filter, date, byId, q, sort, matrix]);
+  const quadrants = useMemo(() => {
+    if (!matrix) return null;
+    const groups: Record<TaskQuadrant, Item[]> = { doNow: [], schedule: [], quickWins: [], later: [] };
+    for (const task of shown) groups[quadrantOf(task, date)].push(task);
+    return groups;
+  }, [matrix, shown, date]);
   // in a list, its done tasks fold away under the open ones
   const doneHere = useMemo(() => isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view && taskMatches(t, q)), sort) : noTasks,
     [items, isList, view, q, sort]);
@@ -163,7 +175,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const count = (v: string) => counts.get(v) ?? 0;
   const open = openId === null ? null : byId.get(openId) ?? null;
   const waitingInInbox = useMemo(() => items.filter((t) => isActive(t) && !t.list && !t.due && !t.start && !t.waiting && !t.repeat), [items]);
-  useLayoutEffect(() => { if (taskRows.current) taskRows.current.scrollTop = 0; }, [view, q]);
+  useLayoutEffect(() => { if (taskRows.current) taskRows.current.scrollTop = 0; }, [view, q, layout]);
 
   /** Ticked: a repeating task comes back on its next date, any other is done (both can be undone). */
   const tick = (t: Item) => {
@@ -188,7 +200,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
   };
   const animateTick = (task: Item, patch: Partial<Item>) => {
     const next = { ...task, ...patch };
-    if (shown.includes(task) && !(filter ? matchesFilter(next, filter, date) : inView(next, view, byId, date))) {
+    const staysShown = (!matrix || isActive(next)) && (filter ? matchesFilter(next, filter, date) : inView(next, view, byId, date));
+    if (shown.includes(task) && !staysShown) {
       animateRows(task.id, true);
     }
   };
@@ -338,6 +351,13 @@ function InboxTasks({ view: asked }: { view?: string }) {
   // ---- several tasks at once: picked with "Select" (or Ctrl/Cmd + click), then moved, dated, starred, tagged, done or deleted ----
   const [sel, setSel] = useState<Set<string> | null>(null);
   useEffect(() => setSel(null), [view]);
+  const changeLayout = (next: TaskLayout) => {
+    if (next === layout) return;
+    setLayout(next);
+    setSel(null);
+    setOpenId(null);
+    try { localStorage.setItem(TASK_LAYOUT_KEY, next); } catch { /* private mode */ }
+  };
   const pick = (id: string) => setSel((s) => { const n = new Set(s ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const picked = useMemo(() => sel?.size ? items.filter((t) => sel.has(t.id)) : noTasks, [items, sel]);
   const allShownPicked = !!sel && shown.length > 0 && sel.size >= shown.length && shown.every((t) => sel.has(t.id));
@@ -444,7 +464,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
     const late = t.due && active && daysTo(t.due) < 0;
     return (
       <li key={t.id} data-id={t.id} data-motion-row={t.id} className={`tk-row${t.id === openId ? ' on' : ''}${sel?.has(t.id) ? ' picked' : ''}${t.waiting ? ' waiting' : ''}${t.done ? ' done' : ''}${t.cancelled ? ' cancelled' : ''}${t.priority ? ` p${t.priority}` : ''}${drag?.t.id === t.id ? ' lifted' : ''}${drag?.over?.kind === 'row' && drag.over.id === t.id ? (drag.over.after ? ' drop-after' : ' drop-before') : ''}`}>
-        {!active ? <span className="tk-grip" aria-hidden="true" />
+        {matrix ? null : !active ? <span className="tk-grip" aria-hidden="true" />
           : <button type="button" className="tk-grip" aria-label={T.tkKeyboardMove(t.text)} title={T.tkDrag(t.text)}
               aria-keyshortcuts="ArrowUp ArrowDown"
               onPointerDown={(e) => grab(t, e)}
@@ -571,6 +591,9 @@ function InboxTasks({ view: asked }: { view?: string }) {
               <span className="sr-only">{T.tkSearch}</span>
               <input ref={searchInput} type="search" className="input" placeholder={T.tkSearch} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { if (q) setQ(''); else e.currentTarget.blur(); } }} />
             </label>
+            <Segmented className="sm" role="group" aria-label={T.tkLayout.label}>
+              {TASK_LAYOUTS.map((mode) => <button key={mode} type="button" aria-pressed={layout === mode} onClick={() => changeLayout(mode)}>{T.tkLayout[mode]}</button>)}
+            </Segmented>
             {view === DEFAULT_LIST && waitingInInbox.length > 0 && <button type="button" className="btn" onClick={() => { setOpenId(null); setSel(null); setTriage(waitingInInbox.map((t) => t.id)); }}>{T.triage.start(waitingInInbox.length)}</button>}
             <button type="button" className={`btn${sel ? ' primary' : ' ghost'}`} aria-pressed={!!sel} onClick={() => { setSel(sel ? null : new Set()); setOpenId(null); }}>{sel ? T.tkSelectDone : T.tkSelect}</button>
             <button type="button" className="btn ghost" disabled={!doc} onClick={() => setTemplateDialog('browse')}>{T.tkTemplates.title}</button>
@@ -612,6 +635,19 @@ function InboxTasks({ view: asked }: { view?: string }) {
               </li>
             ))}</ul>
           </> : <p className="empty tk-empty">{T.tkTrashEmpty}</p>)}
+          {quadrants ? (doc && <div className="tk-matrix" key={JSON.stringify([view, q])}>
+            {TASK_QUADRANTS.map((quadrant) => {
+              const tasks = quadrants[quadrant];
+              const heading = `tk-matrix-${quadrant}`;
+              return <section key={quadrant} className="tk-quadrant" aria-labelledby={heading}>
+                <header>
+                  <h3 id={heading}>{T.tkMatrix[quadrant]}</h3>
+                  <span className="num muted">{tasks.length}</span>
+                </header>
+                {tasks.length ? <TasksRows items={tasks} row={row} /> : <p className="empty">{T.tkMatrix.empty}</p>}
+              </section>;
+            })}
+          </div>) : <>
           {shown.length > 0 && <TasksRows key={JSON.stringify([view, q])} items={shown} row={row} />}
           {view !== 'trash' && doc && shown.length === 0 && <p className="empty tk-empty">{q.trim() ? T.tkNoMatch : T.tkEmpty[view as keyof typeof T.tkEmpty] ?? T.tkEmpty.list}</p>}
           {(doneHere.length > 0 || (view === 'completed' && shown.length > 0)) && (
@@ -622,6 +658,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             </div>
           )}
           {showDone && doneHere.length > 0 && <TasksRows key={JSON.stringify([view, q, 'done'])} items={doneHere} row={row} />}
+          </>}
           </div>
           {sel && (
             <div className="tk-bulk" role="toolbar" aria-label={T.tkPickedN(picked.length)}>

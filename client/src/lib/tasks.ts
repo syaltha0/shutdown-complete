@@ -1,6 +1,6 @@
 // The task lists (screens/Tasks.tsx): lists of one's own and the collections drawn from all of them, the order they
 // are shown in, and tasks that come back (every day, every 2 days, every week on chosen days, every month...).
-import { displayWeekOf, fmtDay, parseISODate, shortDate, today, weekDays, weekOf } from './dates';
+import { addDays, displayWeekOf, fmtDay, parseISODate, shortDate, today, weekDays, weekOf } from './dates';
 import type { InboxDoc, Item, Recur, TaskList } from './model';
 import type { Words } from './words/en';
 
@@ -20,6 +20,16 @@ export const listsOf = (doc: InboxDoc, words: Words): TaskList[] => [{ id: DEFAU
 export const isOpen = (t: Item) => !t.done && !t.cancelled;
 export const isActive = (t: Item) => isOpen(t) && !t.someday;
 const daysTo = (d: string) => Math.round((parseISODate(d).getTime() - parseISODate(today()).getTime()) / 86400000);
+
+export const TASK_QUADRANTS = ['doNow', 'schedule', 'quickWins', 'later'] as const;
+export type TaskQuadrant = (typeof TASK_QUADRANTS)[number];
+
+export function quadrantOf(task: { priority?: number; due?: string }, todayIso: string): TaskQuadrant {
+  const important = task.priority === 1 || task.priority === 2;
+  const urgent = !!task.due && task.due <= addDays(todayIso, 2);
+  if (important) return urgent ? 'doNow' : 'schedule';
+  return urgent ? 'quickWins' : 'later';
+}
 
 /** Open prerequisites that still block a task (derived: completed, cancelled, or deleted prerequisites clear it). */
 type TaskLookup = readonly Item[] | ReadonlyMap<string, Item>;
