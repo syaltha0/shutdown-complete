@@ -76,6 +76,44 @@ findings.push(async (browser, server, api) => {
   }
 });
 
+// Finding #4
+findings.push(async (browser, server, api) => {
+  await withPage(browser, server, api, { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, serviceWorkers: 'block' }, async page => {
+    let fail = true;
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route(/\/api\/docs\?from=day%3A/i, async route => {
+      if (fail) { await gate; await route.fulfill({ status: 503, json: { error: 'Unavailable' } }); }
+      else await route.continue();
+    });
+    async function checkUnavailable() {
+      assert.equal(await page.locator('.hv-summary strong').textContent(), '—');
+      for (const selector of ['.hv-next', '.hv-card-footer', '.hv-mini-wrap', '.hv-page-menu', '.hv-amount']) {
+        assert.equal(await page.locator(selector).count(), 0, selector);
+      }
+      assert.equal(await page.locator('.hv-primary-add').isEnabled(), true);
+    }
+    try {
+      await page.goto(`${server.url}/habits/${today.slice(0, 7)}`);
+      await page.getByRole('status').filter({ hasText: 'Loading habit history' }).waitFor();
+      await page.locator('.hv-habit').first().waitFor();
+      await checkUnavailable();
+    } finally {
+      release();
+    }
+    const failure = page.getByRole('alert').filter({ hasText: 'load the days' });
+    await failure.waitFor();
+    await checkUnavailable();
+    fail = false;
+    await page.getByRole('button', { name: 'Retry', exact: true }).click();
+    await page.locator('.hv-summary strong').filter({ hasText: '1 / 3' }).waitFor();
+    await page.locator('.hv-page-menu').waitFor();
+    assert.equal(await failure.count(), 0);
+    assert.ok(!(await page.locator('.hv-next').textContent()).includes(WORDS.en.exercise));
+    pass('Habits withholds progress and export during loading and failure, then restores actual history on retry');
+  });
+});
+
 // Run findings
 const server = await startServer();
 let browser;
