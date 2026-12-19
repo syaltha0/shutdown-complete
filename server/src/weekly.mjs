@@ -118,7 +118,7 @@ export function weeklyMails({ db, send, baseUrl, hour = Number(process.env.WEEKL
       if (!s?.weeklyMail || db.meta.get(`weekly:${u.id}`) === week) continue;
       const user = db.users.byId(u.id);
       const m = reviewMail(review(db, u.id, week), user.lang, user.name, `${baseUrl()}/review/${week}`);
-      if (await send(user.email, m.subject, m.text)) { db.meta.set(`weekly:${u.id}`, week); log(`Weekly review sent to ${user.email}`); }
+      if (await send(user.email, m.subject, m.text)) { db.meta.set(`weekly:${u.id}`, week); log(`Weekly review sent (account ${u.id})`); } // the account id, not the address: process logs are often kept and shipped elsewhere
     }
   };
   setInterval(() => run().catch((e) => log(`Weekly review: ${e.message}`)), 30 * 60_000).unref();
