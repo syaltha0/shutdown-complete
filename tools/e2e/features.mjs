@@ -216,7 +216,7 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
   await page.waitForTimeout(300);
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  check('the dark theme turns the page dark', bg === 'rgb(11, 11, 11)', bg);
+  check('the dark theme turns the page dark', bg === 'rgb(22, 22, 22)', bg); // --ground #161616 since the dark theme was softened
   await page.goto(`${srv.url}/day/${D}`);
   await page.waitForTimeout(600);
   check('the theme stays after a reload', (await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark');

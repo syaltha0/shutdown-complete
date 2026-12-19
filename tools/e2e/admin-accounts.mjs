@@ -25,7 +25,7 @@ try {
   const act = (kind, current = password, id = target.id) => owner.call(`/api/admin/users/${id}${kind === 'delete' ? '' : '/' + kind}`, { current }, kind === 'delete' ? 'DELETE' : 'POST');
   for (const kind of actions) check('non-admin forbidden ' + kind, (await other.call(`/api/admin/users/${actor.id}${kind === 'delete' ? '' : '/' + kind}`, { current: password }, kind === 'delete' ? 'DELETE' : 'POST')).status, 403);
   check('non-admin approve forbidden', (await other.call(`/api/admin/users/${actor.id}/approve`, {})).status, 403);
-  for (const kind of ['delete', 'suspend', 'demote']) check('self / last admin protected ' + kind, (await act(kind, password, actor.id)).status, 400);
+  for (const kind of ['delete', 'suspend', 'demote']) check('self / last admin protected ' + kind, (await act(kind, password, actor.id)).status, 409); // 409: the last active administrator is kept (2026-12-19)
   const badOrigin = await fetch(srv.url + `/api/admin/users/${target.id}/suspend`, { method: 'POST', headers: { cookie: owner.cookie, origin: 'https://invalid.test', 'content-type': 'application/json' }, body: '{}' });
   check('cross-origin forbidden', badOrigin.status, 403);
   const appPassword = 'testdevicepassword';

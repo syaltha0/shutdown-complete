@@ -82,7 +82,7 @@
   --control: #5c5c5c;
   --text: #e6e6e6;
   --muted: #a3a3a3;
-  --faint: #9a9a9a;
+  --faint: #9c9c9c;
   --accent: #e6e6e6;
   --hue: var(--accent-dark, #5b93ef);
   --kb-list: var(--surface); --kb-card: var(--raised); --kb-dim: 38%;

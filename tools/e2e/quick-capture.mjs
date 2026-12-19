@@ -52,7 +52,7 @@ try {
     await preference.check();
     await saveSettings(page);
     assert.equal(await page.locator('.rail a').count(), count);
-    assert.equal(await page.locator('.rail button:not(.rail-keys)').count(), 0);
+    assert.equal(await page.locator('.rail button:not(.rail-keys):not(.rail-toggle)').count(), 0); // the menu's own open/close button is expected
     console.log(`PASS quick capture ${lang} ${theme} ${width}; desktop rail unchanged`);
     await ctx.close();
   }

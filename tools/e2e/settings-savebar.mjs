@@ -64,7 +64,7 @@ try {
   await page.locator('.settings-tabs a[href="/settings/account"]').click();
   await page.getByRole('dialog').waitFor();
   check('leaving planner still guards draft', await bar.isVisible());
-  await page.getByRole('dialog').locator('button').first().click();
+  await page.getByRole('dialog').locator('button:not(.overlay-close)').first().click(); // the icon close button comes first and is hidden here
   await bar.locator('button').first().click();
   await page.goto(srv.url + '/settings/server');
   const announcement = page.locator('section[aria-labelledby="s-announcement"]');
