@@ -14,6 +14,8 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
   await context.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: server.url }]);
   const page = await context.newPage();
+  // noon on the page: near midnight the now marker sits on 00:00 and hides that tick, which the timeline checks read
+  const noon = new Date(); noon.setHours(12, 0, 0, 0); await page.clock.setSystemTime(noon);
   const entry = (id, size, options = {}) => ({ id, size, hidden: false, options });
   const put = cards => api.put('settings', { ...settings, features: { ...settings.features, grades: true, bills: true }, home: { version: 1, cards } });
   const open = async () => { await page.goto(server.url); await page.locator('.home-personal .home-card').first().waitFor(); await page.waitForTimeout(300); };
