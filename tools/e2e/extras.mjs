@@ -213,9 +213,11 @@ try {
   const r = await restored;
   check('a restore stops the server', r.status() === 200 && (await r.json()).restarting && await Promise.race([srv.exited.then(() => true), wait(8000).then(() => false)]));
   srv = await startServer({ dataDir, env:{BACKUP_HOUR:'-1'} });
-  const cookie = api.cookie;
-  api = client(srv.url);
-  api.cookie = cookie;
+  // a restore signs everyone out (credentials stay as they are now, sessions do not survive): the old cookie is refused
+  const stale = client(srv.url);
+  stale.cookie = api.cookie;
+  check('the session from before the restore no longer works', (await stale.call('/api/doc/inbox')).status === 401);
+  api = await demoAccount(client(srv.url), { lang: 'en' });
   await page.route('**/api/health', async route => { const response = await fetch(srv.url+'/api/health'); await route.fulfill({status:response.status,body:await response.text()}); });
   const originalRoot = new URL(page.url()).origin+'/';
   await page.route(originalRoot, route => route.fulfill({status:200,contentType:'text/html',body:'<title>Restart confirmed</title>'}));
