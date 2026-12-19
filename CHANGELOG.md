@@ -29,12 +29,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Clearer past blocks in the week schedule, a tap target to schedule a task
   from the day, honest habit totals while history loads, reminder marks in the
   month on phones, and better keyboard focus in Tasks and Personalize.
+- The day prints on one A4 page again, short windows show whole goals in the
+  month lists and fit the year summary, the overview's habit list no longer
+  spills over, and faint text in the dark theme meets 4.5:1 contrast.
 
 ### Changed
 
 - The server sends the app's scripts and styles precompressed (brotli or
   gzip): the first load moves about 70% fewer bytes when no proxy compresses.
 - Calendar feeds with many repeating events are read about ten times faster.
+- The day opens without loading eight weeks of history, and the grades, time
+  report, routines and bills styles load with their pages.
+- Container images carry an SBOM and build provenance and get a major.minor tag;
+  a version tag opens a draft release from this changelog.
 
 ### Security
 
