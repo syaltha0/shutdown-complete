@@ -58,6 +58,7 @@
 .year-stats > div { padding-block: 6px; border-bottom: 1px solid var(--rule); }
 .year-stats dd { margin: 0; font-size: var(--fs-kpi); line-height: 1.2; font-weight: 500; }
 .year-chart { display: flex; flex-direction: column; flex: 1 0 auto; min-height: 86px; margin-top: 12px; }
+.year-plot-scroll { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .year-bars { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); flex: 1; min-height: 68px; margin-top: 8px; padding-inline-start: 40px; }
 .year-axis { position: absolute; inset: 0 0 16px; pointer-events: none; font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1; color: var(--muted); display: flex; flex-direction: column; justify-content: space-between; }
 .year-axis span { display: flex; align-items: center; gap: 6px; height: 0; }
@@ -110,6 +111,9 @@
 @media (max-width: 860px) {
   /* The app shell already reserves the tab bar's height. */
   .year-screen { padding-bottom: env(safe-area-inset-bottom); }
+  .year-plot-scroll { overflow-x: auto; }
+  .year-bars { min-inline-size: calc(28px + 12 * 24px); grid-template-columns: repeat(12, minmax(24px, 1fr)); padding-inline-start: 28px; }
+  .year-bar:focus-visible { outline-offset: -2px; }
   .year-view { gap: 12px; }
   .year-scroll, .year-date-readout { display: none; }
   .year-section-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; font-size: 13px; }

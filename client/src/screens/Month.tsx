@@ -8,7 +8,7 @@ import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconLeft, IconPlus, IconRight, IconX } from '../components/Icons';
 import {
-  addMonths, duration, fmtDay, monthDays, monthOf, monthTitle, displayMonthWeeks as monthWeeks, quarterOf, shortDate, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
+  addMonths, duration, fmtDay, longDate, monthDays, monthOf, monthTitle, displayMonthWeeks as monthWeeks, quarterOf, shortDate, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { emptyMonth, featureOn, minutesOfKind, readLegacyView, setPageView, uid, type DayDoc, type MonthDoc } from '../lib/model';
@@ -301,7 +301,9 @@ export function Month({ id }: { id: string }) {
                     <a key={d} href={`/day/${d}`} onClick={e => { if (!selecting) { onLinkClick(e); return; } e.preventDefault(); exceptionTrigger.current = e.currentTarget; const r = e.currentTarget.getBoundingClientRect(); setOffPop({ left: r.left, top: r.bottom }); if (!anchor) { setAnchor(d); setSelection({ from: d, to: d }); } else { setSelection({ from: anchor < d ? anchor : d, to: anchor > d ? anchor : d }); setAnchor(undefined); } }}
                       className={`cal-day${inMonth ? '' : ' out'}${d === t ? ' is-today' : ''}${selecting && selection && selection.from <= d && d <= selection.to ? ' day-off-selected' : ''}`}>
                       <span className="cal-day-meta">
-                        <span className="dn num">{Number(d.slice(8))}</span>
+                        <span className="dn num" aria-hidden="true">{Number(d.slice(8))}</span>
+                        <span className="sr-only">{longDate(d)}{remember.length > 0 && `, ${T.monthReminderCount(remember.length)}`}</span>
+                        {remember.length > 0 && <span className="cal-reminder-dot" aria-hidden="true" />}
                         {typeof deep === 'number' && <span className="dv num">{deep} {settings.metrics.find((m) => m.id === 'deep')?.unit ?? ''}</span>}
                       </span>
                       {doc?.shutdown.done && <span className="shut" title={T.legendShutdown} />}

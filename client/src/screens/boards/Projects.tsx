@@ -1,7 +1,7 @@
 import { OverlayDialog } from '../../components/OverlayDialog';
 import { ProseArea } from '../../components/ProseArea';
 // The boards page: projects (personal and team), board templates, cards due soon.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DocNotice, SaveStamp } from '../../components/Common';
 import { IconMore, IconPencil, IconPlus, IconSearch, IconTrash } from '../../components/Icons';
 import { Segmented } from '../../components/Segmented';
@@ -35,6 +35,7 @@ export function Boards() {
   const { value: doc, update, status, error, retry, projects } = usePersonal();
   const teams = useTeams();
   const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
   const [show, setShow] = useState<Show>('all');
   // the order is an account preference (Personalize → Pages); the old per-device choice is read until one is saved
   const { settings, update: updateSettings } = useSettings();
@@ -61,6 +62,11 @@ export function Boards() {
   const mine = tiles.filter((x) => x.kind === 'personal'), ours = tiles.filter((x) => x.kind === 'team');
   const due = cardsDue(projects, teams).filter((x) => daysTo(x.c.due!) <= 7);
   const filtering = !!q || favOnly;
+  const visibleGroups = (['personal', 'team'] as const).filter(kind => show === 'all' || show === kind).map(kind => ({
+    kind,
+    shown: (kind === 'personal' ? mine : ours).filter(match).sort(order),
+  }));
+  const noMatches = filtering && visibleGroups.every(({ kind, shown }) => shown.length === 0 && (kind === 'personal' ? doc : teams));
 
   const setProject = (id: string, p: Partial<Project>) => update((d) => ({ ...d, projects: (d.projects ?? []).map((x) => (x.id === id ? { ...x, ...p } : x)) }));
   const setTeam = (id: string, p: Partial<TeamDoc>) => updateKey<TeamDoc>(`team:${id}`, emptyTeam, (v) => ({ ...v, ...p })).then(() => window.setTimeout(refreshTeams, 900));
@@ -135,10 +141,9 @@ export function Boards() {
       </article>
     );
   };
-  const part = (kind: 'personal' | 'team', list: Tile[]) => {
-    const shown = list.filter(match).sort(order);
+  const part = ({ kind, shown }: (typeof visibleGroups)[number]) => {
     return (
-      <section className="kb-part" aria-labelledby={`kb-${kind}-h`} data-anim>
+      <section key={kind} className="kb-part" aria-labelledby={`kb-${kind}-h`} data-anim>
         <header>
           <h2 id={`kb-${kind}-h`}>{kind === 'personal' ? T.kbPersonal : T.kbTeam}</h2>
           <span className="muted">{kind === 'personal' ? T.kbPersonalAbout : T.kbTeamAbout}</span>
@@ -150,7 +155,6 @@ export function Boards() {
               <IconPlus /><span>{kind === 'personal' ? T.kbCreateProject : T.kbCreateTeamProject}</span>
             </button>
           )}
-          {filtering && shown.length === 0 && <p className="muted kb-none">{T.kbNoMatchProjects}</p>}
         </div>
       </section>
     );
@@ -171,7 +175,7 @@ export function Boards() {
         <label className="kb-search wide">
           <IconSearch />
           <span className="sr-only">{T.kbSearchProjects}</span>
-          <input className="input" type="search" placeholder={T.kbSearchProjects} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input ref={searchRef} className="input" type="search" placeholder={T.kbSearchProjects} value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
         <Segmented role="group" aria-label={T.kbShowLabel}>
           {(['all', 'personal', 'team'] as Show[]).map((k) => <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)}>{T.kbShow[k]}</button>)}
@@ -188,11 +192,16 @@ export function Boards() {
       </div>
 
       <div className="boards-content">
-        {show !== 'team' && part('personal', mine)}
-        {show !== 'personal' && part('team', ours)}
+        {noMatches && (
+          <div className="kb-none">
+            <p className="muted" role="status">{T.kbNoMatchProjects}</p>
+            <button type="button" className="btn" onClick={() => { setQuery(''); setFavOnly(false); searchRef.current?.focus(); }}>{T.kbClear}</button>
+          </div>
+        )}
+        {visibleGroups.filter(({ shown }) => !filtering || shown.length > 0).map(part)}
         {show !== 'team' && !filtering && <TemplatesPart />}
 
-        {due.length > 0 && (
+        {!filtering && due.length > 0 && (
           <section className="panel kb-soon" aria-labelledby="kb-soon-h" data-anim>
             <header><h2 id="kb-soon-h">{T.kbSoon}</h2><span className="meta num">{T.kbSoonMeta(due.length)}</span></header>
             <ul className="home-list dates">

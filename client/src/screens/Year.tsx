@@ -233,18 +233,20 @@ export function Year({ id }: { id: string }) {
           <p className="year-baseline meta">{Y.baseline(priorYear, duration(prior.minutes), prior.days, prior.shutdowns)}</p>}
         <div className="year-chart">
           <h2>{Y.monthly}</h2>
-          <div className="year-bars" data-scale={tick * 120}>
-            <div className="year-axis" aria-hidden="true">{[tick * 2, tick, 0].map(hours =>
-              <span key={hours}>{hours} {T.hUnit}</span>)}</div>
-            {calendar.map((month, index) => {
-              const label = `${longMonth.format(month.first)} · ${describeMonth(month)}`;
-              return <button type="button" key={month.key} className="year-bar" aria-label={label}
-                data-state={month.state} data-minutes={month.minutes} data-days={month.focused}
-                onFocus={() => setActiveMonth(index)} onPointerEnter={() => setActiveMonth(index)} onClick={() => setActiveMonth(index)}>
-                <span aria-hidden="true"><i style={{ height: `${month.minutes / (tick * 120) * 100}%` }}/></span>
-                {month.label}
-              </button>;
-            })}
+          <div className="year-plot-scroll">
+            <div className="year-bars" data-scale={tick * 120}>
+              <div className="year-axis" aria-hidden="true">{[tick * 2, tick, 0].map(hours =>
+                <span key={hours}>{hours} {T.hUnit}</span>)}</div>
+              {calendar.map((month, index) => {
+                const label = `${longMonth.format(month.first)} · ${describeMonth(month)}`;
+                return <button type="button" key={month.key} className="year-bar" aria-label={label}
+                  data-state={month.state} data-minutes={month.minutes} data-days={month.focused}
+                  onFocus={() => setActiveMonth(index)} onPointerEnter={() => setActiveMonth(index)} onClick={() => setActiveMonth(index)}>
+                  <span aria-hidden="true"><i style={{ height: `${month.minutes / (tick * 120) * 100}%` }}/></span>
+                  {month.label}
+                </button>;
+              })}
+            </div>
           </div>
           <div className="year-chart-detail meta">
             <span aria-live="polite">{`${selectedMonth.label} · ${describeMonth(selectedMonth)}`}</span>{' '}

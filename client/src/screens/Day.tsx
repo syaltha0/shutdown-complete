@@ -319,6 +319,10 @@ export function Day({ date }: { date: string }) {
     setRevising(true);
   }
 
+  async function scheduleTask(task: Item, opener?: HTMLButtonElement) {
+    if (!task.waiting || await confirmAction(T.addBlock, T.waitingBlockConfirm, T.addBlock, T.cancel)) addBlock(task, opener);
+  }
+
   // the keyboard's N (a new block) and R (revise from now), passed on by the shell
   shortcut.current = (a) => {
     if (a === 'new-block') addBlock();
@@ -485,7 +489,7 @@ export function Day({ date }: { date: string }) {
               <Overload day={day} date={date} events={calDay} floor={floor} isToday={isToday} past={date < t}
                 gridEnd={r1} occupied={busy} onAddBreak={addSuggestedBreak} />
               <Checklist label={T.tasks} items={day.tasks} placeholder={T.captureTask} onChange={(tasks) => { syncCards(day.tasks, tasks); update((d) => ({ ...d, tasks })); }} onGrab={grabTask}
-                onSchedule={async (task) => { if (!task.waiting || await confirmAction(T.addBlock, T.waitingBlockConfirm, T.addBlock, T.cancel)) addBlock(task); }}
+                onSchedule={scheduleTask}
                 steps
                 meta={(it) => it.estimate ? <span className="day-estimate num">{duration(it.estimate)}</span> : null}
                 line={(it, change) => (it.due || it.card || it.up) && <>
@@ -494,6 +498,7 @@ export function Day({ date }: { date: string }) {
                   {it.card && <CardChip link={it.card} />}
                 </>}
                 tools={(it, change) => <>
+                  <button type="button" className="btn ghost icon day-schedule-task" aria-label={T.scheduleTask(it.text || T.untitled)} title={T.scheduleTask(it.text || T.untitled)} onClick={(e) => void scheduleTask(it, e.currentTarget)}><IconCalendar /></button>
                   <button type="button" className="card-link key-task" title={T.keyTask} aria-label={`${T.keyTask}: ${it.text}`} aria-pressed={day.keyTaskId === it.id} onClick={() => update(d => ({ ...d, keyTaskId: d.keyTaskId === it.id ? undefined : it.id }))}>1</button>
                   {!it.due && <TaskMeta item={it} onChange={change} />}
                   <PartOf up={it.up} choices={weekChoices} onChange={(up) => change({ up })} level={T.levels.week} place="tool" />

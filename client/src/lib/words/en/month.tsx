@@ -15,6 +15,7 @@ export const month = {
   dateLabel: 'Date', whatLabel: 'What',
   monthDatesLess: 'Show fewer dates',
   monthDatesMore: (n: number) => `+${n} more`,
+  monthReminderCount: (n: number) => n === 1 ? '1 reminder' : `${n} reminders`,
   monthNotes: 'Notes for the month',
   monthNotesPh: 'What the month is about, what to protect, what to drop',
   prevMonth: 'Previous month', nextMonth: 'Next month', thisMonth: 'This month',

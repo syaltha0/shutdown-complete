@@ -14,6 +14,7 @@ export const month: typeof EnglishArea = {
   dateLabel: 'Tarih', whatLabel: 'Ne',
   monthDatesLess: 'Daha az tarih göster',
   monthDatesMore: (n: number) => `+${n} daha`,
+  monthReminderCount: (n: number) => `${n} hatırlatma`,
   monthNotes: 'Ayın notları',
   monthNotesPh: 'Bu ay neyle ilgili, neyi korumalı, neyi bırakmalı',
   prevMonth: 'Önceki ay', nextMonth: 'Sonraki ay', thisMonth: 'Bu ay',
