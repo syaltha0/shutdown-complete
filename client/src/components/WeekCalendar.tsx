@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { dragBlock } from '../lib/blockDrag';
 import { clock, shortDate, weekdayShort } from '../lib/dates';
@@ -6,6 +6,7 @@ import { useT } from '../lib/i18n';
 import { executeCrossDayMove, layoutBlocks, moveBlockAcrossDays, undoCrossDayMove } from '../lib/layout';
 import { activeColumn, emptyDay, type Block, type DayDoc, type Settings } from '../lib/model';
 import { onLinkClick } from '../lib/router';
+import { reducedMotion } from '../lib/theme';
 import { dropKey, saveKey, updateKey } from '../lib/useDoc';
 import { Pop } from './Pop';
 
@@ -65,10 +66,44 @@ export function WeekCalendar({
   const [selected, setSelected] = useState<{ date: string; block: Block } | null>(null);
   const selectedRef = useRef<HTMLButtonElement | null>(null);
   const colRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const todayHead = useRef<HTMLDivElement>(null);
+  const [todayOffscreen, setTodayOffscreen] = useState(false);
   const holdTimer = useRef<number | undefined>(undefined);
   const holdStart = useRef<{ x: number; y: number } | null>(null);
 
   const weekKey = days[0];
+  const containsToday = days.includes(todayDate);
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    const head = todayHead.current;
+    if (!scroll || !head) {
+      if (scroll) scroll.scrollLeft = 0;
+      setTodayOffscreen(false);
+      return;
+    }
+    const updateVisibility = () => {
+      const view = scroll.getBoundingClientRect();
+      const column = head.getBoundingClientRect();
+      setTodayOffscreen(column.left < view.left - 1 || column.right > view.left + scroll.clientWidth + 1);
+    };
+    if (scroll.scrollWidth > scroll.clientWidth && matchMedia('(max-width: 860px)').matches) {
+      scroll.scrollLeft += head.getBoundingClientRect().left - scroll.getBoundingClientRect().left;
+    }
+    updateVisibility();
+    const observer = new ResizeObserver(updateVisibility);
+    observer.observe(scroll);
+    scroll.addEventListener('scroll', updateVisibility, { passive: true });
+    return () => { observer.disconnect(); scroll.removeEventListener('scroll', updateVisibility); };
+  }, [weekKey, todayDate]);
+
+  function showToday() {
+    const scroll = scrollRef.current;
+    const head = todayHead.current;
+    if (!scroll || !head) return;
+    head.querySelector('a')?.focus({ preventScroll: true });
+    scroll.scrollBy({ left: head.getBoundingClientRect().left - scroll.getBoundingClientRect().left, behavior: reducedMotion() ? 'instant' : 'smooth' });
+  }
   useEffect(() => {
     setOverrides(new Map());
     setSelected(null);
@@ -309,6 +344,7 @@ export function WeekCalendar({
           <span className="meta hide-phone">{T.weekCalendar.hint}</span>
         </div>
         <div className="week-cal-actions">
+          {containsToday && todayOffscreen && <button type="button" className="btn ghost" onClick={showToday}>{T.weekCalendar.showToday}</button>}
           {notice && (
             <span className={`week-cal-notice${notice.tone === 'error' ? ' is-error' : ''}`} role="status" data-testid="week-cal-notice">
               {notice.text}
@@ -322,7 +358,7 @@ export function WeekCalendar({
         </div>
       </header>
 
-      <div className="week-cal-scroll">
+      <div className="week-cal-scroll" ref={scrollRef}>
         <div className="week-cal-grid">
           <div className="week-cal-corner" aria-hidden="true" />
           {days.map((d) => {
@@ -333,6 +369,7 @@ export function WeekCalendar({
             return (
               <div
                 key={d}
+                ref={isToday ? todayHead : undefined}
                 className={`week-cal-dayhead${isToday ? ' is-today' : ''}${isPast ? ' is-past' : ''}${isTarget ? ' is-drop' : ''}${targetRefused ? ' is-refused' : ''}`}
               >
                 <a href={`/day/${d}`} onClick={onLinkClick}>

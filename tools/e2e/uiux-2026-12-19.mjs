@@ -114,6 +114,29 @@ findings.push(async (browser, server, api) => {
   });
 });
 
+// Finding #6
+findings.push(async (browser, server, api) => {
+  await withPage(browser, server, api, {}, async page => {
+    const scroll = page.locator('.week-cal-scroll');
+    const todayLink = scroll.locator(`.week-cal-dayhead a[href="/day/${today}"]`);
+    const showToday = page.getByRole('button', { name: 'Show today' });
+    await page.goto(`${server.url}/week/${weekOf('2026-12-12')}`);
+    await scroll.waitFor();
+    assert.equal(await scroll.evaluate(el => el.scrollLeft), 0);
+    assert.equal(await showToday.count(), 0);
+    await page.goto(`${server.url}/week/${weekOf(today)}`);
+    await todayLink.waitFor();
+    assert.ok(await scroll.evaluate(el => el.scrollLeft > 0));
+    assert.equal(await showToday.count(), 0);
+    await scroll.evaluate(el => { el.scrollLeft = 0; });
+    await showToday.tap();
+    await showToday.waitFor({ state: 'hidden' });
+    assert.equal(await todayLink.evaluate(el => el === document.activeElement), true);
+    assert.ok(await scroll.evaluate(el => el.scrollLeft > 0));
+    pass('The phone Week calendar opens on today and offers a return after scrolling away');
+  });
+});
+
 // Run findings
 const server = await startServer();
 let browser;
