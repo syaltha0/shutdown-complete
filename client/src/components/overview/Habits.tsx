@@ -39,8 +39,8 @@ export function Habits({ T, settings, day, update, B, recent, docOf, t, options 
       const row = el.querySelector<HTMLElement>('.b-habit-row');
       if (!row) return;
       const h = row.getBoundingClientRect().height || 25, rows = Math.floor((el.clientHeight + 2) / h);
-      // the more row is shorter than a habit row: room for n rows holds n - 1 habits and it
-      setFit(rows >= habits.length ? habits.length : Math.max(1, Math.floor((el.clientHeight + 2 - 20) / h)));
+      // otherwise n habit rows, the last one's bottom rule (1px) and the 20px "+n more" row must all fit
+      setFit(rows >= habits.length ? habits.length : Math.max(0, Math.floor((el.clientHeight - 21) / h))); // no room for one: only "+n more"
     };
     measure();
     const ro = new ResizeObserver(measure);
