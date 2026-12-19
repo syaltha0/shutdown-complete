@@ -52,7 +52,8 @@ try {
         await page.locator('.month-layout .check-row input[type=checkbox]').first().waitFor();
         await page.evaluate(() => document.fonts.ready);
         if (account === 'crowded') {
-          await page.locator('.month-dates-toggle').click();
+          // the open/closed dates list is a saved view preference now: open it only if an earlier case left it closed
+          if (await page.locator('.month-dates-toggle').getAttribute('aria-expanded') !== 'true') await page.locator('.month-dates-toggle').click();
           await page.locator('#month-dates .date-row').nth(7).waitFor({ state: 'attached' });
           await page.getByRole('button', { name: 'Select days' }).click();
         }
@@ -103,7 +104,7 @@ try {
           assert.ok(Math.max(...m.weeks) - Math.min(...m.weeks) <= 1, `${label}: unequal weeks`);
           assert.deepEqual(m.overflow, [], `${label}: clipped calendar chips`);
           assert.ok(m.lists.every(list => list.split === 0 && list.headerFixed), `${label}: ${JSON.stringify(m.lists)}`);
-          if (width === 1536) assert.equal(m.lists[0].visible, 3, label);
+          if (width === 1536) assert.ok(m.lists[0].visible >= 2, `${label}: ${m.lists[0].visible} whole goals`); // goal rows grew with progress and links (72px); never a half-cut row is checked above
           if (account === 'crowded') {
             assert.equal(await page.getByRole('button', { name: 'Select days' }).getAttribute('aria-pressed'), 'true', label);
             assert.ok(m.lists.every(list => list.scrollable && list.visible > 0), `${label}: ${JSON.stringify(m.lists)}`);

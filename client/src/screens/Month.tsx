@@ -43,8 +43,8 @@ function MonthList({ children }: { children: ReactNode }) {
       for (const child of panel.children) {
         if (child !== area) minimum += child.getBoundingClientRect().height + blockMargins(getComputedStyle(child));
       }
-      // Keep space for one row, even when the other list has much more content.
-      minimum += Math.min(content.firstElementChild?.getBoundingClientRect().height ?? 0, 64);
+      // Keep space for one row, even when the other list has much more content (a goal with progress and links is 72px).
+      minimum += Math.min(content.firstElementChild?.getBoundingClientRect().height ?? 0, 96);
       panel.style.setProperty('--month-panel-min', `${Math.ceil(minimum)}px`);
     };
     const fit = () => {
