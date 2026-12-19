@@ -39,6 +39,43 @@ findings.push(async (browser, server, api) => {
   });
 });
 
+// Finding #3
+findings.push(async (browser, server, api) => {
+  const date = '2026-12-18';
+  const { value: day } = await api.get(`day:${date}`);
+  const kinds = ['deep', 'shallow', 'meeting', 'overflow', 'personal'];
+  const blocks = kinds.map((kind, i) => ({ id: `contrast-${kind}`, kind, label: kind, note: '', start: 540 + i * 60, end: 600 + i * 60 }));
+  await api.put(`day:${date}`, { ...day, columns: [{ from: null, closedAt: null, blocks }] });
+  for (const theme of ['light', 'dark']) {
+    await withPage(browser, server, api, { colorScheme: theme }, async page => {
+      await page.addInitScript(scheme => localStorage.setItem('sc-theme', scheme), theme);
+      await page.goto(`${server.url}/week/${weekOf(today)}`);
+      const labels = page.locator('[data-block-id^="contrast-"] .bt');
+      await labels.last().waitFor();
+      const measurements = await labels.evaluateAll(elements => {
+        const luminance = channels => channels.reduce((sum, value, i) => {
+          const s = value / 255;
+          return sum + [0.2126, 0.7152, 0.0722][i] * (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4);
+        }, 0);
+        const rgb = color => color.match(/[\d.]+/g).slice(0, 3).map(Number);
+        return elements.map(label => {
+          const block = label.closest('.week-cal-block');
+          const style = getComputedStyle(block);
+          const ink = luminance(rgb(getComputedStyle(label).color));
+          const fills = [luminance(rgb(style.backgroundColor))];
+          const hatch = decodeURIComponent(style.backgroundImage).match(/stroke='#([a-f0-9]{6})'/i)?.[1];
+          if (hatch) fills.push(luminance(hatch.match(/../g).map(x => Number.parseInt(x, 16))));
+          const contrasts = fills.map(fill => (Math.max(ink, fill) + 0.05) / (Math.min(ink, fill) + 0.05));
+          return { id: block.dataset.blockId, opacity: style.opacity, contrast: Math.min(...contrasts) };
+        });
+      });
+      assert.equal(measurements.length, kinds.length);
+      assert.ok(measurements.every(({ opacity, contrast }) => opacity === '1' && contrast >= 4.5), JSON.stringify(measurements));
+      pass(`Week past block times meet 4.5:1 on every fill in ${theme} mode (min ${Math.min(...measurements.map(m => m.contrast)).toFixed(2)}:1)`);
+    });
+  }
+});
+
 // Run findings
 const server = await startServer();
 let browser;

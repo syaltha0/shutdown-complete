@@ -98,7 +98,9 @@ body:has(.drag-chip) { cursor: grabbing; user-select: none; }
 .week-cal-block { position: absolute; text-align: left; padding: 2px 6px; font: inherit; border-radius: 5px; overflow: hidden; display: flex; flex-direction: column; gap: 0; z-index: 2; }
 .week-cal-block.is-movable { cursor: grab; touch-action: none; }
 .week-cal-block.is-movable:active { cursor: grabbing; }
-.week-cal-block.is-locked { cursor: pointer; opacity: 0.78; }
+.week-cal-block.is-locked { cursor: pointer; }
+.week-cal-col.is-past .week-cal-block .bl { color: var(--pill-neutral-ink); }
+.week-cal-col.is-past .week-cal-block .bt { color: var(--text); }
 .week-cal-block.is-origin { opacity: 0.35; }
 .week-cal-block .bl { font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .week-cal-block .bt { font-size: 11px; color: var(--muted); line-height: 14px; }
