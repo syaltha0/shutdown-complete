@@ -7,7 +7,9 @@
 .b-ahead .b-ahead-day { font-size: 14px; font-weight: 500; line-height: 20px; font-variant-numeric: tabular-nums; }
 .bento .b-ahead .b-calendar .today { outline: 1px solid var(--today-ring); outline-offset: -1px; }
 .b-ahead .b-calendar .today .b-ahead-day { color: var(--hue); }
-.b-ahead .b-calendar .past { opacity: .45; }
+/* past days read as past through muted ink, not opacity, which took the date under 4.5:1 */
+.b-ahead .b-calendar .past { color: var(--muted); }
+.b-ahead .b-calendar .past .b-ahead-event { opacity: .8; }
 .b-ahead .b-ahead-event { display: flex; align-items: baseline; gap: 2px; min-width: 0; font-size: 11px; line-height: 16px; }
 .b-ahead .b-ahead-event > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .b-ahead .b-ahead-event > small { flex: none; color: var(--muted); font-size: 11px; }

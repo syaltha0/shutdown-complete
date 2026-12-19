@@ -23,6 +23,8 @@
 .b-track .personal i { background:color-mix(in srgb,var(--text) 4%,var(--surface)); }
 .b-track .personal i::before { width:3px; background:none; border:1px solid currentColor; }
 .b-track .past i { opacity:.65; }
+/* a past deep block keeps readable ink on its lighter fill: fading the whole block took the name under 4.5:1 */
+.b-track .deep.past i { opacity:1; background:color-mix(in srgb,var(--text) 62%,var(--surface)); }
 .b-track .current i { border-color:var(--hue); }
 @container (max-width:44px) { .b-track i span { visibility:hidden; } }
 .b-timeline-block:focus-visible { outline:2px solid var(--hue); outline-offset:2px; z-index:5; }
