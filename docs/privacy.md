@@ -67,5 +67,6 @@ Some copies stay until they age out:
 
 ## Export
 
-Everyone can download their whole planner as JSON in Settings → Account, and import it on another installation.
+Everyone can download their whole planner as JSON in Settings → Your data (also Markdown and CSV), and import
+the JSON on another installation.
 The owner can download a full server backup in Settings → Server.
