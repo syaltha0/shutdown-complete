@@ -22,6 +22,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   individual fields. CalDAV better preserves recurring and timed tasks across
   time zones.
 
+### Security
+
+- Calendar subscriptions share bills and assessments only when the owner enables their respective options.
+- In-place restores keep current credentials for accounts present in both databases. All restores require signing in again.
+- Creating a task API token requires a session that is still active when the token is saved.
+- Self-deletion and account management protect the last active administrator while other accounts remain.
+- The task API hides tags on private and confidential tasks.
+- Expired security log entries are hidden and pruned even on idle servers.
+- Uploaded backups and pre-restore copies rotate under a separate retention setting.
+
 ## [0.9.0] - 2026-12-10
 
 ### Added

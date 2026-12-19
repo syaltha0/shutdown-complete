@@ -13,7 +13,7 @@ import { createGunzip, createGzip } from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
-import { assertSchemaVersion } from './migrate-sql.mjs';
+import { assertSchemaVersion, migrateFile } from './migrate-sql.mjs';
 import { prepareRestore } from './backup-check-worker.mjs';
 const appVersion = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const CHECK_WORKER_URL = new URL('./backup-check-worker.mjs', import.meta.url);
@@ -103,22 +103,92 @@ function writeManifest(file) {
 }
 
 const NAME = /^planner-[\w-]+\.db\.gz$/;
+const STARTUP_COPY = /^before-restore-\d+\.db$/;
+const backupKeepExtra = () => {
+  const n = Number(process.env.BACKUP_KEEP_EXTRA);
+  return Number.isSafeInteger(n) && n > 0 ? n : 3;
+};
+
+function pruneStartupCopies(dataDir, keep, log) {
+  if (!existsSync(dataDir)) return;
+  const copies = readdirSync(dataDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && STARTUP_COPY.test(entry.name))
+    .map(({ name }) => name)
+    .sort((a, b) => Number(a.slice(15, -3)) - Number(b.slice(15, -3)));
+  for (const name of copies.slice(0, Math.max(0, copies.length - keep))) {
+    try { rmSync(join(dataDir, name), { force: true }); }
+    catch (error) { log(`Could not prune backup ${name}: ${error.message}`); }
+  }
+}
 const pad = (n) => String(n).padStart(2, '0');
 const stampOf = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
 
+// Both databases have been migrated before credentials are copied. Keep the merge and
+// session invalidation in one transaction on the staged file, before it can serve requests.
+function reconcileRestore(pending, previous) {
+  const restored = new DatabaseSync(pending);
+  try {
+    restored.exec('PRAGMA journal_mode = DELETE; PRAGMA foreign_keys = ON');
+    if (previous) restored.prepare('ATTACH DATABASE ? AS previous').run(previous);
+    restored.exec('BEGIN IMMEDIATE');
+    try {
+      if (previous) {
+        const sharedUsers = 'SELECT id FROM previous.users INTERSECT SELECT id FROM main.users';
+        const credentials = 'password, must_change, totp_secret, totp_enabled, totp_last_step, recovery';
+        restored.exec(`UPDATE main.users AS u SET (${credentials}) =
+          (SELECT ${credentials} FROM previous.users WHERE id = u.id)
+          WHERE u.id IN (${sharedUsers})`);
+        const credentialTables = {
+          passkeys: 'id, user_id, public_key, alg, sign_count, transports, name, created_at, last_used',
+          api_tokens: 'id, user_id, name, scope, hash, created_at, last_used',
+          calendar_feeds: 'user_id, token_hash, timezone, tasks, busy, bills, assessments',
+          app_passwords: 'id, user_id, name, hash, created_at, last_used',
+        };
+        for (const [table, columns] of Object.entries(credentialTables)) {
+          restored.exec(`DELETE FROM main.${table} WHERE user_id IN (${sharedUsers});
+            INSERT INTO main.${table} (${columns})
+            SELECT ${columns} FROM previous.${table} WHERE user_id IN (${sharedUsers})`);
+        }
+        const accountIds = restored.prepare('SELECT id FROM main.users EXCEPT SELECT id FROM previous.users')
+          .all().map(({ id }) => id);
+        if (accountIds.length) {
+          restored.prepare("INSERT INTO security_log (at, kind, ip, ua, detail) VALUES (?, 'admin.restore-accounts', '', '', ?)")
+            .run(new Date().toISOString(), JSON.stringify({ accountIds }));
+        }
+      }
+      restored.exec('DELETE FROM user_sessions; DELETE FROM tokens; COMMIT');
+    } catch (error) {
+      restored.exec('ROLLBACK');
+      throw error;
+    }
+  } finally { restored.close(); }
+}
+
 /** Before the database is opened: a restore asked for at the last run is put in place. */
-export function applyPendingRestore(dataDir, log = console.log) {
+export function applyPendingRestore(dataDir, log = console.log, keepExtra = backupKeepExtra()) {
   const pending = join(dataDir, 'restore-pending.db');
-  if (!existsSync(pending)) return false;
+  if (!existsSync(pending)) {
+    pruneStartupCopies(dataDir, keepExtra, log);
+    return false;
+  }
   prepareRestore(pending);
   const file = join(dataDir, 'planner.db');
+  let previous;
   if (existsSync(file)) {
+    previous = join(dataDir, `before-restore-${Date.now()}.db`);
     const current = new DatabaseSync(file);
-    try { current.exec(`VACUUM INTO '${join(dataDir, `before-restore-${Date.now()}.db`).replace(/'/g, "''")}'`); }
-    finally { current.close(); }
+    try {
+      current.prepare('VACUUM INTO ?').run(previous);
+      if (current.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get().busy) {
+        throw new Error('Close the running database before activating a restore.');
+      }
+    } finally { current.close(); }
+    migrateFile(previous);
   }
-  for (const x of ['', '-wal', '-shm']) rmSync(file + x, { force: true });
+  reconcileRestore(pending, previous);
+  for (const suffix of ['-wal', '-shm']) rmSync(file + suffix, { force: true });
   renameSync(pending, file);
+  pruneStartupCopies(dataDir, keepExtra, log);
   log('Restored the planner from a backup.');
   return true;
 }
@@ -256,11 +326,12 @@ export async function restoreInto(source, target) {
     if (await isGzipFile(source)) await gunzipFile(source, pending);
     else await pipeline(createReadStream(source), budget(expandLimit()), createWriteStream(pending, { flags: 'wx', mode: 0o600 }));
     prepareRestore(pending);
+    reconcileRestore(pending);
     renameSync(pending, join(target, 'planner.db'));
   } catch (e) { remove(pending); throw e; }
 }
 
-export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) || 7, hour = Number(process.env.BACKUP_HOUR ?? 3), log = console.log }) {
+export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) || 7, keepExtra = backupKeepExtra(), hour = Number(process.env.BACKUP_HOUR ?? 3), log = console.log }) {
   let attempt = null;
   try { attempt = JSON.parse(db.meta.get('backup_attempt', 'null')); } catch {}
   const record = ok => { attempt = { at: new Date().toISOString(), ok }; db.meta.set('backup_attempt', JSON.stringify(attempt)); };
@@ -307,7 +378,17 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
     return [{ name, size: st.size, at: st.mtime.toISOString(), kind: name.includes('-auto-') ? 'auto' : name.includes('-before-restore-') ? 'before-restore' : name.includes('-upload-') ? 'upload' : 'manual' }];
   }).sort((a, b) => b.at.localeCompare(a.at));
 
-  /** A copy now: `kind` names it (auto, manual, before-restore). The oldest beyond `keep` go. */
+  function pruneExtra(kind) {
+    const excess = list().filter((backup) => backup.kind === kind).slice(keepExtra);
+    for (const { name } of excess.reverse()) {
+      try { rmSync(join(dir, name), { force: true }); }
+      catch (error) { log(`Could not prune backup ${name}: ${error.message}`); }
+    }
+  }
+  pruneExtra('before-restore');
+  pruneExtra('upload');
+
+  /** Save a complete backup before rotating the oldest files of its kind. */
   async function make(kind = 'manual') {
     if (!validDir()) throw new Error('Invalid backup directory: expected a regular directory inside DATA_DIR.');
     const id = `${Date.now()}-${randomBytes(4).toString('hex')}`;
@@ -321,9 +402,11 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
       let name = `${base}.db.gz`;
       if (existsSync(join(dir, name))) name = `${base}-${randomBytes(3).toString('hex')}.db.gz`;
       renameSync(tmpGz, join(dir, name));
-      // the ones kept apart from the count: those made before a restore and uploaded ones
-      const counted = list().filter((b) => b.kind === 'auto' || b.kind === 'manual');
-      for (const old of counted.slice(keep)) rmSync(join(dir, old.name), { force: true });
+      if (kind === 'before-restore') pruneExtra(kind);
+      else {
+        const counted = list().filter((b) => b.kind === 'auto' || b.kind === 'manual');
+        for (const old of counted.slice(keep).reverse()) rmSync(join(dir, old.name), { force: true });
+      }
       log(`Backup made: ${name}`);
       record(true);
       return name;
@@ -368,6 +451,7 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
       await gzipFile(tmp, out);
       const name = `planner-upload-${stampOf()}-${randomBytes(3).toString('hex')}.db.gz`;
       renameSync(out, join(dir, name));
+      pruneExtra('upload');
       return { name };
     } finally { remove(raw); remove(tmp); remove(out); }
   }
