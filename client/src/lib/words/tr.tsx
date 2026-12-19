@@ -57,3 +57,5 @@ export const tr: Words = {
   ...welcome,
   ...year,
 };
+
+export const url = import.meta.url;

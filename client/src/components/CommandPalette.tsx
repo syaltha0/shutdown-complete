@@ -4,7 +4,7 @@ import { SearchResult } from './SearchResult';
 import '../screens/search.css';
 import { useEffect, useState } from 'react';
 import { useAccount, useSettings } from '../App';
-import { useT, dict } from '../lib/i18n';
+import { getLang, loadedWords, loadLang, useT } from '../lib/i18n';
 import { navigate, navigateSection } from '../lib/router';
 import { addDays, today, displayWeekOf as weekOf, monthOf, quarterOf, displayWeekStart as weekStart, weekNumber, rangeLabel, monthTitle, weekdayLong, shortDate, clock, clockText } from '../lib/dates';
 import { effectivePlan, emptyDay, emptyInbox, featureOn, uid, type Block, type DayDoc, type Feature, type InboxDoc } from '../lib/model';
@@ -23,6 +23,15 @@ function recent(): string[] { try { const v: unknown = JSON.parse(localStorage.g
 type Command = { id: string; label: string; note?: string; keywords?: string; shortcut?: string; result?: HistoryResult; run: () => unknown };
 export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const T = useT(), P = T.palette, { settings } = useSettings();
+  const otherLang = getLang() === 'en' ? 'tr' : 'en';
+  const [alternate, setAlternate] = useState(() => loadedWords(otherLang));
+  const other = loadedWords(otherLang) ?? alternate;
+  useEffect(() => {
+    if (loadedWords(otherLang)) return;
+    let active = true;
+    void loadLang(otherLang).then(words => { if (active) setAlternate(words); }, () => {});
+    return () => { active = false; };
+  }, [otherLang]);
   const { active, key, holder } = useFocusDay();
   const { value: inbox } = useDoc<InboxDoc>('inbox', emptyInbox);
   const [query, setQuery] = useState(''), [selected, setSelected] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(false);
@@ -48,15 +57,15 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     ['routines','/routines',undefined,'routines'], ['bills','/bills',undefined,'bills'],
   ];
   const { user } = useAccount();
-  const commands: Command[] = destinations.filter(([, , , f]) => !f || featureOn(settings,f)).map(([id,path,shortcut]) => ({id, label:id === 'year' ? T.year.go : T.nav[id], keywords:`${dict('en').nav[id]} ${dict('tr').nav[id]}`,shortcut,run:()=>navigate(path)}));
+  const commands: Command[] = destinations.filter(([, , , f]) => !f || featureOn(settings,f)).map(([id,path,shortcut]) => ({id, label:id === 'year' ? T.year.go : T.nav[id], keywords:`${T.nav[id]} ${other?.nav[id] ?? ''}`,shortcut,run:()=>navigate(path)}));
   const sections = [['s-hours','workday'],['s-notif','notifications'],['s-focus','focus'],['s-data','data']] as const;
-  commands.push({ id: 'personalize', label: T.personalize.title, keywords: `${dict('en').personalize.title} ${dict('tr').personalize.title}`, run: () => navigate('/personalize') });
-  for (const [id,name] of sections) commands.push({id, label:P.sections[name], keywords:dict('en').palette.sections[name]+' '+dict('tr').palette.sections[name],run:()=>id === 's-hours' ? navigate('/personalize#s-hours') : navigateSection(id)});
+  commands.push({ id: 'personalize', label: T.personalize.title, keywords: other?.personalize.title, run: () => navigate('/personalize') });
+  for (const [id,name] of sections) commands.push({id, label:P.sections[name], keywords:other?.palette.sections[name],run:()=>id === 's-hours' ? navigate('/personalize#s-hours') : navigateSection(id)});
   for (const [id,label] of [['s-metrics',T.editMetrics],['s-ritual',T.editSteps],['s-tpl',T.editTemplates]]) { if(id !== 's-metrics' || featureOn(settings,'metrics')) commands.push({id,label,run:()=>navigateSection(id)}); }
   if(user.isAdmin) commands.push({id:'server-status',label:T.serverStatus.title,run:()=>navigate('/settings/status')});
   commands.push({id:'agenda',label:T.calendarViews.agenda,keywords:'agenda ajanda',shortcut:'A',run:()=>navigate('/agenda')});
-  commands.push({id:'plan',label:T.keys.planWeek,keywords:`${dict('en').keys.planWeek} ${dict('tr').keys.planWeek}`,shortcut:'P',run:()=>navigate(`/plan/${weekOf(t)}`)}, {id:'review',label:T.review.open,keywords:`${dict('en').review.open} ${dict('tr').review.open}`,run:()=>navigate(`/review/${weekOf(t)}`)});
-  const add = (id: keyof typeof P, run: () => unknown, available = true) => { if (available) commands.push({id, label: String(P[id]), keywords:`${dict('en').palette[id]} ${dict('tr').palette[id]}`,run}); };
+  commands.push({id:'plan',label:T.keys.planWeek,keywords:other?.keys.planWeek,shortcut:'P',run:()=>navigate(`/plan/${weekOf(t)}`)}, {id:'review',label:T.review.open,keywords:other?.review.open,run:()=>navigate(`/review/${weekOf(t)}`)});
+  const add = (id: keyof typeof P, run: () => unknown, available = true) => { if (available) commands.push({id, label: String(P[id]), keywords:other && String(other.palette[id]),run}); };
   add('start',()=>startFocus({blockId:null,label:'',minutes:settingsFocus(settings).focusMin,ifIdle:true}),!active);
   add('pause',()=>pauseFocus(key),!!active && !active.roomId && !locked && active.pausedLeft == null);
   add('resume',()=>resumeFocus(key),!!active && !active.roomId && !locked && active.pausedLeft != null);
@@ -64,7 +73,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   add('reset',()=>resetCycle(key),!!holder?.focus);
   add('theme',()=>setThemePref(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
   add('motion',()=>setMotionPref(document.documentElement.dataset.motion === 'reduce' ? 'full' : 'reduce'));
-  commands.push({id:'help',label:T.keys.help,shortcut:'?',keywords:`${dict('en').keys.help} ${dict('tr').keys.help}`,run:()=>setTimeout(()=>window.dispatchEvent(new Event('sc:help')),0)});
+  commands.push({id:'help',label:T.keys.help,shortcut:'?',keywords:other?.keys.help,run:()=>setTimeout(()=>window.dispatchEvent(new Event('sc:help')),0)});
   const draft = task ? parseTaskDraft(body,inbox?.lists ?? [],t,settings.smartTaskSyntax !== false) : {text:body};
   const dayName = (d: string) => `${weekdayLong(d)} ${shortDate(d)}${d.slice(0,4) === t.slice(0,4) ? '' : ' ' + d.slice(0,4)}`;
   const goName = (g: GoTarget) => g.level === 'day' ? dayName(g.id) : g.level === 'week' ? `${T.nav.week} ${weekNumber(g.id)} · ${rangeLabel(weekStart(g.id), addDays(weekStart(g.id), 6))}` : g.level === 'month' ? monthTitle(g.id) : g.level === 'quarter' ? `Q${g.id.slice(-1)} ${g.id.slice(0,4)}` : g.id;

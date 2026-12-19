@@ -1,12 +1,18 @@
 // The planner's words in English and Turkish. Every visible string comes from here.
 // The language lives in the settings document (so every device shows the same one) and in localStorage
 // (so the sign-in screen knows it before the settings load).
-import { en, type Words } from './words/en';
-import { tr } from './words/tr';
+import { useSyncExternalStore } from 'react';
+import type { Words } from './words/en';
 
 export type Lang = 'en' | 'tr';
 
-const dicts: Record<Lang, Words> = { en, tr };
+const loaders = {
+  en: () => import('./words/en').then(({ en, url }) => ({ words: en, url })),
+  tr: () => import('./words/tr').then(({ tr, url }) => ({ words: tr, url })),
+};
+const pending: Partial<Record<Lang, ReturnType<(typeof loaders)[Lang]>>> = {};
+const dicts: Partial<Record<Lang, Words>> = {};
+const listeners = new Set<() => void>();
 const KEY = 'sc-lang';
 
 function initial(): Lang {
@@ -17,20 +23,55 @@ function initial(): Lang {
   return navigator.language?.toLowerCase().startsWith('tr') ? 'tr' : 'en';
 }
 
-let current: Lang = initial();
-document.documentElement.lang = dicts[current].locale;
+let current = initial();
 
 export const getLang = () => current;
-export const dict = (l: Lang) => dicts[l];
-
-/** Switches the language for everything rendered after this call. */
-export function setLang(l: Lang) {
-  if (l !== 'en' && l !== 'tr') return;
-  current = l;
-  document.documentElement.lang = dicts[l].locale;
-  try { localStorage.setItem(KEY, l); } catch { /* private mode */ }
+export const loadedWords = (l: Lang) => dicts[l];
+export function dict(l: Lang): Words {
+  const words = dicts[l];
+  if (!words) throw Error(`Dictionary ${l} must be loaded before use`);
+  return words;
 }
 
-/** The words of the current language. The app re-renders from the top when the language changes. */
-export const useT = () => dicts[current];
-export const T = () => dicts[current];
+function load(l: Lang) {
+  return pending[l] ??= loaders[l]().then(module => {
+    dicts[l] = module.words;
+    return module;
+  }).catch(error => {
+    delete pending[l];
+    throw error;
+  });
+}
+
+export const loadLang = (l: Lang) => load(l).then(({ words }) => words);
+
+export async function initLang() {
+  document.documentElement.lang = (await loadLang(current)).locale;
+}
+
+/** Warm both assets once the worker controls the page, including early imports. */
+export async function warmLanguages() {
+  await Promise.all((['en', 'tr'] as const).map(async l => {
+    const early = pending[l];
+    const { url } = await load(l);
+    if (early) await fetch(url);
+  }));
+}
+
+/** Switches to a loaded dictionary and refreshes the app. */
+export function setLang(l: Lang) {
+  if (l === current) return;
+  document.documentElement.lang = dict(l).locale;
+  current = l;
+  try { localStorage.setItem(KEY, l); } catch { /* private mode */ }
+  listeners.forEach(listener => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+export const useLang = () => useSyncExternalStore(subscribe, getLang);
+export const T = () => dict(current);
+export const useT = T;

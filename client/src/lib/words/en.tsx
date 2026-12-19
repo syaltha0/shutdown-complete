@@ -59,3 +59,4 @@ export const en = {
 };
 
 export type Words = typeof en;
+export const url = import.meta.url;

@@ -9,7 +9,7 @@ import { OfflineQueue } from './components/OfflineQueue';
 import { SyncDetailsProvider } from './components/SyncDetails';
 import { ConflictDraft } from './components/ConflictDraft';
 import { defaultSettings, fixedRailItem, navItemEnabled, phoneSlots, railMode, railOrder, type Settings } from './lib/model';
-import { dict, getLang, setLang, useT } from './lib/i18n';
+import { dict, getLang, loadLang, setLang, useLang, useT, type Lang } from './lib/i18n';
 import { useA } from './lib/i18n-auth';
 import { ScreenLoading } from './components/Common';
 import { canonicalDateId, monthOf, quarterOf, setDateFormat, setDayStart, setTimeFormat, setWeekStart, today, displayWeekOf as weekOf } from './lib/dates';
@@ -93,13 +93,15 @@ interface SettingsCtx {
   status?: SaveStatus;
   retry?: () => void;
 }
-export const SettingsContext = createContext<SettingsCtx>({ settings: defaultSettings(), update: () => {}, status: 'loading', retry: () => {} });
-export const useSettings = () => useContext(SettingsContext);
+export const SettingsContext = createContext<SettingsCtx | null>(null);
+export const useSettings = (): SettingsCtx => useContext(SettingsContext) ?? { settings: defaultSettings(), update: () => {}, status: 'loading', retry: () => {} };
 const AccountContext = createContext<{ user: User; source: string; mail: boolean; attention: number; announcement?: AuthState['announcement']; refresh: () => void } | null>(null);
 export const useAccount = () => useContext(AccountContext)!;
 
 export function App() {
+  useLang();
   const [state, setState] = useState<AuthState | null>(null);
+  const needsOfflineSnapshot = useRef(!navigator.serviceWorker?.controller);
   const path = usePath();
   useEffect(() => {
     if (/^#together=[a-f0-9]{64}$/.test(location.hash)) {
@@ -135,17 +137,25 @@ export function App() {
     return () => signedOut.removeEventListener('signedout', out);
   }, []);
   const accountId = state?.user?.id;
+  const hasState = state !== null;
   useEffect(() => {
     const worker = navigator.serviceWorker;
-    if (!accountId || !worker) return;
-    // An installed planner needs the sign-in screen even if the first sign-out is offline.
-    const warmSignIn = () => {
-      if (worker.controller) void import('./screens/Auth').catch(() => {});
+    if (!hasState || !worker) return;
+    const warmOffline = () => {
+      if (!worker.controller) return;
+      // An installed planner needs the sign-in screen even if the first sign-out is offline.
+      if (accountId) void import('./screens/Auth').catch(() => {});
+      if (!needsOfflineSnapshot.current) return;
+      needsOfflineSnapshot.current = false;
+      // The first reads can finish before the worker claims this page.
+      void api.state().then(s => {
+        if (accountId && s.user?.id === accountId) return api.get('settings');
+      }).catch(() => {});
     };
-    warmSignIn();
-    worker.addEventListener('controllerchange', warmSignIn);
-    return () => worker.removeEventListener('controllerchange', warmSignIn);
-  }, [accountId]);
+    warmOffline();
+    worker.addEventListener('controllerchange', warmOffline);
+    return () => worker.removeEventListener('controllerchange', warmOffline);
+  }, [accountId, hasState]);
   useEffect(() => {
     if (!state) return;
     if (state.user && isAuthPath(path)) navigate('/', true);
@@ -190,14 +200,30 @@ try {
 
 function Planner() {
   const { value, update, status, retry } = useDoc<Settings>('settings', () => defaultSettings());
+  const savedLang = value?.lang;
+  const [appliedLang, setAppliedLang] = useState<Lang>();
+  const [languageError, setLanguageError] = useState(false);
+  const [languageAttempt, retryLanguage] = useState(0);
+  const applyingLang = savedLang && savedLang !== appliedLang && savedLang !== getLang();
+  // The saved account language wins on load. A local preview leaves the saved value alone.
+  useLayoutEffect(() => {
+    if (!savedLang || savedLang === getLang()) { setAppliedLang(savedLang); return; }
+    let active = true;
+    void loadLang(savedLang).then(() => {
+      if (!active) return;
+      setLang(savedLang);
+      setAppliedLang(savedLang);
+    }, () => { if (active) setLanguageError(true); });
+    return () => { active = false; };
+  }, [savedLang, languageAttempt]);
   // the planner stopped speaking of work (2026-10-22): a deep-work metric still under its old default name is renamed
   const OLD_DEEP = ['Deep work', 'Derin çalışma'];
   useEffect(() => {
-    if (value?.metrics?.some((m) => m.id === 'deep' && OLD_DEEP.includes(m.name))) {
-      const name = dict(value.lang ?? getLang()).defaults.metrics.deep.name;
+    if (!applyingLang && value?.metrics?.some((m) => m.id === 'deep' && OLD_DEEP.includes(m.name))) {
+      const name = dict(savedLang ?? getLang()).defaults.metrics.deep.name;
       update((s) => ({ ...s, metrics: s.metrics.map((m) => (m.id === 'deep' && OLD_DEEP.includes(m.name) ? { ...m, name } : m)) }));
     }
-  }, [value?.metrics]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [applyingLang, savedLang, value?.metrics]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (!value) return;
     applyAppearance(value.textSize, value.density, value.accent);
@@ -208,9 +234,11 @@ function Planner() {
       localStorage.setItem('sc-accent', accent!);
     } catch { /* Storage can be unavailable. */ }
   }, [value?.textSize, value?.density, value?.accent, !!value]);
-  if (!value) return <div className="loading-screen">{useT().loading}</div>;
-  // the language stored with the settings wins, so every device shows the same one
-  if (!location.pathname.startsWith('/settings') && location.pathname !== '/personalize' && value.lang && value.lang !== getLang()) setLang(value.lang);
+  if (applyingLang && languageError) return <div className="loading-screen"><button type="button" className="btn" onClick={() => {
+    setLanguageError(false);
+    retryLanguage(n => n + 1);
+  }}>{useT().retry}</button></div>;
+  if (!value || applyingLang) return <div className="loading-screen">{useT().loading}</div>;
   // "today" follows the day start chosen in Settings (midnight unless set later)
   setDayStart(value.dayStart ?? 0);
   setWeekStart(value.weekStart);
