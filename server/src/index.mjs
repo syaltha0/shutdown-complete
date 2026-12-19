@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { getCookie, setCookie } from 'hono/cookie';
+import { getMimeType } from 'hono/utils/mime';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -452,7 +453,49 @@ app.all('/api/*', (c) => fail(c, 'Not found', 404));
 if (existsSync(STATIC_DIR)) {
   const index = readFileSync(resolve(STATIC_DIR, 'index.html'), 'utf8');
   headers.setIndex(index);
-  app.use('/assets/*', async (c, next) => { await next(); c.header('Cache-Control', 'public, max-age=31536000, immutable'); });
+  const plainAsset = serveStatic({ root: STATIC_DIR });
+  const compressedAssets = ['br', 'gzip'].map((encoding) => {
+    const suffix = encoding === 'br' ? '.br' : '.gz';
+    return { encoding, serve: serveStatic({
+      root: STATIC_DIR,
+      rewriteRequestPath: (path) => path + suffix,
+      onFound: (path, c) => {
+        c.header('Content-Type', getMimeType(path.slice(0, -suffix.length)) || 'application/octet-stream');
+        c.header('Content-Encoding', encoding);
+      },
+    }) };
+  });
+  app.use('/assets/*', async (c) => {
+    const weights = new Map();
+    for (const entry of (c.req.header('Accept-Encoding') || '').toLowerCase().split(',')) {
+      const [encoding, parameter] = entry.trim().split(';');
+      const match = parameter?.trim().match(/^q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/);
+      weights.set(encoding.trim(), parameter === undefined ? 1 : Number(match?.[1] ?? 0));
+    }
+    const wildcard = weights.get('*');
+    const identity = weights.get('identity') ?? (wildcard === 0 ? 0 : undefined);
+    const candidates = compressedAssets
+      .map(({ encoding, serve }) => ({ serve, weight: weights.get(encoding) ?? wildcard ?? 0 }));
+    if (identity === undefined || identity > 0) candidates.push({ serve: plainAsset, weight: identity ?? Number.MIN_VALUE });
+    c.header('Vary', 'Accept-Encoding', { append: true });
+    for (const { serve, weight } of candidates.sort((a, b) => b.weight - a.weight)) {
+      if (!weight) continue;
+      const response = await serve(c, () => {});
+      if (!response) continue;
+      const immutable = response.ok && /-[\w-]{8,}\.[^/]+$/.test(c.req.path);
+      response.headers.set('Cache-Control', immutable ? 'public, max-age=31536000, immutable' : 'no-store');
+      return response;
+    }
+    c.header('Cache-Control', 'no-store');
+    if (identity === 0) {
+      const response = await plainAsset(c, () => {});
+      if (response) {
+        await response.body?.cancel();
+        return c.body(null, 406, { 'Content-Length': '0' });
+      }
+    }
+    return c.notFound();
+  });
   // .br/.gz copies made at build time (client/scripts/compress.mjs) go to clients that accept them
   app.use('*', serveStatic({ root: STATIC_DIR, precompressed: true }));
   app.get('*', (c) => c.html(index));

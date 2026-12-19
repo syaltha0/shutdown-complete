@@ -6,7 +6,11 @@ import { startServer } from '../lib/server.mjs';
 
 const dist = resolve(import.meta.dirname, '../../client/dist');
 let passed = 0;
-const check = (name, ok) => { if (!ok) throw Error(name); passed++; console.log('PASS ' + name); };
+const failed = [];
+const check = (name, ok) => {
+  if (!ok) { failed.push(name); console.error('FAIL ' + name); return; }
+  passed++; console.log('PASS ' + name);
+};
 const s = await startServer();
 try {
   const entry = readFileSync(join(dist, 'index.html'), 'utf8').match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
@@ -27,9 +31,23 @@ try {
     check(`${path}: gzip body is the same file`, Buffer.from(await gz.arrayBuffer()).equals(plain) && +gz.headers.get('content-length') < plain.length);
     const id = await get('identity');
     check(`${path}: plain without an accepted encoding`, !id.headers.get('content-encoding') && Buffer.from(await id.arrayBuffer()).equals(plain));
+    check(`${path}: identity varies on Accept-Encoding`, /accept-encoding/i.test(id.headers.get('vary') ?? ''));
+    const noBr = await get('br;q=0, gzip;q=0.5');
+    check(`${path}: a refused Brotli variant falls back to acceptable gzip`, noBr.headers.get('content-encoding') === 'gzip');
+    const noGzip = await get('gzip;q=0');
+    check(`${path}: a refused gzip variant falls back to identity`, !noGzip.headers.get('content-encoding'));
+    const weighted = await get('br;q=0.5, gzip;q=1');
+    check(`${path}: gzip wins when its weight is higher`, weighted.headers.get('content-encoding') === 'gzip');
+    const unacceptable = await get('*;q=0');
+    check(`${path}: no acceptable variant returns 406`, unacceptable.status === 406);
     console.log(`  ${path}: ${plain.length} B plain, ${br.headers.get('content-length')} B brotli, ${gz.headers.get('content-length')} B gzip`);
   }
   const home = await fetch(s.url + '/day', { headers: { 'Accept-Encoding': 'br, gzip' } });
   check('the app shell still answers', home.ok && (await home.text()).includes('<div id="root">'));
+  const missing = await fetch(s.url + '/assets/deleted-build-chunk.js');
+  check('missing assets return a non-cacheable 404 with Vary', missing.status === 404 &&
+    missing.headers.get('cache-control') === 'no-store' && /accept-encoding/i.test(missing.headers.get('vary') ?? '') &&
+    !(await missing.text()).includes('<div id="root">'));
   console.log(`${passed} passed`);
+  if (failed.length) process.exitCode = 1;
 } finally { s.stop(); }
