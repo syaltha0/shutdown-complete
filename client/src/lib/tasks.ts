@@ -25,7 +25,7 @@ export const TASK_QUADRANTS = ['doNow', 'schedule', 'quickWins', 'later'] as con
 export type TaskQuadrant = (typeof TASK_QUADRANTS)[number];
 
 export function quadrantOf(task: { priority?: number; due?: string }, todayIso: string): TaskQuadrant {
-  const important = task.priority === 1 || task.priority === 2;
+  const important = !!task.priority && task.priority >= 1 && task.priority <= 4; // iCalendar high range (1 high; CalDAV clients may write 2-4)
   const urgent = !!task.due && task.due <= addDays(todayIso, 2);
   if (important) return urgent ? 'doNow' : 'schedule';
   return urgent ? 'quickWins' : 'later';
