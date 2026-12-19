@@ -143,6 +143,10 @@ Daily and manual `.db.gz` backups contain the entire SQLite database: accounts, 
 authentication records, calendar tokens, push subscriptions, social data, and `meta.dav_key`.
 The latter decrypts Nextcloud credentials; no separate DAV key file is needed. Treat backups
 as secrets. User JSON exports contain documents only and cannot recover a server.
+Deleting an account leaves its data in existing backups until those copies rotate.
+Daily and manual backups share the `BACKUP_KEEP` limit. The `BACKUP_KEEP_EXTRA` limit applies separately
+to uploaded backups, compressed pre-restore backups and uncompressed startup copies under `DATA_DIR`.
+The oldest copies rotate first.
 
 Keep an off-host copy of `data/backups`. Use the same application release for recovery.
 Restore validates SQLite integrity, foreign keys, required core columns and schema version
@@ -176,6 +180,15 @@ Keep `./data` unchanged for rollback. The account UI and legacy `restore <backup
 stage recovery for the next restart instead; they preserve a before-restore backup, and startup
 also saves the current database before replacing it. Do not manually delete SQLite WAL files.
 
+For accounts present before and after an in-place restore, the server keeps their current passwords and
+password-change requirements, two-step sign-in and recovery codes, passkeys, task API tokens, calendar
+subscription addresses and options, and CalDAV app passwords. Planner data and other account settings,
+including roles and suspension, come from the backup. Accounts that were absent from the live database
+return as they were in the backup. The security log records their account IDs in an `admin.restore-accounts` event.
+
+Both restore methods clear every session and pending authentication token. Everyone signs in again.
+When recovering into a new directory, account credentials come from the backup because there is no live account state to keep.
+
 ## Task API
 
 Create scoped bearer tokens in **Settings → Account → API tokens** for scripts and self-hosted automations (Home Assistant, shortcuts, cron). Each token is shown once and stored only as a SHA-256 hash. Cookies are ignored on `/api/v1/*`, requests are rate-limited to 60/min per token, and request bodies are limited to 16 KB.
@@ -197,7 +210,8 @@ curl -H "Authorization: Bearer $READ_TOKEN" \
 ```
 
 For tasks marked `CLASS:PRIVATE` or `CLASS:CONFIDENTIAL`, the read API returns `Private task` as the title
-and keeps the task ID, list and due date. Notes, location and URL are omitted for all tasks.
+and returns `tags: []`. The task ID, list (including custom list names), due date and priority are still visible.
+Notes, location and URL are omitted for all tasks.
 
 Uploads in the account UI are streamed to a private staging file. Two limits apply; exceeding either answers
 413 and stores nothing:
@@ -229,7 +243,8 @@ Run `node tools/e2e/backup-restore.mjs` after `npm run build` for an isolated re
 | `SOURCE_URL` | this repository | Link to the source code shown in the app (see License) |
 | `PLANNER_PORT` | `3000` | Host port the container is published on (127.0.0.1 only) |
 | `BACKUP_HOUR` | `3` | Hour (server time, 0-23) after which the daily backup is made |
-| `BACKUP_KEEP` | `7` | How many backups are kept |
+| `BACKUP_KEEP` | `7` | Number of daily and manual backups kept together |
+| `BACKUP_KEEP_EXTRA` | `3` | Positive count kept separately for uploaded backups, compressed pre-restore backups and uncompressed startup copies |
 | `BACKUP_UPLOAD_MAX_MB` | `512` | Largest backup file the account UI accepts (MB); larger uploads get 413 |
 | `BACKUP_EXPAND_MAX_MB` | `2048` | Largest size an uploaded or restored `.db.gz` may expand to (MB); a bigger one gets 413 |
 | `WEEKLY_HOUR` | `18` | Hour on Sunday the week-in-review e-mail is sent (with e-mail set up) |
@@ -266,6 +281,9 @@ or the new-task input.
 To link an external calendar, use its secret iCal address: Google Calendar > Settings > calendar > Secret address in iCal format; Outlook > Settings > Shared calendars > Publish; iCloud > share the calendar as Public.
 
 Settings > Account > Calendar subscription creates a private, read-only ICS address for calendar apps.
+In a full-details feed, the Bills and Assessments switches separately opt in to unpaid bill names, dates and amounts
+and upcoming course and assessment names and dates. Both switches default to off for existing and new feeds.
+Busy-only feeds include only busy blocks.
 Copy it when shown: only its SHA-256 hash is stored. Renewing the address immediately revokes the old one;
 disable the subscription to revoke access entirely. Anyone with the address can read the feed, so keep it private.
 Select your account time zone and optionally include dated tasks, then create or renew the address to save those options.

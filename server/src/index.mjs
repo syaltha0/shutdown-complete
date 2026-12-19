@@ -49,8 +49,12 @@ const SOURCE_URL = process.env.SOURCE_URL || 'https://github.com/syaltha0/shutdo
 applyPendingRestore(DATA_DIR);
 const db = openDb(resolve(DATA_DIR, 'planner.db'));
 const bk = backups({ db, dataDir: DATA_DIR });
-db.sessions.prune();
-setInterval(() => db.sessions.prune(), 3600_000).unref();
+function pruneExpiredRecords() {
+  db.sessions.prune();
+  db.securityLog.prune();
+}
+pruneExpiredRecords();
+setInterval(pruneExpiredRecords, 3600_000).unref();
 
 // Keys an account may store.
 const KEY = /^(day:\d{4}-\d{2}-\d{2}|week:\d{4}-W\d{2}|month:\d{4}-\d{2}|quarter:\d{4}-Q[1-4]|year:\d{4}|settings|inbox|boards|courses|routines|bills)$/;
@@ -231,7 +235,9 @@ app.get('/ics/:file', (c) => {
   if (!feed || !user || user.suspended) return c.notFound();
   c.header('Cache-Control', 'no-store');
   c.header('Referrer-Policy', 'no-referrer');
-  return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks, new Date(), { busy: !!feed.busy, lang: user.lang, uidSecret: feedToken }), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });
+  return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks, new Date(), {
+    busy: !!feed.busy, bills: !!feed.bills, assessments: !!feed.assessments, lang: user.lang, uidSecret: feedToken,
+  }), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });
 });
 
 // ---------------- scoped task API (/api/v1/*, bearer tokens only, cookies ignored) ----------------

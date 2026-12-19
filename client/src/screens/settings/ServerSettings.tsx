@@ -345,7 +345,7 @@ function AccountActions({ u, onChange }: { u: AdminUser; onChange: (users: Admin
           <p>{choices.find(([k]) => k === kind)?.[1]} → {u.email}</p>
           {needsPassword && <div className="field"><label htmlFor={`ua-pw-${u.id}`}>{W.password}</label><input id={`ua-pw-${u.id}`} className="input" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></div>}
           {kind === 'delete' && <div className="field"><label htmlFor={`ua-em-${u.id}`}>{W.email}</label><input id={`ua-em-${u.id}`} className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>}
-          {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
+          {act.error && <p className="err-line" role="alert">{act.error === 'last-admin' ? W.lastAdmin : authError(act.error)}</p>}
           <button type="submit" className={`btn ${kind === 'delete' ? 'danger permanent-delete' : 'primary'}`}
             disabled={act.busy || (kind === 'delete' && email !== u.email)}>{W.confirm}</button>
         </form>}

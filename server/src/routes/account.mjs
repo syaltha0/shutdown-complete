@@ -17,7 +17,9 @@ export function accountRoutes(app, {
     try { new Intl.DateTimeFormat('en', { timeZone: b.timezone }).format(); } catch { return fail(c, 'invalid-timezone'); }
     if (typeof b.timezone !== 'string' || !/^[A-Za-z0-9_+\-/]+$/.test(b.timezone)) return fail(c, 'invalid-timezone');
     const token = randomBytes(32).toString('base64url');
-    db.feeds.set(uid(c), sha256(token), b.timezone, !b.busy && !!b.tasks, !!b.busy);
+    db.feeds.set(uid(c), sha256(token), b.timezone, {
+      tasks: !!b.tasks, busy: !!b.busy, bills: b.bills === true, assessments: b.assessments === true,
+    });
     c.header('Cache-Control', 'no-store');
     return c.json({ path: `/ics/${token}.ics` });
   });
@@ -187,13 +189,18 @@ export function accountRoutes(app, {
   });
 
   app.post('/api/account/delete', async (c) => {
-    const { user } = me(c);
+    const { user, session } = me(c);
     const b = await body(c);
     if (limited(`pw:${user.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
-    if (!verifyPassword(b.password || '', user.password)) return fail(c, 'wrong', 401);
-    const admins = db.users.list().filter((u) => u.is_admin);
-    if (user.is_admin && admins.length === 1 && db.users.count() > 1) return fail(c, 'last-admin', 409);
-    db.users.remove(user.id);
+    const result = db.transaction(() => {
+      const current = db.users.activeSession(user.id, session.id);
+      if (!current) return 'signed-out';
+      if (!verifyPassword(b.password || '', current.password)) return 'wrong';
+      if (db.users.lastActiveAdmin(user.id) && db.users.count() > 1) return 'last-admin';
+      db.users.remove(user.id);
+      return null;
+    }, true);
+    if (result) return fail(c, result, result === 'last-admin' ? 409 : 401);
     deleteCookie(c, COOKIE, { path: '/' });
     return c.json({ ok: true });
   });
@@ -255,7 +262,13 @@ export function accountIntegrationRoutes(app, { db, me, uid, fail, body, limited
     if (!name) return fail(c, 'name');
     if (!API_TOKEN_SCOPES.has(scope)) return fail(c, 'scope');
     const token = `sc_${randomToken()}`;
-    db.apiTokens.add(uid(c), name, scope, sha256(token));
+    const { user, session } = me(c);
+    const created = db.transaction(() => {
+      if (!db.users.activeSession(user.id, session.id)) return false;
+      db.apiTokens.add(user.id, name, scope, sha256(token));
+      return true;
+    }, true);
+    if (!created) return fail(c, 'signed-out', 401);
     securityEvent(c, 'account.api-token-add', uid(c));
     return c.json({ ...apiTokensInfo(c), token }, 201);
   });

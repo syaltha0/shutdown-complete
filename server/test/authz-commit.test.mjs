@@ -10,6 +10,8 @@ import { openDb } from '../src/db.mjs';
 import { hashPassword } from '../src/password.mjs';
 import { Hono } from 'hono';
 import { teamRoutes } from '../src/teams.mjs';
+import { accountIntegrationRoutes } from '../src/routes/account.mjs';
+import { DatabaseSync } from 'node:sqlite';
 
 const password = 'Polar-Drift-Canvas-97';
 
@@ -68,7 +70,7 @@ async function fixture(t) {
     return { api, id: user.id, email, login };
   }
 
-  return { admin, account, anonymous: client(url), url };
+  return { admin, account, anonymous: client(url), url, dir };
 }
 
 async function makeFriends(first, second) {
@@ -334,4 +336,65 @@ test('suspension hides online friends, room participants, hosts and invitations 
   assert.equal((await friends(outsider)).incoming[0].id, host.id);
   await response(invited.api, 200, `${path}/join`, {});
   await response(outsider.api, 200, '/api/room-links/join', { token });
+});
+
+test('task token creation checks that the session is still active at insertion', async (t) => {
+  for (const state of ['revoked', 'expired', 'suspended', 'password change required']) {
+    await t.test(state, async (t) => {
+      const db = openDb(':memory:');
+      t.after(() => db.close());
+      const user = db.users.create({ email: 'owner@example.test', name: 'Owner', password: '' });
+      const session = { id: 'test-session', userId: user.id, tokenHash: 'fixture', ua: '', ip: '' };
+      db.sessions.create({ ...session, expiresAt: '9999-01-01T00:00:00.000Z' });
+      const app = new Hono();
+      accountIntegrationRoutes(app, {
+        db, me: () => ({ user, session }), uid: () => user.id, limited: () => false,
+        fail: (c, error, status = 400) => c.json({ error }, status),
+        body: async () => {
+          if (state === 'revoked' || state === 'expired') db.sessions.remove(session.id, user.id);
+          if (state === 'expired') db.sessions.create({ ...session, expiresAt: '2000-01-01T00:00:00.000Z' });
+          if (state === 'suspended') db.users.set(user.id, { suspended: 1 });
+          if (state === 'password change required') db.users.set(user.id, { must_change: 1 });
+          return { name: 'Fixture', scope: 'read' };
+        },
+        baseUrl: () => 'http://localhost', securityEvent: () => {},
+      });
+      const result = await app.request('/api/account/api-tokens', { method: 'POST' });
+      assert.equal(result.status, 401);
+      assert.deepEqual(await result.json(), { error: 'signed-out' });
+      assert.deepEqual(db.apiTokens.of(user.id), []);
+    });
+  }
+});
+
+test('administrator removal actions preserve one active administrator', { timeout: 15_000 }, async (t) => {
+  const { admin, account } = await fixture(t);
+  const other = await account('Alternate');
+  const actor = await response(admin, 200, '/api/account');
+  const path = '/api/admin/users/' + actor.id;
+  await response(admin, 200, '/api/admin/users/' + other.id + '/promote', { current: password });
+  await response(admin, 200, '/api/admin/users/' + other.id + '/suspend', {});
+  assert.deepEqual(await response(admin, 409, '/api/account/delete', { password }), { error: 'last-admin' });
+  for (const [suffix, method] of [['', 'DELETE'], ['/suspend', 'POST'], ['/demote', 'POST']]) {
+    assert.deepEqual(await response(admin, 409, path + suffix, { current: password }, method), { error: 'last-admin' });
+  }
+  await response(admin, 200, '/api/admin/state');
+  await response(admin, 200, '/api/admin/users/' + other.id, { current: password }, 'DELETE');
+  await response(admin, 200, '/api/account/delete', { password });
+});
+
+test('security log reads exclude expired entries before pruning removes them', { timeout: 15_000 }, async (t) => {
+  const { admin, dir } = await fixture(t);
+  const file = join(dir, 'planner.db');
+  const raw = new DatabaseSync(file);
+  const db = openDb(file);
+  try {
+    const expiredAt = new Date(Date.now() - 91 * 86400_000).toISOString();
+    raw.prepare("INSERT INTO security_log(at, kind, ip, ua) VALUES (?, 'admin.fixture', '', '')").run(expiredAt);
+    const rows = await response(admin, 200, '/api/admin/security-log?group=admin.');
+    assert.ok(!rows.items.some(row => row.kind === 'admin.fixture'));
+    assert.equal(raw.prepare('SELECT COUNT(*) AS n FROM security_log WHERE at = ?').get(expiredAt).n, 1);
+    db.securityLog.prune();
+    assert.equal(raw.prepare('SELECT COUNT(*) AS n FROM security_log WHERE at = ?').get(expiredAt).n, 0);
+  } finally { raw.close(); db.close(); }
 });

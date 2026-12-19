@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { downloadText, exportText, focusSessionsCsv } from '../lib/export';
@@ -11,12 +11,30 @@ export function CalendarPublication() {
   const T = useT(), P = T.publication, W = T.settingsUi;
   const [active, setActive] = useState(false), [busy, setBusy] = useState(true), [error, setError] = useState(false);
   const [zone, setZone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone), [tasks, setTasks] = useState(false), [busyOnly, setBusyOnly] = useState(false), [savedBusy, setSavedBusy] = useState(false), [url, setUrl] = useState('');
-  useEffect(() => { api.calendarFeed().then((s) => { setActive(!!s); if (s) { setZone(s.timezone); setTasks(!!s.tasks); setBusyOnly(!!s.busy); setSavedBusy(!!s.busy); } }).catch(() => setError(true)).finally(() => setBusy(false)); }, []);
+  const [bills, setBills] = useState(false), [assessments, setAssessments] = useState(false);
+  useEffect(() => {
+    api.calendarFeed().then((s) => {
+      setActive(!!s);
+      if (!s) return;
+      setZone(s.timezone);
+      setTasks(!!s.tasks);
+      setBusyOnly(!!s.busy);
+      setSavedBusy(!!s.busy);
+      setBills(!!s.bills);
+      setAssessments(!!s.assessments);
+    }).catch(() => setError(true)).finally(() => setBusy(false));
+  }, []);
   async function run(disable = false) {
     setBusy(true); setError(false); setUrl('');
     try {
-      if (disable) { await api.disableCalendarFeed(); setActive(false); setSavedBusy(false); }
-      else { const r = await api.createCalendarFeed(zone, !busyOnly && tasks, busyOnly); setUrl(location.origin + r.path); setActive(true); setSavedBusy(busyOnly); }
+      if (disable) { await api.disableCalendarFeed(); setActive(false); setSavedBusy(false); setBills(false); setAssessments(false); }
+      else {
+        const r = await api.createCalendarFeed(zone, { busy: busyOnly, tasks, bills, assessments });
+        setUrl(location.origin + r.path);
+        setActive(true);
+        setSavedBusy(busyOnly);
+        if (busyOnly) { setTasks(false); setBills(false); setAssessments(false); }
+      }
     } catch { setError(true); } finally { setBusy(false); }
   }
   return (
@@ -26,7 +44,13 @@ export function CalendarPublication() {
       <div className="set-fields">
         <div className="field"><label htmlFor="pub-zone">{P.zone}</label><input id="pub-zone" className="input" value={zone} onChange={(e) => setZone(e.target.value)} /></div>
         <div className="field"><label htmlFor="pub-mode">{P.detail}</label><select id="pub-mode" className="input" value={busyOnly ? 'busy' : 'full'} onChange={(e) => setBusyOnly(e.target.value === 'busy')}><option value="full">{P.fullDetails}</option><option value="busy">{P.busyOnly}</option></select></div>
-        {!busyOnly && <label className="switch-line"><Switch checked={tasks} onChange={(e) => setTasks(e.target.checked)} />{P.tasks}</label>}
+        {!busyOnly && <>
+          <label className="switch-line"><Switch checked={tasks} onChange={(e) => setTasks(e.target.checked)} />{P.tasks}</label>
+          <label className="switch-line"><Switch aria-describedby="pub-bills-about" checked={bills} onChange={(e) => setBills(e.target.checked)} />{P.bills}</label>
+          <p className="hint" id="pub-bills-about">{P.billsAbout}</p>
+          <label className="switch-line"><Switch aria-describedby="pub-assessments-about" checked={assessments} onChange={(e) => setAssessments(e.target.checked)} />{P.assessments}</label>
+          <p className="hint" id="pub-assessments-about">{P.assessmentsAbout}</p>
+        </>}
       </div>
       <div className="row-actions"><button type="button" className="btn primary" disabled={busy || !zone} onClick={() => run()}>{active ? P.renew : P.create}</button>
         {active && <button type="button" className="btn" disabled={busy} onClick={() => run(true)}>{P.disable}</button>}</div>

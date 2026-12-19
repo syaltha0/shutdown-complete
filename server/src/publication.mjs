@@ -12,7 +12,7 @@ const busyTitle = (lang) => (lang === 'tr' ? 'Meşgul' : 'Busy');
 export const isPrivateTask = (task) => task.privacy === 'PRIVATE' || task.privacy === 'CONFIDENTIAL';
 
 /** Active plans in the account's zone. Busy-only UIDs are scoped to the feed token. */
-export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy = false, lang = 'en', uidSecret } = {}) {
+export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy = false, bills = false, assessments = false, lang = 'en', uidSecret } = {}) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
   const part = (k) => parts.find((p) => p.type === k).value;
   const today = `${part('year')}-${part('month')}-${part('day')}`, from = shift(today, -7), to = shift(today, 30);
@@ -60,23 +60,21 @@ export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy =
       event(`task-${t.id}@shutdown-complete`, t.text, [`DTSTART;VALUE=DATE:${date(t.due)}`, `DTEND;VALUE=DATE:${date(shift(t.due, 1))}`]);
     }
   }
-  // with Bills or Grades turned on, unpaid bills' due dates and dated assessments come along as all-day events
-  // (never in a busy-only feed: they would say more than 'busy')
-  if (!busy) {
+  if (!busy && (bills || assessments)) {
     const doc = (k) => docs.find((x) => x.key === k)?.value;
     const features = doc('settings')?.features ?? {};
     const allDay = (uid, title, d, description) => event(uid, title, [`DTSTART;VALUE=DATE:${date(d)}`, `DTEND;VALUE=DATE:${date(shift(d, 1))}`,
       'TRANSP:TRANSPARENT', ...(description ? [`DESCRIPTION:${esc(description)}`] : [])]);
-    const bills = features.bills === true ? doc('bills') : null;
-    for (const bill of Array.isArray(bills?.items) ? bills.items : []) {
+    const billsDoc = bills && features.bills === true ? doc('bills') : null;
+    for (const bill of Array.isArray(billsDoc?.items) ? billsDoc.items : []) {
       if (!bill || typeof bill.anchor !== 'string' || typeof bill.name !== 'string') continue;
       for (const d of occurrences(bill, today, to)) {
         if ((bill.paid ?? []).includes(d)) continue;
-        const amount = Number.isFinite(bill.amount) && bills.currency ? new Intl.NumberFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { style: 'currency', currency: bills.currency }).format(bill.amount) : '';
+        const amount = Number.isFinite(bill.amount) && billsDoc.currency ? new Intl.NumberFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { style: 'currency', currency: billsDoc.currency }).format(bill.amount) : '';
         allDay(`bill-${bill.id}-${d}@shutdown-complete`, bill.name, d, amount);
       }
     }
-    const courses = features.grades === true ? doc('courses')?.courses : null;
+    const courses = assessments && features.grades === true ? doc('courses')?.courses : null;
     for (const course of Array.isArray(courses) ? courses : []) {
       if (!course || course.archived) continue;
       for (const part of Array.isArray(course.parts) ? course.parts : []) {

@@ -104,6 +104,11 @@ docker compose -f compose.yml up -d
 Open `http://localhost:3000` and create the owner account on the setup screen. HTTPS, e-mail, CalDAV, backups and
 every setting are in the [self-hosting guide](docs/self-hosting.md).
 
+| Backup setting | Default | Copies retained |
+| --- | --- | --- |
+| `BACKUP_KEEP` | `7` | Daily and manual backups combined |
+| `BACKUP_KEEP_EXTRA` | `3` | Separate limits for uploads, compressed pre-restore backups, and uncompressed startup copies |
+
 ### 2. Build from source
 
 After cloning and configuring `.env` as above, use the repository build instead:

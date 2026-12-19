@@ -157,13 +157,32 @@ try {
   check('an injected inline script does not run', injected === 0);
   check('the app itself has no page errors', failures.length === 0, failures.slice(0, 2).join(' | '));
 
-  // ---------- 8. dependencies ----------
+  // ---------- 8. administrator continuity ----------
+  check('owner can appoint a second administrator', (await owner.call(`/api/admin/users/${bobId}/promote`, { current: PW })).status === 200);
+  check('owner can suspend the second administrator', (await owner.call(`/api/admin/users/${bobId}/suspend`, {})).status === 200);
+  await owner.put('settings', { lang: 'en', tourDone: true });
+  const ownerContext = await browser.newContext({ locale: 'en-GB' });
+  await ownerContext.addCookies([{ name: 'sc_session', value: owner.cookie.split('=')[1], url: srv.url }]);
+  const ownerPage = await ownerContext.newPage();
+  await ownerPage.goto(srv.url + '/settings/account');
+  const deletion = ownerPage.locator('section[aria-labelledby=a-del]');
+  await deletion.locator('.set-toggle').click();
+  await deletion.locator('#a-del-pw').fill(PW);
+  await deletion.locator('button[type=submit]').click();
+  const alert = deletion.getByRole('alert');
+  await alert.waitFor();
+  check('account settings explains why the last active administrator cannot delete their account', (await alert.innerText()).includes('only owner'));
+  await ownerPage.goto(srv.url + '/settings/server');
+  await ownerPage.locator('#server-status').waitFor();
+  check('last active administrator can still open Server settings', (await owner.call('/api/admin/state')).status === 200);
+
+  // ---------- 9. dependencies ----------
   const hono = JSON.parse(readFileSync(new URL('../../node_modules/hono/package.json', import.meta.url), 'utf8')).version.split('.').map(Number);
   check('hono is past its middleware-skipping advisories (4.13.16 and later)', hono[0] > 4 || (hono[0] === 4 && (hono[1] > 13 || (hono[1] === 13 && hono[2] >= 16))), hono.join('.'));
   console.log(`all ${count} checks passed`);
 } finally { await browser?.close(); srv.stop(); }
 
-// ---------- 9. over HTTPS the cookie is Secure ----------
+// ---------- 10. over HTTPS the cookie is Secure ----------
 const tls = await startServer({ env: { COOKIE_SECURE: 'true' } });
 try {
   const a = client(tls.url);

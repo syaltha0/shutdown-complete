@@ -83,6 +83,10 @@ try {
   const expected = snapshot(unpacked);
   assert.deepEqual(Object.keys(copy), Object.keys(expected));
   for (const name of Object.keys(expected)) {
+    if (name === 'user_sessions' || name === 'tokens') {
+      assert.equal(copy[name].length, 0, `restore clears ${name}`);
+      continue;
+    }
     // Never let assertion diagnostics dump authentication material on a failing run.
     const digest = rows => createHash('sha256').update(JSON.stringify(rows)).digest('hex');
     assert.equal(digest(copy[name]), digest(expected[name]), `all rows match in ${name}`);
@@ -100,7 +104,7 @@ try {
   missingKey.exec("PRAGMA user_version=0; DELETE FROM meta WHERE key='dav_key'"); missingKey.close();
   writeFileSync(bad, gzipSync(readFileSync(unpacked)));
   assert.notEqual(cli(bad, join(root, 'missing-key-target')).status, 0, 'encrypted links without their key must be rejected');
-  console.log('PASS full database equality; corrupt/future backup rejection; existing target protection');
+  console.log('PASS database recovery and authentication reset; corrupt/future backup rejection; existing target protection');
   const restored = await start(target);
   for (const [i, email] of ['robin@hale.test', 'deniz@kuzey.test'].entries()) {
     const api = client(restored.url);
