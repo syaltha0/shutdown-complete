@@ -80,7 +80,7 @@ export function Checklist({
         <li key={it.id} data-motion-row={it.id} ref={(el) => { if (el) rowRefs.current.set(it.id, el); else rowRefs.current.delete(it.id); }}
           className={`check-row${it.done ? ' done' : ''}${onGrab ? ' grabbable' : ''}`}>
           {onGrab && onSchedule && !readOnly && (
-            <button type="button" className="grip" aria-label={T.scheduleTask(it.text || T.untitled)} title={T.dragTask(it.text || T.untitled)}
+            <button type="button" className="grip" aria-label={T.dragTask(it.text || T.untitled)} title={T.dragTask(it.text || T.untitled)}
               onClick={(e) => { if (e.detail === 0) onSchedule(it); }}
               onPointerDown={(e) => { if (e.button === 0) { e.preventDefault(); onGrab(it, e); } }}><IconGrip /></button>
           )}

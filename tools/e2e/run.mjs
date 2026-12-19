@@ -26,6 +26,7 @@ suite.push('grades');
 suite.push('bills', 'personalize');
 suite.push('home-layout', 'home-edit', 'home-card-options');
 suite.push('day-breaks');
+suite.push('uiux-2026-12-19');
 // Deliberately NOT in the suite (screenshot capture only, or live external service): focus-card-shots focus-css-snapshot focus-sessions-shots focus-shots pomatez-shots room-shots widget-today-shots (write images, nothing meaningful to assert); nextcloud-live (needs a real Nextcloud account and credentials).
 
 const quick = ['signup','calendar-views','tasks-v2','focus','mobile','calendar-blocks','backup-restore','security','palette','day-start'];

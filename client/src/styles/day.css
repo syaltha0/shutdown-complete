@@ -226,6 +226,19 @@
   .day-screen.day-screen .page-left { display: contents; }
 }
 .day-screen .day-tasks .check-row { min-height: 44px; }
+.day-tasks .row-tools .day-schedule-task { min-inline-size: 28px; min-block-size: 28px; }
+@media (pointer: coarse) {
+  .day-tasks .check-row:has(.day-schedule-task) { flex-wrap: wrap; }
+  .day-tasks .check-row:has(.day-schedule-task) > .row-main { flex: 1 1 40%; }
+  .day-tasks .check-row > .row-tools:has(.day-schedule-task) {
+    position: static;
+    margin: 7px 0 0 auto;
+    background: none;
+    padding: 0;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 .day-screen .check-row .item-age { font-size: 12px; }
 @media (min-width: 721px) {
   .day-dense .notes-area { min-height: 48px; height: 48px; flex: none; }
