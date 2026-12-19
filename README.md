@@ -79,12 +79,14 @@ every day's focus in one heatmap.
 - **Your server.** Daily backups you can restore, push notifications, two-step sign-in and passkeys, and the last
   plan offline when installed on a phone.
 - **Two languages.** The whole app speaks English and Türkçe, in light and dark.
+- **Private by design.** No analytics, no tracking and no requests to other services: even the typeface ships with
+  the app. What is stored and for how long is in [Privacy and data](docs/privacy.md).
 
 Everything else is listed in [docs/features.md](docs/features.md).
 
 | On your device | Support and requirements |
 | --- | --- |
-| Install as a PWA | Android: Chrome ? Install app. iPhone: Safari ? Share ? Add to Home Screen. Use HTTPS. |
+| Install as a PWA | Android: Chrome → Install app. iPhone: Safari → Share → Add to Home Screen. Use HTTPS. |
 | Offline | View the last loaded plan; pending changes are queued and retried when connected. This is not full offline editing. |
 | Push reminders | HTTPS, browser permission and VAPID keys are required. Keys are generated and stored by the server; set `VAPID_SUBJECT` to a contact URI and `APP_URL` to your public HTTPS address in `.env`. On iPhone, install on the Home Screen first. |
 
