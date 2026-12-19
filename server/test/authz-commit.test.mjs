@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -381,6 +381,19 @@ test('administrator removal actions preserve one active administrator', { timeou
   await response(admin, 200, '/api/admin/state');
   await response(admin, 200, '/api/admin/users/' + other.id, { current: password }, 'DELETE');
   await response(admin, 200, '/api/account/delete', { password });
+});
+
+test('waiting administrators cannot satisfy the removal guard or be promoted by the CLI', async (t) => {
+  const { admin, dir } = await fixture(t);
+  const db = openDb(join(dir, 'planner.db'));
+  const waiting = db.users.create({ email: 'waiting@example.test', name: 'Waiting', password: '', approved: false, verified: true });
+  db.users.set(waiting.id, { is_admin: 1 });
+  db.close();
+  assert.deepEqual(await response(admin, 409, '/api/account/delete', { password }), { error: 'last-admin' });
+  const result = spawnSync(process.execPath, ['server/src/cli.mjs', 'make-admin', waiting.email],
+    { env: { ...process.env, DATA_DIR: dir, SMTP_URL: '' }, encoding: 'utf8' });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /approved/);
 });
 
 test('security log reads exclude expired entries before pruning removes them', { timeout: 15_000 }, async (t) => {

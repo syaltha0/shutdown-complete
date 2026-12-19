@@ -15,7 +15,7 @@
 import { resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { randomToken, sha256 } from './auth.mjs';
-import { openDb } from './db.mjs';
+import { accountCanSignIn, openDb } from './db.mjs';
 import { hashPassword } from './password.mjs';
 import { backups, restoreInto } from './backup.mjs';
 
@@ -78,7 +78,15 @@ switch (cmd) {
   }
   case 'make-admin': {
     const u = need(arg);
-    db.users.set(u.id, { is_admin: 1 });
+    const promoted = db.transaction(() => {
+      if (!accountCanSignIn(db.users.byId(u.id))) return false;
+      db.users.set(u.id, { is_admin: 1 });
+      return true;
+    }, true);
+    if (!promoted) {
+      console.error('Administrator accounts must be approved, active, and verified when e-mail verification is enabled.');
+      process.exit(1);
+    }
     console.log(`${u.email} can now change this installation's settings.`);
     break;
   }

@@ -7,6 +7,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { mailEnabled } from './mail.mjs';
+
+export const accountCanSignIn = (user) => !!user?.approved && !user.suspended && (!mailEnabled || !!user.email_verified);
+export const activeAdminFilter = `is_admin = 1 AND suspended = 0 AND approved = 1${mailEnabled ? ' AND email_verified = 1' : ''}`;
+
 
 // Accounts, their sessions, one-time tokens and each account's planner documents.
 // Documents are JSON keyed by scope (day:2026-10-21, week:2026-W43, month:2026-10, quarter:2026-Q4, settings);
@@ -160,7 +165,7 @@ export function openDb(file) {
   };
   const adminSession = (id, sessionId) => {
     const user = activeUser(id, sessionId);
-    return user?.is_admin ? user : null;
+    return user?.is_admin && accountCanSignIn(user) ? user : null;
   };
 
   return {
@@ -219,8 +224,8 @@ export function openDb(file) {
       activeSession: activeUser,
       adminSession,
       lastActiveAdmin(id) {
-        return !!db.prepare(`SELECT 1 FROM users WHERE id = ? AND is_admin = 1 AND suspended = 0
-          AND NOT EXISTS (SELECT 1 FROM users WHERE id <> ? AND is_admin = 1 AND suspended = 0)`).get(id, id);
+        return !!db.prepare(`SELECT 1 FROM users WHERE id = ? AND ${activeAdminFilter}
+          AND NOT EXISTS (SELECT 1 FROM users WHERE id <> ? AND ${activeAdminFilter})`).get(id, id);
       },
       list: (withBytes = false) => withBytes ? q.users.all() : db.prepare('SELECT id, email, name, is_admin, email_verified, totp_enabled, approved, must_change, suspended, last_seen, created_at FROM users ORDER BY created_at').all(),
       create({ email, name, password, isAdmin = false, verified = false, approved = true, lang = 'en' }) {
