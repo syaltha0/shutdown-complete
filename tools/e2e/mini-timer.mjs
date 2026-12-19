@@ -233,11 +233,12 @@ try {
   }
   // --- in a break: the next block (name and start time) and a button that ends the break and starts that focus ---
   {
-   const d=new Date(),nowMin=d.getHours()*60+d.getMinutes(),start=Math.min(nowMin+20,1400);
+   // a fixed 10:00 on the page (the real clock after 23:20 left no block ahead); set back to the real time after this part
+   const d=new Date();d.setHours(10,0,0,0);await p.clock.setSystemTime(d);const nowMin=600,start=nowMin+20;
    const col=base.columns[base.columns.length-1];
    const hhmm=`${String(Math.floor(start/60)).padStart(2,'0')}:${String(start%60).padStart(2,'0')}`;
    const withBlock=(active)=>({...base,columns:[...base.columns.slice(0,-1),{...col,blocks:[{id:'b-next',start,end:start+30,label:'Review draft',note:'',kind:'deep'}]}],focus:{sessions:[],active}});
-   const brk={phase:'short',startedAt:new Date(Date.now()-60000).toISOString(),plannedMin:5,pausedLeft:null,blockId:null,label:lang==='en'?'Break':'Mola'};
+   const brk={phase:'short',startedAt:new Date(d.getTime()-60000).toISOString(),plannedMin:5,pausedLeft:null,blockId:null,label:lang==='en'?'Break':'Mola'};
    const root=p.locator('.mini-timer'), panel=p.locator('.mt-panel');
    await api.put('settings',{...settings,focus:{...settings.focus,fullscreenBreak:false,sound:false,autoFocus:false,strict:false}});
    await api.put(key,withBlock(brk));await p.goto(s.url+'/');await root.waitFor();
@@ -265,12 +266,12 @@ try {
    // the card is not rebuilt, so the phase cue still plays (motion allowed)
    const c3=await b.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
    await c3.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:s.url}]);
-   const q=await c3.newPage();
+   const q=await c3.newPage();await q.clock.setSystemTime(d);
    await api.put(key,withBlock(brk));await q.goto(s.url+'/');await q.locator('.mini-timer').waitFor();
    await q.locator('.mt-trigger').hover();await q.locator('.mt-start-next').click();
    await q.locator('.mini-timer.mt-flash').waitFor({timeout:3000});
    check('break to focus: the phase cue plays',true);
-   await c3.close();
+   await c3.close();await p.clock.setSystemTime(new Date());
    await api.put(key,{...base,focus:{sessions:[],active:{phase:'focus',startedAt:new Date(Date.now()-120000).toISOString(),plannedMin:25,pausedLeft:null,blockId:null,label:'Pilot'}}});
    await p.goto(s.url+'/');await root.waitFor();
   }
