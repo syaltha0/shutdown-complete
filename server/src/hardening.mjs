@@ -53,7 +53,7 @@ export function securityHeaders({ appUrl = '' } = {}) {
 
 const MB = 1024 * 1024;
 /** Generic request-size limits. The backup upload applies its own streaming limit after admin authorization. */
-export const bodyLimitFor = (path) => {
+const bodyLimitFor = (path) => {
   if (path === '/api/admin/backups/upload') return 0;
   if (path === '/api/import') return 16 * MB;
   if (path === '/api/schedule/ics') return 6 * MB;

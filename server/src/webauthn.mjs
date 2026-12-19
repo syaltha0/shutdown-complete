@@ -4,12 +4,12 @@
 import { createHash, createPublicKey, randomBytes, verify as cryptoVerify } from 'node:crypto';
 
 export const b64url = (buf) => Buffer.from(buf).toString('base64url');
-export const fromB64url = (s) => Buffer.from(String(s || ''), 'base64url');
+const fromB64url = (s) => Buffer.from(String(s || ''), 'base64url');
 export const newChallenge = () => b64url(randomBytes(32));
 const sha256 = (b) => createHash('sha256').update(b).digest();
 
 /** Decodes the first CBOR item of a buffer (the subset WebAuthn uses). */
-export function cbor(buf) {
+function cbor(buf) {
   let pos = 0;
   const len = (ai) => {
     if (ai < 24) return ai;
@@ -42,7 +42,7 @@ export function cbor(buf) {
 }
 
 /** The authenticator data: which site, what the user did, the counter, and (at registration) the new key. */
-export function parseAuthData(ad) {
+function parseAuthData(ad) {
   const flags = ad[32];
   const out = { rpIdHash: ad.subarray(0, 32), up: !!(flags & 0x01), uv: !!(flags & 0x04), signCount: ad.readUInt32BE(33) };
   if (flags & 0x40) {
@@ -54,7 +54,7 @@ export function parseAuthData(ad) {
 }
 
 /** A COSE public key as a Node key object, with its algorithm. */
-export function coseToKey(cose) {
+function coseToKey(cose) {
   const kty = cose.get(1), alg = cose.get(3);
   if (kty === 2 && cose.get(-1) === 1) {
     return { alg: alg ?? -7, key: createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: b64url(cose.get(-2)), y: b64url(cose.get(-3)) }, format: 'jwk' }) };

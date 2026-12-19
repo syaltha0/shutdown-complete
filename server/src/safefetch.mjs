@@ -50,7 +50,7 @@ export function privateAddress(ip) {
 }
 
 /** A lookup for a connection that refuses private answers unless `allowPrivate`. */
-export function guardedLookup(allowPrivate, resolve = dnsLookup) {
+function guardedLookup(allowPrivate, resolve = dnsLookup) {
   return (host, opts, cb) => {
     if (typeof opts === 'function') { cb = opts; opts = {}; }
     resolve(host, { ...opts, all: true }, (err, addrs) => {

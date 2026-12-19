@@ -427,6 +427,5 @@ export function removeUid(doc, uid) {
 
 /** A tag of the list's whole state, for clients that ask whether anything changed. */
 export const ctagOf = (res) => `"${hash([...res.values()].map((r) => r.etag).sort().join(','))}"`;
-export { hash };
 
 export { esc as icsEscape, fold as icsFold };

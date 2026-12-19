@@ -197,7 +197,7 @@ export function applyPendingRestore(dataDir, log = console.log, keepExtra = back
 const MB = 1024 * 1024;
 /** Byte budgets: what an upload may send (BACKUP_UPLOAD_MAX_MB) and what a gzip may expand to (BACKUP_EXPAND_MAX_MB). */
 export const uploadLimit = () => (Number(process.env.BACKUP_UPLOAD_MAX_MB) || 512) * MB;
-export const expandLimit = () => (Number(process.env.BACKUP_EXPAND_MAX_MB) || 2048) * MB;
+const expandLimit = () => (Number(process.env.BACKUP_EXPAND_MAX_MB) || 2048) * MB;
 /** Passes bytes through and fails with code 'too-large' once more than `max` have gone by. */
 function budget(max) {
   let n = 0;
