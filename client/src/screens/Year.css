@@ -190,8 +190,10 @@
   .year-baseline, .year-chart-detail { line-height: 14px; }
   .year-stats dd { font-size: 20px; }
   .year-stats > div { padding-block: 0 1px; }
-  .year-chart, .year-top { margin-top: 6px; }
-  .year-bars { min-height: 46px; }
+  .year-chart { margin-top: 6px; }
+  .year-top { margin-top: 4px; }
+  /* a 650px window still fits five subjects under the chart */
+  .year-bars { min-height: 30px; }
 }
 
 /* Year intention, quarter links and the next review date sit on the heading's line. */
