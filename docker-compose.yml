@@ -4,6 +4,11 @@ services:
     image: shutdown-complete:latest
     container_name: shutdown-complete
     restart: unless-stopped
+    # the server needs no Linux capabilities (it runs as the node user on port 3000) and must not gain any
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     env_file:
       - path: .env
         required: false
