@@ -39,10 +39,11 @@
     position: sticky;
     top: 0;
     z-index: 2;
+    flex-wrap: wrap;
     padding-block: 6px;
     background: var(--ground);
   }
-  .personalize-layout .settings-group { scroll-margin-top: 64px; }
+  .personalize-layout .settings-group { scroll-margin-top: calc(var(--personalize-index-height, 0px) + 12px); }
 }
 @media (max-width: 480px) {
   .personalize-phone { grid-template-columns: minmax(0, 1fr); }

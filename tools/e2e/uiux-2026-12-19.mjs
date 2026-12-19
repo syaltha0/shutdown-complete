@@ -151,6 +151,27 @@ findings.push(async (browser, server, api) => {
   });
 });
 
+// Finding #8
+findings.push(async (browser, server) => {
+  const api = await demoAccount(client(server.url), { lang: 'tr', today: now, history: 0 });
+  await withPage(browser, server, api, {}, async page => {
+    await page.goto(`${server.url}/personalize`);
+    const index = page.getByRole('navigation', { name: 'Bölümler' });
+    const features = index.getByRole('link', { name: 'Özellikler' });
+    await features.waitFor();
+    assert.equal(await index.getByRole('link').count(), 7);
+    assert.ok(await index.evaluate(nav => nav.scrollWidth <= nav.clientWidth && document.documentElement.scrollWidth <= innerWidth));
+    await features.press('Enter');
+    const heading = page.getByRole('heading', { name: 'Özellikler', exact: true, level: 2 });
+    assert.equal(await heading.evaluate(el => el === document.activeElement && el.tabIndex === -1), true);
+    assert.ok(await heading.evaluate(el => el.getBoundingClientRect().top >= document.querySelector('.settings-index').getBoundingClientRect().bottom));
+    await page.waitForFunction(() => document.querySelector('.settings-index [aria-current]')?.hash === '#personalize-features');
+    await page.keyboard.press('Tab');
+    assert.ok(await heading.evaluate(el => el.nextElementSibling.contains(document.activeElement)));
+    pass('Personalize wraps Turkish index chips and puts keyboard focus on the selected, visible heading');
+  });
+});
+
 // Run findings
 const server = await startServer();
 let browser;

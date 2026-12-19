@@ -1,8 +1,7 @@
-import { useEffect } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSettings } from '../App';
 import { confirmAction } from '../components/ConfirmDialog';
 import { SettingRow } from '../components/SettingRow';
-import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsIndex } from '../components/SettingsIndex';
 import { dict, getLang, useT } from '../lib/i18n';
 import { reducedMotion } from '../lib/theme';
@@ -21,6 +20,7 @@ export function Personalize() {
 
 function PersonalizeContent() {
   const { settings } = useSettings();
+  const layout = useRef<HTMLDivElement>(null);
   const T = dict(settings.lang ?? getLang()), P = T.personalize;
   const sections = [
     { id: 'appearance', label: P.appearance, Component: AppearanceSettings },
@@ -31,6 +31,17 @@ function PersonalizeContent() {
     { id: 'pages', label: P.pages, Component: PageViewSettings, subsections: true },
     { id: 'features', label: P.features, Component: FeatureSettings },
   ].map(section => ({ ...section, id: 'personalize-' + section.id }));
+
+  useLayoutEffect(() => {
+    const editor = layout.current;
+    const index = editor?.querySelector('.settings-index');
+    if (!editor || !index) return;
+    const updateOffset = () => editor.style.setProperty('--personalize-index-height', `${index.getBoundingClientRect().height}px`);
+    updateOffset();
+    const observer = new ResizeObserver(updateOffset);
+    observer.observe(index);
+    return () => observer.disconnect();
+  }, []);
 
   // arriving from settings search (or a link) with a row in the address: bring it into view and mark it briefly,
   // here too, because this page mounts after the search has already tried
@@ -47,19 +58,21 @@ function PersonalizeContent() {
   }, []);
 
   return <SettingsFrame tab="personalize">
-    <div className="settings-layout personalize-layout" onClick={event => {
+    <div ref={layout} className="settings-layout personalize-layout" onClick={event => {
       const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('.settings-index a');
       if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       // The index scrolls within the editor, including while preferences are unsaved.
       history.replaceState(history.state, '', link.hash);
-      document.getElementById(link.hash.slice(1))?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
+      const heading = document.getElementById(link.hash.slice(1));
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
     }}>
       <SettingsIndex label={T.sectionNav} groups={sections} />
       <div className="settings" tabIndex={0}>
         {sections.map(({ id, label, Component, subsections }) => subsections
-          ? <section key={id} aria-labelledby={id}><h2 className="settings-group" id={id}>{label}</h2><Component /></section>
-          : <SettingsGroup key={id} id={id} title={label}><Component /></SettingsGroup>)}
+          ? <section key={id} aria-labelledby={id}><h2 className="settings-group" id={id} tabIndex={-1}>{label}</h2><Component /></section>
+          : <Fragment key={id}><h2 className="settings-group" id={id} tabIndex={-1}>{label}</h2><div className="settings-list"><Component /></div></Fragment>)}
       </div>
     </div>
   </SettingsFrame>;
