@@ -41,7 +41,7 @@ export interface HomeV1 extends HomeLayout {
   cards: HomeEntry[];
 }
 
-export const stockHomeIds = Object.keys(stockSizes) as HomeCardId[];
+const stockHomeIds = Object.keys(stockSizes) as HomeCardId[];
 /** Every card the gallery can offer: the stock ones first, then the extras. */
 export const allHomeIds = Object.keys(homeSizes) as HomeCardId[];
 const narrowHomeIds: HomeCardId[] = ['hello', 'timeline', 'today', 'habits', 'focus', 'streak', 'ahead', 'recent', 'weeks'];
@@ -99,7 +99,7 @@ export function moveHomeCard(layout: HomeV1, id: HomeCardId, target: HomeCardId,
 }
 
 /** Where a card sits in the packed grid: how many columns it spans and on how many rows. */
-export interface HomePlace { span: number; rows: 1 | 2 }
+interface HomePlace { span: number; rows: 1 | 2 }
 
 /**
  * Packs the visible cards into full rows, whatever their sizes and order: cards keep their order and fill a row while

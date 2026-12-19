@@ -149,7 +149,7 @@ export function NextDateCard({ T, t, settings, options }: OverviewData & { optio
   </section>;
 }
 
-export const METRIC_DAYS = [14, 30] as const;
+const METRIC_DAYS = [14, 30] as const;
 /** One metric over the last two weeks or month, as bars; the card's options choose which metric. */
 export function MetricChartCard({ T, t, settings, docOf, options }: OverviewData & { options?: HomeOptions }) {
   const C = T.homeCards;

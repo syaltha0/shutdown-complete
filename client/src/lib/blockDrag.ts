@@ -1,6 +1,6 @@
-export type BlockInterval = { start: number; end: number };
+type BlockInterval = { start: number; end: number };
 export type BlockDragMode = 'move' | 'start' | 'end';
-export const snapBlockMinute = (minute: number) => Math.round(minute / 5) * 5;
+const snapBlockMinute = (minute: number) => Math.round(minute / 5) * 5;
 
 /** Delta is measured from the original press, so rounding never accumulates. */
 export function dragBlock(original: BlockInterval, mode: BlockDragMode, delta: number, min: number, max: number): BlockInterval {

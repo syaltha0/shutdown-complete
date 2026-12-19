@@ -56,7 +56,7 @@ export function RingLive({ a, size, stroke }: { a: FocusActive | null; size: num
 }
 
 /** The time-left ring: full when idle and at the start of a phase, draining to empty as the phase runs (or filling for count-up). */
-export function Ring({ a, size, stroke }: { a: FocusActive | null; size: number; stroke: number }) {
+function Ring({ a, size, stroke }: { a: FocusActive | null; size: number; stroke: number }) {
   const total = a ? a.plannedMin * 60 : 0;
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
   const remaining = a && total ? Math.min(1, Math.max(0, (a.countUp && a.phase === 'focus' ? secondsElapsed(a) : secondsLeft(a)) / total)) : 1;

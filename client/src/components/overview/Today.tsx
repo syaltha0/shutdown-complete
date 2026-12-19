@@ -160,7 +160,7 @@ function TodayCard({ T, settings, t, day, update, tasks: dayTasks, B, now, plan,
 }
 
 // Completion stays in the list document; repeating tasks use the same rule as Tasks.
-export function completeListed(item: Item, update: (fn: (doc: InboxDoc) => InboxDoc) => void, message: string) {
+function completeListed(item: Item, update: (fn: (doc: InboxDoc) => InboxDoc) => void, message: string) {
   const patch = item.repeat ? rollOn(item) : { done: true, doneAt: today() };
   update(doc => ({ ...doc, items: doc.items.map(x => x.id === item.id ? { ...x, ...patch } : x) }));
   offerUndo(message, () => update(doc => ({ ...doc, items: doc.items.map(x => {
@@ -170,7 +170,7 @@ export function completeListed(item: Item, update: (fn: (doc: InboxDoc) => Inbox
     return { ...restored, ...item };
   }) })));
 }
-export function ListedMeta({ item, inbox }: { item: Item; inbox: InboxDoc }) {
+function ListedMeta({ item, inbox }: { item: Item; inbox: InboxDoc }) {
   const T = useT();
   const list = listsOf(inbox, T).find(x => x.id === listOf(item));
   const late = item.due && item.due < today() ? Math.round((parseISODate(today()).getTime() - parseISODate(item.due).getTime()) / 86400000) : 0;

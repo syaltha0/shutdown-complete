@@ -9,7 +9,7 @@ import type { Kind } from './model';
 export type Level = 'day' | 'week' | 'month' | 'quarter' | 'year';
 export interface GoTarget { level: Level; id: string; path: string }
 export interface BlockDraft { date: string; dateGiven: boolean; start: number; end: number; kind: Kind; label: string }
-export type PaletteIntent =
+type PaletteIntent =
   | { type: 'go'; target: GoTarget }
   | { type: 'block'; draft: BlockDraft }
   | { type: 'task'; body: string };

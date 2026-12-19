@@ -19,7 +19,7 @@ export interface Exam {
   review: number; // days right before the exam kept for review
 }
 
-export interface Sitting { date: string; start: number; end: number; label: string }
+interface Sitting { date: string; start: number; end: number; label: string }
 
 const GAP = 15; // a break between two sittings
 

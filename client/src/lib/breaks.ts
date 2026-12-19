@@ -6,7 +6,7 @@ export const BREAK_AFTER_OPTIONS = [0, 90, BREAK_AFTER_DEFAULT, 150] as const;
 export const SUGGESTED_BREAK_MINUTES = 10;
 export type BreakAfter = (typeof BREAK_AFTER_OPTIONS)[number];
 
-export interface FocusRun extends Span {
+interface FocusRun extends Span {
   blocks: Block[];
   thresholdMin: number;
 }

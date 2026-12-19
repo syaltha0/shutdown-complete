@@ -11,7 +11,7 @@ import { useRange, updateKey } from '../lib/useDoc';
 
 type Season = NonNullable<QuarterDoc['season']>;
 type Choice = 'keep' | 'change' | 'drop';
-export const SEASONS: Season[] = ['light', 'normal', 'heavy', 'rest'];
+const SEASONS: Season[] = ['light', 'normal', 'heavy', 'rest'];
 
 /** The season marker: a quiet label that can be set, changed or cleared. It never scores or warns. */
 export function SeasonSelect({ quarter, value, className = '' }: { quarter: string; value?: Season; className?: string }) {

@@ -166,8 +166,8 @@ function retryPending() {
  * wait is normal and stays silent; once saves have failed for OUTAGE_AFTER (or three times in a row for OUTAGE_REPEAT),
  * `useOutage` turns true, and false again with the next save the server accepts.
  */
-export const OUTAGE_AFTER = 20_000;
-export const OUTAGE_REPEAT = 10_000;
+const OUTAGE_AFTER = 20_000;
+const OUTAGE_REPEAT = 10_000;
 const outageListeners = new Set<() => void>();
 let outage: { since: number; fails: number } | null = null;
 let stuck = false;

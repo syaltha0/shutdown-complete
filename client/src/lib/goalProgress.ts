@@ -1,4 +1,4 @@
-export interface LinkableItem {
+interface LinkableItem {
   id: string;
   done: boolean;
   cancelled?: boolean;
@@ -14,7 +14,7 @@ export interface GoalProgress {
   elapsedPct: number;
 }
 
-export interface GoalProgressInput {
+interface GoalProgressInput {
   goalKey: string;
   goalId: string;
   weeks: string[];

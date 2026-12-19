@@ -5,7 +5,7 @@ import { unionMinutes, type Span } from './intervals';
 import { effectivePlan, emptyDay, minutesOfKind, type DayDoc, type DayTemplate, type Item, type Repeat, type ScheduleException } from './model';
 import { isExcepted, placeRepeats, weekdayOf } from './repeat';
 
-export interface CapacitySettings {
+interface CapacitySettings {
   startHour: number;
   endHour: number;
   wholeDay?: boolean;
@@ -15,7 +15,7 @@ export interface CapacitySettings {
   exceptions?: ScheduleException[];
 }
 
-export interface CapacityInput {
+interface CapacityInput {
   date: string;
   /** the day's document, none when it was never opened */
   doc?: DayDoc | null;

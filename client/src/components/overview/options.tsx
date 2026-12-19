@@ -28,7 +28,7 @@ function Choice<N extends number>({ label, value, choices, onPick }: { label: st
 }
 
 export const AHEAD_DAYS = [7, 14, 28] as const;
-export const AHEAD_SOURCES = ['grades', 'exams', 'dates', 'countdown', 'bills'] as const;
+const AHEAD_SOURCES = ['grades', 'exams', 'dates', 'countdown', 'bills'] as const;
 export function AheadOptions({ options, update }: Editor) {
   const T = useT(), O = T.homeOptions;
   const off = hidden(options);
@@ -72,7 +72,7 @@ export function chosen(options: HomeOptions | undefined): string[] {
   const value = options?.only;
   return Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string').slice(0, 64) : [];
 }
-export function HabitsOptions({ options, update }: Editor) {
+function HabitsOptions({ options, update }: Editor) {
   const T = useT(), O = T.homeOptions;
   const { settings } = useSettings();
   const habits = settings.metrics.filter((m) => isHabit(m) && !m.archived);
@@ -92,7 +92,7 @@ export function HabitsOptions({ options, update }: Editor) {
   </fieldset>;
 }
 
-export const TODAY_PARTS = ['routines', 'grades', 'metrics', 'shutdown', 'inbox'] as const;
+const TODAY_PARTS = ['routines', 'grades', 'metrics', 'shutdown', 'inbox'] as const;
 export function TodayOptions({ options, update }: Editor) {
   const O = useT().homeOptions;
   const off = hidden(options);
@@ -165,7 +165,7 @@ export function FocusOptions({ options, update }: Editor) {
 }
 
 /** The habits card beyond the chosen habits: the last seven days and the runs can be hidden, the list kept to today's. */
-export function HabitsMoreOptions({ options, update }: Editor) {
+function HabitsMoreOptions({ options, update }: Editor) {
   const O = useT().homeOptions;
   return <>
     <Parts parts={['week', 'run'] as const} names={O.habits} options={options} update={update} />

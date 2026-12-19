@@ -4,7 +4,7 @@ import { useA } from '../lib/i18n-auth';
 import { settingMetadata } from '../lib/settingMetadata';
 import { navigate } from '../lib/router';
 import { useAccount } from '../App';
-export const foldSettings = (s: string) => s.toLocaleLowerCase('tr').replaceAll('ı', 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const foldSettings = (s: string) => s.toLocaleLowerCase('tr').replaceAll('ı', 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export function SettingsSearch() {
   const T = useT(), A = useA(), { user } = useAccount();
   const [query, setQuery] = useState(''), [open, setOpen] = useState(false), [active, setActive] = useState(0);

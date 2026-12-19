@@ -51,7 +51,7 @@ const clock = (v?: string) => {
   return Number.isNaN(d.getTime()) ? '' : time(d.getHours() * 60 + d.getMinutes());
 };
 
-export interface FocusCsvHeaders {
+interface FocusCsvHeaders {
   date: string;
   start: string;
   end: string;

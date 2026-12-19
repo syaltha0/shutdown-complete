@@ -7,8 +7,8 @@ export function shift(date: string, n: number) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
-export const weekday = (date: string) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
-export const monday = (date: string) => shift(date, -weekday(date));
+const weekday = (date: string) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
+const monday = (date: string) => shift(date, -weekday(date));
 export function cycleHabit(h: MetricDef, doc: DayDoc): DayDoc {
   const state = habitState(h, doc);
   return { ...doc, metrics: { ...doc.metrics, [h.id]: state === 'empty' }, skippedHabits: [...(doc.skippedHabits ?? []).filter(id => id !== h.id), ...(state === 'done' ? [h.id] : [])] };
@@ -117,7 +117,7 @@ const csvText = (v: unknown) => {
   const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
   return /[",\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
 };
-export const CSV_HEAD = ['habit_id', 'habit', 'direction', 'date', 'status', 'value', 'unit', 'target', 'schedule', 'note', 'archived'];
+const CSV_HEAD = ['habit_id', 'habit', 'direction', 'date', 'status', 'value', 'unit', 'target', 'schedule', 'note', 'archived'];
 /** One row per habit and day from `from` to `to` that was planned or has a record. status: done, skipped, over_limit (an amount past its limit), not_logged (planned, nothing recorded: never counted as success) or not_planned (a record on a day off). */
 export function habitsCsv(habits: MetricDef[], from: string, to: string, get: (date: string) => DayDoc | null | undefined, today: string) {
   const rows: string[] = [CSV_HEAD.join(',')];

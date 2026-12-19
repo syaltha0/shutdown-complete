@@ -3,7 +3,7 @@
 // (paper ground, ink, the one blue for the tick), in Jost.
 import { MARK } from './mark';
 
-export interface CardData {
+interface CardData {
   title: string; // "Thursday, 22 October"
   brand: string;
   blocks: { start: number; end: number; label: string; kind: string }[];

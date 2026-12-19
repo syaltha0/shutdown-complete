@@ -102,7 +102,7 @@ export function ActionRow({ id, title, about, onClick, href, external, disabled,
   );
 }
 
-export type MenuItem = {
+type MenuItem = {
   key: string; label: ReactNode; hint?: ReactNode; onSelect?: () => void; disabled?: boolean; danger?: boolean; icon?: ReactNode; separator?: boolean;
   /** a link instead of a button, e.g. a file to download */
   href?: string; download?: boolean;
