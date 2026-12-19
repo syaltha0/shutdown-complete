@@ -3,7 +3,7 @@ import { finishForecast, forecastText } from '../../lib/forecast';
 import { closeShutdown, emptyInbox, type InboxDoc } from '../../lib/model';
 import { decideMoves } from '../../lib/taskDeferral';
 import { FocusLog } from '../../components/FocusLog';
-import {  useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings } from '../../App';
 import {  IconRevise } from '../../components/Icons';
 import { addDays, clock, duration, longDate, parseISODate, today, weekNumber, displayWeekOf as weekOf } from '../../lib/dates';
@@ -63,10 +63,11 @@ export function Finding({ day, isToday, past }: { day: DayDoc; isToday: boolean;
   const T = useT();
   const col = activeColumn(day);
   const rev = day.columns.length > 1 ? T.revisionSuffix(day.columns.length - 1) : '';
-  const deep = minutesOfKind(day, 'deep');
-  const open = day.tasks.filter((t) => !t.done).length;
-  const at = day.shutdown.at ? new Date(day.shutdown.at) : null;
-  const atClock = at ? clock(at.getHours() * 60 + at.getMinutes()) : null;
+  const atClock = useMemo(() => {
+    if (!day.shutdown.at) return null;
+    const at = new Date(day.shutdown.at);
+    return clock(at.getHours() * 60 + at.getMinutes());
+  }, [day.shutdown.at]);
   if (isToday) {
     const cur = col.blocks.find((b) => now >= b.start && now < b.end);
     if (cur) {
@@ -82,7 +83,9 @@ export function Finding({ day, isToday, past }: { day: DayDoc; isToday: boolean;
       ? <>{T.shutdownCompleteAt(atClock ?? '—')}</>
       : <>{T.planEnded}<a className="card-link" href={`/shutdown/${today()}`} onClick={onLinkClick}>{T.runShutdown}</a></>;
   }
+  const deep = minutesOfKind(day, 'deep');
   if (past) {
+    const open = day.tasks.filter((t) => !t.done).length;
     return <>{T.pastSummary(duration(deep), open)}{day.shutdown.done ? T.shutdownAtLower(atClock) : T.noShutdownRecorded}</>;
   }
   const n = col.blocks.length;
@@ -231,34 +234,46 @@ export function Overload({ day, date, events, floor, isToday, past, gridEnd, occ
   const now = useDayClock(isToday);
   const T = useT();
   const { settings } = useSettings();
+  const col = activeColumn(day);
+  const { blocks } = col;
+  const { tasks } = day;
+  const need = useMemo(() => {
+    if (past) return 0;
+    const onGrid = new Set(blocks.map(b => b.label.trim().toLocaleLowerCase()));
+    const open = tasks.filter(task => !task.done && task.estimate && !onGrid.has(task.text.trim().toLocaleLowerCase()));
+    return open.reduce((total, task) => total + (task.estimate ?? 0), 0);
+  }, [blocks, past, tasks]);
+  const threshold = settings.suggestBreakAfter ?? BREAK_AFTER_DEFAULT;
+  const shutdownDone = day.shutdown.done;
+  const suggestions = useMemo(() => {
+    if (past || shutdownDone) return [];
+    return longRuns(blocks, threshold, occupied).map(run => ({
+      run,
+      withBreak: insertBreak(blocks, run, SUGGESTED_BREAK_MINUTES, gridEnd, occupied),
+    }));
+  }, [blocks, gridEnd, occupied, past, shutdownDone, threshold]);
   if (past) return null;
   const r0 = settings.startHour * 60;
   const r1 = settings.endHour * 60;
-  const col = activeColumn(day);
   const forecast = now == null ? '' : forecastText(finishForecast({
-    date, from: Math.max(now, col.from ?? 0), settings, blocks: col.blocks, tasks: day.tasks, events,
+    date, from: Math.max(now, col.from ?? 0), settings, blocks, tasks, events,
   }), T.forecast, clock);
-  const onGrid = new Set(col.blocks.map((b) => b.label.trim().toLocaleLowerCase()));
-  const open = day.tasks.filter((x) => !x.done && x.estimate && !onGrid.has(x.text.trim().toLocaleLowerCase()));
-  const need = open.reduce((n, x) => n + (x.estimate ?? 0), 0);
   const from = Math.max(r0, floor, now ?? 0);
-  const busy = unionMinutes(col.blocks, from, r1); // blocks that overlap take the same minutes once
+  const busy = unionMinutes(blocks, from, r1); // blocks that overlap take the same minutes once
   const free = Math.max(0, r1 - from - busy);
   const over = need - free;
-  const runs = day.shutdown.done ? [] : longRuns(col.blocks, settings.suggestBreakAfter ?? BREAK_AFTER_DEFAULT, occupied);
   return (
     <>
       {need > 0 && <p className={`overload${over > 0 ? ' over' : ''}`} role={over > 0 ? 'status' : undefined}>
         {over > 0 ? T.overloaded(duration(need), duration(free), duration(over)) : T.fits(duration(need), duration(free))} · {T.workBudget(clock(r0), clock(r1))}
       </p>}
       {forecast && <p className="muted"><small>{forecast}</small></p>}
-      {runs.map(run => {
-        const withBreak = insertBreak(col.blocks, run, SUGGESTED_BREAK_MINUTES, gridEnd, occupied);
-        return <p className="overload day-break-note" key={run.blocks[0].id}>
+      {suggestions.map(({ run, withBreak }) => (
+        <p className="overload day-break-note" key={run.blocks[0].id}>
           <span>{T.focusRun(duration(run.end - run.start), clock(run.start), clock(run.end))}</span>
           {withBreak && <button className="day-break-action" type="button" onClick={() => onAddBreak(withBreak)}>{T.addFocusBreak}</button>}
-        </p>;
-      })}
+        </p>
+      ))}
     </>
   );
 }
