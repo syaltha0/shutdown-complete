@@ -7,8 +7,8 @@
 .tpl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--rule); }
 .tpl-row b { font-weight: 500; }
 .tpl-row small { display: block; font-size: 12px; }
-.tpl-save { display: grid; gap: 12px; padding-top: 6px; }
-.tpl-save > b { font-weight: 500; }
+.tpl-save, .tpl-from-day { display: grid; gap: 12px; padding-top: 6px; }
+.tpl-save > b, .tpl-from-day > b { font-weight: 500; }
 .tpl-set { display: grid; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
 .tpl-set-top { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; gap: 10px; align-items: center; }
 .tpl-btn { gap: 6px; }

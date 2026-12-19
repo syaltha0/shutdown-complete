@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { OverlayDialog } from './OverlayDialog';
-import { clock } from '../lib/dates';
+import { addDays, clock, weekdayLong } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import type { Column, DayTemplate } from '../lib/model';
+import { effectivePlan, emptyDay, type Column, type DayDoc, type DayTemplate } from '../lib/model';
 import { onLinkClick } from '../lib/router';
-import { planTemplate, weekdayNames, type TemplateBlockStatus } from '../lib/templates';
+import { useDoc } from '../lib/useDoc';
+import { planTemplate, templateFromBlocks, weekdayNames, type TemplateBlockStatus } from '../lib/templates';
 
 export function DayChips({ days, onChange, label }: { days: number[]; onChange: (d: number[]) => void; label: string }) {
   const names = weekdayNames();
@@ -18,11 +19,35 @@ export function DayChips({ days, onChange, label }: { days: number[]; onChange: 
   );
 }
 
-/** Apply a template to the day (with a per-block preview before writing), or save the day as a new one. */
+/** A past day's plan as it was carried out (revisions included), offered like a template. Calendar events are left
+ * out: they come back by themselves when the calendar has them. */
+function dayAsTemplate(id: string, name: string, day: DayDoc): DayTemplate {
+  return { ...templateFromBlocks(name, [], effectivePlan(day).filter((b) => !b.source && b.end > b.start)), id };
+}
+
+/** Reads yesterday and the same day last week only while the dialog is open, and hands them up as templates. */
+function PastDays({ date, onChange }: { date: string; onChange: (t: DayTemplate[]) => void }) {
+  const T = useT();
+  const y = addDays(date, -1), w = addDays(date, -7);
+  const { value: yd } = useDoc<DayDoc>(`day:${y}`, emptyDay);
+  const { value: wd } = useDoc<DayDoc>(`day:${w}`, emptyDay);
+  useEffect(() => {
+    onChange([
+      ...(yd ? [dayAsTemplate(`day:${y}`, T.tplFromYesterday, yd)] : []),
+      ...(wd ? [dayAsTemplate(`day:${w}`, T.tplFromLastWeek(weekdayLong(w)), wd)] : []),
+    ].filter((t) => t.blocks.length > 0));
+  }, [yd, wd, y, w, T, onChange]);
+  return null;
+}
+
+/** Apply a template to the day (with a per-block preview before writing), copy another day's blocks, or save the day
+ * as a new template. */
 export function TemplatesDialog({
-  open, templates, column, floor, canSave, weekday, isOff, onApply, onSave, onClose,
+  open, date, templates, column, floor, canSave, weekday, isOff, onApply, onSave, onClose,
 }: {
   open: boolean;
+  /** the day being planned: yesterday and the same day last week are offered to copy */
+  date?: string;
   /** the template is switched off for this date (a day-off exception): applying it does nothing */
   isOff?: (t: DayTemplate) => boolean;
   templates: DayTemplate[];
@@ -38,10 +63,11 @@ export function TemplatesDialog({
   const [name, setName] = useState('');
   const [days, setDays] = useState<number[]>([weekday]);
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [past, setPast] = useState<DayTemplate[]>([]);
   const names = weekdayNames();
   useEffect(() => { if (open) { setName(''); setDays([weekday]); setPreviewId(null); } }, [open, weekday]);
 
-  const previewTpl = previewId ? templates.find((t) => t.id === previewId) ?? null : null;
+  const previewTpl = previewId ? [...templates, ...past].find((t) => t.id === previewId) ?? null : null;
   const plan = previewTpl ? planTemplate(column, previewTpl, floor) : null;
   const hasRevision = column.from != null;
   const outcomeText = (status: TemplateBlockStatus) => {
@@ -95,6 +121,25 @@ export function TemplatesDialog({
                 <button type="button" className="btn" onClick={() => setPreviewId(t.id)}>{T.tplApply}</button>
               </div>
             ))}
+          </div>
+        )}
+        {date && open && <PastDays date={date} onChange={setPast} />}
+        {date && (
+          <div className="tpl-from-day">
+            <b>{T.tplFromDayTitle}</b>
+            {past.length === 0 ? <p className="muted">{T.tplFromDayEmpty}</p> : (
+              <div className="tpl-list">
+                {past.map((t) => (
+                  <div className="tpl-row" key={t.id}>
+                    <span>
+                      <b>{t.name}</b>
+                      <small className="muted">{T.tplBlocks(t.blocks.length)}</small>
+                    </span>
+                    <button type="button" className="btn" onClick={() => setPreviewId(t.id)}>{T.tplApply}</button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
         <div className="tpl-save">

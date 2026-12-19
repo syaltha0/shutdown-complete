@@ -161,6 +161,8 @@ export const day: typeof EnglishArea = {
   tplConfirmApply: (n) => (n === 0 ? 'Uygula' : `${n} blok ekle`),
   tplSaveTitle: 'Bu günü şablon olarak kaydet', tplName: 'Ad', tplNamePh: 'Okul günü', tplDays: 'Şu günlerde öner',
   tplSave: 'Şablonu kaydet', tplNothingToSave: 'Önce bu güne birkaç blok ekle.',
+  tplFromDayTitle: 'Başka bir günü kopyala', tplFromYesterday: 'Dün', tplFromLastWeek: (weekday: string) => `Geçen ${weekday.toLocaleLowerCase('tr')}`,
+  tplFromDayEmpty: 'Dün de geçen haftanın bu gününde de blok yok.',
   tplSettingsAbout: 'İdeal hafta gibi tekrar eden günler: 9’da ders, öğlene kadar derin odak, 18’de koşu. Herhangi bir günden kaydet (Zaman blokları → Şablonlar); seçtiğin günlerde boş bir gün onu önerir.',
   tplDelete: (n) => `“${n}” şablonunu sil`,
   draftButton: 'Program taslağı',

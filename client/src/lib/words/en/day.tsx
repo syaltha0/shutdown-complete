@@ -165,6 +165,8 @@ export const day = {
   tplConfirmApply: (n: number) => (n === 0 ? 'Apply' : `Add ${n} ${s(n, 'block', 'blocks')}`),
   tplSaveTitle: 'Save this day as a template', tplName: 'Name', tplNamePh: 'School day', tplDays: 'Suggest it on',
   tplSave: 'Save template', tplNothingToSave: 'Add some blocks to this day first.',
+  tplFromDayTitle: 'Copy another day', tplFromYesterday: 'Yesterday', tplFromLastWeek: (weekday: string) => `Last ${weekday}`,
+  tplFromDayEmpty: 'No blocks on yesterday or on this day last week.',
   tplSettingsAbout: 'Recurring days, like an ideal week: a class at 9, deep focus until lunch, a run at 6. Save one from any day (Time blocks → Templates); on the weekdays you pick, an empty day offers it.',
   tplDelete: (n: string) => `Delete ${n}`,
   draftButton: 'Draft schedule',

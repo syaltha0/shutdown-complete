@@ -5,7 +5,7 @@
 - **Today** — a two-page spread like the paper planner: the time grid on the right, with up to **four revision
   columns**. When the plan breaks, *Revise from now* crosses out the rest of the day and redraws it in the next column.
   On the left: daily metrics, the *Shutdown complete* box, a task list and notes to capture things without leaving the block.
-  Drag a task onto the grid to give it a block, save a day as a **template** (offered again on its weekdays), and
+  Drag a task onto the grid to give it a block, save a day as a **template** (offered again on its weekdays) or copy yesterday or the same day last week, and
   **print** the day on one A4 page to keep it on the desk.
   The day plan can suggest an undoable 10-minute break between consecutive deep-focus blocks, with a threshold in Planner settings.
 - **Weekly schedule** — make a block repeat on chosen weekdays (classes, training); every week's days get it.
