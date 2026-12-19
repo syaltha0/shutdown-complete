@@ -184,6 +184,7 @@ export function applyPendingRestore(dataDir, log = console.log, keepExtra = back
       }
     } finally { current.close(); }
     migrateFile(previous);
+    writeManifest(previous);
   }
   reconcileRestore(pending, previous);
   for (const suffix of ['-wal', '-shm']) rmSync(file + suffix, { force: true });

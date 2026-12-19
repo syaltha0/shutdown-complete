@@ -160,7 +160,8 @@ try {
   // ---------- 8. administrator continuity ----------
   check('owner can appoint a second administrator', (await owner.call(`/api/admin/users/${bobId}/promote`, { current: PW })).status === 200);
   check('owner can suspend the second administrator', (await owner.call(`/api/admin/users/${bobId}/suspend`, {})).status === 200);
-  const ownerContext = await browser.newContext();
+  await owner.put('settings', { lang: 'en', tourDone: true });
+  const ownerContext = await browser.newContext({ locale: 'en-GB' });
   await ownerContext.addCookies([{ name: 'sc_session', value: owner.cookie.split('=')[1], url: srv.url }]);
   const ownerPage = await ownerContext.newPage();
   await ownerPage.goto(srv.url + '/settings/account');

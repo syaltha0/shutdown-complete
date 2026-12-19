@@ -9,7 +9,7 @@ import { gunzipSync } from 'node:zlib';
 import { client } from '../../tools/lib/server.mjs';
 import { openDb } from '../src/db.mjs';
 import { DatabaseSync } from 'node:sqlite';
-import { applyPendingRestore, backups } from '../src/backup.mjs';
+import { applyPendingRestore, backups, restoreInto } from '../src/backup.mjs';
 
 const PASSWORD = 'Amber-Lantern-Cedar-4729!';
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
@@ -273,6 +273,10 @@ test('backup retention rotates uploads and both kinds of pre-restore copies inde
     assert.notEqual(rollback, olderRollback);
     assert.ok(gunzipSync(readFileSync(bk.file(rollback))).length > 0);
 
+    // A live database can carry the manifest of an older snapshot restored before a schema upgrade.
+    db.meta.set('backup_manifest', JSON.stringify({
+      appVersion: '0.9.0', schemaVersion: 1, createdAt: '2026-01-01T00:00:00.000Z',
+    }));
     db.close();
     db = null;
     const oldStartup = join(dataDir, 'before-restore-1.db');
@@ -282,8 +286,9 @@ test('backup retention rotates uploads and both kinds of pre-restore copies inde
     assert.equal(existsSync(oldStartup), false);
     const startup = readdirSync(dataDir).filter(name => /^before-restore-\d+\.db$/.test(name));
     assert.equal(startup.length, 1);
-    const snapshot = new DatabaseSync(join(dataDir, startup[0]), { readOnly: true });
-    try { assert.equal(snapshot.prepare('PRAGMA quick_check').get().quick_check, 'ok'); } finally { snapshot.close(); }
+    const recoveryDir = join(dataDir, 'recovery');
+    await restoreInto(join(dataDir, startup[0]), recoveryDir);
+    assert.ok(existsSync(join(recoveryDir, 'planner.db')));
   } finally {
     db?.close();
     rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
