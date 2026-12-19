@@ -14,7 +14,8 @@ See the [development guide](docs/development.md) for local setup. Follow the
   in `.env.example` and document them in the README settings table.
 
 Before opening a pull request, run `npm run typecheck`, `npm run build`,
-`npm test`, and the relevant `node tools/e2e/<name>.mjs` scripts. Describe the
-checks you ran in the pull request.
+`npm test`, `npm run lint:taste`, and the relevant `node tools/e2e/<name>.mjs` scripts. For
+visible changes also run `node tools/e2e/a11y-axe.mjs` (WCAG 2.2 A/AA). A new browser check belongs in
+`tools/e2e/run.mjs` so the full suite runs it. Describe the checks you ran in the pull request.
 
 Contributions are licensed under [AGPL-3.0-only](LICENSE).
