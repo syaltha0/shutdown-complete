@@ -3,7 +3,7 @@ import { ProseArea } from '../components/ProseArea';
 import { BlockTaskLink } from '../components/TaskBlockLink';
 import { FocusLog } from '../components/FocusLog';
 import { useEffect, useState, type RefObject } from 'react';
-import { clock, duration, shortDate } from '../lib/dates';
+import { addDays, clock, duration, shortDate } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import type { Drift } from '../lib/drift';
 import { activeColumn, KIND_IDS, type Block, type DayDoc } from '../lib/model';
@@ -13,6 +13,8 @@ import { kindSwatch, type ReviseMode } from './TimeGrid';
 import { Segmented } from '../components/Segmented';
 import { DayChips } from '../components/TemplatesDialog';
 import { weekdayNames } from '../lib/templates';
+import { estimateFor, insights } from '../lib/insights';
+import { useRange } from '../lib/useDoc';
 
 function times(min: number, max: number) {
   const out: number[] = [];
@@ -22,7 +24,7 @@ function times(min: number, max: number) {
 
 /** Edits one block of the active column. Every change applies at once; Done closes. */
 export function BlockEditor({
-  onSave, date, day, block, min, max, onChange, onDelete, onSplit, onInsertBreak, onClose, subjects = [], repeatDays = [], onRepeat, estimate, repeatEvery = 1, onRepeatEvery, drift, onDrift, noFreeSlot, triggerRef,
+  onSave, date, day, block, min, max, onChange, onDelete, onSplit, onInsertBreak, onClose, subjects = [], repeatDays = [], onRepeat, repeatEvery = 1, onRepeatEvery, drift, onDrift, noFreeSlot, triggerRef,
 }: {
   onSave?: () => void;
   noFreeSlot?: boolean;
@@ -46,7 +48,6 @@ export function BlockEditor({
   repeatEvery?: number;
   onRepeatEvery?: (n: number) => void;
   /** how long blocks like this one really took, when they usually run long */
-  estimate?: { ratio: number; n: number; suggested: number } | null;
   /** the block's calendar event changed: what happened, and what to do about it (never written to the calendar) */
   drift?: Drift | null;
   onDrift?: (act: 'update' | 'keep' | 'remove') => void;
@@ -105,12 +106,7 @@ export function BlockEditor({
           </div>
         </div>
         {noFreeSlot && <p className="meta" role="status">{T.blockNoFreeSlot}</p>}
-        {estimate && estimate.suggested > block.end - block.start && (
-          <p className="est-hint">
-            {T.estHint(Math.round((estimate.ratio - 1) * 100), estimate.n)}{' '}
-            <button type="button" className="card-link" onClick={() => onChange({ end: Math.min(max, block.start + estimate.suggested) })}>{T.estApply(duration(estimate.suggested))}</button>
-          </p>
-        )}
+        <EstimateHint date={date} block={block} max={max} onChange={onChange} />
         {canSplit && splitChoices.length > 0 && (
           <div className="field">
             <label htmlFor="be-split-at">{T.splitBlockAt}</label>
@@ -254,5 +250,20 @@ export function ReviseDialog({
           {p && <span className="kind-hint num">{T.shiftPreview(p.moved, p.leftover)}</span>}
         </div>
     </OverlayDialog>
+  );
+}
+
+/** How long blocks like this one really ran over the last eight weeks. Mounted only while the editor is open, so
+ * the Day page does not fetch those weeks until someone edits a block. */
+function EstimateHint({ date, block, max, onChange }: { date: string; block: Block; max: number; onChange: (p: Partial<Block>) => void }) {
+  const T = useT();
+  const { docs } = useRange<DayDoc>(`day:${addDays(date, -56)}`, `day:${addDays(date, -1)}`);
+  const estimate = docs ? estimateFor(insights(docs.values()), block) : null;
+  if (!estimate || estimate.suggested <= block.end - block.start) return null;
+  return (
+    <p className="est-hint">
+      {T.estHint(Math.round((estimate.ratio - 1) * 100), estimate.n)}{' '}
+      <button type="button" className="card-link" onClick={() => onChange({ end: Math.min(max, block.start + estimate.suggested) })}>{T.estApply(duration(estimate.suggested))}</button>
+    </p>
   );
 }

@@ -23,9 +23,8 @@ import {
 } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { useSwipeNav } from '../lib/swipe';
-import { updateKey, useDoc, useRange } from '../lib/useDoc';
+import { updateKey, useDoc } from '../lib/useDoc';
 import { isExcepted, placeRepeats, repeatFromBlock } from '../lib/repeat';
-import { estimateFor, insights } from '../lib/insights';
 import {  settingsFocus, sourceDayTask } from '../lib/focus';
 import { CapacityNote } from '../components/CapacityNote';
 import { BlockEditor, ReviseDialog } from './BlockDialogs';
@@ -121,7 +120,6 @@ export function Day({ date }: { date: string }) {
     if (day && placeRepeats(day, date, settings.schedule, settings.exceptions)) update((d) => placeRepeats(d, date, settings.schedule, settings.exceptions) ?? d);
   }, [day != null, date, settings.schedule, settings.exceptions]); // eslint-disable-line react-hooks/exhaustive-deps
   const carry = useCarry(isToday ? date : null, settings.carryTasks ?? 'ask');
-  const { docs: history } = useRange<DayDoc>(`day:${addDays(date, -56)}`, `day:${addDays(date, -1)}`);
   const calDay = cal?.days[date] ?? [];
   const timedEvents = calDay.filter((e) => !e.allDay);
   const allDayEvents = calDay.filter((e) => e.allDay);
@@ -614,7 +612,6 @@ export function Day({ date }: { date: string }) {
         subjects={settings.subjects} repeatDays={draft ? draftDays : repeatOf?.days ?? []} onRepeat={date >= t ? (draft ? setDraftDays : setRepeat) : undefined}
         repeatEvery={repeatOf?.every ?? 1}
         onRepeatEvery={repeatOf ? (n) => updateSettings((s) => ({ ...s, schedule: (s.schedule ?? []).map((r) => (r.id === repeatOf.id ? { ...r, every: n, since: date } : r)) })) : undefined}
-        estimate={openBlock && history ? estimateFor(insights(history.values()), openBlock) : null}
         onChange={(p) => draft ? setDraft({ ...draft, ...p }) : openBlock && patchBlock(openBlock.id, p)}
         onSave={draft ? () => { if (draftDays.length) { const rule = repeatFromBlock(draft, draftDays, date); draft.repeatId = rule.id; updateSettings(s => ({ ...s, schedule: [...(s.schedule ?? []), rule] })); update(d => ({ ...d, repeats: [...(d.repeats ?? []), rule.id] })); } setCols((cols) => cols.map((c, i) => i === cols.length - 1 ? { ...c, blocks: [...c.blocks, draft] } : c)); closeEditor(); } : undefined}
         drift={openDrift} onDrift={driftAct}
