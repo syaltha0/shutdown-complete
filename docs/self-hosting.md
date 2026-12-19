@@ -18,6 +18,11 @@ and `COOKIE_SECURE=false`. Start with one command:
 docker compose -f compose.yml up -d
 ```
 
+The image is published as `ghcr.io/syaltha0/shutdown-complete` with a tag per release (`0.9.0`), per minor
+line (`0.9`, which follows its patch releases) and `latest` (the main branch). Each image carries a software bill
+of materials and build provenance; `docker buildx imagetools inspect ghcr.io/syaltha0/shutdown-complete:0.9.0
+--format '{{json .SBOM}}'` prints the SBOM.
+
 Open `http://localhost:3000` on the host (or the HTTPS address your reverse proxy serves). The port is bound to loopback only. The first visit shows a **setup screen**:
 the account you create there is the owner of this installation. A new server takes only people you invite; each account has its own,
 separate planner. In *Settings → Server* you can choose between open

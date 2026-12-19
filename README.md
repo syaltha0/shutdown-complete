@@ -12,6 +12,13 @@
   <a href="https://github.com/syaltha0/shutdown-complete/releases"><b>Releases</b></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/syaltha0/shutdown-complete/actions/workflows/ci.yml"><img src="https://github.com/syaltha0/shutdown-complete/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/syaltha0/shutdown-complete/actions/workflows/codeql.yml"><img src="https://github.com/syaltha0/shutdown-complete/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/syaltha0/shutdown-complete"><img src="https://api.scorecard.dev/projects/github.com/syaltha0/shutdown-complete/badge" alt="OpenSSF Scorecard"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-black" alt="License: AGPL-3.0"></a>
+</p>
+
 <img src="docs/showcase-light.jpg" alt="The day as time blocks on a desktop, and the focus timer on a phone">
 
 ## A day, start to shutdown

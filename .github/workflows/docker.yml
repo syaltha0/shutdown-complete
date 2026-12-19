@@ -1,5 +1,5 @@
 # Builds the Docker image and publishes it to the GitHub Container Registry:
-#   ghcr.io/<owner>/<repo>:latest on every push to main, and :1.2.3 for a v1.2.3 tag.
+#   ghcr.io/<owner>/<repo>:latest on every push to main, and :1.2.3 and :1.2 for a v1.2.3 tag.
 name: Docker image
 
 on:
@@ -31,6 +31,7 @@ jobs:
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -40,3 +41,6 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # a software bill of materials and build provenance, attached to the image in the registry
+          sbom: true
+          provenance: mode=max
