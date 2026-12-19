@@ -36,7 +36,10 @@ export function securityHeaders({ appUrl = '' } = {}) {
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Referrer-Policy', 'same-origin');
     c.header('X-Frame-Options', 'DENY');
-    c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    // the planner uses none of these: no page of it may ask for them
+    c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()');
+    // its responses are for its own pages; calendar apps fetch the feeds server to server, where this does not apply
+    c.header('Cross-Origin-Resource-Policy', 'same-origin');
     c.header('Cross-Origin-Opener-Policy', 'same-origin');
     if (/^text\/html/i.test(c.res.headers.get('content-type') || '')) c.header('Content-Security-Policy', csp);
     // API answers and CalDAV task data are private; ETags still let DAV clients sync without a cache

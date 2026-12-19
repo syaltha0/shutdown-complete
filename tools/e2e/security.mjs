@@ -89,7 +89,8 @@ try {
   const home = await raw(srv, '/'), csp = home.headers.get('content-security-policy') || '';
   const html = await home.text();
   check('the page has a content policy that forbids framing and other people\'s scripts', /frame-ancestors 'none'/.test(csp) && /script-src 'self' 'sha256-/.test(csp) && !/script-src[^;]*unsafe-inline/.test(csp) && /object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp));
-  check('the other headers are there', home.headers.get('x-content-type-options') === 'nosniff' && home.headers.get('referrer-policy') === 'same-origin' && home.headers.get('x-frame-options') === 'DENY');
+  check('the other headers are there', home.headers.get('x-content-type-options') === 'nosniff' && home.headers.get('referrer-policy') === 'same-origin' && home.headers.get('x-frame-options') === 'DENY' &&
+    home.headers.get('cross-origin-resource-policy') === 'same-origin' && /browsing-topics=\(\)/.test(home.headers.get('permissions-policy') ?? ''));
   check('plain http gets no HSTS, a proxied https request does', !home.headers.has('strict-transport-security') && (await raw(srv, '/', { headers: { 'x-forwarded-proto': 'https' } })).headers.has('strict-transport-security'));
   const state = await raw(srv, '/api/auth/state');
   check('API answers are not stored', state.headers.get('cache-control') === 'no-store');
