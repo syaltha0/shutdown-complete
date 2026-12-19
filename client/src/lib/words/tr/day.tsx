@@ -65,7 +65,7 @@ export const day: typeof EnglishArea = {
   revisedAt: (t) => `, ${t} saatinde revize edildi`,
   fromT: (t) => `başlangıç ${t}`,
   toT: (t) => `bitiş ${t}`,
-  blockAria: (label, a, b, kind, crossed) => `${label}, ${a}–${b}, ${kind}${crossed ? ', üstü çizili' : ''}`,
+  blockAria: (label, time, kind, crossed) => `${label}, ${time}, ${kind}${crossed ? ', üstü çizili' : ''}`,
   blockDragHelp: 'Taşımak için sürükle; süreyi değiştirmek için kenarları sürükle. Alt+Yukarı/Aşağı 5 dakika taşır; Alt+Shift+Yukarı/Aşağı bitişi değiştirir. Dokunmatik ekranda basılı tut. Escape iptal eder.',
   blockChanged: 'Blok saati değiştirildi',
   blockMoved: (label, a, b) => `${label}, ${a}–${b}`,

@@ -321,13 +321,19 @@ export function TimeGrid({
                   const tiny = h < 26;
                   const drift = isActive ? drifts?.get(b.id) : undefined;
                   const driftText = drift ? (drift === 'gone' ? T.calDrift.goneMark : T.calDrift.mark) : '';
+                  // the visible text, reused for the accessible name so it starts with what is on screen (WCAG 2.5.3)
+                  const label = b.label || T.untitled;
+                  const done = day.tasks.find(t => b.task ? t.id === b.task.id : t.text === b.label)?.done;
+                  const deleted = b.task?.list === 'day' && b.task.day && !day.tasks.some(t => t.id === b.task!.id);
+                  const status = done ? ` ${T.taskBlock.done}` : deleted ? ` ${T.taskBlock.deleted}` : '';
+                  const timeText = `${lanes === 1 && b.subject ? `${b.subject} · ` : ''}${clock(start)}–${clock(end)}${short || lanes > 1 ? '' : ` · ${duration(end - start)}`}`;
                   return (
                     <GridBlock
                       key={b.id}
                       trackCurrent={isActive && isToday} start={b.start} end={b.end}
                       role={isActive ? 'button' : 'group'}
                       tabIndex={isActive ? 0 : undefined}
-                      aria-label={T.blockAria(b.label || T.untitledBlock, clock(start), clock(end), T.kinds[b.kind].name, crossed) + (driftText ? `. ${driftText}` : '')}
+                      aria-label={T.blockAria(label + status, timeText, T.kinds[b.kind].name, crossed) + (driftText ? `. ${driftText}` : '')}
                       aria-describedby={isActive ? blockHintId : undefined}
                       aria-keyshortcuts={isActive ? 'Enter Space Alt+ArrowUp Alt+ArrowDown Alt+Shift+ArrowUp Alt+Shift+ArrowDown' : undefined}
                       title={driftText || undefined}
@@ -342,7 +348,7 @@ export function TimeGrid({
                       onKeyDown={isActive ? (e) => onBlockKey(e, b) : undefined}
                     >
                       <span className="bl">{b.repeatId && <span className="rep" title={T.repeatsWeekly}><IconRepeat /></span>}{b.label || T.untitled}{day.tasks.find(t => b.task ? t.id === b.task.id : t.text === b.label)?.done && <span aria-label={T.taskBlock.done}> {T.taskBlock.done}</span>}{b.task?.list === 'day' && b.task.day && !day.tasks.some(t => t.id === b.task!.id) && <span>{T.taskBlock.deleted}</span>}</span>
-                      <span className="bt">{lanes === 1 && b.subject && <span className="subj">{b.subject} · </span>}{clock(start)}–{clock(end)}{short || lanes > 1 ? '' : ` · ${duration(end - start)}`}</span>
+                      {/* a space between the two lines keeps "name hours" as words for assistive tech that reads them run together */}{" "}<span className="bt">{lanes === 1 && b.subject && <span className="subj">{b.subject} · </span>}{clock(start)}–{clock(end)}{short || lanes > 1 ? '' : ` · ${duration(end - start)}`}</span>
                       {!short && b.note && h >= 64 && <span className="bn">{b.note}</span>}
                       {(() => { const rn = !tiny ? findResumeNote(b, day) : undefined; return rn ? <span className="br" data-resume-note-display title={rn}>{rn}</span> : null; })()}
                       {driftText && !tiny && <span className="bd">{driftText}</span>}

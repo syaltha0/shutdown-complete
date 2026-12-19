@@ -67,8 +67,9 @@ export const day = {
   revisedAt: (t: string) => `, revised at ${t}`,
   fromT: (t: string) => `from ${t}`,
   toT: (t: string) => `to ${t}`,
-  blockAria: (label: string, a: string, b: string, kind: string, crossed: boolean) =>
-    `${label}, ${a} to ${b}, ${kind}${crossed ? ', crossed out' : ''}`,
+  /** `time` is the block's second line as shown (subject, hours, length), so the name starts with the visible text */
+  blockAria: (label: string, time: string, kind: string, crossed: boolean) =>
+    `${label}, ${time}, ${kind}${crossed ? ', crossed out' : ''}`,
   blockDragHelp: 'Drag to move; drag either edge to resize. Alt+Up/Down moves 5 minutes; Alt+Shift+Up/Down changes the end. Hold to drag on touch. Escape cancels.',
   blockChanged: 'Block time changed',
   blockMoved: (label: string, a: string, b: string) => `${label}, ${a} to ${b}`,

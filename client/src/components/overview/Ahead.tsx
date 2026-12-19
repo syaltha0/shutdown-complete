@@ -119,11 +119,12 @@ function AheadCalendar({ settings, t, B, monday, docs, T, bills, grades, options
               key={d}
               href={events[0]?.assessment ? events[0].href : `/day/${d}`}
               onClick={onLinkClick}
-              aria-label={`${fmtDay(d, { weekday: "long", month: "long", day: "numeric" })} · ${hint}`}
+              // what the cell shows first (day number, first event), then the full date and the details (WCAG 2.5.3)
+              aria-label={`${Number(d.slice(-2))}${events.length ? ` ${events[0].text}${events.length > 1 ? ` ${B.aheadExtra(events.length - 1)}` : ""}` : ""} · ${fmtDay(d, { weekday: "long", month: "long", day: "numeric" })} · ${hint}`}
               title={hint}
               className={[d === t ? "today" : d < t ? "past" : "", [0, 6].includes(new Date(`${d}T12:00:00`).getDay()) ? "weekend" : "", events[0]?.assessment ? "b-ahead-assessment" : ""].filter(Boolean).join(" ")}
             >
-              <span className="b-ahead-day">{Number(d.slice(-2))}</span>
+              <span className="b-ahead-day">{Number(d.slice(-2))}</span>{" "}
               {events.length > 0 && <>
                 <i className="on" aria-hidden="true" />
                 <div className="b-ahead-event" aria-hidden="true"><span>{events[0].text}</span>{events.length > 1 && <small>{B.aheadExtra(events.length - 1)}</small>}</div>

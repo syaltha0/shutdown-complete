@@ -451,7 +451,7 @@ export function WeekCalendar({
                         left: `calc(${leftPct}% + 2px)`,
                         width: `calc(${widthPct}% - 4px)`,
                       }}
-                      aria-label={`${b.label || T.untitled}, ${weekdayShort(d)} ${clock(b.start)}–${clock(b.end)}`}
+                      aria-label={`${b.label || T.untitled}, ${clock(b.start)}–${clock(b.end)}, ${weekdayShort(d)}`} // visible text first (WCAG 2.5.3)
                       onPointerDown={(e) => onBlockPointerDown(e, d, b)}
                       onPointerMove={onBlockPointerMove}
                       onPointerUp={(e) => onBlockPointerUp(e, d, b)}
@@ -465,7 +465,7 @@ export function WeekCalendar({
                       }}
                     >
                       <span className="bl">{b.label || T.untitled}</span>
-                      {showTime && <span className="bt num">{clock(b.start)}–{clock(b.end)}</span>}
+                      {showTime && <>{" "}<span className="bt num">{clock(b.start)}–{clock(b.end)}</span></>}
                     </button>
                   );
                 })}

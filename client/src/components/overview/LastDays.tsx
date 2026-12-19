@@ -33,10 +33,11 @@ export function LastDays({ T, t, docOf, recent: week, deep, B, options }: Overvi
       </a></li>;
     })}</ul> : hasData ? <div className="b-recent-chart" style={span === 7 ? undefined : { "--recent-days": span } as React.CSSProperties}>
       <div className="b-bars">{days.map(d => {
-        const label = `${longDate(d.date)} · ${duration(d.minutes)} · ${B.recentTasks(d.tasks)} · ${d.closed ? B.streakClosed : B.streakPending}`;
+        // the name starts with what the bar shows (its value, then the day), so voice control can name it (WCAG 2.5.3)
+        const label = `${value(d) ? `${show(value(d))} ` : ""}${fmtDay(d.date, {weekday:"short"})} · ${longDate(d.date)} · ${duration(d.minutes)} · ${B.recentTasks(d.tasks)} · ${d.closed ? B.streakClosed : B.streakPending}`;
         const height = `${value(d) / max * 100}%`;
         return <a key={d.date} aria-current={d.date === t ? "date" : undefined} href={`/day/${d.date}`} onClick={onLinkClick} aria-label={label} title={label}>
-          <div className="b-recent-track"><i className={d.date === t ? "today" : ""} style={{height}} />{/* a number stays with its unit, so a narrow column breaks "1 sa | 15 dk", never "2 sa 5 | dk" */}<strong className="b-recent-value b-number-sm" style={{bottom:height}}>{value(d) ? show(value(d)) : ""}</strong></div>
+          <div className="b-recent-track"><i className={d.date === t ? "today" : ""} style={{height}} />{/* a number stays with its unit, so a narrow column breaks "1 sa | 15 dk", never "2 sa 5 | dk" */}<strong className="b-recent-value b-number-sm" style={{bottom:height}}>{value(d) ? show(value(d)) : ""}</strong></div>{" "}
           <span className="b-recent-day">{fmtDay(d.date, {weekday:"short"})}{d.closed && <i className="b-recent-closed" aria-hidden="true" />}</span>
         </a>;
       })}</div>
