@@ -172,6 +172,41 @@ findings.push(async (browser, server) => {
   });
 });
 
+// Finding #10
+findings.push(async (browser, server, api) => {
+  await api.put('boards', { projects: [{ id: 'audit-project', name: 'Thesis', created: today, boards: [{
+    id: 'audit-board', name: 'Research', created: today, labels: [], lists: [
+      { id: 'audit-todo', name: 'To do', cards: [{ id: 'audit-card', title: 'Send draft', description: '', labels: [], checklist: [], created: today, due: today }] },
+      { id: 'audit-done', name: 'Done', cards: [] },
+    ],
+  }] }] });
+  await withPage(browser, server, api, {}, async page => {
+    await page.goto(`${server.url}/boards`);
+    const due = page.getByRole('heading', { name: 'Due soon' });
+    const search = page.getByRole('searchbox', { name: 'Search projects and boards' });
+    const empty = page.getByRole('status').filter({ hasText: 'No project matches.' });
+    await due.waitFor();
+    await search.fill('Research');
+    await page.getByRole('link', { name: 'Thesis' }).waitFor();
+    assert.equal(await due.count(), 0);
+    await search.fill('cant-match-891');
+    await empty.waitFor();
+    assert.equal(await page.getByText('No project matches.', { exact: true }).count(), 1);
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await due.waitFor();
+    assert.equal(await search.inputValue(), '');
+    assert.equal(await search.evaluate(el => el === document.activeElement), true);
+    const favourites = page.getByRole('button', { name: 'Favourites' });
+    await favourites.click();
+    await empty.waitFor();
+    assert.equal(await due.count(), 0);
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await due.waitFor();
+    assert.equal(await favourites.getAttribute('aria-pressed'), 'false');
+    pass('Boards shows one no-match status, clears either filter, and hides Due soon while filtering');
+  });
+});
+
 // Run findings
 const server = await startServer();
 let browser;

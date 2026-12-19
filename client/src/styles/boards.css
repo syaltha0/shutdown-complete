@@ -245,7 +245,8 @@ dialog.kb-card-sheet { width: min(820px, calc(100vw - 32px)); max-height: calc(1
   .kb-filters .kb-sort .input { min-width: 0; }
   .kb-filters .kb-sort .input, .kb-filters .kb-fav-only { height: 40px; }
 }
-.kb-none { grid-column: 1 / -1; margin: 0; padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--radius-card); background: var(--surface); }
+.kb-none { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--radius-card); background: var(--surface); }
+.kb-none p { margin: 0; }
 .kb-tiles { margin-bottom: 0; }
 .kb-tile { grid-template-rows: auto 1fr auto; min-height: 140px; gap: 6px; }
 .kb-tile h3 { margin: 0; font-size: var(--fs-section); line-height: 22px; font-weight: 500; overflow-wrap: anywhere; }
