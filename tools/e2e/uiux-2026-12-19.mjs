@@ -137,6 +137,20 @@ findings.push(async (browser, server, api) => {
   });
 });
 
+// Finding #7
+findings.push(async (browser, server, api) => {
+  await withPage(browser, server, api, {}, async page => {
+    await page.goto(`${server.url}/month/${today.slice(0, 7)}`);
+    const reminder = page.getByRole('link', { name: /28 December.*1 reminder/ });
+    await reminder.locator('.cal-reminder-dot').waitFor();
+    const marker = await reminder.locator('.cal-reminder-dot').boundingBox();
+    assert.ok(marker && marker.width >= 4 && marker.height >= 4);
+    assert.equal(await page.locator('.cal-day[href="/day/2026-12-27"] .cal-reminder-dot').count(), 0);
+    assert.equal(await reminder.getByText(WORDS.en.dates[1]).isVisible(), false);
+    pass('The phone Month grid shows a visible dot and announces the date and reminder count');
+  });
+});
+
 // Run findings
 const server = await startServer();
 let browser;
