@@ -453,7 +453,8 @@ if (existsSync(STATIC_DIR)) {
   const index = readFileSync(resolve(STATIC_DIR, 'index.html'), 'utf8');
   headers.setIndex(index);
   app.use('/assets/*', async (c, next) => { await next(); c.header('Cache-Control', 'public, max-age=31536000, immutable'); });
-  app.use('*', serveStatic({ root: STATIC_DIR }));
+  // .br/.gz copies made at build time (client/scripts/compress.mjs) go to clients that accept them
+  app.use('*', serveStatic({ root: STATIC_DIR, precompressed: true }));
   app.get('*', (c) => c.html(index));
 }
 

@@ -21,6 +21,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Offline edits survive closing the page, and conflict recovery can restore
   individual fields. CalDAV better preserves recurring and timed tasks across
   time zones.
+- The Focus page no longer jumps while its right-hand column settles.
+- Clearer past blocks in the week schedule, a tap target to schedule a task
+  from the day, honest habit totals while history loads, reminder marks in the
+  month on phones, and better keyboard focus in Tasks and Personalize.
+
+### Changed
+
+- The server sends the app's scripts and styles precompressed (brotli or
+  gzip): the first load moves about 70% fewer bytes when no proxy compresses.
+- Calendar feeds with many repeating events are read about ten times faster.
 
 ### Security
 
