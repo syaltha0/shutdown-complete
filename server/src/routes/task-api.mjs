@@ -122,13 +122,14 @@ export function taskApiRoutes(app, { db, fail, limited, syncer }) {
         if (!matchesList) continue;
       }
       if (dueFilter && t.due !== dueFilter) continue;
+      const privateTask = isPrivateTask(t);
       tasks.push({
         id: t.id,
-        text: isPrivateTask(t) ? 'Private task' : t.text,
+        text: privateTask ? 'Private task' : t.text,
         list: resolvedList,
         due: t.due ?? null,
         priority: t.priority ?? null,
-        tags: Array.isArray(t.tags) ? t.tags : [],
+        tags: !privateTask && Array.isArray(t.tags) ? t.tags : [],
         done: false,
       });
     }

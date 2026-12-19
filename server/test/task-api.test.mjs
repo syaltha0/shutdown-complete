@@ -231,7 +231,7 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
 
   const fixtures = ['PUBLIC', 'PRIVATE', 'CONFIDENTIAL', undefined].map((privacy, i) => ({
     id: `privacy-${i}`, text: `Task title ${i}`, notes: `Task note ${i}`, location: `Task location ${i}`,
-    url: `https://example.test/task-${i}`, due: '2026-12-16', list: milk.list, done: false, privacy,
+    url: `https://example.test/task-${i}`, tags: ['personal'], due: '2026-12-16', list: milk.list, done: false, privacy,
   }));
   await server.api.put('inbox', { ...inboxDoc.body.value, items: [...inboxDoc.body.value.items, ...fixtures] });
   const privacyResult = await rawReq(server.url, '/api/v1/tasks?list=Errands&due=2026-12-16', {
@@ -240,7 +240,7 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
   assert.equal(privacyResult.status, 200);
   assert.deepEqual(privacyResult.body.tasks, fixtures.map((item, i) => ({
     id: item.id, text: i === 1 || i === 2 ? 'Private task' : item.text, list: 'Errands',
-    due: item.due, done: false, priority: null, tags: [],
+    due: item.due, done: false, priority: null, tags: i === 1 || i === 2 ? [] : ['personal'],
   })));
 
   // 4. Wrong scope -> 403

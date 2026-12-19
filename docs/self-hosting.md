@@ -197,7 +197,8 @@ curl -H "Authorization: Bearer $READ_TOKEN" \
 ```
 
 For tasks marked `CLASS:PRIVATE` or `CLASS:CONFIDENTIAL`, the read API returns `Private task` as the title
-and keeps the task ID, list and due date. Notes, location and URL are omitted for all tasks.
+and returns `tags: []`. The task ID, list (including custom list names), due date and priority are still visible.
+Notes, location and URL are omitted for all tasks.
 
 Uploads in the account UI are streamed to a private staging file. Two limits apply; exceeding either answers
 413 and stores nothing:
