@@ -40,14 +40,14 @@ test('empty database migrates to latest schema and reopens idempotently', () => 
   assert.ok(db.prepare('PRAGMA table_info(api_tokens)').all().some(c => c.name === 'scope'));
   db.close();
 });
-test('existing calendar_feeds rows default to full details (busy = 0) on migration', () => {
+test('existing calendar feeds retain task and busy settings and opt out of bills and assessments', () => {
   const file = join(dir(), 'feeds.db');
   const db = new DatabaseSync(file);
   migrate(db, migrations.slice(0, migrations.length - 1));
   db.prepare("INSERT INTO users(id,email,name,password,created_at) VALUES ('u','a@b.c','Test','h','2026-01-01')").run();
   db.prepare("INSERT INTO calendar_feeds(user_id,token_hash,timezone,tasks) VALUES ('u','tok','UTC',1)").run();
   migrate(db);
-  assert.deepEqual({ ...db.prepare('SELECT timezone, tasks, busy FROM calendar_feeds WHERE user_id = ?').get('u') }, { timezone: 'UTC', tasks: 1, busy: 0 });
+  assert.deepEqual({ ...db.prepare('SELECT timezone, tasks, busy, bills, assessments FROM calendar_feeds WHERE user_id = ?').get('u') }, { timezone: 'UTC', tasks: 1, busy: 0, bills: 0, assessments: 0 });
   db.close();
 });
 test('0.8.4 documents retain exact content, counters and timestamps on migration and reads', () => {

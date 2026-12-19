@@ -17,7 +17,9 @@ export function accountRoutes(app, {
     try { new Intl.DateTimeFormat('en', { timeZone: b.timezone }).format(); } catch { return fail(c, 'invalid-timezone'); }
     if (typeof b.timezone !== 'string' || !/^[A-Za-z0-9_+\-/]+$/.test(b.timezone)) return fail(c, 'invalid-timezone');
     const token = randomBytes(32).toString('base64url');
-    db.feeds.set(uid(c), sha256(token), b.timezone, !b.busy && !!b.tasks, !!b.busy);
+    db.feeds.set(uid(c), sha256(token), b.timezone, {
+      tasks: !!b.tasks, busy: !!b.busy, bills: b.bills === true, assessments: b.assessments === true,
+    });
     c.header('Cache-Control', 'no-store');
     return c.json({ path: `/ics/${token}.ics` });
   });

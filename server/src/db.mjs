@@ -184,9 +184,11 @@ export function openDb(file) {
     close: () => db.close(),
     tx,
     feeds: {
-      get: (u) => db.prepare('SELECT timezone, tasks, busy FROM calendar_feeds WHERE user_id = ?').get(u),
+      get: (u) => db.prepare('SELECT timezone, tasks, busy, bills, assessments FROM calendar_feeds WHERE user_id = ?').get(u),
       find: (h) => db.prepare('SELECT * FROM calendar_feeds WHERE token_hash = ?').get(h),
-      set: (u, h, z, t, b = false) => db.prepare('INSERT OR REPLACE INTO calendar_feeds (user_id, token_hash, timezone, tasks, busy) VALUES (?, ?, ?, ?, ?)').run(u, h, z, t ? 1 : 0, b ? 1 : 0),
+      set: (u, hash, zone, { tasks, busy, bills, assessments }) => db.prepare(`INSERT OR REPLACE INTO calendar_feeds
+        (user_id, token_hash, timezone, tasks, busy, bills, assessments) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+        .run(u, hash, zone, Number(!busy && tasks), Number(busy), Number(!busy && bills), Number(!busy && assessments)),
       remove: (u) => db.prepare('DELETE FROM calendar_feeds WHERE user_id = ?').run(u),
     },
     push: {

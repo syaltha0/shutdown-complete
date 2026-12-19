@@ -267,6 +267,9 @@ or the new-task input.
 To link an external calendar, use its secret iCal address: Google Calendar > Settings > calendar > Secret address in iCal format; Outlook > Settings > Shared calendars > Publish; iCloud > share the calendar as Public.
 
 Settings > Account > Calendar subscription creates a private, read-only ICS address for calendar apps.
+In a full-details feed, the Bills and Assessments switches separately opt in to unpaid bill names, dates and amounts
+and upcoming course and assessment names and dates. Both switches default to off for existing and new feeds.
+Busy-only feeds include only busy blocks.
 Copy it when shown: only its SHA-256 hash is stored. Renewing the address immediately revokes the old one;
 disable the subscription to revoke access entirely. Anyone with the address can read the feed, so keep it private.
 Select your account time zone and optionally include dated tasks, then create or renew the address to save those options.

@@ -210,6 +210,8 @@ export const migrations = [
   );
   CREATE INDEX IF NOT EXISTS team_history_recent ON team_history(team_id, id DESC);`);
 },
+(db) => { db.exec(`ALTER TABLE calendar_feeds ADD COLUMN bills INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE calendar_feeds ADD COLUMN assessments INTEGER NOT NULL DEFAULT 0`); },
 ];
 export const SCHEMA_VERSION = migrations.length;
 export function assertSchemaVersion(db) {

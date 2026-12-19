@@ -109,7 +109,7 @@ test('detailed publication hides private and confidential tasks and their linked
   assert.equal(blocksOnly.filter((e) => e.includes('SUMMARY:Busy\r\n')).length, 3);
 });
 
-test('bills due and dated assessments join the feed only with their feature on and never in a busy-only feed', async () => {
+test('bills and assessments require independent feed opt-ins and never appear in busy-only feeds', async () => {
   const { plannerIcs } = await import('../src/publication.mjs');
   const now = new Date('2026-12-18T10:00:00Z');
   const data = (features) => [
@@ -122,13 +122,21 @@ test('bills due and dated assessments join the feed only with their feature on a
       { id: 'final', name: 'Final', weight: 60, date: '2026-12-28' }, { id: 'quiz', name: 'Quiz', weight: 40, date: '2026-12-21', score: 80 },
     ] }] } },
   ];
-  const on = plannerIcs(data({ bills: true, grades: true }), 'Europe/Istanbul', false, now, { lang: 'en' });
+  const docs = data({ bills: true, grades: true });
+  assert.doesNotMatch(plannerIcs(docs, 'UTC', false, now), /Rent|Calculus/);
+  const billsOnly = plannerIcs(docs, 'UTC', false, now, { bills: true });
+  assert.match(billsOnly, /Rent/);
+  assert.doesNotMatch(billsOnly, /Calculus/);
+  const assessmentsOnly = plannerIcs(docs, 'UTC', false, now, { assessments: true });
+  assert.match(assessmentsOnly, /Calculus/);
+  assert.doesNotMatch(assessmentsOnly, /Rent/);
+  const on = plannerIcs(docs, 'Europe/Istanbul', false, now, { bills: true, assessments: true });
   assert.match(on, /UID:bill-rent-2026-12-20@shutdown-complete/);
   assert.match(on, /SUMMARY:Calculus · Final/);
   assert.doesNotMatch(on, /Phone/, 'a paid bill stays out');
   assert.doesNotMatch(on, /Quiz/, 'a scored assessment stays out');
   const off = plannerIcs(data({}), 'Europe/Istanbul', false, now, { lang: 'en' });
   assert.doesNotMatch(off, /Rent|Calculus/);
-  const busy = plannerIcs(data({ bills: true, grades: true }), 'Europe/Istanbul', false, now, { busy: true, lang: 'en', uidSecret: 'x' });
+  const busy = plannerIcs(data({ bills: true, grades: true }), 'Europe/Istanbul', false, now, { busy: true, bills: true, assessments: true, uidSecret: 'x' });
   assert.doesNotMatch(busy, /Rent|Calculus/);
 });

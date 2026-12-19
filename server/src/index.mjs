@@ -231,7 +231,9 @@ app.get('/ics/:file', (c) => {
   if (!feed || !user || user.suspended) return c.notFound();
   c.header('Cache-Control', 'no-store');
   c.header('Referrer-Policy', 'no-referrer');
-  return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks, new Date(), { busy: !!feed.busy, lang: user.lang, uidSecret: feedToken }), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });
+  return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks, new Date(), {
+    busy: !!feed.busy, bills: !!feed.bills, assessments: !!feed.assessments, lang: user.lang, uidSecret: feedToken,
+  }), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });
 });
 
 // ---------------- scoped task API (/api/v1/*, bearer tokens only, cookies ignored) ----------------
