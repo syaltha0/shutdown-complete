@@ -40,6 +40,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The Jost typeface ships with the app: pages no longer contact Google Fonts, and
   the content security policy allows no outside font or style hosts.
+- Pages refuse browser features the planner does not use (payment, USB, serial,
+  Bluetooth, Topics) and responses are same-origin only; the Compose files drop
+  all Linux capabilities.
 - Weekly review delivery logs the account id instead of the e-mail address. A new
   privacy page documents what an installation stores, logs and sends.
 - Calendar subscriptions share bills and assessments only when the owner enables their respective options.
