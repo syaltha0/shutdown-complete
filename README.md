@@ -134,7 +134,8 @@ Use `npm run test:e2e -- --jobs 2 --only signup,planner` to limit workers or sel
 Per-file logs and timings are saved under `reports/tmp-e2e/`; CI runs the full parallel suite.
 
 See [Contributing](CONTRIBUTING.md) for contribution guidelines and
-[Security](SECURITY.md) for private vulnerability reporting.
+[Security](SECURITY.md) for private vulnerability reporting. [Privacy and data](docs/privacy.md) lists what an
+installation stores, logs and sends elsewhere.
 
 ## Disclaimer
 

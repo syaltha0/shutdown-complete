@@ -34,6 +34,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Security
 
+- The Jost typeface ships with the app: pages no longer contact Google Fonts, and
+  the content security policy allows no outside font or style hosts.
+- Weekly review delivery logs the account id instead of the e-mail address. A new
+  privacy page documents what an installation stores, logs and sends.
 - Calendar subscriptions share bills and assessments only when the owner enables their respective options.
 - In-place restores keep current credentials for accounts present in both databases. All restores require signing in again.
 - Creating a task API token requires a session that is still active when the token is saved.

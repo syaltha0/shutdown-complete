@@ -298,3 +298,8 @@ Block times are converted from the selected zone to UTC, including daylight savi
 Settings > Your data also downloads Markdown (daily blocks, tasks, notes, metrics and weekly/monthly/quarterly goals),
 blocks CSV, and metrics CSV. These are generated in your browser; JSON remains the full backup/import format.
 CSV fields are quoted, use UTF-8 with a BOM, and spreadsheet formula prefixes are neutralised.
+
+## Privacy
+
+What the server stores, logs and sends elsewhere, and what deleting an account removes, is listed in
+[Privacy and data](privacy.md).
