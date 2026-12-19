@@ -4,6 +4,7 @@ import { confirmAction } from '../components/ConfirmDialog';
 import { TimeSelect } from '../components/TimeSelect';
 import { ActionRow, MenuButton, SettingDisclosure, SettingRow, Switch, SwitchRow } from '../components/SettingRow';
 import { SettingsGroup } from '../components/SettingsGroup';
+import { Segmented } from '../components/Segmented';
 import { DayChips } from '../components/TemplatesDialog';
 import { SettingsIndex } from '../components/SettingsIndex';
 import { TaskImport } from './TaskImport';
@@ -16,6 +17,7 @@ import { IconCalendar, IconX } from '../components/Icons';
 import { api, ApiError, type CalendarFeedState } from '../lib/api';
 import { checkCalendar, refreshCalendars, useCalendar, type CalendarCheck } from '../lib/calendar';
 import { interruptionReserves } from '../lib/forecast';
+import { BREAK_AFTER_DEFAULT, BREAK_AFTER_OPTIONS } from '../lib/breaks';
 import { clock, clockOf, today } from '../lib/dates';
 import { navigate, onLinkClick, settingsGroupForSection, usePath } from '../lib/router';
 import { useAccount } from '../App';
@@ -107,6 +109,16 @@ function PlannerSettings() {
             <select className="input" aria-labelledby="s-appointment-buffer" value={settings.appointmentBuffer ?? 0} onChange={e => update(s => ({ ...s, appointmentBuffer: Number(e.target.value) }))}>
               {[0, 5, 10, 15].map(n => <option key={n} value={n}>{n === 0 ? W.off : `${n} ${T.serverStatus.minutes}`}</option>)}
             </select>
+          </SettingRow>
+          <SettingRow id="s-suggest-break" title={T.suggestBreakAfter} about={T.suggestBreakAbout}>
+            <Segmented role="group" aria-labelledby="s-suggest-break">
+              {BREAK_AFTER_OPTIONS.map(n => (
+                <button key={n} type="button" aria-pressed={(settings.suggestBreakAfter ?? BREAK_AFTER_DEFAULT) === n}
+                  onClick={() => update(s => ({ ...s, suggestBreakAfter: n }))}>
+                  {n === 0 ? W.off : `${n} ${T.serverStatus.minutes}`}
+                </button>
+              ))}
+            </Segmented>
           </SettingRow>
           <SettingRow id="s-work-days" {...settingMetadata()['s-work-days']}>
             <div className="segmented set-days" role="group" aria-labelledby="s-work-days">
@@ -423,7 +435,7 @@ function useCalendarErrors() {
 /** Reset preferences through an allowlist so new content fields are preserved by default. */
 function resetPreferences(s: ReturnType<typeof defaultSettings>) {
   const next = { ...s }, defaults = defaultSettings(s.lang);
-  const keys = ['smartTaskSyntax', 'newTaskPosition', 'dateFormat', 'dailyWorkloadHours', 'interruptionReserve', 'warnTimeZoneChange', 'spellcheckNotes', 'quietHours', 'quietAfterShutdown', 'defaultBlockMinutes', 'appointmentBuffer', 'startScreen', 'weekStart', 'reviewDay', 'timeFormat', 'workDays', 'phoneQuickCapture', 'weeklyMail', 'features', 'startHour', 'endHour', 'wholeDay', 'defaultTaskReminder', 'reminders', 'notify', 'unifiedTasks', 'carryTasks', 'dayStart'] as const;
+  const keys = ['smartTaskSyntax', 'newTaskPosition', 'dateFormat', 'dailyWorkloadHours', 'interruptionReserve', 'warnTimeZoneChange', 'spellcheckNotes', 'quietHours', 'quietAfterShutdown', 'defaultBlockMinutes', 'appointmentBuffer', 'suggestBreakAfter', 'startScreen', 'weekStart', 'reviewDay', 'timeFormat', 'workDays', 'phoneQuickCapture', 'weeklyMail', 'features', 'startHour', 'endHour', 'wholeDay', 'defaultTaskReminder', 'reminders', 'notify', 'unifiedTasks', 'carryTasks', 'dayStart'] as const;
   for (const key of keys) { delete next[key]; Object.assign(next, key in defaults ? { [key]: defaults[key] } : {}); }
   return next;
 }

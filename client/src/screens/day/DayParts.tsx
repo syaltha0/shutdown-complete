@@ -8,7 +8,8 @@ import { useSettings } from '../../App';
 import {  IconRevise } from '../../components/Icons';
 import { addDays, clock, duration, longDate, parseISODate, today, weekNumber, displayWeekOf as weekOf } from '../../lib/dates';
 import { useT } from '../../lib/i18n';
-import { unionMinutes } from '../../lib/intervals';
+import { unionMinutes, type Span } from '../../lib/intervals';
+import { BREAK_AFTER_DEFAULT, insertBreak, longRuns, SUGGESTED_BREAK_MINUTES } from '../../lib/breaks';
 import {
   activeColumn, emptyDay, MAX_COLUMNS, minutesOfKind,
   type Block, type DayDoc, type Item, type MetricDef,
@@ -223,7 +224,10 @@ export function useCarry(date: string | null, mode: 'ask' | 'auto') {
  * Whether the day's open tasks fit in its free time (Sunsama's workload check): the estimates of tasks not yet on the
  * grid against the time no block takes, from now on for today. Quiet when they fit; a plain warning when they do not.
  */
-export function Overload({ day, date, events, floor, isToday, past }: { day: DayDoc; date: string; events: readonly CalEvent[]; floor: number; isToday: boolean; past: boolean }) {
+export function Overload({ day, date, events, floor, isToday, past, gridEnd, occupied, onAddBreak }: {
+  day: DayDoc; date: string; events: readonly CalEvent[]; floor: number; isToday: boolean; past: boolean;
+  gridEnd: number; occupied: readonly Span[]; onAddBreak: (blocks: Block[]) => void;
+}) {
   const now = useDayClock(isToday);
   const T = useT();
   const { settings } = useSettings();
@@ -241,12 +245,20 @@ export function Overload({ day, date, events, floor, isToday, past }: { day: Day
   const busy = unionMinutes(col.blocks, from, r1); // blocks that overlap take the same minutes once
   const free = Math.max(0, r1 - from - busy);
   const over = need - free;
+  const runs = day.shutdown.done ? [] : longRuns(col.blocks, settings.suggestBreakAfter ?? BREAK_AFTER_DEFAULT, occupied);
   return (
     <>
       {need > 0 && <p className={`overload${over > 0 ? ' over' : ''}`} role={over > 0 ? 'status' : undefined}>
         {over > 0 ? T.overloaded(duration(need), duration(free), duration(over)) : T.fits(duration(need), duration(free))} · {T.workBudget(clock(r0), clock(r1))}
       </p>}
       {forecast && <p className="muted"><small>{forecast}</small></p>}
+      {runs.map(run => {
+        const withBreak = insertBreak(col.blocks, run, SUGGESTED_BREAK_MINUTES, gridEnd, occupied);
+        return <p className="overload day-break-note" key={run.blocks[0].id}>
+          <span>{T.focusRun(duration(run.end - run.start), clock(run.start), clock(run.end))}</span>
+          {withBreak && <button className="day-break-action" type="button" onClick={() => onAddBreak(withBreak)}>{T.addFocusBreak}</button>}
+        </p>;
+      })}
     </>
   );
 }

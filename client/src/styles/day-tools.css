@@ -255,6 +255,8 @@ dialog.focus-room {
 .day-gaps li .muted { margin-inline-start: auto; font-size: var(--fs-small); }
 .day-gaps svg { width: 18px; height: 18px; }
 .day-progress { display: block; height: 3px; margin-block: 8px; border-radius: 2px; background: var(--border); }
+.day-break-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.day-break-action { border: 0; padding: 0; background: none; font: inherit; color: var(--text); text-decoration: underline; cursor: pointer; }
 .day-progress i { display: block; height: 100%; background: var(--text); border-radius: inherit; }
 .metric-row .day-progress { max-width: 240px; }
 .metric-row .day-progress i { background: var(--hue); }

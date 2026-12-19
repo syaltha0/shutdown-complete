@@ -2,6 +2,8 @@
 import type { settings as EnglishArea } from '../en/settings';
 
 export const settings: typeof EnglishArea = {
+  suggestBreakAfter: 'Mola önerme eşiği',
+  suggestBreakAbout: 'Gün planında art arda gelen derin odak bloklarının arasına mola öner.',
   settingsSearchUi: { placeholder: 'Ayarlarda ara', empty: 'Eşleşen ayar yok' },
   morningTasks: { label: 'Bugün yapılacak görevleri ekle', about: 'Sabah bildirimine bugün teslimi olan görevlerin sayısını ekler.', body: 'Bugün yapılacak {n} görev var.' },
   settingsSuggestions: { tasks: 'Görev ayarları', tasksAbout: 'Görev tercihlerini Görevler ekranında düzenle.', focus: 'Odak süreleri', focusAbout: 'Odak ve mola sürelerini Odak ekranında düzenle.', reset: 'Planlayıcı ayarlarını sıfırla', resetAbout: 'Tercihleri varsayılana döndür. Günlerin, görevlerin, panoların ve cihaz teması korunur.', resetConfirm: "Tercihler varsayılana döner. Alttaki çubuktan kaydedene kadar hiçbir şey değişmez; günlerin, görevlerin ve takvimlerin olduğu gibi kalır.", sent: 'Gönderildi' },

@@ -161,6 +161,7 @@ export function Day({ date }: { date: string }) {
   }
 
   const col = activeColumn(day);
+  const activeIndex = day.columns.length - 1;
   const r0 = Math.min(planStart, extraHour ?? Infinity);
   const r1 = Math.max(planEnd, extraHour == null ? -Infinity : extraHour + 60);
   // a whole day is taller than the screen: it opens at now (today), the first block, or the usual start of the day
@@ -213,6 +214,26 @@ export function Day({ date }: { date: string }) {
     offerUndo(T.insertBreakDone, () =>
       setCols((cols) => cols.map((c, i) => (i === cols.length - 1 ? { ...c, blocks: prev } : c))));
     closeEditor();
+  }
+  async function addSuggestedBreak(blocks: Block[]) {
+    let applied = false;
+    await update(d => {
+      if (d.shutdown.done || d.columns.length - 1 !== activeIndex || activeColumn(d).blocks !== col.blocks) return d;
+      applied = true;
+      return { ...d, columns: d.columns.map((c, i) => i === activeIndex ? { ...c, blocks } : c) };
+    });
+    if (!applied) return;
+    const original = new Map(col.blocks.map(b => [b.id, b]));
+    const changed = blocks.filter(b => original.get(b.id) !== b);
+    offerUndo(T.focusBreakAdded, () => setCols(cols => cols.map((c, i) => {
+      if (i !== activeIndex || c.from !== col.from) return c;
+      if (!changed.every(b => c.blocks.some(current => current.id === b.id && current.start === b.start && current.end === b.end))) return c;
+      const ids = new Set(changed.map(b => b.id));
+      return { ...c, blocks: c.blocks.map(b => {
+        const previous = ids.has(b.id) ? original.get(b.id) : undefined;
+        return previous ? { ...b, start: previous.start, end: previous.end } : b;
+      }).sort((a, b) => a.start - b.start) };
+    })));
   }
   // The calendar moved or dropped the event behind a block. Only the plan changes, and only its active column, never before
   // that column's start (as with every other edit); nothing is written to the calendar.
@@ -461,7 +482,8 @@ export function Day({ date }: { date: string }) {
                 <span className="meta num">{taskCount ? T.tasksDone(doneCount, taskCount) : ''}</span>
               </header>
               {taskCount > 0 && <span className="day-progress" aria-hidden="true"><i style={{ width: `${doneCount / taskCount * 100}%` }} /></span>}
-              <Overload day={day} date={date} events={calDay} floor={floor} isToday={isToday} past={date < t} />
+              <Overload day={day} date={date} events={calDay} floor={floor} isToday={isToday} past={date < t}
+                gridEnd={r1} occupied={busy} onAddBreak={addSuggestedBreak} />
               <Checklist label={T.tasks} items={day.tasks} placeholder={T.captureTask} onChange={(tasks) => { syncCards(day.tasks, tasks); update((d) => ({ ...d, tasks })); }} onGrab={grabTask}
                 onSchedule={async (task) => { if (!task.waiting || await confirmAction(T.addBlock, T.waitingBlockConfirm, T.addBlock, T.cancel)) addBlock(task); }}
                 steps

@@ -3,6 +3,7 @@ import { unionMinutes } from './intervals';
 import type { HomeLayout } from './homeLayout';
 import type { FocusMode } from './focus';
 import type { Collection, Sort } from './tasks';
+import { BREAK_AFTER_DEFAULT, type BreakAfter } from './breaks';
 
 // The planner's documents. Each is stored whole under one key on the server (see server/src/db.mjs).
 
@@ -501,6 +502,7 @@ export interface Settings {
   quietHours?: { enabled: boolean; from: string; to: string };
   defaultBlockMinutes?: 15 | 30 | 45 | 60 | 90;
   appointmentBuffer?: number;
+  suggestBreakAfter?: BreakAfter;
   startScreen?: "home" | "day";
   weekStart: 1 | 0 | 6;
   /** the day of the week the planner suggests reviewing the week and sends the weekly e-mail (0 = Sunday … 6); missing = the day before the first day of the week */
@@ -585,6 +587,7 @@ export const defaultSettings = (lang: Lang = getLang()): Settings => {
     focus: defaultFocus(),
     startHour: 9,
     endHour: 17,
+    suggestBreakAfter: BREAK_AFTER_DEFAULT,
     metrics: [
       { id: 'deep', name: d.metrics.deep.name, kind: 'number', unit: d.metrics.deep.unit, target: 3 },
       { id: 'exercise', name: d.metrics.exercise.name, kind: 'check', unit: '', target: null },

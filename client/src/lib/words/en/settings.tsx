@@ -2,6 +2,8 @@
 import { s } from '../plural';
 
 export const settings = {
+  suggestBreakAfter: 'Suggest a break after',
+  suggestBreakAbout: 'Suggest a pause between consecutive deep-focus blocks on your day plan.',
   morningTasks: { label: 'Include tasks due today', about: 'Add the number of tasks due today to the morning notification.', body: '{n} tasks are due today.' },
   settingsSuggestions: { tasks: 'Task settings', tasksAbout: 'Choose your task preferences in Tasks.', focus: 'Focus durations', focusAbout: 'Adjust focus and break lengths on the Focus screen.', reset: 'Reset planner settings', resetAbout: 'Restore preferences. Your days, tasks, boards and device theme stay as they are.', resetConfirm: "Preferences return to their defaults and remain a draft until confirmed with the save bar. Your days, tasks and calendars are unaffected.", sent: 'Sent' },
   settingsSearchUi: { placeholder: 'Search settings', empty: 'No matching settings' },
