@@ -44,6 +44,15 @@ const watch = (guard, nodes, ms) => p.evaluate(async ([guard, nodes, ms]) => {
   return { inside, outside: [...outside], kept: nodes.map((q, i) => !!marks[i] && document.querySelector(q) === marks[i] && marks[i].__same === true), clock: [clock, document.querySelector('.focus-read b, .mt-trigger b')?.textContent], title: document.title };
 }, [guard, nodes, ms]);
 
+// On a busy machine a late first layout or data render can land inside the watch: wait until the given parts have
+// gone 400 ms without a change (at most 5 s) so only what the running timer does is counted.
+const settle = (selectors) => p.evaluate((selectors) => new Promise((resolve) => {
+  let timer; const done = () => { mo.disconnect(); clearTimeout(cap); resolve(); };
+  const mo = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(done, 400); });
+  document.querySelectorAll(selectors).forEach((el) => mo.observe(el, { subtree: true, childList: true, attributes: true, characterData: true }));
+  timer = setTimeout(done, 400); const cap = setTimeout(done, 5000);
+}), selectors);
+
 try {
   // ---------- 1. The Focus screen ----------
   // Start early in a minute so the Today card's legitimate minute update does not land among the timer ticks.
@@ -59,6 +68,7 @@ try {
     // Let ResizeObserver place the chart and session rows after the last card and fonts load.
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
+  await settle('.focus-history, .focus-sessions, .focus-widgets');
   const f = await watch(['.focus-history', '.focus-sessions', '.focus-widgets', '.focus-stage .focus-run', '.focus-stage .focus-cycle-summary', '.title-row'], ['.focus-history .chart svg', '.focus-sessions .session', '.focus-history', '.focus-run'], 5200);
   check('the clock on the Focus screen keeps running', f.clock[0] !== f.clock[1] && /^\d\d:\d\d$/.test(f.clock[1]));
   check('the four-week chart is not drawn again while the timer runs', f.inside['.focus-history'] === 0 && f.kept[0]);
@@ -79,6 +89,7 @@ try {
   await setActive(run(25, 5), [session(1)]);
   await open('/');
   await p.locator('.mini-timer .mt-trigger b').waitFor();
+  await settle('main');
   const m = await watch(['.mt-panel'], ['.mt-panel', '.mt-body', '.mini-timer'], 5200);
   check('the mini timer\'s clock keeps running', m.clock[0] !== m.clock[1] && /^\d\d:\d\d$/.test(m.clock[1]));
   check('the mini timer\'s details are not rebuilt', m.inside['.mt-panel'] === 0 && m.kept.every(Boolean));
