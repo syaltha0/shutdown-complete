@@ -236,15 +236,19 @@ export function adminRoutes(app, {
     if (r.error) return r.error === 'too-large' ? c.json({ error: r.error }, 413, { Connection: 'close' }) : fail(c, r.error, 400);
     return c.json({ list: bk.list(), keep: bk.keep, hour: bk.hour, name: r.name });
   });
-  // a restore replaces everything, so it asks for the owner's password; the server stops and starts again on the copy
+  // Confirm the administrator before preparing the restore, then recheck authority before publishing it.
   app.post('/api/admin/backups/:name/restore', async (c) => {
     const b = await body(c);
     const actor = db.users.adminSession(uid(c), me(c).session.id);
     if (!actor) return fail(c, 'forbidden', 403);
     if (limited(`pw:${actor.id}`, 10, 15 * 60_000)) return fail(c, 'too-many', 429);
     if (!verifyPassword(b.password || '', actor.password)) return fail(c, 'wrong', 403);
-    const r = await bk.restore(c.req.param('name'));
-    if (r.error) return fail(c, r.error, r.error === 'not-found' ? 404 : r.error === 'too-large' ? 413 : 400);
+    const r = await bk.restore(c.req.param('name'), (publish) =>
+      db.adminWrite(actor.id, me(c).session.id, (current) => current.password === actor.password ? publish() : null));
+    if (r.error) {
+      const status = { 'not-found': 404, 'too-large': 413, 'restore-pending': 409, forbidden: 403 };
+      return fail(c, r.error, status[r.error] ?? 400);
+    }
     console.log(`Restore of ${c.req.param('name')} asked for by account ${uid(c)}: stopping so it is put in place at the next start.`);
     setTimeout(() => process.exit(0), 800);
     return c.json({ ok: true, restarting: true });

@@ -11,6 +11,7 @@ import { hashPassword } from '../src/password.mjs';
 import { Hono } from 'hono';
 import { teamRoutes } from '../src/teams.mjs';
 import { accountIntegrationRoutes } from '../src/routes/account.mjs';
+import { adminRoutes } from '../src/routes/admin.mjs';
 import { DatabaseSync } from 'node:sqlite';
 
 const password = 'Polar-Drift-Canvas-97';
@@ -394,6 +395,40 @@ test('waiting administrators cannot satisfy the removal guard or be promoted by 
     { env: { ...process.env, DATA_DIR: dir, SMTP_URL: '' }, encoding: 'utf8' });
   assert.equal(result.status, 1, result.stdout);
   assert.match(result.stderr, /approved/);
+});
+
+test('HTTP restore rechecks the session and administrator state at publication', async (t) => {
+  const db = openDb(':memory:');
+  t.after(() => db.close());
+  const user = db.users.create({ email: 'actor@example.test', name: 'Actor', password: hashPassword(password), isAdmin: true, verified: true });
+  const session = { id: 'session', userId: user.id, tokenHash: 'hash', expiresAt: '9999-01-01T00:00:00.000Z', ip: '', ua: '' };
+  for (const revoke of [
+    () => db.sessions.remove(session.id, user.id),
+    () => db.users.set(user.id, { is_admin: 0 }),
+    () => db.users.set(user.id, { approved: 0 }),
+  ]) {
+    db.users.set(user.id, { is_admin: 1, approved: 1 });
+    db.sessions.remove(session.id, user.id);
+    db.sessions.create(session);
+    const app = new Hono();
+    let published = false;
+    adminRoutes(app, {
+      db, me: () => ({ user, session }), uid: () => user.id, limited: () => false,
+      fail: (c, error, status) => c.json({ error }, status), body: async () => ({ password }),
+      bk: {
+        async restore(_name, commit) {
+          await Promise.resolve();
+          revoke();
+          const publish = () => { published = true; return { ok: true }; };
+          if (!commit) { publish(); return { error: 'damaged' }; }
+          return commit(publish) ?? { error: 'forbidden' };
+        },
+      },
+    });
+    const result = await app.request('/api/admin/backups/fixture/restore', { method: 'POST' });
+    assert.equal(result.status, 403);
+    assert.equal(published, false);
+  }
 });
 
 test('security log reads exclude expired entries before pruning removes them', { timeout: 15_000 }, async (t) => {

@@ -177,7 +177,7 @@ export const settings = {
     download: (w: string) => `Download the backup of ${w}`, restore: 'Restore',
     sure: (w: string) => `Everything on this server goes back to how it was on ${w}: every account, plan and setting made since is replaced. What is there now is kept as a backup first. The server stops and starts again.`,
     password: 'Your password', restoreNow: 'Restore this backup', restarting: 'Restoring. The server is starting again; this page reloads by itself when it is back.',
-    errors: { wrong: 'That is not your password.', damaged: 'That file is not a backup of this planner, or it is damaged.', 'not-found': 'That backup is gone.', 'too-many': 'Too many tries. Wait a while.', 'too-large': 'That backup is larger than this server allows.', failed: 'That did not work. Try again.' } as Record<string, string>,
+    errors: { 'restore-pending': 'A restore is already in progress or waiting for a restart.', forbidden: 'Your session can no longer restore a backup.', wrong: 'That is not your password.', damaged: 'That file is not a backup of this planner, or it is damaged.', 'not-found': 'That backup is gone.', 'too-many': 'Too many tries. Wait a while.', 'too-large': 'That backup is larger than this server allows.', failed: 'That did not work. Try again.' } as Record<string, string>,
   },
   keys: {
     openBlock: 'Open selected day block', moveBlock: 'Move selected day block by 5 minutes', resizeBlock: 'Adjust selected day block end by 5 minutes',

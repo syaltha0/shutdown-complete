@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -345,6 +345,47 @@ test('in-place restore keeps the live security history and appends a restore eve
   const db = openDb(file);
   try { assert.deepEqual(db.securityLog.list(10, Number.MAX_SAFE_INTEGER).map(e => e.kind), ['admin.restore', 'admin.live-only']); }
   finally { db.close(); }
+});
+
+test('rotation keeps a new upload even when an older file has a future timestamp', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'restore-upload-'));
+  const db = openDb(join(dir, 'planner.db'));
+  t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
+  const bk = backups({ db, dataDir: dir, keepExtra: 1, hour: -1, log: () => {} });
+  const fixture = await bk.make();
+  const source = readFileSync(bk.file(fixture));
+  const { name: older } = await bk.upload(source);
+  utimesSync(bk.file(older), new Date('2099-01-01'), new Date('2099-01-01'));
+  const { name } = await bk.upload(source);
+  assert.deepEqual(bk.list().filter(row => row.kind === 'upload').map(row => row.name), [name]);
+});
+
+test('CLI restore pins the selected upload through rotation', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'restore-cli-'));
+  const db = openDb(join(dir, 'planner.db'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const bk = backups({ db, dataDir: dir, keepExtra: 2, hour: -1, log: () => {} });
+  const source = readFileSync(bk.file(await bk.make()));
+  const { name: selected } = await bk.upload(source);
+  utimesSync(bk.file(selected), new Date('2000-01-01'), new Date('2000-01-01'));
+  const { name: other } = await bk.upload(source);
+  db.close();
+  const result = spawnSync(process.execPath, ['server/src/cli.mjs', 'restore', selected],
+    { env: { ...process.env, DATA_DIR: dir, BACKUP_KEEP_EXTRA: '1' }, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(existsSync(bk.file(selected) ?? ''));
+  assert.equal(bk.file(other), null);
+  assert.ok(existsSync(join(dir, 'restore-pending.db')));
+});
+
+test('concurrent HTTP restores stage one file and return 409 to the second request', async (t) => {
+  const s = await startServer(t);
+  const first = (await s.api.call('/api/admin/backups', {})).body.list[0].name;
+  const second = (await s.api.call('/api/admin/backups', {})).body.list.find(row => row.name !== first).name;
+  const restore = (name) => s.api.call(`/api/admin/backups/${name}/restore`, { password: PASSWORD });
+  const results = await Promise.all([restore(first), restore(second)]);
+  assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
+  assert.equal(await s.exited, 0);
 });
 
 test('backup retention rotates uploads and both kinds of pre-restore copies independently', async () => {

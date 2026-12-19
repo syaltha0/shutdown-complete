@@ -151,7 +151,7 @@ as secrets. User JSON exports contain documents only and cannot recover a server
 Deleting an account leaves its data in existing backups until those copies rotate.
 Daily and manual backups share the `BACKUP_KEEP` limit. The `BACKUP_KEEP_EXTRA` limit applies separately
 to uploaded backups, compressed pre-restore backups and uncompressed startup copies under `DATA_DIR`.
-The oldest copies rotate first.
+The oldest copies rotate first. Rotation preserves the backup just uploaded and the backup selected for restore.
 
 Keep an off-host copy of `data/backups`. Use the same application release for recovery.
 Restore validates SQLite integrity, foreign keys, required core columns and schema version
@@ -181,15 +181,29 @@ docker compose run --rm --no-deps -v ./data-recovered:/recovered planner node se
 ```
 
 Change the Compose data volume to `./data-recovered:/data`, then run `docker compose up -d`.
-Keep `./data` unchanged for rollback. The account UI and legacy `restore <backup name>` CLI
-stage recovery for the next restart instead; they preserve a before-restore backup, and startup
-also saves the current database before replacing it. Do not manually delete SQLite WAL files.
+Keep `./data` unchanged for rollback. The Server settings UI and the `restore <backup name>` CLI
+stage an in-place restore for the next restart. The UI checks that the administrator's session and
+authority are still valid immediately before it stages the restore. One restore can be staged at a time.
+Staging saves a compressed before-restore backup, and startup snapshots the current database before
+replacing it. Only one server process may use a `DATA_DIR`. Avoid running database-writing CLI commands
+while the server is starting, and leave the SQLite WAL files in place.
 
-For accounts present before and after an in-place restore, the server keeps their current passwords and
-password-change requirements, two-step sign-in and recovery codes, passkeys, task API tokens, calendar
-subscription addresses and options, and CalDAV app passwords. Planner data and other account settings,
-including roles and suspension, come from the backup. Accounts that were absent from the live database
-return as they were in the backup. The security log records their account IDs in an `admin.restore-accounts` event.
+For accounts present in both databases, an in-place restore keeps the entire current account record,
+including e-mail, verification, role, approval, suspension, language, password, and two-step sign-in.
+Their current passkeys, task API tokens, calendar subscriptions, and CalDAV app passwords also carry
+over. Planner documents come from the backup. Accounts created since the backup are omitted. If
+the live database has an active administrator, at least one of its active administrators must be
+present in the backup.
+
+Backup-only accounts return suspended with their planner data. Their administrator role, passwords,
+two-step settings, recovery codes, passkeys, task API tokens, calendar subscriptions, and CalDAV app
+passwords are cleared. An administrator must arrange a new password and reactivate an account before
+it can sign in. The restored database keeps the live security history and appends the restore outcome.
+The security log also shows the names and e-mail addresses of any accounts restored in suspension.
+
+If startup cannot prepare the staged database, save the current copy, or reconcile the two databases,
+it leaves the live database in service and moves the pending file to `restore-failed-<timestamp>.db`.
+The server logs the error and records the failure in the security log if the live database opens.
 
 Both restore methods clear every session and pending authentication token. Everyone signs in again.
 When recovering into a new directory, account credentials come from the backup because there is no live account state to keep.

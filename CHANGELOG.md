@@ -53,12 +53,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Weekly review delivery logs the account id instead of the e-mail address. A new
   privacy page documents what an installation stores, logs and sends.
 - Calendar subscriptions share bills and assessments only when the owner enables their respective options.
-- In-place restores keep current credentials for accounts present in both databases. All restores require signing in again.
+- In-place restores keep current account records, credentials, and security history. Backup-only accounts return suspended with their credentials cleared.
+- A failed staged restore is quarantined, and the server starts on the live database.
+- HTTP restores recheck administrator authority before staging and reject simultaneous restores.
 - Creating a task API token requires a session that is still active when the token is saved.
-- Self-deletion and account management protect the last active administrator while other accounts remain.
+- Self-deletion and account management protect the last administrator who can sign in while other accounts remain.
 - The task API hides tags on private and confidential tasks.
 - Expired security log entries are hidden and pruned even on idle servers.
-- Uploaded backups and pre-restore copies rotate under a separate retention setting.
+- Backup rotation protects newly uploaded files and the file selected for restore.
+- Asset responses vary by accepted encoding, respect compression preferences, and prevent caching of missing files.
 
 ## [0.9.0] - 2026-12-10
 

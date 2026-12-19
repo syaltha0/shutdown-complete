@@ -46,7 +46,12 @@ switch (cmd) {
   case 'backups': { for (const b of bk().list()) console.log(`${b.name}\t${Math.round(b.size / 1024)} kB\t${b.at}`); break; }
   case 'restore': {
     const r = await bk().restore(String(arg || ''));
-    if (r.error) { console.error(r.error === 'not-found' ? `No backup called "${arg ?? ''}" (see: backups).` : 'That backup is damaged.'); process.exit(1); }
+    if (r.error) {
+      const message = r.error === 'not-found' ? `No backup called "${arg ?? ''}" (see: backups).`
+        : r.error === 'restore-pending' ? 'A restore is already being staged or waiting for a restart.' : 'That backup is damaged.';
+      console.error(message);
+      process.exit(1);
+    }
     console.log('Restart the server: it starts on that backup. What was there is kept as a backup too.');
     break;
   }

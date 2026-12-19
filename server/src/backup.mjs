@@ -3,7 +3,7 @@
 // whenever the owner asks; the newest BACKUP_KEEP (default 7) are kept. A restore puts the chosen copy in place at the
 // next start (the copy is checked first, and what is there now is kept as a backup of its own); the server then stops,
 // so Docker's restart policy (or whoever runs it) starts it again.
-import { constants as fsConstants, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, realpathSync, renameSync, rmSync, statSync, lstatSync } from 'node:fs';
+import { constants as fsConstants, closeSync, createReadStream, createWriteStream, existsSync, mkdirSync, openSync, readdirSync, realpathSync, renameSync, rmSync, statSync, lstatSync, writeFileSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { Readable, Transform } from 'node:stream';
@@ -105,6 +105,8 @@ function writeManifest(file) {
 
 const NAME = /^planner-[\w-]+\.db\.gz$/;
 const STARTUP_COPY = /^before-restore-\d+\.db$/;
+const RESTORE_LOCK = '.restore-lock';
+const RESTORE_STAGE = '.restore-staging.db';
 const backupKeepExtra = () => {
   const n = Number(process.env.BACKUP_KEEP_EXTRA);
   return Number.isSafeInteger(n) && n > 0 ? n : 3;
@@ -190,6 +192,9 @@ function reconcileRestore(pending, previous) {
 /** Before the database is opened: a restore asked for at the last run is put in place. */
 export function applyPendingRestore(dataDir, log = console.log, keepExtra = backupKeepExtra()) {
   const pending = join(dataDir, 'restore-pending.db');
+  // Startup owns DATA_DIR. A stopped process may have left unpublished staging files behind.
+  remove(join(dataDir, RESTORE_STAGE));
+  remove(join(dataDir, RESTORE_LOCK));
   if (!existsSync(pending)) {
     pruneStartupCopies(dataDir, keepExtra, log);
     return false;
@@ -380,6 +385,7 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
   try { attempt = JSON.parse(db.meta.get('backup_attempt', 'null')); } catch {}
   const record = ok => { attempt = { at: new Date().toISOString(), ok }; db.meta.set('backup_attempt', JSON.stringify(attempt)); };
   const dir = join(dataDir, 'backups');
+  const restoreLock = join(dataDir, RESTORE_LOCK);
   mkdirSync(dir, { recursive: true });
   const realDataDir = realpathSync(dataDir);
   function validDir() {
@@ -420,20 +426,26 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
     try { st = lstatSync(full); } catch { return []; }
     if (!st.isFile()) return [];
     return [{ name, size: st.size, at: st.mtime.toISOString(), kind: name.includes('-auto-') ? 'auto' : name.includes('-before-restore-') ? 'before-restore' : name.includes('-upload-') ? 'upload' : 'manual' }];
-  }).sort((a, b) => b.at.localeCompare(a.at));
+  }).sort((a, b) => b.at.localeCompare(a.at) || b.name.localeCompare(a.name));
 
-  function pruneExtra(kind) {
-    const excess = list().filter((backup) => backup.kind === kind).slice(keepExtra);
+  function pruneBackups(kinds, limit, ...protectedNames) {
+    try {
+      const selected = readFileSync(restoreLock, 'utf8');
+      if (!selected) return; // the restore has reserved the lock and is still writing the name
+      protectedNames.push(selected);
+    } catch (error) {
+      if (error.code !== 'ENOENT') { log(`Could not read restore lock: ${error.message}`); return; }
+    }
+    const candidates = list().filter(({ kind }) => kinds.includes(kind));
+    const reserved = candidates.filter(({ name }) => protectedNames.includes(name)).length;
+    const excess = candidates.filter(({ name }) => !protectedNames.includes(name)).slice(Math.max(0, limit - reserved));
     for (const { name } of excess.reverse()) {
       try { rmSync(join(dir, name), { force: true }); }
       catch (error) { log(`Could not prune backup ${name}: ${error.message}`); }
     }
   }
-  pruneExtra('before-restore');
-  pruneExtra('upload');
-
   /** Save a complete backup before rotating the oldest files of its kind. */
-  async function make(kind = 'manual') {
+  async function make(kind = 'manual', rotate = true) {
     if (!validDir()) throw new Error('Invalid backup directory: expected a regular directory inside DATA_DIR.');
     const id = `${Date.now()}-${randomBytes(4).toString('hex')}`;
     const tmp = join(dir, `.tmp-${id}.db`), tmpGz = join(dir, `.tmp-${id}.gz`);
@@ -446,10 +458,9 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
       let name = `${base}.db.gz`;
       if (existsSync(join(dir, name))) name = `${base}-${randomBytes(3).toString('hex')}.db.gz`;
       renameSync(tmpGz, join(dir, name));
-      if (kind === 'before-restore') pruneExtra(kind);
-      else {
-        const counted = list().filter((b) => b.kind === 'auto' || b.kind === 'manual');
-        for (const old of counted.slice(keep).reverse()) rmSync(join(dir, old.name), { force: true });
+      if (rotate) {
+        if (kind === 'before-restore') pruneBackups([kind], keepExtra, name);
+        else pruneBackups(['auto', 'manual'], keep, name);
       }
       log(`Backup made: ${name}`);
       record(true);
@@ -458,20 +469,40 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
   }
 
   /** The chosen copy checked and set to be put in place at the next start; what is there now is backed up first. */
-  async function restore(name) {
-    const handle = await openRegular(name);
-    if (!handle) return { error: 'not-found' };
-    const staged = join(dataDir, `.restore-${Date.now()}.db`);
+  async function restore(name, commit = (publish) => publish()) {
+    if (!resolveFile(name)) return { error: 'not-found' };
+    const pending = join(dataDir, 'restore-pending.db');
+    if (existsSync(pending)) return { error: 'restore-pending' };
+    let reservation;
+    try { reservation = openSync(restoreLock, 'wx', 0o600); }
+    catch (error) {
+      if (error.code === 'EEXIST') return { error: 'restore-pending' };
+      throw error;
+    }
+    const staged = join(dataDir, RESTORE_STAGE);
+    let handle;
     try {
+      try { writeFileSync(reservation, name); } finally { closeSync(reservation); }
+      if (existsSync(pending)) return { error: 'restore-pending' };
+      handle = await openRegular(name);
+      if (!handle) return { error: 'not-found' };
       try { await gunzipStream(handle.createReadStream(), staged); }
       catch (e) { return { error: tooLarge(e) ? 'too-large' : 'damaged' }; }
       try { await prepareRestoreInWorker(staged); } catch (error) { return { error: error.message.startsWith('Unsupported database schema version') ? error.message : 'damaged' }; }
-      await make('before-restore');
-      renameSync(staged, join(dataDir, 'restore-pending.db'));
-      return { ok: true };
+      const rollback = await make('before-restore', false);
+      const result = commit(() => {
+        renameSync(staged, pending);
+        return { ok: true };
+      });
+      pruneBackups(['before-restore'], keepExtra, rollback);
+      if (!result) return { error: 'forbidden' };
+      pruneBackups(['upload'], keepExtra);
+      pruneBackups(['auto', 'manual'], keep);
+      return result;
     } finally {
-      await handle.close().catch(() => {});
+      await handle?.close().catch(() => {});
       remove(staged);
+      remove(restoreLock);
     }
   }
 
@@ -495,7 +526,7 @@ export function backups({ db, dataDir, keep = Number(process.env.BACKUP_KEEP) ||
       await gzipFile(tmp, out);
       const name = `planner-upload-${stampOf()}-${randomBytes(3).toString('hex')}.db.gz`;
       renameSync(out, join(dir, name));
-      pruneExtra('upload');
+      pruneBackups(['upload'], keepExtra, name);
       return { name };
     } finally { remove(raw); remove(tmp); remove(out); }
   }
