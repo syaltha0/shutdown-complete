@@ -14,6 +14,7 @@ import { offerUndo } from '../lib/undo';
 import { uid } from '../lib/model';
 import { useDoc } from '../lib/useDoc';
 import { useListMotion } from '../lib/motion';
+import '../styles/bills.css';
 
 const emptyBills = (): BillsDoc => ({ currency: defaultBillCurrency(T().locale), items: [] });
 const currencies = Intl.supportedValuesOf('currency');

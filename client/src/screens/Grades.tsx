@@ -13,6 +13,7 @@ import { useDoc } from '../lib/useDoc';
 import { useListMotion } from '../lib/motion';
 import { featureOn, uid } from '../lib/model';
 import type { Exam } from '../lib/exam';
+import '../styles/grades.css';
 
 const DISPLAY_PRECISION = 100;
 const numberLimit = Number.MAX_SAFE_INTEGER;

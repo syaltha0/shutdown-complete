@@ -21,6 +21,7 @@ import { dayFocus } from '../lib/focus';
 import { duration } from '../lib/dates';
 import { useCalendar } from '../lib/calendar';
 import { finishForecast, forecastText } from '../lib/forecast';
+import '../styles/bills.css';
 
 /** The shutdown: close every open loop, then say it — "Schedule shutdown, complete". */
 export function Shutdown({ date }: { date: string }) {

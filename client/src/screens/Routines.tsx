@@ -15,6 +15,7 @@ import { weekdayIndex, weekdayNames } from '../lib/templates';
 import { useDoc } from '../lib/useDoc';
 import { useListMotion } from '../lib/motion';
 import { onPlanningScale } from '../../../server/src/planday.mjs';
+import '../styles/routines.css';
 
 const blankStep = (): Step => ({ id: uid(), text: '' });
 const runFromUrl = () => new URLSearchParams(location.search).get('run');

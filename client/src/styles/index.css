@@ -31,10 +31,7 @@
 @import './tasks.css';
 @import './metrics.css';
 @import './habits.css';
-@import './grades.css';
-@import './time-report.css';
-@import './routines.css';
-@import './bills.css';
+/* grades, time-report, routines and bills styles load with their lazy screens (Shutdown also takes bills.css) */
 @import './tooltip.css';
 @import './settings.css';
 @import './personalize.css';

@@ -9,6 +9,7 @@ import type { DayDoc } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { aggregate, csv, groupLabels, type ReportNow, type ReportRange } from '../lib/timeReport';
 import { useRange } from '../lib/useDoc';
+import '../styles/time-report.css';
 
 const periods = ['thisWeek', 'lastWeek', 'thisMonth', 'lastMonth', 'custom'] as const;
 type Period = typeof periods[number];
