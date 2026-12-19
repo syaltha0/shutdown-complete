@@ -207,6 +207,40 @@ findings.push(async (browser, server, api) => {
   });
 });
 
+// Finding #11
+findings.push(async (browser, server, api) => {
+  await withPage(browser, server, api, {}, async page => {
+    await page.goto(`${server.url}/year/2026`);
+    const months = page.locator('.year-bar');
+    await months.last().waitFor();
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const sizes = await months.evaluateAll(buttons => buttons.map(el => el.getBoundingClientRect().width));
+      assert.equal(sizes.length, 12);
+      assert.ok(sizes.every(size => size >= 24), `${width}: ${sizes}`);
+      assert.ok(await page.locator('.year-axis span').evaluateAll(ticks => ticks.length === 3 && ticks.every(tick => {
+        const text = document.createRange();
+        text.selectNodeContents(tick);
+        const label = text.getBoundingClientRect();
+        const plot = tick.closest('.year-plot-scroll').getBoundingClientRect();
+        const firstMonth = tick.closest('.year-bars').querySelector('.year-bar').getBoundingClientRect();
+        return label.width > 0 && label.top >= plot.top && label.bottom <= plot.bottom && label.right <= firstMonth.left;
+      })));
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      for (const edge of [months.last(), months.first()]) {
+        await edge.focus();
+        assert.ok(await edge.evaluate(el => {
+          const view = el.closest('.year-plot-scroll').getBoundingClientRect();
+          const box = el.getBoundingClientRect();
+          return el.matches(':focus-visible') && box.left >= view.left - 1 && box.right <= view.right + 1
+            && getComputedStyle(el).outlineStyle !== 'none';
+        }));
+      }
+    }
+    pass('Year month targets are at least 24px at 390px and 320px and both ends retain visible focus');
+  });
+});
+
 // Run findings
 const server = await startServer();
 let browser;
