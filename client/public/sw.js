@@ -63,17 +63,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) {
-    // fonts: whatever is cached, refreshed in the background
-    if (/fonts\.(googleapis|gstatic)\.com/.test(url.host)) {
-      e.respondWith(caches.open(ASSETS).then(async (c) => {
-        const hit = await c.match(req);
-        const net = fetch(req).then((r) => { c.put(req, r.clone()); return r; }).catch(() => hit);
-        return hit || net;
-      }));
-    }
-    return;
-  }
+  if (url.origin !== location.origin) return; // nothing is loaded from elsewhere (the fonts ship in /assets)
   if (url.pathname.startsWith('/assets/')) {
     e.respondWith(caches.open(ASSETS).then(async (c) => (await c.match(req)) || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; })));
     return;

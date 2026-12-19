@@ -21,7 +21,7 @@ suite.push('time-report');
 suite.push('habits-motion','habits-ux','habits-ux2','habits-phase-b','admin-accounts','announcement','habits-phase-a','month-days-off','review2-a','security-log','settings-account','settings-backup-confirmation','settings-extra','settings-final','settings-frame','settings-moved','settings-new-planner','settings-onboarding','settings-planner-effects','settings-planner','settings-research','settings-savebar','settings-scroll','settings-search','settings-syntax','unified-tasks','week-start','template-preview','week-review-export','tomorrow-narrow','ritual-record','block-split','task-pin','task-cancel','task-fields','overlay-layout','overlay-keys');
 suite.push('open-loops');
 suite.push('routines');
-suite.push('calibration','day-buffers','finish-forecast','work-ledger','goal-progress','task-deps','focus-hours','resume-note','week-move','flowtime','schedule-draft','schedule-draft-tasks','task-filters','tasks-matrix','focus-cls','static-compression','block-estimate');
+suite.push('calibration','day-buffers','finish-forecast','work-ledger','goal-progress','task-deps','focus-hours','resume-note','week-move','flowtime','schedule-draft','schedule-draft-tasks','task-filters','tasks-matrix','focus-cls','static-compression','block-estimate','local-fonts');
 suite.push('grades');
 suite.push('bills', 'personalize');
 suite.push('home-layout', 'home-edit', 'home-card-options');

@@ -11,8 +11,8 @@ export function contentSecurityPolicy(indexHtml = '') {
     "default-src 'self'",
     `script-src 'self' ${hashes.join(' ')}`.trim(),
     // React sets some styles on elements (style attributes), which a strict style-src would turn away
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",
     "connect-src 'self'",

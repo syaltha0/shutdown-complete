@@ -32,7 +32,9 @@ SOFTWARE.
 
 ## Jost
 
-The Jost typeface by indestructible type* is loaded from Google Fonts under the SIL Open Font License 1.1.
+The Jost typeface by indestructible type* (https://github.com/indestructible-type/Jost) ships with the app in
+`client/src/assets/fonts/` (latin and latin-ext subsets of weights 400, 500 and 700, as packaged by Fontsource
+5.3.1) under the SIL Open Font License 1.1. Copyright 2020 The Jost Project Authors.
 
 ## Lucide icons
 
