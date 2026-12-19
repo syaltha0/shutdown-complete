@@ -44,6 +44,21 @@ const TASK_LAYOUT_KEY = 'sc-tasks-layout';
 const TASK_LAYOUTS = ['list', 'matrix'] as const;
 type TaskLayout = (typeof TASK_LAYOUTS)[number];
 
+function MatrixHelp() {
+  const T = useT();
+  const [open, setOpen] = useState(false);
+  return <div>
+    <button type="button" className="btn ghost tk-matrix-help" aria-label={T.tkMatrix.help}
+      title={T.tkMatrix.help} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>?</button>
+    <Pop open={open} onClose={() => setOpen(false)} title={T.tkMatrix.help} floating compact>
+      <ul className="tk-matrix-rules">
+        <li>{T.tkMatrix.importantRule}</li>
+        <li>{T.tkMatrix.urgentRule}</li>
+      </ul>
+    </Pop>
+  </div>;
+}
+
 /**
  * The task lists, after the tasks apps of calendar servers: lists of one's own (the first, "Inbox", always there) and
  * collections gathered from all of them (today, the next 7 days, important, in progress, completed). A task holds a
@@ -99,7 +114,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const sort = settings.views?.tasks?.sort ?? readLegacyChoice('sc-tasks-sort', SORTS) ?? 'due';
   const setSort = (sort: Sort) => updateSettings(s => setPageView(s, 'tasks', { sort }));
   const [layout, setLayout] = useState(() => readLegacyChoice(TASK_LAYOUT_KEY, TASK_LAYOUTS) ?? 'list');
-  const matrix = view !== 'trash' && layout === 'matrix';
+  const canChooseLayout = view !== 'trash' && view !== 'completed' && filter?.status !== 'completed';
+  const matrix = canChooseLayout && layout === 'matrix';
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('task'));
   const [completionOverride, setCompletionOverride] = useState<{ view: string; show: boolean }>();
@@ -117,6 +133,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
   useWholeRows(sidebar, '.tk-views li');
   const addInput = useRef<HTMLInputElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const clearSearchButton = useRef<HTMLButtonElement>(null);
+  const matrixFocus = useRef<{ source: HTMLInputElement; headingId: string; nextId?: string; previousId?: string } | null>(null);
   useEffect(() => { if (new URLSearchParams(location.search).has('add')) addInput.current?.focus(); }, [!!doc]);
   useEffect(() => { setOpenId(null); setCompletionOverride(undefined); }, [view]);
   // single keys on this screen: N writes a task, / searches, X starts or ends picking several (not while typing)
@@ -150,6 +168,16 @@ function InboxTasks({ view: asked }: { view?: string }) {
     for (const task of shown) groups[quadrantOf(task, date)].push(task);
     return groups;
   }, [matrix, shown, date]);
+  const matrixNoMatch = matrix && !!q.trim() && shown.length === 0;
+  useLayoutEffect(() => {
+    const move = matrixFocus.current;
+    matrixFocus.current = null;
+    if (!move || move.source.isConnected || document.activeElement !== document.body || !quadrants) return;
+    const heading = document.getElementById(move.headingId);
+    const section = heading?.closest('.tk-quadrant');
+    const checkbox = (id?: string) => id && section?.querySelector<HTMLInputElement>(`.tk-row[data-id="${CSS.escape(id)}"] input.check:not(:disabled)`);
+    (checkbox(move.nextId) || checkbox(move.previousId) || heading || clearSearchButton.current)?.focus();
+  }, [quadrants]);
   // in a list, its done tasks fold away under the open ones
   const doneHere = useMemo(() => isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view && taskMatches(t, q)), sort) : noTasks,
     [items, isList, view, q, sort]);
@@ -204,6 +232,17 @@ function InboxTasks({ view: asked }: { view?: string }) {
     if (shown.includes(task) && !staysShown) {
       animateRows(task.id, true);
     }
+  };
+  const tickRow = (task: Item, source: HTMLInputElement) => {
+    if (quadrants && document.activeElement === source) {
+      const quadrant = quadrantOf(task, date);
+      const tasks = quadrants[quadrant];
+      const index = tasks.indexOf(task);
+      matrixFocus.current = {
+        source, headingId: `tk-matrix-${quadrant}`, nextId: tasks[index + 1]?.id, previousId: tasks[index - 1]?.id,
+      };
+    }
+    tick(task);
   };
   const remove = (t: Item, onUndone?: () => void) => {
     const at = items.findIndex((x) => x.id === t.id);
@@ -482,7 +521,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
                   window.requestAnimationFrame(() => grip.focus());
                 }
               }}><IconGrip /></button>}
-        <input type="checkbox" className="check" checked={!!t.done} disabled={t.cancelled} aria-label={T.doneLabel(t.text)} onChange={() => tick(t)} />
+        <input type="checkbox" className="check" checked={!!t.done} disabled={t.cancelled} aria-label={T.doneLabel(t.text)} onChange={(e) => tickRow(t, e.currentTarget)} />
         <button type="button" className="tk-open" aria-expanded={sel ? undefined : t.id === openId} aria-pressed={sel ? sel.has(t.id) : undefined}
           onClick={(e) => {
             if (sel || e.ctrlKey || e.metaKey) { if (!sel) setOpenId(null); pick(t.id); return; }
@@ -591,9 +630,12 @@ function InboxTasks({ view: asked }: { view?: string }) {
               <span className="sr-only">{T.tkSearch}</span>
               <input ref={searchInput} type="search" className="input" placeholder={T.tkSearch} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { if (q) setQ(''); else e.currentTarget.blur(); } }} />
             </label>
-            <Segmented className="sm" role="group" aria-label={T.tkLayout.label}>
-              {TASK_LAYOUTS.map((mode) => <button key={mode} type="button" aria-pressed={layout === mode} onClick={() => changeLayout(mode)}>{T.tkLayout[mode]}</button>)}
-            </Segmented>
+            {canChooseLayout && <div className="tk-layout-controls">
+              <Segmented className="sm" role="group" aria-label={T.tkLayout.label}>
+                {TASK_LAYOUTS.map((mode) => <button key={mode} type="button" aria-pressed={layout === mode} onClick={() => changeLayout(mode)}>{T.tkLayout[mode]}</button>)}
+              </Segmented>
+              {matrix && <MatrixHelp />}
+            </div>}
             {view === DEFAULT_LIST && waitingInInbox.length > 0 && <button type="button" className="btn" onClick={() => { setOpenId(null); setSel(null); setTriage(waitingInInbox.map((t) => t.id)); }}>{T.triage.start(waitingInInbox.length)}</button>}
             <button type="button" className={`btn${sel ? ' primary' : ' ghost'}`} aria-pressed={!!sel} onClick={() => { setSel(sel ? null : new Set()); setOpenId(null); }}>{sel ? T.tkSelectDone : T.tkSelect}</button>
             <button type="button" className="btn ghost" disabled={!doc} onClick={() => setTemplateDialog('browse')}>{T.tkTemplates.title}</button>
@@ -635,19 +677,28 @@ function InboxTasks({ view: asked }: { view?: string }) {
               </li>
             ))}</ul>
           </> : <p className="empty tk-empty">{T.tkTrashEmpty}</p>)}
-          {quadrants ? (doc && <div className="tk-matrix" key={JSON.stringify([view, q])}>
-            {TASK_QUADRANTS.map((quadrant) => {
-              const tasks = quadrants[quadrant];
-              const heading = `tk-matrix-${quadrant}`;
-              return <section key={quadrant} className="tk-quadrant" aria-labelledby={heading}>
-                <header>
-                  <h3 id={heading}>{T.tkMatrix[quadrant]}</h3>
-                  <span className="num muted">{tasks.length}</span>
-                </header>
-                {tasks.length ? <TasksRows items={tasks} row={row} /> : <p className="empty">{T.tkMatrix.empty}</p>}
-              </section>;
-            })}
-          </div>) : <>
+          {quadrants ? (doc && <>
+            <div className={matrixNoMatch ? 'empty tk-empty tk-matrix-no-match' : 'sr-only'}>
+              <p role="status">{matrixNoMatch ? T.tkNoMatch : ''}</p>
+              {matrixNoMatch && <button ref={clearSearchButton} type="button" className="btn ghost" onClick={() => {
+                setQ('');
+                searchInput.current?.focus();
+              }}>{T.historySearch.clear}</button>}
+            </div>
+            {!matrixNoMatch && <div className="tk-matrix" key={JSON.stringify([view, q])}>
+              {TASK_QUADRANTS.map((quadrant) => {
+                const tasks = quadrants[quadrant];
+                const heading = `tk-matrix-${quadrant}`;
+                return <section key={quadrant} className="tk-quadrant" aria-labelledby={heading}>
+                  <header>
+                    <h3 id={heading} tabIndex={-1}>{T.tkMatrix[quadrant]}</h3>
+                    <span className="num muted">{tasks.length}</span>
+                  </header>
+                  {tasks.length ? <TasksRows items={tasks} row={row} /> : <p className="empty">{T.tkMatrix.empty}</p>}
+                </section>;
+              })}
+            </div>}
+          </>) : <>
           {shown.length > 0 && <TasksRows key={JSON.stringify([view, q])} items={shown} row={row} />}
           {view !== 'trash' && doc && shown.length === 0 && <p className="empty tk-empty">{q.trim() ? T.tkNoMatch : T.tkEmpty[view as keyof typeof T.tkEmpty] ?? T.tkEmpty.list}</p>}
           {(doneHere.length > 0 || (view === 'completed' && shown.length > 0)) && (

@@ -38,7 +38,12 @@ export const tasks = {
   tkTools: 'View and settings', tkFilterEmptyHint: 'Keep a useful view close at hand.', tkQuickExamples: ['tomorrow 9', '#Work', '!1'],
   tkSearch: 'Search tasks', tkSortLabel: 'Order',
   tkLayout: { label: 'Task layout', list: 'List', matrix: 'Matrix' },
-  tkMatrix: { doNow: 'Do now', schedule: 'Schedule', quickWins: 'Quick wins', later: 'Later', empty: 'No tasks.' },
+  tkMatrix: {
+    doNow: 'Do now', schedule: 'Schedule', quickWins: 'Quick wins', later: 'Later', empty: 'No tasks.',
+    help: 'Matrix help',
+    importantRule: 'A task is important if it has high priority.',
+    urgentRule: 'A task is urgent if it is due within 2 days or overdue.',
+  },
   tkSorts: { due: 'By due date', priority: 'By priority', start: 'By start date', created: 'Newest first', title: 'By title', manual: 'Your own order' },
   tkFromLists: 'From your lists', tkDragHint: 'drag onto the hours for a block', tkDragToDay: (t: string) => `Drag ${t} onto the hours`, tkAddToDay: (t: string) => `Add ${t} to this day’s tasks`, tkMoreInLists: (n: number) => `${n} more in your lists`,
   tkDrag: (t: string) => `Drag ${t} to order it, or onto a list, a tag or a collection`, tkMovedTo: (t: string, where: string) => `${t}: ${where}`,
