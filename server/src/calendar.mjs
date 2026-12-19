@@ -90,8 +90,16 @@ function zone(tzid) {
 }
 
 /** Wall-clock parts of an instant in a zone. */
+// Building a formatter costs far more than using one, and a feed walks thousands of instants in a handful of zones.
+// The zone names come from feeds, so the cache is bounded: when full it starts over.
+const zoneFormats = new Map();
 function partsIn(ms, tz) {
-  const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  let f = zoneFormats.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    if (zoneFormats.size >= 64) zoneFormats.clear();
+    zoneFormats.set(tz, f);
+  }
   const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
   return { y: +p.year, mo: +p.month, d: +p.day, h: +p.hour, mi: +p.minute, s: +p.second };
 }
