@@ -8,6 +8,8 @@ const browser = await launch();
 let restored;
 try {
   const api = await demoAccount(client(srv.url), { history: 0 });
+  const plannerKey = 'week:2026-W49';
+  await api.put(plannerKey, { items: [], notes: 'Before backup' });
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
   await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: srv.url }]);
   const page = await ctx.newPage();
@@ -17,8 +19,8 @@ try {
   await backups.getByRole('button', { name: 'Back up now', exact: true }).click();
   const copy = backups.locator('.status-backup-file').first();
   await copy.waitFor();
-  const originalName = (await api.call('/api/account')).body.name;
   assert.equal((await api.call('/api/account', { name: 'Changed after backup' }, 'PATCH')).status, 200);
+  await api.put(plannerKey, { items: [], notes: 'Changed after backup' });
 
   const openRestore = async () => {
     await copy.getByRole('button', { name: /^Backup of / }).click();
@@ -30,6 +32,7 @@ try {
   await copy.getByRole('button', { name: 'Cancel', exact: true }).click();
   await password.waitFor({ state: 'detached' });
   assert.equal((await api.call('/api/account')).body.name, 'Changed after backup');
+  assert.equal((await api.get(plannerKey)).value.notes, 'Changed after backup');
 
   await openRestore();
   await password.fill('incorrect-password');
@@ -50,8 +53,9 @@ try {
   const restoredPage = await restoredCtx.newPage();
   await restoredPage.goto(restored.url + '/settings/account');
   await restoredPage.locator('[aria-labelledby=a-account] .set-toggle').click();
-  assert.equal(await restoredPage.locator('#a-name').inputValue(), originalName);
-  console.log('PASS backup confirmation can be cancelled, rejects the wrong password and restores the account on restart');
+  assert.equal(await restoredPage.locator('#a-name').inputValue(), 'Changed after backup');
+  assert.equal((await fresh.get(plannerKey)).value.notes, 'Before backup');
+  console.log('PASS backup confirmation allows cancellation, rejects the wrong password and restores planner data while preserving the current account');
 } finally {
   await browser.close();
   if (restored) { restored.stop(); await restored.exited; }

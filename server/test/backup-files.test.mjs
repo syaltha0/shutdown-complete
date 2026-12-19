@@ -24,8 +24,7 @@ function trySymlink(target, linkPath) {
   }
 }
 
-async function startServer(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'backup-files-'));
+async function startServer(t, dir = mkdtempSync(join(tmpdir(), 'backup-files-')), setupAccount = true) {
   const port = await freePort();
   const child = spawn(process.execPath, ['server/src/index.mjs'], {
     cwd: join(import.meta.dirname, '../..'),
@@ -40,12 +39,15 @@ async function startServer(t) {
   });
   const url = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 80; i++) {
+    assert.equal(child.exitCode, null, 'server exited before becoming healthy');
     try { if ((await fetch(`${url}/api/health`)).ok) break; } catch { /* starting */ }
     await new Promise((r) => setTimeout(r, 100));
   }
   const api = client(url);
-  const setup = await api.call('/api/auth/setup', { name: 'Owner', email: 'owner@example.test', password: PASSWORD, signupMode: 'closed', lang: 'en' });
-  assert.equal(setup.status, 200, JSON.stringify(setup.body));
+  if (setupAccount) {
+    const setup = await api.call('/api/auth/setup', { name: 'Owner', email: 'owner@example.test', password: PASSWORD, signupMode: 'closed', lang: 'en' });
+    assert.equal(setup.status, 200, JSON.stringify(setup.body));
+  }
   return { api, dir, url, child, exited };
 }
 
@@ -194,7 +196,6 @@ test('in-place restore keeps current credentials, clears sessions and restores p
   let db = openDb(file);
   try {
     const owner = db.users.create({ email: 'owner@example.test', name: 'Owner', password: 'snapshot-password-hash', isAdmin: true });
-    const absent = db.users.create({ email: 'absent@example.test', name: 'Former account', password: 'fixture-hash' });
     const id = owner.id;
     const expiresAt = '9999-01-01T00:00:00.000Z';
     db.docs.put(id, 'week:2026-W51', { items: [], notes: 'From the snapshot' }, 0);
@@ -210,7 +211,6 @@ test('in-place restore keeps current credentials, clears sessions and restores p
       totp_last_step: 42, recovery: '["fixture-recovery-hash"]', must_change: 1 };
     db.users.set(id, fields);
     db.docs.put(id, 'week:2026-W51', { items: [], notes: 'Current planner data' }, 1);
-    db.users.remove(absent.id);
     db.apiTokens.revokeAll(id);
     db.apiTokens.add(id, 'Current read token', 'read', 'live-token-hash');
     db.appPasswords.revokeAll(id);
@@ -237,13 +237,114 @@ test('in-place restore keeps current credentials, clears sessions and restores p
     assert.deepEqual(db.sessions.of(id), []);
     const raw = new DatabaseSync(file, { readOnly: true });
     try { assert.equal(raw.prepare('SELECT COUNT(*) AS n FROM tokens').get().n, 0); } finally { raw.close(); }
-    assert.equal(db.users.byId(absent.id).suspended, 0);
-    assert.deepEqual(db.securityLog.list(10, Number.MAX_SAFE_INTEGER, 'admin.restore').find(x =>
-      x.kind === 'admin.restore-accounts')?.detail, { accountIds: [absent.id] });
   } finally {
     db?.close();
     rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+});
+
+async function restoreFixture(t, { before, after }) {
+  const dir = mkdtempSync(join(tmpdir(), 'restore-regression-'));
+  const file = join(dir, 'planner.db');
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
+  const db = openDb(file);
+  try {
+    const create = (name, isAdmin = false) => db.users.create({ name, email: `${name}@example.test`, password: 'fixture-hash', verified: true, isAdmin });
+    const owner = create('owner', true);
+    const other = create('other');
+    before(db, owner, other);
+    db.backupTo(join(dir, 'restore-pending.db'));
+    after(db, owner, other, file);
+    return { dir, file, owner, other };
+  } finally { db.close(); }
+}
+
+test('in-place restore keeps every current account column including swapped email addresses', async (t) => {
+  let rows;
+  const { dir, file, owner, other } = await restoreFixture(t, {
+    before(db, owner) { db.docs.put(owner.id, 'week:2026-W51', { items: [], notes: 'Snapshot' }, 0); },
+    after(db, owner, other) {
+      db.users.set(other.id, { email: 'temporary@example.test' });
+      db.users.set(owner.id, { email: other.email, name: 'New name', is_admin: 0, suspended: 1, approved: 0, email_verified: 0, lang: 'tr', share_focus: 1 });
+      db.users.set(other.id, { email: owner.email, is_admin: 1 });
+      rows = [db.users.byId(owner.id), db.users.byId(other.id)];
+    },
+  });
+  assert.equal(applyPendingRestore(dir, () => {}), true);
+  const restored = openDb(file);
+  try {
+    assert.deepEqual([restored.users.byId(owner.id), restored.users.byId(other.id)], rows);
+    assert.equal(restored.docs.get(owner.id, 'week:2026-W51').value.notes, 'Snapshot');
+  } finally { restored.close(); }
+});
+
+test('backup-only accounts stay suspended without credentials and are named in the restore audit event', async (t) => {
+  const { dir, file, other } = await restoreFixture(t, {
+    before(db, _owner, { id }) {
+      db.users.set(id, { is_admin: 1, totp_enabled: 1, totp_secret: 'fixture-totp', recovery: '["fixture-recovery"]' });
+      db.docs.put(id, 'week:2026-W51', { items: [], notes: 'Former account data' }, 0);
+      db.passkeys.add(id, { id: 'fixture-passkey', publicKey: 'fixture', alg: -7, signCount: 0, transports: [] }, 'Old key');
+      db.apiTokens.add(id, 'Old token', 'read', 'old-token-hash');
+      db.feeds.set(id, 'old-feed-hash', 'UTC', { tasks: false, busy: false, bills: false, assessments: false });
+      db.appPasswords.add(id, 'Old calendar client', 'old-app-hash');
+    },
+    after(db, _owner, other) { db.users.remove(other.id); },
+  });
+  assert.equal(applyPendingRestore(dir, () => {}), true);
+  const restored = openDb(file);
+  try {
+    const account = restored.users.byId(other.id);
+    assert.equal(account.suspended, 1);
+    assert.equal(account.is_admin, 0);
+    assert.equal(account.password, '');
+    assert.equal(account.totp_secret, null);
+    assert.equal(account.recovery, '[]');
+    assert.deepEqual(restored.passkeys.of(other.id), []);
+    assert.deepEqual(restored.apiTokens.of(other.id), []);
+    assert.deepEqual(restored.appPasswords.of(other.id), []);
+    assert.equal(restored.feeds.find('old-feed-hash'), undefined);
+    assert.equal(restored.docs.get(other.id, 'week:2026-W51').value.notes, 'Former account data');
+    assert.deepEqual(restored.securityLog.list(10, Number.MAX_SAFE_INTEGER, 'admin.restore-accounts')[0].detail,
+      { accountIds: [other.id], accounts: [{ id: other.id, name: other.name, email: other.email }] });
+  } finally { restored.close(); }
+});
+
+test('startup quarantines a failed merge and serves the unchanged live database', async (t) => {
+  const { dir, file, owner } = await restoreFixture(t, {
+    before(db, owner) { db.docs.put(owner.id, 'week:2026-W51', { items: [], notes: 'Snapshot' }, 0); },
+    after(db, owner, other) {
+      // The shared account now uses the address of a backup-only account.
+      db.users.remove(other.id);
+      db.users.set(owner.id, { email: other.email });
+      db.docs.put(owner.id, 'week:2026-W51', { items: [], notes: 'Live' }, 1);
+    },
+  });
+  await t.test('server opens the live data and records the failure', async (serverTest) => {
+    const server = await startServer(serverTest, dir, false);
+    assert.equal((await fetch(server.url + '/api/health')).status, 200);
+    assert.equal(existsSync(join(dir, 'restore-pending.db')), false);
+    assert.equal(readdirSync(dir).filter(name => /^restore-failed-\d+\.db$/.test(name)).length, 1);
+    const live = openDb(file);
+    try {
+      assert.equal(live.docs.get(owner.id, 'week:2026-W51').value.notes, 'Live');
+      assert.equal(live.securityLog.list(10, Number.MAX_SAFE_INTEGER, 'admin.restore-failed').length, 1);
+    } finally { live.close(); }
+  });
+});
+
+test('in-place restore keeps the live security history and appends a restore event', async (t) => {
+  const { dir, file } = await restoreFixture(t, {
+    before(db) { db.securityLog.add({ kind: 'admin.snapshot-only' }); },
+    after(db, _owner, _other, file) {
+      const raw = new DatabaseSync(file);
+      try { raw.exec("DELETE FROM security_log WHERE kind = 'admin.snapshot-only'"); } finally { raw.close(); }
+      db.securityLog.add({ kind: 'admin.live-only' });
+    },
+  });
+  assert.equal(applyPendingRestore(dir, () => {}), true);
+  const db = openDb(file);
+  try { assert.deepEqual(db.securityLog.list(10, Number.MAX_SAFE_INTEGER).map(e => e.kind), ['admin.restore', 'admin.live-only']); }
+  finally { db.close(); }
 });
 
 test('backup retention rotates uploads and both kinds of pre-restore copies independently', async () => {

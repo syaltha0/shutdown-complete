@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import { assertSchemaVersion, migrateFile } from './migrate-sql.mjs';
 import { prepareRestore } from './backup-check-worker.mjs';
+import { activeAdminFilter, addSecurityLog, openDb } from './db.mjs';
 const appVersion = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const CHECK_WORKER_URL = new URL('./backup-check-worker.mjs', import.meta.url);
 const VALIDATE_TIMEOUT_MS = 10 * 60_000;
@@ -123,7 +124,7 @@ function pruneStartupCopies(dataDir, keep, log) {
 const pad = (n) => String(n).padStart(2, '0');
 const stampOf = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
 
-// Both databases have been migrated before credentials are copied. Keep the merge and
+// Both databases have been migrated before account rows are copied. Keep the merge and
 // session invalidation in one transaction on the staged file, before it can serve requests.
 function reconcileRestore(pending, previous) {
   const restored = new DatabaseSync(pending);
@@ -133,11 +134,23 @@ function reconcileRestore(pending, previous) {
     restored.exec('BEGIN IMMEDIATE');
     try {
       if (previous) {
-        const sharedUsers = 'SELECT id FROM previous.users INTERSECT SELECT id FROM main.users';
-        const credentials = 'password, must_change, totp_secret, totp_enabled, totp_last_step, recovery';
-        restored.exec(`UPDATE main.users AS u SET (${credentials}) =
-          (SELECT ${credentials} FROM previous.users WHERE id = u.id)
+        const sharedUsers = 'SELECT id FROM previous.users';
+        const previousColumns = new Set(restored.prepare('PRAGMA previous.table_info(users)').all().map(({ name }) => name));
+        const columns = restored.prepare('PRAGMA main.table_info(users)').all()
+          .filter(({ name }) => name !== 'id' && previousColumns.has(name))
+          .map(({ name }) => '"' + name.replaceAll('"', '""') + '"').join(', ');
+        // Reserve temporary addresses so shared accounts can exchange addresses without violating uniqueness.
+        restored.prepare(`UPDATE main.users SET email = ? || id WHERE id IN (${sharedUsers})`)
+          .run(`restore-${randomBytes(16).toString('hex')}:`);
+        // Update in place so cascades cannot delete the backup's planner documents.
+        restored.exec(`UPDATE main.users AS u SET (${columns}) =
+          (SELECT ${columns} FROM previous.users WHERE id = u.id)
           WHERE u.id IN (${sharedUsers})`);
+        const accounts = restored.prepare(`SELECT id, name, email FROM main.users
+          WHERE id NOT IN (${sharedUsers}) ORDER BY id`).all();
+        restored.exec(`UPDATE main.users SET suspended = 1, is_admin = 0, password = '', must_change = 2,
+          totp_secret = NULL, totp_enabled = 0, totp_last_step = 0, recovery = '[]'
+          WHERE id NOT IN (${sharedUsers})`);
         const credentialTables = {
           passkeys: 'id, user_id, public_key, alg, sign_count, transports, name, created_at, last_used',
           api_tokens: 'id, user_id, name, scope, hash, created_at, last_used',
@@ -145,18 +158,28 @@ function reconcileRestore(pending, previous) {
           app_passwords: 'id, user_id, name, hash, created_at, last_used',
         };
         for (const [table, columns] of Object.entries(credentialTables)) {
-          restored.exec(`DELETE FROM main.${table} WHERE user_id IN (${sharedUsers});
+          restored.exec(`DELETE FROM main.${table};
             INSERT INTO main.${table} (${columns})
-            SELECT ${columns} FROM previous.${table} WHERE user_id IN (${sharedUsers})`);
+            SELECT ${columns} FROM previous.${table} WHERE user_id IN (SELECT id FROM main.users)`);
         }
-        const accountIds = restored.prepare('SELECT id FROM main.users EXCEPT SELECT id FROM previous.users')
-          .all().map(({ id }) => id);
-        if (accountIds.length) {
-          restored.prepare("INSERT INTO security_log (at, kind, ip, ua, detail) VALUES (?, 'admin.restore-accounts', '', '', ?)")
-            .run(new Date().toISOString(), JSON.stringify({ accountIds }));
+        if (restored.prepare(`SELECT 1 FROM previous.users WHERE ${activeAdminFilter} LIMIT 1`).get() &&
+            !restored.prepare(`SELECT 1 FROM main.users WHERE ${activeAdminFilter} LIMIT 1`).get()) {
+          throw new Error('The backup does not contain a current active administrator.');
         }
+        restored.exec(`DELETE FROM main.security_log;
+          INSERT INTO main.security_log (id, at, kind, actor_id, target_id, ip, ua, detail)
+            SELECT id, at, kind, actor_id, target_id, ip, ua, detail FROM previous.security_log;
+          DELETE FROM main.sqlite_sequence WHERE name = 'security_log';
+          INSERT INTO main.sqlite_sequence (name, seq)
+            SELECT name, seq FROM previous.sqlite_sequence WHERE name = 'security_log';`);
+        addSecurityLog(restored, { kind: 'admin.restore' });
+        if (accounts.length) addSecurityLog(restored, {
+          kind: 'admin.restore-accounts', detail: { accountIds: accounts.map(({ id }) => id), accounts },
+        });
       }
-      restored.exec('DELETE FROM user_sessions; DELETE FROM tokens; COMMIT');
+      restored.exec('DELETE FROM user_sessions; DELETE FROM tokens');
+      if (restored.prepare('PRAGMA main.foreign_key_check').get()) throw new Error('The restored database has invalid references.');
+      restored.exec('COMMIT');
     } catch (error) {
       restored.exec('ROLLBACK');
       throw error;
@@ -171,24 +194,44 @@ export function applyPendingRestore(dataDir, log = console.log, keepExtra = back
     pruneStartupCopies(dataDir, keepExtra, log);
     return false;
   }
-  prepareRestore(pending);
   const file = join(dataDir, 'planner.db');
-  let previous;
-  if (existsSync(file)) {
-    previous = join(dataDir, `before-restore-${Date.now()}.db`);
-    const current = new DatabaseSync(file);
-    try {
-      current.prepare('VACUUM INTO ?').run(previous);
-      if (current.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get().busy) {
-        throw new Error('Close the running database before activating a restore.');
-      }
-    } finally { current.close(); }
-    migrateFile(previous);
-    writeManifest(previous);
+  try {
+    prepareRestore(pending);
+    let previous;
+    if (existsSync(file)) {
+      previous = join(dataDir, `before-restore-${Date.now()}.db`);
+      const current = new DatabaseSync(file);
+      try {
+        current.prepare('VACUUM INTO ?').run(previous);
+        if (current.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get().busy) {
+          throw new Error('Close the running database before activating a restore.');
+        }
+      } finally { current.close(); }
+      migrateFile(previous);
+      writeManifest(previous);
+    }
+    reconcileRestore(pending, previous);
+    for (const suffix of ['-wal', '-shm']) rmSync(file + suffix, { force: true });
+    renameSync(pending, file);
+  } catch (error) {
+    log(`Could not activate the staged restore: ${error.message}`);
+    let timestamp = Date.now();
+    let failed = `restore-failed-${timestamp}.db`;
+    while (existsSync(join(dataDir, failed))) failed = `restore-failed-${++timestamp}.db`;
+    try { renameSync(pending, join(dataDir, failed)); }
+    catch (quarantineError) {
+      log(`Could not quarantine the staged restore: ${quarantineError.message}`);
+      failed = null;
+    }
+    if (existsSync(file)) {
+      try {
+        const db = openDb(file);
+        try { db.securityLog.add({ kind: 'admin.restore-failed', detail: { file: failed } }); }
+        finally { db.close(); }
+      } catch (auditError) { log(`Could not record the failed restore: ${auditError.message}`); }
+    }
+    return false;
   }
-  reconcileRestore(pending, previous);
-  for (const suffix of ['-wal', '-shm']) rmSync(file + suffix, { force: true });
-  renameSync(pending, file);
   pruneStartupCopies(dataDir, keepExtra, log);
   log('Restored the planner from a backup.');
   return true;

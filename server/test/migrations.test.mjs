@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
@@ -101,14 +101,22 @@ test('manifestless gzipped legacy backup restores and upgrades without losing do
   assert.deepEqual(restored.prepare('SELECT key,value,version FROM user_docs ORDER BY key').all(), expected);
   restored.close();
 });
-test('future-schema backup rejects offline recovery, upload and pending restore explicitly', async () => {
+test('future-schema backups are rejected offline and on upload, and quarantined on startup', async () => {
   const root = dir(), source = join(root, 'future.db'); const db = legacy(source);
   db.exec(`PRAGMA user_version = ${SCHEMA_VERSION + 1}`); db.close();
   await assert.rejects(restoreInto(source, join(root, 'target')), /Unsupported database schema version/);
-  const service = backups({ db: openDb(join(root, 'planner.db')), dataDir: root, hour: -1, log() {} });
-  assert.match((await service.upload(readFileSync(source))).error, /Unsupported database schema version/);
-  writeFileSync(join(root, 'restore-pending.db'), readFileSync(source));
-  assert.throws(() => applyPendingRestore(root), /Unsupported database schema version/);
+  const live = openDb(join(root, 'planner.db'));
+  try {
+    const service = backups({ db: live, dataDir: root, hour: -1, log() {} });
+    assert.match((await service.upload(readFileSync(source))).error, /Unsupported database schema version/);
+  } finally { live.close(); }
+  const pending = join(root, 'restore-pending.db');
+  writeFileSync(pending, readFileSync(source));
+  const messages = [];
+  assert.equal(applyPendingRestore(root, (message) => messages.push(message)), false);
+  assert.match(messages.join('\n'), /Unsupported database schema version/);
+  assert.equal(existsSync(pending), false);
+  assert.ok(readdirSync(root).some(name => /^restore-failed-\d+\.db$/.test(name)));
 });
 test('new backup embeds application version, schema version and creation time', async () => {
   const root = dir(), app = openDb(join(root, 'planner.db'));

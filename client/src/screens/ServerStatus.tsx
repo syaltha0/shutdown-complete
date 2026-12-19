@@ -203,6 +203,17 @@ export function ServerStatus() {
     </>;
 }
 
+function restoredAccountNames(event: SecurityEvent) {
+  if (event.kind !== 'admin.restore-accounts' || !('detail' in event)) return '';
+  const detail = event.detail;
+  if (!detail || typeof detail !== 'object' || !('accounts' in detail) || !Array.isArray(detail.accounts)) return '';
+  return detail.accounts.flatMap((account: unknown) => {
+    if (!account || typeof account !== 'object' || !('name' in account) || !('email' in account) ||
+        typeof account.name !== 'string' || typeof account.email !== 'string') return [];
+    return account.name && account.name !== account.email ? `${account.name} (${account.email})` : account.email;
+  }).join(', ');
+}
+
 function SecurityLog() {
   const T = useT(), W = T.securityLog, S = T.settingsUi;
   const [items, setItems] = useState<SecurityEvent[]>([]), [group, setGroup] = useState('');
@@ -225,7 +236,7 @@ function SecurityLog() {
         {items.length > 0 && <div className="set-list">{items.map(e => <div className="set-item log-item" key={e.id}>
           <span>
             <b><time dateTime={e.at} className="num">{shortDate(toISODate(new Date(e.at)))} {clockOf(new Date(e.at))}</time> · {W.kinds[e.kind as keyof typeof W.kinds] || W.title}</b>
-            <small>{e.actor_id && (e.actor_name || W.deleted)}{e.target_id && <> → {e.target_name || W.deleted}</>}{(e.actor_id || e.target_id) ? ' · ' : ''}<span className="num">{e.ip}</span> · {e.ua.replace(/^Browser(?= ? |$)/, T.browserName)}</small>
+            <small>{restoredAccountNames(e) || <>{e.actor_id && (e.actor_name || W.deleted)}{e.target_id && <> → {e.target_name || W.deleted}</>}{(e.actor_id || e.target_id) ? ' · ' : ''}<span className="num">{e.ip}</span>{e.ua && <> · {e.ua.replace(/^Browser(?= ? |$)/, T.browserName)}</>}</>}</small>
           </span>
         </div>)}</div>}
         {more && <div className="row-actions"><button type="button" className="btn" disabled={busy} onClick={() => void load(items.at(-1)?.id)}>{W.more}</button></div>}

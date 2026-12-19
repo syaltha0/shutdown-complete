@@ -3,11 +3,13 @@
 // restore (the server stops and is started again on the same data).
 //   npm run build && node tools/e2e/extras.mjs
 import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { launch } from '../lib/browser.mjs';
 import { saveSettings } from '../lib/settings.mjs';
 import { client, startServer } from '../lib/server.mjs';
 import { demoAccount, iso, weekOf } from '../lib/demo.mjs';
 import { reviewMail } from '../../server/src/weekly.mjs';
+import { openDb } from '../../server/src/db.mjs';
 
 const results = [];
 const check = (name, ok, extra = '') => { results.push(!!ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? `  ${extra}` : ''}`); };
@@ -183,12 +185,19 @@ try {
   check('no errors on the pages', !errors.length, errors.join(' | '));
 
   // ---------- 12: backups and a restore ----------
+  const formerEmail = 'former@example.test';
+  const db = openDb(join(dataDir, 'planner.db'));
+  let former;
+  try { former = db.users.create({ email: formerEmail, name: 'Former Planner', password: '', verified: true }); }
+  finally { db.close(); }
   const made = await api.call('/api/admin/backups', {});
   const name = made.body.list?.[0]?.name;
   check('a backup is made', made.status === 200 && made.body.list.length >= 1 && made.body.list[0].kind === 'manual' && /planner-manual-/.test(name));
   const dl = await fetch(`${srv.url}/api/admin/backups/${name}`, { headers: { cookie: api.cookie } });
   const gz = Buffer.from(await dl.arrayBuffer());
   check('it downloads as a gzip', dl.status === 200 && gz[0] === 0x1f && gz[1] === 0x8b);
+  const deleted = await api.call('/api/admin/users/' + former.id, { current: 'Demo-password-1' }, 'DELETE');
+  check('the fixture account is deleted after the snapshot', deleted.status === 200);
   await page.goto(`${srv.url}/settings/server`);
   const card = page.locator('[aria-labelledby="status-backup"]');
   const uploaded = page.waitForResponse(r => r.url().endsWith('/api/admin/backups/upload') && r.request().method() === 'POST');
@@ -227,6 +236,11 @@ try {
   const back = (await api.get('inbox')).value;
   check('started again, the planner is as it was at the backup', !!back && !back.items.some((x) => x.id === 'late') && back.items.some((x) => x.id === 't1'));
   check('and what was there before the restore is kept as a backup', (await api.call('/api/admin/backups')).body.list.some((b) => b.kind === 'before-restore'));
+  await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: srv.url }]);
+  await page.goto(srv.url + '/settings/server');
+  const restoreEvent = page.locator('.log-item', { hasText: 'Accounts restored in suspension' });
+  await restoreEvent.waitFor();
+  check('the restore audit row identifies the suspended account', (await restoreEvent.innerText()).includes(`Former Planner (${formerEmail})`));
 } finally {
   await browser.close();
   srv.stop();

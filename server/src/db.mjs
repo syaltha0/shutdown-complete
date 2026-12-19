@@ -12,6 +12,18 @@ import { mailEnabled } from './mail.mjs';
 export const accountCanSignIn = (user) => !!user?.approved && !user.suspended && (!mailEnabled || !!user.email_verified);
 export const activeAdminFilter = `is_admin = 1 AND suspended = 0 AND approved = 1${mailEnabled ? ' AND email_verified = 1' : ''}`;
 
+export function addSecurityLog(db, { kind, actor = null, target = null, ip = '', ua = '', detail = {} }) {
+  const at = new Date().toISOString();
+  pruneSecurityLog(db);
+  if (kind === 'login.failed' && db.prepare('SELECT COUNT(*) AS n FROM security_log WHERE ip=? AND kind=? AND at>=?')
+    .get(ip, kind, new Date(Date.now() - 60_000).toISOString()).n >= 20) return;
+  db.prepare('INSERT INTO security_log(at,kind,actor_id,target_id,ip,ua,detail) VALUES (?,?,?,?,?,?,?)')
+    .run(at, kind, actor, target, ip, ua, JSON.stringify(detail));
+  db.prepare('DELETE FROM security_log WHERE id NOT IN (SELECT id FROM security_log ORDER BY id DESC LIMIT 1000)').run();
+}
+
+const securityLogCutoff = () => new Date(Date.now() - 90 * 86400_000).toISOString();
+const pruneSecurityLog = (db) => db.prepare('DELETE FROM security_log WHERE at < ?').run(securityLogCutoff());
 
 // Accounts, their sessions, one-time tokens and each account's planner documents.
 // Documents are JSON keyed by scope (day:2026-10-21, week:2026-W43, month:2026-10, quarter:2026-Q4, settings);
@@ -26,8 +38,6 @@ export function openDb(file) {
   } catch (error) { db.close(); throw error; }
 
   const now = () => new Date().toISOString();
-  const securityLogCutoff = () => new Date(Date.now() - 90 * 86400_000).toISOString();
-  const pruneSecurityLog = () => db.prepare('DELETE FROM security_log WHERE at < ?').run(securityLogCutoff());
   const hasLegacy = !!db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'docs'").get();
 
   const q = {
@@ -175,14 +185,8 @@ export function openDb(file) {
       return user ? write(user) : null;
     }, true),
     securityLog: {
-      prune: pruneSecurityLog,
-      add({kind, actor = null, target = null, ip = '', ua = ''}) {
-        const at = now();
-        pruneSecurityLog();
-        if (kind === 'login.failed' && db.prepare('SELECT COUNT(*) AS n FROM security_log WHERE ip=? AND kind=? AND at>=?').get(ip, kind, new Date(Date.now()-60000).toISOString()).n >= 20) return;
-        db.prepare('INSERT INTO security_log(at,kind,actor_id,target_id,ip,ua) VALUES (?,?,?,?,?,?)').run(at,kind,actor,target,ip,ua);
-        db.prepare('DELETE FROM security_log WHERE id NOT IN (SELECT id FROM security_log ORDER BY id DESC LIMIT 1000)').run();
-      },
+      prune: () => pruneSecurityLog(db),
+      add: (event) => addSecurityLog(db, event),
       list(limit, before, group = '') {
         return db.prepare(`SELECT l.*, a.name AS actor_name, t.name AS target_name FROM security_log l
           LEFT JOIN users a ON a.id=l.actor_id LEFT JOIN users t ON t.id=l.target_id
