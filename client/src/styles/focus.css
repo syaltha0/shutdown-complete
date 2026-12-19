@@ -561,10 +561,13 @@ button.bp-chip:hover { background: var(--raised); }
    and the sessions share what is above it equally. Inside a stretched card the content spreads instead of leaving an
    empty band at the bottom (user, 2026-11-14). */
 @media (min-width: 1000px) and (min-height: 601px) {
-  .focus-grid[data-align-rows="halves"] > .stack { display: grid; grid-template-rows: minmax(min-content, 1fr) minmax(0, 1fr); }
-  .focus-grid[data-align-rows="halves"] > .stack > * { min-height: 0; }
-  .focus-grid[data-align-rows="one"] > .stack:has(> .focus-widgets + .focus-sessions + .friends:last-child) { display: grid; grid-template-rows: minmax(min-content, 1fr) minmax(0, 1fr) var(--history-h); }
+  /* flex, not grid: switching the scrolling column between the two rebuilds its scroll box, which Chrome counts as the
+     whole column jumping in from the corner (a layout shift of ~0.4 each time the rows are lined up again) */
+  .focus-grid[data-align-rows="halves"] > .stack > * { flex: 1 1 0; min-height: 0; }
+  .focus-grid[data-align-rows="halves"] > .stack > :first-child { min-height: min-content; }
   .focus-grid[data-align-rows="one"] > .stack:has(> .focus-widgets + .focus-sessions + .friends:last-child) > * { min-height: 0; }
+  .focus-grid[data-align-rows="one"] > .stack:has(> .focus-widgets + .focus-sessions + .friends:last-child) > .focus-widgets { flex: 1 1 0; min-height: min-content; }
+  .focus-grid[data-align-rows="one"] > .stack:has(> .focus-widgets + .focus-sessions + .friends:last-child) > .focus-sessions { flex: 1 1 0; }
   .focus-grid[data-align-rows] .focus-widgets { display: flex; flex-direction: column; justify-content: space-between; }
   .focus-grid[data-align-rows] .focus-sessions > .empty { display: grid; place-content: center; text-align: center; }
   .focus-grid[data-align-rows="one"] .friends { display: flex; flex-direction: column; gap: 12px; }
