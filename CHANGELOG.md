@@ -1,0 +1,116 @@
+# Changelog
+
+All notable changes to Shutdown Complete are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Personalize navigation, page layouts, typography, and the data accent colour.
+  Rearrange, resize, or hide overview cards and sync your layout across devices.
+- Plan routines, bills and subscriptions, and weighted grades. Review
+  planned versus actual hours in the time report and export them as CSV.
+- Use Flowtime with proportional breaks, draft a day from open tasks, or
+  automate task capture and reading with scoped API tokens.
+
+### Fixed
+
+- Offline edits survive closing the page, and conflict recovery can restore
+  individual fields. CalDAV better preserves recurring and timed tasks across
+  time zones.
+
+## [0.9.0] - 2026-12-10
+
+### Added
+
+- Clear unfinished tasks during shutdown, log work done away from the timer,
+  and see whether the day's plan fits before closing time.
+- Preview day templates, split blocks, keep buffers around appointments, and
+  track linked work against month and quarter goals.
+- Pin or cancel tasks, set prerequisites, and move tasks to Someday.
+
+### Security
+
+- Require a configured `APP_URL` when mail is enabled, check the origin of API
+  writes, and enforce secure cookie settings and backup upload limits.
+
+## [0.8.7] - 2026-11-29
+
+### Added
+
+- Track measurable habits and habits to avoid, with more flexible schedules,
+  reminders, notes, CSV export, and grid or list views.
+- Search planner settings, save changes together, and confirm an email address
+  change before it takes effect.
+
+## [0.8.6] - 2026-11-21
+
+### Added
+
+- Search across days, weeks, tasks, and boards from history and the command
+  palette.
+- Resize blocks from either edge, drag in five-minute steps, and get
+  suggestions for free slots.
+- Triage inbox tasks one by one and preview task CSV imports, with undo.
+
+### Changed
+
+- Reorganize the overview around a single Today card and load its day range in
+  one request.
+
+## [0.8.5] - 2026-11-17
+
+### Added
+
+- Schedule habits by weekday or weekly frequency, mark skipped days, and review
+  streaks and completion in a year heatmap.
+- Choose which tasks carry forward at shutdown and which day receives them.
+
+### Changed
+
+- Preview versioned backups before restoring them.
+
+## [0.8.4] - 2026-11-15
+
+### Changed
+
+- Rebuild the overview as a dashboard with today's timeline, tasks, habits,
+  focus, and shutdown streak, plus upcoming dates and recent history.
+- Move installation and development instructions into dedicated guides.
+
+## [0.8.2] - 2026-11-14
+
+### Added
+
+- Review the year with a focus heatmap, plan around daily capacity, and set
+  review dates for waiting tasks.
+- Save task filters, restore tasks from a 30-day trash, and receive reminders
+  and focus notifications.
+
+### Changed
+
+- Start focus sessions without a planned block and link them to one later.
+
+## [0.8.1] - 2026-11-13
+
+### Added
+
+- Redesign the focus timer with a phase cycle, searchable block picker, and
+  draggable floating timer.
+- Capture tasks in English or Turkish with dates, lists, priorities, tags, and
+  repeat rules.
+
+### Fixed
+
+- Preserve CalDAV alarms and recurrence rules when editing tasks and avoid
+  republishing lists already synced to Nextcloud.
+
+[Unreleased]: https://github.com/syaltha0/shutdown-complete/compare/v0.9.0...main
+[0.9.0]: https://github.com/syaltha0/shutdown-complete/compare/v0.8.7...v0.9.0
+[0.8.7]: https://github.com/syaltha0/shutdown-complete/compare/v0.8.6...v0.8.7
+[0.8.6]: https://github.com/syaltha0/shutdown-complete/compare/v0.8.5...v0.8.6
+[0.8.5]: https://github.com/syaltha0/shutdown-complete/compare/v0.8.4...v0.8.5
+[0.8.4]: https://github.com/syaltha0/shutdown-complete/compare/v0.8.2...v0.8.4
+[0.8.2]: https://github.com/syaltha0/shutdown-complete/compare/v0.8.1...v0.8.2
+[0.8.1]: https://github.com/syaltha0/shutdown-complete/compare/v0.8.0...v0.8.1

@@ -121,6 +121,9 @@ After `npm ci` and `npm run build`, run `npm run test:e2e` for the full parallel
 Use `npm run test:e2e -- --jobs 2 --only signup,planner` to limit workers or select files; set `CHROME_PATH` to your Chromium executable.
 Per-file logs and timings are saved under `reports/tmp-e2e/`; CI runs the full parallel suite.
 
+See [Contributing](CONTRIBUTING.md) for contribution guidelines and
+[Security](SECURITY.md) for private vulnerability reporting.
+
 ## Disclaimer
 
 Shutdown Complete is inspired by the time-blocking method and the end-of-day shutdown ritual that Cal Newport
