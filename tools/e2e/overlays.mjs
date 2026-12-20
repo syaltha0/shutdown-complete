@@ -258,7 +258,7 @@ try {
      await page.locator(importSchedule).first().evaluate(el => { window.overlayOpener = el; });
    }, 'dialog.sched-import[open]'],
    ['app-passwords-confirm', '/settings/account', async (page, lang) => {
-     const label = lang === 'tr' ? 'Tüm uygulama parolalarını iptal et' : 'Revoke all app passwords';
+     const label = lang === 'tr' ? 'Tüm uygulama şifrelerini iptal et' : 'Revoke all app passwords';
      await page.getByRole('button', { name: label, exact: true }).click();
    }, '.confirm-dialog'],
    ['settings-search','/settings',async p=>{const t=p.locator('.settings-search-trigger');if(await t.isVisible())await t.click();await p.locator('.settings-search input').fill('a');await p.locator('.settings-search input').press('ArrowDown');},'.settings-search-results'],

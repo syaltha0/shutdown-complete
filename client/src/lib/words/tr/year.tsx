@@ -32,7 +32,7 @@ export const year: typeof EnglishArea = {
       ? `En çok odaklandığın ay ${month}, öne çıkan konun ise ${subject} oldu.`
       : `En çok odaklandığın ay ${month} oldu.`,
     baseline: (year, amount, days, shutdowns) =>
-      `${year} yılının aynı dönemi · ${amount} derin odak · ${days} odaklı gün · ${shutdowns} kapanış`,
+      `${year} aynı dönem · ${amount} derin iş · ${days} odaklı gün · ${shutdowns} kapanış`,
     planning: 'İleriye dönük plan',
-    progress: (done, total) => `${done}/${total} hedef tamamlandı`, noGoals: 'Hedef yok', plan: 'Planla', monthly: 'Aylık derin iş', months: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'], future: 'Henüz gelmedi', noRecord: 'Kayıt yok', legend: ['0', '<30 dk', '30–60 dk', '1–2 sa', '2+ sa'], title: 'Yıl', prev: 'Önceki yıl', next: 'Sonraki yıl', current: 'Bu yıl', heat: 'Derin iş', days: 'Odaklı gün', streak: 'En uzun odak serisi', shutdowns: 'Kapanış yapılan gün', top: 'En çok odaklandığın konular', review: 'Yıl değerlendirmesi', good: 'Bu yıl neyi iyi yaptım?', change: 'Gelecek yıl neyi değiştireceğim?', go: 'Yıla git', time: (n) => Math.floor(n / 60) + ' sa ' + (n % 60) + ' dk' },
+    progress: (done, total) => `${done}/${total} hedef tamamlandı`, noGoals: 'Hedef yok', plan: 'Planla', monthly: 'Aylık derin iş', months: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'], future: 'Henüz gelmedi', noRecord: 'Kayıt yok', legend: ['0', '<30 dk', '30–60 dk', '1–2 sa', '2+ sa'], title: 'Yıl', prev: 'Önceki yıl', next: 'Sonraki yıl', current: 'Bu yıl', heat: 'Derin iş', days: 'Odaklı gün', streak: 'En uzun odak serisi', shutdowns: 'Kapanış yapılan gün', top: 'En çok odak alan konular', review: 'Yıl değerlendirmesi', good: 'Bu yıl neyi iyi yaptım?', change: 'Gelecek yıl neyi değiştireceğim?', go: 'Yıla git', time: (n) => Math.floor(n / 60) + ' sa ' + (n % 60) + ' dk' },
 };

@@ -47,7 +47,7 @@ try {
     await page.getByRole('button', { name: 'İzinli olarak işaretle', exact: true }).click();
     await page.waitForTimeout(1000);
     assert.equal((await api.get('settings')).value.exceptions.length, 1, 'exact duplicate is not saved');
-    await page.getByRole('button', { name: 'Bu ay izinler: 1', exact: true }).click();
+    await page.getByRole('button', { name: 'Bu ayki izin günleri: 1', exact: true }).click();
     await page.locator('.exception-pop .exception-edit').waitFor();
     await shot('list');
     await page.locator('.exception-pop .set-item .card-link').click();

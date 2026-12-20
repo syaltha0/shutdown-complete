@@ -309,7 +309,7 @@ try {
    await api.put('settings',{...settings,focus:{...off,strict:false}});
    await p.goto(s.url+'/');await p.locator('.mini-timer').waitFor();await idle();await p.keyboard.press('Shift+Slash');await p.waitForTimeout(300);
    const body=await p.locator('body').innerText();
-   check('the shortcut list has the Alt+P row',/Alt/.test(body)&&/(Pause or resume the focus timer|Odak zamanlayıcıyı duraklat)/.test(body));
+   check('the shortcut list has the Alt+P row',/Alt/.test(body)&&/(Pause or resume the focus timer|Odak zamanlayıcı(sı)?(nı|yı) duraklat)/.test(body));
    await p.keyboard.press('Escape');
   }
   //__MORE__

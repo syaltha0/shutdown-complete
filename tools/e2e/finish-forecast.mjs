@@ -61,7 +61,7 @@ try {
   await api.put('day:' + tomorrow, plan([block('Tomorrow plan', 570, 600)], [task('Tomorrow task', 480)]));
   await api.put('settings', { ...(await api.get('settings')).value, lang: 'tr' });
   await page.reload();
-  await page.locator('.tomorrow').getByText('Bu hızla 18:21 civarı bitirirsin — kapanış saatinin 51 dk ötesinde', { exact: true }).waitFor();
+  await page.locator('.tomorrow').getByText('Bu hızla 18:21 civarında, kapanıştan 51 dk sonra bitirirsin', { exact: true }).waitFor();
   console.log('PASS Shutdown preview uses tomorrow’s plan and estimates in both languages');
 } finally {
   await browser?.close();

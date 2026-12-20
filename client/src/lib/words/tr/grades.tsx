@@ -14,7 +14,7 @@ export const grades: typeof EnglishArea = {
     scale: 'Not ölçeği', percent: '0–100', gpa4: '4,0', custom: 'Özel', scaleMax: 'En yüksek not',
     courseName: 'Ders adı', target: 'Hedef', credits: 'Kredi', completedWeight: 'Notu girilen değerlendirmelerin ağırlığı',
     completed: (value: string) => `%${value} notlandı`, targetValue: (value: string) => `Hedef ${value}`,
-    needed: (value: string) => `Kalan değerlendirmelerde en az ${value} ortalama tutturman gerek`, secured: 'Hedef şimdiden garantide',
+    needed: (value: string) => `Kalan değerlendirmelerden ortalama en az ${value} alman gerek`, secured: 'Hedef şimdiden garantide',
     impossible: 'Bu hedefe artık ulaşılamıyor', noWeights: 'Gereken notu görmek için ağırlıkları gir',
     weightWarning: (value: string) => `Ağırlıkların toplamı %${value}. Toplam %100 olmalı.`,
     partName: 'Değerlendirme', weight: 'Ağırlık (%)', score: 'Not', date: 'Tarih',

@@ -31,7 +31,7 @@ try {
     en: ['Preview', 'Preview Work', 'Add calendar', 'All day', 'Source time zone: Asia/Tokyo', 'UTC',
       'Floating, uses your time zone', 'Unknown zone, treated as Europe/Istanbul'],
     tr: ['Önizle', 'Work takvimini önizle', 'Takvimi ekle', 'Tüm gün', 'Kaynak saat dilimi: Asia/Tokyo', 'UTC',
-      'Saat dilimi belirtilmemiş, senin saat dilimin kullanılıyor', 'Bilinmeyen saat dilimi, Europe/Istanbul olarak yorumlandı'],
+      'Kaynakta saat dilimi yok. Cihazının saat dilimi kullanılıyor', 'Bilinmeyen saat dilimi, Europe/Istanbul olarak yorumlandı'],
   })) {
     const api = await demoAccount(client(server.url), { lang, timeFormat: '24h' });
     const context = await browser.newContext({ timezoneId, viewport: lang === 'tr' ? { width: 390, height: 844 } : { width: 1440, height: 900 } });

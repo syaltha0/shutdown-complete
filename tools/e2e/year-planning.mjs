@@ -20,8 +20,8 @@ const WORDS = {
     review: d => `Next review ${d}`, carry: 'Carry forward unfinished goals', from: q => `from ${q}`, checkin: 'Check in', nothing: 'Nothing will be added',
     done: d => `Checked in ${d}`, heavy: 'Heavy', rest: 'Rest', skip: 'Skip for now', confirm: 'Confirm check-in', save: 'Save' },
   tr: { locale: 'tr-TR', intention: 'Yıl niyeti', add: 'Yıl niyeti ekle', less: 'Neyi daha az yapacağım?',
-    prompts: ['Bu yılı anlamlı kılan ne olurdu?', 'İlerlemeyi ne gösterirdi?'], linked: n => `${n} çeyrek hedefi bağlı`,
-    review: d => `Sonraki gözden geçirme ${d}`, carry: 'Bitmemiş hedefleri devret', from: q => `${q} çeyreğinden`, checkin: 'Değerlendir',
+    prompts: ['Bu yılı senin için ne anlamlı kılar?', 'İlerlemeyi ne gösterirdi?'], linked: n => `${n} çeyrek hedefi bağlı`,
+    review: d => `Sonraki gözden geçirme: ${d}`, carry: 'Bitmemiş hedefleri devret', from: q => `Kaynak: ${q}`, checkin: 'Değerlendir',
     nothing: 'Hiçbir şey eklenmeyecek', done: d => `${d} tarihinde değerlendirildi`, heavy: 'Yoğun', rest: 'Dinlenme', skip: 'Şimdilik geç',
     confirm: 'Değerlendirmeyi onayla', save: 'Kaydet' },
 };

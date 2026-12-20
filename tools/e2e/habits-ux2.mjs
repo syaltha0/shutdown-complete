@@ -79,12 +79,12 @@ try {
  assert.equal(dts[1],'En iyi seri');
  await read.locator('.hv-stat-help button').click();
  const stat30=await read.locator('.hv-stats > div').nth(2).innerText();
- assert.match(stat30,/Son 30 gün/);assert.match(stat30,/\d+ planlı gün içinde \d+/);assert.match(stat30,/dışarıda kalan gün yok|gün atlandı/);
+ assert.match(stat30,/Son 30 gün/);assert.match(stat30,/\d+ planlı gün içinde \d+/);assert.match(stat30,/hesap dışında kalan gün yok|dışarıda kalan gün yok|gün atlandı/);
  assert.ok(await read.locator('.hv-stat-note').isVisible());
- assert.match(await read.locator('.hv-stat-note').innerText(),/tamamlanan ÷ planlı gün/);
+ assert.match(await read.locator('.hv-stat-note').innerText(),/tamamlanan gün sayısının planlı gün sayısına/);
  const expectDone=Array.from({length:30},(_,i)=>shift(t,i-29)).filter(d=>{const n=Math.round((Date.parse(d)-Date.parse(first))/864e5);return d!==t&&n%3!==0}).length;
  const got=Number(stat30.match(/içinde (\d+)/)[1]);assert(Math.abs(got-expectDone)<=1,`numerator ${got} vs ${expectDone}`);
- assert.match(await read.locator('.hv-milestone').innerText(),/Yüklü geçmişte \d+ kez tamamlandı/);
+ assert.match(await read.locator('.hv-milestone').innerText(),/Gösterilen dönemde \d+ kez tamamlandı/);
  const month=read.locator('.hv-month').last();await month.focus();
  assert.match(await month.getAttribute('aria-label'),/ay henüz bitmedi/);
  assert.equal(await month.locator('.hv-month-detail').isVisible(),true,'monthly value shows on focus');
