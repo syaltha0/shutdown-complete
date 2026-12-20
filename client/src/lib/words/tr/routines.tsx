@@ -3,7 +3,7 @@ import type { routines as EnglishArea } from '../en/routines';
 
 export const routines: typeof EnglishArea = {
   routines: {
-    pushTitle: 'Rutin zamanı', pushOne: 'Şimdi için planlı bir rutinin var.', pushMany: 'Şimdi için planlı {n} rutinin var.',
+    pushTitle: 'Rutin zamanı', pushOne: 'Rutin zamanı geldi.', pushMany: '{n} rutinin zamanı geldi.',
     title: 'Rutinler',
     today: 'Bugünün rutinleri',
     startRoutine: (name) => `${name} rutinini başlat`,
@@ -11,7 +11,7 @@ export const routines: typeof EnglishArea = {
     addedToToday: 'Rutin bugüne eklendi.',
     addedOverlap: 'Rutin bugüne eklendi. Başka bir blokla çakışıyor.',
     viewToday: 'Bugünü aç',
-    empty: 'Tekrar tekrar yaptığın adımları kaydet ya da bir örnekle başla.',
+    empty: 'Düzenli yaptığın işleri adım adım kaydet veya bir örnekle başla.',
     newRoutine: 'Yeni rutin',
     scratch: 'Sıfırdan başla',
     edit: 'Düzenle',
@@ -34,8 +34,8 @@ export const routines: typeof EnglishArea = {
     deleteRoutine: 'Rutini sil',
     deletePrompt: (name) => `“${name}” rutini ve tamamlama geçmişi silinsin mi?`,
     stepsLabel: 'Adımlar', untitledStep: 'Adsız adım',
-    todayTitle: 'Bugün', todayNone: 'Bugüne planlı rutin yok.', todayAnytime: 'Gün içinde',
-    todayProgress: (done: number, total: number) => `${total} rutinden ${done} tanesi yapıldı`,
+    todayTitle: 'Bugün', todayNone: 'Bugün için planlanan rutin yok.', todayAnytime: 'Gün içinde',
+    todayProgress: (done: number, total: number) => `${total} rutinin ${done} tanesi tamamlandı`,
     todayStates: { done: 'Yapıldı', next: 'Sırada', late: 'Saati geçti', later: 'Sonra' },
     startNamed: (name: string) => `${name} rutinini başlat`,
     doneToday: 'Bugün tamamlandı',

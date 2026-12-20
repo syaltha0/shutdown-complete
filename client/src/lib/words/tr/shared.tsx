@@ -5,7 +5,7 @@ export const shared: typeof EnglishArea = {
  historySearch: {scope: 'Arama kapsamı', clear: 'Aramayı temizle', noMatch: (kind: string) => `“${kind}” türünde sonuç bulunamadı.`, sub:'Notlarında, planlarında, görevlerinde ve kartlarında ara.',count:(n: number) => `${n} sonuç`,title:'Arama',history:'Geçmişte',placeholder:'Geçmişte ara',hint:'En az iki karakter yaz.',none:'Sonuç yok. Başka bir kelime dene.',loading:'Aranıyor…',error:'Arama yapılamadı. Tekrar dene.',all:'Tümü',undated:'Tarihsiz',more:'Tüm sonuçları gör',kinds:{'day-note':'Gün notu',note:'Not',block:'Blok',task:'Günün görevi',goal:'Hedef',inbox:'Listedeki görev',list:'Liste',card:'Kart',countdown:'Sayaç',exam:'Sınav',grades:'Ders notları',routines:'Rutinler',bills:'Faturalar'}},
  sectionNav: "Bölümler", 
  uiux: {"yearScroll":"Ocak–Aralık · Yılı görmek için yana kaydır. Ayrıntılar için bir gün seç.","advanced":"Diğer görev seçenekleri","scroll":"Diğer ayarlar için kaydır"},
- dayOff: {mark: 'İzinli olarak işaretle', summary: (n: number) => `Bu ay izinler: ${n}`, "end":"Gün sonu","title":"Tatil / izin","make":"Bu günü izinli yap","remove":"İzni kaldır","select":"Günleri seç","name":"Ad (isteğe bağlı)"},
+ dayOff: {mark: 'İzinli olarak işaretle', summary: (n: number) => `Bu ayki izin günleri: ${n}`, "end":"Gün sonu","title":"Tatil / izin","make":"Bu günü izin günü yap","remove":"İzni kaldır","select":"Günleri seç","name":"Ad (isteğe bağlı)"},
  scheduleExceptions: {"title":"İstisnalar","from":"Başlangıç","to":"Bitiş","label":"Ad","all":"Tüm tekrarlar","selected":"Seçili tekrarlar","add":"İstisna ekle","remove":"İstisnayı sil","affected":"Etkilenen günler","lessons":"blok","noClasses":"Ders yok"},
   palette: { syntax: 'Git: 12 Kasım ya da hafta 47 · Blok 15:00 1s derin Taslak · Görev ekle: Rapor yarın 10:00 · Yakala: Bir fikir', sections: {"workday":"Ayarlar: Çalışma saatleri, gün başlangıcı ve kapasite","notifications":"Ayarlar: Bildirimler","focus":"Odak ayarları","data":"Ayarlar: Veriler"},"title":"Komut paleti","placeholder":"Komut veya tarih ara…","none":"Komut bulunamadı","task":"Görev ekle","capture":"Yakala","date":"Tarihe git","start":"Odak başlat","pause":"Odağı duraklat","resume":"Odağa devam et","skip":"Aşamayı atla","reset":"Döngüyü sıfırla","theme":"Temayı değiştir","motion":"Azaltılmış hareketi değiştir","error":"Kaydedilemedi. Yeniden dene.","preview":"Önizleme","go":"Git","add":"Ekle","blockWord":"Blok","taskWord":"Görev","added":(what: string) => `Eklendi: ${what}`,"taskAliases":["task","add task","görev ekle"],"captureAliases":["capture","yakala"]},
   publication: {
@@ -42,7 +42,7 @@ export const shared: typeof EnglishArea = {
     notes: 'Notlar',
     goals: 'Hedefler',
     focusCsvTitle: 'Odak oturumları (CSV)',
-    focusCsvAbout: 'Seçilen tarih aralığındaki zamanlayıcı ve elle girilen odak oturumları.',
+    focusCsvAbout: 'Seçilen tarih aralığında zamanlayıcıyla kaydedilen ve elle eklenen odak oturumları.',
     focusCsvFrom: 'Başlangıç tarihi',
     focusCsvTo: 'Bitiş tarihi',
     focusCsvDownload: 'Odak CSV indir'
@@ -60,12 +60,12 @@ export const shared: typeof EnglishArea = {
   stepsChip: (d, n) => `${n} adımın ${d} tanesi bitti`, stepsOf: (t) => `${t} adımları`,
   stepPh: 'Daha küçük bir adım', addStepTo: (t) => `${t} için adım ekle`,
   linkPartOf: 'Bağlı olduğu', linkPartOfLevel: (l) => `Bağlı olduğu ${l}`, linkTie: (l) => `Bir ${l} bağla`,
-  linkNoChoices: (l) => `Henüz yazılmış bir ${l} yok. Önce orada yaz, sonra buna bağla.`, linkUntie: 'Bağlantıyı kaldır',
+  linkNoChoices: (l) => `Henüz bir ${l} yok. Önce ilgili ekranda oluştur, sonra buraya bağla.`, linkUntie: 'Bağlantıyı kaldır',
   linkDownTitle: 'Alt parçaları', linkDownAria: (d, n) => `${n} parçaya bölündü, ${d} tanesi bitti`,
-  linkBreak: 'Bir alt ölçeğe böl', linkAddTo: (w) => `${w} planına ekle`, linkCard: 'Pano kartı',
+  linkBreak: 'Daha küçük adımlara böl', linkAddTo: (w) => `${w} planına ekle`, linkCard: 'Pano kartı',
   levels: { quarter: 'çeyrek hedefi', month: 'ay hedefi', week: 'hafta işi', year: 'yıl niyeti' },
   loading: 'Planlayıcın açılıyor…',
-  unreachable: 'Planlayıcının sunucusu yanıt vermiyor. Açılıyor ya da kapalı olabilir; bu sayfa kendiliğinden tekrar dener.',
+  unreachable: 'Planlayıcının sunucusu yanıt vermiyor. Sunucu açılıyor ya da kapalı olabilir. Bu sayfa yeniden bağlanmayı deneyecek.',
   nav: { grades: 'Ders notları', timeReport: 'Zaman raporu', routines: 'Rutinler', bills: 'Faturalar', year: 'Yıl', home: 'Genel bakış', inbox: 'Görevler', countdown: 'Geri sayım', boards: 'Panolar', today: 'Bugün', week: 'Hafta', month: 'Ay', quarter: 'Çeyrek', focus: 'Odak', habits: 'Alışkanlıklar', metrics: 'Metrikler', shutdown: 'Kapanış', settings: 'Ayarlar', more: 'Daha fazla' },
 
   save: { loading: 'Yükleniyor…', saved: 'Kaydedildi', saving: 'Kaydediliyor…', unsaved: 'Kaydediliyor…', error: 'Kaydedilmedi', conflict: 'Başka cihazdan güncellendi', offline: 'Çevrimdışı' },
@@ -93,5 +93,5 @@ export const shared: typeof EnglishArea = {
 
   more: 'Daha fazla', close: 'Kapat',
   undo: 'Geri al', deleted: (what) => `Silindi: ${what}`, metricWord: 'metrik',
-  needsAttention: (n) => `Sunucu ayarlarında seni bekleyen ${n} şey var`,
+  needsAttention: (n) => `Sunucu ayarlarında ilgilenmen gereken ${n} konu var`,
 };

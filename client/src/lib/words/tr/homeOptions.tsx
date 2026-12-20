@@ -10,7 +10,7 @@ export const homeOptions: typeof EnglishArea = {
     hello: { next: 'Sıradakiler', week: 'Bu hafta', summary: 'Gün özeti' },
     timeline: { work: 'Mesai', now: 'Şimdi civarı', day: 'Bütün gün' },
     focus: { ring: 'Halka', number: 'Sayı', next: 'Sıradaki derin blok', sessions: 'Oturumlar' },
-    streak: { days: 'Gün kareleri', stats: 'Ay ve en iyi', action: 'Kapanış bağlantısı' },
+    streak: { days: 'Gün kareleri', stats: 'Bu ay ve en iyi seri', action: 'Kapanış bağlantısı' },
     recent: { focus: 'Odak', tasks: 'Biten görevler', bars: 'Çubuk', list: 'Liste' },
     weeksLook: { heat: 'Isı haritası', bars: 'Haftalık çubuklar' },
     habits: { week: 'Son yedi gün', run: 'Seriler', due: 'Yalnız bugünküler' },

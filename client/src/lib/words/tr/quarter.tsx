@@ -18,7 +18,7 @@ export const quarter: typeof EnglishArea = {
     label: count => count ? `Ara notlar (${count})` : 'Ara notlar',
     add: 'Ara not ekle', date: 'Ara not tarihi', note: 'Ara not', edit: 'Düzenle', remove: 'Kaldır',
     editEntry: text => `Ara notu düzenle: ${text}`,
-    recorded: (done, total) => `Not eklenirken bağlı ${total} işin ${done} tanesi tamamlanmıştı`,
+    recorded: (done, total) => `Not eklendiğinde bağlı ${total} işin ${done} tanesi tamamlanmıştı`,
   },
   seasonFor: 'Çeyrek hedefleri',
   goalsMeta: 'Bu çeyrek için üç ila beş hedef seç',
