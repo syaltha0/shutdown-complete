@@ -64,6 +64,11 @@
   and the server checks the same. Turning on the strong rules asks you to meet them first; everyone else whose password
   does not meet them picks a new one at their next sign-in.
 - **Light and dark**, or whatever the device is set to; animations on, reduced, or as the system says. Pages slide toward the next or previous day, week or month, and overview cards glide while you arrange them.
+- **Accessible** — every screen works from the keyboard, starting with a *Skip to main content* link; the tab title
+  names the screen; names of blocks, habits and chart bars start with what they show (so voice control can reach
+  them); text keeps 4.5:1 contrast in both themes; charts and heat maps stay visible in high-contrast mode, and
+  secondary text darkens when the system asks for more contrast. The screens reflow at 320 px and hold up with larger
+  text spacing. An axe-core WCAG 2.2 A/AA check runs in the test suite.
 - **Installable** on a phone or desktop (a PWA): it opens in its own window, shows your last plan without a
   connection and notifies you when a focus session ends.
 - **Week in review** — a page for each finished week (`/review/<week>`): planned against done, focus and deep time,
