@@ -194,7 +194,12 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
-app.get('/api/health', (c) => c.json({ ok: true }));
+// Liveness that also proves the database answers (a cheap count), so a container health check notices a broken or
+// locked database; it says nothing more, since anyone may call it.
+app.get('/api/health', (c) => {
+  try { db.users.count(); return c.json({ ok: true }); }
+  catch { return c.json({ ok: false }, 503); }
+});
 
 // The task lists over CalDAV for phone and desktop task apps (caldav.mjs); they sign in with app passwords.
 app.all('/dav', (c) => c.redirect('/dav/', 301));
