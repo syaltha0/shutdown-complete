@@ -36,7 +36,7 @@ jobs:
         run: npm run test:e2e
       - name: Keep the per-file e2e logs when the suite fails
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-logs
           path: reports/tmp-e2e/
