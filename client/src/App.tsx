@@ -1,4 +1,6 @@
 import { containOverlayTab, OverlayDialog } from './components/OverlayDialog';
+import { setPageTitle } from './lib/pageTitle';
+import { fmtDay } from './lib/dates';
 import { setNotificationSettings } from './lib/pwa';
 import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { api, isActiveAccount, signedOut, type AuthState, type User } from './lib/api';
@@ -344,6 +346,11 @@ function Shell() {
   const r = route(path, settings.startScreen);
   const dayCanvas = r?.el.type === Day;
   const T = useT();
+  // the tab says which screen this is (lib/pageTitle.ts); a day keeps its date in the name
+  const screenName = !r ? '' : r.nav === 'day' && DATE.test(path.split('/')[2] ?? '') ? fmtDay(path.split('/')[2], { weekday: 'long', day: 'numeric', month: 'long' })
+    : r.nav === 'day' ? T.nav.today : r.nav === 'search' ? T.historySearch.title : r.nav === 'agenda' ? T.calendarViews.agenda
+    : (T.nav as Record<string, string>)[r.nav] ?? '';
+  useEffect(() => { setPageTitle(screenName || undefined); }, [screenName]);
   const [palette, setPalette] = useState(false);
   const [capture, setCapture] = useState(false);
   const [captured, setCaptured] = useState(false);

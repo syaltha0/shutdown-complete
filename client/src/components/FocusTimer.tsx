@@ -1,4 +1,5 @@
 import { FocusRoom } from './FocusRoom';
+import { timerTitle } from '../lib/pageTitle';
 import { showNotification } from '../lib/pwa';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
@@ -194,7 +195,8 @@ export function FocusRunner() {
 
   // the tab title keeps the clock: written straight to the document once a second, not through a render
   useEffect(() => {
-    if (!a) { document.title = 'Shutdown Complete'; return; }
+    if (!a) { timerTitle(false); return; }
+    timerTitle(true);
     const name = a.phase === 'focus' ? a.label || T.freeFocus : T.phase[a.phase];
     const write = () => { document.title = `${mmss(a.countUp && a.phase === 'focus' ? secondsElapsed(a) : secondsLeft(a))} · ${name}`; };
     write();

@@ -79,6 +79,15 @@ try {
     check('a last-days row is named starting with what it shows', name.startsWith(shown.split(' ').slice(0, 2).join(' ')), `${name} / ${shown}`);
   }
   await listCtx.close();
+  // 5. the tab names the screen (WCAG 2.4.2)
+  const tctx = await browser.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Istanbul' });
+  await tctx.addCookies([cookie]);
+  const tp = await tctx.newPage();
+  const titleOf = async (path, ready) => { await tp.goto(server.url + path); await tp.locator(ready).first().waitFor(); await tp.waitForFunction(() => document.title.includes(' · ')); return tp.title(); };
+  check('Tasks names itself in the tab', (await titleOf('/tasks', 'main h1')) === 'Tasks · Shutdown Complete');
+  check('Habits names itself in the tab', (await titleOf('/habits', 'main h1')) === 'Habits · Shutdown Complete');
+  check('a day names its date in the tab', /^Wednesday 16 December · Shutdown Complete$/.test(await titleOf('/day/' + today, '.col.active')));
+  await tctx.close();
   console.log(`${passed} passed`);
 } finally {
   await browser?.close();
