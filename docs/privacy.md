@@ -50,7 +50,7 @@ Only what you set up:
 - **Metrics**, only if you set `METRICS_TOKEN`: installation totals (accounts, database size, backups, responses by
   status) for your own Prometheus; nothing about any person.
 
-Fonts and all other assets are served by the installation itself.
+Fonts and all other assets are served by the installation itself. Every page asks search engines not to index it (robots.txt and an `X-Robots-Tag` header).
 
 ## Deleting an account
 

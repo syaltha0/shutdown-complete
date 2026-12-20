@@ -53,6 +53,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Pages refuse browser features the planner does not use (payment, USB, serial,
   Bluetooth, Topics) and responses are same-origin only; the Compose files drop
   all Linux capabilities.
+- Search engines are asked to stay out (robots.txt and `X-Robots-Tag: noindex`), so an
+  installation's sign-in page does not show up in search results.
 - Weekly review delivery logs the account id instead of the e-mail address. A new
   privacy page documents what an installation stores, logs and sends.
 - Calendar subscriptions share bills and assessments only when the owner enables their respective options.

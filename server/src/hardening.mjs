@@ -40,6 +40,8 @@ export function securityHeaders({ appUrl = '' } = {}) {
     c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()');
     // its responses are for its own pages; calendar apps fetch the feeds server to server, where this does not apply
     c.header('Cross-Origin-Resource-Policy', 'same-origin');
+    // a private planner: its sign-in page and feed links should not show up in search results (robots.txt says the same)
+    c.header('X-Robots-Tag', 'noindex, nofollow');
     c.header('Cross-Origin-Opener-Policy', 'same-origin');
     if (/^text\/html/i.test(c.res.headers.get('content-type') || '')) c.header('Content-Security-Policy', csp);
     // API answers and CalDAV task data are private; ETags still let DAV clients sync without a cache
