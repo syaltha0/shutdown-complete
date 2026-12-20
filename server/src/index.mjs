@@ -197,10 +197,12 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
+// Prometheus metrics for operators, only when METRICS_TOKEN is set (see server/src/metrics.mjs). Not /metrics: that is
+// the planner's own Metrics page. Registered before the session check below; the bearer token is its own check.
+app.get('/api/metrics', (c) => stats.route(c));
+
 // Liveness that also proves the database answers (a cheap count), so a container health check notices a broken or
 // locked database; it says nothing more, since anyone may call it.
-// Prometheus metrics for operators, only when METRICS_TOKEN is set (see server/src/metrics.mjs)
-app.get('/metrics', (c) => stats.route(c));
 
 app.get('/api/health', (c) => {
   try { db.users.count(); return c.json({ ok: true }); }

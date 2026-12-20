@@ -23,19 +23,19 @@ async function start(t, env = {}) {
   return url;
 }
 
-test('/metrics does not exist unless METRICS_TOKEN is set', async (t) => {
+test('/api/metrics does not exist unless METRICS_TOKEN is set', async (t) => {
   const url = await start(t);
-  assert.equal((await fetch(`${url}/metrics`)).status, 404);
-  assert.equal((await fetch(`${url}/metrics`, { headers: { authorization: 'Bearer anything' } })).status, 404);
+  assert.equal((await fetch(`${url}/api/metrics`)).status, 404);
+  assert.equal((await fetch(`${url}/api/metrics`, { headers: { authorization: 'Bearer anything' } })).status, 404);
 });
 
-test('/metrics needs the token and reports only installation totals', async (t) => {
+test('/api/metrics needs the token and reports only installation totals', async (t) => {
   const url = await start(t, { METRICS_TOKEN: 'scrape-me-0123456789' });
-  assert.equal((await fetch(`${url}/metrics`)).status, 401);
-  assert.equal((await fetch(`${url}/metrics`, { headers: { authorization: 'Bearer wrong' } })).status, 401);
+  assert.equal((await fetch(`${url}/api/metrics`)).status, 401);
+  assert.equal((await fetch(`${url}/api/metrics`, { headers: { authorization: 'Bearer wrong' } })).status, 401);
   await fetch(`${url}/api/health`);
   await fetch(`${url}/api/does-not-exist`);
-  const res = await fetch(`${url}/metrics`, { headers: { authorization: 'Bearer scrape-me-0123456789' } });
+  const res = await fetch(`${url}/api/metrics`, { headers: { authorization: 'Bearer scrape-me-0123456789' } });
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /^text\/plain; version=0\.0\.4/);
   assert.equal(res.headers.get('cache-control'), 'no-store');

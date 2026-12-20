@@ -117,7 +117,7 @@ every setting are in the [self-hosting guide](docs/self-hosting.md).
 | --- | --- | --- |
 | `BACKUP_KEEP` | `7` | Daily and manual backups combined |
 | `BACKUP_KEEP_EXTRA` | `3` | Separate limits for uploads, compressed pre-restore backups, and uncompressed startup copies |
-| `METRICS_TOKEN` | — | Set to serve Prometheus metrics at `/metrics` to a scraper that sends it as a bearer token; unset, the endpoint does not exist |
+| `METRICS_TOKEN` | — | Set to serve Prometheus metrics at `/api/metrics` to a scraper that sends it as a bearer token; unset, the endpoint does not exist |
 
 ### 2. Build from source
 

@@ -89,6 +89,11 @@ try {
   const home = await raw(srv, '/'), csp = home.headers.get('content-security-policy') || '';
   const html = await home.text();
   check('the page has a content policy that forbids framing and other people\'s scripts', /frame-ancestors 'none'/.test(csp) && /script-src 'self' 'sha256-/.test(csp) && !/script-src[^;]*unsafe-inline/.test(csp) && /object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp));
+  // server routes must not shadow the planner's own pages (the operator metrics live at /api/metrics, not /metrics)
+  for (const page of ['/metrics', '/habits', '/focus', '/settings']) {
+    const r = await fetch(srv.url + page);
+    check(`${page} is the planner's page`, r.ok && /text\/html/.test(r.headers.get('content-type') ?? ''));
+  }
   const robots = await fetch(srv.url + '/robots.txt');
   check('robots.txt keeps search engines out', robots.ok && /text\/plain/.test(robots.headers.get('content-type') ?? '') && /Disallow: \/\s*$/m.test(await robots.text()));
   const health = await fetch(srv.url + '/api/health');

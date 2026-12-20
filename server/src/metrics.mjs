@@ -1,4 +1,4 @@
-// Optional Prometheus metrics for operators: off unless METRICS_TOKEN is set, then served at GET /metrics to a
+// Optional Prometheus metrics for operators: off unless METRICS_TOKEN is set, then served at GET /api/metrics to a
 // scraper that sends `Authorization: Bearer <token>`. Only totals about the installation itself — no names, e-mail
 // addresses, documents, IP addresses or per-account figures.
 import { statSync } from 'node:fs';
@@ -48,7 +48,7 @@ export function metrics({ token, db, backups, dbFile, version, now = () => Date.
     return lines.join('\n') + '\n';
   };
 
-  /** Route handler for GET /metrics; 404 when metrics are off, so the endpoint does not exist at all. */
+  /** Route handler for GET /api/metrics; 404 when metrics are off, so the endpoint does not exist at all. */
   const route = (c) => {
     if (!expected) return c.notFound();
     if (!allowed(c.req.header('authorization'))) return c.text('Unauthorized\n', 401, { 'WWW-Authenticate': 'Bearer' });
