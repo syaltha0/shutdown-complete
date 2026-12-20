@@ -7,7 +7,8 @@ const server = await startServer();
 let browser;
 const check = (condition, label) => { assert.ok(condition, label); console.log('PASS ' + label); };
 const wait = async (condition, label) => {
-  for (let i = 0; i < 100; i++) {
+  // 20 s, not a count of tries: next to five other browsers in the full suite a write can take longer than 8 s
+  for (const end = Date.now() + 20_000; Date.now() < end;) {
     if (await condition()) return;
     await new Promise((resolve) => setTimeout(resolve, 80));
   }
