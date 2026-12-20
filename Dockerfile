@@ -1,5 +1,5 @@
 # --- build the client ---
-FROM node:24-slim AS build
+FROM node:25-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY client/package.json client/
@@ -13,7 +13,7 @@ RUN npm run build -w client
 RUN rm -rf node_modules && npm ci --omit=dev -w server && npm cache clean --force
 
 # --- run the server ---
-FROM node:24-slim
+FROM node:25-slim
 ENV NODE_ENV=production \
     PORT=3000 \
     DATA_DIR=/data \
