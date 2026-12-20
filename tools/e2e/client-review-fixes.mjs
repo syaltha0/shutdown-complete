@@ -87,6 +87,13 @@ try {
   check('Tasks names itself in the tab', (await titleOf('/tasks', 'main h1')) === 'Tasks · Shutdown Complete');
   check('Habits names itself in the tab', (await titleOf('/habits', 'main h1')) === 'Habits · Shutdown Complete');
   check('a day names its date in the tab', /^Wednesday 16 December · Shutdown Complete$/.test(await titleOf('/day/' + today, '.col.active')));
+  // 6. the skip link (WCAG 2.4.1)
+  await tp.goto(server.url + '/tasks'); await tp.locator('main h1').first().waitFor();
+  await tp.keyboard.press('Tab');
+  const skip = tp.locator('.skip-link');
+  check('the first Tab reaches the skip link, which shows itself', await skip.evaluate((el) => el === document.activeElement) && (await skip.boundingBox()).y >= 0);
+  await tp.keyboard.press('Enter');
+  check('the skip link moves focus to the screen', await tp.evaluate(() => document.activeElement?.id === 'main'));
   await tctx.close();
   console.log(`${passed} passed`);
 } finally {

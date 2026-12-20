@@ -450,6 +450,8 @@ function Shell() {
 
   return (
     <div className={`app app-rail-${railMode(settings) === 'open' ? 'labels' : railMode(settings)}`}>
+      {/* first stop for the keyboard: past the menu straight to the screen (WCAG 2.4.1) */}
+      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>{T.skipToMain}</a>
       <nav className={`rail${personaItems.length ? ' rail-expanded' : ''}${railRest ? ' rail-rest' : ''}`} aria-label="Shutdown Complete"
         onClick={event => { if (railMode(settings) === 'hover' && (event.target as Element).closest('a, button')) setRailRest(true); }}
         onPointerLeave={() => setRailRest(false)}>
@@ -494,7 +496,7 @@ function Shell() {
         {phoneMore.map((x) => link(x, 'more-item'))}
       </OverlayDialog>
 
-      <main className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
+      <main id="main" tabIndex={-1} className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
         <SyncDetailsProvider>
           <CanvasNotices path={path} grouped={dayCanvas} />
           <Suspense fallback={<ScreenLoading />}>{r && on(r.nav) && r.el}<Stagger key={path} /></Suspense>

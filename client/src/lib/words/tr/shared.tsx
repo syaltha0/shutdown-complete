@@ -66,6 +66,7 @@ export const shared: typeof EnglishArea = {
   levels: { quarter: 'çeyrek hedefi', month: 'ay hedefi', week: 'hafta işi', year: 'yıl niyeti' },
   loading: 'Planlayıcın açılıyor…',
   unreachable: 'Planlayıcının sunucusu yanıt vermiyor. Sunucu açılıyor ya da kapalı olabilir. Bu sayfa yeniden bağlanmayı deneyecek.',
+  skipToMain: 'Ana içeriğe geç',
   nav: { grades: 'Ders notları', timeReport: 'Zaman raporu', routines: 'Rutinler', bills: 'Faturalar', year: 'Yıl', home: 'Genel bakış', inbox: 'Görevler', countdown: 'Geri sayım', boards: 'Panolar', today: 'Bugün', week: 'Hafta', month: 'Ay', quarter: 'Çeyrek', focus: 'Odak', habits: 'Alışkanlıklar', metrics: 'Metrikler', shutdown: 'Kapanış', settings: 'Ayarlar', more: 'Daha fazla' },
 
   save: { loading: 'Yükleniyor…', saved: 'Kaydedildi', saving: 'Kaydediliyor…', unsaved: 'Kaydediliyor…', error: 'Kaydedilmedi', conflict: 'Başka cihazdan güncellendi', offline: 'Çevrimdışı' },
