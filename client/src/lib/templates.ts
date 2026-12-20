@@ -11,12 +11,12 @@ export const weekdayIndex = (date: string) => (new Date(`${date}T12:00:00`).getD
 
 export type TemplateBlockStatus = 'add' | 'before-floor' | 'overlap';
 
-export interface TemplateBlockOutcome {
+interface TemplateBlockOutcome {
   block: DayTemplate['blocks'][number];
   status: TemplateBlockStatus;
 }
 
-export interface TemplatePlan {
+interface TemplatePlan {
   outcomes: TemplateBlockOutcome[];
   toAdd: DayTemplate['blocks'][number][];
 }

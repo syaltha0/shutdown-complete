@@ -1,6 +1,6 @@
 // Diagnostics contain no transport messages, addresses or credentials.
-export const SYNC_HISTORY_LIMIT = 10;
-export const syncText = value => String(value ?? '').replace(/(?:https?:\/\/|www\.)\S+/gi, '[redacted]').replace(/[\r\n\t]/g, ' ').slice(0, 80);
+const SYNC_HISTORY_LIMIT = 10;
+const syncText = value => String(value ?? '').replace(/(?:https?:\/\/|www\.)\S+/gi, '[redacted]').replace(/[\r\n\t]/g, ' ').slice(0, 80);
 export function countSyncOperation(list, operation) {
   if (!['received', 'sent', 'deleted', 'skipped'].includes(operation)) throw new Error('operation');
   list[operation]++;

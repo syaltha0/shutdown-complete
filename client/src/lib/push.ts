@@ -3,7 +3,7 @@ import { api, ApiError } from './api';
 import type { Words } from './words/en';
 
 /** What the service worker needs to word each notification, in the language of the app (it cannot load the app's words). */
-export function pushWords(T: Words) {
+function pushWords(T: Words) {
   const p = T.notif.push;
   return {
     block: { title: T.remindTitle, body: T.pushBody },

@@ -47,7 +47,7 @@ export function validSubscription(b) {
 }
 
 // ---- what is sent, and when: pure helpers (unit tested) ----
-export const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_PLANNED = 240;           // the longest a focus phase can run (client/src/lib/focus.ts)
 const LATE = 15 * 60_000;          // a phase that ended longer ago than this is not announced any more
 const DAILY_WINDOW = 20;           // minutes after its time that a morning or evening reminder may still go out
@@ -69,7 +69,7 @@ export function closingTime(settings) {
 }
 
 /** The work days (0 = Sunday … 6): the chosen ones, else every day for an account that had asked for weekend reminders, else Monday to Friday. */
-export function workDaysOf(settings) {
+function workDaysOf(settings) {
   if (Array.isArray(settings?.workDays)) return [...new Set(settings.workDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
   return settings?.notify?.weekends === true ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
 }
@@ -121,7 +121,7 @@ export function habitsDue(settings, date, minute, dayOf) {
 }
 
 /** Routines to remind of now: suggested for this weekday (Monday = 0) at a time that has just come, not yet done today (pure; unit tested). */
-export function routinesDue(doc, date, minute, weekday) {
+function routinesDue(doc, date, minute, weekday) {
   const done = new Set(Array.isArray(doc?.log?.[date]) ? doc.log[date] : []);
   return (Array.isArray(doc?.routines) ? doc.routines : []).filter((r) => {
     if (!r || typeof r.time !== 'string' || !/^\d{2}:\d{2}$/.test(r.time) || !Array.isArray(r.days) || !r.days.includes(weekday)) return false;

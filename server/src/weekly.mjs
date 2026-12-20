@@ -7,7 +7,7 @@ const at = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(
 const addDays = (s, n) => { const d = at(s); d.setDate(d.getDate() + n); return iso(d); };
 
 /** The ISO week of a day (2026-W44). */
-export function weekOf(s) {
+function weekOf(s) {
   const d = at(s);
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 3);
   const y = d.getFullYear(), ft = new Date(y, 0, 4, 12);
@@ -15,7 +15,7 @@ export function weekOf(s) {
   return `${y}-W${pad(1 + Math.round((d - ft) / 6048e5))}`;
 }
 /** Its Monday. */
-export function weekStart(id) {
+function weekStart(id) {
   const [y, w] = id.split('-W').map(Number);
   const jan4 = new Date(y, 0, 4, 12);
   jan4.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7) + (w - 1) * 7);

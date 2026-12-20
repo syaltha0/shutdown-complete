@@ -6,7 +6,7 @@ import { useT } from '../../lib/i18n';
 import {  type TaskList, type TaskTemplate, type TaskTemplateItem } from '../../lib/model';
 
 
-export function TemplatePreview({ items }: { items: TaskTemplateItem[] }) {
+function TemplatePreview({ items }: { items: TaskTemplateItem[] }) {
   return <ul>{items.map((item, i) => (
     <li key={i}>
       {item.text}

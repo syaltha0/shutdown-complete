@@ -29,7 +29,7 @@ export function addDays(s: string, n: number): string {
 }
 
 /** ISO week id, e.g. 2026-W43 */
-export type WeekStart = 1 | 0 | 6;
+type WeekStart = 1 | 0 | 6;
 let firstWeekday: WeekStart = 1;
 export const setWeekStart = (value: unknown) => { firstWeekday = value === 0 || value === 6 ? value : 1; };
 
@@ -111,7 +111,7 @@ export function rangeLabel(from: string, to: string): string {
   return `${left}–${right}`;
 }
 
-export type DateFormat = 'language' | 'dmy' | 'mdy' | 'iso';
+type DateFormat = 'language' | 'dmy' | 'mdy' | 'iso';
 let dateFormat: DateFormat = 'language';
 export const setDateFormat = (value?: DateFormat) => { dateFormat = value ?? 'language'; };
 /** Display only: document identifiers and input values remain ISO dates. */
@@ -122,7 +122,7 @@ export function numericDate(s: string): string {
   if (dateFormat === 'iso') return s;
   return parseISODate(s).toLocaleDateString(T().locale);
 }
-export type TimeFormat = '24h' | '12h';
+type TimeFormat = '24h' | '12h';
 let timeFormat: TimeFormat = '24h';
 /** The clock every time in the app is shown on (Settings → Time format); stored times stay "HH:MM". */
 export const setTimeFormat = (f: TimeFormat | undefined) => { timeFormat = f === '12h' ? '12h' : '24h'; };

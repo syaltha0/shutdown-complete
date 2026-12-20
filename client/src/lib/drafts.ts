@@ -20,8 +20,8 @@ export function applyHomeField(value: unknown, field: HomeField, change: { value
   return next;
 }
 
-export const MAX_DRAFTS = 3;
-export const DRAFT_DAYS = 7;
+const MAX_DRAFTS = 3;
+const DRAFT_DAYS = 7;
 
 let owner = '';
 let rev = 0;
@@ -139,7 +139,7 @@ export const liveKeys = () => [...live];
 
 // ---- reading a document the way a person would -------------------------------------------------------------------
 
-export interface DraftWords {
+interface DraftWords {
   blocks: string; tasks: string; notes: string; goals: string; dates: string; items: string; lists: string;
   workday: string; metrics: string; ritual: string; schedule: string; templates: string; other: string;
 }

@@ -7,8 +7,8 @@ import { reducedMotion } from './theme';
 /** Interface animations: either the app setting or the system preference reduces them (as the CSS @media rules do). */
 export const prefersMotion = () => !reducedMotion() && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
-export const EASE_MOVE = 'cubic-bezier(0.76, 0, 0.24, 1)';
+const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const EASE_MOVE = 'cubic-bezier(0.76, 0, 0.24, 1)';
 
 type Box = { x: number; y: number; w: number; h: number };
 const durations = { enter: 240, exit: 170, move: 320 } as const;

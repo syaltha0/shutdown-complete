@@ -132,7 +132,7 @@ export function extendFocus(min = 5, key = dayKey()) {
 }
 
 /** A skipped focus phase that ran no longer than this is dropped without asking and without counting. */
-export const SKIP_FREE_SEC = 60;
+const SKIP_FREE_SEC = 60;
 /** What a skipped focus phase counts for: the time run so far, the whole planned session, or nothing. */
 export type SkipCount = 'elapsed' | 'full' | 'none';
 
@@ -143,7 +143,7 @@ export function skipPlan(a: FocusActive, now = Date.now()) {
 }
 
 /** The longest intent a session keeps. */
-export const INTENT_MAX = 140;
+const INTENT_MAX = 140;
 
 /** Starts the cycle of rounds over: the next focus session is round one again. The logged sessions and totals stay. */
 export function resetCycle(key = dayKey()) {

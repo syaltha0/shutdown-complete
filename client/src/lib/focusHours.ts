@@ -1,20 +1,20 @@
 import type { DayDoc } from './model';
 
-export const FOCUS_HOURS_DAYS = 28;
+const FOCUS_HOURS_DAYS = 28;
 export const FOCUS_HOURS_MIN_SESSIONS = 10;
 
-export interface FocusHourBar {
+interface FocusHourBar {
   hour: number;
   minutes: number;
 }
 
-export interface FocusPeakWindow {
+interface FocusPeakWindow {
   startHour: number;
   endHour: number;
   minutes: number;
 }
 
-export interface FocusHoursResult {
+interface FocusHoursResult {
   sessionCount: number;
   totalMinutes: number;
   hours: number[];

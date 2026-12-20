@@ -7,7 +7,7 @@ export const randomToken = (bytes = 32) => randomBytes(bytes).toString('base64ur
 // ---------- TOTP (RFC 6238: 30-second steps, 6 digits, SHA-1, as every authenticator app expects) ----------
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-export function base32Encode(buf) {
+function base32Encode(buf) {
   let bits = 0, value = 0, out = '';
   for (const byte of buf) {
     value = (value << 8) | byte;

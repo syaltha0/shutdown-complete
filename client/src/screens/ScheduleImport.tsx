@@ -9,7 +9,7 @@ import { uid, type Kind, type Repeat } from '../lib/model';
 import { weekdayNames } from '../lib/templates';
 
 /** A class of a timetable: what, on which weekdays (Monday = 0), from and to (minutes). */
-export interface Slot { title: string; days: number[]; start: number; end: number }
+interface Slot { title: string; days: number[]; start: number; end: number }
 
 // weekday names as people write them, English and Turkish, long and short
 const DAY_WORDS: [RegExp, number][] = [
@@ -36,7 +36,7 @@ function join(slots: { title: string; day: number; start: number; end: number }[
  * A timetable pasted as text: either lines ("Mon 09:00-10:30 Maths", "Pazartesi 09.00 - 10.30 Fizik"), or a table
  * copied from a spreadsheet (a row of weekday names, then rows starting with the hours, a class in each day's column).
  */
-export function parseTimetable(text: string): Slot[] {
+function parseTimetable(text: string): Slot[] {
   const lines = text.split(/\r?\n/).map((l) => l.trimEnd()).filter((l) => l.trim());
   const cells = (l: string) => l.split(/\t|\s{2,}|;|\|/).map((c) => c.trim());
   const head = lines.findIndex((l) => cells(l).filter((c) => dayOf(c) != null).length >= 2);

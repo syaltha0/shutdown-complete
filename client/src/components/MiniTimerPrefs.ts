@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 
 /** Bottom/top, then left/right: 'br' is the bottom right corner. */
 export type Corner = 'br' | 'bl' | 'tl' | 'tr';
-export const CORNERS: Corner[] = ['br', 'bl', 'tl', 'tr'];
+const CORNERS: Corner[] = ['br', 'bl', 'tl', 'tr'];
 const CORNER_KEY = 'sc-mini-corner';
 
 export function readCorner(): Corner {

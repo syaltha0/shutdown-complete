@@ -3,7 +3,7 @@ import { activeColumn, KIND_IDS, type Block, type DayDoc, type Kind } from './mo
 export type ReportRange = { from: string; to: string };
 export type ReportNow = { day: string; minutes: number };
 
-export type ReportBlock = Pick<Block, 'start' | 'end' | 'label' | 'kind'> & {
+type ReportBlock = Pick<Block, 'start' | 'end' | 'label' | 'kind'> & {
   date: string;
   subject: string;
   minutes: number;

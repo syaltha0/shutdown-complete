@@ -12,7 +12,7 @@ import { IconX } from './Icons';
 const minutesLeft = (r: { startsAt: string; minutes: number }) => Math.max(0, Math.ceil((Date.parse(r.startsAt) + r.minutes * 60_000 - Date.now()) / 60_000));
 
 /** Join a shared session: this person's timer starts at the room's start, so everyone's ends together. */
-export async function joinRoom(r: RoomInfo, fallback: string) {
+async function joinRoom(r: RoomInfo, fallback: string) {
   const room = await api.joinRoom(r.id);
   await startFocus({ blockId: null, label: room.label || fallback, minutes: room.minutes, startedAt: room.startsAt, roomId: room.id });
   refreshSocial();

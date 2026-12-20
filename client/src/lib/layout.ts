@@ -11,7 +11,7 @@ export type BusyCalendarEvent = Interval & {
   title?: string;
 };
 
-export type MaterializedSource = {
+type MaterializedSource = {
   calendar: string;
   uid: string;
   date?: string;
@@ -142,7 +142,7 @@ export function suggestBlockStart(
   return { start: fallback, end: Math.min(end, fallback + length), noGap: true };
 }
 
-export type MoveBlockResult<T extends Interval & { id: string }> =
+type MoveBlockResult<T extends Interval & { id: string }> =
   | { ok: true; block: T; start: number; end: number; snapped: boolean; sourceBlocks: T[]; targetBlocks: T[] }
   | { ok: false; reason: 'not-future' | 'not-found' | 'no-slot' };
 

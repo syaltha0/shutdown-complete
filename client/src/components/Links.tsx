@@ -23,7 +23,7 @@ export function whereOf(key: string, T: TT) {
   return key;
 }
 /** The screen a document key is shown on. */
-export const hrefOf = (key: string) => { const [kind, id] = key.split(':'); return `/${kind}/${id}`; };
+const hrefOf = (key: string) => { const [kind, id] = key.split(':'); return `/${kind}/${id}`; };
 
 /**
  * What an item is part of: once tied, a chip with the plan above (click to change); untied, a quiet button on the

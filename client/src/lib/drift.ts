@@ -16,7 +16,7 @@ export interface Drift {
 }
 
 /** An event with no UID of its own is told apart by its title and time (calendar.ts eventUid): a change of time makes it look like another event, so nothing can be said about it. */
-export const hasOwnUid = (uid: string) => !uid.startsWith('["');
+const hasOwnUid = (uid: string) => !uid.startsWith('["');
 
 /**
  * What the calendar has done to the event behind a block, or null when nothing can be said with confidence

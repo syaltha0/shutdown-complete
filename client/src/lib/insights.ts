@@ -8,7 +8,7 @@ import { effectivePlan } from './model';
 const keyOf = (b: Block) => (b.subject?.trim() || b.label.trim()).toLocaleLowerCase();
 const nameOf = (b: Block) => b.subject?.trim() || b.label.trim();
 
-export interface Insights {
+interface Insights {
   days: number; // days with a plan
   revised: number; // of those, days redrawn at least once
   breakWindow: [number, number] | null; // the two hours in which the day breaks most often, as minutes

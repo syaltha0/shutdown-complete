@@ -391,7 +391,7 @@ export function reviewDayOf(s: { reviewDay?: number; weekStart?: number }): numb
 }
 
 /** Weekdays as `Date#getDay` numbers: 0 = Sunday … 6 = Saturday. */
-export const DEFAULT_WORK_DAYS = [1, 2, 3, 4, 5];
+const DEFAULT_WORK_DAYS = [1, 2, 3, 4, 5];
 /**
  * The work days: the chosen ones, else (an account from before the setting) every day when it had asked for weekend
  * reminders, else Monday to Friday. The server reads the same rule (server/src/push.mjs: workDaysOf).
@@ -413,7 +413,7 @@ export interface NavigationPreferences {
   labels?: boolean;
 }
 
-export type RailMode = 'icons' | 'hover' | 'open';
+type RailMode = 'icons' | 'hover' | 'open';
 export const railMode = (s: { nav?: NavigationPreferences }): RailMode => s.nav?.rail ?? (s.nav?.labels ? 'open' : 'icons');
 
 export const RAIL_ITEMS = [
@@ -421,7 +421,7 @@ export const RAIL_ITEMS = [
   'boards', 'countdown', 'habits', 'metrics', 'grades', 'timeReport', 'routines', 'bills', 'shutdown', 'settings',
 ] as const;
 
-export const NAV_FEATURE: Readonly<Partial<Record<string, Feature>>> = {
+const NAV_FEATURE: Readonly<Partial<Record<string, Feature>>> = {
   month: 'longTerm', year: 'longTerm', quarter: 'longTerm',
   inbox: 'inbox', boards: 'boards', countdown: 'countdown', habits: 'habits', metrics: 'metrics',
   grades: 'grades', timeReport: 'timeReport', routines: 'routines', bills: 'bills',

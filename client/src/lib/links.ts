@@ -29,7 +29,7 @@ export function belowKey(key: string): string | null {
   return null;
 }
 /** The list a document keeps its items in. */
-export const itemsField = (key: string) => (key.startsWith('day:') ? 'tasks' : key.startsWith('week:') ? 'items' : 'goals');
+const itemsField = (key: string) => (key.startsWith('day:') ? 'tasks' : key.startsWith('week:') ? 'items' : 'goals');
 
 /** Adds an item to the scale below that serves `parent` (the same words, to be made smaller there). */
 export async function addBelow(parent: { key: string; item: Item }) {
