@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The browser tab names the screen you are on (and the date on a day page).
 - A "Skip to main content" link is the first keyboard stop on every screen.
 - Charts, heat maps, streaks and progress bars stay visible in high-contrast mode.
+- With "more contrast" set in the system, secondary text and rules are darker.
 - Readable past days and blocks on the overview, 24-pixel habit buttons, and
   Year chart names that start with the label shown on screen.
 - Clearer past blocks in the week schedule, a tap target to schedule a task
