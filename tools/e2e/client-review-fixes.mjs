@@ -95,6 +95,15 @@ try {
   await tp.keyboard.press('Enter');
   check('the skip link moves focus to the screen', await tp.evaluate(() => document.activeElement?.id === 'main'));
   await tctx.close();
+  // 7. high-contrast mode keeps the data marks
+  const fctx = await browser.newContext({ serviceWorkers: 'block', forcedColors: 'active', viewport: { width: 1440, height: 900 } });
+  await fctx.addCookies([cookie]);
+  const fp = await fctx.newPage();
+  await api.put('settings', { ...(await api.get('settings')).value, home: { version: 1, cards: [{ id: 'recent', size: 'wide', hidden: false, options: {} }, { id: 'weeks', size: 'wide', hidden: false, options: {} }] } });
+  await fp.goto(server.url + '/'); await fp.locator('.b-recent').waitFor(); await fp.waitForTimeout(400);
+  const fills = await fp.evaluate(() => [...document.querySelectorAll('.b-recent-track > i, .b-heat [class*="heat-"]')].map((el) => getComputedStyle(el).backgroundColor).filter((c) => c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent').length);
+  check('in forced colours the bars and heat cells keep a fill', fills > 0, String(fills));
+  await fctx.close();
   console.log(`${passed} passed`);
 } finally {
   await browser?.close();
