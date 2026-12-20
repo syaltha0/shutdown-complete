@@ -36,10 +36,11 @@ export function longRuns(blocks: readonly Block[], thresholdMin: number, busy: r
   return runs;
 }
 
-/** Open a gap near the threshold while keeping unrelated blocks and calendar events in place. */
+/** Open a gap near the threshold while keeping unrelated blocks and calendar events in place. Nothing before `from`
+ * (the current minute on today, or where a revision starts) is moved or shortened: time already spent stays as it was. */
 export function insertBreak(
   blocks: readonly Block[], run: FocusRun, minutes: number,
-  dayEnd = 1440, busy: readonly Span[] = [],
+  dayEnd = 1440, busy: readonly Span[] = [], from = 0,
 ): Block[] | null {
   const ids = new Set(run.blocks.map(b => b.id));
   const fixed = [...blocks.filter(b => !ids.has(b.id)), ...busy];
@@ -55,14 +56,14 @@ export function insertBreak(
     // A pre-existing overlap needs to be cleared as well as making room for the break.
     const shift = minutes + Math.max(0, leftEnd - rightStart);
     const shiftedEnd = Math.max(...after.map(b => b.end)) + shift;
-    if (shiftedEnd <= dayEnd && !fixed.some(b => overlaps(b, { start: leftEnd, end: shiftedEnd }))) {
+    if (rightStart >= from && shiftedEnd <= dayEnd && !fixed.some(b => overlaps(b, { start: leftEnd, end: shiftedEnd }))) {
       const shifted = new Set(after.map(b => b.id));
       return blocks.map(b => shifted.has(b.id) ? { ...b, start: b.start + shift, end: b.end + shift } : b).sort(byStart);
     }
 
     const previous = before[index - 1];
     const trimmedEnd = Math.min(previous.end, rightStart) - minutes;
-    if (trimmedEnd - previous.start >= 5 && before.slice(0, -1).every(b => b.end <= rightStart - minutes) &&
+    if (trimmedEnd >= from && trimmedEnd - previous.start >= 5 && before.slice(0, -1).every(b => b.end <= rightStart - minutes) &&
         !fixed.some(b => overlaps(b, { start: rightStart - minutes, end: rightStart }))) {
       return blocks.map(b => b.id === previous.id ? { ...b, end: trimmedEnd } : b).sort(byStart);
     }

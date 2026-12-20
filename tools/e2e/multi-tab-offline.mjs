@@ -7,8 +7,9 @@ const server = await startServer();
 let browser;
 const check = (condition, label) => { assert.ok(condition, label); console.log('PASS ' + label); };
 const wait = async (condition, label) => {
-  // 20 s, not a count of tries: next to five other browsers in the full suite a write can take longer than 8 s
-  for (const end = Date.now() + 20_000; Date.now() < end;) {
+  // 40 s, not a count of tries: under load the reconnect retries back off, so a write can take longer than 20 s
+  // (the drafts themselves are serialised across tabs with Web Locks, so this is waiting, not a race)
+  for (const end = Date.now() + 40_000; Date.now() < end;) {
     if (await condition()) return;
     await new Promise((resolve) => setTimeout(resolve, 80));
   }

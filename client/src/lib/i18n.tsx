@@ -45,8 +45,16 @@ function load(l: Lang) {
 
 export const loadLang = (l: Lang) => load(l).then(({ words }) => words);
 
+/** Loads the language to start in. If its file cannot be fetched (offline before it was cached), the other language
+ * is used for this visit; only when neither loads does this reject. */
 export async function initLang() {
-  document.documentElement.lang = (await loadLang(current)).locale;
+  try {
+    document.documentElement.lang = (await loadLang(current)).locale;
+  } catch (error) {
+    const other: Lang = current === 'en' ? 'tr' : 'en';
+    try { document.documentElement.lang = (await loadLang(other)).locale; } catch { throw error; }
+    current = other; // for this visit only: the saved choice stays, so the next start tries it again
+  }
 }
 
 /** Warm both assets once the worker controls the page, including early imports. */

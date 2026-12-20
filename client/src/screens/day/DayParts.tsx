@@ -245,13 +245,16 @@ export function Overload({ day, date, events, floor, isToday, past, gridEnd, occ
   }, [blocks, past, tasks]);
   const threshold = settings.suggestBreakAfter ?? BREAK_AFTER_DEFAULT;
   const shutdownDone = day.shutdown.done;
+  // nothing before this minute is changed: the time already spent today, or before the revision began
+  const editFrom = Math.max(floor, now ?? 0, col.from ?? 0);
   const suggestions = useMemo(() => {
     if (past || shutdownDone) return [];
-    return longRuns(blocks, threshold, occupied).map(run => ({
+    // a run that is already over is history, not a plan to change
+    return longRuns(blocks, threshold, occupied).filter(run => run.end > editFrom).map(run => ({
       run,
-      withBreak: insertBreak(blocks, run, SUGGESTED_BREAK_MINUTES, gridEnd, occupied),
+      withBreak: insertBreak(blocks, run, SUGGESTED_BREAK_MINUTES, gridEnd, occupied, editFrom),
     }));
-  }, [blocks, gridEnd, occupied, past, shutdownDone, threshold]);
+  }, [blocks, gridEnd, occupied, past, shutdownDone, threshold, editFrom]);
   if (past) return null;
   const r0 = settings.startHour * 60;
   const r1 = settings.endHour * 60;

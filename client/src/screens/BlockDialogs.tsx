@@ -259,11 +259,13 @@ function EstimateHint({ date, block, max, onChange }: { date: string; block: Blo
   const T = useT();
   const { docs } = useRange<DayDoc>(`day:${addDays(date, -56)}`, `day:${addDays(date, -1)}`);
   const estimate = docs ? estimateFor(insights(docs.values()), block) : null;
-  if (!estimate || estimate.suggested <= block.end - block.start) return null;
+  // what the block can really grow to before the end of the grid; offered only when that is longer than now
+  const end = estimate ? Math.min(max, block.start + estimate.suggested) : 0;
+  if (!estimate || end <= block.end) return null;
   return (
     <p className="est-hint">
       {T.estHint(Math.round((estimate.ratio - 1) * 100), estimate.n)}{' '}
-      <button type="button" className="card-link" onClick={() => onChange({ end: Math.min(max, block.start + estimate.suggested) })}>{T.estApply(duration(estimate.suggested))}</button>
+      <button type="button" className="card-link" onClick={() => onChange({ end })}>{T.estApply(duration(end - block.start))}</button>
     </p>
   );
 }

@@ -25,11 +25,12 @@ export function LastDays({ T, t, docOf, recent: week, deep, B, options }: Overvi
   return <section className="panel b-recent">
     <CardHead title={span === 7 ? B.recent : B.recentDays(span)} aside={<a className="b-act" href="/focus" onClick={onLinkClick}><span>{B.recentFocus}</span><span aria-hidden="true">›</span></a>} />
     {hasData && look === "list" ? <ul className="b-recent-list">{[...days].reverse().map(d => {
-      const label = `${longDate(d.date)} · ${duration(d.minutes)} · ${B.recentTasks(d.tasks)} · ${d.closed ? B.streakClosed : B.streakPending}`;
+      // starts with the row as shown (short date, then the value) so voice control can name it (WCAG 2.5.3)
+      const label = `${fmtDay(d.date, { weekday: "short", day: "numeric" })} ${value(d) ? show(value(d)) : "–"} · ${longDate(d.date)} · ${duration(d.minutes)} · ${B.recentTasks(d.tasks)} · ${d.closed ? B.streakClosed : B.streakPending}`;
       return <li key={d.date}><a href={`/day/${d.date}`} onClick={onLinkClick} aria-label={label} title={label} aria-current={d.date === t ? "date" : undefined}>
-        <span className="b-recent-list-day">{fmtDay(d.date, { weekday: "short", day: "numeric" })}</span>
+        <span className="b-recent-list-day">{fmtDay(d.date, { weekday: "short", day: "numeric" })}</span>{" "}
         <span className="b-recent-list-bar" aria-hidden="true"><i className={d.date === t ? "today" : ""} style={{ width: `${value(d) / max * 100}%` }} /></span>
-        <span className="b-recent-list-value num">{value(d) ? show(value(d)) : "–"}</span>
+        {" "}<span className="b-recent-list-value num">{value(d) ? show(value(d)) : "–"}</span>
       </a></li>;
     })}</ul> : hasData ? <div className="b-recent-chart" style={span === 7 ? undefined : { "--recent-days": span } as React.CSSProperties}>
       <div className="b-bars">{days.map(d => {
