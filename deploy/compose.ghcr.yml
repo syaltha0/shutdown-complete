@@ -1,7 +1,7 @@
 # Copy this file to compose.yml in the repository root before running it.
 services:
   planner:
-    image: ghcr.io/syaltha0/shutdown-complete:0.9.0
+    image: ghcr.io/syaltha0/shutdown-complete:0.9.1
     container_name: shutdown-complete
     restart: unless-stopped
     # the server needs no Linux capabilities (it runs as the node user on port 3000) and must not gain any

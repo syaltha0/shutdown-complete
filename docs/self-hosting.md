@@ -2,7 +2,7 @@
 
 ## Run it with Docker
 
-You need Docker with Compose v2.24 or newer. The recommended path uses the prebuilt GHCR image, pinned to `0.9.0`.
+You need Docker with Compose v2.24 or newer. The recommended path uses the prebuilt GHCR image, pinned to `0.9.1`.
 
 ```bash
 git clone https://github.com/syaltha0/shutdown-complete.git
@@ -18,9 +18,9 @@ and `COOKIE_SECURE=false`. Start with one command:
 docker compose -f compose.yml up -d
 ```
 
-The image is published as `ghcr.io/syaltha0/shutdown-complete` with a tag per release (`0.9.0`), per minor
+The image is published as `ghcr.io/syaltha0/shutdown-complete` with a tag per release (`0.9.1`), per minor
 line (`0.9`, which follows its patch releases) and `latest` (the main branch). Each image carries a software bill
-of materials and build provenance; `docker buildx imagetools inspect ghcr.io/syaltha0/shutdown-complete:0.9.0
+of materials and build provenance; `docker buildx imagetools inspect ghcr.io/syaltha0/shutdown-complete:0.9.1
 --format '{{json .SBOM}}'` prints the SBOM.
 
 Open `http://localhost:3000` on the host (or the HTTPS address your reverse proxy serves). The port is bound to loopback only. The first visit shows a **setup screen**:

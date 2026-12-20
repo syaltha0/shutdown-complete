@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-20
+
 ### Added
 
 - Personalize navigation, page layouts, typography, and the data accent colour.
@@ -158,7 +160,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Preserve CalDAV alarms and recurrence rules when editing tasks and avoid
   republishing lists already synced to Nextcloud.
 
-[Unreleased]: https://github.com/syaltha0/shutdown-complete/compare/v0.9.0...main
+[Unreleased]: https://github.com/syaltha0/shutdown-complete/compare/v0.9.1...main
+[0.9.1]: https://github.com/syaltha0/shutdown-complete/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/syaltha0/shutdown-complete/compare/v0.8.7...v0.9.0
 [0.8.7]: https://github.com/syaltha0/shutdown-complete/compare/v0.8.6...v0.8.7
 [0.8.6]: https://github.com/syaltha0/shutdown-complete/compare/v0.8.5...v0.8.6
