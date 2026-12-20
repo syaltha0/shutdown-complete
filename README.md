@@ -79,6 +79,8 @@ every day's focus in one heatmap.
 - **Your server.** Daily backups you can restore, push notifications, two-step sign-in and passkeys, and the last
   plan offline when installed on a phone.
 - **Two languages.** The whole app speaks English and Türkçe, in light and dark.
+- **Accessible.** Keyboard first, screen-reader names that match the screen, high-contrast and "more contrast"
+  support, checked against WCAG 2.2 AA in the test suite.
 - **Private by design.** No analytics, no tracking and no requests to other services: even the typeface ships with
   the app. What is stored and for how long is in [Privacy and data](docs/privacy.md).
 
