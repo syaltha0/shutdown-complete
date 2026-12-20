@@ -35,7 +35,7 @@ A new browser check in `tools/e2e/` runs in the full suite only once its name is
 |---|---|
 | `npm run test:e2e` | Browser checks of passkeys, templates, task drag, printing, the dark theme, the sign-in tutorial, the PWA files, creating an account (bot protection, the e-mail hint, the first-run setup, invites), calendars, shortcuts, undo, weekly planning, task lists, CalDAV and Nextcloud sync, the week in review, backups and the first-run setup at every screen size |
 | `node tools/e2e/a11y-axe.mjs` | axe-core WCAG 2.2 A/AA check of the main screens in light and dark, desktop and phone (also part of the full suite) |
-| `node tools/css-parity.mjs before|after <demo URL> <folder>` | Screenshots every screen of a running demo before and after a stylesheet change; the `after` run compares them pixel by pixel |
+| `node tools/css-parity.mjs before <demo URL> <folder>` (then `after`) | Screenshots every screen of a running demo before and after a stylesheet change; the `after` run compares them pixel by pixel |
 | `npm run tutorial:record` | Re-records the sign-in tutorial in every language (`-- --lang tr` for one) and renders the film. Needs ffmpeg (`FFMPEG_PATH`, Playwright's copy, or on the `PATH`). Run it after a UI change, then `npm run build` again |
 | `npm run tutorial:render` | Renders the film again from the last recording (kept in `tools/tutorial/.cache/`), to change how it looks without recording again; `-- --stills 2,9.5 --out <dir>` writes just those frames, `-- --probe` prints where the camera looks |
 | `node tools/screenshots.mjs` | Retakes the README screenshots in `docs/screenshots/` |
