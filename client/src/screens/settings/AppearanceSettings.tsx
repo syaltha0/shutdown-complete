@@ -1,5 +1,6 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useSettings } from '../../App';
-import { getLang, setLang, useT, type Lang } from '../../lib/i18n';
+import { getLang, loadLang, setLang, useT, type Lang } from '../../lib/i18n';
 import { settingMetadata } from '../../lib/settingMetadata';
 import { SettingRow } from '../../components/SettingRow';
 import { getMotionPref, getThemePref, setMotionPref, setThemePref, type MotionPref, type ThemePref } from '../../lib/theme';
@@ -13,7 +14,16 @@ export function AppearanceSettings() {
   const { settings, update } = useSettings();
   const theme = getThemePref(), motion = getMotionPref();
   const accent = settings.accent ?? 'blue';
-  function switchLang(to: Lang) {
+  const languageRequest = useRef(0);
+  const [languageError, setLanguageError] = useState(false);
+  useLayoutEffect(() => () => { languageRequest.current++; }, []);
+  async function switchLang(to: Lang) {
+    const request = ++languageRequest.current;
+    setLanguageError(false);
+    if (getLang() === to) return;
+    try { await loadLang(to); }
+    catch { if (request === languageRequest.current) setLanguageError(true); return; }
+    if (request !== languageRequest.current) return;
     const from = getLang();
     if (from === to) return;
     setLang(to);
@@ -26,6 +36,7 @@ export function AppearanceSettings() {
         <button type="button" lang="en" aria-pressed={getLang() === 'en'} onClick={() => switchLang('en')}>English</button>
         <button type="button" lang="tr" aria-pressed={getLang() === 'tr'} onClick={() => switchLang('tr')}>Türkçe</button>
       </Segmented>
+      {languageError && <span role="alert">{T.save.error}</span>}
     </SettingRow>
     <section className="set-rows" aria-labelledby="s-theme">
       <h3 id="s-theme" className="sr-only">{T.appearance}</h3>

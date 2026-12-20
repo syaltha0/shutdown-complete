@@ -29,10 +29,7 @@ function SettingsDraftBody({ children, previewAppearance = false }: { children: 
   // Undo callbacks can outlive the render that offered them.
   const currentSettings = useRef(draft ?? saved.settings);
   currentSettings.current = draft ?? saved.settings;
-  const [device, setDevice] = useState(() => {
-    if (saved.settings.lang) setLang(saved.settings.lang);
-    return { theme: getThemePref(), motion: getMotionPref(), lang: getLang() };
-  });
+  const [device, setDevice] = useState(() => ({ theme: getThemePref(), motion: getMotionPref(), lang: getLang() }));
   const initialDevice = useRef(device);
   useEffect(() => {
     sessionStorage.setItem('sc-settings-preview', JSON.stringify(initialDevice.current));
