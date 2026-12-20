@@ -264,7 +264,7 @@ Run `node tools/e2e/backup-restore.mjs` after `npm run build` for an isolated re
 | `BACKUP_HOUR` | `3` | Hour (server time, 0-23) after which the daily backup is made |
 | `BACKUP_KEEP` | `7` | Number of daily and manual backups kept together |
 | `BACKUP_KEEP_EXTRA` | `3` | Positive count kept separately for uploaded backups, compressed pre-restore backups and uncompressed startup copies |
-| `METRICS_TOKEN` | — | Serves Prometheus metrics at `/api/metrics` (see Monitoring) to `Authorization: Bearer <token>`; unset, the endpoint does not exist |
+| `METRICS_TOKEN` | — | Serves Prometheus metrics at `/api/metrics` (see Monitoring) to `Authorization: Bearer <token>`; at least 24 characters (`openssl rand -hex 32`), otherwise the endpoint stays off |
 | `BACKUP_UPLOAD_MAX_MB` | `512` | Largest backup file the account UI accepts (MB); larger uploads get 413 |
 | `BACKUP_EXPAND_MAX_MB` | `2048` | Largest size an uploaded or restored `.db.gz` may expand to (MB); a bigger one gets 413 |
 | `WEEKLY_HOUR` | `18` | Hour on Sunday the week-in-review e-mail is sent (with e-mail set up) |

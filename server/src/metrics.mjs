@@ -6,7 +6,14 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 
 const digest = (s) => createHash('sha256').update(String(s)).digest();
 
-export function metrics({ token, db, backups, dbFile, version, now = () => Date.now() }) {
+export const MIN_TOKEN = 24;
+
+export function metrics({ token, db, backups, dbFile, version, now = () => Date.now(), log = console.error }) {
+  // the endpoint has no rate limit of its own, so a short token could be guessed: refuse to serve with one
+  if (token && token.length < MIN_TOKEN) {
+    log(`[config] METRICS_TOKEN is shorter than ${MIN_TOKEN} characters; /api/metrics stays off. Use e.g. openssl rand -hex 32.`);
+    token = '';
+  }
   const started = now();
   const responses = { '1xx': 0, '2xx': 0, '3xx': 0, '4xx': 0, '5xx': 0 };
   const expected = token ? digest(token) : null;

@@ -30,12 +30,12 @@ test('/api/metrics does not exist unless METRICS_TOKEN is set', async (t) => {
 });
 
 test('/api/metrics needs the token and reports only installation totals', async (t) => {
-  const url = await start(t, { METRICS_TOKEN: 'scrape-me-0123456789' });
+  const url = await start(t, { METRICS_TOKEN: 'scrape-me-0123456789abcdef' });
   assert.equal((await fetch(`${url}/api/metrics`)).status, 401);
   assert.equal((await fetch(`${url}/api/metrics`, { headers: { authorization: 'Bearer wrong' } })).status, 401);
   await fetch(`${url}/api/health`);
   await fetch(`${url}/api/does-not-exist`);
-  const res = await fetch(`${url}/api/metrics`, { headers: { authorization: 'Bearer scrape-me-0123456789' } });
+  const res = await fetch(`${url}/api/metrics`, { headers: { authorization: 'Bearer scrape-me-0123456789abcdef' } });
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /^text\/plain; version=0\.0\.4/);
   assert.equal(res.headers.get('cache-control'), 'no-store');
@@ -52,4 +52,13 @@ test('metrics() renders NaN instead of failing when the database cannot be read'
   const out = m.render();
   assert.match(out, /shutdown_complete_accounts NaN/);
   assert.match(out, /shutdown_complete_info\{version="1\.2\.3"\} 1/);
+});
+
+test('a METRICS_TOKEN shorter than 24 characters keeps the endpoint off and says why', () => {
+  const said = [];
+  const m = metrics({ token: 'short', db: { users: { count: () => 0 } }, backups: null, dbFile: '/nope', version: '1', log: (x) => said.push(x) });
+  let status = 0;
+  m.route({ notFound: () => { status = 404; }, req: { header: () => 'Bearer short' } });
+  assert.equal(status, 404);
+  assert.match(said.join(' '), /shorter than 24/);
 });
