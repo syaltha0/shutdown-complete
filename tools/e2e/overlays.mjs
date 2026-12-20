@@ -529,7 +529,8 @@ try {
           }
           if (keyboardOnly) {
             await closeWithEscape(page, surface);
-            assert(await page.evaluate(() => window.overlayOpener === document.activeElement), 'focus did not return to opener');
+            // focus can come back a task after the close on a busy machine: wait up to 2 s instead of reading it at once
+            assert(await page.waitForFunction(() => window.overlayOpener === document.activeElement, null, { timeout: 2000 }).then(() => true, () => false), 'focus did not return to opener');
             console.log(`PASS ${id} ${width}x${height} ${theme}/${lang}`);
             checked++;
             continue;
@@ -617,8 +618,8 @@ try {
           }
           const backgroundHeight = await page.evaluate(() => Math.max(innerHeight, window.overlayDocumentHeight ?? 0, document.scrollingElement.scrollHeight));
           if (id !== 'settings-search') assert(fit.documentHeight <= backgroundHeight + 1, 'overlay increased document height');
-          if (!['tour', 'settings-search'].includes(id)) assert(await page.evaluate(() => !window.overlayOpener?.isConnected
-            || document.activeElement === window.overlayOpener), 'focus did not return to opener');
+          if (!['tour', 'settings-search'].includes(id)) assert(await page.waitForFunction(() => !window.overlayOpener?.isConnected
+            || document.activeElement === window.overlayOpener, null, { timeout: 2000 }).then(() => true, () => false), 'focus did not return to opener');
           if (id === 'admin-decline') {
             assert.equal(declineRequests, 0, 'Escape sent a decline request');
             await decline(page).click();

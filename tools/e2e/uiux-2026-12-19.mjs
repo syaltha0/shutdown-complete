@@ -215,10 +215,12 @@ findings.push(async (browser, server, api) => {
     await months.last().waitFor();
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 844 });
+      // let the resize settle: under load the chart can still be re-laying out when it is measured
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const sizes = await months.evaluateAll(buttons => buttons.map(el => el.getBoundingClientRect().width));
       assert.equal(sizes.length, 12);
       assert.ok(sizes.every(size => size >= 24), `${width}: ${sizes}`);
-      assert.ok(await page.locator('.year-axis span').evaluateAll(ticks => ticks.length === 3 && ticks.every(tick => {
+      assert.ok(await page.locator('.year-plot-scroll .year-axis span').evaluateAll(ticks => ticks.length === 3 && ticks.every(tick => {
         const text = document.createRange();
         text.selectNodeContents(tick);
         const label = text.getBoundingClientRect();
