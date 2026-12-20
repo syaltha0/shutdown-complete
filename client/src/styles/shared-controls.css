@@ -1,0 +1,27 @@
+/* Controls shared with screens outside Boards. */
+.lbl { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 0; border-radius: 999px; font: inherit; font-size: 11px; font-style: normal; font-weight: 500; white-space: nowrap; }
+.lb-grey { background: var(--pill-neutral-bg); color: var(--pill-neutral-ink); }
+
+.kb-start { display: grid; gap: 10px; max-width: 980px; }
+.kb-start h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.kb-start > p { margin: 0; max-width: 64ch; }
+
+.btn.sm { height: 28px; padding: 0 10px; font-size: 13px; }
+
+.kb-pop-wrap { position: relative; display: inline-flex; }
+.kb-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; display: grid; gap: 10px; width: 264px; padding: 10px 12px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16); cursor: auto; animation: kb-pop-in var(--t-hover) var(--ease-out) backwards; } /* taste-skill-ignore: a menu floats */
+.kb-pop.right { left: auto; right: 0; }
+@keyframes kb-pop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+:root[data-motion="reduce"] .kb-pop { animation: none; }
+.kb-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -2px -4px 0 0; }
+.kb-pop-head b { font-size: 13px; font-weight: 500; color: var(--muted); }
+.kb-pop-head .btn.icon { width: 26px; height: 26px; }
+
+.kb-star svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.kb-star.on svg { fill: currentColor; }
+
+.kb-tpl-dot { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--line-mid); border-radius: 50%; transition: border-color var(--t-hover) ease; }
+.kb-tpl-dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text); opacity: 0; transform: scale(0.5); transition: transform 180ms var(--ease-out), opacity 120ms ease; }
+
+/* Keep the card header before .overlay-header, which has equal specificity. */
+.kc-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }

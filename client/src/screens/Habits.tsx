@@ -18,6 +18,7 @@ import { emptyDay, readLegacyView, setPageView, uid, type DayDoc, type MetricDef
 import { onLinkClick } from '../lib/router';
 import { updateKey, useRange } from '../lib/useDoc';
 import { prefersMotion, useListMotion } from '../lib/motion';
+import '../styles/habits.css';
 
 export function Habits({ id }: { id: string }) {
   const T = useT(), { settings, update } = useSettings();

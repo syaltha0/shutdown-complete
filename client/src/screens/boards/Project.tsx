@@ -17,6 +17,7 @@ import { markOpened } from '../../lib/boards';
 import { Faces, Pop, usePersonal } from './shared';
 import { BgPicker } from './BgPicker';
 import { NewBoardDialog, NewBoardForm } from './NewBoard';
+import '../../styles/boards.css';
 import { BoardView } from './BoardView';
 
 /** A personal project, from the account's own boards document. */
