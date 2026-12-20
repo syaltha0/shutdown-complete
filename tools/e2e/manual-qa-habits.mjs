@@ -11,6 +11,7 @@ try {
  const ctx = await b.newContext({reducedMotion:'reduce',viewport:{width:1280,height:900}});
  await ctx.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:s.url}]);
  const p = await ctx.newPage();
+ const consoleErrors = []; p.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
  p.on('dialog', () => { throw Error('Native confirmation is forbidden'); });
  await p.goto(s.url+'/metrics'); await p.locator('.metric-seg').waitFor();
  assert.equal(await p.getByText('QA archived',{exact:true}).count(),0);
@@ -23,7 +24,15 @@ try {
  await cell.press('F2');await p.getByRole('dialog',{name:'Day details',exact:true}).waitFor();
  await p.locator('.hv-entry textarea').fill('Historical check-in');await p.locator('.hv-entry button[type=submit]').click();
  // the note dot appears once the save re-renders the cell; on a loaded machine that takes a moment
- await cell.locator('.hv-note-dot').waitFor();
+ await cell.locator('.hv-note-dot').waitFor().catch(async (error) => {
+   // rare in the full suite (2026-12-20, twice) and not reproduced alone: say what the page and the server held
+   const label = await cell.getAttribute('aria-label').catch(() => '?');
+   const month = new Date().toISOString().slice(0, 7), prev = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 7);
+   const days = (await api.call(`/api/docs?from=day:${prev}-01&to=day:${month}-31`)).body ?? [];
+   const notes = days.filter((d) => d.value?.habitNotes && Object.keys(d.value.habitNotes).length).map((d) => `${d.key} v${d.version} ${JSON.stringify(d.value.habitNotes)}`);
+   console.log('DIAG cell', label, 'notes on the server', JSON.stringify(notes), 'dialog open', await p.getByRole('dialog').count(), 'console errors', JSON.stringify(consoleErrors.slice(-5)));
+   throw error;
+ });
  assert.equal(await cell.locator('.hv-note-dot').count(),1);
  await p.locator('.hv-disclosure').first().click();
  await p.getByRole('button',{name:'Archive',exact:true}).click();
