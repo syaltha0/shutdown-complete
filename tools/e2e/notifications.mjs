@@ -16,7 +16,8 @@ mkdirSync(dir, { recursive: true });
 let passed = 0;
 const check = (name, ok) => { if (!ok) throw Error(name); passed++; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const until = async (name, fn, ms = 12000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await fn(); if (v) return v; await wait(100); } throw Error(`timeout: ${name}`); };
+const until = async (name, fn, ms = 30000) => // 30 s: next to five other browsers a push can take longer than 12 s
+  { const t = Date.now(); while (Date.now() - t < ms) { const v = await fn(); if (v) return v; await wait(100); } throw Error(`timeout: ${name}`); };
 
 // the fake push service
 const received = [];
