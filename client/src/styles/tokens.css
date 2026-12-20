@@ -122,3 +122,10 @@
 :root[data-accent="amber"] { --accent-light: #9a5600; --accent-dark: #e2a04c; }
 :root[data-accent="rose"] { --accent-light: #b3305f; --accent-dark: #ee7fa6; }
 :root[data-accent="graphite"] { --accent-light: #2b2b2b; --accent-dark: #e6e6e6; }
+
+/* "More contrast" set in the system: secondary text, rules and control outlines step closer to the text colour.
+   The single data colour and the layout stay as they are. */
+@media (prefers-contrast: more) {
+  :root { --muted: #3d3d3d; --faint: #3d3d3d; --border: #8a8a8a; --rule: #b5b5b5; --control: #6b6b6b; --line-strong: #3d3d3d; --line-mid: #5c5c5c; --line-soft: #7a7a7a; }
+  :root[data-theme="dark"] { --muted: #d4d4d4; --faint: #cccccc; --border: #8a8a8a; --rule: #5c5c5c; --control: #9a9a9a; --line-strong: #c4c4c4; --line-mid: #a3a3a3; --line-soft: #8a8a8a; }
+}

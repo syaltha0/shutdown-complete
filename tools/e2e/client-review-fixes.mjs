@@ -104,6 +104,14 @@ try {
   const fills = await fp.evaluate(() => [...document.querySelectorAll('.b-recent-track > i, .b-heat [class*="heat-"]')].map((el) => getComputedStyle(el).backgroundColor).filter((c) => c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent').length);
   check('in forced colours the bars and heat cells keep a fill', fills > 0, String(fills));
   await fctx.close();
+  // 8. 'more contrast' in the system darkens secondary text
+  for (const [scheme, want] of [['light', '#3d3d3d'], ['dark', '#d4d4d4']]) {
+    const cctx = await browser.newContext({ serviceWorkers: 'block', colorScheme: scheme, contrast: 'more' });
+    await cctx.addCookies([cookie]);
+    const cp = await cctx.newPage(); await cp.goto(server.url + '/tasks'); await cp.locator('main h1').first().waitFor();
+    check(`more contrast darkens secondary text (${scheme})`, (await cp.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--muted').trim())) === want);
+    await cctx.close();
+  }
   console.log(`${passed} passed`);
 } finally {
   await browser?.close();
