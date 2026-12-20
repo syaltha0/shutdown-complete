@@ -65,7 +65,7 @@ export const tasks = {
   tkStarts: (d: string) => `starts ${d}`, tkStepsN: (x: string) => `${x} subtasks`,
   tkStar: (t: string) => `Important: ${t}`,
   tkNewList: 'New list', tkListPh: 'Name of the list', tkListMenu: (n: string) => `${n}: rename, colour, delete`,
-  tkRename: 'Name', tkColour: 'Colour', tkNoColour: 'No colour', tkDeleteList: 'Delete the list and its tasks',
+  tkRename: 'Name', tkColour: 'Colour', tkNoColour: 'No colour', tkExportList: 'Download as CSV (TickTick format)', tkDeleteList: 'Delete the list and its tasks',
   tkListDeleted: (n: string) => `Deleted the list ${n}`,
   tkTaskLabel: 'Task', tkClose: 'Close', tkList: 'List', tkStart: 'Starts', tkDue: 'Due', tkPriority: 'Priority',
   tkPrios: { 0: 'None', 9: 'Low', 5: 'Medium', 1: 'High' } as Record<number, string>,

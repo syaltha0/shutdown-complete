@@ -9,6 +9,7 @@ import {
 } from '../../lib/tasks';
 import {  offerUndo } from '../../lib/undo';
 import {  trashTasks, restoreTasks } from '../../lib/taskTrash';
+import { downloadText, tasksCsv } from '../../lib/export';
 
 import { TINTS } from './shared';
 
@@ -50,6 +51,11 @@ export function ListsPart({ lists, view, count, go, doc, update, target }: {
                   <button key={c ?? 'none'} type="button" className={`tk-tint c-${c ?? 'none'}`} aria-pressed={l.color === c} aria-label={c ? T.kbColors[c] : T.tkNoColour} onClick={() => setList(l.id, { color: c })} />
                 ))}
               </div>
+              <button type="button" className="btn ghost" onClick={() => {
+                const items = (doc?.items ?? []).filter((t) => listOf(t) === l.id);
+                downloadText(`${l.name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'tasks'}.csv`, tasksCsv(items, l.name), 'text/csv;charset=utf-8');
+                setMenu(null);
+              }}>{T.tkExportList}</button>
               <button type="button" className="btn ghost danger" onClick={() => drop(l)}>{T.tkDeleteList}</button>
             </Pop>
           </li>

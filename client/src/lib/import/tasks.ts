@@ -33,7 +33,8 @@ export function parseImport(text: string, source: Source, name: string, complete
   const tasks: Parsed['tasks'] = [], skipped: Parsed['skipped'] = []; let section = '', parent: Item | undefined;
   for (let i = header + 1; i < rows.length; i++) {
     const r = rows[i]; if (r.every(v => !v.trim())) continue;
-    const get = (key: string) => (r[rows[header].indexOf(key)] ?? '').trim();
+    // a leading ' that a spreadsheet-safe export put before =, +, - or @ is not part of the text
+    const get = (key: string) => (r[rows[header].indexOf(key)] ?? '').trim().replace(/^'(?=\s*[=+@-])/, '');
     const title = get(source === 'todoist' ? 'CONTENT' : 'Title');
     if (source === 'todoist' && get('TYPE') === 'section') { section = title; parent = undefined; continue; }
     if (source === 'todoist' && get('TYPE') === 'note') { if (parent) parent.notes = [parent.notes, title].filter(Boolean).join('\n'); continue; }

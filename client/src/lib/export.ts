@@ -1,4 +1,4 @@
-﻿import type { DayDoc, InboxDoc, Settings, WeekDoc, MonthDoc } from './model';
+﻿import type { DayDoc, InboxDoc, Item, Settings, WeekDoc, MonthDoc } from './model';
 import type { Words } from './words/en';
 type ExportDoc = { key: string; value: unknown };
 const time = (n: number) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
@@ -134,6 +134,22 @@ export function billsCsv(doc: { currency?: string; items?: { name?: string; amou
   const rows: unknown[][] = [columns];
   for (const b of doc?.items ?? []) rows.push([b.name ?? '', b.amount ?? '', doc?.currency ?? '', b.kind ?? '', b.cycle ?? '', b.anchor ?? '', b.autopay ? 'yes' : '', b.endsOn ?? '', b.archived ? 'archived' : '', (b.paid ?? []).join(' ')]);
   return csv(rows);
+}
+
+/** One task list as a TickTick-style CSV: the columns TickTick's own export has, so the file can go back into TickTick
+ * or into this planner's importer (Tasks → Import → TickTick). Steps go into the content as a check list. */
+export function tasksCsv(items: readonly Item[], listName: string) {
+  const header = ['Folder Name', 'List Name', 'Title', 'Kind', 'Tags', 'Content', 'Is Check list', 'Start Date', 'Due Date', 'Reminder', 'Repeat', 'Priority', 'Status', 'Created Time', 'Completed Time', 'Order', 'Timezone', 'Is All Day', 'Is Floating', 'Column Name', 'Column Order', 'View Mode', 'taskId', 'parentId'];
+  const priority = (p?: number) => p == null ? '0' : p <= 4 ? '5' : p <= 6 ? '3' : '1';
+  const when = (d?: string, t?: string) => d ? `${d}T${t ?? '00:00'}:00` : '';
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const rows = items.map((t, i) => [
+    '', listName, t.text, 'TEXT', (t.tags ?? []).join(','),
+    [t.notes ?? '', ...(t.steps ?? []).map((s) => `${s.done ? '[x]' : '[ ]'} ${s.text}`)].filter(Boolean).join('\n'),
+    'N', when(t.start), when(t.due, t.dueTime), '', '', priority(t.priority),
+    t.cancelled ? '-1' : t.done ? '2' : '0', '', '', String(i), zone, t.dueTime ? 'false' : 'true', 'false', '', '', 'list', t.id, '',
+  ]);
+  return csv([header, ...rows]);
 }
 
 export function downloadText(name: string, text: string, type = 'text/markdown;charset=utf-8') {

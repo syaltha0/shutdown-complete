@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   automate task capture and reading with scoped API tokens.
 - View active tasks in a Matrix grouped by priority and urgency.
 - Get an optional reminder to add an undoable 10-minute break between long stretches of deep focus.
+- Download a task list as a TickTick-style CSV from its menu; the file imports
+  back here or into TickTick.
 - Copy yesterday or the same day last week into today from the templates dialog,
   with the same preview of which blocks fit.
 
