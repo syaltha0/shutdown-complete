@@ -9,6 +9,7 @@ import { getMimeType } from 'hono/utils/mime';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { metrics } from './metrics.mjs';
 import { openDb } from './db.mjs';
 import { pushService, validSubscription } from './push.mjs';
 import { describeAgent, limited, passwordProblem, randomToken, sha256 } from './auth.mjs';
@@ -163,6 +164,8 @@ function current(c) {
 
 const app = new Hono();
 
+const stats = metrics({ token: process.env.METRICS_TOKEN || '', db, backups: bk, dbFile: resolve(DATA_DIR, 'planner.db'), version: JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version });
+app.use('*', stats.count);
 const headers = securityHeaders({ appUrl: APP_URL });
 app.use('*', headers);
 const isTaskApi = (c) => /^\/api\/v1(?:\/|$)/.test(c.req.path);
@@ -196,6 +199,9 @@ app.use('/api/*', async (c, next) => {
 
 // Liveness that also proves the database answers (a cheap count), so a container health check notices a broken or
 // locked database; it says nothing more, since anyone may call it.
+// Prometheus metrics for operators, only when METRICS_TOKEN is set (see server/src/metrics.mjs)
+app.get('/metrics', (c) => stats.route(c));
+
 app.get('/api/health', (c) => {
   try { db.users.count(); return c.json({ ok: true }); }
   catch { return c.json({ ok: false }, 503); }

@@ -47,6 +47,9 @@ Only what you set up:
 - **Push services** of the browser maker (Google, Mozilla, Apple) receive encrypted reminders.
 - **Nextcloud**, when a person connects it, receives their tasks.
 
+- **Metrics**, only if you set `METRICS_TOKEN`: installation totals (accounts, database size, backups, responses by
+  status) for your own Prometheus; nothing about any person.
+
 Fonts and all other assets are served by the installation itself.
 
 ## Deleting an account

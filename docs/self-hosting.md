@@ -264,6 +264,7 @@ Run `node tools/e2e/backup-restore.mjs` after `npm run build` for an isolated re
 | `BACKUP_HOUR` | `3` | Hour (server time, 0-23) after which the daily backup is made |
 | `BACKUP_KEEP` | `7` | Number of daily and manual backups kept together |
 | `BACKUP_KEEP_EXTRA` | `3` | Positive count kept separately for uploaded backups, compressed pre-restore backups and uncompressed startup copies |
+| `METRICS_TOKEN` | — | Serves Prometheus metrics at `/metrics` (see Monitoring) to `Authorization: Bearer <token>`; unset, the endpoint does not exist |
 | `BACKUP_UPLOAD_MAX_MB` | `512` | Largest backup file the account UI accepts (MB); larger uploads get 413 |
 | `BACKUP_EXPAND_MAX_MB` | `2048` | Largest size an uploaded or restored `.db.gz` may expand to (MB); a bigger one gets 413 |
 | `WEEKLY_HOUR` | `18` | Hour on Sunday the week-in-review e-mail is sent (with e-mail set up) |
@@ -312,6 +313,23 @@ Block times are converted from the selected zone to UTC, including daylight savi
 Settings > Your data also downloads Markdown (daily blocks, tasks, notes, metrics and weekly/monthly/quarterly goals),
 blocks CSV, and metrics CSV. These are generated in your browser; JSON remains the full backup/import format.
 CSV fields are quoted, use UTF-8 with a BOM, and spreadsheet formula prefixes are neutralised.
+
+## Monitoring
+
+`GET /api/health` answers `{"ok":true}` when the server and its database respond, and 503 otherwise; the image's
+health check uses it. For Prometheus, set `METRICS_TOKEN` and scrape `/metrics` with that bearer token:
+
+```yaml
+scrape_configs:
+  - job_name: shutdown-complete
+    metrics_path: /metrics
+    authorization: { type: Bearer, credentials: <METRICS_TOKEN> }
+    static_configs: [{ targets: ['planner.example.org'] }]
+```
+
+It reports totals about the installation only: uptime, memory, the number of accounts, the database size, the
+number and time of backups and whether the last scheduled one succeeded, and responses by status class. No names,
+addresses, documents or per-account figures.
 
 ## Privacy
 
