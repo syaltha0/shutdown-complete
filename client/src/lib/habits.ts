@@ -144,3 +144,35 @@ export function tickToday(h: MetricDef, d: DayDoc): DayDoc {
   else metrics[h.id] = isAvoid(h) && typeof v !== 'number' ? 0 : Number(v ?? 0) + 1;
   return {...d, metrics, skippedHabits};
 }
+
+export type ChainDay = { date: string; state: 'done' | 'rest' | 'miss' | 'open' | 'future' | 'idle'; left: boolean; right: boolean };
+/** The "don't break the chain" calendar: each day is an X (done), a rest day the chain may pass over (not planned, skipped,
+ * paused, or a quota week/month already met or still running), a miss (the break), today still open, or the future.
+ * Days before the habit began are idle (no mark).
+ * Links join neighbouring days of one run; rest days count only between two X's, so a chain never starts or ends on one. */
+export function habitChain(h: MetricDef, dates: string[], get: (date: string) => DayDoc | null | undefined, today: string): ChainDay[] {
+  const mode = h.frequency?.mode, quota = mode === 'weekly' || mode === 'monthly', units = new Map<string, boolean>();
+  const unitMet = (d: string) => {
+    const start = mode === 'monthly' ? d.slice(0, 7) + '-01' : monday(d);
+    if (!units.has(start)) {
+      const length = mode === 'monthly' ? new Date(Number(start.slice(0, 4)), Number(start.slice(5, 7)), 0).getDate() : 7;
+      const days = Array.from({ length }, (_, i) => shift(start, i)), s = habitStats(h, days, get, today);
+      units.set(start, days[length - 1] >= today || s.done >= s.total);
+    }
+    return units.get(start)!;
+  };
+  const days: ChainDay[] = dates.map(date => {
+    const state = date > today ? 'future' : h.since && date < h.since ? 'idle' : !planned(h, date) ? 'rest' : habitState(h, get(date), date);
+    const s: ChainDay['state'] = state === 'future' || state === 'rest' || state === 'idle' ? state : state === 'done' ? 'done' : state === 'skipped' ? 'rest'
+      : quota && unitMet(date) ? 'rest' : date === today ? 'open' : 'miss';
+    return { date, state: s, left: false, right: false };
+  });
+  let lastDone = -1;
+  days.forEach((d, i) => {
+    if (d.state === 'done') {
+      if (lastDone >= 0 && days.slice(lastDone + 1, i).every(x => x.state === 'rest')) for (let j = lastDone; j < i; j++) { days[j].right = true; days[j + 1].left = true; }
+      lastDone = i;
+    } else if (d.state !== 'rest') lastDone = -1;
+  });
+  return days;
+}

@@ -460,7 +460,7 @@ export interface PageViews {
   month?: { notes?: boolean; datesExpanded?: boolean };
   tasks?: { collection?: Collection | 'inbox'; sort?: Sort; showCompleted?: boolean };
   focus?: { mode?: FocusMode; history?: boolean };
-  habits?: { layout?: 'grid' | 'list'; period?: 'recent' | 'month' };
+  habits?: { layout?: 'grid' | 'list'; period?: 'recent' | 'month' | 'chain'; chain?: string };
   projects?: { sort?: ProjectSort };
 }
 
