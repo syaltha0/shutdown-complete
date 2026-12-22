@@ -67,6 +67,35 @@ try {
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow at '+w);
   await p.screenshot({path:`${shots}/chain-${w}-${theme}.png`,fullPage:true});
  }
+ // the links style: a vertical chain, today on top
+ const link=d=>p.locator(`.hl-day[data-date="${d}"]`),attr=(d,a)=>link(d).getAttribute(a);
+ await p.setViewportSize({width:1440,height:900});await p.goto(s.url+'/habits');await p.locator('.hc[aria-busy=false]').waitFor();
+ await p.locator('.hc-pick select').selectOption('read');
+ await p.getByRole('button',{name:'Halkalar',exact:true}).click();await p.locator('.hl-day').first().waitFor();await p.waitForTimeout(900);
+ assert.equal((await api.get('settings')).value.views.habits.chainStyle,'links','the style is saved');
+ assert.equal(await p.locator('.hl-day').count(),30,'the chain starts on the first done day');
+ assert.equal(await p.locator('.hl-day').first().getAttribute('data-date'),t,'today is on top');
+ assert.notEqual(await attr(shift(t,-1),'data-side'),await attr(shift(t,-2),'data-side'),'links alternate front and side');
+ assert.equal(await attr(shift(t,-5),'data-joined'),'true','a rest day inside a run stays a link');
+ const [upper,lower]=[await link(shift(t,-1)).locator('rect').boundingBox(),await link(shift(t,-2)).locator('rect').boundingBox()];
+ assert.ok(upper.y<lower.y&&upper.y+upper.height>lower.y,'neighbouring links overlap vertically');
+ // two clicks: done -> skipped -> empty
+ await link(shift(t,-10)).click();await link(shift(t,-10)).click();await p.waitForTimeout(900);
+ assert.notEqual((await api.get('day:'+shift(t,-10))).value.metrics.read,true,'a link can be taken out');
+ assert.equal(await attr(shift(t,-10),'data-joined'),null,'and leaves a gap');
+ await p.locator('.hc-today').click();await p.waitForTimeout(900);
+ assert.equal(await attr(t,'data-state'),'open');
+ const kept=await attr(shift(t,-1),'data-side');
+ await p.screenshot({path:`${shots}/links-1440-light.png`,fullPage:true});
+ await p.locator('.hc-today').click();await p.waitForTimeout(900);
+ assert.equal(await attr(t,'data-joined'),'true','today adds a link');
+ assert.equal(await attr(shift(t,-1),'data-side'),kept,'without turning the others');
+ await link(shift(t,-1)).focus();await p.keyboard.press('ArrowDown');
+ assert.equal(await p.evaluate(()=>document.activeElement?.dataset.date),shift(t,-2));
+ await p.setViewportSize({width:390,height:844});await p.evaluate(()=>document.documentElement.dataset.theme='dark');await p.waitForTimeout(300);
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'links fit the phone');
+ await p.screenshot({path:`${shots}/links-390-dark.png`,fullPage:true});
+ console.log('PASS chain links: vertical, interlocked, gaps, marking and keys');
  assert.deepEqual(errors,[]);
  console.log('PASS chain: fits phone width, no page errors; screenshots in '+shots);
 } finally {await b.close();s.stop();}

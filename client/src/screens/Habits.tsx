@@ -438,7 +438,7 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
     </div>
     {view === 'chain' ? <>
     {addRow && <div className="hgrid hv-add-grid">{addRow}</div>}
-    <HabitChain habits={habits} chosen={settings.views?.habits?.chain} onChoose={chain => update(s => setPageView(s, 'habits', { chain }))} today={t} editableFrom={history[0]} weekStart={settings.weekStart}
+    <HabitChain habits={habits} chosen={settings.views?.habits?.chain} onChoose={chain => update(s => setPageView(s, 'habits', { chain }))} style={settings.views?.habits?.chainStyle ?? 'calendar'} onStyle={chainStyle => update(s => setPageView(s, 'habits', { chainStyle }))} today={t} history={history} getRecent={docs ? get : null} editableFrom={history[0]} weekStart={settings.weekStart}
       current={h => stats(h, history).streak} units={units} onDay={(h, d) => mark(h, d, x => cycleHabit(h, x))} onEdit={editDay}
       onToday={h => h.kind === 'number' ? editDay(h, t) : mark(h, t, x => ({...x, metrics: {...x.metrics, [h.id]: habitState(h, x) !== 'done'}, skippedHabits: (x.skippedHabits ?? []).filter(id => id !== h.id)}))} />
     </> : <>

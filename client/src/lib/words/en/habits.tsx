@@ -92,5 +92,10 @@ export const habits = {
     legendRest: 'Rest day',
     legendMiss: 'Broken',
     empty: 'Add a habit to start a chain.',
+    style: 'Chain style',
+    calendar: 'Calendar',
+    links: 'Links',
+    addLink: "Add today's link",
+    older: 'Show older days',
   },
 };

@@ -90,5 +90,10 @@ export const habits: typeof EnglishArea = {
     legendRest: 'Dinlenme günü',
     legendMiss: 'Kırıldı',
     empty: 'Zincire başlamak için bir alışkanlık ekle.',
+    style: 'Zincir biçimi',
+    calendar: 'Takvim',
+    links: 'Halkalar',
+    addLink: 'Bugünün halkasını ekle',
+    older: 'Daha eski günleri göster',
   },
 };
