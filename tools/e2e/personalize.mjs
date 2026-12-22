@@ -80,6 +80,8 @@ try {
   await row('s-appearance-reset').getByRole('button').click();
   assert.equal(await hue(), '#1d5fbf');
   await saveSettings(page);
+  // the bar closes before the save reaches the server
+  for (let i = 0; i < 40 && (await api.get('settings')).value.accent !== undefined; i++) await page.waitForTimeout(100);
   assert.equal((await api.get('settings')).value.accent, undefined);
   assert.equal(await row('s-appearance-reset').count(), 0);
   console.log('PASS accent colour previews and persists');
