@@ -94,6 +94,7 @@ export const habits = {
     empty: 'Add a habit to start a chain.',
     style: 'Chain style',
     calendar: 'Calendar',
+    months: 'Months',
     links: 'Links',
     addLink: "Add today's link",
     older: 'Show older days',

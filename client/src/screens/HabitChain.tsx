@@ -6,12 +6,14 @@ import { useRange } from '../lib/useDoc';
 import { IconLeft, IconRight } from '../components/Icons';
 import type { DayDoc, MetricDef } from '../lib/model';
 
+const STYLES = ['calendar', 'months', 'links'] as const;
+type Style = typeof STYLES[number];
 type Props = {
   habits: MetricDef[];
   chosen?: string;
   onChoose: (id: string) => void;
-  style: 'calendar' | 'links';
-  onStyle: (style: 'calendar' | 'links') => void;
+  style: Style;
+  onStyle: (style: Style) => void;
   today: string;
   /** the page's loaded days, oldest first, and their reader (null until loaded): the links run over New Year, the calendar does not */
   history: string[];
@@ -26,7 +28,7 @@ type Props = {
   onToday: (h: MetricDef) => void;
 };
 
-/** "Don't break the chain": one habit's year as a wall calendar with an X on every done day, or its recent days as a hanging chain of links. */
+/** "Don't break the chain": one habit's year as a wall calendar or one table of month columns with an X on every done day, or its recent days as a hanging chain of links. */
 export function HabitChain({ habits, chosen, onChoose, style, onStyle, today: t, history, getRecent, editableFrom, weekStart, current, units, onDay, onEdit, onToday }: Props) {
   const T = useT(), C = T.habitChain;
   const [year, setYear] = useState(Number(t.slice(0, 4)));
@@ -42,19 +44,32 @@ export function HabitChain({ habits, chosen, onChoose, style, onStyle, today: t,
   const longest = docs ? habitLongest(h, dates, get, end) : 0, marks = days.filter(d => d.state === 'done').length;
   const thisYear = year === Number(t.slice(0, 4)), todayState = habitState(h, get(t), t);
   const columns = Array.from({ length: 7 }, (_, c) => T.habitWeekdays[((weekStart + c) % 7 + 6) % 7]);
-  const arrows = (e: React.KeyboardEvent<HTMLButtonElement>, date: string) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key];
+  /** by day and week in the calendar; in the months table days run down, and left/right reach the same day of the next month */
+  const arrows = (e: React.KeyboardEvent<HTMLButtonElement>, date: string, table: boolean) => {
+    const step = (table ? { ArrowDown: 1, ArrowUp: -1, ArrowRight: 31, ArrowLeft: -31 } : { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 })[e.key];
     if (!step) return;
-    const next = e.currentTarget.closest('.hc-year')?.querySelector<HTMLButtonElement>(`[data-date="${shift(date, step)}"]:not(:disabled)`);
+    const to = Math.abs(step) === 31 ? `${date.slice(0, 5)}${String(Number(date.slice(5, 7)) + Math.sign(step)).padStart(2, '0')}${date.slice(7)}` : shift(date, step);
+    const next = e.currentTarget.closest('.hc-year, .hm')?.querySelector<HTMLButtonElement>(`[data-date="${to}"]:not(:disabled)`);
     if (next) { e.preventDefault(); next.focus(); }
+  };
+  const dayButton = (d: ChainDay, place?: React.CSSProperties) => {
+    const state = habitState(h, get(d.date), d.date), label = T.habitCellLabel(h.name, longDate(d.date), state);
+    const locked = !docs || d.date > t || d.date < editableFrom || !planned(h, d.date);
+    return <button key={d.date} className="hc-day" style={place} data-date={d.date} data-state={d.state} data-left={d.left || undefined} data-right={d.right || undefined}
+      data-today={d.date === t || undefined} disabled={locked} aria-pressed={d.state === 'done'} aria-label={label + (d.state === 'open' ? ' · ' + C.keepGoing : '')} title={label}
+      onKeyDown={e => { if (e.key === 'F2') { e.preventDefault(); onEdit(h, d.date); } else arrows(e, d.date, !!place); }}
+      onContextMenu={e => { e.preventDefault(); if (!locked) onEdit(h, d.date); }}
+      onClick={() => h.kind === 'number' ? onEdit(h, d.date) : onDay(h, d.date)}>
+      <span className="hc-n">{Number(d.date.slice(8))}</span>{d.state === 'done' && <ChainX />}
+    </button>;
   };
   return <section className="hc" aria-label={C.view} aria-busy={!docs}>
     <div className="hc-head">
       <label className="hc-pick"><span>{C.pick}</span>
         <select className="input" value={h.id} onChange={e => onChoose(e.target.value)}>{habits.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
       </label>
-      <div className="segmented" role="group" aria-label={C.style}>{(['calendar', 'links'] as const).map(x => <button key={x} className="btn ghost" aria-pressed={style === x} onClick={() => { setYear(Number(t.slice(0, 4))); onStyle(x); }}>{C[x]}</button>)}</div>
-      {style === 'calendar' && <div className="stepper">
+      <div className="segmented" role="group" aria-label={C.style}>{STYLES.map(x => <button key={x} className="btn ghost" aria-pressed={style === x} onClick={() => { if (x === 'links') setYear(Number(t.slice(0, 4))); onStyle(x); }}>{C[x]}</button>)}</div>
+      {style !== 'links' && <div className="stepper">
         <button className="btn icon" aria-label={C.prevYear} onClick={() => setYear(year - 1)}><IconLeft /></button>
         <button className="btn" onClick={() => setYear(Number(t.slice(0, 4)))}>{year}</button>
         <button className="btn icon" aria-label={C.nextYear} onClick={() => setYear(year + 1)}><IconRight /></button>
@@ -66,31 +81,25 @@ export function HabitChain({ habits, chosen, onChoose, style, onStyle, today: t,
       <div className="hc-figure"><strong className="num">{docs ? longest : '—'}</strong><span>{C.longest}</span></div>
       <div className="hc-figure"><strong className="num">{docs ? marks : '—'}</strong><span>{C.marks}</span></div>
       {thisYear && <button className={`btn hc-today${todayState === 'done' ? ' on' : ''}`} aria-pressed={todayState === 'done'} disabled={!docs || !planned(h, t)} onClick={() => onToday(h)}>
-        {style === 'calendar' && <ChainX />}{!planned(h, t) ? C.notToday : todayState === 'done' ? C.markedToday : style === 'links' ? C.addLink : C.markToday}</button>}
+        {style !== 'links' && <ChainX />}{!planned(h, t) ? C.notToday : todayState === 'done' ? C.markedToday : style === 'links' ? C.addLink : C.markToday}</button>}
     </div>
     <p className="meta hc-rule">{C.rule}</p>
     {style === 'links' ? getRecent && <ChainLinks key={h.id} h={h} history={history} get={getRecent} today={t} onDay={onDay} onEdit={onEdit} /> : <>
-    <div className="hc-year">{byMonth.map((month, m) => {
+    {style === 'months' ? <div className="hm">
+      {byMonth.map((month, m) => <span key={'m' + m} className="hm-month" aria-hidden="true" data-now={month[0].date.slice(0, 7) === t.slice(0, 7) || undefined} style={{ gridColumn: m + 2, gridRow: 1 }}>{fmtDay(month[0].date, { month: 'short' })}</span>)}
+      {Array.from({ length: 31 }, (_, i) => <span key={'d' + i} className="hm-n num" aria-hidden="true" style={{ gridColumn: 1, gridRow: i + 2 }}>{i + 1}</span>)}
+      {byMonth.flatMap((month, m) => month.map((d, i) => dayButton(d, { gridColumn: m + 2, gridRow: i + 2 })))}
+    </div> : <div className="hc-year">{byMonth.map((month, m) => {
       const lead = (new Date(month[0].date + 'T12:00:00').getDay() - weekStart + 7) % 7;
       return <div className="hc-month" key={m}>
         <h3>{fmtDay(month[0].date, { month: 'long' })}</h3>
         <div className="hc-grid" aria-hidden="true">{columns.map((c, i) => <span className="hc-wd" key={i}>{c}</span>)}</div>
         <div className="hc-grid">
           {Array.from({ length: lead }, (_, i) => <span key={'s' + i} aria-hidden="true" />)}
-          {month.map(d => {
-            const state = habitState(h, get(d.date), d.date), label = T.habitCellLabel(h.name, longDate(d.date), state);
-            const locked = !docs || d.date > t || d.date < editableFrom || !planned(h, d.date);
-            return <button key={d.date} className="hc-day" data-date={d.date} data-state={d.state} data-left={d.left || undefined} data-right={d.right || undefined}
-              data-today={d.date === t || undefined} disabled={locked} aria-pressed={d.state === 'done'} aria-label={label + (d.state === 'open' ? ' · ' + C.keepGoing : '')} title={label}
-              onKeyDown={e => { if (e.key === 'F2') { e.preventDefault(); onEdit(h, d.date); } else arrows(e, d.date); }}
-              onContextMenu={e => { e.preventDefault(); if (!locked) onEdit(h, d.date); }}
-              onClick={() => h.kind === 'number' ? onEdit(h, d.date) : onDay(h, d.date)}>
-              <span className="hc-n">{Number(d.date.slice(8))}</span>{d.state === 'done' && <ChainX />}
-            </button>;
-          })}
+          {month.map(d => dayButton(d))}
         </div>
       </div>;
-    })}</div>
+    })}</div>}
     <ul className="hv-legend hc-legend">
       <li><span className="hc-day hc-key" data-state="done"><ChainX /></span>{C.legendX}</li>
       <li><span className="hc-day hc-key" data-state="rest" />{C.legendRest}</li>

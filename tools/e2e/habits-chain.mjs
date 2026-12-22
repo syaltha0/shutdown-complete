@@ -67,6 +67,25 @@ try {
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow at '+w);
   await p.screenshot({path:`${shots}/chain-${w}-${theme}.png`,fullPage:true});
  }
+ // the months style: one table, days run down
+ await p.setViewportSize({width:1440,height:900});await p.goto(s.url+'/habits');await p.locator('.hc[aria-busy=false]').waitFor();
+ await p.locator('.hc-pick select').selectOption('read');
+ await p.getByRole('button',{name:'Aylar',exact:true}).click();await p.locator('.hm').waitFor();await p.waitForTimeout(900);
+ assert.equal((await api.get('settings')).value.views.habits.chainStyle,'months');
+ assert.equal(await p.locator('.hm .hc-day').count(),365);
+ const [a,z]=[await day(shift(t,-2)).boundingBox(),await day(shift(t,-1)).boundingBox()];
+ assert.ok(Math.abs(a.x-z.x)<1&&Math.abs(a.y+a.height-z.y)<1,'the next day sits right below: the chain is unbroken and vertical');
+ await day(shift(t,-2)).focus();await p.keyboard.press('ArrowDown');
+ assert.equal(await p.evaluate(()=>document.activeElement?.dataset.date),shift(t,-1));
+ await day('2026-11-05').focus();await p.keyboard.press('ArrowLeft');
+ assert.equal(await p.evaluate(()=>document.activeElement?.dataset.date),'2026-11-05','a locked day is not reached');
+ await p.evaluate(()=>{document.documentElement.dataset.theme='light';});await p.waitForTimeout(300);
+ await p.screenshot({path:`${shots}/months-1440-light.png`,fullPage:true});
+ await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'months fit the phone');
+ const touch=await day(t).boundingBox();assert.ok(touch.width>=24&&touch.height>=24,'touch size '+JSON.stringify(touch));
+ await p.screenshot({path:`${shots}/months-390-light.png`,fullPage:true});
+ console.log('PASS chain months: a column per month, vertical links, keys, phone size');
  // the links style: a vertical chain, today on top
  const link=d=>p.locator(`.hl-day[data-date="${d}"]`),attr=(d,a)=>link(d).getAttribute(a);
  await p.setViewportSize({width:1440,height:900});await p.goto(s.url+'/habits');await p.locator('.hc[aria-busy=false]').waitFor();

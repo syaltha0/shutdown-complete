@@ -655,6 +655,19 @@ button.hv-progress:disabled { cursor: default; }
 .hc-key { width: 18px; height: 18px; aspect-ratio: auto; cursor: default; }
 .hc-key .hc-x { inset: 2px; width: 14px; height: 14px; }
 
+/* Chain view, months: the year as one table, a column per month with the days running down, so the chain is vertical */
+.hm { display: grid; grid-template-columns: 22px repeat(12, minmax(0, 1fr)); max-width: 960px; margin-inline: auto; }
+.hm-month { padding-bottom: 6px; font-size: 13px; color: var(--muted); text-align: center; }
+.hm-month[data-now] { color: var(--ink); font-weight: 700; }
+.hm-n { align-self: center; font-size: 11px; color: var(--muted); text-align: right; padding-right: 4px; }
+.hm .hc-day { justify-self: center; width: 100%; max-width: 30px; }
+.hm .hc-n { display: none; }
+.hm .hc-x { stroke-width: 3.5; }
+.hm .hc-day[data-state="future"]::before, .hm .hc-day[data-state="idle"]::before { content: ''; width: 3px; height: 3px; border-radius: 50%; background: var(--line-strong); }
+.hm .hc-day[data-left]::before, .hm .hc-day[data-right]::after { left: 50%; right: auto; width: 4px; height: auto; margin: 0 0 0 -2px; }
+.hm .hc-day[data-left]::before { top: 0; bottom: 50%; }
+.hm .hc-day[data-right]::after { top: 50%; bottom: 0; }
+
 /* Chain view, links: rows are 30px and a link is 49px tall, so each one ends inside the hole of the next */
 .hl { max-width: 380px; margin: 24px auto 0; }
 .hl-list { list-style: none; margin: 0; padding: 10px 0; }

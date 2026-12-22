@@ -92,6 +92,7 @@ export const habits: typeof EnglishArea = {
     empty: 'Zincire başlamak için bir alışkanlık ekle.',
     style: 'Zincir biçimi',
     calendar: 'Takvim',
+    months: 'Aylar',
     links: 'Halkalar',
     addLink: 'Bugünün halkasını ekle',
     older: 'Daha eski günleri göster',
