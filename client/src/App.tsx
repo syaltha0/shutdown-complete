@@ -16,7 +16,7 @@ import { useA } from './lib/i18n-auth';
 import { ScreenLoading } from './components/Common';
 import { canonicalDateId, monthOf, quarterOf, setDateFormat, setDayStart, setTimeFormat, setWeekStart, today, displayWeekOf as weekOf } from './lib/dates';
 import {
-  IconSearch, IconPlus, IconBoard, IconSidebarClose, IconSidebarOpen, IconDay, IconFocus, IconHome, IconHourglass, IconInbox, IconHabits, IconMetrics, IconMonth, IconMore, IconQuarter, IconYear, IconSettings, IconShutdown, IconWeek, IconX, Mark, IconKeyboard, IconGrades, IconTimeReport, IconRoutines, IconBills } from './components/Icons';
+  IconSearch, IconValues, IconPlus, IconBoard, IconSidebarClose, IconSidebarOpen, IconDay, IconFocus, IconHome, IconHourglass, IconInbox, IconHabits, IconMetrics, IconMonth, IconMore, IconQuarter, IconYear, IconSettings, IconShutdown, IconWeek, IconX, Mark, IconKeyboard, IconGrades, IconTimeReport, IconRoutines, IconBills } from './components/Icons';
 import { FocusRunner } from './components/FocusTimer';
 import { BlockReminders } from './components/Reminders';
 import { FriendsWatcher } from './components/Friends';
@@ -59,6 +59,7 @@ const Metrics = later(() => import('./screens/Metrics'), 'Metrics', 'metrics');
 const Grades = later(() => import('./screens/Grades'), 'Grades', 'grades');
 const TimeReport = later(() => import('./screens/TimeReport'), 'TimeReport', 'timeReport');
 const Routines = later(() => import('./screens/Routines'), 'Routines', 'routines');
+const Values = later(() => import('./screens/Values'), 'Values', 'values');
 const Bills = later(() => import('./screens/Bills'), 'Bills', 'bills');
 const Shutdown = later(() => import('./screens/Shutdown'), 'Shutdown');
 const Personalize = later(() => import('./screens/Personalize'), 'Personalize');
@@ -290,6 +291,10 @@ function route(path: string, startScreen?: string) {
     case 'grades': return { nav: 'grades', el: <Grades /> };
     case 'time': return { nav: 'timeReport', el: <TimeReport /> };
     case 'routines': return { nav: 'routines', el: <Routines /> };
+    case 'values': {
+      const w = /^\d{4}-W\d{2}$/.test(arg) ? arg : weekOf(today());
+      return { nav: 'values', el: <Values week={w} key={w} /> };
+    }
     case 'bills': return { nav: 'bills', el: <Bills /> };
     case 'board': if (arg) return { nav: 'boards', el: <LegacyBoard id={arg} card={path.split('/')[3] || undefined} key={arg} /> }; break;
     case 'project': if (arg) return { nav: 'boards', el: <PersonalProject pid={arg} bid={path.split('/')[3] || undefined} card={path.split('/')[4] || undefined} key={arg} /> }; break;
@@ -407,6 +412,7 @@ function Shell() {
     { id: 'timeReport', href: '/time', label: T.nav.timeReport, icon: <IconTimeReport /> },
     { id: 'routines', href: '/routines', label: T.nav.routines, icon: <IconRoutines /> },
     { id: 'bills', href: '/bills', label: T.nav.bills, icon: <IconBills /> },
+    { id: 'values', href: '/values', label: T.nav.values, icon: <IconValues /> },
   ].filter((x) => on(x.id));
   const plan: NavItem[] = [
     { id: 'day', href: `/day/${t}`, label: T.nav.today, icon: <IconDay /> },

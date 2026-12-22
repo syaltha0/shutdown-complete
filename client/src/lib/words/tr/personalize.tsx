@@ -65,6 +65,7 @@ export const personalize: typeof EnglishArea = {
     grades: ['Ders notları', 'Ders notlarını takip et, hedefine ulaşmak için hangi notları alman gerektiğini gör.'],
     timeReport: ['Zaman raporu', 'Zaman bloklarına ve odak oturumlarına ne kadar süre ayırdığını gör.'],
     routines: ['Rutinler', 'Tekrarladığın işleri kaydet ve adım adım uygula.'],
+    values: ['Değerler', 'Her akşam, o gün bağlı kaldığın değerleri işaretle.'],
     bills: ['Faturalar', 'Düzenli ödemeleri, abonelikleri ve son ödeme tarihlerini takip et.'],
     longTerm: ['Uzun vadeli planlar', 'Ay, çeyrek ve yıl.'],
     inbox: ['Görevler', 'Yapılacak işlerin listeleri: teslim tarihleri, öncelikler, alt görevler, tekrarlanan görevler.'],

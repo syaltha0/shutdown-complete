@@ -62,7 +62,7 @@ const home = (value) => object(value) && Number.isSafeInteger(value.version) && 
 const validators = {
   day: shape({
     columns: array(column), tasks: items, notes: string, metrics: object, shutdown,
-    focus: optional(nullable(focus)), skippedHabits: optional(strings), habitNotes: optional(object), repeats: optional(strings),
+    focus: optional(nullable(focus)), skippedHabits: optional(strings), habitNotes: optional(object), values: optional(strings), repeats: optional(strings),
   }),
   week: shape({ items, notes: string, experiment: optional(string) }),
   month: shape({ goals, notes: string, dates: optional(array(shape({ ...textItem, date: string }))) }),
@@ -73,7 +73,7 @@ const validators = {
     // The client overlays settings on the defaults, including the original metric and ritual lists.
     metrics: optional(array(shape({ id: string, name: string, unit: string, kind: string }))),
     ritual: optional(array(shape(textItem))), focus: optional(nullable(shape({ breaks: optional(array(object)) }))),
-    workDays: optional(array(number)), subjects: optional(strings), calendars: optional(array(shape({ id: string, name: string, url: string }))),
+    values: optional(array(named)), workDays: optional(array(number)), subjects: optional(strings), calendars: optional(array(shape({ id: string, name: string, url: string }))),
     schedule: optional(array(shape({ id: string, ...blockFields, days: array(number), since: string }))),
     templates: optional(array(shape({ id: string, name: string, days: array(number), blocks: array(shape(blockFields)) }))),
     exceptions: optional(array(object)), countdowns: optional(array(object)), exams: optional(array(object)),

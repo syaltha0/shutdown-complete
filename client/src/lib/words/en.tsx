@@ -22,6 +22,7 @@ import { routines } from './en/routines';
 import { settings } from './en/settings';
 import { shared } from './en/shared';
 import { shutdown } from './en/shutdown';
+import { values } from './en/values';
 import { tasks } from './en/tasks';
 import { timeReport } from './en/timeReport';
 import { week } from './en/week';
@@ -48,6 +49,7 @@ export const en = {
   ...personalize,
   ...quarter,
   ...routines,
+  ...values,
   ...settings,
   ...shared,
   ...shutdown,

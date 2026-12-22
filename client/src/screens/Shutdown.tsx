@@ -21,7 +21,9 @@ import { dayFocus } from '../lib/focus';
 import { duration } from '../lib/dates';
 import { useCalendar } from '../lib/calendar';
 import { finishForecast, forecastText } from '../lib/forecast';
+import { toggleValue, valueKept } from '../lib/values';
 import '../styles/bills.css';
+import '../styles/values.css';
 
 /** The shutdown: close every open loop, then say it — "Schedule shutdown, complete". */
 export function Shutdown({ date }: { date: string }) {
@@ -203,6 +205,10 @@ export function Shutdown({ date }: { date: string }) {
                   </div>
                 ))}
               </div>
+              {featureOn(settings, 'values') && !!settings.values?.length && <section className="vl-today" aria-labelledby="vl-h">
+                <header><h3 id="vl-h">{isToday ? T.values.today : T.values.thatDay}</h3><a className="card-link" href={`/values/${weekOf(date)}`} onClick={onLinkClick}>{T.values.open}</a></header>
+                <div>{settings.values.map((v) => <label key={v.id}><input type="checkbox" className="check" checked={valueKept(day, v.id)} onChange={() => update((d) => toggleValue(d, v.id))} /><span>{v.name}</span></label>)}</div>
+              </section>}
               <div className="ritual-foot">
                 {day.shutdown.done ? (
                   <>

@@ -245,6 +245,8 @@ export interface DayDoc {
   notes: string;
   skippedHabits?: string[];
   habitNotes?: Record<string, string>;
+  /** ids of the daily values this day was true to (Settings.values) */
+  values?: string[];
   metrics: Record<string, number | boolean | null>;
   /** `ritual`: the steps as they read when the day was closed, so later edits to the ritual do not rewrite the record (absent on days closed before it existed, and on open days) */
   shutdown: { done: boolean; at: string | null; steps: Record<string, boolean>; ritual?: { id: string; text: string }[] };
@@ -347,7 +349,7 @@ export interface DayTemplate {
 
 /** The parts of the planner one can turn off (Personalize -> Features); the day, its scales, focus and shutdown stay. */
 export const FEATURE_GROUPS = {
-  core: ['inbox', 'longTerm', 'habits', 'metrics', 'routines', 'friends'],
+  core: ['inbox', 'longTerm', 'habits', 'values', 'metrics', 'routines', 'friends'],
   study: ['exams', 'grades', 'countdown'],
   work: ['boards', 'timeReport'],
   life: ['bills'],
@@ -369,7 +371,7 @@ export function applyPreset(features: FeatureFlags | undefined, preset: Persona)
 /** The daily flow profile of a new account: the day, the week, tasks, habits and metrics; the rest can be turned on later. */
 const DAILY_ON = new Set<Feature>(['inbox', 'habits', 'metrics']);
 export const dailyFeatures = (everything = false) => Object.fromEntries(FEATURES.map(f => [f, everything || DAILY_ON.has(f)])) as Record<Feature, boolean>;
-const OPT_IN = new Set<Feature>(['grades', 'timeReport', 'routines', 'bills']);
+const OPT_IN = new Set<Feature>(['grades', 'timeReport', 'routines', 'bills', 'values']);
 export const featureOn = (s: { features?: FeatureFlags }, f: Feature) => OPT_IN.has(f) ? s.features?.[f] === true : s.features?.[f] !== false;
 
 export interface NotifyChoices {
@@ -418,13 +420,13 @@ export const railMode = (s: { nav?: NavigationPreferences }): RailMode => s.nav?
 
 export const RAIL_ITEMS = [
   'home', 'inbox', 'day', 'week', 'month', 'year', 'quarter', 'search', 'focus',
-  'boards', 'countdown', 'habits', 'metrics', 'grades', 'timeReport', 'routines', 'bills', 'shutdown', 'settings',
+  'boards', 'countdown', 'habits', 'values', 'metrics', 'grades', 'timeReport', 'routines', 'bills', 'shutdown', 'settings',
 ] as const;
 
 const NAV_FEATURE: Readonly<Partial<Record<string, Feature>>> = {
   month: 'longTerm', year: 'longTerm', quarter: 'longTerm',
   inbox: 'inbox', boards: 'boards', countdown: 'countdown', habits: 'habits', metrics: 'metrics',
-  grades: 'grades', timeReport: 'timeReport', routines: 'routines', bills: 'bills',
+  grades: 'grades', timeReport: 'timeReport', routines: 'routines', bills: 'bills', values: 'values',
 };
 
 export const fixedRailItem = (id: string) => id === 'home' || id === 'settings';
@@ -482,7 +484,11 @@ export function readLegacyChoice<T extends string>(key: string, choices: readonl
   return choices.find(choice => choice === value);
 }
 
+export interface ValueDef { id: string; name: string }
+
 export interface Settings {
+  /** the daily values, in the owner's order */
+  values?: ValueDef[];
   views?: PageViews;
   home?: HomeLayout;
   homeScratchpad?: string;

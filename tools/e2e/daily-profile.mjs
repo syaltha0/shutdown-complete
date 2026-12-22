@@ -46,7 +46,7 @@ try {
   await page.locator('.welcome-foot .btn.primary').click();
   await page.waitForTimeout(1800);
   const profile=(await api.get('settings')).value.features;
-  assert.deepEqual(profile,{ inbox:true,longTerm:false,habits:true,metrics:true,routines:false,friends:false,exams:false,grades:false,countdown:false,boards:true,timeReport:true,bills:false });
+  assert.deepEqual(profile,{ inbox:true,longTerm:false,habits:true,values:false,metrics:true,routines:false,friends:false,exams:false,grades:false,countdown:false,boards:true,timeReport:true,bills:false });
   console.log('PASS '+lang+' first-run daily setup applies the Work preset');
   await page.goto(srv.url);
   await page.locator('nav a[href^="/week"]').first().waitFor({ state: 'attached', timeout: 8000 }); // the week stays in the daily profile

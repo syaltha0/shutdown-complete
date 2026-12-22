@@ -2,6 +2,14 @@ import { MARK } from '../lib/mark';
 // One outline icon set, 1.5px stroke. The navigation icons come from Lucide (ISC, see THIRD_PARTY_NOTICES.md); the rest are our own.
 const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
+/** Lucide “compass” (ISC) */
+export const IconValues = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />
+  </svg>
+);
+
 /** Lucide “graduation-cap” (ISC) */
 export const IconGrades = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>

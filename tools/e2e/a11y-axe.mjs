@@ -10,7 +10,7 @@ import { demoAccount } from '../lib/demo.mjs';
 import { client, startServer } from '../lib/server.mjs';
 
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
-const routes = ['/', '/day', '/week', '/month', '/quarter', '/year', '/focus', '/tasks', '/habits', '/boards', '/settings', '/personalize'];
+const routes = ['/', '/day', '/week', '/month', '/quarter', '/year', '/focus', '/tasks', '/habits', '/habits?view=chain&calendar', '/habits?view=chain&months', '/habits?view=chain&links', '/values', '/boards', '/settings', '/personalize'];
 const allowed = (rule, node) =>
   (rule === 'target-size' && /b-heat|b-streak|\.b-bars|title=|week-cal-block|data-block-id/.test(node.html + node.target.join(' '))) ||
   (rule === 'color-contrast' && /disabled|aria-disabled="true"/.test(node.html + (node.any ?? []).map((a) => JSON.stringify(a.relatedNodes ?? [])).join('')));
@@ -21,6 +21,8 @@ const problems = [];
 let pages = 0;
 try {
   const api = await demoAccount(client(server.url), { lang: 'en' });
+  const base = (await api.get('settings')).value;
+  await api.put('settings', { ...base, features: { ...base.features, values: true }, values: ['Patience', 'Order'].map((name, i) => ({ id: 'v' + i, name })) });
   for (const [width, height] of [[1440, 900], [390, 844]]) for (const colorScheme of ['light', 'dark']) {
     const context = await browser.newContext({ viewport: { width, height }, colorScheme, reducedMotion: 'reduce', bypassCSP: true });
     await context.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: server.url }]);
@@ -28,6 +30,8 @@ try {
     for (const route of routes) {
       await page.goto(server.url + route, { waitUntil: 'networkidle' });
       await page.locator('main h1, main h2').first().waitFor();
+      const style = route.split('view=chain&')[1];
+      if (style) await page.locator('.hc-head .segmented button').nth(['calendar', 'months', 'links'].indexOf(style)).click();
       await page.waitForTimeout(400);
       await page.addScriptTag({ content: axe });
       const found = await page.evaluate(async () => (await window.axe.run(document, {

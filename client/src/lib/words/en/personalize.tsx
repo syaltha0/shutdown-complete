@@ -64,6 +64,7 @@ export const personalize = {
     grades: ['Grades', 'Track course grades and see what you need to reach your targets.'],
     timeReport: ['Time report', 'Review time spent on blocks and focus sessions.'],
     routines: ['Routines', 'Save recurring steps and follow them in order.'],
+    values: ['Values', 'Mark each evening the values you were true to that day.'],
     bills: ['Bills', 'Track recurring bills, subscriptions and due dates.'],
     longTerm: ['Long-term plans', 'Month, quarter and year.'],
     inbox: ['Tasks', 'Lists of things to do: due dates, priorities, subtasks, tasks that repeat.'],

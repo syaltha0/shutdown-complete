@@ -22,6 +22,7 @@ import { routines } from './tr/routines';
 import { settings } from './tr/settings';
 import { shared } from './tr/shared';
 import { shutdown } from './tr/shutdown';
+import { values } from './tr/values';
 import { tasks } from './tr/tasks';
 import { timeReport } from './tr/timeReport';
 import { week } from './tr/week';
@@ -48,6 +49,7 @@ export const tr: Words = {
   ...personalize,
   ...quarter,
   ...routines,
+  ...values,
   ...settings,
   ...shared,
   ...shutdown,

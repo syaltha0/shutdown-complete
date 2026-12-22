@@ -67,7 +67,7 @@ export const shared = {
   loading: 'Opening your planner…',
   unreachable: 'The planner’s server is not answering. It may be starting or down; this page tries again on its own.',
   skipToMain: 'Skip to main content',
-  nav: { grades: 'Grades', timeReport: 'Time report', routines: 'Routines', bills: 'Bills', home: 'Overview', inbox: 'Tasks', countdown: 'Countdown', boards: 'Boards', today: 'Today', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year', focus: 'Focus', habits: 'Habits', metrics: 'Metrics', shutdown: 'Shutdown', settings: 'Settings', more: 'More' },
+  nav: { grades: 'Grades', timeReport: 'Time report', values: 'Values', routines: 'Routines', bills: 'Bills', home: 'Overview', inbox: 'Tasks', countdown: 'Countdown', boards: 'Boards', today: 'Today', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year', focus: 'Focus', habits: 'Habits', metrics: 'Metrics', shutdown: 'Shutdown', settings: 'Settings', more: 'More' },
 
   save: { loading: 'Loading…', saved: 'Saved', saving: 'Saving…', unsaved: 'Saving…', error: 'Not saved', conflict: 'Updated from another device', offline: 'Offline' },
   errorKept: 'Your last changes are kept on this screen.',

@@ -1,0 +1,76 @@
+// Daily values: opt-in page, starter sets, week grid, weekly turn, rename, order, delete with undo, and the shutdown's list.
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { launch } from '../lib/browser.mjs';
+import { startServer, client } from '../lib/server.mjs';
+import { demoAccount, iso } from '../lib/demo.mjs';
+
+const now = new Date(2026, 10, 26, 20); // a Thursday evening
+const t = iso(now), before = iso(new Date(2026, 10, 25)), after = iso(new Date(2026, 10, 27));
+const shots = process.env.VALUES_SHOTS ?? `${process.env.TEMP ?? '/tmp'}/values`; mkdirSync(shots, { recursive: true });
+const s = await startServer(), b = await launch();
+try {
+  const api = await demoAccount(client(s.url), { lang: 'tr', today: now });
+  const c = await b.newContext({ locale: 'tr', reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
+  await c.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: s.url }]);
+  const p = await c.newPage(); await p.clock.setFixedTime(now); const errors = []; p.on('pageerror', e => errors.push(e.message));
+  const doc = async key => (await api.get(key)).value;
+  const until = async (read, want, what) => { let got; for (let i = 0; i < 40; i++) { got = await read(); try { assert.deepEqual(got, want); return; } catch { await new Promise(r => setTimeout(r, 100)); } } assert.deepEqual(got, want, what); };
+  const names = async () => ((await doc('settings')).values ?? []).map(v => v.name);
+
+  await p.goto(s.url + '/values'); await p.waitForURL(s.url + '/');
+  const settings = await doc('settings');
+  await api.put('settings', { ...settings, features: { ...settings.features, values: true } });
+  await p.goto(s.url + '/values'); await p.locator('.vl-empty').waitFor();
+  assert.equal(await p.locator('.rail a[href="/values"]').count(), 1);
+  console.log('PASS values: off by default, in the menu once turned on');
+
+  await p.getByRole('button', { name: 'Bu dördüyle başla' }).click();
+  await p.locator('.vl-row[data-focus]').waitFor();
+  const starters = ['İsraf etmedim', 'Ahlaklı davrandım', 'Sabırlı oldum', 'Sözümü tuttum'];
+  await until(names, starters, 'the starters are saved');
+  const [waste, moral] = (await doc('settings')).values;
+  const cell = (v, d) => p.locator('.vl-list li').filter({ hasText: v.name }).locator('.vl-cell').nth((new Date(d + 'T12:00').getDay() + 6) % 7);
+  await cell(waste, t).click(); await cell(moral, t).click(); await cell(waste, before).click(); await cell(moral, t).click();
+  await until(async () => (await doc('day:' + t)).values, [waste.id], 'marks are stored on the day and can be taken back');
+  await until(async () => (await doc('day:' + before)).values, [waste.id]);
+  assert.equal(await cell(waste, t).getAttribute('aria-pressed'), 'true');
+  assert.equal(await cell(waste, after).isDisabled(), true, 'the future is locked');
+  assert.equal((await p.locator('.vl-count > [aria-hidden]').first().textContent()).trim(), '2');
+  await cell(waste, t).focus(); await p.keyboard.press('ArrowDown');
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.cell), '1:3', 'arrow keys move between cells');
+  await p.reload(); await p.locator('.vl-cell[aria-pressed=true]').first().waitFor();
+  assert.equal(await p.locator('.vl-cell[aria-pressed=true]').count(), 2, 'marks survive a reload');
+  console.log('PASS values: marks are kept per day, past days open, future locked, keys');
+
+  const focus = await p.locator('.vl-focus strong').textContent();
+  await p.locator('.stepper a').last().click(); await p.waitForURL('**/values/2026-W49');
+  assert.notEqual(await p.locator('.vl-focus strong').textContent(), focus, 'the next week takes the next value');
+  await p.locator('.stepper a').nth(1).click(); await p.waitForURL('**/values/2026-W48');
+
+  const menu = async (v, item) => { await p.getByRole('button', { name: `${v} / İşlemler` }).click(); await p.locator('.set-menu-item', { hasText: item }).click(); };
+  await p.locator('.vl-add input').fill('Dinledim'); await p.locator('.vl-add button').click();
+  await until(names, [...starters, 'Dinledim']);
+  await menu('Dinledim', 'Yeniden adlandır'); await p.locator('.vl-list input').fill('Sözünü kesmeden dinledim'); await p.keyboard.press('Enter');
+  await menu('Sözünü kesmeden dinledim', 'Yukarı'); await until(names, [...starters.slice(0, 3), 'Sözünü kesmeden dinledim', starters[3]]);
+  await menu('İsraf etmedim', 'Sil'); await until(async () => (await names()).length, 4);
+  await p.getByRole('button', { name: 'Geri al' }).click(); await until(async () => (await names())[0], 'İsraf etmedim', 'undo puts it back in place');
+  assert.equal(await p.locator('.vl-cell[aria-pressed=true]').count(), 2, 'with its marks');
+  console.log('PASS values: weekly turn, add, rename, move, delete and undo');
+
+  await p.goto(s.url + '/values'); await p.locator('.vl-cell[aria-pressed=true]').first().waitFor();
+  for (const [w, h, theme] of [[1440, 900, 'light'], [390, 844, 'dark']]) {
+    await p.setViewportSize({ width: w, height: h }); await p.evaluate(x => { document.documentElement.dataset.theme = x; }, theme); await p.waitForTimeout(300);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no overflow at ' + w);
+    const box = await p.locator('.vl-cell').first().boundingBox(); assert.ok(box.width >= 40 && box.height >= 44, 'touch size ' + JSON.stringify(box));
+    await p.screenshot({ path: `${shots}/values-${w}-${theme}.png`, fullPage: true });
+  }
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.goto(s.url + '/shutdown'); const list = p.locator('.vl-today'); await list.waitFor();
+  assert.equal(await list.locator('input:checked').count(), 1, 'the shutdown shows today');
+  await list.getByLabel('Ahlaklı davrandım').click();
+  await until(async () => (await doc('day:' + t)).values, [waste.id, moral.id], 'and marks it');
+  await p.screenshot({ path: `${shots}/shutdown-1440.png`, fullPage: true });
+  assert.deepEqual(errors, []);
+  console.log('PASS values: the shutdown asks for today; screenshots in ' + shots);
+} finally { await b.close(); s.stop(); }

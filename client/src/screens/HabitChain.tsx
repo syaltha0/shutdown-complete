@@ -130,11 +130,12 @@ function ChainLinks({ h, history, get, today: t, onDay, onEdit }: Pick<Props, 'h
     <ol className="hl-list">{rows.slice(0, shown).map(d => {
       const label = T.habitCellLabel(h.name, longDate(d.date), habitState(h, get(d.date), d.date)), locked = !planned(h, d.date);
       return <li key={d.date}><button className="hl-day" data-date={d.date} data-state={d.state} data-joined={d.joined || undefined} data-side={d.side || undefined} data-today={d.date === t || undefined}
-        disabled={locked} aria-pressed={d.state === 'done'} aria-label={label + (d.state === 'open' ? ' · ' + C.keepGoing : '')} title={label}
+        disabled={locked} aria-pressed={d.state === 'done'}
         onKeyDown={e => { if (e.key === 'F2') { e.preventDefault(); onEdit(h, d.date); } else arrows(e, d.date); }}
         onContextMenu={e => { e.preventDefault(); if (!locked) onEdit(h, d.date); }}
         onClick={() => h.kind === 'number' ? onEdit(h, d.date) : onDay(h, d.date)}>
         <span className="hl-date num">{fmtDay(d.date, { day: 'numeric', month: 'short', weekday: 'short' })}</span>
+        <span className="sr-only">{label}</span>
         <span className="hl-slot"><svg viewBox="0 0 40 50" aria-hidden="true">{d.joined ? d.side ? <rect className="hl-side" x="16.5" y="6" width="7" height="38" rx="3.5" /> : <rect className="hl-front" x="9" y="3" width="22" height="44" rx="11" />
           : d.state === 'open' ? <rect className="hl-open" x="9" y="12" width="22" height="26" rx="11" /> : <circle className="hl-gap" cx="20" cy="25" r="2" />}</svg></span>
         <span className="hl-note">{d.run ? T.daysN(d.run) : d.state === 'miss' ? C.legendMiss : d.state === 'rest' ? C.legendRest : d.state === 'open' ? C.keepGoing : ''}</span>

@@ -54,7 +54,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const destinations: [keyof typeof T.nav, string, string?, Feature?][] = [
     ['year',`/year/${t.slice(0,4)}`,'Y','longTerm'],['home',settings.startScreen === 'day' ? '/?overview' : '/'],['today',`/day/${t}`,'T'],['week',`/week/${weekOf(t)}`,'W'],['month',`/month/${monthOf(t)}`,'M','longTerm'],['quarter',`/quarter/${quarterOf(t)}`,'Q','longTerm'],['focus','/focus','F'],['inbox','/tasks','I','inbox'],['habits','/habits','H','habits'],['metrics','/metrics',undefined,'metrics'],['boards','/boards',undefined,'boards'],['countdown','/countdown',undefined,'countdown'],['shutdown',`/shutdown/${t}`,'S'],['settings','/settings'],
     ['grades','/grades',undefined,'grades'], ['timeReport','/time',undefined,'timeReport'],
-    ['routines','/routines',undefined,'routines'], ['bills','/bills',undefined,'bills'],
+    ['routines','/routines',undefined,'routines'], ['bills','/bills',undefined,'bills'], ['values','/values',undefined,'values'],
   ];
   const { user } = useAccount();
   const commands: Command[] = destinations.filter(([, , , f]) => !f || featureOn(settings,f)).map(([id,path,shortcut]) => ({id, label:id === 'year' ? T.year.go : T.nav[id], keywords:`${T.nav[id]} ${other?.nav[id] ?? ''}`,shortcut,run:()=>navigate(path)}));

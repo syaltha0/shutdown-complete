@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Habits has a Chain view: a year of joined X marks as a wall calendar or
   as month columns, or your recent days as a vertical chain of links that
   breaks where you missed a day.
+- Values, an optional page: mark each evening the values the day was true to,
+  on the page or in the shutdown. Start from your own or Franklin's thirteen.
 
 ## [0.9.1] - 2026-12-20
 
