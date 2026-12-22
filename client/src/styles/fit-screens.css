@@ -128,6 +128,8 @@
 }
 
 @media (860px < width < 1000px) and (600px <= height <= 660px) {
+  /* the same notice leaves no line for the greeting: it stays for screen readers, the next action stays in view */
+  .home.bento .b-hello-main > .b-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .home.bento .b-focus-manual { display: none; }
   .home.bento .b-focus-main { gap: 6px; }
   /* with a notice above (the review day) the card is too short for it; the ring already shows the share of the goal */

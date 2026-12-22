@@ -3,6 +3,8 @@ import { launch } from '../lib/browser.mjs';
 import { client, startServer } from '../lib/server.mjs';
 import { demoAccount, iso } from '../lib/demo.mjs';
 
+// a fixed Sunday morning: the review notice is up and a block is running, the least room the overview ever has
+const NOW = new Date(2026, 11, 20, 9, 10);
 const screens = [
   ['overview', '/', '.home.overview.bento', '.b-open-row, .b-habit-row'],
   ['tasks', '/tasks', '.tk', '.tk-row, .tk-views li'],
@@ -13,19 +15,19 @@ const screens = [
 const server = await startServer();
 const browser = await launch();
 try {
-  const api = await demoAccount(client(server.url));
+  const api = await demoAccount(client(server.url), { today: NOW });
   const items = Array.from({ length: 15 }, (_, i) => ({
     id: 'open-' + i, text: i % 2 ? 'Review the notes and update the task before handing it off' : 'Review the notes', done: false,
   }));
   await api.put('inbox', { items, trash: items.map(item => ({
-    item: { ...item, id: 'trash-' + item.id }, deletedAt: new Date().toISOString(),
+    item: { ...item, id: 'trash-' + item.id }, deletedAt: NOW.toISOString(),
   })) });
-  const key = 'day:' + iso(new Date());
+  const key = 'day:' + iso(NOW);
   const day = (await api.get(key)).value;
   await api.put(key, { ...day, focus: { ...day.focus, sessions: items.map((item, i) => ({
     id: item.id, blockId: null, label: item.text, minutes: 25,
-    start: new Date(Date.now() - 3600000 - i * 1800000).toISOString(),
-    end: new Date(Date.now() - 2100000 - i * 1800000).toISOString(),
+    start: new Date(+NOW - 3600000 - i * 1800000).toISOString(),
+    end: new Date(+NOW - 2100000 - i * 1800000).toISOString(),
   })) } });
   const settings = (await api.get('settings')).value;
   await api.put('settings', { ...settings, metrics: [
@@ -37,6 +39,7 @@ try {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
     await context.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: server.url }]);
     const page = await context.newPage();
+    await page.clock.setFixedTime(NOW);
     for (const [name, route, screen, rows] of screens) {
       await page.goto(server.url + route);
       await page.locator(screen).waitFor();
