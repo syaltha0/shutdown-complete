@@ -261,6 +261,8 @@ export interface MonthDoc {
   goals: Item[];
   notes: string;
   dates: { id: string; date: string; text: string }[];
+  /** goal id -> the month it was carried to, or 'left' when it was let go */
+  carried?: Record<string, string>;
 }
 
 export interface WeekDoc {

@@ -20,6 +20,7 @@ import { aboveKeys, belowRange, choicesOf, servingOf } from '../lib/links';
 import { emptyQuarter, type Item, type QuarterDoc, type WeekDoc } from '../lib/model';
 import { computeGoalProgress, type GoalProgress } from '../lib/goalProgress';
 import { GoalCheckpoints } from './Quarter';
+import { MonthCarry } from './MonthCarry';
 import { insertAt, offerUndo } from '../lib/undo';
 import { ExamPlanner } from './ExamPlanner';
 import type { Exam } from '../lib/exam';
@@ -171,7 +172,7 @@ export function Month({ id }: { id: string }) {
       <div className="grid month-layout">
         <div className="stack span-5 fill-col">
           <section className="panel" aria-labelledby="mg-h" data-anim>
-            <header><h2 id="mg-h">{T.mustDeliverMonth}</h2></header>
+            <header><h2 id="mg-h">{T.mustDeliverMonth}</h2><MonthCarry id={id} /></header>
             <MonthList>{month ? <Checklist label={T.monthGoals} items={goals} placeholder={T.addMonthGoal} onChange={(goals) => update((m) => ({ ...m, goals }))} steps
               line={(g, change) => {
                 const prog = progressFor(g);

@@ -1,3 +1,4 @@
+import { amount } from '../lib/numbers';
 import { useEffect, useMemo, useState } from 'react';
 import { Segmented } from '../components/Segmented';
 import { useSettings } from '../App';
@@ -122,7 +123,7 @@ export function WeekPlan({ id }: { id: string }) {
               <div className="pw-stats num">
                 <div><b>{prevAll ? `${prevDone}/${prevAll}` : '—'}</b><span>{P.statPlan}</span></div>
                 <div><b>{prevDocs ? shutdowns : '—'}</b><span>{P.statShutdowns}</span></div>
-                <div><b>{prevDocs ? `${Math.round(deepHours * 10) / 10} ${T.defaults.metrics.deep.unit}` : '—'}</b><span>{P.statDeep}</span></div>
+                <div><b>{prevDocs ? amount(Math.round(deepHours * 10) / 10, T.defaults.metrics.deep.unit) : '—'}</b><span>{P.statDeep}</span></div>
               </div>
               {unfinished.length === 0 ? <p className="muted">{prevAll ? P.allDone : P.nothingLastWeek}</p> : (
                 <div className="pw-carry">

@@ -66,7 +66,7 @@ const validators = {
     focus: optional(nullable(focus)), skippedHabits: optional(strings), habitNotes: optional(object), values: optional(strings), repeats: optional(strings),
   }),
   week: shape({ items, notes: string, experiment: optional(string) }),
-  month: shape({ goals, notes: string, dates: optional(array(shape({ ...textItem, date: string }))) }),
+  month: shape({ goals, notes: string, dates: optional(array(shape({ ...textItem, date: string }))), carried: optional(object) }),
   quarter: shape({ goals, notes: string, checkin: optional(shape({ choices: object })), carried: optional(object) }),
   year: shape({ good: string, change: string, less: optional(string), intention: optional(string) }),
   settings: shape({
