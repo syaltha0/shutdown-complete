@@ -12,6 +12,7 @@ export function exportText(docs: ExportDoc[], format: 'markdown' | 'blocks' | 'm
   const P = T.publication;
   const settings = docs.find((d) => d.key === 'settings')?.value as Settings | undefined;
   const names = new Map(settings?.metrics?.map((m) => [m.id, m.name]));
+  const values = new Map(settings?.values?.map((v) => [v.id, v.name]));
   const blocks: unknown[][] = [[P.date, P.start, P.end, P.kind, P.label, P.subject]];
   const metrics: unknown[][] = [[P.date, P.name, P.value]];
   const out = ['# Shutdown Complete', ''];
@@ -32,6 +33,9 @@ export function exportText(docs: ExportDoc[], format: 'markdown' | 'blocks' | 'm
         metrics.push([date, names.get(id) ?? id, v]);
         out.push(`- ${md(names.get(id) ?? id)}: ${v}`);
       }
+      // a value deleted since has no name left to write
+      const kept = (d.values ?? []).flatMap((id) => values.get(id) ?? []);
+      if (kept.length) out.push(`- ${T.nav.values}: ${kept.map(md).join(', ')}`);
       out.push('');
     } else if (/^(week|month|quarter):/.test(key) || key === 'inbox') {
       const d = value as MonthDoc & WeekDoc & InboxDoc;
