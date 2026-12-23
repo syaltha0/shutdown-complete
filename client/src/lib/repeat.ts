@@ -26,7 +26,8 @@ export function placeRepeats(day: DayDoc, date: string, schedule: Repeat[] | und
   const floor = day.columns[last].from ?? 0;
   // a day already redrawn from some hour takes only what still lies ahead of that hour
   const add: Block[] = due.filter((r) => r.start >= floor).map((r) => ({
-    id: uid(), start: r.start, end: r.end, label: r.label, note: r.note, kind: r.kind, subject: r.subject, repeatId: r.id,
+    // named after the rule and the day: two devices that open the same day place the same block, not two that clash
+    id: `${r.id}-${date}`, start: r.start, end: r.end, label: r.label, note: r.note, kind: r.kind, subject: r.subject, repeatId: r.id,
   }));
   return {
     ...day,
