@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { getCookie, setCookie } from 'hono/cookie';
+import { HTTPException } from 'hono/http-exception';
 import { getMimeType } from 'hono/utils/mime';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -101,7 +102,14 @@ const signupNote = () => db.meta.get('signup_note', '') || '';
 const baseUrl = (c) => APP_URL || `${c.req.header('x-forwarded-proto') || (COOKIE_SECURE ? 'https' : 'http')}://${c.req.header('x-forwarded-host') || c.req.header('host')}`;
 const lang = (l) => (LANGS.has(l) ? l : 'en');
 const fail = (c, error, status = 400) => c.json({ error }, status);
-const body = (c) => c.req.json().catch(() => ({}));
+async function body(c) {
+  if (!c.req.raw.body) return {};
+  const value = await c.req.json().catch(() => null);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new HTTPException(400, { res: fail(c, 'invalid-json') });
+  }
+  return value;
+}
 
 const recoveryWindow = 3600_000;
 const recoveryExpiry = () => new Date(Date.now() + recoveryWindow).toISOString();

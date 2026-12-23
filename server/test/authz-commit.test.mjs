@@ -79,6 +79,27 @@ async function makeFriends(first, second) {
   await response(second.api, 200, `/api/friends/${first.id}/accept`, {});
 }
 
+test('JSON routes reject non-object bodies with a private client error', async (t) => {
+  const { url } = await fixture(t);
+  for (const body of ['null', '[]', '{']) {
+    const result = await fetch(url + '/api/auth/login', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body,
+    });
+    assert.equal(result.status, 400);
+    assert.deepEqual(await result.json(), { error: 'invalid-json' });
+    assert.equal(result.headers.get('Cache-Control'), 'no-store');
+  }
+});
+
+test('calendar publication requires actual booleans for its options', async (t) => {
+  const { admin } = await fixture(t);
+  assert.equal((await admin.call('/api/account/calendar-feed', { timezone: 'UTC', tasks: 'false' })).status, 400);
+  assert.equal(await response(admin, 200, '/api/account/calendar-feed'), null);
+  assert.equal((await admin.call('/api/account/calendar-feed', { timezone: 'UTC', tasks: false })).status, 200);
+  const feed = await response(admin, 200, '/api/account/calendar-feed');
+  assert.equal(feed.tasks, 0);
+});
+
 test('document writes with an account header must match the session account', { timeout: 15_000 }, async (t) => {
   const { account, url } = await fixture(t);
   const first = await account('First');

@@ -13,12 +13,14 @@ export function accountRoutes(app, {
 }) {
   app.get('/api/account/calendar-feed', (c) => c.json(db.feeds.get(uid(c)) ?? null));
   app.post('/api/account/calendar-feed', async (c) => {
-    const b = await c.req.json();
-    try { new Intl.DateTimeFormat('en', { timeZone: b.timezone }).format(); } catch { return fail(c, 'invalid-timezone'); }
+    const b = await body(c);
     if (typeof b.timezone !== 'string' || !/^[A-Za-z0-9_+\-/]+$/.test(b.timezone)) return fail(c, 'invalid-timezone');
+    try { new Intl.DateTimeFormat('en', { timeZone: b.timezone }); } catch { return fail(c, 'invalid-timezone'); }
+    const options = [b.tasks, b.busy, b.bills, b.assessments];
+    if (options.some((value) => value !== undefined && typeof value !== 'boolean')) return fail(c, 'invalid-options');
     const token = randomBytes(32).toString('base64url');
     db.feeds.set(uid(c), sha256(token), b.timezone, {
-      tasks: !!b.tasks, busy: !!b.busy, bills: b.bills === true, assessments: b.assessments === true,
+      tasks: b.tasks === true, busy: b.busy === true, bills: b.bills === true, assessments: b.assessments === true,
     });
     c.header('Cache-Control', 'no-store');
     return c.json({ path: `/ics/${token}.ics` });

@@ -20,6 +20,16 @@ const board = {
 const team = { name: 'Team', boards: [board], created: '' };
 const withStatus = (status) => (error) => error instanceof DocumentValidationError && error.status === status;
 
+test('daily values preserve complete definitions and string marks', () => {
+  const definition = { id: 'purpose', name: 'Purpose', extra: true };
+  assert.deepEqual(validateDocument('settings', { values: [definition] }).value.values, [definition]);
+  assert.deepEqual(validateDocument(dayKey, { values: [definition.id] }).value.values, [definition.id]);
+  for (const values of [[{ id: definition.id }], [{ name: definition.name }], [null], {}]) {
+    assert.throws(() => validateDocument('settings', { values }), withStatus(400));
+  }
+  assert.throws(() => validateDocument(dayKey, { values: [definition] }), withStatus(400));
+});
+
 test('Home preserves hidden, empty, unknown and future layouts through settings validation', () => {
   const card = { id: 'future-card', size: 'future-size', hidden: true, options: { other: true }, extra: 42 };
   for (const settings of [

@@ -18,6 +18,7 @@ const shape = (fields) => {
 // Check fields used by readers and leave other fields intact for round trips.
 const strings = array(string);
 const named = shape({ id: string, name: string });
+const valueDefinition = (value) => object(value) && string(value.id) && string(value.name);
 const textItem = { id: string, text: string };
 const checkpoint = (value) => {
   if (!object(value) || !string(value.date) || !/^\d{4}-\d{2}-\d{2}$/.test(value.date)
@@ -73,7 +74,7 @@ const validators = {
     // The client overlays settings on the defaults, including the original metric and ritual lists.
     metrics: optional(array(shape({ id: string, name: string, unit: string, kind: string }))),
     ritual: optional(array(shape(textItem))), focus: optional(nullable(shape({ breaks: optional(array(object)) }))),
-    values: optional(array(named)), workDays: optional(array(number)), subjects: optional(strings), calendars: optional(array(shape({ id: string, name: string, url: string }))),
+    values: optional(array(valueDefinition)), workDays: optional(array(number)), subjects: optional(strings), calendars: optional(array(shape({ id: string, name: string, url: string }))),
     schedule: optional(array(shape({ id: string, ...blockFields, days: array(number), since: string }))),
     templates: optional(array(shape({ id: string, name: string, days: array(number), blocks: array(shape(blockFields)) }))),
     exceptions: optional(array(object)), countdowns: optional(array(object)), exams: optional(array(object)),
