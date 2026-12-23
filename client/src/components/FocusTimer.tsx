@@ -4,7 +4,7 @@ import { showNotification } from '../lib/pwa';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { clock, clockOf, nowMinutes, today } from '../lib/dates';
-import { chime, cycleDone, extendFocus, flowtimeBreakMin, resetCycle, MAX_PLANNED, finishPhase, mmss, notify, pauseFocus, refreshFocus, resumeFocus, secondsElapsed, secondsLeft, settingsFocus, startFocus, useFocusDay } from '../lib/focus';
+import { chime, claimAnnouncement, cycleDone, extendFocus, flowtimeBreakMin, resetCycle, MAX_PLANNED, finishPhase, mmss, notify, pauseFocus, refreshFocus, resumeFocus, secondsElapsed, secondsLeft, settingsFocus, startFocus, useFocusDay } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import { type Block, type FocusActive, type FocusPhase, activeColumn, featureOn } from '../lib/model';
 import { onLinkClick, usePath } from '../lib/router';
@@ -160,8 +160,8 @@ export function FocusRunner() {
       if (secondsLeft(a) > 0 || ending.current === a.startedAt) return;
       ending.current = a.startedAt;
       const f = settingsFocus(settings);
-      finishPhase(settings, false, { key, startedAt: a.startedAt }).then((r) => {
-        if (r === 'none') return;
+      finishPhase(settings, false, { key, startedAt: a.startedAt }).then(async (r) => {
+        if (r === 'none' || !await claimAnnouncement(`${a.phase}:${a.startedAt}:${a.plannedMin}`)) return;
         if (f.voice && 'speechSynthesis' in window) {
           const speech = new SpeechSynthesisUtterance(r === 'logged' ? T.focusOptions.breakVoice : T.focusOptions.focusVoice);
           speech.lang = T.locale; speech.volume = f.volume ?? 1; window.speechSynthesis.speak(speech);

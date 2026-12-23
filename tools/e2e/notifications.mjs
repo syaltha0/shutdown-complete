@@ -200,6 +200,40 @@ try {
   check('stale break button starts nothing', (await api.get(key)).value.focus.active === null);
   await A.c.close();
 
+  // A clock jump wakes two hidden tabs that both saw the same running phase.
+  const fixed = new Date('2026-12-23T12:00:00+03:00');
+  const day = 'day:2026-12-23';
+  const phaseStart = fixed.toISOString();
+  const local = await b.newContext({ serviceWorkers: 'block', timezoneId: zone });
+  await local.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: s.url }]);
+  await local.addInitScript(() => {
+    window.testNoticeCount = 0;
+    Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' });
+    window.Notification = class {
+      static permission = 'granted';
+      constructor() { window.testNoticeCount++; }
+    };
+  });
+  const dayBase = { ...base, notes: '' };
+  const seedLocal = active => api.put(day, { ...dayBase, focus: { sessions: [], active } });
+  await seedLocal(phase({ startedAt: phaseStart }));
+  const tabs = await Promise.all([local.newPage(), local.newPage()]);
+  const jumpTo = ms => Promise.all(tabs.map(t => t.clock.setSystemTime(fixed.getTime() + ms)));
+  await Promise.all(tabs.map(async t => {
+    await t.clock.install({ time: fixed });
+    await t.goto(`${s.url}/day/2026-12-23`);
+    await t.waitForFunction(() => document.title.includes('Draft'));
+  }));
+  const notices = async () => (await Promise.all(tabs.map(t => t.evaluate(() => window.testNoticeCount)))).reduce((a, b) => a + b, 0);
+  await jumpTo(-30_000);
+  await Promise.all(tabs.map(t => t.clock.runFor(1100)));
+  check('moving the clock back does not finish the phase', await notices() === 0);
+  await jumpTo(61_000);
+  await Promise.all(tabs.map(t => t.clock.runFor(1100)));
+  await until('background phase saved', async () => (await api.get(day)).value.focus.sessions.length === 1);
+  check('two hidden tabs announce a phase only once after a clock jump', await notices() === 1);
+  await local.close();
+
   // The two scheduled task reminders go through the same browser delivery path.
   const Q = await shell('en');
   const date = '2026-11-24';

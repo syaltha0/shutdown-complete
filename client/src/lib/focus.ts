@@ -233,6 +233,24 @@ export function nextFocusAfterBreak(a: FocusActive, f: FocusSettings, nowIso = n
   };
 }
 
+/** When the break ended: its planned end if that was just now (so every open tab starts the same next round), else this moment. */
+function breakEnd(a: FocusActive) {
+  const planned = Date.parse(a.startedAt) + a.plannedMin * 60_000;
+  return new Date(Math.abs(Date.now() - planned) < 5_000 ? planned : Date.now()).toISOString();
+}
+
+/** One open tab announces the end of a phase; the others stay silent. */
+export async function claimAnnouncement(id: string): Promise<boolean> {
+  const claim = () => {
+    try {
+      if (localStorage.getItem('sc-announced') === id) return false;
+      localStorage.setItem('sc-announced', id);
+    } catch { /* storage unavailable: better twice than never */ }
+    return true;
+  };
+  return navigator.locks ? navigator.locks.request('sc-announce', claim) : claim();
+}
+
 /**
  * Ends the running phase. A focus phase that ran at least a minute is logged (early or on time) and the right break
  * starts; a break simply ends. Returns what happened so the caller can chime.
@@ -251,20 +269,22 @@ export async function finishPhase(settings: Settings, early = false, opts: { key
     if (opts.startedAt && a.startedAt !== opts.startedAt) return d;
     const left = secondsLeft(a);
     if (!early && left > 0) return d; // not finished yet (another device may have resumed or extended it)
-    if (a.phase !== 'focus') { result = 'break-over'; return { ...x, focus: { ...x.focus, active: !early && f.autoFocus ? nextFocusAfterBreak(a, f) : null } }; }
+    if (a.phase !== 'focus') { result = 'break-over'; return { ...x, focus: { ...x.focus, active: !early && f.autoFocus ? nextFocusAfterBreak(a, f, breakEnd(a)) : null } }; }
     // what counts: the time run so far (default), the whole planned session, or nothing (a skip within the first seconds)
     if (early && a.plannedMin * 60 - left <= SKIP_FREE_SEC) { result = 'skipped'; return { ...x, focus: { ...x.focus, active: null } }; }
     const count = opts.count ?? 'elapsed';
     const minutes = count === 'none' ? 0 : count === 'full' ? a.plannedMin : Math.round((a.plannedMin * 60 - left) / 60);
     if (minutes < 1 && count !== 'none') return { ...x, focus: { ...x.focus, active: null } };
     const block = x.columns.flatMap((c) => c.blocks).find((b) => b.id === a.blockId);
+    // named after the phase: two tabs or devices that end it at the same moment write the same record, not two
+    const phaseId = `f${Date.parse(a.startedAt).toString(36)}`;
     const kind: Kind | null = block?.kind ?? null;
     let sessions = x.focus.sessions, tasks = x.tasks, metrics = x.metrics, session: FocusSession | null = null;
     if (minutes >= 1) {
       // a phase that ran out while the tab slept (or the laptop was shut) ended at its planned time, not now
       const plannedEnd = Date.parse(a.startedAt) + a.plannedMin * 60_000;
-      const stop = new Date(a.pausedLeft == null && left === 0 && plannedEnd < Date.now() ? plannedEnd : Date.now());
-      session = { id: uid(), blockId: a.blockId, label: a.label, kind, subject: block?.subject, start: new Date(stop.getTime() - minutes * 60000).toISOString(), end: stop.toISOString(), minutes, ...(a.task ? { taskId: a.task.id, taskText: a.task.text, taskDay: a.task.day ? key.slice(4) : null } : {}), ...(a.intent ? { intent: a.intent } : {}) };
+      const stop = new Date(a.pausedLeft == null && left === 0 ? plannedEnd : Date.now());
+      session = { id: x.focus.sessions.some((s) => s.id === phaseId) ? uid() : phaseId, blockId: a.blockId, label: a.label, kind, subject: block?.subject, start: new Date(stop.getTime() - minutes * 60000).toISOString(), end: stop.toISOString(), minutes, ...(a.task ? { taskId: a.task.id, taskText: a.task.text, taskDay: a.task.day ? key.slice(4) : null } : {}), ...(a.intent ? { intent: a.intent } : {}) };
       // the minutes add up on the task worked on: a day's task here, a listed one in the lists below
       tasks = a.task?.day ? x.tasks.map((t) => (t.id === a.task!.id ? { ...t, spent: (t.spent ?? 0) + minutes } : t)) : x.tasks;
       if (a.task && !a.task.day) toList = { id: a.task.id, minutes };
