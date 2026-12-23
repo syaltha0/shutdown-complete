@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { askedProps } from '../src/caldav.mjs';
+
+test('CalDAV namespace prefixes are resolved from the XML declarations', () => {
+  const xml = '<d:propfind xmlns:d="DAV:" xmlns:__proto__="urn:custom"><d:prop><__proto__:label/></d:prop></d:propfind>';
+  assert.deepEqual(askedProps(xml), [{ ns: 'urn:custom', name: 'label' }]);
+});
 import { xmlTag } from '../src/davsync.mjs';
 
 // the unbounded patterns took minutes; 2 s still catches them without failing on a busy machine

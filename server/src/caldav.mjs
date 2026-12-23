@@ -32,7 +32,7 @@ export function nearestTint(hex) {
 // The patterns are bounded: a body of thousands of "<prop " with no ">" made the unbounded ones take minutes.
 export function askedProps(xml) {
   if (!xml || /<(\w+:)?allprop\b/.test(xml)) return null;
-  const ns = { '': 'DAV:' };
+  const ns = Object.assign(Object.create(null), { '': 'DAV:' });
   for (const m of xml.matchAll(/xmlns(?::(\w+))?="([^"]*)"/g)) ns[m[1] ?? ''] = m[2];
   const open = /<(?:(\w+):)?prop\b[^>]{0,300}>/.exec(xml);
   if (!open) return null;
@@ -43,7 +43,11 @@ export function askedProps(xml) {
   if (!end) return null;
   return [...xml.slice(from, end.index).matchAll(/<(?:(\w+):)?([\w-]+)[^>]{0,300}>/g)].map((m) => ({ ns: ns[m[1] ?? ''] ?? 'DAV:', name: m[2] }));
 }
-const hrefsOf = (xml) => [...String(xml).matchAll(/<(?:\w+:)?href>([^<]*)<\/(?:\w+:)?href>/g)].map((m) => decodeURIComponent(m[1].trim()));
+const hrefsOf = (xml) => [...xml.matchAll(/<(?:\w+:)?href>([^<]*)<\/(?:\w+:)?href>/g)].map((m) => m[1].trim());
+
+function decodeSegment(segment) {
+  try { return decodeURIComponent(segment); } catch { return null; }
+}
 
 /** A multistatus answer: for each address, the asked properties we have (200) and those we do not (404). */
 function multistatus(entries, asked) {
@@ -52,7 +56,7 @@ function multistatus(entries, asked) {
     const have = [], missing = [];
     for (const w of want) {
       const v = props[`${w.ns}|${w.name}`];
-      const p = PREFIX[w.ns];
+      const p = Object.hasOwn(PREFIX, w.ns) ? PREFIX[w.ns] : undefined;
       if (v === undefined) missing.push(p ? `<${p}:${w.name}/>` : `<x:${w.name} xmlns:x="${xmlEsc(w.ns)}"/>`);
       else have.push(`<${p}:${w.name}>${v}</${p}:${w.name}>`);
     }
@@ -146,13 +150,21 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
     const p = path.replace(/\/+$/, '/');
     if (p === '/dav/' || p === '/dav') return { kind: 'root' };
     let m = /^\/dav\/principals\/([^/]+)\/?$/.exec(p);
-    if (m) return m[1] === u.id ? { kind: 'principal' } : { kind: 'other' };
+    if (m) return decodeSegment(m[1]) === u.id ? { kind: 'principal' } : { kind: 'other' };
     m = /^\/dav\/calendars\/([^/]+)\/?$/.exec(p);
-    if (m) return m[1] === u.id ? { kind: 'home' } : { kind: 'other' };
+    if (m) return decodeSegment(m[1]) === u.id ? { kind: 'home' } : { kind: 'other' };
     m = /^\/dav\/calendars\/([^/]+)\/([^/]+)\/?$/.exec(path);
-    if (m && path.endsWith('/')) return m[1] === u.id ? { kind: 'list', list: decodeURIComponent(m[2]) } : { kind: 'other' };
+    if (m && path.endsWith('/')) {
+      if (decodeSegment(m[1]) !== u.id) return { kind: 'other' };
+      const list = decodeSegment(m[2]);
+      return list === null ? { kind: 'invalid' } : { kind: 'list', list };
+    }
     m = /^\/dav\/calendars\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(path);
-    if (m) return m[1] === u.id ? { kind: 'item', list: decodeURIComponent(m[2]), name: decodeURIComponent(m[3]) } : { kind: 'other' };
+    if (m) {
+      if (decodeSegment(m[1]) !== u.id) return { kind: 'other' };
+      const list = decodeSegment(m[2]), name = decodeSegment(m[3]);
+      return list === null || name === null ? { kind: 'invalid' } : { kind: 'item', list, name };
+    }
     return { kind: 'none' };
   }
 
@@ -164,7 +176,9 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
     const u = account(c);
     if (u === 'limited') return c.body('Too many tries', 429);
     if (!u) return deny(c);
-    const where = locate(u, decodeURI(new URL(c.req.url).pathname));
+    const path = new URL(c.req.url).pathname;
+    const where = locate(u, path);
+    if (where.kind === 'invalid') return c.body('Invalid path', 400);
     if (where.kind === 'other') return c.body('Not yours', 403);
     if (where.kind === 'none') return c.body('Not found', 404);
     const doc = docOf(u).value ?? { items: [] };
@@ -194,7 +208,7 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
         if (where.kind === 'item') {
           const r = resources(doc, list.id).get(where.name);
           if (!r) return c.body('Not found', 404);
-          out.push({ href: c.req.path, props: itemProps(r, false) });
+          out.push({ href: path, props: itemProps(r, false) });
         }
         return xml(c, 207, multistatus(out, asked));
       }
@@ -207,7 +221,9 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
         const at = `${base(u)}${encodeURIComponent(list.id)}/`;
         if (/calendar-multiget/.test(body)) {
           const out = hrefsOf(body).map((h) => {
-            const r = res.get(h.split('/').pop());
+            const target = URL.parse(h, c.req.url);
+            const item = target && locate(u, target.pathname);
+            const r = item?.kind === 'item' && item.list === list.id ? res.get(item.name) : null;
             return r ? { href: h, props: itemProps(r, withData) } : { href: h, props: {} };
           });
           return xml(c, 207, multistatus(out, asked));
