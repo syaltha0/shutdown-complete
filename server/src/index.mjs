@@ -247,8 +247,6 @@ app.get('/ics/:file', (c) => {
   const feed = db.feeds.find(sha256(feedToken));
   const user = feed && db.users.byId(feed.user_id);
   if (!feed || !user || user.suspended) return c.notFound();
-  c.header('Cache-Control', 'no-store');
-  c.header('Referrer-Policy', 'no-referrer');
   return c.body(plannerIcs(db.docs.all(feed.user_id), feed.timezone, !!feed.tasks, new Date(), {
     busy: !!feed.busy, bills: !!feed.bills, assessments: !!feed.assessments, lang: user.lang, uidSecret: feedToken,
   }), 200, { 'Content-Type': 'text/calendar; charset=utf-8' });

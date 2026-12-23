@@ -2,6 +2,8 @@
 import { createHash } from 'node:crypto';
 import { bodyLimit } from 'hono/body-limit';
 
+const privateLinkPage = /^\/(?:register|reset|verify)\/?$/;
+
 /** The Content-Security-Policy for the built app: its own files, the one inline script it carries (by hash), Google Fonts. */
 export function contentSecurityPolicy(indexHtml = '') {
   const hashes = [...String(indexHtml).matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
@@ -33,8 +35,12 @@ export function securityHeaders({ appUrl = '' } = {}) {
   let csp = contentSecurityPolicy('');
   const mw = async (c, next) => {
     await next();
+    const path = c.req.path;
+    const privateLink = privateLinkPage.test(path) || path.startsWith('/ics/');
     c.header('X-Content-Type-Options', 'nosniff');
-    c.header('Referrer-Policy', 'same-origin');
+    if (privateLink || !c.res.headers.has('referrer-policy')) {
+      c.header('Referrer-Policy', privateLink ? 'no-referrer' : 'same-origin');
+    }
     c.header('X-Frame-Options', 'DENY');
     // the planner uses none of these: no page of it may ask for them
     c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()');
@@ -45,7 +51,9 @@ export function securityHeaders({ appUrl = '' } = {}) {
     c.header('Cross-Origin-Opener-Policy', 'same-origin');
     if (/^text\/html/i.test(c.res.headers.get('content-type') || '')) c.header('Content-Security-Policy', csp);
     // API answers and CalDAV task data are private; ETags still let DAV clients sync without a cache
-    if ((c.req.path.startsWith('/api/') || c.req.path.startsWith('/dav/')) && !c.res.headers.has('cache-control')) c.header('Cache-Control', 'no-store');
+    if (privateLink || ((path.startsWith('/api/') || path.startsWith('/dav/') || path === '/dav') && !c.res.headers.has('cache-control'))) {
+      c.header('Cache-Control', 'no-store');
+    }
     const https = (c.req.header('x-forwarded-proto') || '').split(',')[0].trim() === 'https' || c.req.url.startsWith('https:') || appUrl.startsWith('https:');
     if (https) c.header('Strict-Transport-Security', 'max-age=15552000');
   };

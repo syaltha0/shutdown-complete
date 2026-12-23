@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The overview no longer cuts off the next action in a short, narrow window on
   the weekly review day.
+- Account link pages and published calendar feeds suppress referrers and caching.
 
 ## [0.9.1] - 2026-12-20
 
