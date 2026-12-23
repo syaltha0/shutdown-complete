@@ -59,7 +59,7 @@ export function FocusCurrentBlock({ blocks, minutes }: { blocks: Block[]; minute
 }
 
 /** The line under the title: the one thing to know about this day. */
-export function Finding({ day, isToday, past }: { day: DayDoc; isToday: boolean; past: boolean }) {
+export function Finding({ day, isToday, past, onJump }: { day: DayDoc; isToday: boolean; past: boolean; onJump: (blockId: string) => void }) {
   const now = useDayClock(isToday) ?? 0;
   const T = useT();
   const col = activeColumn(day);
@@ -73,7 +73,7 @@ export function Finding({ day, isToday, past }: { day: DayDoc; isToday: boolean;
     const cur = col.blocks.find((b) => now >= b.start && now < b.end);
     if (cur) {
       return <><button type="button" className="now" title={T.dayJumpNow}
-        onClick={() => document.querySelector('.day-screen .now-tag')?.scrollIntoView({ block: 'center', inline: 'nearest' })}>
+        onClick={() => onJump(cur.id)}>
         {T.nowLabel(cur.label || T.untitledBlock)}
       </button>{T.untilLeft(clock(cur.end), duration(cur.end - now))}{rev}</>;
     }

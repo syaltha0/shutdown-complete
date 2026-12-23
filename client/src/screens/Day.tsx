@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { OverlayDialog } from '../components/OverlayDialog';
 import { ProseArea } from '../components/ProseArea';
 import { ReviewPrompt } from '../components/ReviewPrompt';
@@ -127,11 +128,18 @@ export function Day({ date }: { date: string }) {
   const timedEvents = calDay.filter((e) => !e.allDay);
   const allDayEvents = calDay.filter((e) => e.allDay);
 
+  function jumpToCurrentBlock(id: string) {
+    if (shownCol >= 0) flushSync(() => setShownCol(-1));
+    const block = swipe.current?.querySelector<HTMLElement>(`.col.active [data-block-id="${CSS.escape(id)}"]`);
+    block?.focus({ preventScroll: true });
+    block?.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }
+
   const head = (
     <div className="title-row day-title">
       <div>
         <h1>{title}</h1><time className="meta" dateTime={date}>{numericDate(date)}</time>
-        <p className="sub">{day ? <Finding day={day} isToday={isToday} past={date < t} /> : ' '}</p>
+        <p className="sub">{day ? <Finding day={day} isToday={isToday} past={date < t} onJump={jumpToCurrentBlock} /> : ' '}</p>
       </div>
       <div className="title-actions"><span className="day-view"><CalendarView view="day" date={date} /></span>
         <SaveStamp status={status} />

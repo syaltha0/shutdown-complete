@@ -41,6 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Open the current revision and focus its block when jumping to the current time on Day.
 - Return keyboard focus when closing the block picker for a recorded focus session.
 - Return keyboard focus after saving or cancelling a month or quarter goal's if-then plan.
 

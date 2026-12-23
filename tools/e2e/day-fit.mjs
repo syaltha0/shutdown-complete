@@ -135,10 +135,26 @@ try {
 
     await page.emulateMedia({ media: 'print' });
     assert.equal(await grid.evaluate(el => getComputedStyle(el).overflowY), 'visible');
-    await freshPage(390, 844);
+    await api.put(key, { ...day, columns: [
+      { from: null, closedAt: 900, blocks: [{ ...block, id: 'old-plan', label: 'Earlier plan' }] },
+      { from: 900, closedAt: null, blocks: [{ ...block, id: 'current-plan', start: 920, label: 'Current plan' }] },
+    ] });
+    await freshPage(360, 740);
     await open();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
       document.documentElement.scrollHeight > innerHeight), 'phone uses natural document flow without horizontal overflow');
+    await page.locator('.plan-head .phone-only button').first().press('Enter');
+    assert.ok(await page.locator('.col.closed.shown').isVisible(), 'the earlier plan is selected on the phone');
+    await page.getByTitle('Jump to the current time').press('Enter');
+    const currentBlock = page.getByRole('button', { name: /Current plan,/ });
+    assert.ok(await currentBlock.isVisible(), 'jumping to now switches to the current revision');
+    assert.equal(await currentBlock.evaluate(el => el === document.activeElement), true, 'keyboard focus follows the jump');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#be-label').inputValue(), 'Current plan');
+    await page.keyboard.press('Escape');
+    await page.locator('#be-label').waitFor({ state: 'hidden' });
+    assert.equal(await currentBlock.evaluate(el => el === document.activeElement), true, 'closing the editor returns to the current block');
+    console.log('PASS keyboard jump from an earlier revision opens the current block');
     await page.locator('.day-jumps button').first().click();
     assert.equal(await page.evaluate(() => document.activeElement.id), 'tasks-h');
     await page.locator('.plan-guide summary').click();

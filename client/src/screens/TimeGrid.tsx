@@ -347,6 +347,7 @@ export function TimeGrid({
                       aria-keyshortcuts={isActive ? 'Enter Space Alt+ArrowUp Alt+ArrowDown Alt+Shift+ArrowUp Alt+Shift+ArrowDown' : undefined}
                       title={driftText || undefined}
                       className={`block k-${b.kind}${crossed ? ' crossed' : ''}${short ? ' short' : ''}${tiny ? ' tiny' : ''}${b.label ? '' : ' untitled'}${drift ? ' drifted' : ''}${live && (live.mode !== 'move' || live.moved) ? ' dragging' : ''}`}
+                      data-block-id={b.id}
                       data-lanes={lanes}
                       style={{ top: (start - r0) * PPM + 1, height: Math.max(14, h - 2), left: `calc(var(--block-space, 100%) * ${lane / lanes} + 6px)`, right: 'auto', width: `calc(var(--block-space, 100%) / ${lanes} - 12px)` }}
                       onPointerDown={isActive ? (e) => onBlockDown(e, b) : undefined}
