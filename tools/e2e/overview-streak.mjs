@@ -29,8 +29,9 @@ try {
    assert.equal(await tile.locator('.b-streak-stats div:last-child dd').innerText(),String(best));
    assert.equal(await tile.locator('.b-streak-days a').count(),14);
    const squares=await tile.locator('.b-streak-days a').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height,left:r.left}}));
-   assert.ok(squares.every(r=>Math.abs(r.top-squares[0].top)<1&&r.width<=16.1&&Math.abs(r.width-r.height)<1),'Fourteen square days in one row');
-   assert.ok(squares.at(-1).left>squares[0].left+await tile.locator('.b-streak-days').evaluate(e=>e.clientWidth)*0.85,'Days span the card');
+   if(width<=600) assert.ok(squares.every((r,i)=>Math.abs(r.top-squares[i<7?0:7].top)<1&&r.width>=24&&Math.abs(r.width-r.height)<1),'Two rows of seven squares a finger can hit');
+   else assert.ok(squares.every(r=>Math.abs(r.top-squares[0].top)<1&&r.width<=16.1&&Math.abs(r.width-r.height)<1),'Fourteen square days in one row');
+   if(width>600) assert.ok(squares.at(-1).left>squares[0].left+await tile.locator('.b-streak-days').evaluate(e=>e.clientWidth)*0.85,'Days span the card');
    assert.equal(await tile.locator('.b-streak-days .today.on').count(),closed?1:0);
    assert.ok(await tile.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1),`${state} fits ${width}`);
    if(closed) assert.match(await tile.innerText(),/Done at 17:24/);

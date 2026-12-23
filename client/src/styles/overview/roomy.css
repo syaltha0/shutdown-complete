@@ -57,7 +57,7 @@
     overflow-x: auto;
     padding: 3px;
   }
-  .b-heat-scroll > :is(.b-heat-months, .b-heat-body) { min-width: calc(17px + var(--weeks, 12) * 27px); }
+  .home.bento .b-heat-scroll > :is(.b-heat-months, .b-heat-body) { min-width: calc(17px + var(--weeks, 12) * 27px); }
   .home.bento .b-heat-scroll .b-heat-body { height: 186px; }
   .b-heat-scroll .b-heatmap a { min-width: 24px; min-height: 24px; }
   .b-timeline-scroll > :is(.b-track, .b-ticks) { min-width: var(--timeline-touch-width); }
@@ -66,7 +66,9 @@
     bottom: auto;
   }
   .b-timeline-scroll:has(.b-timeline-block:is(:hover, :focus-visible)) { padding-bottom: 48px; }
-  .home.bento .b-streak { grid-column: 1 / -1; min-height: 0; }
+  /* the squares need the whole width, so the focus card beside them takes its row too, ring and figures side by side */
+  .home.bento :is(.b-focus, .b-streak) { grid-column: 1 / -1; min-height: 0; }
+  .b-focus-main { flex-direction: row; align-items: center; gap: 14px; }
   .home.bento .b-streak .b-streak-days { grid-template-columns: repeat(7, 24px); justify-content: start; }
   .home.bento .b-streak .b-streak-days a { width: 24px; height: 24px; }
   .home.bento :is(.b-head-aside a.b-act, .b-head-aside a.b-habits-count, .b-actions a.b-act, .b-focus a.b-act, .b-actions button.b-act) {

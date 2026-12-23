@@ -313,9 +313,9 @@ dialog.overlay-surface.confirm-dialog .overlay-footer .btn { min-height: 38px; p
 }
 @media (pointer: coarse) { dialog.overlay-surface.confirm-dialog .overlay-footer .btn { min-height: 44px; } }
 
-/* Compact planner controls still need a full pointer target on narrow screens. */
+/* Compact planner controls still need a full pointer target on narrow screens. Panels and dialogs keep their own, larger one. */
 @media (max-width: 600px) {
-  main :is(.card-link, .agenda-day h2 a, .byweek td:first-child a, .year-quarter h2 a, .month-layout .date-list a.num, .week-focus-notes a, p > a, .about > a) {
+  main :is(.card-link, .agenda-day h2 a, .byweek td:first-child a, .year-quarter h2 a, .month-layout .date-list a.num, .week-focus-notes a, p > a, .about > a):not(.overlay-surface *) {
     display: inline-block;
     min-block-size: 24px;
   }
@@ -327,7 +327,7 @@ dialog.overlay-surface.confirm-dialog .overlay-footer .btn { min-height: 38px; p
     min-inline-size: 24px;
     min-block-size: 24px;
   }
-  .check-row :is(textarea.text, input.text, .est-select) { min-block-size: 24px; }
+  .check-row :is(textarea.text, input.text, .est-select):not(.overlay-surface *, .overlay-body *) { min-block-size: 24px; }
   .check-row .grip { margin-right: -4px; }
   .week-cal-dayhead a { min-block-size: 24px; }
 }

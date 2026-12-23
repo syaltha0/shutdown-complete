@@ -44,9 +44,9 @@ try {
    const alignment=await tile.evaluate(e=>{
     const labels=[...e.querySelectorAll('.b-heat-months > span')];
     const cells=[...e.querySelectorAll('.b-heatmap > a')];
-    return labels.every((label,w)=>{const l=label.getBoundingClientRect(),c=cells[w*7].getBoundingClientRect();return Math.abs(l.x+l.width/2-c.x-c.width/2)<1;});
+    return labels.map((label,w)=>{const l=label.getBoundingClientRect(),c=cells[w*7].getBoundingClientRect();return +(l.x+l.width/2-c.x-c.width/2).toFixed(2);});
    });
-   assert.ok(alignment,'months align with their week columns');
+   assert.ok(alignment.every(off=>Math.abs(off)<1),`months align with their week columns at ${width}: ${alignment}`);
    }
    await tile.scrollIntoViewIfNeeded();await p.screenshot({path:`reports/overview-recent-weeks/after/weeks/${state}-${width}-${theme}.png`,fullPage:true});
   }
