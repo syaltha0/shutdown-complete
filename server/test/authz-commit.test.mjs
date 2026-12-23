@@ -100,6 +100,32 @@ test('calendar publication requires actual booleans for its options', async (t) 
   assert.equal(feed.tasks, 0);
 });
 
+test('planner imports and exports have independent per-account budgets', async (t) => {
+  const { admin, account } = await fixture(t);
+  const second = await account('Second');
+  const data = { docs: [] };
+  for (let i = 0; i < 12; i++) {
+    await response(admin, 200, '/api/export');
+  }
+  assert.deepEqual(await response(admin, 429, '/api/export'), { error: 'too-many' });
+  await response(second.api, 200, '/api/export');
+
+  for (let i = 0; i < 12; i++) {
+    await response(admin, 200, '/api/import', data);
+  }
+  assert.deepEqual(await response(admin, 429, '/api/import', data), { error: 'too-many' });
+  await response(second.api, 200, '/api/import', data);
+});
+
+test('calendar reads have a per-account budget', async (t) => {
+  const { admin, account } = await fixture(t);
+  const second = await account('Second');
+  const calendar = '/api/calendar?from=2026-12-23&to=2026-12-24';
+  for (let i = 0; i < 60; i++) await response(admin, 200, calendar);
+  assert.deepEqual(await response(admin, 429, calendar), { error: 'too-many' });
+  await response(second.api, 200, calendar);
+});
+
 test('document writes with an account header must match the session account', { timeout: 15_000 }, async (t) => {
   const { account, url } = await fixture(t);
   const first = await account('First');

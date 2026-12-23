@@ -178,7 +178,8 @@ const headers = securityHeaders({ appUrl: APP_URL });
 app.use('*', headers);
 const isTaskApi = (c) => /^\/api\/v1(?:\/|$)/.test(c.req.path);
 const genericBodyLimit = bodyLimits();
-app.use('*', (c, next) => isTaskApi(c) ? next() : genericBodyLimit(c, next));
+// The task API and planner import apply body limits after authentication and their own rate checks.
+app.use('*', (c, next) => isTaskApi(c) || c.req.path === '/api/import' ? next() : genericBodyLimit(c, next));
 
 // Without APP_URL the scheme is not compared: a proxy that ends TLS and sends no X-Forwarded-Proto would make
 // every https Origin look foreign. The host (with port) still has to match.
@@ -332,6 +333,7 @@ app.get('/api/calendar/feeds', (c) => {
   return c.json({ feeds: cals.map(cal => ({ id: cal.id, ...feedState(cal.url) })) });
 });
 app.get('/api/calendar', async (c) => {
+  if (limited(`calendar-read:${uid(c)}`, 60, 60_000)) return fail(c, 'too-many', 429);
   const from = c.req.query('from') || '', to = c.req.query('to') || '', tz = c.req.query('tz') || 'UTC';
   if (!ISO_DATE.test(from) || !ISO_DATE.test(to) || to < from) return fail(c, 'range');
   if ((Date.parse(to) - Date.parse(from)) / 86_400_000 > RANGE_DAYS) return fail(c, 'range');
@@ -450,11 +452,15 @@ app.get('/api/docs', (c) => {
 });
 
 app.get('/api/export', (c) => {
+  if (limited(`planner-export:${uid(c)}`, 12, 3600_000)) return fail(c, 'too-many', 429);
   c.header('Content-Disposition', `attachment; filename="planner-${new Date().toISOString().slice(0, 10)}.json"`);
   return c.json({ app: 'shutdown-complete', exportedAt: new Date().toISOString(), docs: db.docs.all(uid(c)) });
 });
 
-app.post('/api/import', async (c) => {
+app.post('/api/import', async (c, next) => {
+  if (limited(`planner-import:${uid(c)}`, 12, 3600_000)) return fail(c, 'too-many', 429);
+  await next();
+}, genericBodyLimit, async (c) => {
   const b = await c.req.json().catch(() => null);
   const docs = b?.docs;
   if (!Array.isArray(docs) || !docs.every((d) => typeof d?.key === 'string' && KEY.test(d.key))) return fail(c, 'not-an-export');
