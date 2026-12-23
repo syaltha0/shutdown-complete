@@ -44,6 +44,37 @@ After cloning and configuring `.env`, run `docker compose -f docker-compose.yml 
 Both Compose files use the same port, environment and data directory. For image deployments, use
 `docker compose -f compose.yml` wherever a command below starts with `docker compose`.
 
+### Run it without Docker
+
+You need Node 24 or newer and nothing else: the database is Node's built-in SQLite.
+
+```bash
+git clone https://github.com/syaltha0/shutdown-complete.git
+cd shutdown-complete
+npm ci
+npm run build
+cp .env.example .env        # then set APP_URL, or COOKIE_SECURE=false for a local http:// trial
+NODE_ENV=production DATA_DIR="$PWD/data" node --env-file=.env server/src/index.mjs
+```
+
+In PowerShell set `$env:NODE_ENV='production'; $env:DATA_DIR="$PWD\data"` first, then run the `node` command.
+Open `http://localhost:3000`. `PORT` and `HOST` change where it listens (`PLANNER_PORT` is for Compose only), and
+`DATA_DIR` is where the database and backups live: give the command line tools the same one.
+
+To keep it running on Linux, use the example systemd unit, which stores its data in `/var/lib/shutdown-complete`:
+
+```bash
+sudo useradd --system --shell /usr/sbin/nologin planner
+sudo cp -r . /opt/shutdown-complete
+sudo cp deploy/planner.service /etc/systemd/system/
+sudo systemctl enable --now planner
+journalctl -u planner -f
+```
+
+To update: `git pull`, `npm ci`, `npm run build`, copy again and `sudo systemctl restart planner`. Keep
+`Restart=always` (or an equivalent in another service manager): restoring a backup from the settings stops the
+server and expects it to be started again.
+
 ### HTTPS with nginx
 
 The container listens on `127.0.0.1:3000` only. Put a reverse proxy with HTTPS in front of it; sign-in cookies are

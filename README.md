@@ -129,6 +129,8 @@ After cloning and configuring `.env` as above, use the repository build instead:
 docker compose -f docker-compose.yml up -d --build
 ```
 
+Without Docker it needs only Node 24: see [Run it without Docker](docs/self-hosting.md#run-it-without-docker).
+
 > [!TIP]
 > The server keeps a daily backup in `data/backups`. Copy it somewhere else too.
 

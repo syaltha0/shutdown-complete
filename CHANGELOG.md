@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   different things; you are asked only when both changed the same one.
 - A focus phase that ends while the planner is open in several tabs or devices
   is logged and announced once.
+- The server stops cleanly on `docker stop`: open requests finish and the
+  database is closed, instead of a kill after ten seconds.
+- Started with `npm start`, the server finds the built client; a missing build
+  or a taken port is explained.
 - The overview no longer cuts off the next action in a short, narrow window on
   the weekly review day.
 - Account link pages and published calendar feeds suppress referrers and caching.

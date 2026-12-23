@@ -29,12 +29,14 @@ import { authRoutes, signupForm } from './routes/auth.mjs';
 import { accountRoutes, accountIntegrationRoutes } from './routes/account.mjs';
 import { adminRoutes } from './routes/admin.mjs';
 import { taskApiRoutes } from './routes/task-api.mjs';
+import { listenProblem, stopOnSignal } from './stop.mjs';
 
 const PROD = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT || 3000);
 const mailBaseUrl = APP_URL || `http://localhost:${PORT}`;
 const DATA_DIR = process.env.DATA_DIR || resolve('data');
-const STATIC_DIR = process.env.STATIC_DIR || resolve('client/dist');
+// the built client: next to this file's repository, so it is found from any working directory (`npm start` runs in server/)
+const STATIC_DIR = process.env.STATIC_DIR || resolve(import.meta.dirname, '../../client/dist');
 const COOKIE = 'sc_session';
 const SHORT = 12 * 3600_000; // a session without "remember me": twelve hours from the last use
 const LONG = 30 * 24 * 3600_000; // with "remember me": thirty days from the last use
@@ -524,9 +526,12 @@ if (existsSync(STATIC_DIR)) {
   // .br/.gz copies made at build time (client/scripts/compress.mjs) go to clients that accept them
   app.use('*', serveStatic({ root: STATIC_DIR, precompressed: true }));
   app.get('*', (c) => c.html(index));
-}
+} else console.warn(`[config] No built client in ${STATIC_DIR}: only the API is served. Run "npm run build" and start again.`);
 
-serve({ fetch: app.fetch, port: PORT, hostname: process.env.HOST || '0.0.0.0' }, (info) => {
+const HOST = process.env.HOST || '0.0.0.0';
+const server = serve({ fetch: app.fetch, port: PORT, hostname: HOST }, (info) => {
   console.log(`Shutdown Complete listening on :${info.port}${db.users.count() === 0 ? ' — open it in a browser to create the first account' : ''}`);
   if (!mailEnabled) console.log('E-mail is off (no SMTP_URL): sign-ups are not verified, and passwords are reset with: node server/src/cli.mjs reset-password <email>');
 });
+server.on('error', (error) => { console.error(listenProblem(error, { port: PORT, host: HOST })); process.exit(1); });
+stopOnSignal({ server, close: () => db.close() });

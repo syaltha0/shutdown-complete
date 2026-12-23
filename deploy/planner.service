@@ -1,0 +1,27 @@
+# systemd unit for running the planner without Docker (docs/self-hosting.md, "Run it without Docker").
+[Unit]
+Description=Shutdown Complete planner
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=planner
+WorkingDirectory=/opt/shutdown-complete
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+Environment=DATA_DIR=/var/lib/shutdown-complete
+EnvironmentFile=-/opt/shutdown-complete/.env
+ExecStart=/usr/bin/env node server/src/index.mjs
+# "always": a restore from Settings stops the server and expects it to start again
+Restart=always
+RestartSec=2
+StateDirectory=shutdown-complete
+StateDirectoryMode=0700
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
