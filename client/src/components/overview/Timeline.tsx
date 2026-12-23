@@ -16,6 +16,8 @@ export function Timeline({ T, settings, t, now, day, plan, B, options }: Overvie
     Math.max(0, Math.min(100, ((n - from) / (to - from)) * 100));
   const tick =
     [60, 120, 180, 240, 360].find((m) => (to - from) / m <= 4) ?? 360;
+  const visibleSpans = plan.map(b => at(b.end) - at(b.start)).filter(span => span > 0);
+  const touchWidth = visibleSpans.length ? Math.ceil(2400 / Math.min(...visibleSpans)) + 2 : 0;
   const showNow = now >= from && now <= to;
   // how wide the axis is, so an hour label too close to the current time (in pixels, not percent) can step aside
   const axis = useRef<HTMLDivElement>(null);
@@ -33,6 +35,7 @@ export function Timeline({ T, settings, t, now, day, plan, B, options }: Overvie
       <CardHead title={B.timeline} aside={<>
         {(day?.columns.length ?? 0) > 1 && <span>{B.timelineRevision(day!.columns.length - 1)}</span>}
       </>} />
+      <div className="b-timeline-scroll" style={{ '--timeline-touch-width': touchWidth + 'px' } as React.CSSProperties}>
       <div className={`b-track${plan.length ? "" : " is-empty"}`} role="group" aria-label={B.timeline}>
         {Array.from({ length: Math.floor(to / tick) - Math.ceil(from / tick) + 1 }, (_, i) => (Math.ceil(from / tick) + i) * tick).map(n => <span key={n} className="b-time-grid" aria-hidden="true" style={{ left: `${at(n)}%` }} />)}
         {/* the empty message sits in the wider stretch beside the now line, so the two never meet */}
@@ -73,6 +76,7 @@ export function Timeline({ T, settings, t, now, day, plan, B, options }: Overvie
         ))}
         {/* the current time sits under its line, where the eye already is, not in the card's corner */}
         {showNow && <time className={`b-ticks-now${at(now) < 4 ? " at-start" : at(now) > 96 ? " at-end" : ""}`} style={{ left: `${at(now)}%` }}>{clock(now)}</time>}
+      </div>
       </div>
     </section>
   );

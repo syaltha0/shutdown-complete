@@ -51,3 +51,7 @@
 .settings-list .status-head { background: var(--ground); }
 .status-head .about [role="status"] { font-variant-numeric: tabular-nums; }
 .status-loading { width: min(100%, 24ch); height: 20px; }
+
+@media (max-width: 600px) {
+  .status-link { min-block-size: 24px; }
+}

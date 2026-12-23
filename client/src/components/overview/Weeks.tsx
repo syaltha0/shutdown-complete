@@ -26,6 +26,7 @@ export function Weeks({ settings, t, docOf, deep, B, T, monday, options }: Overv
     })}</div>
     <footer className="b-heat-foot b-number-sm"><p>{T.homeOptions.weekBars(duration(Math.round(total / weeks)), duration(Math.max(...totals)))}</p></footer>
     </> : total ? <>
+    <div className="b-heat-scroll">
     <div className="b-heat-months">{totals.map((_, w) => <span key={w}>{w === 0 || monthOf(days[w * 7]) !== monthOf(days[(w - 1) * 7]) ? fmtDay(days[w * 7], { month: "short" }) : ""}</span>)}</div>
     <div className="b-heat-body">
       <div className="b-heat-days" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map(i => <small key={i} style={{ gridRow: i + 1 }}>{fmtDay(addDays(monday, i), { weekday: "narrow" })}</small>)}</div>
@@ -33,6 +34,7 @@ export function Weeks({ settings, t, docOf, deep, B, T, monday, options }: Overv
         const label = `${fmtDay(d, { weekday: "short", day: "numeric", month: "short" })} · ${d > t ? T.year.future : duration(minutes[i])}`;
         return <a key={d} href={`/day/${d}`} onClick={onLinkClick} className={`heat-${heatLevel(minutes[i])}${d === t ? " b-heat-today" : ""}${d > t ? " b-heat-future" : ""}`} title={label} aria-label={label} aria-current={d === t ? "date" : undefined} data-date={d} data-minutes={minutes[i]}/>;
       })}</div>
+    </div>
     </div>
     <footer className="b-heat-foot b-number-sm"><p>{total ? B.weeksSummary(duration(total), duration(Math.round(total / weeks)), duration(Math.max(...totals))) : B.noHistory}</p><div className="b-heat-legend" aria-label={T.year.heat}>{T.year.legend.map((label, i) => <span key={label} title={label}><i className={`heat-${i}`} aria-hidden="true"/><span>{label}</span></span>)}</div></footer>
     </> : <p className="b-heat-empty">{B.noHistory}</p>}

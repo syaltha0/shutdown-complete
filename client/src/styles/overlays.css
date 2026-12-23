@@ -312,3 +312,21 @@ dialog.overlay-surface.confirm-dialog .overlay-footer .btn { min-height: 38px; p
   dialog.overlay-surface.confirm-dialog .overlay-footer { display: grid; grid-template-columns: 1fr 1fr; }
 }
 @media (pointer: coarse) { dialog.overlay-surface.confirm-dialog .overlay-footer .btn { min-height: 44px; } }
+
+/* Compact planner controls still need a full pointer target on narrow screens. */
+@media (max-width: 600px) {
+  main :is(.card-link, .agenda-day h2 a, .byweek td:first-child a, .year-quarter h2 a, .month-layout .date-list a.num, .week-focus-notes a) {
+    display: inline-block;
+    min-block-size: 24px;
+  }
+  main :is(.goal-ifthen-toggle, .goal-ifthen-text, .goal-checkpoints summary, .week-focus-notes summary, .season-select, .day-screen button.now) {
+    min-block-size: 24px;
+  }
+  :is(.check-row .check, .check-row .grip, .year-quarter .check) {
+    min-inline-size: 24px;
+    min-block-size: 24px;
+  }
+  .check-row :is(textarea.text, input.text, .est-select) { min-block-size: 24px; }
+  .check-row .grip { margin-right: -4px; }
+  .week-cal-dayhead a { min-block-size: 24px; }
+}

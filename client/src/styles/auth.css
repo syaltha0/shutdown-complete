@@ -110,3 +110,9 @@ pre.cli { margin: 0; padding: 12px 14px; border-radius: var(--radius-control); b
   .auth-form-side { padding: 20px 16px 24px; }
   .auth-form-wrap { padding: 24px 0 40px; align-content: start; }
 }
+
+@media (max-width: 600px) {
+  .auth-form .check-line { min-height: 24px; }
+  .showcase .seg { height: 24px; }
+  .showcase .seg::before, .showcase .seg .seg-fill { top: 10px; }
+}
