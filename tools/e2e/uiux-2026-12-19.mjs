@@ -57,7 +57,8 @@ findings.push(async (browser, server, api) => {
           const s = value / 255;
           return sum + [0.2126, 0.7152, 0.0722][i] * (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4);
         }, 0);
-        const rgb = color => color.match(/[\d.]+/g).slice(0, 3).map(Number);
+        // a mixed colour computes to color(srgb 0.95 …), channels from 0 to 1
+        const rgb = color => color.match(/[\d.]+/g).slice(0, 3).map(x => Number(x) * (color.startsWith('color(') ? 255 : 1));
         return elements.map(label => {
           const block = label.closest('.week-cal-block');
           const style = getComputedStyle(block);
