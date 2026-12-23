@@ -69,7 +69,7 @@ export function authRoutes(app, {
     if (!db.users.byEmail(email)) {
       db.requests.add(email, b.note, lang(b.lang));
       if (mailEnabled) {
-        for (const a of db.users.list().filter((x) => x.is_admin)) await sendRequest(db.users.byId(a.id), email, String(b.note || '').trim().slice(0, 200), `${mailBaseUrl}/settings/server`);
+        for (const a of db.users.list().filter((x) => x.is_admin)) void sendRequest(db.users.byId(a.id), email, String(b.note || '').trim().slice(0, 200), `${mailBaseUrl}/settings/server`);
       }
     }
     return c.json({ ok: true, mail: mailEnabled });
@@ -130,7 +130,7 @@ export function authRoutes(app, {
     const approved = mode !== 'approve' || !!invite;
     const user = db.users.create({ email: b.email, name: b.name, password: hashPassword(b.password), verified: !mailEnabled, approved, lang: lang(b.lang) });
     if (!approved && mailEnabled) {
-      for (const a of db.users.list().filter((x) => x.is_admin)) await sendWaiting(db.users.byId(a.id), `${user.name} <${user.email}>`, `${mailBaseUrl}/settings/server`);
+      for (const a of db.users.list().filter((x) => x.is_admin)) void sendWaiting(db.users.byId(a.id), `${user.name} <${user.email}>`, `${mailBaseUrl}/settings/server`);
     }
     if (mailEnabled) {
       const token = randomToken();
@@ -164,7 +164,7 @@ export function authRoutes(app, {
       db.tokens.clear(u.id, 'verify');
       const token = randomToken();
       db.tokens.create(sha256(token), 'verify', u.id, new Date(Date.now() + 24 * 3600_000).toISOString());
-      await sendVerify(u, token);
+      void sendVerify(u, token); // as above: not waited for
     }
     return c.json({ ok: true });
   });
