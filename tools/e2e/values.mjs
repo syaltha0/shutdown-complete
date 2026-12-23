@@ -37,7 +37,13 @@ try {
   assert.equal(await cell(waste, t).getAttribute('aria-pressed'), 'true');
   assert.equal(await cell(waste, after).isDisabled(), true, 'the future is locked');
   assert.equal((await p.locator('.vl-count > [aria-hidden]').first().textContent()).trim(), '2');
-  await cell(waste, t).focus(); await p.keyboard.press('ArrowDown');
+  const weekAddress = p.url();
+  const todayCell = cell(waste, t);
+  await todayCell.focus();
+  await p.keyboard.press('ArrowRight');
+  assert.equal(p.url(), weekAddress, 'an arrow into a locked day does not jump to another week');
+  assert.equal(await todayCell.evaluate(el => el === document.activeElement), true, 'the last unlocked day keeps focus');
+  await p.keyboard.press('ArrowDown');
   assert.equal(await p.evaluate(() => document.activeElement.dataset.cell), '1:3', 'arrow keys move between cells');
   await p.reload(); await p.locator('.vl-cell[aria-pressed=true]').first().waitFor();
   assert.equal(await p.locator('.vl-cell[aria-pressed=true]').count(), 2, 'marks survive a reload');

@@ -229,9 +229,10 @@ export function Habits({ id }: { id: string }) {
   const cellArrows = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowDown' ? 7 : e.key === 'ArrowUp' ? -7 : 0;
     if (!step || (Math.abs(step) === 7 && view !== 'month')) return;
+    e.preventDefault();
     const cells = [...(e.currentTarget.closest('.hv-history')?.querySelectorAll<HTMLButtonElement>('.hcell:not(:disabled)') ?? [])];
     const next = cells[cells.indexOf(e.currentTarget) + step];
-    if (next) {e.preventDefault(); next.focus();}
+    next?.focus();
   };
   const cell = (h: MetricDef, d: string) => {
     const state = habitState(h, get(d),d), done = state === 'done', avoid = isAvoid(h);

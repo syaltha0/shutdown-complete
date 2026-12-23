@@ -41,6 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Keep arrow-key navigation within the Values and Habits grids at their edges.
 - Enlarge compact touch targets on 360px layouts and keep wide overview charts within their cards.
 - Give quarter-hour blocks separate touch targets in the narrow Day and Week calendars.
 - Keep the Day calendar menu open while the day finishes loading.

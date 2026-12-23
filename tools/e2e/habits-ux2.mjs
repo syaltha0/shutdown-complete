@@ -73,6 +73,16 @@ try {
  assert.equal(await p.evaluate(()=>!!document.activeElement?.closest('.hv-row-menu')),true,'Esc returns focus to the menu button');
  console.log('PASS 7 keyboard contract: arrows, Space/Enter, F2 hint only on a focused cell, Esc closes and restores focus');
 
+ await p.goto(s.url + '/habits/' + t.slice(0, 7) + '?view=month');
+ const lastPlannedDay = read.locator('.hcell:enabled').last();
+ await lastPlannedDay.focus();
+ const monthAddress = p.url();
+ await p.keyboard.press('ArrowRight');
+ assert.equal(p.url(), monthAddress, 'an arrow past the last editable habit day leaves the month selected');
+ assert.equal(await lastPlannedDay.evaluate(el => el === document.activeElement), true, 'the edge habit cell keeps focus');
+ console.log('PASS keyboard arrows at the edge of the habit calendar stay in the grid');
+ await open();
+
  // 8 + 10: statistics explained, milestone line
  await read.locator('.hv-disclosure').click();await read.locator('.hv-stats').waitFor();
  const dts=await read.locator('.hv-stats dt').allInnerTexts();

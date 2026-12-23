@@ -44,8 +44,9 @@ export function Values({ week }: { week: string }) {
   const arrows = (e: React.KeyboardEvent<HTMLButtonElement>, row: number, col: number) => {
     const [dr, dc] = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }[e.key] ?? [0, 0];
     if (!dr && !dc) return;
+    e.preventDefault();
     const next = e.currentTarget.closest('.vl-list')?.querySelector<HTMLButtonElement>(`[data-cell="${row + dr}:${col + dc}"]:not(:disabled)`);
-    if (next) { e.preventDefault(); next.focus(); }
+    next?.focus();
   };
 
   return <div className="values-screen">
