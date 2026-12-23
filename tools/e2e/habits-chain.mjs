@@ -86,6 +86,10 @@ try {
  const touch=await day(t).boundingBox();assert.ok(touch.width>=24&&touch.height>=24,'touch size '+JSON.stringify(touch));
  await p.screenshot({path:`${shots}/months-390-light.png`,fullPage:true});
  console.log('PASS chain months: a column per month, vertical links, keys, phone size');
+ // one Tab stop for a year of days, wherever the arrows left it
+ const stops=()=>p.locator('.hm [data-roving][tabindex="0"]').evaluateAll(es=>es.map(e=>e.dataset.date));
+ assert.equal((await stops()).length,1,'the year is one Tab stop');
+ await day(shift(t,-3)).focus();assert.deepEqual(await stops(),[shift(t,-3)],'and remembers where it was');
  // on paper: one upright A4 page, whichever style, with nothing of the app around it
  await p.setViewportSize({width:1440,height:900});
  for (const name of ['Takvim','Aylar']) {

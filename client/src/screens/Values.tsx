@@ -4,6 +4,7 @@ import { IconLeft, IconPencil, IconRight } from '../components/Icons';
 import { MenuButton } from '../components/SettingRow';
 import { addWeeks, displayWeekDays, displayWeekOf, fmtDay, longDate, rangeLabel, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
+import { rove } from '../lib/roving';
 import { emptyDay, uid, type DayDoc, type ValueDef } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { offerUndo } from '../lib/undo';
@@ -36,6 +37,8 @@ export function Values({ week }: { week: string }) {
     change((list) => list.filter((v) => v.id !== value.id));
     offerUndo(V.removed(value.name), () => change((list) => list.some((v) => v.id === value.id) ? list : [...list.slice(0, at), value, ...list.slice(at)]), 6000);
   };
+  // Tab reaches the marks once, at today (or the week's last open day); arrows go on from there
+  const stop = Math.max(0, days.findLastIndex((d) => d <= t));
   const focus = valueOfWeek(values, week), current = displayWeekOf(t);
   const link = (id: string) => ({ href: `/values/${id}`, onClick: onLinkClick });
   const arrows = (e: React.KeyboardEvent<HTMLButtonElement>, row: number, col: number) => {
@@ -57,7 +60,7 @@ export function Values({ week }: { week: string }) {
     {focus && values.length > 1 && <div className="vl-focus"><span>{V.weekFocus}</span><strong>{focus.name}</strong></div>}
     {values.length > 0 ? <div className="vl-list" aria-busy={!docs && !error}>
       <div className="vl-row vl-head" aria-hidden="true"><span className="vl-name" />{days.map((d) => <span key={d} className="vl-day" data-today={d === t || undefined}><small>{fmtDay(d, { weekday: 'short' })}</small><b className="num">{Number(d.slice(8))}</b></span>)}</div>
-      <ul>{values.map((v, row) => {
+      <ul onFocus={rove}>{values.map((v, row) => {
         const kept = days.filter((d) => valueKept(get(d), v.id)).length;
         return <li className="vl-row" key={v.id} data-focus={(v.id === focus?.id && values.length > 1) || undefined}>
           {editing?.id === v.id
@@ -65,7 +68,7 @@ export function Values({ week }: { week: string }) {
             : <span className="vl-name">{v.name}</span>}
           {days.map((d, col) => {
             const on = valueKept(get(d), v.id);
-            return <button key={d} type="button" className="vl-cell" data-cell={`${row}:${col}`} aria-pressed={on} disabled={!docs || d > t} aria-label={`${v.name}, ${longDate(d)}`}
+            return <button key={d} type="button" className="vl-cell" data-cell={`${row}:${col}`} data-roving tabIndex={row === 0 && col === stop ? 0 : -1} aria-pressed={on} disabled={!docs || d > t} aria-label={`${v.name}, ${longDate(d)}`}
               onKeyDown={(e) => arrows(e, row, col)} onClick={() => updateKey<DayDoc>(`day:${d}`, emptyDay, (x) => toggleValue(x, v.id))}><i /></button>;
           })}
           <span className="vl-count num"><span aria-hidden="true">{docs ? kept || '' : ''}</span>{docs && <span className="sr-only">{V.keptDays(kept)}</span>}</span>

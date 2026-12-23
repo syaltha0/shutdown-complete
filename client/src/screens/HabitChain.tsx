@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { habitChain, habitLongest, habitState, planned, shift, type ChainDay } from '../lib/habits';
 import { fmtDay, longDate } from '../lib/dates';
 import { useT } from '../lib/i18n';
+import { rove } from '../lib/roving';
 import { useRange } from '../lib/useDoc';
 import { IconLeft, IconPrint, IconRight } from '../components/Icons';
 import type { DayDoc, MetricDef } from '../lib/model';
@@ -48,17 +49,26 @@ export function HabitChain({ habits, chosen, onChoose, style, onStyle, today: t,
   const arrows = (e: React.KeyboardEvent<HTMLButtonElement>, date: string, table: boolean) => {
     const step = (table ? { ArrowDown: 1, ArrowUp: -1, ArrowRight: 31, ArrowLeft: -31 } : { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 })[e.key];
     if (!step) return;
-    const to = Math.abs(step) === 31 ? `${date.slice(0, 5)}${String(Number(date.slice(5, 7)) + Math.sign(step)).padStart(2, '0')}${date.slice(7)}` : shift(date, step);
-    const next = e.currentTarget.closest('.hc-year, .hm')?.querySelector<HTMLButtonElement>(`[data-date="${to}"]:not(:disabled)`);
+    const grid = e.currentTarget.closest('.hc-year, .hm');
+    let next: HTMLButtonElement | null = null;
+    // days that are not planned are passed over
+    for (let i = 1, to = date; i <= 60 && !next; i++) {
+      to = Math.abs(step) === 31 ? `${date.slice(0, 5)}${String(Number(date.slice(5, 7)) + Math.sign(step) * i).padStart(2, '0')}${date.slice(7)}` : shift(to, step);
+      const cell = grid?.querySelector<HTMLButtonElement>(`[data-date="${to}"]`);
+      if (!cell && Math.abs(step) !== 31) break;
+      if (cell && !cell.disabled) next = cell;
+    }
     if (next) { e.preventDefault(); next.focus(); }
   };
+  const locked = (date: string) => !docs || date > t || date < editableFrom || !planned(h, date);
+  const tabStop = days.findLast((d) => !locked(d.date))?.date;
   const dayButton = (d: ChainDay, place?: React.CSSProperties) => {
     const state = habitState(h, get(d.date), d.date), label = T.habitCellLabel(h.name, longDate(d.date), state);
-    const locked = !docs || d.date > t || d.date < editableFrom || !planned(h, d.date);
+    const off = locked(d.date);
     return <button key={d.date} className="hc-day" style={place} data-date={d.date} data-state={d.state} data-left={d.left || undefined} data-right={d.right || undefined}
-      data-today={d.date === t || undefined} disabled={locked} aria-pressed={d.state === 'done'} aria-label={label + (d.state === 'open' ? ' · ' + C.keepGoing : '')} title={label}
+      data-today={d.date === t || undefined} data-roving tabIndex={d.date === tabStop ? 0 : -1} disabled={off} aria-pressed={d.state === 'done'} aria-label={label + (d.state === 'open' ? ' · ' + C.keepGoing : '')} title={label}
       onKeyDown={e => { if (e.key === 'F2') { e.preventDefault(); onEdit(h, d.date); } else arrows(e, d.date, !!place); }}
-      onContextMenu={e => { e.preventDefault(); if (!locked) onEdit(h, d.date); }}
+      onContextMenu={e => { e.preventDefault(); if (!off) onEdit(h, d.date); }}
       onClick={() => h.kind === 'number' ? onEdit(h, d.date) : onDay(h, d.date)}>
       <span className="hc-n">{Number(d.date.slice(8))}</span>{d.state === 'done' && <ChainX />}
     </button>;
@@ -87,11 +97,11 @@ export function HabitChain({ habits, chosen, onChoose, style, onStyle, today: t,
     </div>
     <p className="meta hc-rule">{C.rule}</p>
     {style === 'links' ? getRecent && <ChainLinks key={h.id} h={h} history={history} get={getRecent} today={t} onDay={onDay} onEdit={onEdit} /> : <>
-    {style === 'months' ? <div className="hm">
+    {style === 'months' ? <div className="hm" onFocus={rove}>
       {byMonth.map((month, m) => <span key={'m' + m} className="hm-month" aria-hidden="true" data-now={month[0].date.slice(0, 7) === t.slice(0, 7) || undefined} style={{ gridColumn: m + 2, gridRow: 1 }}>{fmtDay(month[0].date, { month: 'short' })}</span>)}
       {Array.from({ length: 31 }, (_, i) => <span key={'d' + i} className="hm-n num" aria-hidden="true" style={{ gridColumn: 1, gridRow: i + 2 }}>{i + 1}</span>)}
       {byMonth.flatMap((month, m) => month.map((d, i) => dayButton(d, { gridColumn: m + 2, gridRow: i + 2 })))}
-    </div> : <div className="hc-year">{byMonth.map((month, m) => {
+    </div> : <div className="hc-year" onFocus={rove}>{byMonth.map((month, m) => {
       const lead = (new Date(month[0].date + 'T12:00:00').getDay() - weekStart + 7) % 7;
       return <div className="hc-month" key={m}>
         <h3>{fmtDay(month[0].date, { month: 'long' })}</h3>
@@ -123,16 +133,19 @@ function ChainLinks({ h, history, get, today: t, onDay, onEdit }: Pick<Props, 'h
     if (d.state === 'done') count++;
     return { ...d, side: place++ % 2 === 1, joined: d.state === 'done' || d.left && d.right, run: d.state === 'done' && !d.right ? count : 0 };
   }).reverse();
+  const tabStop = rows.find((d) => planned(h, d.date))?.date;
   const arrows = (e: React.KeyboardEvent<HTMLButtonElement>, date: string) => {
     const step = { ArrowDown: -1, ArrowUp: 1 }[e.key];
-    const next = step && e.currentTarget.closest('ol')?.querySelector<HTMLButtonElement>(`[data-date="${shift(date, step)}"]:not(:disabled)`);
+    if (!step) return;
+    let to = shift(date, step), next: HTMLButtonElement | null = null;
+    for (const list = e.currentTarget.closest('ol'); (next = list!.querySelector<HTMLButtonElement>(`[data-date="${to}"]`))?.disabled;) to = shift(to, step);
     if (next) { e.preventDefault(); next.focus(); }
   };
   return <div className="hl">
-    <ol className="hl-list">{rows.slice(0, shown).map(d => {
+    <ol className="hl-list" onFocus={rove}>{rows.slice(0, shown).map(d => {
       const label = T.habitCellLabel(h.name, longDate(d.date), habitState(h, get(d.date), d.date)), locked = !planned(h, d.date);
       return <li key={d.date}><button className="hl-day" data-date={d.date} data-state={d.state} data-joined={d.joined || undefined} data-side={d.side || undefined} data-today={d.date === t || undefined}
-        disabled={locked} aria-pressed={d.state === 'done'}
+        data-roving tabIndex={d.date === tabStop ? 0 : -1} disabled={locked} aria-pressed={d.state === 'done'}
         onKeyDown={e => { if (e.key === 'F2') { e.preventDefault(); onEdit(h, d.date); } else arrows(e, d.date); }}
         onContextMenu={e => { e.preventDefault(); if (!locked) onEdit(h, d.date); }}
         onClick={() => h.kind === 'number' ? onEdit(h, d.date) : onDay(h, d.date)}>

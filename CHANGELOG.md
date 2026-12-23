@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Print a habit's year as an A4 wall poster from the Chain view: done days are
   crossed, the rest are boxes to cross by hand.
 - The Markdown export includes the values each day was true to.
+- Board cards work from the keyboard: arrows go from card to card, Alt with an
+  arrow moves the card; every move can be undone.
+- A month offers the goals the month before left open, once each, with their
+  open steps.
 - Ctrl+Z goes on after the note has gone: it steps back through the last twenty
   changes of the past ten minutes and says what it put back.
 - Ticking a habit, a task or a chain day answers two to four times faster on a
@@ -45,6 +49,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   days before it.
 - Amounts on the day, habits and shutdown screens follow the language: 1,5 in
   Turkish.
+- A password reset answers at once, so its timing no longer tells whether an
+  address has an account.
+- The habit chain and the values table are one Tab stop with arrow keys inside,
+  not one stop per day.
 - The overview no longer cuts off the next action in a short, narrow window on
   the weekly review day.
 - Account link pages and published calendar feeds suppress referrers and caching.
