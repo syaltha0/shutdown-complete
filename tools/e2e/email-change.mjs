@@ -38,7 +38,9 @@ async function accountPage(server, owner, { lang = 'en', theme = 'light', width 
   return { page, row, context };
 }
 
-function delivery(index, to) {
+// the answer to a request does not wait for its mail
+async function delivery(index, to) {
+  for (let i = 0; i < 100 && smtp.messages.length <= index; i++) await setTimeout(50);
   assert.equal(smtp.messages.length, index + 1);
   assert.equal(smtp.messages[index].to, 'RCPT TO:<' + to + '>');
   return smtp.messages[index].text.replace(/=\n/g, '').replace(/=3D/g, '=');
@@ -51,10 +53,10 @@ try {
   const { form } = (await signup.call('/api/auth/state')).body;
   await setTimeout(3100);
   assert.equal((await signup.call('/api/auth/register', { email: takenEmail, password, form, lang: 'en' })).status, 200);
-  assert.ok(delivery(0, takenEmail).includes(`${server.url}/verify?token=`));
+  assert.ok((await delivery(0, takenEmail)).includes(`${server.url}/verify?token=`));
 
   assert.equal((await owner.call('/api/auth/forgot', { email: oldEmail })).status, 200);
-  const resetToken = delivery(1, oldEmail).match(/\/reset\?token=([\w-]+)/)[1];
+  const resetToken = (await delivery(1, oldEmail)).match(/\/reset\?token=([\w-]+)/)[1];
   const { page, row, context } = await accountPage(server, owner);
   await row.locator('.set-toggle').click();
   const submit = async (email, current) => {
@@ -77,7 +79,7 @@ try {
   await submit(newEmail, password);
   await row.getByRole('status').getByText(/Check your new address/).waitFor();
   assert.equal(await row.locator('.set-summary').innerText(), oldEmail);
-  const path = delivery(2, newEmail).match(/\/api\/auth\/email-change\?token=[\w-]+/)[0];
+  const path = (await delivery(2, newEmail)).match(/\/api\/auth\/email-change\?token=[\w-]+/)[0];
   const link = server.url + path;
   const signIn = email => client(server.url).call('/api/auth/login', { email, password });
   assert.equal((await signIn(oldEmail)).status, 200);
@@ -97,7 +99,7 @@ try {
   assert.equal(await row.locator('.set-summary').innerText(), newEmail);
   assert.equal((await signIn(newEmail)).status, 200);
   assert.equal((await signIn(oldEmail)).status, 401);
-  assert.match(delivery(3, oldEmail), /Subject: Your Shutdown Complete e-mail was changed/);
+  assert.match((await delivery(3, oldEmail)), /Subject: Your Shutdown Complete e-mail was changed/);
   assert.equal((await fetch(link)).status, 410);
   assert.equal((await fetch(server.url + '/api/auth/email-change', { method: 'POST', body: new URLSearchParams({ token: path.split('token=')[1] }) })).status, 410);
   assert.equal((await owner.call('/api/auth/reset', { token: resetToken, password })).status, 410);

@@ -105,8 +105,11 @@ const baseUrl = (c) => APP_URL || `${c.req.header('x-forwarded-proto') || (COOKI
 const lang = (l) => (LANGS.has(l) ? l : 'en');
 const fail = (c, error, status = 400) => c.json({ error }, status);
 async function body(c) {
-  if (!c.req.raw.body) return {};
-  const value = await c.req.json().catch(() => null);
+  // a request without a body still carries an (empty) stream here, so its text decides
+  const text = await c.req.text();
+  if (!text.trim()) return {};
+  let value = null;
+  try { value = JSON.parse(text); } catch { /* refused below */ }
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new HTTPException(400, { res: fail(c, 'invalid-json') });
   }

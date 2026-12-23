@@ -288,7 +288,7 @@ export function authRoutes(app, {
   // Opening the link only shows a confirm button: mail scanners that prefetch links must not complete the change.
   app.get('/api/auth/email-change', (c) => {
     c.header('Cache-Control', 'no-store');
-    c.header('Referrer-Policy', 'no-referrer');
+    c.header('Referrer-Policy', 'same-origin'); // no-referrer would make the form below post with "Origin: null", which is refused
     if (c.req.method !== 'GET') return fail(c, 'expired', 410);
     const token = c.req.query('token') || '';
     if (!/^[A-Za-z0-9_-]{43}$/.test(token) || !db.tokens.peek(sha256(token), 'email-change')) return fail(c, 'expired', 410);

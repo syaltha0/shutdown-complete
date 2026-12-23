@@ -162,6 +162,7 @@ try {
   const suspended=mailDb.users.create({email:'suspended@example.test',name:'Suspended',password:hashPassword(password),verified:true});
   mailDb.users.set(suspended.id,{suspended:1});
   const activeReply=await owner.call('/api/auth/forgot',{email:active.email});
+  for (let i = 0; i < 100 && !smtp.messages.length; i++) await new Promise((ok) => setTimeout(ok, 50)); // sent after the answer
   assert.equal(smtp.messages.length, 1);
   assert.ok(smtp.messages[0].to.includes(active.email));
   const suspendedReply=await owner.call('/api/auth/forgot',{email:suspended.email});
