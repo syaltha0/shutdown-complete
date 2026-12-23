@@ -345,6 +345,14 @@ interface NavItem { id: string; href: string; label: string; icon: React.ReactNo
 function Shell() {
   const { attention } = useAccount();
   const path = usePath();
+  const previousPath = useRef(path);
+  const main = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (previousPath.current !== path && document.activeElement === document.body) {
+      main.current?.focus({ preventScroll: true });
+    }
+    previousPath.current = path;
+  }, [path]);
   // Refresh links and relative views when the planning day changes, also after sleep.
   const [, tick] = useState(0);
   useEffect(() => {
@@ -532,7 +540,7 @@ function Shell() {
         {phoneMore.map((x) => link(x, 'more-item'))}
       </OverlayDialog>
 
-      <main id="main" tabIndex={-1} className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
+      <main ref={main} id="main" tabIndex={-1} className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
         <SyncDetailsProvider>
           <CanvasNotices path={path} grouped={dayCanvas} />
           <ScreenBoundary path={path}><Suspense fallback={<ScreenLoading />}>{r && on(r.nav) && r.el}<Stagger key={path} /></Suspense></ScreenBoundary>
