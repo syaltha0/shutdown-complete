@@ -12,7 +12,7 @@ const boot = `
   import nodemailer from 'nodemailer';
   const messages = [];
   const errors = [];
-  nodemailer.createTransport = () => ({ sendMail: async (message) => { messages.push(message.text); } });
+  nodemailer.createTransport = () => ({ sendMail: async (message) => { await new Promise((ok) => setTimeout(ok, Number(process.env.TEST_MAIL_DELAY || 0))); messages.push(message.text); } });
   console.error = (message) => errors.push(message);
   console.log = (message) => {
     const listening = /^Shutdown Complete listening on :(\\d+)/.exec(message);
@@ -31,10 +31,10 @@ async function responseFrom(child) {
   return message;
 }
 
-async function start(t, appUrl) {
+async function start(t, appUrl, mailDelay = 0) {
   const dataDir = mkdtempSync(join(tmpdir(), 'token-mail-'));
   const env = {
-    ...process.env, APP_URL: appUrl, SMTP_URL: 'smtp://mail.test', NODE_ENV: 'development',
+    ...process.env, APP_URL: appUrl, SMTP_URL: 'smtp://mail.test', TEST_MAIL_DELAY: String(mailDelay), NODE_ENV: 'development',
     PORT: '0', HOST: '127.0.0.1', DATA_DIR: dataDir, STATIC_DIR: join(dataDir, 'unused'),
   };
   if (appUrl === undefined) delete env.APP_URL;
@@ -101,6 +101,13 @@ for (const origin of ['https://planner.example.test', 'http://localhost:3000']) 
     assert.deepEqual(errors, []);
   });
 }
+
+test('a slow mail server does not tell a known address from an unknown one', async (t) => {
+  const server = await start(t, 'https://planner.example.test', 1500);
+  const timed = async (address) => { const from = performance.now(); assert.equal((await server.forgot(address)).status, 200); return performance.now() - from; };
+  assert.ok(await timed() < 1000, 'the answer does not wait for the mail');
+  assert.ok(await timed('unknown@example.test') < 1000);
+});
 
 for (const [label, appUrl] of [['missing', undefined], ['invalid', 'https://planner.example.test/path']]) {
   test(`password reset mail stays off with SMTP when APP_URL is ${label}`, async (t) => {

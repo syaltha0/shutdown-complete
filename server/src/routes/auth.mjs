@@ -258,7 +258,8 @@ export function authRoutes(app, {
       db.tokens.clear(u.id, 'reset');
       const token = randomToken();
       db.tokens.create(sha256(token), 'reset', u.id, recoveryExpiry());
-      await sendReset({ ...u, lang: lang(b.lang || u.lang) }, token);
+      // not waited for: the time a mail server takes would tell a known address from an unknown one
+      void sendReset({ ...u, lang: lang(b.lang || u.lang) }, token);
     }
     // the same answer whether or not the address has an account
     return c.json({ ok: true, mail: mailEnabled });
