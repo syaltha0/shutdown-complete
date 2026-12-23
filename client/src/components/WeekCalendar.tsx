@@ -9,8 +9,8 @@ import { onLinkClick } from '../lib/router';
 import { reducedMotion } from '../lib/theme';
 import { dropKey, saveKey, updateKey } from '../lib/useDoc';
 import { Pop } from './Pop';
+import { usePhone } from './MiniTimerPrefs';
 
-const WEEK_PPM = 0.8; // 48px an hour: half an hour holds its name, an hour its name and its time
 const HOLD_MS = 320;
 
 interface DragState {
@@ -54,10 +54,13 @@ export function WeekCalendar({
   settings: Settings;
 }) {
   const T = useT();
+  const phone = usePhone();
+  const pixelsPerMinute = phone ? 1.8 : 0.8;
+  const minimumBlockHeight = phone ? 24 : 18;
   const r0 = settings.wholeDay ? 0 : settings.startHour * 60;
   const r1 = settings.wholeDay ? 24 * 60 : settings.endHour * 60;
   const hours = Array.from({ length: Math.max(1, Math.floor((r1 - r0) / 60)) }, (_, i) => r0 + i * 60);
-  const bodyHeight = (r1 - r0) * WEEK_PPM;
+  const bodyHeight = (r1 - r0) * pixelsPerMinute;
 
   const [overrides, setOverrides] = useState<Map<string, Block[]>>(() => new Map());
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -309,7 +312,7 @@ export function WeekCalendar({
     const moved = drag.moved || Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 4;
     if (!moved) return;
     const targetDate = dayAtX(e.clientX, drag.targetDate);
-    const times = dragBlock(drag.block, 'move', (e.clientY - drag.y0) / WEEK_PPM, r0, r1);
+    const times = dragBlock(drag.block, 'move', (e.clientY - drag.y0) / pixelsPerMinute, r0, r1);
     setDrag({ ...drag, moved: true, targetDate, start: times.start, end: times.end });
   }
 
@@ -382,7 +385,7 @@ export function WeekCalendar({
 
           <div className="week-cal-axis" style={{ height: bodyHeight }} aria-hidden="true">
             {hours.map((m) => (
-              <div key={m} className="week-cal-hour num" style={{ top: (m - r0) * WEEK_PPM }}>
+              <div key={m} className="week-cal-hour num" style={{ top: (m - r0) * pixelsPerMinute }}>
                 {clock(m)}
               </div>
             ))}
@@ -410,7 +413,7 @@ export function WeekCalendar({
                 style={{ height: bodyHeight }}
               >
                 {hours.map((m) => (
-                  <div key={m} className="week-cal-line" style={{ top: (m - r0) * WEEK_PPM }} aria-hidden="true" />
+                  <div key={m} className="week-cal-line" style={{ top: (m - r0) * pixelsPerMinute }} aria-hidden="true" />
                 ))}
 
                 {isTarget && drag && (
@@ -418,8 +421,8 @@ export function WeekCalendar({
                     className={`block ghost week-cal-ghost${targetRefused ? ' is-refused' : ''}`}
                     aria-hidden="true"
                     style={{
-                      top: (drag.start - r0) * WEEK_PPM + 1,
-                      height: Math.max(18, (drag.end - drag.start) * WEEK_PPM - 2),
+                      top: (drag.start - r0) * pixelsPerMinute + 1,
+                      height: Math.max(minimumBlockHeight, (drag.end - drag.start) * pixelsPerMinute - 2),
                     }}
                   >
                     <span className="bl">{drag.block.label || T.untitled}</span>
@@ -428,8 +431,8 @@ export function WeekCalendar({
                 )}
 
                 {blocks.map((b) => {
-                  const top = (b.start - r0) * WEEK_PPM + 2;
-                  const height = Math.max(18, (b.end - b.start) * WEEK_PPM - 3);
+                  const top = (b.start - r0) * pixelsPerMinute + 2;
+                  const height = Math.max(minimumBlockHeight, (b.end - b.start) * pixelsPerMinute - 3);
                   const showTime = height >= 42;
                   const pos = lanes.get(b.id) ?? { lane: 0, lanes: 1 };
                   const isDraggingThis = drag?.moved && drag.sourceDate === d && drag.block.id === b.id;

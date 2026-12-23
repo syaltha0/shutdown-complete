@@ -29,7 +29,8 @@ import { isExcepted, placeRepeats, repeatFromBlock } from '../lib/repeat';
 import {  settingsFocus, sourceDayTask } from '../lib/focus';
 import { CapacityNote } from '../components/CapacityNote';
 import { BlockEditor, ReviseDialog } from './BlockDialogs';
-import { kindSwatch, PPM, revise, TimeGrid, undoRevision, useDayClock } from './TimeGrid';
+import { usePhone } from '../components/MiniTimerPrefs';
+import { kindSwatch, revise, TimeGrid, undoRevision, useDayClock } from './TimeGrid';
 import { TemplatesDialog } from '../components/TemplatesDialog';
 import type { DraftReview } from '../components/ScheduleDraftDialog';
 import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/draftEligibility';
@@ -54,6 +55,7 @@ const FIT_DAY = 'screen and (width > 860px) and (min-height: 600px)';
 
 export function Day({ date }: { date: string }) {
   const T = useT();
+  const pixelsPerMinute = usePhone() ? 1.8 : 1.2;
   const { settings, update: updateSettings } = useSettings();
   const { value: inbox, update: updateInbox } = useDoc<InboxDoc>('inbox', emptyInbox);
   const unified = !!settings.unifiedTasks && featureOn(settings, 'inbox') && date === today();
@@ -425,7 +427,7 @@ export function Day({ date }: { date: string }) {
     if (!body) return null;
     const r = body.getBoundingClientRect();
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
-    const m = Math.floor((r0 + (y - r.top) / PPM) / 15) * 15;
+    const m = Math.floor((r0 + (y - r.top) / pixelsPerMinute) / 15) * 15;
     const len = Math.max(15, Math.min(240, dragLen.current));
     const start = Math.min(r1 - len, Math.max(floor, m));
     return { start, end: start + len };
@@ -604,7 +606,7 @@ export function Day({ date }: { date: string }) {
               {allDayEvents.map((e, k) => <span key={k} className="chip">{e.title}</span>)}
             </div>
           )}
-          <TimeGrid day={day} range={[r0, r1]} isToday={isToday} onColumns={setCols} onOpen={setOpenId} onChange={patchBlock} shownCol={shownCol}
+          <TimeGrid day={day} pixelsPerMinute={pixelsPerMinute} range={[r0, r1]} isToday={isToday} onColumns={setCols} onOpen={setOpenId} onChange={patchBlock} shownCol={shownCol}
             focusAt={focusAt} fitFocusAt={fitFocusAt} focusKey={date} sessions={actual} drifts={driftKinds}
             preview={drag?.slot ? { ...drag.slot, label: drag.item.text } : null} events={timedEvents} buffer={settings.appointmentBuffer ?? 0} onEvent={blockOutEvent} />
         </section>

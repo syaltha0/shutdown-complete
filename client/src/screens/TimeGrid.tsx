@@ -12,7 +12,6 @@ import { eventUid, type CalEvent } from '../lib/calendar';
 import { Pop } from '../components/Pop';
 import { useSettings } from '../App';
 
-export const PPM = 1.2; // pixels per minute: a half hour is 36px
 const SNAP = 15;
 const snap = (m: number) => Math.round(m / SNAP) * SNAP;
 const floorSnap = (m: number) => Math.floor(m / SNAP) * SNAP;
@@ -32,7 +31,7 @@ function columnLayout(blocks: Block[]) {
 }
 
 export function TimeGrid({
-  day, range, isToday, onColumns, onOpen, onChange, shownCol, preview, events = [], buffer = 0, onEvent, focusAt = null, fitFocusAt = null, focusKey, sessions = [], drifts,
+  day, range, pixelsPerMinute, isToday, onColumns, onOpen, onChange, shownCol, preview, events = [], buffer = 0, onEvent, focusAt = null, fitFocusAt = null, focusKey, sessions = [], drifts,
 }: {
   /** blocks whose calendar event changed since they were made (by block id): marked, and told of when opened */
   drifts?: Map<string, 'moved' | 'gone'>;
@@ -50,6 +49,7 @@ export function TimeGrid({
   preview?: { start: number; end: number; label: string } | null;
   day: DayDoc;
   range: [number, number];
+  pixelsPerMinute: number;
   isToday: boolean;
   onColumns: (fn: (cols: Column[]) => Column[]) => void;
   onOpen: (blockId: string) => void;
@@ -59,7 +59,7 @@ export function TimeGrid({
   const T = useT();
   const { settings } = useSettings();
   const [r0, r1] = range;
-  const height = (r1 - r0) * PPM;
+  const height = (r1 - r0) * pixelsPerMinute;
   const last = day.columns.length - 1;
   const [drag, setDrag] = useState<Drag | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -74,7 +74,7 @@ export function TimeGrid({
     const go = () => {
       const offset = body.getBoundingClientRect().top - grid.getBoundingClientRect().top + grid.scrollTop;
       if (grid.clientHeight <= offset) return;
-      grid.scrollTop = offset + (fitFocusAt - r0) * PPM - (grid.clientHeight + offset) / 2;
+      grid.scrollTop = offset + (fitFocusAt - r0) * pixelsPerMinute - (grid.clientHeight + offset) / 2;
     };
     const observer = new ResizeObserver(go);
     const own = () => observer.disconnect();
@@ -124,7 +124,7 @@ export function TimeGrid({
   const floor = Math.max(r0, active.from ?? r0);
   const minuteAt = (clientY: number) => {
     const rect = bodyRef.current!.getBoundingClientRect();
-    return r0 + (clientY - rect.top) / PPM;
+    return r0 + (clientY - rect.top) / pixelsPerMinute;
   };
   const clamp = (m: number) => Math.min(r1, Math.max(floor, m));
 
@@ -181,7 +181,7 @@ export function TimeGrid({
   }
   function advance(d: EditDrag, x: number, y: number): EditDrag {
     const moved = d.moved || Math.hypot(x - d.x0, y - d.y0) >= 4;
-    return moved ? { ...d, moved, ...dragBlock(d.original, d.mode, (y - d.y0) / PPM, floor, r1) } : d;
+    return moved ? { ...d, moved, ...dragBlock(d.original, d.mode, (y - d.y0) / pixelsPerMinute, floor, r1) } : d;
   }
   // Native touchmove remains cancellable after the hold, while an early swipe scrolls normally.
   function pressBlock(initial: EditDrag) {
@@ -252,7 +252,7 @@ export function TimeGrid({
 
   // lines: one per half hour, the hour lines a step darker
   const lines: { top: number; hour: boolean }[] = [];
-  for (let m = Math.ceil(r0 / 30) * 30; m < r1; m += 30) if (m > r0) lines.push({ top: (m - r0) * PPM, hour: m % 60 === 0 });
+  for (let m = Math.ceil(r0 / 30) * 30; m < r1; m += 30) if (m > r0) lines.push({ top: (m - r0) * pixelsPerMinute, hour: m % 60 === 0 });
   // every hour is labelled, the end of the day too (the grid ends there; without it the last hour looked open-ended)
   const hourLabels: number[] = [];
   for (let m = Math.ceil(r0 / 60) * 60; m <= r1; m += 60) hourLabels.push(m);
@@ -267,7 +267,7 @@ export function TimeGrid({
           {hourLabels.map((m) => (m === r1
             // the end of the day sits just above the last line, inside the grid (nothing hangs below it, so print keeps one page)
             ? <span key={m} className="end">{m === 1440 && getTimeFormat() === '24h' ? '24:00' : clockHour(m)}</span>
-            : <span key={m} style={{ top: (m - r0) * PPM }}>{clockHour(m)}</span>))}
+            : <span key={m} style={{ top: (m - r0) * pixelsPerMinute }}>{clockHour(m)}</span>))}
         </div>
       </div>
       <div className="cols">
@@ -275,7 +275,7 @@ export function TimeGrid({
           const isActive = ci === last;
           const layout = isActive ? activeLayout : columnLayout(col.blocks);
           const name = ci === 0 ? T.plan : T.revisionN(ci);
-          const before = col.from != null && col.from > r0 ? (col.from - r0) * PPM : 0;
+          const before = col.from != null && col.from > r0 ? (col.from - r0) * pixelsPerMinute : 0;
           const ghost = drag && drag.mode === 'create' && isActive ? drag : null;
           return (
             <section
@@ -299,32 +299,32 @@ export function TimeGrid({
                 onPointerCancel={() => setDrag(null)}
               >
                 {before > 0 && <div className="before" style={{ height: before }} />}
-                {isActive && focusAt != null && <div ref={focusRef} className="grid-focus" style={{ top: (Math.min(r1, Math.max(r0, focusAt)) - r0) * PPM }} aria-hidden="true" />}
+                {isActive && focusAt != null && <div ref={focusRef} className="grid-focus" style={{ top: (Math.min(r1, Math.max(r0, focusAt)) - r0) * pixelsPerMinute }} aria-hidden="true" />}
                 {lines.map((l) => <div key={l.top} className={`line${l.hour ? ' hour' : ''}`} style={{ top: l.top }} />)}
                 {isActive && buffer > 0 && events.filter((ev) => ev.end + buffer > r0 && ev.start - buffer < r1).map((ev, k) => {
                   const bs = Math.max(r0, ev.start - buffer), be = Math.min(r1, ev.start);
                   const as = Math.max(r0, ev.end), ae = Math.min(r1, ev.end + buffer);
                   return (
                     <span key={`buf-${ev.cal}-${k}`}>
-                      {be > bs && <div className="cal-buffer" aria-hidden="true" style={{ top: (bs - r0) * PPM, height: (be - bs) * PPM }} />}
-                      {ae > as && <div className="cal-buffer" aria-hidden="true" style={{ top: (as - r0) * PPM, height: (ae - as) * PPM }} />}
+                      {be > bs && <div className="cal-buffer" aria-hidden="true" style={{ top: (bs - r0) * pixelsPerMinute, height: (be - bs) * pixelsPerMinute }} />}
+                      {ae > as && <div className="cal-buffer" aria-hidden="true" style={{ top: (as - r0) * pixelsPerMinute, height: (ae - as) * pixelsPerMinute }} />}
                     </span>
                   );
                 })}
                 {isActive && events.filter((ev) => ev.end > r0 && ev.start < r1).map((ev, k) => {
                   const s = Math.max(r0, ev.start), e = Math.min(r1, ev.end);
                   return (
-                    <CalendarEvent key={ev.cal + k} event={ev} top={(s - r0) * PPM + 1} height={Math.max(14, (e - s) * PPM - 2)} planned={day.columns.some((c) => c.blocks.some((b) => b.source?.calendar === ev.cal && b.source.uid === eventUid(ev)))} onEvent={onEvent} />
+                    <CalendarEvent key={ev.cal + k} event={ev} top={(s - r0) * pixelsPerMinute + 1} height={Math.max(14, (e - s) * pixelsPerMinute - 2)} planned={day.columns.some((c) => c.blocks.some((b) => b.source?.calendar === ev.cal && b.source.uid === eventUid(ev)))} onEvent={onEvent} />
                   );
                 })}
-                {isActive && drag && 'id' in drag && drag.moved && <div className="block ghost drag-origin" aria-hidden="true" style={{ top: (drag.original.start - r0) * PPM + 1, height: (drag.original.end - drag.original.start) * PPM - 2 }} />}
+                {isActive && drag && 'id' in drag && drag.moved && <div className="block ghost drag-origin" aria-hidden="true" style={{ top: (drag.original.start - r0) * pixelsPerMinute + 1, height: (drag.original.end - drag.original.start) * pixelsPerMinute - 2 }} />}
                 {col.blocks.map((b) => {
                   const { lane, lanes } = layout.get(b.id)!;
                   const live = drag && 'id' in drag && drag.id === b.id && isActive && drag.moved ? drag : null;
                   const given = isActive ? room?.get(b.id) : undefined;
                   const { start, end } = live ?? given ?? b;
                   const crossed = col.closedAt != null && b.end > col.closedAt;
-                  const h = (end - start) * PPM;
+                  const h = (end - start) * pixelsPerMinute;
                   const short = h < 44;
                   // a quarter hour is 16px tall: one line of smaller type, centred
                   const tiny = h < 26;
@@ -349,7 +349,7 @@ export function TimeGrid({
                       className={`block k-${b.kind}${crossed ? ' crossed' : ''}${short ? ' short' : ''}${tiny ? ' tiny' : ''}${b.label ? '' : ' untitled'}${drift ? ' drifted' : ''}${live && (live.mode !== 'move' || live.moved) ? ' dragging' : ''}`}
                       data-block-id={b.id}
                       data-lanes={lanes}
-                      style={{ top: (start - r0) * PPM + 1, height: Math.max(14, h - 2), left: `calc(var(--block-space, 100%) * ${lane / lanes} + 6px)`, right: 'auto', width: `calc(var(--block-space, 100%) / ${lanes} - 12px)` }}
+                      style={{ top: (start - r0) * pixelsPerMinute + 1, height: Math.max(14, h - 2), left: `calc(var(--block-space, 100%) * ${lane / lanes} + 6px)`, right: 'auto', width: `calc(var(--block-space, 100%) / ${lanes} - 12px)` }}
                       onPointerDown={isActive ? (e) => onBlockDown(e, b) : undefined}
                       onClick={() => {
                         if (suppressTap.current) { suppressTap.current = false; return; } // the end of a long-press move, not a tap
@@ -368,30 +368,30 @@ export function TimeGrid({
                   );
                 })}
                 {isActive && preview && (
-                  <div className={`block ghost drop short${(preview.end - preview.start) * PPM < 26 ? ' tiny' : ''}`} style={{ top: (preview.start - r0) * PPM + 1, height: Math.max(14, (preview.end - preview.start) * PPM - 2) }}>
+                  <div className={`block ghost drop short${(preview.end - preview.start) * pixelsPerMinute < 26 ? ' tiny' : ''}`} style={{ top: (preview.start - r0) * pixelsPerMinute + 1, height: Math.max(14, (preview.end - preview.start) * pixelsPerMinute - 2) }}>
                     <span className="bl">{preview.label}</span><span className="bt">{clock(preview.start)}–{clock(preview.end)}</span>
                   </div>
                 )}
                 {ghost && (
-                  <div className={`block ghost short${(ghost.end - ghost.start) * PPM < 26 ? ' tiny' : ''}`} style={{ top: (ghost.start - r0) * PPM + 1, height: Math.max(14, (ghost.end - ghost.start) * PPM - 2) }}>
+                  <div className={`block ghost short${(ghost.end - ghost.start) * pixelsPerMinute < 26 ? ' tiny' : ''}`} style={{ top: (ghost.start - r0) * pixelsPerMinute + 1, height: Math.max(14, (ghost.end - ghost.start) * pixelsPerMinute - 2) }}>
                     <span className="bt">{clock(ghost.start)}–{clock(ghost.end)}</span>
                   </div>
                 )}
                 {isActive && col.blocks.length === 0 && !ghost && (
                   // the hint fills its first hour with the same air above and below
                   // (on a whole day it sits in the hour after the one the grid opens at, so it is seen and the now line stays clear)
-                  <div className="col-empty" style={{ top: Math.min(height - 60 * PPM, Math.max(before, focusAt != null ? (Math.ceil(focusAt / 60) * 60 - r0) * PPM : 0)) + 12, height: 60 * PPM - 24 }}>
+                  <div className="col-empty" style={{ top: Math.min(height - 60 * pixelsPerMinute, Math.max(before, focusAt != null ? (Math.ceil(focusAt / 60) * 60 - r0) * pixelsPerMinute : 0)) + 12, height: 60 * pixelsPerMinute - 24 }}>
                     {ci === 0 ? T.dragHint : T.redrawFrom(clock(col.from ?? r0))}
                   </div>
                 )}
-                {isActive && sessions.map((s) => <ActualStrip key={s.id} session={s} r0={r0} r1={r1} />)}
-                {isToday && isActive && <NowLine r0={r0} r1={r1} />}
+                {isActive && sessions.map((s) => <ActualStrip key={s.id} session={s} r0={r0} r1={r1} pixelsPerMinute={pixelsPerMinute} />)}
+                {isToday && isActive && <NowLine r0={r0} r1={r1} pixelsPerMinute={pixelsPerMinute} />}
               </div>
             </section>
           );
         })}
       </div>
-      {isToday && <NowTag r0={r0} r1={r1} hoursRef={hoursRef} />}
+      {isToday && <NowTag r0={r0} r1={r1} pixelsPerMinute={pixelsPerMinute} hoursRef={hoursRef} />}
     </div>
   );
 }
@@ -403,12 +403,12 @@ function GridBlock({ trackCurrent, start, end, className, ...props }: ComponentP
   return <div {...props} className={`${className}${current ? ' current' : ''}`} />;
 }
 
-function NowLine({ r0, r1 }: { r0: number; r1: number }) {
+function NowLine({ r0, r1, pixelsPerMinute }: { r0: number; r1: number; pixelsPerMinute: number }) {
   const now = useDayClock(true);
-  return now != null && now >= r0 && now <= r1 ? <div className="now-line" style={{ top: (now - r0) * PPM }} /> : null;
+  return now != null && now >= r0 && now <= r1 ? <div className="now-line" style={{ top: (now - r0) * pixelsPerMinute }} /> : null;
 }
 
-function NowTag({ r0, r1, hoursRef }: { r0: number; r1: number; hoursRef: RefObject<HTMLDivElement | null> }) {
+function NowTag({ r0, r1, pixelsPerMinute, hoursRef }: { r0: number; r1: number; pixelsPerMinute: number; hoursRef: RefObject<HTMLDivElement | null> }) {
   const now = useDayClock(true);
   const shown = now != null && now >= r0 && now <= r1;
   const T = useT();
@@ -422,7 +422,7 @@ function NowTag({ r0, r1, hoursRef }: { r0: number; r1: number; hoursRef: RefObj
     });
     return () => labels?.forEach(label => { label.style.visibility = ''; });
   }, [shown, now, r0, r1, hoursRef, T, settings]);
-  return shown ? <span className="now-tag" style={{ left: 2, right: 'auto', top: (now - r0) * PPM + 36 }} aria-hidden="true">{clock(now)}</span> : null;
+  return shown ? <span className="now-tag" style={{ left: 2, right: 'auto', top: (now - r0) * pixelsPerMinute + 36 }} aria-hidden="true">{clock(now)}</span> : null;
 }
 
 // Share a timer while Day is open. Each subscriber renders only when its selection changes.
@@ -519,7 +519,7 @@ export function useNow(enabled: boolean) {
 }
 
 /** Where a focus session actually ran, from its start and end, as a strip the colour of the focus phase; hover or focus tells when and what. */
-function ActualStrip({ session: s, r0, r1 }: { session: FocusSession; r0: number; r1: number }) {
+function ActualStrip({ session: s, r0, r1, pixelsPerMinute }: { session: FocusSession; r0: number; r1: number; pixelsPerMinute: number }) {
   const T = useT();
   const a = new Date(s.start), z = Date.parse(s.end);
   const start = minutesOf(a) + a.getSeconds() / 60;
@@ -530,7 +530,7 @@ function ActualStrip({ session: s, r0, r1 }: { session: FocusSession; r0: number
   const range = `${clock(a.getHours() * 60 + a.getMinutes())}–${clock(e.getHours() * 60 + e.getMinutes())}`;
   const tip = T.actualTip(range, s.minutes, s.label || s.subject || T.freeFocus);
   return (
-    <span className="actual" role="img" tabIndex={0} onClick={(e) => e.currentTarget.focus()} aria-label={tip} style={{ top: (from - r0) * PPM, height: Math.max(3, (to - from) * PPM) }}
+    <span className="actual" role="img" tabIndex={0} onClick={(e) => e.currentTarget.focus()} aria-label={tip} style={{ top: (from - r0) * pixelsPerMinute, height: Math.max(3, (to - from) * pixelsPerMinute) }}
       onPointerDown={(ev) => ev.stopPropagation()}>
       <span className="tip" aria-hidden="true">{tip}</span>
     </span>

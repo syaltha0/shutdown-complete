@@ -137,7 +137,11 @@ try {
     assert.equal(await grid.evaluate(el => getComputedStyle(el).overflowY), 'visible');
     await api.put(key, { ...day, columns: [
       { from: null, closedAt: 900, blocks: [{ ...block, id: 'old-plan', label: 'Earlier plan' }] },
-      { from: 900, closedAt: null, blocks: [{ ...block, id: 'current-plan', start: 920, label: 'Current plan' }] },
+      { from: 900, closedAt: null, blocks: [
+        { ...block, id: 'current-plan', start: 920, label: 'Current plan' },
+        { ...block, id: 'narrow-1', start: 960, end: 975, label: 'First short block' },
+        { ...block, id: 'narrow-2', start: 975, end: 990, label: 'Second short block' },
+      ] },
     ] });
     await freshPage(360, 740);
     await open();
@@ -155,6 +159,11 @@ try {
     await page.locator('#be-label').waitFor({ state: 'hidden' });
     assert.equal(await currentBlock.evaluate(el => el === document.activeElement), true, 'closing the editor returns to the current block');
     console.log('PASS keyboard jump from an earlier revision opens the current block');
+    const firstShort = await page.getByRole('button', { name: /First short block/ }).boundingBox();
+    const secondShort = await page.getByRole('button', { name: /Second short block/ }).boundingBox();
+    assert.ok(firstShort.height >= 24 && secondShort.height >= 24, 'adjacent quarter-hour blocks have 24px touch targets');
+    assert.ok(firstShort.y + firstShort.height <= secondShort.y, 'the touch targets do not overlap');
+    console.log('PASS quarter-hour blocks fit separate 24px touch targets');
     await page.locator('.day-jumps button').first().click();
     assert.equal(await page.evaluate(() => document.activeElement.id), 'tasks-h');
     await page.locator('.plan-guide summary').click();
