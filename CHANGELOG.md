@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Malformed JSON gets a client error, and calendar publication options require boolean values.
 - First-account setup saves the owner, registration mode and legacy planner data together.
 - Planner imports, exports and calendar reads have per-account rate limits.
+- Document saves honor rate-limit delays, keep oversized edits available for correction, and recognize saves whose response was interrupted.
 
 ## [0.9.1] - 2026-12-20
 

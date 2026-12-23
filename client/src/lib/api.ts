@@ -75,7 +75,7 @@ export interface AdminState {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public body?: any) {
+  constructor(public status: number, message: string, public body?: any, public retryAfter?: string | null) {
     super(message);
   }
   /** the server's short error code (wrong, too-many, bad-code…) */
@@ -139,7 +139,7 @@ async function send<T>(path: string, init?: RequestInit, account?: string): Prom
     throw new ApiError(0, 'offline', { error: 'other' });
   }
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, body?.error || res.statusText, body);
+  if (!res.ok) throw new ApiError(res.status, body?.error || res.statusText, body, res.headers.get('Retry-After'));
   return body as T;
 }
 

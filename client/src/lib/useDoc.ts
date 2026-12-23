@@ -32,6 +32,8 @@ interface Entry {
   inflight: boolean;
   sentAt?: number; // when the save in flight left
   timer?: number;
+  rateLimited?: { until: number; attempts: number };
+  tooLarge?: boolean;
   loading?: Promise<void>;
   updating?: number;
   edits?: number; // invalidates reads started before a local edit
@@ -157,8 +159,8 @@ function nextRecovered(e: Entry) {
   e.status = navigator.onLine ? 'unsaved' : 'offline';
   return true;
 }
-function retryPending() {
-  pendingEntries.forEach((e) => { if (e.pending != null) { e.status = 'unsaved'; void flush(e.key); } });
+function retryPending(manual = false) {
+  pendingEntries.forEach((e) => { if (e.pending != null) void flush(e.key, false, undefined, manual); });
 }
 
 /**
@@ -195,7 +197,7 @@ export function useOutage() {
   return useSyncExternalStore((l) => { outageListeners.add(l); return () => { outageListeners.delete(l); }; }, () => stuck);
 }
 /** Send everything waiting again now (the "Retry" of the notice). */
-export const retryNow = () => { if (outage) outage.fails = 0; retryPending(); };
+export const retryNow = () => { if (outage) outage.fails = 0; retryPending(true); };
 export function usePendingCount() {
   return useSyncExternalStore(subscribePendingDocs, () => pendingEntries.size);
 }
@@ -251,13 +253,20 @@ function load(key: string, force = false, background = false): Promise<void> {
   return e.loading;
 }
 
-async function flush(key: string, keepalive = false, restore?: { value: unknown; version: number }) {
+function retryDelay(err: ApiError, attempts: number) {
+  const header = err.retryAfter?.trim();
+  const delay = header && /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header ?? '') - Date.now();
+  return Number.isFinite(delay) && delay > 0 ? delay : Math.min(30_000, 2_000 * 2 ** Math.min(4, attempts - 1));
+}
+
+async function flush(key: string, keepalive = false, restore?: { value: unknown; version: number }, manual = false) {
   const e = entries.get(key);
   if (!e || !docOwner || !isActiveAccount(docOwner)) return;
-  window.clearTimeout(e.timer);
   const sent = e.pending;
   const write = restore ?? sent;
   if (e.inflight || !write || (sent && sent.owner !== docOwner)) return;
+  window.clearTimeout(e.timer);
+  if (e.tooLarge && !manual && !restore) return;
   // Keep offline writes in the journal. A keepalive request started at pagehide
   // can outlive the tab and reach the server after the browser reconnects.
   if (!navigator.onLine) {
@@ -267,6 +276,12 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
     emit(e);
     return;
   }
+  const delay = (e.rateLimited?.until ?? 0) - Date.now();
+  if (delay > 0) {
+    if (sent) e.timer = window.setTimeout(() => flush(key), Math.min(delay, 2 ** 31 - 1));
+    return 'failed';
+  }
+  e.tooLarge = false;
   const v = write.value;
   const previousStatus = e.status;
   e.pending = null;
@@ -276,13 +291,19 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
   emit(e);
   judgeOutage(); // a save that never answers counts too
   try {
-    const doc: Doc<unknown> = await api.put(key, v, write.version, keepalive);
+    const doc: Doc<unknown> = await api.put(key, v, write.version, keepalive).catch((err: unknown) => {
+      // The server may have committed a write whose response never reached this page.
+      if (err instanceof ApiError && err.status === 409 && err.body?.current && same(err.body.current.value, v)) return err.body.current;
+      throw err;
+    });
+    e.rateLimited = undefined;
     saveWorked();
     e.loaded = true;
     e.version = doc.version;
     const next = e.pending as PendingWrite | null; // updates can arrive while the PUT is in flight
     if (next) {
-      e.pending = keepPending(next.owner, { key, value: next.value, version: doc.version });
+      const { value, fields, other } = next;
+      e.pending = keepPending(next.owner, { key, value, version: doc.version, fields, other });
       forgetPending(next);
     }
     if (restore && e.pending == null) e.value = doc.value;
@@ -294,6 +315,7 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
     return 'saved';
   } catch (err) {
     if (err instanceof ApiError && err.status === 409 && err.body?.current) {
+      e.rateLimited = undefined;
       saveWorked(); // the server answered
       const cur = err.body.current as Doc<unknown>;
       const next = e.pending as PendingWrite | null;
@@ -310,7 +332,6 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
       const fields = e.scopeFields?.size ? [...e.scopeFields] : null, other = !!e.scopeOther;
       e.scopeFields = undefined; e.scopeOther = undefined;
       if (lost.length) await saveDrafts(key, lost, cur.version, fields ? (value) => ({ fields: Object.fromEntries(fields.map((f) => [f, { value: (value as Record<string, unknown>)[f] }])), other }) : undefined);
-      if (sent && same(sent.value, cur.value)) await retireDraft(key, sent.value);
       if (sent) forgetPending(sent);
       if (next) forgetPending(next);
       return 'changed';
@@ -324,7 +345,16 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
       const offline = err instanceof ApiError && err.status === 0;
       e.status = offline ? 'offline' : 'error';
       e.error = offline ? null : err instanceof Error ? err.message : 'Could not save';
-      if (unreachable(err)) {
+      if (err instanceof ApiError && err.status === 429) {
+        const attempts = (e.rateLimited?.attempts ?? 0) + 1;
+        const delay = retryDelay(err, attempts);
+        e.rateLimited = { until: Date.now() + delay, attempts };
+        e.timer = window.setTimeout(() => flush(key), Math.min(delay, 2 ** 31 - 1));
+      } else if (err instanceof ApiError && err.status === 413) {
+        e.rateLimited = undefined;
+        e.tooLarge = e.pending === sent;
+        if (!e.tooLarge) { e.status = 'unsaved'; e.error = null; }
+      } else if (unreachable(err)) {
         saveFailed();
         // try again by itself, a little later each time (the browser's own "online" and a click on Retry go straight away)
         if (navigator.onLine) e.timer = window.setTimeout(() => flush(key), Math.min(30_000, 2_000 * 2 ** Math.min(4, (outage?.fails ?? 1) - 1)));
@@ -365,6 +395,7 @@ export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) =>
     if (field) (e.scopeFields ??= new Set()).add(field); else e.scopeOther = true;
     e.edits = (e.edits ?? 0) + 1;
     e.value = next;
+    e.tooLarge = false;
     const previous = e.pending;
     e.pending = keepPending(owner, { key, value: next, version: e.version, ...(e.scopeFields?.size ? { fields: [...e.scopeFields], other: !!e.scopeOther } : {}) });
     if (previous) forgetPending(previous);
@@ -458,7 +489,7 @@ export function useDoc<T>(key: string, fallback: () => T) {
     update,
     status: snap.status,
     error: snap.error,
-    retry: () => (entries.get(key)?.pending != null ? flush(key) : load(key, true)),
+    retry: () => (entries.get(key)?.pending != null ? flush(key, false, undefined, true) : load(key, true)),
   };
 }
 
