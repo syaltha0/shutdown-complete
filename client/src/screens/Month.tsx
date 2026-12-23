@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
-import { IconLeft, IconPlus, IconRight, IconX } from '../components/Icons';
+import { IconPrint, IconLeft, IconPlus, IconRight, IconX } from '../components/Icons';
 import {
   addMonths, duration, fmtDay, longDate, monthDays, monthOf, monthTitle, displayMonthWeeks as monthWeeks, quarterOf, shortDate, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
@@ -160,6 +160,7 @@ export function Month({ id }: { id: string }) {
         <div className="title-actions"><CalendarView view="month" date={`${id}-01`} />
           <SaveStamp status={status} />
           {featureOn(settings, 'exams') && <button type="button" className="btn" onClick={() => setExamOpen({ exam: null })}>{T.examPlan}</button>}
+          <button type="button" className="btn icon hide-phone" onClick={() => window.print()} aria-label={T.printPage} title={T.printPage}><IconPrint /></button>
           <div className="stepper">
             <a className="btn icon" href={`/month/${addMonths(id, -1)}`} onClick={onLinkClick} aria-label={T.prevMonth}><IconLeft /></a>
             <a className="btn" href={`/month/${monthOf(t)}`} onClick={onLinkClick}>{T.thisMonth}</a>

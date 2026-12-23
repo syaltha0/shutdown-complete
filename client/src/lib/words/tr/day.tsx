@@ -208,6 +208,7 @@ export const day: typeof EnglishArea = {
   draftEstimateLabel: (text) => `${text} için dakika tahmini`,
   dragTask: (t) => `“${t}” görevini zaman ızgarasına sürükle`,
   scheduleTask: (t) => `“${t}” görevini planla`,
+  printPage: 'Yazdır ya da PDF olarak kaydet',
   printTitle: 'Bu günü yazdır ya da PDF olarak kaydet',
   dayMetricsLess: 'Daha az metrik göster', dayMetricsMore: (n: number) => `+${n} metrik daha`,
   defaultTaskReminder: 'Saatli görevler için varsayılan hatırlatma', defaultTaskReminderAbout: 'Göreve teslim saati ekleyince hatırlatma kurulur. Hatırlatmayı her görev için değiştirebilirsin.',

@@ -213,6 +213,7 @@ export const day = {
   draftEstimateLabel: (text: string) => `Estimate in minutes for ${text}`,
   dragTask: (t: string) => `Drag “${t}” onto the time grid`,
   scheduleTask: (t: string) => `Schedule “${t}”`,
+  printPage: 'Print or save as PDF',
   printTitle: 'Print or save this day as PDF',
   dayMetricsLess: 'Show fewer metrics', dayMetricsMore: (n: number) => `+${n} more metrics`,
   defaultTaskReminder: 'Default timed-task reminder', defaultTaskReminderAbout: 'Applied when adding a due time. Each task can override it.',

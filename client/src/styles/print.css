@@ -1,0 +1,59 @@
+/* Paper, for every screen but the day and the chain poster, which have sheets of their own (planning.css, habits.css).
+   A sheet is read and written on, not clicked: the title says what it is, controls stay off it, the panels keep the
+   arrangement they have on a wide screen, and each screen is scaled to need as few pages as it can. */
+@media print {
+  html, body, #root, .app, .canvas { height: auto !important; min-height: 0 !important; overflow: visible !important; display: block !important; }
+  .canvas:not(.canvas-day) > * { max-width: none; }
+
+  .canvas:not(.canvas-day) .title-row:not(.home-title *) { display: flex !important; align-items: baseline; gap: 6mm; margin: 0 0 4mm; }
+  .canvas:has(.hc) .title-row { display: none !important; }
+  .title-row h1 { font-size: 20pt; line-height: 1.2; }
+  .title-row .sub { font-size: 10.5pt; }
+
+  /* what only a pointer can use */
+  .canvas:not(.canvas-day) :is(
+    .title-actions, .stepper, .btn, .segmented, .week-cal-actions, .month-tools, .check-row.adder, .row-tools, .remove, .grip,
+    .goal-ifthen-toggle, .goal-row-notes details:not([open]), .hv-toolbar, .hv-map-tools, .hv-more, .set-menu, .b-act, .b-open-go,
+    .home-edit-actions, .add-row, .add-date, .ritual-foot, .open-loop-actions, .handoff-actions, .tk-tools, .tk-head, .tk-add, .tk-views,
+    .capacity-note, .hide-print, .week-nudge, input[type="search"], select
+  ):not(.week-cal-block, .hcell) { display: none !important; }
+  .card-link { color: inherit; font-weight: 400; }
+  .card-link::after, .card-link svg { display: none !important; }
+  textarea { resize: none !important; }
+  ::placeholder { color: transparent !important; }
+
+  /* the wide arrangement; paper counts as a narrow window and would stack everything */
+  .canvas:not(.canvas-day) .grid { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; gap: 4mm !important; height: auto !important; }
+  .canvas:not(.canvas-day) .span-4 { grid-column: span 4 !important; }
+  .canvas:not(.canvas-day) .span-5 { grid-column: span 5 !important; }
+  .canvas:not(.canvas-day) .span-6 { grid-column: span 6 !important; }
+  .canvas:not(.canvas-day) .span-7 { grid-column: span 7 !important; }
+  .canvas:not(.canvas-day) .span-8 { grid-column: span 8 !important; }
+  .canvas:not(.canvas-day) .span-12 { grid-column: 1 / -1 !important; }
+  .canvas:not(.canvas-day) :is(.panel, .stack, .month-list-slot, .month-list-scroll, .week-cal-scroll, .table-scroll) { height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; }
+  .canvas:not(.canvas-day) .panel { box-shadow: none; }
+  [data-partial-row] { opacity: 1 !important; }
+
+  /* one landscape A4 each, for a working day of usual length */
+  .canvas:not(.canvas-day, :has(.hc)) { zoom: .74; }
+  .canvas:has(.month-screen) { zoom: .84; }
+  :is(.week-screen, .month-screen, .quarter-screen, .shutdown-screen) { display: block !important; height: auto !important; }
+  /* the week: its plan and its purpose; the table of past figures stays on screen */
+  .week-layout .week-days-panel { display: none !important; }
+  .week-layout #wk-notes { height: 18mm !important; min-height: 0 !important; }
+  .week-layout .panel { padding: 3mm 4mm; }
+  .week-layout .check-row { min-height: 0; padding-block: 1mm; }
+  .date-add { display: none !important; }
+  .kpis { display: grid !important; grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .kpis > * { grid-column: auto !important; }
+  .b-open-add, .work-ledger > p { display: none !important; }
+  .week-cal-grid { min-width: 0; }
+  .week-cal-panel { margin-bottom: 4mm; }
+  .week-cal-col.is-today { background: none; }
+  .home.overview.bento { display: grid !important; grid-template-rows: none !important; grid-auto-rows: auto; }
+
+  /* the day: labels hidden for the clock on screen, and what is running this minute, mean nothing on paper */
+  .hours span { visibility: visible !important; }
+  .day-screen .block.current { border-left-color: var(--text) !important; }
+  .day-screen :is(.inbox-pull, .from-lists, .plan-guide, .title-actions) { display: none !important; }
+}

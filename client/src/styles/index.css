@@ -38,6 +38,7 @@
 @import './fit-screens.css';
 @import './overlays.css';
 @import './forced-colors.css';
+@import './print.css';
 
 /* Keep the expanded desktop rail usable with all destinations enabled. */
 @media (min-width: 861px) and (max-height: 960px) {

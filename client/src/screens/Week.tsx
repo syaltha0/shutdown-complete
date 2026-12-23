@@ -6,7 +6,7 @@ import { Segmented } from '../components/Segmented';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
-import { IconLeft, IconRight } from '../components/Icons';
+import { IconPrint, IconLeft, IconRight } from '../components/Icons';
 import {
   addWeeks, clock, duration, monthName, monthOf, quarterOf, rangeLabel, shortDate, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf, weekdayShort,
 } from '../lib/dates';
@@ -68,6 +68,7 @@ export function Week({ id }: { id: string }) {
               {week?.plannedAt ? T.weekPlan.replan : T.weekPlan.start}
             </a>
           )}
+          <button type="button" className="btn icon hide-phone" onClick={() => window.print()} aria-label={T.printPage} title={T.printPage}><IconPrint /></button>
           <div className="stepper">
             <a className="btn icon" href={`/week/${addWeeks(id, -1)}`} onClick={onLinkClick} aria-label={T.prevWeek}><IconLeft /></a>
             <a className="btn" href={`/week/${thisWeek}`} onClick={onLinkClick}>{T.thisWeek}</a>
@@ -128,7 +129,7 @@ export function Week({ id }: { id: string }) {
         </section>
 
         <div className="stack span-5 week-summary">
-          <section className="panel flush" aria-labelledby="days-h">
+          <section className="panel flush week-days-panel" aria-labelledby="days-h">
             <header><h2 id="days-h">{T.theDays}</h2><a className="card-link" style={{ fontWeight: 400 }} href="/metrics" onClick={onLinkClick}>{T.nav.metrics}</a></header>
             <div className="daylist" style={{ marginTop: 8 }}>
               <div className="dayrow head" aria-hidden="true">

@@ -63,6 +63,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   time. Appointments keep their hour, and one undo puts everything back.
 - The week's calendar has room to read: taller hours, larger names, no hatch
   behind words, and today marked in colour instead of grey on grey.
+- Printing works on every screen: the title is on the page, buttons and boxes
+  to type in are not, and the week, the month and the quarter fit one sheet.
+  Week and Month have a print button.
 - The overview no longer cuts off the next action in a short, narrow window on
   the weekly review day.
 - Account link pages and published calendar feeds suppress referrers and caching.
