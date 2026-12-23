@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-account setup saves the owner, registration mode and legacy planner data together.
 - Planner imports, exports and calendar reads have per-account rate limits.
 - Document saves honor rate-limit delays, keep oversized edits available for correction, and recognize saves whose response was interrupted.
+- Open tabs can recover when an update replaces a screen file, and an installed planner can open screens offline before their first visit.
 
 ## [0.9.1] - 2026-12-20
 

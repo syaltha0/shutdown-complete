@@ -1,4 +1,4 @@
-import { StrictMode, lazy, Suspense } from 'react';
+import { Component, StrictMode, lazy, Suspense, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { initLang, warmLanguages } from './lib/i18n';
@@ -12,25 +12,26 @@ installTooltips();
 // development only: the Agentation toolbar sends notes on the page to a coding agent (left out of the build)
 const Agentation = import.meta.env.DEV ? lazy(() => import('agentation').then((m) => ({ default: m.Agentation }))) : null;
 
-// Neither language file could be loaded (offline before the app was cached): say so instead of leaving a blank page.
-// No dictionary is available here, so the message is in both languages.
-function cannotStart() {
-  const root = document.getElementById('root')!;
-  root.innerHTML = '';
-  const box = Object.assign(document.createElement('main'), { className: 'boot-failed' });
-  box.style.cssText = 'max-width:32rem;margin:20vh auto;padding:0 16px;font:400 15px/1.5 system-ui,sans-serif';
-  box.append(
-    Object.assign(document.createElement('p'), { textContent: 'The planner could not load. Check the connection and reload.' }),
-    Object.assign(document.createElement('p'), { textContent: 'Planlayıcı yüklenemedi. Bağlantını kontrol edip sayfayı yenile.', lang: 'tr' }),
-    Object.assign(document.createElement('button'), { type: 'button', textContent: 'Reload · Yenile', onclick: () => location.reload() }),
-  );
-  root.append(box);
+// A dictionary or screen may be unavailable. The fallback can render without either one.
+function CannotStart() {
+  return <main className="boot-failed" style={{ maxWidth: '32rem', margin: '20vh auto', padding: '0 16px', font: '400 15px/1.5 system-ui,sans-serif' }}>
+    <p>The planner could not load. Check the connection and reload.</p>
+    <p lang="tr">Planlayıcı yüklenemedi. Bağlantını kontrol edip sayfayı yenile.</p>
+    <button type="button" onClick={() => location.reload()}>Reload · Yenile</button>
+  </main>;
 }
 
+class AppBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? <CannotStart /> : this.props.children; }
+}
+
+const root = createRoot(document.getElementById('root')!);
 void initLang().then(() => {
-  createRoot(document.getElementById('root')!).render(
+  root.render(
     <StrictMode>
-      <App />
+      <AppBoundary><App /></AppBoundary>
       {Agentation && <Suspense fallback={null}><Agentation endpoint="http://localhost:4747" /></Suspense>}
     </StrictMode>,
   );
@@ -46,4 +47,4 @@ void initLang().then(() => {
     worker.addEventListener('controllerchange', warm);
     warm();
   }
-}, cannotStart);
+}, () => root.render(<CannotStart />));

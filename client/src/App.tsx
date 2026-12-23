@@ -1,7 +1,7 @@
 import { containOverlayTab, OverlayDialog } from './components/OverlayDialog';
 import { setPageTitle } from './lib/pageTitle';
 import { fmtDay } from './lib/dates';
-import { setNotificationSettings } from './lib/pwa';
+import { loadScreen, setNotificationSettings } from './lib/pwa';
 import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { api, isActiveAccount, signedOut, type AuthState, type User } from './lib/api';
 import { navigate, navigateSection, onLinkClick, usePath } from './lib/router';
@@ -32,7 +32,7 @@ import { inView } from './lib/tasks';
 // The day and the overview come with the app; every other screen is its own file, fetched the first time it opens
 // (and fetched ahead once the app is idle, so the service worker has it for working offline).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const later = <M,>(load: () => Promise<M>, name: keyof M, need?: Feature | 'signedOut') => { loaders.push({ load, need }); return lazy(() => load().then((m) => ({ default: m[name] as ComponentType<any> }))); };
+const later = <M,>(load: () => Promise<M>, name: keyof M, need?: Feature | 'signedOut') => { loaders.push({ load, need }); return lazy(() => loadScreen(load).then((m) => ({ default: m[name] as ComponentType<any> }))); };
 const loaders: { load: () => Promise<unknown>; need?: Feature | 'signedOut' }[] = [];
 const Search = later(() => import('./screens/Search'), 'Search');
 const Auth = later(() => import('./screens/Auth'), 'Auth', 'signedOut');
@@ -74,7 +74,7 @@ function fetchAhead(skip: (need: Feature | 'signedOut') => boolean) {
 // the palette stays in the main bundle: Ctrl+K is pressed and typed into at once, before a lazy chunk could arrive
 import CommandPalette from './components/CommandPalette';
 import { flushSync } from 'react-dom';
-const Agenda = lazy(() => import('./screens/Agenda').then(m => ({default: m.Agenda})));
+const Agenda = lazy(() => loadScreen(() => import('./screens/Agenda')).then(m => ({default: m.Agenda})));
 
 /** Stagger the outer screen cards after the route content has committed. */
 function Stagger() {

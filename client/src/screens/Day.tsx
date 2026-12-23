@@ -43,7 +43,9 @@ import { CardChip, PartOf, whereOf } from '../components/Links';
 import { choicesOf, syncCards } from '../lib/links';
 
 import { PlanActions, FocusCurrentBlock, Finding, MetricsBox, DaySkeleton, PrintHeader, useShortcut, daysBetween, useCarry, Overload } from './day/DayParts';
-const loadScheduleDraft = () => import('../components/ScheduleDraftDialog');
+import { loadScreen } from '../lib/pwa';
+
+const loadScheduleDraft = () => loadScreen(() => import('../components/ScheduleDraftDialog'));
 const ScheduleDraftDialog = lazy(() => loadScheduleDraft().then((m) => ({ default: m.ScheduleDraftDialog })));
 
 const FIT_DAY = 'screen and (width > 860px) and (min-height: 600px)';

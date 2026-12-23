@@ -9,6 +9,29 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 window.addEventListener('beforeinstallprompt', (e) => e.preventDefault());
 
+function entryScript(doc: Document) {
+  return doc.querySelector('script[type="module"][src]')?.getAttribute('src');
+}
+
+let checkingBuild: Promise<void> | undefined;
+/** A tab can still be running the previous entry script after its lazy chunks have been replaced. */
+export async function loadScreen<T>(load: () => Promise<T>): Promise<T> {
+  try { return await load(); }
+  catch (err) {
+    if (import.meta.env.PROD && navigator.onLine) {
+      checkingBuild ??= (async () => {
+        const res = await fetch(location.href, { cache: 'no-store' });
+        if (!res.ok) return;
+        const next = entryScript(new DOMParser().parseFromString(await res.text(), 'text/html'));
+        const current = entryScript(document);
+        if (current && next && current !== next) location.reload();
+      })().catch(() => {});
+      await checkingBuild;
+    }
+    throw err;
+  }
+}
+
 export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 export const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent);
 

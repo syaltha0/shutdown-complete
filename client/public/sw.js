@@ -3,8 +3,10 @@
 // - pages: network first, falling back to the cached app
 // - reads of the planner's documents: network first, falling back to the last copy
 // Writes (PUT/POST) always go to the network; the app keeps unsent changes and sends them when back online.
-const VERSION = 'sc-v3';
-const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, PUSH = `${VERSION}-push`;
+const BUILD = 'development';
+const PRECACHE = [];
+const VERSION = 'sc-v3'; // account snapshots and notification words survive app updates
+const SHELL = `sc-build-${BUILD}-shell`, ASSETS = `sc-build-${BUILD}-assets`, PUSH = `${VERSION}-push`;
 const AUTH_STATE = '/api/auth/state';
 const GUEST = 'guest';
 const accountId = (id) => typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id);
@@ -13,18 +15,24 @@ const dataCache = (id) => `${VERSION}-data-${id}`;
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const shell = await caches.open(SHELL);
-    await shell.addAll(['/', '/manifest.webmanifest', '/mark.svg', '/icons/icon-192.png']);
-    // Entry scripts, styles and modulepreloads may have loaded before this worker
-    // controlled the page. Cache them explicitly, including shared vendor chunks.
+    await shell.addAll(['/', '/manifest.webmanifest', '/mark.svg', '/icons/icon-192.png'].map(url => new Request(url, { cache: 'reload' })));
     const html = await (await shell.match('/')).text();
     const assets = [...html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)].map((m) => m[1]);
-    await (await caches.open(ASSETS)).addAll([...new Set(assets)]);
+    // A deployment may publish the worker before its corresponding HTML.
+    if (PRECACHE.length && (!assets.length || assets.some(url => !PRECACHE.includes(url)))) throw new Error('App shell and worker are from different builds');
+    await (await caches.open(ASSETS)).addAll(PRECACHE.length ? PRECACHE : [...new Set(assets)]);
     await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => /^sc-v\d+-/.test(k) && !k.startsWith(VERSION + '-')).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    await Promise.all((await caches.keys()).filter(k =>
+      (k.startsWith('sc-build-') && k !== SHELL && k !== ASSETS) ||
+      (/^sc-v\d+-/.test(k) && k !== PUSH && !k.startsWith(`${VERSION}-data-`)),
+    ).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
 async function plannerRead(req, path) {
@@ -65,7 +73,13 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // nothing is loaded from elsewhere (the fonts ship in /assets)
   if (url.pathname.startsWith('/assets/')) {
-    e.respondWith(caches.open(ASSETS).then(async (c) => (await c.match(req)) || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; })));
+    e.respondWith(caches.open(ASSETS).then(async (c) => {
+      const cached = await c.match(req);
+      if (cached) return cached;
+      const res = await fetch(req);
+      if (res.ok && (!PRECACHE.length || PRECACHE.includes(url.pathname))) await c.put(req, res.clone()).catch(() => {});
+      return res;
+    }));
     return;
   }
   if (url.pathname.startsWith('/tutorial/')) return; // the sign-in videos stream from the network
@@ -76,7 +90,10 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((r) => { caches.open(SHELL).then((c) => c.put('/', r.clone())); return r; }).catch(() => caches.match('/')));
+    e.respondWith(fetch(req).then(async (res) => {
+      if (res.status >= 500) return (await caches.match('/', { cacheName: SHELL })) || res;
+      return res;
+    }).catch(() => caches.match('/', { cacheName: SHELL })));
   }
 });
 
@@ -125,6 +142,9 @@ self.addEventListener('notificationclick', (e) => {
     const target = new URL(data.url || '/focus', self.location.origin);
     if (e.action === 'go' && data.go) target.searchParams.set('go', data.go);
     const url = target.origin === self.location.origin ? target.href : self.location.origin;
-    return open ? open.navigate(url).then((c) => c?.focus()) : self.clients.openWindow(url);
+    return (async () => {
+      const navigated = await open?.navigate(url).catch(() => null);
+      return navigated ? navigated.focus().catch(() => navigated) : self.clients.openWindow(url);
+    })();
   }));
 });

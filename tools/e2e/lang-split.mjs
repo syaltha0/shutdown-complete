@@ -17,7 +17,8 @@ try {
     await context.addCookies([{ name: 'sc_session', value: account.cookie.split('=')[1], url: server.url }]);
     const page = await context.newPage();
     const requests = [];
-    context.on('request', request => requests.push(request.url()));
+    // The install worker fills its offline cache independently of the page's language startup.
+    context.on('request', request => { if (!request.serviceWorker()) requests.push(request.url()); });
     await page.goto(server.url + '/personalize');
     await page.getByRole('heading', { level: 1, name: title, exact: true }).waitFor();
     assert.ok(requests.some(url => chunk(lang).test(url)), `${lang} dictionary loaded at startup`);

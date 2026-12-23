@@ -38,7 +38,9 @@ import { safeUrl, planOn, forTemplate, fromTemplate, noTasks } from './tasks/sha
 import { TaskTemplatesDialog } from './tasks/TaskTemplates';
 import { ListsPart } from './tasks/TaskLists';
 import { Detail } from './tasks/TaskDetail';
-const loadScheduleDraft = () => import('../components/ScheduleDraftDialog');
+import { loadScreen } from '../lib/pwa';
+
+const loadScheduleDraft = () => loadScreen(() => import('../components/ScheduleDraftDialog'));
 const ScheduleDraftDialog = lazy(() => loadScheduleDraft().then((m) => ({ default: m.ScheduleDraftDialog })));
 const TASK_LAYOUT_KEY = 'sc-tasks-layout';
 const TASK_LAYOUTS = ['list', 'matrix'] as const;
