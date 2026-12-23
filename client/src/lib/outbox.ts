@@ -1,7 +1,8 @@
 // Account-scoped durable writes. localStorage is also a synchronous journal for pagehide.
 // `fields`/`other`: which top-level fields the edit touched (Home layout/note) and whether anything else changed,
 // so a conflict after a reload can still offer to restore only those fields
-interface PendingDoc { key: string; value: unknown; version: number; fields?: string[]; other?: boolean }
+// `base`: what the server had at `version`, so an edit another device overtook can be merged even after a reload
+interface PendingDoc { key: string; value: unknown; version: number; base?: unknown; fields?: string[]; other?: boolean }
 export interface PendingWrite extends PendingDoc { id: string; owner: string }
 let database: Promise<IDBDatabase> | undefined;
 const pageId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { api, ApiError, isActiveAccount, type Doc } from './api';
 import { forgetPending, keepPending, openOutbox, type PendingWrite } from './outbox';
+import { mergeDocs } from './merge';
 import { applyHomeField, retireDraft, same, saveDrafts, setDraftOwner, type HomeField } from './drafts';
 
 export type SaveStatus = 'loading' | 'saved' | 'saving' | 'unsaved' | 'error' | 'conflict' | 'offline';
@@ -14,6 +15,7 @@ const emptySnapshot = { value: null, version: null, status: 'loading', error: nu
  * One shared store of documents. Every screen, the focus timer and the habit grid read and write the same entry
  * for a key, so the day open on Today and the timer ticking in the corner never overwrite each other.
  * A save carries the version it was based on; if another device wrote in between, the server refuses (409) and the
+ * edits of both sides are merged when they touch different things (lib/merge.ts) and saved again. Otherwise the
  * latest version replaces the local one, with status "conflict" so the screen can say so. What was refused is not
  * thrown away: it is kept as a draft (lib/drafts.ts) that the person can look at and put back.
  */
@@ -25,6 +27,7 @@ interface Entry {
   status: SaveStatus;
   error: string | null;
   pending: PendingWrite | null;
+  base?: { value: unknown; version: number }; // the last version the server is known to have had
   recovered?: PendingWrite[]; // independent journal entries for this document
   // which top-level fields the unsaved edits touched (Home layout/note), and whether anything else changed too
   scopeFields?: Set<HomeField>;
@@ -153,6 +156,7 @@ function nextRecovered(e: Entry) {
   e.pending = write;
   e.value = write.value;
   e.version = write.version;
+  if ('base' in write) e.base = { value: write.base, version: write.version };
   e.scopeFields = write.fields?.length ? new Set(write.fields as HomeField[]) : undefined;
   e.scopeOther = write.fields?.length ? !!write.other : undefined;
   e.loaded = true;
@@ -235,7 +239,7 @@ function load(key: string, force = false, background = false): Promise<void> {
     // A read may finish after an edit (even after its PUT). Never replace that edit or regress a version.
     if (e.pending != null || e.inflight || e.edits !== edits || doc.version < e.version) return;
     const changed = !e.loaded || doc.version > e.version;
-    if (changed) { e.value = doc.value; e.version = doc.version; }
+    if (changed) { e.value = doc.value; e.version = doc.version; e.base = { value: doc.value, version: doc.version }; }
     e.loaded = true;
     // Keep the conflict notice until the user acts or a newer server version arrives.
     if (changed || e.status !== 'conflict') e.status = 'saved';
@@ -251,6 +255,20 @@ function load(key: string, force = false, background = false): Promise<void> {
   }).finally(() => { e.loading = undefined; settleCache(e); });
   idleEntries.delete(e);
   return e.loading;
+}
+
+const JOURNALED_BASE = 100_000;
+const baseSizes = new WeakMap<object, number>();
+/** The base goes into the journal with the edit, unless it is so long that a few edits would fill the browser's storage. */
+function journalBase(e: Entry): { base?: unknown } {
+  const base = e.base;
+  if (!base || base.version !== e.version) return {};
+  if (typeof base.value === 'object' && base.value !== null) {
+    let size = baseSizes.get(base.value);
+    if (size === undefined) baseSizes.set(base.value, size = JSON.stringify(base.value).length);
+    if (size > JOURNALED_BASE) return {};
+  }
+  return { base: base.value };
 }
 
 function retryDelay(err: ApiError, attempts: number) {
@@ -300,10 +318,11 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
     saveWorked();
     e.loaded = true;
     e.version = doc.version;
+    e.base = { value: v, version: doc.version };
     const next = e.pending as PendingWrite | null; // updates can arrive while the PUT is in flight
     if (next) {
       const { value, fields, other } = next;
-      e.pending = keepPending(next.owner, { key, value, version: doc.version, fields, other });
+      e.pending = keepPending(next.owner, { key, value, version: doc.version, ...journalBase(e), fields, other });
       forgetPending(next);
     }
     if (restore && e.pending == null) e.value = doc.value;
@@ -319,7 +338,23 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
       saveWorked(); // the server answered
       const cur = err.body.current as Doc<unknown>;
       const next = e.pending as PendingWrite | null;
+      const base = e.base;
       e.loaded = true;
+      e.base = { value: cur.value, version: cur.version };
+      const mine = next ?? sent;
+      const merged = !restore && mine && base?.version === write.version ? mergeDocs(base.value, mine.value, cur.value) : null;
+      if (mine && merged) {
+        e.edits = (e.edits ?? 0) + 1;
+        e.version = cur.version;
+        e.value = merged.value;
+        const { fields, other } = mine;
+        // the merged edit is written down before the ones it replaces are forgotten
+        e.pending = keepPending(mine.owner, { key, value: merged.value, version: cur.version, ...journalBase(e), fields, other });
+        if (sent) forgetPending(sent);
+        if (next) forgetPending(next);
+        e.status = 'unsaved';
+        return 'merged';
+      }
       e.version = cur.version;
       e.value = cur.value;
       e.pending = null;
@@ -373,7 +408,8 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
 
 export async function saveKey(key: string) {
   const e = entries.get(key);
-  await flush(key);
+  // a save merged with another device's is only written once it has been sent again
+  for (let i = 0; i < 5 && await flush(key) === 'merged'; i++);
   if (e?.status !== 'saved') throw new Error('Document was not saved');
 }
 
@@ -397,7 +433,7 @@ export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) =>
     e.value = next;
     e.tooLarge = false;
     const previous = e.pending;
-    e.pending = keepPending(owner, { key, value: next, version: e.version, ...(e.scopeFields?.size ? { fields: [...e.scopeFields], other: !!e.scopeOther } : {}) });
+    e.pending = keepPending(owner, { key, value: next, version: e.version, ...journalBase(e), ...(e.scopeFields?.size ? { fields: [...e.scopeFields], other: !!e.scopeOther } : {}) });
     if (previous) forgetPending(previous);
     if (e.status !== 'error' && e.status !== 'offline') e.status = 'unsaved';
     emit(e);
@@ -436,7 +472,8 @@ export async function restoreDraft(key: string, value: unknown, reviewedVersion:
   e.edits = (e.edits ?? 0) + 1;
   // a kept Home layout or note goes back alone: the rest of the document stays as the server has it
   const replacement = field ? applyHomeField(e.value, field, value as { value?: unknown }) : value;
-  return (await flush(key, false, { value: replacement, version: reviewedVersion })) ?? 'failed';
+  const result = await flush(key, false, { value: replacement, version: reviewedVersion });
+  return result && result !== 'merged' ? result : 'failed';
 }
 
 /** Invalidate a server-side change while keeping any live subscriptions attached. */
@@ -566,6 +603,7 @@ export function useRange<T>(from: string, to: string) {
           if (!hasWrite(e) && d.version >= e.version && (!e.loaded || d.version > e.version)) {
             e.value = d.value;
             e.version = d.version;
+            e.base = { value: d.value, version: d.version };
             e.loaded = true;
             e.status = 'saved';
             e.error = null;

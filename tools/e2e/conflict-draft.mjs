@@ -71,8 +71,16 @@ try {
   await p.goto(s.url+'/tasks');
   await p.waitForTimeout(500);
   const inbox=await api.get('inbox');
+  // a task added here and one added there are both kept, without a question
   await api.put('inbox',{...inbox.value,items:[...(inbox.value?.items??[]),{id:'remote',text:'Remote task',done:false}]});
   await p.locator('#tk-new').fill('Local task'); await p.locator('#tk-new').press('Enter');
+  const texts=async()=>(await api.get('inbox')).value.items.map(t=>t.text);
+  await wait(async()=>(await texts()).includes('Local task')); check((await texts()).includes('Remote task') && await p.locator('.draft').count()===0, 'tasks added on two devices are merged');
+  await p.getByText('Remote task',{exact:true}).first().waitFor(); check(true,'the other device\'s task shows here too');
+  // ticked here, deleted there: the person decides
+  const merged=(await api.get('inbox')).value;
+  await api.put('inbox',{...merged,items:merged.items.filter(t=>t.text!=='Local task')});
+  await p.locator('.tk-row').filter({hasText:'Local task'}).locator('input[type=checkbox]').first().click();
   await p.locator('.draft').waitFor(); await p.getByRole('button',{name:'Show my changes'}).click();
   check(await p.locator('.draft-cols').textContent().then(t=>t.includes('Remote task')&&t.includes('Local task')), 'inbox conflict shows task texts');
   await p.getByRole('button',{name:'Ignore',exact:true}).click();
@@ -85,7 +93,7 @@ try {
     await p.getByRole('button',{name:'Ignore',exact:true}).click();
   }
   await p.goto(s.url+'/personalize#s-hours'); await p.locator('#s-end').waitFor();
-  const before=await api.get('settings'); await api.put('settings',{...before.value,startHour:6});
+  const before=await api.get('settings'); await api.put('settings',{...before.value,startHour:6,endHour:20});
   await p.locator('#s-end').selectOption('22'); await p.locator('#s-end').blur();
   await p.locator('.settings-draft-bar button').last().click();
   await p.locator('.draft').waitFor(); await p.getByRole('button',{name:'Show my changes'}).click();

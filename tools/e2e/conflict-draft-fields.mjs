@@ -147,8 +147,10 @@ try {
     const X = await open(), Y = await open();
     for (const p of [X, Y]) { await p.goto(s.url + '/tasks'); await p.locator('#tk-new').waitFor(); }
     await Y.route('**/api/doc/inbox', (r) => (r.request().method() === 'GET' ? r.abort() : r.continue())); // keep this device stale
-    await api.put('inbox', { items: [{ id: 'i1', text: 'Shared task', done: false }, { id: 'i2', text: 'Added elsewhere', done: false }] });
+    await api.put('inbox', { items: [{ id: 'i2', text: 'Added elsewhere', done: false }] });
+    // deleted there, ticked here: only this is a question (tasks added on both sides are merged)
     await Y.locator('#tk-new').fill('Added on this device'); await Y.locator('#tk-new').press('Enter');
+    await Y.locator('.tk-row').filter({ hasText: 'Shared task' }).locator('input[type=checkbox]').first().click();
     const n = Y.locator('.draft');
     check(await poll(async () => await n.count() === 1, 8000), 'tasks: the notice appears');
     await n.getByRole('button', { name: T.show }).click();

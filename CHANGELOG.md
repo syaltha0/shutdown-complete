@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Edits made at the same time on two devices are merged when they touch
+  different things; you are asked only when both changed the same one.
+- A focus phase that ends while the planner is open in several tabs or devices
+  is logged and announced once.
 - The overview no longer cuts off the next action in a short, narrow window on
   the weekly review day.
 - Account link pages and published calendar feeds suppress referrers and caching.
