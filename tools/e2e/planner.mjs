@@ -275,8 +275,9 @@ try {
     const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2;
     await touch('touchStart', x, y);
     await wait(600);
-    for (let k = 1; k <= 8; k++) await touch('touchMove', x, y + k * 9);
-    await touch('touchEnd', x, y + 72);
+    const hour = await pp.locator('.block', { hasText: 'Hold me' }).evaluate((el) => (el.offsetHeight + 2) * 2); // the block is half an hour high
+    for (let k = 1; k <= 8; k++) await touch('touchMove', x, y + k * hour / 8);
+    await touch('touchEnd', x, y + hour);
     await wait(1200);
     const moved = (await doc(`day:${D}`)).columns.at(-1).blocks.find((b) => b.id === 'lp1');
     check('a long press moves a block with the finger', moved?.start === at + 60, JSON.stringify(moved));
