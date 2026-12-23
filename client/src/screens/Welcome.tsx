@@ -146,7 +146,7 @@ export function Welcome() {
     };
   };
   const save = () => {
-    update((s) => ({ ...settle(s, true), setupDone: true, setupAgain: false }));
+    update((s) => ({ ...settle(s, true), setupDone: true, setupAgain: false, ...(again ? {} : { setupAt: today() }) }));
     dropDraft();
     // the tour walks through the day, so the setup ends there
     history.pushState(null, '', `/day/${today()}`);
@@ -164,7 +164,7 @@ export function Welcome() {
     }
     const name = person.trim();
     if (name && name !== user.name) api.updateAccount({ name }).then(refresh).catch(() => {});
-    update((s) => ({ ...(uses.length ? settle(s) : s), setupDone: true }));
+    update((s) => ({ ...(uses.length ? settle(s) : s), setupDone: true, setupAt: today() }));
   };
 
   // the part of the sketch the option under the pointer (or the keyboard) speaks about: `head` (the name), `use:<id>`

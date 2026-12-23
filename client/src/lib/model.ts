@@ -431,6 +431,12 @@ const NAV_FEATURE: Readonly<Partial<Record<string, Feature>>> = {
 
 export const fixedRailItem = (id: string) => id === 'home' || id === 'settings';
 
+/** The optional feature a screen belongs to, when it is turned off. */
+export function featureOff(settings: Settings, id: string): Feature | undefined {
+  const feature = NAV_FEATURE[id];
+  return feature && !featureOn(settings, feature) ? feature : undefined;
+}
+
 export function navItemEnabled(settings: Settings, id: string) {
   if (id === 'capture') return settings.phoneQuickCapture !== false;
   const feature = NAV_FEATURE[id];
@@ -528,6 +534,8 @@ export interface Settings {
   tourDone?: boolean;
   /** the first-run setup (workday, metrics, look) was finished or skipped */
   setupDone?: boolean;
+  /** the day the first-run setup ended: what came before it is nobody's missed day */
+  setupAt?: string;
   /** the first-run setup opened again from Settings (it then starts from the current settings and can be left unchanged) */
   setupAgain?: boolean;
   /** read-only calendar feeds (ICS) whose events show on the day's grid */

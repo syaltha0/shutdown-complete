@@ -148,6 +148,12 @@ export const day: typeof EnglishArea = {
     overflow: { name: 'Taşma', hint: 'Önceki blok uzarsa kullanılır; uzamazsa yedek bir görev yapılır' },
     personal: { name: 'Kişisel', hint: 'Yemek, spor, yol, dinlenme' },
   },
+  starterDay: {
+    offer: 'Örnek bir günle başla',
+    about: 'Günün kalanına birkaç blok ekler. Dilediğin gibi taşı, yeniden adlandır ya da sil.',
+    added: 'Örnek gün eklendi',
+    labels: { study: 'Ders çalışma', focus: 'Odaklı iş', project: 'Projem', home: 'Ev işleri', small: 'Küçük işler', meal: 'Yemek ve yürüyüş' },
+  },
   tplButton: 'Şablonlar', tplTitle: 'Gün şablonları',
   tplNone: 'Henüz şablon yok. Her zamanki gibi bir gün planla, sonra tekrar kullanmak için buraya kaydet.',
   tplBlocks: (n) => `${n} blok`, tplApply: 'Uygula',

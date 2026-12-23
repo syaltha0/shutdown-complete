@@ -33,6 +33,7 @@ import { TemplatesDialog } from '../components/TemplatesDialog';
 import type { DraftReview } from '../components/ScheduleDraftDialog';
 import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/draftEligibility';
 import { applyTemplate, templateFromBlocks, weekdayIndex } from '../lib/templates';
+import { starterBlocks, starterOffered } from '../lib/starterDay';
 import { Segmented } from '../components/Segmented';
 import { eventUid, refreshCalendars, useCalendar, type CalEvent } from '../lib/calendar';
 import { DRIFT_SPAN, driftOf } from '../lib/drift';
@@ -364,6 +365,17 @@ export function Day({ date }: { date: string }) {
   const weekday = weekdayIndex(date);
   const suggested = col.blocks.length === 0 ? templates.find((t) => t.days.includes(weekday) && !isExcepted(settings.exceptions, date, t.id)) : undefined;
 
+  // the first days of a new planner: an example day to begin from, instead of an empty grid
+  const starter = starterOffered(settings, date, t);
+  const starterFrom = Math.max(floor, isToday ? nowMinutes() : 0);
+  const canStart = starter && !suggested && col.blocks.length === 0 && day.columns.length === 1 && !day.shutdown.done && r1 - starterFrom >= 120;
+  function beginWithStarter() {
+    const added = starterBlocks({ uses: settings.profile?.uses ?? [], from: starterFrom, to: r1, words: T.starterDay.labels });
+    const ids = new Set(added.map((b) => b.id));
+    setCols((cols) => cols.map((c, i) => (i === cols.length - 1 ? { ...c, blocks: [...c.blocks, ...added] } : c)));
+    offerUndo(T.starterDay.added, () => setCols((cols) => cols.map((c) => ({ ...c, blocks: c.blocks.filter((b) => !ids.has(b.id)) }))));
+  }
+
   // a calendar event becomes a meeting block, kept inside the column's hours
   const asBlock = (e: CalEvent): Block | null => {
     const start = Math.max(floor, e.start), end = Math.min(r1, e.end);
@@ -568,6 +580,7 @@ export function Day({ date }: { date: string }) {
             {isToday && (day.focus?.active
               ? <a className="card-link" href="/focus" onClick={onLinkClick}>{T.openFocus}</a>
               : <FocusCurrentBlock blocks={col.blocks} minutes={settingsFocus(settings).focusMin} />)}
+            {canStart && <button type="button" className="btn" title={T.starterDay.about} onClick={beginWithStarter}><IconTemplate />{T.starterDay.offer}</button>}
             {suggested && <button type="button" className="btn" onClick={() => applyTpl(suggested)}><IconTemplate />{T.tplApplyNamed(suggested.name)}</button>}
             {uncovered.length > 0 && date >= t && <button type="button" className="btn" onClick={blockOutAll}><IconCalendar />{T.calBlockOut(uncovered.length)}</button>}
             {day.columns.length > 1 && (

@@ -65,7 +65,7 @@ export function Metrics() {
     <><div className="title-row metric-title">
       <div>
         <h1>{T.metricsTitle}</h1>
-        <p className="sub">{docs ? <Finding m={m} val={val} cur={cur} fmtVal={fmtVal} /> : ' '}</p>
+        <p className="sub">{docs ? <Finding since={settings.setupAt} m={m} val={val} cur={cur} fmtVal={fmtVal} /> : ' '}</p>
         {docs && m && m.id !== FOCUS_ID && <TodayEntry m={m} doc={docs.get(`day:${t}`)} day={t} nf1={nf1} />}
       </div>
       <div className="title-actions metric-controls"><button className="btn" type="button" aria-expanded={editing} aria-controls="metrics-editor" onClick={() => setEditing(!editing)}>{T.editMetrics}</button>
@@ -214,7 +214,7 @@ export function Metrics() {
   );
 }
 
-function Finding({ m, val, cur, fmtVal }: { m: MetricDef; val: (d: string) => number | null; cur: string; fmtVal: (v: number, m: MetricDef) => string }) {
+function Finding({ m, val, cur, fmtVal, since }: { since?: string; m: MetricDef; val: (d: string) => number | null; cur: string; fmtVal: (v: number, m: MetricDef) => string }) {
   const T = useT();
   const t = today();
   const ds = weekDays(cur).filter((d) => d <= t);
@@ -222,7 +222,9 @@ function Finding({ m, val, cur, fmtVal }: { m: MetricDef; val: (d: string) => nu
   if (m.kind === 'check') return <>{T.checkFinding(m.name, vs.filter((v) => v === 1).length, ds.length)}</>;
   const sum = vs.filter((v): v is number => v != null).reduce((s, v) => s + v, 0);
   if (m.target == null) return <>{T.sumFinding(fmtVal(sum, m), m.name)}</>;
-  const workdaysSoFar = ds.length;
+  // a planner begun this week is not behind for the days before it, nor on its first day
+  const workdaysSoFar = ds.filter((d) => !since || d >= since).length;
+  if (since === t) return <>{T.sumFinding(fmtVal(sum, m), m.name)}</>;
   const due = m.target * workdaysSoFar;
   const gap = sum - due;
   return <>{T.gapFinding(fmtVal(sum, m), m.name, gap, fmtVal(Math.abs(gap), m), fmtVal(due, m))}</>;

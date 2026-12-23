@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Habits has a Chain view: a year of joined X marks as a wall calendar or
   as month columns, or your recent days as a vertical chain of links that
   breaks where you missed a day.
+- The first days of a new account offer an example day made from the setup's
+  answers.
+- Opening the address of a feature that is turned off says so and offers to
+  turn it on.
 - Values, an optional page: mark each evening the values the day was true to,
   on the page or in the shutdown. Start from your own or Franklin's thirteen.
 
@@ -27,6 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   timer and the other screens stay.
 - Nextcloud sync no longer deletes lists or tasks here when the other server
   answers with an error page, a cut-off list or a task it cannot hand over.
+- Metrics no longer calls a planner begun this week behind on its goal for the
+  days before it.
 - The overview no longer cuts off the next action in a short, narrow window on
   the weekly review day.
 - Account link pages and published calendar feeds suppress referrers and caching.

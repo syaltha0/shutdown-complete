@@ -153,6 +153,12 @@ export const day = {
     overflow: { name: 'Overflow', hint: 'Used if the block before runs long; otherwise do a backup task' },
     personal: { name: 'Personal', hint: 'Meals, exercise, travel, rest' },
   },
+  starterDay: {
+    offer: 'Start from an example day',
+    about: 'Adds a few blocks for the rest of the day. Move, rename or delete them as you like.',
+    added: 'Example day added',
+    labels: { study: 'Study', focus: 'Focused work', project: 'My project', home: 'Things at home', small: 'Small tasks', meal: 'Meal and a walk' } as Record<string, string>,
+  },
   tplButton: 'Templates', tplTitle: 'Day templates',
   tplNone: 'No templates yet. Plan a typical day, then save it here to reuse it.',
   tplBlocks: (n: number) => `${n} ${s(n, 'block', 'blocks')}`, tplApply: 'Apply',
