@@ -58,6 +58,7 @@ export const boards = {
   kbBoardPh: 'Reading, Writing, Week 1', kbPreview: 'How it will look', kbNameFirst: 'Give the board a name first.',
   kbTplMine: 'Your templates', kbTplMake: 'Make a template', kbTplNew: 'A board template', kbTplEdit: 'Change the template', kbTplOne: 'Template',
   kbTplFromBoard: 'Save as a template', kbTplAbout: 'The lists (and labels) a new board can start with. New boards pick it under "Lists to start with".',
+  kbMoved: (card: string, list: string, n: number, of: number) => `${card}: ${list}, ${n} of ${of}`,
   kbTplName: 'Template name', kbTplNamePh: 'Lab report, Weekly review, Reading club', kbTplNameFirst: 'Give the template a name first.',
   kbTplLists: 'Lists, in order', kbTplListN: (n: number) => `List ${n}`, kbTplListPh: 'List name',
   kbTplUp: (n: string) => `Move ${n} up`, kbTplDown: (n: string) => `Move ${n} down`, kbTplAddList: 'Add a list', kbTplAddLabel: 'Add a label', kbTplLabelPh: 'Label name',

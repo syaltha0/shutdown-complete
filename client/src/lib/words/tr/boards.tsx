@@ -58,6 +58,7 @@ export const boards: typeof EnglishArea = {
   kbBoardPh: 'Okuma, Yazma, 1. hafta', kbPreview: 'Nasıl görünecek', kbNameFirst: 'Önce panoya bir ad ver.',
   kbTplMine: 'Şablonların', kbTplMake: 'Şablon oluştur', kbTplNew: 'Pano şablonu', kbTplEdit: 'Şablonu değiştir', kbTplOne: 'Şablon',
   kbTplFromBoard: 'Şablon olarak kaydet', kbTplAbout: 'Şablon, yeni panolarda kullanacağın listeleri ve etiketleri içerir. Pano açarken şablonu “Başlangıç listeleri” bölümünden seç.',
+  kbMoved: (card, list, n, of) => `${card}: ${list}, ${n}/${of}`,
   kbTplName: 'Şablon adı', kbTplNamePh: 'Laboratuvar raporu, Haftalık gözden geçirme, Okuma kulübü', kbTplNameFirst: 'Önce şablona bir ad ver.',
   kbTplLists: 'Listeler, sırasıyla', kbTplListN: (n) => `${n}. liste`, kbTplListPh: 'Liste adı',
   kbTplUp: (n) => `${n} listesini yukarı taşı`, kbTplDown: (n) => `${n} listesini aşağı taşı`, kbTplAddList: 'Liste ekle', kbTplAddLabel: 'Etiket ekle', kbTplLabelPh: 'Etiket adı',

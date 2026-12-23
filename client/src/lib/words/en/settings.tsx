@@ -180,7 +180,7 @@ export const settings = {
     errors: { 'restore-pending': 'A restore is already in progress or waiting for a restart.', forbidden: 'Your session can no longer restore a backup.', wrong: 'That is not your password.', damaged: 'That file is not a backup of this planner, or it is damaged.', 'not-found': 'That backup is gone.', 'too-many': 'Too many tries. Wait a while.', 'too-large': 'That backup is larger than this server allows.', failed: 'That did not work. Try again.' } as Record<string, string>,
   },
   keys: {
-    openBlock: 'Open selected day block', moveBlock: 'Move selected day block by 5 minutes', resizeBlock: 'Adjust selected day block end by 5 minutes',
+    openBlock: 'Open selected day block', moveBlock: 'Move selected day block by 5 minutes', resizeBlock: 'Adjust selected day block end by 5 minutes', boards: 'Boards', goCard: 'Go from card to card', moveCardList: 'Move the card to the next list', moveCard: 'Move the card up or down',
     navigation: 'Navigation', tasks: 'Tasks', planning: 'Day / planning', general: 'General',
     search: 'Filter shortcuts', noResults: 'No matching shortcuts', physical: 'Shortcuts work with a physical keyboard.',
     context: 'Single keys work outside text fields and overlays. Screen-specific actions are labelled below. Use lowercase letters.',

@@ -90,6 +90,7 @@ export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
       ...(featureOn(settings, 'inbox') ? [row('I', K.inbox)] : []), row('S', K.shutdown)]],
     [K.planning, [[[['←'], ['→']], K.prevNext], row('N', K.newBlock), row('R', K.revise), [[['Enter'], [K.space]], K.openBlock], [[['Alt', '\u2191'], ['Alt', '\u2193']], K.moveBlock], [[['Alt', 'Shift', '\u2191'], ['Alt', 'Shift', '\u2193']], K.resizeBlock]]],
     ...(featureOn(settings, 'inbox') ? [[K.tasks, [row('N', K.newTask), row('/', K.searchTasks), row('X', K.selectTasks)]] as [string, Row[]]] : []),
+    ...(featureOn(settings, 'boards') ? [[K.boards, [[[['←'], ['↑'], ['↓'], ['→']], K.goCard], [[['Alt', '←'], ['Alt', '→']], K.moveCardList], [[['Alt', '↑'], ['Alt', '↓']], K.moveCard]]] as [string, Row[]]] : []),
     [K.focus, [row(K.space, K.focusSpace), row('S', K.focusSkip), row('R', K.focusReset), [[['+'], ['=']], K.focusExtend], [[['Alt', 'P']], K.pauseFocus], row('Esc', K.leaveRoom)]],
     [K.general, [[[[mod, 'K']], T.historySearch.placeholder], [[[mod, 'Z']], K.undo], row('?', K.help), row('Esc', K.dismiss)]],
   ];

@@ -90,14 +90,45 @@ export function BoardView({ board, setBoard, onDelete, card, status, error, retr
   };
   function drop(c: Card, over: Over) {
     if (!over) return;
+    const source = board!.lists.find((l) => l.cards.some((x) => x.id === c.id));
+    const target = board!.lists.find((l) => l.id === over.list);
+    const was = source?.cards.findIndex((x) => x.id === c.id) ?? -1;
+    if (!source || !target || (source === target && was === over.index)) return;
+    place(c, over);
+    offerUndo(T.kbMoved(c.title, target.name, over.index + 1, target.cards.length + (source === target ? 0 : 1)), () => place(c, { list: source.id, index: was }));
+  }
+  function place(c: Card, over: NonNullable<Over>) {
     // a card tied to a day's task: into the last list ticks the task, out of it unticks it
     const last = board.lists[board.lists.length - 1]?.id;
     const from = board.lists.find((l) => l.cards.some((x) => x.id === c.id))?.id;
     if (c.planned && (over.list === last) !== (from === last)) taskOfCard(c.planned, over.list === last).catch(() => {});
     setBoard((b) => {
+      // the card as it is now: undoing a move must not undo an edit made since
+      const now = b.lists.flatMap((l) => l.cards).find((x) => x.id === c.id);
+      if (!now) return b;
       const lists = b.lists.map((l) => ({ ...l, cards: l.cards.filter((x) => x.id !== c.id) }));
-      return { ...b, lists: lists.map((l) => (l.id === over.list ? { ...l, cards: insertAt(l.cards, over.index, c) } : l)) };
+      return { ...b, lists: lists.map((l) => (l.id === over.list ? { ...l, cards: insertAt(l.cards, over.index, now) } : l)) };
     });
+  }
+  /** Arrows go from card to card, across lists too; with Alt they take the card along (as they move a block on the day). */
+  function cardKey(e: React.KeyboardEvent, c: Card, li: number) {
+    const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] ?? [0, 0];
+    if ((!dx && !dy) || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const lists = board!.lists, list = lists[li], at = list.cards.findIndex((x) => x.id === c.id);
+    const focus = (id?: string) => { if (id) document.querySelector<HTMLElement>(`[data-card="${CSS.escape(id)}"]`)?.focus(); };
+    if (!e.altKey) {
+      const seen = (l: typeof list) => l.cards.filter(visible);
+      if (dy) return focus(seen(list)[seen(list).findIndex((x) => x.id === c.id) + dy]?.id);
+      // the next list that has a card to stand on, at about the same height
+      for (let i = li + dx; i >= 0 && i < lists.length; i += dx) if (seen(lists[i]).length) return focus(seen(lists[i])[Math.min(at, seen(lists[i]).length - 1)].id);
+      return;
+    }
+    const target = lists[li + dx], index = dx ? Math.min(at, target?.cards.length ?? 0) : at + dy;
+    if (!target || index < 0 || (dy && index >= list.cards.length)) return;
+    drop(c, { list: target.id, index });
+    requestAnimationFrame(() => { focus(c.id); document.activeElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   }
 
   // the list lane scrolls sideways by itself while something is held near its edges
@@ -277,6 +308,8 @@ export function BoardView({ board, setBoard, onDelete, card, status, error, retr
                         ) : (
                           <>
                             <button type="button" data-card={c.id} className={`kb-card${drag?.card.id === c.id ? ' lifted' : ''}`}
+                              aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+                              onKeyDown={(e) => cardKey(e, c, board.lists.indexOf(l))}
                               onPointerDown={(e) => grabCard(e, c, l.id)}
                               onClick={() => { if (tapped()) setOpen(c.id); }}>
                               <CardFace board={board} c={c} />
