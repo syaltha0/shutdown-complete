@@ -76,6 +76,21 @@
     white-space: normal;
   }
 
+  /* wide enough for three: the plan, the days and the season's goals side by side, so the days are all in view
+     instead of one row in a strip half as high */
+  @media (width >= 1200px) {
+    .week-layout:has(> .week-summary > :nth-child(2)) > .span-7 { grid-column: 1 / span 5; }
+    .week-layout:has(> .week-summary > :nth-child(2)) > .span-5 { grid-column: 6 / -1; }
+    .week-layout .week-summary:has(> :nth-child(2)) { flex-direction: row; }
+    .week-layout .week-summary:has(> :nth-child(2)) > .panel { flex: 3 1 0; min-width: 0; }
+    .week-layout .week-summary:has(> :nth-child(2)) > :first-child { flex: 5.4 1 0; }
+    .week-layout .week-days-panel > header { padding-block: 12px 8px; }
+    .week-layout .week-days-panel .daylist { margin-top: 0 !important; }
+    .week-layout .dayrow { column-gap: 6px; grid-template-columns: 82px minmax(0, 1fr) repeat(3, minmax(48px, max-content)); min-height: 27px; }
+    .week-layout .dayrow .d { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+    .week-layout .dayrow :is(.first, .n) { font-size: 13px; line-height: 17px; }
+  }
+
   .week-plan-screen > .plan-week {
     flex: 0 1 auto;
     min-height: 0;
@@ -87,7 +102,11 @@
     grid-template-rows: minmax(0, 3fr) minmax(0, 1fr);
   }
   .shutdown-grid > .day-card { grid-row: 2; }
-  .shutdown-summary-panels > .panel { padding: var(--card-pad-fit); }
+  .shutdown-summary-panels > .panel { padding: var(--card-pad-fit); flex-shrink: 1; }
+  @media (min-height: 800px) { .shutdown-summary-panels > .panel { min-height: 96px; } }
+  /* what is still open is the panel to act in: the others give way first */
+  .shutdown-summary-panels > [aria-labelledby="open-h"] { flex-shrink: .15; }
+  .shutdown-summary-panels > .panel .empty { min-height: 0; padding-block: 8px; }
   .shutdown-summary-panels .focus-log ul { max-height: none; overflow: visible; }
 }
 

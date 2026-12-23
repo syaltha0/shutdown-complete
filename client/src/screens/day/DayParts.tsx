@@ -138,7 +138,7 @@ export function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: str
         {(dayFocus(day, settings).manual || dayFocus(day, settings).minutes > 0) && (
           <div className="metric-row metric-focus">
             <span className="name">{T.focusMetric}</span>
-            <a className="card-link num" style={{ fontWeight: 400 }} href="/focus" onClick={onLinkClick}>{T.focusRow(focusCount(day), duration(dayFocus(day, settings).minutes))}{dayFocus(day, settings).manual && <small>{T.focusManual}</small>}</a>
+            <a className="card-link num" style={{ fontWeight: 400 }} href="/focus" onClick={onLinkClick}>{T.focusRow(focusCount(day), duration(dayFocus(day, settings).minutes))}{dayFocus(day, settings).manual && <>&nbsp;· <small>{T.focusManual}</small></>}</a>
           </div>
         )}
       </div>
