@@ -76,9 +76,9 @@ try {
     await page.locator('.welcome-foot .btn.primary').click();
     await page.waitForTimeout(1800);
     const flags = Object.values((await api.get('settings')).value.features);
-    assert.equal(flags.length, 12);
+    assert.equal(flags.length, 13);
     assert(flags.every(flag => flag === true));
-    console.log('PASS Everything explicitly enables all twelve features');
+    console.log('PASS Everything explicitly enables all thirteen features');
   }
   await ctx.close();
  }
