@@ -73,6 +73,13 @@ export const shared: typeof EnglishArea = {
   errorKept: 'Son değişikliklerin bu ekranda duruyor.',
   somethingWrong: 'Bir şeyler ters gitti.',
   loadFailed: 'Yüklenemedi. Bağlantını kontrol et.',
+  screenFailed: {
+    title: 'Bu ekran açılamadı',
+    about: 'Ekrandaki bir şey gösterilemedi. Planların sunucuda güvende ve diğer ekranlar çalışıyor.',
+    missing: 'Bu ekran yüklenmedi',
+    missingAbout: 'Bağlantını kontrol edip sayfayı yenile.',
+    reload: 'Yenile', home: 'Genel bakışa git', download: 'Verilerimi indir', details: 'Hata bildirimi için ayrıntılar',
+  },
   retry: 'Tekrar dene',
   untitled: 'Başlıksız',
   yes: 'Evet', no: 'Hayır',

@@ -73,6 +73,13 @@ export const shared = {
   errorKept: 'Your last changes are kept on this screen.',
   somethingWrong: 'Something went wrong.',
   loadFailed: 'Could not load this. Check your connection.',
+  screenFailed: {
+    title: 'This screen could not open',
+    about: 'Something on it could not be shown. Your planner is safe on the server, and the other screens still work.',
+    missing: 'This screen did not load',
+    missingAbout: 'Check your connection and reload the page.',
+    reload: 'Reload', home: 'Go to the overview', download: 'Download my data', details: 'Details for a report',
+  },
   retry: 'Retry',
   untitled: 'Untitled',
   yes: 'Yes', no: 'No',

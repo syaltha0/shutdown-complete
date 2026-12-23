@@ -14,6 +14,7 @@ import { defaultSettings, fixedRailItem, navItemEnabled, phoneSlots, railMode, r
 import { dict, getLang, loadLang, setLang, useLang, useT, type Lang } from './lib/i18n';
 import { useA } from './lib/i18n-auth';
 import { ScreenLoading } from './components/Common';
+import { ScreenBoundary } from './components/ScreenBoundary';
 import { canonicalDateId, monthOf, quarterOf, setDateFormat, setDayStart, setTimeFormat, setWeekStart, today, displayWeekOf as weekOf } from './lib/dates';
 import {
   IconSearch, IconValues, IconPlus, IconBoard, IconSidebarClose, IconSidebarOpen, IconDay, IconFocus, IconHome, IconHourglass, IconInbox, IconHabits, IconMetrics, IconMonth, IconMore, IconQuarter, IconYear, IconSettings, IconShutdown, IconWeek, IconX, Mark, IconKeyboard, IconGrades, IconTimeReport, IconRoutines, IconBills } from './components/Icons';
@@ -505,7 +506,7 @@ function Shell() {
       <main id="main" tabIndex={-1} className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
         <SyncDetailsProvider>
           <CanvasNotices path={path} grouped={dayCanvas} />
-          <Suspense fallback={<ScreenLoading />}>{r && on(r.nav) && r.el}<Stagger key={path} /></Suspense>
+          <ScreenBoundary path={path}><Suspense fallback={<ScreenLoading />}>{r && on(r.nav) && r.el}<Stagger key={path} /></Suspense></ScreenBoundary>
         </SyncDetailsProvider>
       </main>
       <FocusRunner />

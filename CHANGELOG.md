@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   database is closed, instead of a kill after ten seconds.
 - Started with `npm start`, the server finds the built client; a missing build
   or a taken port is explained.
+- A screen that fails no longer takes the whole planner down: the menu, the
+  timer and the other screens stay.
 - The overview no longer cuts off the next action in a short, narrow window on
   the weekly review day.
 - Account link pages and published calendar feeds suppress referrers and caching.
