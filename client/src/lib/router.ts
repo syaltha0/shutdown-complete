@@ -33,6 +33,12 @@ export function setNavigationGuard(guard: (retry: () => void) => boolean) {
 
 const isPlannerPath = (path: string) => /^\/settings(?:\/(?:general|day|focus|calendars|data))?$/.test(path);
 
+let preparer: ((to: string) => Promise<void> | undefined) | undefined;
+/** The app says how long an address has to be waited for (its screen's file); see navigate. */
+export const setRoutePreparer = (prepare: typeof preparer) => { preparer = prepare; };
+const PATIENCE = 400;
+let latest = 0;
+
 export function navigate(to: string, replace = false) {
   if (to.startsWith('/settings#')) to = '/settings/' + settingsGroupForSection(to.split('#')[1]) + '#' + to.split('#')[1];
   if (isPlannerPath(location.pathname) && isPlannerPath(to.split('#')[0])) {
@@ -43,6 +49,7 @@ export function navigate(to: string, replace = false) {
   }
   if (to === location.pathname) return;
   if (!replace && navigationGuard && !navigationGuard(() => navigate(to, replace))) return;
+  const turn = ++latest;
   const go = (inTransition: boolean) => {
     const index = replace ? acceptedIndex : acceptedIndex + 1;
     history[replace ? 'replaceState' : 'pushState']({ ...history.state, [historyIndexKey]: index }, '', to);
@@ -58,13 +65,20 @@ export function navigate(to: string, replace = false) {
   const sameScreen = /^\/settings(\/|$)/.test(to) && /^\/settings(\/|$)/.test(location.pathname);
   if (doc.startViewTransition && !reduce && !replace && !sameScreen) {
     // the previous or next day, week, month… slides in from its side; any other move cross-fades
-    const step = /^\/(day|week|month|quarter|year)\/([^/?#]+)/;
+    const step = /^\/(day|week|month|quarter|year|values|habits|review)\/([^/?#]+)/;
     const from = step.exec(location.pathname), next = step.exec(to.split(/[?#]/)[0]);
     const root = document.documentElement;
-    if (from && next && from[1] === next[1] && from[2] !== next[2]) root.dataset.navStep = next[2] > from[2] ? 'forward' : 'back';
-    const t = doc.startViewTransition(() => go(true)) as { finished?: Promise<void> } | undefined;
-    const done = () => { delete root.dataset.navStep; };
-    if (t?.finished) t.finished.finally(done); else done();
+    const start = () => {
+      if (turn !== latest) return; // another place was asked for meanwhile
+      if (from && next && from[1] === next[1] && from[2] !== next[2]) root.dataset.navStep = next[2] > from[2] ? 'forward' : 'back';
+      const t = doc.startViewTransition!(() => go(true)) as { finished?: Promise<void> } | undefined;
+      const done = () => { delete root.dataset.navStep; };
+      if (t?.finished) t.finished.finally(done); else done();
+    };
+    // the old page stays until the new one can be drawn: fading to an empty page and then popping the screen in was the
+    // roughest moment of the app. A slow network gets the loading page after a moment instead of a dead click.
+    const wait = preparer?.(to);
+    if (wait) void Promise.race([wait, new Promise((ok) => window.setTimeout(ok, PATIENCE))]).then(start); else start();
   } else go(false);
 }
 

@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   open steps.
 - Ctrl+Z goes on after the note has gone: it steps back through the last twenty
   changes of the past ten minutes and says what it put back.
+- Smoother movement: a screen is ready before the old one leaves, so nothing
+  blinks empty and pops in; its cards settle into place in one motion;
+  disclosures open to their height; marks are drawn as you make them.
 - Ticking a habit, a task or a chain day answers two to four times faster on a
   slow device: date formats and motion timings are no longer worked out anew
   for every row.

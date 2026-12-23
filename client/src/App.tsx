@@ -4,7 +4,7 @@ import { fmtDay } from './lib/dates';
 import { loadScreen, setNotificationSettings } from './lib/pwa';
 import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { api, isActiveAccount, signedOut, type AuthState, type User } from './lib/api';
-import { navigate, navigateSection, onLinkClick, usePath } from './lib/router';
+import { navigate, navigateSection, onLinkClick, setRoutePreparer, usePath } from './lib/router';
 import { useDoc, restorePending, type SaveStatus } from './lib/useDoc';
 import type { HomeField } from './lib/drafts';
 import { OfflineQueue } from './components/OfflineQueue';
@@ -34,7 +34,27 @@ import { inView } from './lib/tasks';
 // The day and the overview come with the app; every other screen is its own file, fetched the first time it opens
 // (and fetched ahead once the app is idle, so the service worker has it for working offline).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const later = <M,>(load: () => Promise<M>, name: keyof M, need?: Feature | 'signedOut') => { loaders.push({ load, need }); return lazy(() => loadScreen(load).then((m) => ({ default: m[name] as ComponentType<any> }))); };
+type Screen = ComponentType<any>;
+/** A screen in a file of its own. Once its file is here it renders at once: `lazy` alone would show the loading page for a third of a second even then. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const later = <M,>(load: () => Promise<M>, name: keyof M, need?: Feature | 'signedOut') => {
+  let ready: Screen | undefined, coming: Promise<Screen> | undefined;
+  const fetchScreen = () => coming ??= loadScreen(load).then((m) => ready = m[name] as Screen).catch((e) => { coming = undefined; throw e; });
+  loaders.push({ load: fetchScreen, need });
+  const Lazy = lazy(() => fetchScreen().then((s) => ({ default: s })));
+  // chosen once per visit: a screen that began as Lazy keeps being it, or it would start over when its file arrives
+  const Later = (props: Record<string, unknown>) => { const [Shown] = useState<Screen>(() => ready ?? Lazy); return <Shown {...props} />; };
+  /** nothing when the screen can render now, else the wait for it */
+  Later.prepare = () => ready ? undefined : fetchScreen().then(() => undefined, () => undefined);
+  return Later;
+};
+/** The wait before the address `to` can be shown, if any (the router holds the old page for it). */
+function prepareRoute(to: string): Promise<void> | undefined {
+  let el = route(to.split(/[?#]/)[0])?.el as { type: unknown; props: { to?: string } } | undefined;
+  if (el?.type === DateRedirect) el = route(el.props.to!)?.el as typeof el; // /week goes on to this week's own address
+  return (el?.type as { prepare?: () => Promise<void> | undefined } | undefined)?.prepare?.();
+}
+setRoutePreparer(prepareRoute);
 const loaders: { load: () => Promise<unknown>; need?: Feature | 'signedOut' }[] = [];
 const Search = later(() => import('./screens/Search'), 'Search');
 const Auth = later(() => import('./screens/Auth'), 'Auth', 'signedOut');
@@ -82,7 +102,7 @@ const Agenda = lazy(() => loadScreen(() => import('./screens/Agenda')).then(m =>
 function Stagger() {
   useLayoutEffect(() => {
     let index = 0;
-    const cards = '.title-row, .panel, .kpis';
+    const cards = '.title-row, .panel, .kpis, .hv-summary, .hv-toolbar, .hv-ledger, .hc, .vl-focus, .vl-list, .kb-bar, .kb-lane, .home-card';
     document.querySelectorAll<HTMLElement>(`.canvas :is(${cards})`).forEach(card => {
       if (card.parentElement?.closest(cards)) return;
       card.style.setProperty('--entry-index', String(Math.min(index++, 4)));

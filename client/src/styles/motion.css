@@ -20,9 +20,9 @@
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: none; } }
 
 /* Only outer cards enter; descendants and data that mount later stay still. */
-.canvas [data-stagger] { animation: surface-in var(--t-ui) var(--ease-out) calc(var(--entry-index) * var(--t-press) / 6) backwards; }
+.canvas [data-stagger] { animation: surface-in var(--t-move) var(--ease-out) calc(50ms + var(--entry-index) * var(--t-press) / 4) backwards; }
 .canvas .settings-frame [data-stagger] { animation: none; }
-@keyframes surface-in { from { opacity: 0; translate: 0 6px; } }
+@keyframes surface-in { from { opacity: 0; translate: 0 10px; } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
 .m-fade { animation: fade-in var(--t-hover) var(--ease-out) backwards; }
 .undo-note { animation: toast-in var(--t-enter) var(--ease-out) backwards; }
@@ -63,8 +63,12 @@
 /* buttons press */
 :is(.btn, .tab-item, .rail-item):active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.97); }
 .rail-item, .tab-item { transition: background-color var(--t-hover) var(--ease-out), color var(--t-hover) var(--ease-out), transform var(--t-press) var(--ease-out); }
-/* Route snapshots cross-fade while the individual cards provide the lift. */
-::view-transition-group(root) { animation-duration: var(--t-ui); animation-timing-function: var(--ease-out); }
+/* From one screen to another: the old one dissolves on top while the new one's cards rise into place under it. One
+   movement, not a cross-fade with a second entrance on top of it. */
+@keyframes page-out { to { opacity: 0; } }
+::view-transition-group(root) { animation-duration: var(--t-exit); }
+::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; animation: page-out var(--t-press) linear both; }
+::view-transition-new(root) { mix-blend-mode: normal; animation: none; }
 /* stepping to the next or previous day/week/month: the page slides a little toward where it came from */
 @keyframes step-out-left { to { opacity: 0; transform: translateX(-24px); } }
 @keyframes step-in-right { from { opacity: 0; transform: translateX(24px); } }
@@ -136,3 +140,17 @@
 /* the undo note fades and drops a little as it goes */
 @keyframes toast-out { to { opacity: 0; transform: translateY(6px); } }
 .undo-note.is-leaving { animation: toast-out var(--t-exit, 170ms) var(--ease-out) forwards; pointer-events: none; }
+
+/* Disclosures open and close to their own height instead of snapping (browsers without this open them at once).
+   The three left out are menus: their panel is an overlay with an exit of its own, which a closing disclosure would pause. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) details:not(.day-actions-menu, .tk-tools, .room-sound) { interpolate-size: allow-keywords; }
+  :root:not([data-motion="reduce"]) details:not(.day-actions-menu, .tk-tools, .room-sound)::details-content {
+    block-size: 0; opacity: 0; overflow-y: clip; overflow-clip-margin: 6px;
+    transition: block-size var(--t-enter) var(--ease-out), opacity var(--t-ui) var(--ease-out), content-visibility var(--t-enter) allow-discrete;
+  }
+  :root:not([data-motion="reduce"]) details:not(.day-actions-menu, .tk-tools, .room-sound)[open]::details-content { block-size: auto; opacity: 1; }
+}
+/* another arrangement of the same thing (calendar, months, links) settles in; the page around it stays */
+.m-view { animation: surface-in var(--t-enter) var(--ease-out) backwards; }
+:root[data-motion="reduce"] .m-view { animation: none; }
