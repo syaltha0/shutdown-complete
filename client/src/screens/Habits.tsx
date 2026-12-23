@@ -130,6 +130,9 @@ export function Habits({ id }: { id: string }) {
     let tries = 0, timer = 0;
     const go = () => {
       const field = document.querySelector<HTMLElement>('.hv-pop-anchor .kb-pop input, .hv-pop-anchor .kb-pop select, .hv-pop-anchor .kb-pop textarea');
+      // someone quicker than the panel is already in one of its fields: leave them there, or their text lands in another
+      const at = document.activeElement;
+      if (at?.matches('input, select, textarea') && at.closest('.hv-pop-anchor .kb-pop')) return;
       field?.focus();
       if (document.activeElement !== field && tries++ < 20) timer = window.setTimeout(go, 30);
     };
