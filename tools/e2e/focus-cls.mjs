@@ -44,6 +44,23 @@ try {
   const cls = await page.evaluate(() => window.focusCLS);
   console.log(`Focus CLS at 1440×900: ${cls.toFixed(4)}`);
   assert.ok(cls < 0.05, `Focus CLS must be below 0.05 (got ${cls})`);
+
+  // The focus-together card stands while the server still looks up who is here, and keeps its height when it answers.
+  const waiting = await context.newPage();
+  let answer; const held = new Promise(resolve => { answer = resolve; });
+  await waiting.route('**/api/friends', async route => { await held; await route.continue(); });
+  await waiting.goto(`${server.url}/focus`);
+  const card = waiting.locator('.focus-side .friends[aria-busy="true"]');
+  await card.waitFor();
+  assert.equal(await card.locator('.friends-empty').isVisible(), false, 'it does not say nobody is here before it knows');
+  await waiting.waitForTimeout(800);
+  const before = await card.boundingBox();
+  answer();
+  const known = waiting.locator('.focus-side .friends[aria-busy="false"]');
+  await known.waitFor();
+  assert.deepEqual(await known.boundingBox(), before, 'the card does not move when the answer comes');
+  assert.ok(await known.locator('.friends-empty').first().isVisible());
+  console.log('PASS the focus-together card is there from the start');
 } finally {
   await browser?.close();
   server.stop();

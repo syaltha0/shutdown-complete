@@ -20,6 +20,7 @@ export interface Social {
 let data: Social | null = null;
 const listeners = new Set<() => void>();
 let timer = 0, fast = 0;
+let first: Promise<void> | null = null;
 
 export async function refreshSocial() {
   try { data = await api.friends(); listeners.forEach((f) => f()); } catch { /* offline or signed out: keep the last */ }
@@ -36,7 +37,9 @@ export function useSocial(quick = false) {
     const on = () => tick((x) => x + 1);
     listeners.add(on);
     if (quick) fast++;
-    if (!data) refreshSocial();
+    // the shell and the Focus screen ask in the same moment: one request answers both
+    if (!data) first ??= refreshSocial().finally(() => { first = null; });
+    else if (quick) void refreshSocial(); // what is known shows at once, up to half a minute old
     schedule();
     return () => { listeners.delete(on); if (quick) fast--; };
   }, [quick]);

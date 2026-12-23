@@ -6,10 +6,13 @@ import { settingsFocus, startFocus, useFocusDay } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import { showNotification } from '../lib/pwa';
 import { navigate, usePath } from '../lib/router';
-import { refreshSocial, useSocial, type RoomInfo } from '../lib/social';
+import { refreshSocial, useSocial, type RoomInfo, type Social } from '../lib/social';
 import { IconX } from './Icons';
 
 const minutesLeft = (r: { startsAt: string; minutes: number }) => Math.max(0, Math.ceil((Date.parse(r.startsAt) + r.minutes * 60_000 - Date.now()) / 60_000));
+
+/** What the card is drawn from until the server has answered: its frame stands from the first frame. */
+const NOT_YET: Social = { online: [], friends: [], incoming: [], outgoing: [], invites: [], room: null, share: { online: false, focus: false, label: false } };
 
 /** Join a shared session: this person's timer starts at the room's start, so everyone's ends together. */
 async function joinRoom(r: RoomInfo, fallback: string) {
@@ -24,7 +27,7 @@ async function joinRoom(r: RoomInfo, fallback: string) {
  */
 export function FriendsPanel() {
   const T = useT();
-  const S = useSocial(true);
+  const known = useSocial(true), S = known ?? NOT_YET;
   const { settings } = useSettings();
   const active = useFocusDay().active;
   const running = !!active;
@@ -44,7 +47,6 @@ export function FriendsPanel() {
   const [copied, setCopied] = useState(false);
   const [, tick] = useState(0);
   useEffect(() => { const t = window.setInterval(() => tick((x) => x + 1), 30_000); return () => window.clearInterval(t); }, []);
-  if (!S) return null;
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -52,7 +54,7 @@ export function FriendsPanel() {
     catch (err) { setNote(err instanceof ApiError && err.code === 'self' ? T.friendSelf : T.friendFailed); }
   }
   async function ensureRoom() {
-    if (S?.room?.isHost) return S.room.id;
+    if (S.room?.isHost) return S.room.id;
     if (myRoom && active?.roomId === myRoom) return myRoom;
     if (running) throw new Error();
     const room = await api.createRoom(len, chosen, '');
@@ -79,12 +81,12 @@ export function FriendsPanel() {
     return [what, left != null ? T.minutesLeft(duration(left)) : '', f.status.label, S.room && f.status.roomId === S.room.id ? T.sameRoom : ''].filter(Boolean).join(' · ');
   };
 
-  const canInvite = !busy && (!running || !!S.room?.isHost || (!!myRoom && active?.roomId === myRoom));
+  const canInvite = !!known && !busy && (!running || !!S.room?.isHost || (!!myRoom && active?.roomId === myRoom));
   const initial = (name: string) => (name.trim()[0] ?? '?').toLocaleUpperCase(T.locale);
   const copy = () => { void navigator.clipboard?.writeText(link).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); }, () => {}); };
 
   return (
-    <section className={`panel friends${optOpen ? ' is-options' : ''}`} aria-labelledby="fr-h" data-anim>
+    <section className={`panel friends${optOpen ? ' is-options' : ''}`} aria-labelledby="fr-h" aria-busy={!known} data-anim>
       <header>
         <h2 id="fr-h">{T.together}{S.friends.length > 0 && <small className="session-count num">{T.friendCount(S.friends.length, S.online.length)}</small>}</h2>
         <button type="button" className={`btn sm friends-opt${optOpen ? ' on' : ''}`} aria-expanded={optOpen} aria-controls="fr-options" onClick={() => setOptOpen(!optOpen)}>
@@ -134,7 +136,7 @@ export function FriendsPanel() {
               <span className="who"><b>{u.name}</b><small className="muted">{f?.status ? status(f) : T.friendOnline}</small></span>
               <button type="button" className="btn sm" aria-label={T.inviteFriend(u.name)} disabled={!canInvite} onClick={() => together(u.id)}>{T.invite}</button>
             </li>;
-          })}</ul> : <div className="friends-nobody">
+          })}</ul> : <div className="friends-nobody" data-unknown={!known || undefined}>
             {/* three empty seats: the people who will be here */}
             <svg className="seats" width="64" height="28" viewBox="0 0 72 32" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">{[16, 36, 56].map((x) => <g key={x}><circle cx={x} cy="16" r="14" fill="var(--surface)" /><circle cx={x} cy="13" r="4.5" fill="none" /><path d={`M${x - 7} 25a7 6 0 0 1 14 0`} fill="none" /></g>)}</svg>
             <p className="muted friends-empty">{T.onlineNone}</p>
@@ -145,15 +147,15 @@ export function FriendsPanel() {
 
       {optOpen && <div className="friends-options" id="fr-options">
         <div className="share-opts">
-          <label className="switch-row"><input type="checkbox" className="switch" checked={S.share.online} onChange={(e) => api.shareFocus({ online: e.target.checked }).then(refreshSocial)} />{T.showOnline}</label>
-          <label className="switch-row"><input type="checkbox" className="switch" checked={S.share.focus} onChange={(e) => api.shareFocus({ focus: e.target.checked }).then(refreshSocial)} />{T.shareFocus}</label>
+          <label className="switch-row"><input type="checkbox" className="switch" checked={S.share.online} disabled={!known} onChange={(e) => api.shareFocus({ online: e.target.checked }).then(refreshSocial)} />{T.showOnline}</label>
+          <label className="switch-row"><input type="checkbox" className="switch" checked={S.share.focus} disabled={!known} onChange={(e) => api.shareFocus({ focus: e.target.checked }).then(refreshSocial)} />{T.shareFocus}</label>
           <label className="switch-row"><input type="checkbox" className="switch" checked={S.share.label} disabled={!S.share.focus} aria-describedby={S.share.focus ? undefined : 'fr-label-off'} onChange={(e) => api.shareFocus({ label: e.target.checked }).then(refreshSocial)} />{T.shareLabel}</label>
-          {!S.share.focus && <small className="muted share-why" id="fr-label-off">{T.shareLabelOff}</small>}
+          {known && !S.share.focus && <small className="muted share-why" id="fr-label-off">{T.shareLabelOff}</small>}
         </div>
 
         <div className="friends-group">
           <h3>{T.teamFriends}</h3>
-          {S.friends.length === 0 ? <p className="muted friends-empty">{T.friendsNone}</p> : (
+          {S.friends.length === 0 ? known && <p className="muted friends-empty">{T.friendsNone}</p> : (
             <ul className="friend-list">
               {S.friends.map((f) => (
                 <li key={f.id} className={`with-avatar${f.status?.state === 'focus' ? ' on' : ''}`}>

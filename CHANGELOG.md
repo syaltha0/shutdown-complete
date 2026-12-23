@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   open steps.
 - Ctrl+Z goes on after the note has gone: it steps back through the last twenty
   changes of the past ten minutes and says what it put back.
+- The focus-together card is on the Focus screen at once instead of appearing
+  after the server has answered.
 - Smoother movement: a screen is ready before the old one leaves, so nothing
   blinks empty and pops in; its cards settle into place in one motion;
   disclosures open to their height; marks are drawn as you make them.

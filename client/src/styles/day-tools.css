@@ -152,6 +152,8 @@ dialog.focus-room {
 .friends-online { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 .friends-online.is-empty { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .friends-nobody { display: flex; align-items: center; gap: 8px; font-size: var(--fs-small); }
+/* nobody is here only once the server has said so; until then the line keeps its place */
+.friends-nobody[data-unknown] { visibility: hidden; }
 .friends-nobody .seats { display: none; }
 .friend-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .friend-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 40px; padding: 2px 0; }
