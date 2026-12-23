@@ -19,7 +19,7 @@ import { BrokenDown, PartOf, whereOf } from '../components/Links';
 import { aboveKeys, belowRange, choicesOf, servingOf } from '../lib/links';
 import { emptyQuarter, type Item, type QuarterDoc, type WeekDoc } from '../lib/model';
 import { computeGoalProgress, type GoalProgress } from '../lib/goalProgress';
-import { GoalCheckpoints } from './Quarter';
+import { GoalCheckpoints, GoalIfThen } from './Quarter';
 import { MonthCarry } from './MonthCarry';
 import { insertAt, offerUndo } from '../lib/undo';
 import { ExamPlanner } from './ExamPlanner';
@@ -123,14 +123,6 @@ export function Month({ id }: { id: string }) {
   const curWeek = weekOf(t);
   const progressFor = (g: Item): GoalProgress | null =>
     computeGoalProgress({ goalKey: mkey, goalId: g.id, weeks, currentWeek: curWeek, weekDocs, dayDocs: docs });
-  const [editingIfThen, setEditingIfThen] = useState<string | null>(null);
-  const [ifThenDraft, setIfThenDraft] = useState('');
-  function openIfThen(g: Item) { setEditingIfThen(g.id); setIfThenDraft(g.ifThen ?? ''); }
-  function saveIfThen(change: (patch: Partial<Item>) => void) {
-    const val = ifThenDraft.trim();
-    change({ ifThen: val || undefined });
-    setEditingIfThen(null);
-  }
   const dates = [...(month?.dates ?? [])].sort((a, b) => a.date.localeCompare(b.date));
 
   // the month in numbers, from the days themselves
@@ -190,18 +182,7 @@ export function Month({ id }: { id: string }) {
                     </div>
                   )}
                   <div className="goal-row-notes">
-                    <div className="goal-ifthen">
-                      {editingIfThen === g.id ? (
-                        <input className="goal-ifthen-input" aria-label={T.ifThenLabel} placeholder={T.ifThenPh} autoFocus
-                          value={ifThenDraft} onChange={(e) => setIfThenDraft(e.target.value)}
-                          onBlur={() => saveIfThen(change)}
-                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveIfThen(change); } else if (e.key === 'Escape') setEditingIfThen(null); }} />
-                      ) : g.ifThen?.trim() ? (
-                        <button type="button" className="goal-ifthen-text" onClick={() => openIfThen(g)}>{g.ifThen}</button>
-                      ) : (
-                        <button type="button" className="goal-ifthen-toggle" onClick={() => openIfThen(g)}>{T.ifThenAdd}</button>
-                      )}
-                    </div>
+                    <GoalIfThen value={g.ifThen} onSave={ifThen => change({ ifThen })} />
                     <GoalCheckpoints goal={g} progress={prog} change={change} />
                   </div>
                 </>;

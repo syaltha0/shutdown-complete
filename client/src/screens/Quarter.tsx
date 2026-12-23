@@ -20,6 +20,38 @@ import { CarryForward, CheckinDialog, SeasonSelect } from './yearPlanning';
 import type { MonthDoc } from '../lib/model';
 import '../styles/quarter.css';
 
+export function GoalIfThen({ value, onSave }: { value?: string; onSave: (value?: string) => void }) {
+  const T = useT();
+  const [draft, setDraft] = useState<string | null>(null);
+  const returnFocus = useRef(false);
+  function save(text: string) {
+    onSave(text.trim() || undefined);
+    setDraft(null);
+  }
+  return <div className="goal-ifthen">
+    {draft !== null ? (
+      <input className="goal-ifthen-input" aria-label={T.ifThenLabel} placeholder={T.ifThenPh} autoFocus
+        value={draft} onChange={event => setDraft(event.target.value)} onBlur={() => save(draft)}
+        onKeyDown={event => {
+          if (event.key !== 'Enter' && event.key !== 'Escape') return;
+          event.preventDefault();
+          event.stopPropagation();
+          returnFocus.current = true;
+          if (event.key === 'Enter') save(draft);
+          else setDraft(null);
+        }} />
+    ) : (
+      <button type="button" className={value?.trim() ? 'goal-ifthen-text' : 'goal-ifthen-toggle'}
+        ref={button => {
+          if (button && returnFocus.current) {
+            returnFocus.current = false;
+            button.focus({ preventScroll: true });
+          }
+        }} onClick={() => setDraft(value ?? '')}>{value?.trim() ? value : T.ifThenAdd}</button>
+    )}
+  </div>;
+}
+
 type Checkpoint = NonNullable<Item['checkpoints']>[number];
 
 export function GoalCheckpoints({ goal, progress, change }: {
@@ -163,14 +195,6 @@ export function Quarter({ id }: { id: string }) {
   const servingFor = (g: { id: string }) => [...(monthDocs?.entries() ?? [])].flatMap(([k, d]) => servingOf(d.goals ?? [], qkey, g.id).map((item) => ({ key: k, item })));
   const progressFor = (g: Item): GoalProgress | null =>
     computeGoalProgress({ goalKey: qkey, goalId: g.id, weeks, currentWeek: cur, monthDocs, weekDocs, dayDocs });
-  const [editingIfThen, setEditingIfThen] = useState<string | null>(null);
-  const [ifThenDraft, setIfThenDraft] = useState('');
-  function openIfThen(g: Item) { setEditingIfThen(g.id); setIfThenDraft(g.ifThen ?? ''); }
-  function saveIfThen(change: (patch: Partial<Item>) => void) {
-    const val = ifThenDraft.trim();
-    change({ ifThen: val || undefined });
-    setEditingIfThen(null);
-  }
   const [yy, qq] = id.split('-Q');
   const { value: yearDoc } = useDoc<YearDoc>(`year:${yy}`, () => ({ good: '', change: '' }));
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -239,18 +263,7 @@ export function Quarter({ id }: { id: string }) {
                   </div>
                 )}
                 <div className="goal-row-notes">
-                  <div className="goal-ifthen">
-                    {editingIfThen === g.id ? (
-                      <input className="goal-ifthen-input" aria-label={T.ifThenLabel} placeholder={T.ifThenPh} autoFocus
-                        value={ifThenDraft} onChange={(e) => setIfThenDraft(e.target.value)}
-                        onBlur={() => saveIfThen(change)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveIfThen(change); } else if (e.key === 'Escape') setEditingIfThen(null); }} />
-                    ) : g.ifThen?.trim() ? (
-                      <button type="button" className="goal-ifthen-text" onClick={() => openIfThen(g)}>{g.ifThen}</button>
-                    ) : (
-                      <button type="button" className="goal-ifthen-toggle" onClick={() => openIfThen(g)}>{T.ifThenAdd}</button>
-                    )}
-                  </div>
+                  <GoalIfThen value={g.ifThen} onSave={ifThen => change({ ifThen })} />
                   <GoalCheckpoints goal={g} progress={prog} change={change} />
                 </div>
               </>;

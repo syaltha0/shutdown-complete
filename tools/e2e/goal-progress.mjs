@@ -84,6 +84,20 @@ try {
       check(await detail.count() === 0 && await preview.getAttribute('aria-expanded') === 'false', 'keyboard collapses the preview');
       check(await p.locator('.quarter-periods a').count() === 3, 'quarter timeline links to three months');
     }
+    const ifThen = row.locator('.goal-ifthen button');
+    const oldPlan = (await ifThen.textContent()).trim();
+    await ifThen.press('Enter');
+    const draft = row.locator('.goal-ifthen-input');
+    await draft.fill('Discard this change');
+    await draft.press('Escape');
+    check(await ifThen.evaluate(el => el === document.activeElement), `${period} Escape restores focus to the if-then button`);
+    check((await ifThen.textContent()).trim() === oldPlan, `${period} Escape preserves the original if-then plan`);
+    await ifThen.press('Enter');
+    await draft.fill('If the deadline moves, review the plan');
+    await draft.press('Enter');
+    check(await ifThen.evaluate(el => el === document.activeElement), `${period} Enter returns focus after saving`);
+    check((await ifThen.textContent()).trim() === 'If the deadline moves, review the plan', `${period} Enter saves the if-then plan`);
+
     const history = row.locator('.goal-checkpoints');
     const summary = history.locator('summary');
     await summary.waitFor();

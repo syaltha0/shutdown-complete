@@ -41,6 +41,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Return keyboard focus after saving or cancelling a month or quarter goal's if-then plan.
+
 - Edits made at the same time on two devices are merged when they touch
   different things; you are asked only when both changed the same one.
 - Opening the same day on two devices no longer makes a conflict out of the
