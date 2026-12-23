@@ -41,7 +41,7 @@ export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
       if (paletteRef.current) return;
       // undo a deletion: Ctrl+Z / ⌘Z, unless a text field is undoing its own typing
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') {
-        if (!typing(e.target) && undo()) e.preventDefault();
+        if (!typing(e.target) && undo(true)) e.preventDefault();
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || typing(e.target)) return;
@@ -143,7 +143,7 @@ function UndoNote() {
   return (
     <div className="undo-note" role="status" key={offer.id}>
       <span>{offer.message}</span>
-      <button type="button" className="btn" onClick={() => undo()}>{T.undo}</button>
+      <button type="button" className="btn" onClick={() => undo()}>{offer.action ?? T.undo}</button>
       <button type="button" className="btn ghost icon" aria-label={T.close} onClick={dismissUndo}><IconX /></button>
     </div>
   );

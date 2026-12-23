@@ -59,6 +59,7 @@ export const personalize: typeof EnglishArea = {
     resetHomeConfirm: 'Genel bakışın varsayılan düzenine dönmek ister misin?',
   },
   dailyProfile: 'Günlük akış', allProfile: 'Hepsi', profileChoice: 'Özelliklerini seç',
+  featureOff: (name) => `${name} özelliği kapalı.`, featureTurnOn: 'Aç',
   featuresTitle: 'Özellikler',
   featuresAbout: 'Kullanmadığını kapat: menüden, kısayollardan ve genel bakıştan kalkar.',
   featureNames: {

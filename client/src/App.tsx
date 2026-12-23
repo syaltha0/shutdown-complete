@@ -10,9 +10,10 @@ import type { HomeField } from './lib/drafts';
 import { OfflineQueue } from './components/OfflineQueue';
 import { SyncDetailsProvider } from './components/SyncDetails';
 import { ConflictDraft } from './components/ConflictDraft';
-import { defaultSettings, fixedRailItem, navItemEnabled, phoneSlots, railMode, railOrder, type Settings } from './lib/model';
+import { defaultSettings, featureOff, fixedRailItem, navItemEnabled, phoneSlots, railMode, railOrder, type Settings } from './lib/model';
 import { dict, getLang, loadLang, setLang, useLang, useT, type Lang } from './lib/i18n';
 import { useA } from './lib/i18n-auth';
+import { offerAction } from './lib/undo';
 import { ScreenLoading } from './components/Common';
 import { ScreenBoundary } from './components/ScreenBoundary';
 import { canonicalDateId, monthOf, quarterOf, setDateFormat, setDayStart, setTimeFormat, setWeekStart, today, displayWeekOf as weekOf } from './lib/dates';
@@ -386,8 +387,16 @@ function Shell() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const on = (id: string) => navItemEnabled(settings, id);
-  // a part turned off has no screen: its address leads to the overview
-  useEffect(() => { if (!r || !on(r.nav)) navigate('/', true); }, [r?.nav, settings.features]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a part turned off has no screen: its address leads to the overview, which says why and offers to turn it on
+  useEffect(() => {
+    if (r && on(r.nav)) return;
+    const off = r && featureOff(settings, r.nav);
+    navigate('/', true);
+    if (off) offerAction(T.featureOff(T.featureNames[off][0]), T.featureTurnOn, () => {
+      void updateSettings((s) => ({ ...s, features: { ...s.features, [off]: true } }));
+      navigate(path);
+    });
+  }, [r?.nav, settings.features]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setMore(false), [path]);
   // signed in: never the sign-in screens or the welcome, and only the parts this account has turned on
   useEffect(() => fetchAhead((need) => need === 'signedOut' || !featureOn(settings, need)), []); // eslint-disable-line react-hooks/exhaustive-deps

@@ -58,6 +58,7 @@ export const personalize = {
     resetHomeConfirm: 'Restore the default layout for your overview?',
   },
   dailyProfile: 'Daily flow', allProfile: 'Everything', profileChoice: 'Choose your features',
+  featureOff: (name: string) => `${name} is turned off.`, featureTurnOn: 'Turn on',
   featuresTitle: 'Features',
   featuresAbout: 'Turn off what you do not use to hide it from the menu, shortcuts and overview.',
   featureNames: {
