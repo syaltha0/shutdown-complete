@@ -646,11 +646,13 @@ button.hv-progress:disabled { cursor: default; }
 .hc-day[data-right]::after { left: 50%; right: 0; }
 .hc-n { position: relative; z-index: 1; }
 .hc-x { position: absolute; inset: 16%; z-index: 2; width: 68%; height: 68%; fill: none; stroke: var(--hue); stroke-width: 3; stroke-linecap: round; }
-.hc-x path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: hc-draw var(--t-emph, 320ms) var(--ease-out, ease-out) both; }
+/* the pen draws the X just made, not every X of the year whenever the page opens */
+.hc-x path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+:is(.hc-day:focus, .hc-today:focus) .hc-x path { animation: hc-draw var(--t-emph) var(--ease-out) both; }
 .hc-x path + path { animation-delay: 120ms; }
 @keyframes hc-draw { from { stroke-dashoffset: 1; } }
-:root[data-motion="reduce"] .hc-x path { animation: none; }
-@media (prefers-reduced-motion: reduce) { .hc-x path { animation: none; } }
+:root[data-motion="reduce"] .hc-x path { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .hc-x path { animation: none !important; } }
 .hc-legend { margin-top: 20px; }
 .hc-key { width: 18px; height: 18px; aspect-ratio: auto; cursor: default; }
 .hc-key .hc-x { inset: 2px; width: 14px; height: 14px; }

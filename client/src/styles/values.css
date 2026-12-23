@@ -18,7 +18,9 @@
 .vl-cell:not(:disabled):hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
 .vl-cell i { width: 18px; height: 18px; border: 1.5px solid var(--control); border-radius: 50%; transition: background-color var(--t-quick) var(--ease-out), border-color var(--t-quick) var(--ease-out); }
 .vl-cell[aria-pressed="true"] i { border-color: var(--hue); background: var(--hue); }
-:root[data-motion="reduce"] .vl-cell i { transition: none; }
+.vl-cell:focus[aria-pressed="true"] i { animation: vl-mark var(--t-move) var(--ease-spring); }
+@keyframes vl-mark { from { transform: scale(.5); } }
+:root[data-motion="reduce"] .vl-cell i { transition: none; animation: none !important; }
 .vl-count { color: var(--muted); text-align: right; font-size: 14px; }
 .vl-menu { justify-self: end; }
 .vl-empty { padding: 24px 0; }

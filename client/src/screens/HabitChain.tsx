@@ -97,11 +97,11 @@ export function HabitChain({ habits, chosen, onChoose, style, onStyle, today: t,
     </div>
     <p className="meta hc-rule">{C.rule}</p>
     {style === 'links' ? getRecent && <ChainLinks key={h.id} h={h} history={history} get={getRecent} today={t} onDay={onDay} onEdit={onEdit} /> : <>
-    {style === 'months' ? <div className="hm" onFocus={rove}>
+    {style === 'months' ? <div className="hm m-view" onFocus={rove}>
       {byMonth.map((month, m) => <span key={'m' + m} className="hm-month" aria-hidden="true" data-now={month[0].date.slice(0, 7) === t.slice(0, 7) || undefined} style={{ gridColumn: m + 2, gridRow: 1 }}>{fmtDay(month[0].date, { month: 'short' })}</span>)}
       {Array.from({ length: 31 }, (_, i) => <span key={'d' + i} className="hm-n num" aria-hidden="true" style={{ gridColumn: 1, gridRow: i + 2 }}>{i + 1}</span>)}
       {byMonth.flatMap((month, m) => month.map((d, i) => dayButton(d, { gridColumn: m + 2, gridRow: i + 2 })))}
-    </div> : <div className="hc-year" onFocus={rove}>{byMonth.map((month, m) => {
+    </div> : <div className="hc-year m-view" onFocus={rove}>{byMonth.map((month, m) => {
       const lead = (new Date(month[0].date + 'T12:00:00').getDay() - weekStart + 7) % 7;
       return <div className="hc-month" key={m}>
         <h3>{fmtDay(month[0].date, { month: 'long' })}</h3>
@@ -141,7 +141,7 @@ function ChainLinks({ h, history, get, today: t, onDay, onEdit }: Pick<Props, 'h
     for (const list = e.currentTarget.closest('ol'); (next = list!.querySelector<HTMLButtonElement>(`[data-date="${to}"]`))?.disabled;) to = shift(to, step);
     if (next) { e.preventDefault(); next.focus(); }
   };
-  return <div className="hl">
+  return <div className="hl m-view">
     <ol className="hl-list" onFocus={rove}>{rows.slice(0, shown).map(d => {
       const label = T.habitCellLabel(h.name, longDate(d.date), habitState(h, get(d.date), d.date)), locked = !planned(h, d.date);
       return <li key={d.date}><button className="hl-day" data-date={d.date} data-state={d.state} data-joined={d.joined || undefined} data-side={d.side || undefined} data-today={d.date === t || undefined}
