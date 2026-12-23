@@ -13,7 +13,14 @@ const EASE_MOVE = 'cubic-bezier(0.76, 0, 0.24, 1)';
 type Box = { x: number; y: number; w: number; h: number };
 const durations = { enter: 240, exit: 170, move: 320 } as const;
 
+let read: Partial<Record<keyof typeof durations, number>> | undefined;
+/** A duration token. Kept for the running task: read again between two animations it would restyle the page for every row. */
 function milliseconds(name: keyof typeof durations) {
+  if (!read) { read = {}; queueMicrotask(() => { read = undefined; }); }
+  return read[name] ??= readToken(name);
+}
+
+function readToken(name: keyof typeof durations) {
   const value = getComputedStyle(document.documentElement).getPropertyValue(`--t-${name}`).trim();
   const amount = Number.parseFloat(value);
   if (!Number.isFinite(amount)) return durations[name];

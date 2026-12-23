@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Print a habit's year as an A4 wall poster from the Chain view: done days are
   crossed, the rest are boxes to cross by hand.
 - The Markdown export includes the values each day was true to.
+- Ticking a habit, a task or a chain day answers two to four times faster on a
+  slow device: date formats and motion timings are no longer worked out anew
+  for every row.
 - The first days of a new account offer an example day made from the setup's
   answers.
 - Opening the address of a feature that is turned off says so and offers to

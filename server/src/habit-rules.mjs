@@ -1,6 +1,7 @@
 /** Pure habit eligibility shared by the browser and reminder service. */
 export const isHabit = h => h.kind === 'check' || h.trackAsHabit === true;
 export function ruleAt(h, date) {
+  if (!h.ruleHistory?.length) return h; // asked for every habit on every day of a year
   return [...(h.ruleHistory ?? [])].sort((a,b) => a.from.localeCompare(b.from)).find(r => date < r.from) ?? h;
 }
 export function planned(h, date) {

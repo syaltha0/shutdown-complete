@@ -97,7 +97,17 @@ export function quarterWeeks(id: string): string[] {
   return out;
 }
 
-export const fmtDay = (s: string, o: Intl.DateTimeFormatOptions) => o.day && (o.month === 'numeric' || o.month === '2-digit') ? numericDate(s) : parseISODate(s).toLocaleDateString(T().locale, o);
+// A formatter costs far more to make than to use, and a year of days asks for hundreds: one is kept per language and shape.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function formatter(o: Intl.DateTimeFormatOptions) {
+  const { locale } = T(), key = locale + JSON.stringify(o);
+  let f = formatters.get(key);
+  if (!f) formatters.set(key, f = new Intl.DateTimeFormat(locale, o));
+  return f;
+}
+export const fmtDay = (s: string, o: Intl.DateTimeFormatOptions) => o.day && (o.month === 'numeric' || o.month === '2-digit') ? numericDate(s) : written(parseISODate(s), o);
+// format() throws on a date that is none; the text around it should still show
+const written = (d: Date, o: Intl.DateTimeFormatOptions) => (Number.isNaN(d.getTime()) ? '—' : formatter(o).format(d));
 export const longDate = (s: string) => fmtDay(s, { weekday: 'long', day: 'numeric', month: 'long' });
 export const shortDate = (s: string) => fmtDay(s, { day: 'numeric', month: 'short' });
 export const weekdayShort = (s: string) => fmtDay(s, { weekday: 'short' });
