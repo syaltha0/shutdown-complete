@@ -197,14 +197,15 @@ try {
   await tile(second, 'habits').waitFor();
   assert.equal((await ids(second))[1], 'habits');
 
-  // Force an unrelated Settings write to win while Done is in flight.
+  // Force another device's Settings write, which took the same card away, to win while Done is in flight.
+  // (A write that leaves the layout alone is merged: tools/e2e/merge-devices.mjs.)
   await page.reload();
   await enter(page);
   await button(await menu(page, 'hello'), 'Hide card').click();
   const intercept = async route => {
     if (route.request().method() !== 'PUT') return route.continue();
     const { value } = await api.get('settings');
-    await api.put('settings', { ...value, homeScratchpad: 'Another device', startHour: 8 });
+    await api.put('settings', { ...value, home: { ...value.home, cards: value.home.cards.filter(card => card.id !== 'hello') }, homeScratchpad: 'Another device', startHour: 8 });
     await route.continue();
   };
   await page.route('**/api/doc/settings', intercept);
