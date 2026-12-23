@@ -52,7 +52,7 @@ export function HomeCardControls({ card, editor }: {
   const run = (action: () => void) => { setOpen(false); action(); };
   const target = editor.dragging?.target;
   const marker = target?.id === card.id ? `${target.axis}-${target.after ? 'after' : 'before'}` : undefined;
-  return <div className="home-card-controls" data-home-drop={marker} data-home-grabbed={editor.dragging?.id === card.id || undefined}>
+  return <div className="home-card-controls" data-home-drop={marker} data-home-grabbed={editor.dragging?.id === card.id || undefined} data-home-blocked={editor.blocked(card.id) || undefined}>
     <button type="button" className="btn ghost sm icon home-move" data-home-move aria-label={W.moveCard(title)}
       aria-describedby="home-move-help" aria-pressed={editor.move?.id === card.id}
       {...editor.handlePointer(card.id)}

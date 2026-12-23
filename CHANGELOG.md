@@ -53,6 +53,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   address has an account.
 - The habit chain and the values table are one Tab stop with arrow keys inside,
   not one stop per day.
+- The floating focus timer no longer flickers open and shut when the pointer
+  rests on its corner.
+- Dragging a card on the overview trades places with the card under it: nothing
+  else moves, the drop always lands, and cards that cannot take each other's
+  size step back while you drag.
 - The overview no longer cuts off the next action in a short, narrow window on
   the weekly review day.
 - Account link pages and published calendar feeds suppress referrers and caching.

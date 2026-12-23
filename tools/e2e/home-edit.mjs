@@ -22,7 +22,8 @@ const menu = async (page, id) => {
   await pop.waitFor();
   return pop;
 };
-const ids = page => page.locator('[data-home-card]').evaluateAll(es => es.map(e => e.dataset.homeCard));
+// in the order they are seen: while a card is dragged only its CSS order moves, not its element
+const ids = page => page.locator('[data-home-card]').evaluateAll(els => els.map((el, i) => [Number(getComputedStyle(el).order) || 0, i, el.dataset.homeCard]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]));
 const saved = (page, status = 200) => page.waitForResponse(response => response.url().endsWith('/api/doc/settings')
   && response.request().method() === 'PUT' && response.status() === status);
 const enter = async page => {
@@ -90,6 +91,7 @@ try {
   const habitsHandle = await handle(page, 'habits').boundingBox();
   const from = { x: habitsHandle.x + habitsHandle.width / 2, y: habitsHandle.y + habitsHandle.height / 2 };
   const to = { x: greeting.x + greeting.width * .22, y: greeting.y + greeting.height * .42 };
+  const traded = ['habits', 'hello', ...first.slice(2)];
   const marker = tile(page, 'hello').locator('[data-home-drop]');
   await page.mouse.move(from.x, from.y + 46);
   await page.mouse.down();
@@ -100,7 +102,7 @@ try {
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 5 });
   await marker.waitFor({ state: 'attached' });
-  assert.deepEqual(await ids(page), ['habits', ...first.filter(id => id !== 'habits')]);
+  assert.deepEqual(await ids(page), traded);
   assert.equal(await page.locator('.home-drag-ghost').count(), 1);
   await page.keyboard.press('Escape');
   await page.mouse.up();
@@ -113,8 +115,20 @@ try {
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 5 });
   await marker.waitFor();
+  const places = () => page.locator('[data-home-card]').evaluateAll(els => Object.fromEntries(els.map(el => { const r = el.getBoundingClientRect(); return [el.dataset.homeCard, [r.x, r.y, r.width, r.height].map(Math.round).join()]; })));
   await page.mouse.up();
-  assert.equal((await ids(page))[0], 'habits');
+  assert.deepEqual(await ids(page), traded);
+  // a tall and a medium card trade sizes too, across the grid, and no other card moves by a pixel
+  const was = await places(), todayBox = await tile(page, 'today').boundingBox(), grip = await handle(page, 'recent').boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(todayBox.x + todayBox.width / 2, todayBox.y + todayBox.height / 2, { steps: 12 });
+  assert.equal(await tile(page, 'streak').locator('[data-home-blocked]').count(), 1, 'a small card cannot take the chart: it steps back');
+  await page.mouse.up();
+  const now = await places();
+  assert.deepEqual([now.recent.split(',').slice(0, 1), now.today.split(',').slice(0, 1)], [was.today.split(',').slice(0, 1), was.recent.split(',').slice(0, 1)]);
+  for (const id of ['habits', 'hello', 'timeline', 'focus']) assert.equal(now[id].split(',').slice(0, 3).join(), was[id].split(',').slice(0, 3).join(), id + ' stays');
+  await button(page, 'Undo').click();
   assert.equal(await tile(page, 'habits').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
   await button(page, 'Undo').click();
   assert.deepEqual(await ids(page), first);

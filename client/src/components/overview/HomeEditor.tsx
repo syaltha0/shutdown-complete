@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { useSettings } from '../../App';
 import { same } from '../../lib/drafts';
-import { changeHomeCard, defaultHome, isHomeCard, moveHomeCard, resolveHome, type HomeCardId, type HomeEntry, type HomeLayout, type HomeSize, type HomeV1 } from '../../lib/homeLayout';
+import { canTrade, changeHomeCard, defaultHome, dropHomeCard, isHomeCard, resolveHome, type HomeCardId, type HomeEntry, type HomeLayout, type HomeSize, type HomeV1 } from '../../lib/homeLayout';
 import { useT } from '../../lib/i18n';
 import { setNavigationGuard } from '../../lib/router';
 import { prefersMotion } from '../../lib/motion';
@@ -37,9 +37,11 @@ interface PointerMove {
   ghost?: HTMLElement;
 }
 
-function findDropTarget(grid: HTMLElement, drag: PointerMove, x: number, y: number): DropTarget | undefined {
+function findDropTarget(grid: HTMLElement, drag: PointerMove, x: number, y: number, layout: HomeV1): DropTarget | undefined {
   for (const [id, rect] of drag.rects ?? []) {
     if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) continue;
+    if (id === drag.id) return undefined; // back over its own place: nothing moves
+    if (!canTrade(layout, drag.id, id)) return undefined; // shown dimmed: it has no form that fits there
     const inline = Math.abs(x - drag.startX) > Math.abs(y - drag.startY) && rect.width < grid.clientWidth - 1;
     const after = inline ? x >= rect.left + rect.width / 2 : y >= rect.top + rect.height / 2;
     return { id, after, axis: inline ? 'inline' : 'block' };
@@ -151,7 +153,7 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
     const index = cards.findIndex(card => card.id === id);
     const target = cards[index + offset];
     if (index < 0 || !target) return;
-    const next = moveHomeCard(source, id, target.id, offset > 0);
+    const next = dropHomeCard(source, id, target.id, offset > 0);
     if (preview) setMove({ id, preview: next });
     else { apply(next); highlight(id); }
     announce(next, id);
@@ -229,7 +231,7 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
       announce(source, drag.id, W.moveCancelled);
       return;
     }
-    const next = moveHomeCard(source, drag.id, target.id, target.after);
+    const next = dropHomeCard(source, drag.id, target.id, target.after);
     if (!same(visible(source), visible(next))) apply(next);
     announce(next, drag.id, W.dropped);
     focus(drag.id);
@@ -249,20 +251,20 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
       if (!drag.active) {
         announce(layout ?? seed, id, W.pickedUp);
         drag.rects = new Map([...grid.current.querySelectorAll<HTMLElement>(':scope > [data-home-card]')]
-          .filter(el => el.dataset.homeCard !== id && isHomeCard(el.dataset.homeCard ?? ''))
+          .filter(el => isHomeCard(el.dataset.homeCard ?? ''))
           .map(el => [el.dataset.homeCard as HomeCardId, el.getBoundingClientRect()]));
         drag.ghost = makeGhost(grid.current.querySelector(`[data-home-card="${id}"]`), event.clientX, event.clientY);
       }
       drag.active = true;
       moveGhost(drag.ghost, event.clientX, event.clientY);
-      const target = findDropTarget(grid.current, drag, event.clientX, event.clientY);
+      const target = findDropTarget(grid.current, drag, event.clientX, event.clientY, layout ?? seed);
       setDragging(current => current && same(current.target, target) ? current : { id, target });
       drag.target = target;
     },
     onPointerUp: (event: PointerEvent<HTMLButtonElement>) => {
       const drag = pointer.current;
       if (drag?.pointerId !== event.pointerId) return;
-      if (drag.active && grid.current) drag.target = findDropTarget(grid.current, drag, event.clientX, event.clientY);
+      if (drag.active && grid.current) drag.target = findDropTarget(grid.current, drag, event.clientX, event.clientY, layout ?? seed);
       stopPointer(true);
     },
     onPointerCancel: (event: PointerEvent<HTMLButtonElement>) => {
@@ -312,7 +314,9 @@ export function useHomeEditor(grid: RefObject<HTMLDivElement | null>) {
     session, layout, seed, future, customize, addCards, gallery, setGallery, start, close, apply, undo,
     conflict, reload: () => { if (future) close(); else start(); }, save, saving, busy, status, retry, visible, moveRelative,
     show, hide, resize, setOptions, move, moveKeys, cancelMove: () => setMove(undefined), dragging, handlePointer, announcement,
+    // the cards the dragged one cannot trade places with
+    blocked: (id: HomeCardId) => !!dragging && dragging.id !== id && !canTrade(layout ?? seed, dragging.id, id),
     // while a card is dragged, the layout as it would be if dropped now: the cards make room for it as it travels
-    preview: dragging?.target ? moveHomeCard(layout ?? seed, dragging.id, dragging.target.id, dragging.target.after) : undefined,
+    preview: dragging?.target ? dropHomeCard(layout ?? seed, dragging.id, dragging.target.id, dragging.target.after) : undefined,
   };
 }

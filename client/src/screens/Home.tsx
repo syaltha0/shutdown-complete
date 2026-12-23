@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flip, measure } from '../lib/motion';
 import { useWholeRows } from './useWholeRows';
 import { featureOn } from "../lib/model";
-import { defaultHome, packHome } from "../lib/homeLayout";
+import { defaultHome, packHome, stockPlaces } from "../lib/homeLayout";
 import { longDate } from "../lib/dates";
 import { useOverviewData } from "../components/overview/data";
 import "./Year.css";
@@ -45,10 +45,19 @@ export function Home() {
   const cards = editor.visible(editor.preview ?? layout ?? (session ? editor.seed : stock));
   // a saved layout is packed into full rows, so it stays symmetric whatever the sizes and order
   const cols = useHomeColumns();
-  const places = (layout || editor.preview) && cols > 1 ? packHome(cards, cols) : null;
+  const arranged = layout || editor.preview;
+  // cards that only traded places keep the stock arrangement, which also fits the window
+  const slots = arranged && cols === 12 ? stockPlaces(cards) : null;
+  const places = arranged && !slots && cols > 1 ? packHome(cards, cols) : null;
+  // the second row is a strip made for the day's line; another card in it gets a full row, and the page scrolls
+  const strip = !slots || cards[2].id === 'timeline';
+  const personal = !!layout && (!slots || !strip);
+  // While a card is dragged the elements stay in their order and only `order` moves them: a card taken out of the page
+  // and put back elsewhere loses the pointer that holds it, which ended the drag in mid-air.
+  const held = editor.dragging ? editor.visible(layout ?? editor.seed).map(card => cards.find(x => x.id === card.id) ?? card) : cards;
   // while editing, cards glide to their new place when they move, change size or another card leaves or arrives
   const boxes = useRef<ReturnType<typeof measure>>(new Map());
-  const arrangement = cards.map(card => `${card.id}:${card.size}:${places?.get(card.id)?.span ?? ''}`).join(',');
+  const arrangement = cards.map(card => `${card.id}:${card.size}:${places?.get(card.id)?.span ?? slots?.get(card.id) ?? ''}`).join(',');
   useLayoutEffect(() => {
     boxes.current = session ? flip(grid.current, 'data-home-card', boxes.current) : measure(grid.current, 'data-home-card');
   }, [arrangement, !!session, !!layout]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -86,17 +95,19 @@ export function Home() {
       </div>}
       <div
         ref={grid}
-        className={`home overview bento ${layout ? 'home-personal' : 'home-default'}${session ? ' home-editing' : ''}${featureOn(settings, "habits") ? "" : " no-habits"}${data.ready ? "" : " is-loading"}`}
+        className={`home overview bento ${personal || !strip ? 'home-personal' : 'home-default'}${strip ? '' : ' home-slots'}${session ? ' home-editing' : ''}${featureOn(settings, "habits") ? "" : " no-habits"}${data.ready ? "" : " is-loading"}`}
         aria-busy={data.ready ? undefined : true}
       >
-        {cards.map((card, order) => {
+        {held.map(card => {
+          const order = cards.indexOf(card);
           const def = homeRegistry[card.id];
           const content = data.ready ? <def.Render key={card.id} {...data} options={def.normalizeOptions(card.options)} size={layout || session ? card.size : undefined} /> : null;
           if (!layout && !session) return content ?? <section key={card.id} className={`panel ${def.className}`} />;
           const place = places?.get(card.id);
           return <CardShell key={card.id} card={card} title={def.title(T, card.options)} scrollLabel={layout ? def.title(T, card.options) : undefined}
-            style={place || session ? { ...(place && { gridColumn: `span ${place.span}`, gridRow: `span ${place.rows}` }), ['--i' as string]: order } : undefined}
-            className={layout ? undefined : card.id === 'today' ? 'b-open b-today' : def.className}
+            style={place || slots || session ? { ...(place && { gridColumn: `span ${place.span}`, gridRow: `span ${place.rows}` }), ...(slots && { gridArea: slots.get(card.id) }),
+              ...(editor.dragging && { order }), ['--i' as string]: order } : undefined}
+            className={arranged ? undefined : card.id === 'today' ? 'b-open b-today' : def.className}
             controls={session && <HomeCardControls card={card} editor={editor} />}>{content}</CardShell>;
         })}
         {!cards.length && <div className="empty home-empty">

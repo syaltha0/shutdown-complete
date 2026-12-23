@@ -37,8 +37,8 @@ export function Habits({ T, settings, day, update, B, recent, docOf, t, options 
     const measure = () => {
       if (window.matchMedia("(max-width: 860px)").matches) { setFit(Math.min(4, habits.length)); return; }
       const row = el.querySelector<HTMLElement>('.b-habit-row');
-      if (!row) return;
-      const h = row.getBoundingClientRect().height || 25, rows = Math.floor((el.clientHeight + 2) / h);
+      // with no row shown (the card was too short a moment ago) the usual height stands in, or it could never grow back
+      const h = row?.getBoundingClientRect().height || 25, rows = Math.floor((el.clientHeight + 2) / h);
       // otherwise n habit rows, the last one's bottom rule (1px) and the 20px "+n more" row must all fit
       setFit(rows >= habits.length ? habits.length : Math.max(0, Math.floor((el.clientHeight - 21) / h))); // no room for one: only "+n more"
     };

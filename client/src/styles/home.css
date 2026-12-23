@@ -417,7 +417,7 @@
 /* while editing, rows part a little more so each handle sits in the gap above its card, and the stock layout grows
    with its cards instead of squeezing them into the window */
 .home.overview.bento.home-editing { row-gap: 26px; }
-.home.overview.bento.home-editing.home-default { height: auto; min-height: 0; grid-template-rows: repeat(5, auto); }
+.home.overview.bento.home-editing.home-default { flex: none; height: auto; min-height: 0; grid-template-rows: minmax(150px, auto) minmax(92px, auto) repeat(2, minmax(136px, auto)) minmax(170px, auto); }
 .home-card-controls > .home-card-menu { border: 1px solid var(--control); border-radius: 999px; color: var(--muted); }
 .home-card:hover > .home-card-controls > .home-card-menu, .home-card-controls > .home-card-menu[aria-expanded="true"] { color: var(--text); border-color: var(--text); }
 /* no padding by height: a tall card is as high as the two rows beside it (its neighbours set them), and the
@@ -451,3 +451,12 @@
 .cd-card.lead { justify-content: space-between; }
 .cd-card.lead .cd-dots { grid-template-columns: repeat(7, 20px); grid-auto-rows: 20px; gap: 8px; }
 .cd-card.lead .cd-dots b { font-size: 12px; line-height: 20px; }
+
+/* The stock arrangement with its cards traded: the same rows as the stock overview, each card in its shell. */
+.home.overview.bento.home-default > .home-card { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.home.overview.bento.home-default.home-editing > .home-card { overflow: visible; }
+/* while a card is held, the ones it cannot trade places with step back */
+.home.bento.home-editing > .home-card { transition: opacity var(--t-ui) var(--ease-out); }
+.home.bento.home-editing > .home-card:has(> .home-card-controls[data-home-blocked]) { opacity: .38; }
+.home.overview.bento.home-personal.home-slots { grid-template-rows: minmax(150px, auto) minmax(190px, auto) repeat(2, minmax(130px, auto)) minmax(170px, auto); }
+.home.overview.bento.home-personal.home-slots > .home-card { min-height: 0; }

@@ -1,13 +1,13 @@
 // The stock overview's cards (in their default order) and the ones only added from the gallery.
 const stockSizes = {
-  hello: ['medium', 'wide'],
+  hello: ['medium', 'wide', 'tall'],
   habits: ['medium', 'wide', 'tall'],
-  timeline: ['wide', 'medium'],
+  timeline: ['wide', 'medium', 'tall'],
   today: ['tall', 'medium', 'wide'],
   focus: ['small', 'medium'],
   streak: ['small', 'medium'],
   ahead: ['tall', 'medium', 'wide'],
-  recent: ['medium', 'wide'],
+  recent: ['medium', 'wide', 'tall'],
   weeks: ['medium', 'wide', 'tall'],
 } as const;
 const gallerySizes = {
@@ -96,6 +96,34 @@ export function moveHomeCard(layout: HomeV1, id: HomeCardId, target: HomeCardId,
   if (index < 0) return layout;
   cards.splice(index + Number(after), 0, moving);
   return { ...layout, cards };
+}
+
+/** Whether two cards can trade places, each in the other's size. */
+export function canTrade(layout: HomeV1, id: HomeCardId, target: HomeCardId) {
+  const size = (card: HomeCardId) => layout.cards.find(x => x.id === card)?.size;
+  const takes = (card: HomeCardId, wanted?: string) => !!wanted && (homeSizes[card] as readonly string[]).includes(wanted);
+  return takes(id, size(target)) && takes(target, size(id));
+}
+
+/**
+ * A card dropped on another trades places with it: each takes the other's position and size, so every other card stays
+ * exactly where it is. The menu and the keyboard may also name a card that cannot take the other's size (a chart has no
+ * quarter-width form); then the one moves beside the other and the grid is packed anew.
+ */
+export function dropHomeCard(layout: HomeV1, id: HomeCardId, target: HomeCardId, after: boolean): HomeV1 {
+  const a = layout.cards.find(card => card.id === id), b = layout.cards.find(card => card.id === target);
+  if (!a || !b || a === b) return layout;
+  if (!canTrade(layout, id, target)) return moveHomeCard(layout, id, target, after);
+  return { ...layout, cards: layout.cards.map(card => card === a ? { ...b, size: a.size } : card === b ? { ...a, size: b.size } : card) };
+}
+
+// The stock overview's places on twelve columns: row start / column start / row end / column end.
+const stockSlots = ['1 / 1 / 2 / 8', '1 / 8 / 2 / 13', '2 / 1 / 3 / 13', '3 / 1 / 5 / 5', '3 / 5 / 4 / 8', '4 / 5 / 5 / 8', '3 / 8 / 5 / 13', '5 / 1 / 6 / 7', '5 / 7 / 6 / 13'];
+const stockShape = Object.values(stockSizes).map(sizes => sizes[0] as string);
+/** The stock places for a layout whose cards have the stock sizes in the stock order, whichever cards they are (so trading two keeps the whole arrangement); null for any other. */
+export function stockPlaces(cards: readonly { id: string; size: string }[]): Map<string, string> | null {
+  if (cards.length !== stockShape.length || cards.some((card, i) => card.size !== stockShape[i])) return null;
+  return new Map(cards.map((card, i) => [card.id, stockSlots[i]]));
 }
 
 /** Where a card sits in the packed grid: how many columns it spans and on how many rows. */
