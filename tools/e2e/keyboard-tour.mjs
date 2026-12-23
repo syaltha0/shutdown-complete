@@ -3,7 +3,7 @@ import { controls, tour } from './helpers/screen-tour.mjs';
 
 const failures = [];
 const roving = '[data-roving], [aria-describedby=year-heat-keys], [role=radiogroup] [role=radio]';
-await tour({ width: 1440, height: 900 }, ['en'], async (page, route) => {
+async function visit(page, route) {
   const problems = [];
   const total = await page.evaluate(selector => {
     window.tourStops = [...document.querySelectorAll(selector)].filter(el => {
@@ -115,7 +115,11 @@ await tour({ width: 1440, height: 900 }, ['en'], async (page, route) => {
     await original.dispose();
   }
 
-  if (problems.length) failures.push(route + '\n  ' + problems.join('\n  '));
-  else console.log('PASS', route);
-});
+  const label = page.viewportSize().width + 'px ' + route;
+  if (problems.length) failures.push(label + '\n  ' + problems.join('\n  '));
+  else console.log('PASS', label);
+}
+for (const [width, height] of [[1440, 900], [360, 740]]) {
+  await tour({ width, height }, ['en'], visit);
+}
 assert.equal(failures.length, 0, failures.join('\n'));

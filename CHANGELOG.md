@@ -41,6 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Keep keyboard focus clear of the fixed phone navigation bar.
 - Give small inline links a full touch target on narrow screens.
 - Keep arrow-key navigation within the Values and Habits grids at their edges.
 - Enlarge compact touch targets on 360px layouts and keep wide overview charts within their cards.
