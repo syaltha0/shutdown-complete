@@ -315,3 +315,38 @@ export async function undoCrossDayMove<T extends Interval & { id: string }>(args
   return { ok: false, reason: 'save-failed', rolledBack };
 }
 
+
+interface Settling extends Interval { id: string; kind?: string; source?: unknown }
+const LEAST = 15;
+/**
+ * Room for a block that was just moved or resized to `moved`: a neighbour it touches a little gives up that part, one it
+ * covers more moves down into free time (taking along only what is in its way). Appointments and calendar events keep
+ * their hour, and so does a pair that already overlapped; where nothing fits, the two stay side by side as before.
+ * Returns the new times of the neighbours that change, by id.
+ */
+export function makeRoom(blocks: readonly Settling[], moved: Interval & { id: string }, dayEnd: number): Map<string, Interval> {
+  const changes = new Map<string, Interval>(), later = new Map<string, Interval>();
+  const was = blocks.find((b) => b.id === moved.id);
+  const over = (a: Interval, b: Interval) => a.start < b.end && b.start < a.end;
+  const worth = (cut: number, length: number) => cut <= length / 2 && length - cut >= LEAST;
+  const others = blocks.filter((b) => b.id !== moved.id).sort((a, b) => a.start - b.start || a.end - b.end);
+  // what stays put: appointments, calendar events, and what shared its time with the block before
+  const fixed = others.filter((b) => b.kind === 'meeting' || b.source || (was && over(b, was)));
+  let edge = moved.end;
+  for (const b of others) {
+    if (fixed.includes(b) || b.end <= moved.start) continue;
+    const length = b.end - b.start;
+    if (b.start < moved.start && b.end <= moved.end && worth(b.end - moved.start, length)) {
+      changes.set(b.id, { start: b.start, end: moved.start });
+      continue;
+    }
+    if (b.start >= edge) break; // free time reached: everything after it stays
+    // the start is given up when that is little, else the whole block goes on after what is before it
+    const next = b.start >= moved.start && worth(edge - b.start, length) ? { start: edge, end: b.end } : { start: edge, end: edge + length };
+    if (next.end > dayEnd || fixed.some((x) => over(x, next))) return changes; // no room: side by side, as before
+    later.set(b.id, next);
+    edge = next.end;
+  }
+  for (const [id, time] of later) changes.set(id, time);
+  return changes;
+}

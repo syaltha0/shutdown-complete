@@ -67,6 +67,7 @@ export const day: typeof EnglishArea = {
   toT: (t) => `bitiş ${t}`,
   blockAria: (label, time, kind, crossed) => `${label}, ${time}, ${kind}${crossed ? ', üstü çizili' : ''}`,
   blockDragHelp: 'Taşımak için bloğu, süresini değiştirmek için kenarlarını sürükle. Alt+Yukarı/Aşağı bloğu 5 dakika kaydırır, Alt+Shift+Yukarı/Aşağı bitişini değiştirir. Dokunmatik ekranda basılı tut. İptal etmek için Escape tuşuna bas.',
+  blocksMadeRoom: (n) => n === 1 ? 'Blok taşındı, yanındaki yer açtı' : `Blok taşındı, ${n} blok yer açtı`,
   blockChanged: 'Blok saati değiştirildi',
   blockMoved: (label, a, b) => `${label}, ${a}–${b}`,
   dragHint: 'Zaman ayırmak için bu sütunda aşağı doğru sürükle',

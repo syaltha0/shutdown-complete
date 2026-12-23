@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from 'react';
 import { dragBlock, type BlockDragMode } from '../lib/blockDrag';
 import { offerUndo } from '../lib/undo';
-import { layoutBlocks } from '../lib/layout';
+import { layoutBlocks, makeRoom } from '../lib/layout';
 import { clock, clockHour, duration, getTimeFormat, minutesOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { IconRepeat } from '../components/Icons';
@@ -114,10 +114,13 @@ export function TimeGrid({
   const active = day.columns[last];
   const move = drag && 'id' in drag && drag.moved ? drag : null;
   const moveId = move?.id, moveStart = move?.start, moveEnd = move?.end;
+  // while a block is held, its neighbours already show where they would go
+  const room = useMemo(() => moveId === undefined || moveStart === undefined || moveEnd === undefined ? null
+    : makeRoom(active.blocks, { id: moveId, start: moveStart, end: moveEnd }, r1), [active.blocks, moveId, moveStart, moveEnd, r1]);
   const activeLayout = useMemo(() => {
     if (moveId === undefined || moveStart === undefined || moveEnd === undefined) return columnLayout(active.blocks);
-    return layoutBlocks(active.blocks.map(block => block.id === moveId ? { ...block, start: moveStart, end: moveEnd } : block));
-  }, [active.blocks, moveId, moveStart, moveEnd]);
+    return layoutBlocks(active.blocks.map(block => block.id === moveId ? { ...block, start: moveStart, end: moveEnd } : { ...block, ...room?.get(block.id) }));
+  }, [active.blocks, moveId, moveStart, moveEnd, room]);
   const floor = Math.max(r0, active.from ?? r0);
   const minuteAt = (clientY: number) => {
     const rect = bodyRef.current!.getBoundingClientRect();
@@ -166,10 +169,15 @@ export function TimeGrid({
     return () => { window.removeEventListener('keydown', cancel); cancelTouch.current?.(); };
   }, [day]);
 
-  function commit(d: EditDrag) {
+  /** `settle`: neighbours make room. Not for the keyboard, whose five-minute steps would eat a neighbour on the way past it. */
+  function commit(d: EditDrag, settle = true) {
     if (d.start === d.original.start && d.end === d.original.end) return;
+    const moves = settle ? makeRoom(active.blocks, { id: d.id, start: d.start, end: d.end }, r1) : new Map<string, { start: number; end: number }>();
+    const before = new Map(active.blocks.filter((b) => moves.has(b.id)).map((b) => [b.id, { start: b.start, end: b.end }]));
+    const put = (times: Map<string, { start: number; end: number }>) => { if (times.size) setBlocks((bs) => bs.map((b) => ({ ...b, ...times.get(b.id) })).sort((a, z) => a.start - z.start)); };
     onChange(d.id, { start: d.start, end: d.end });
-    offerUndo(T.blockChanged, () => onChange(d.id, { start: d.original.start, end: d.original.end }));
+    put(moves);
+    offerUndo(moves.size ? T.blocksMadeRoom(moves.size) : T.blockChanged, () => { onChange(d.id, { start: d.original.start, end: d.original.end }); put(before); });
   }
   function advance(d: EditDrag, x: number, y: number): EditDrag {
     const moved = d.moved || Math.hypot(x - d.x0, y - d.y0) >= 4;
@@ -238,7 +246,7 @@ export function TimeGrid({
     e.preventDefault();
     const times = dragBlock(b, e.shiftKey ? 'end' : 'move', e.key === 'ArrowUp' ? -5 : 5, floor, r1);
     if (times.start === b.start && times.end === b.end) return;
-    commit({ mode: 'move', id: b.id, original: b, ...times, moved: true, x0: 0, y0: 0, pointerId: -1 });
+    commit({ mode: 'move', id: b.id, original: b, ...times, moved: true, x0: 0, y0: 0, pointerId: -1 }, false);
     setAnnounce(T.blockMoved(b.label || T.untitledBlock, clock(times.start), clock(times.end)));
   }
 
@@ -313,7 +321,8 @@ export function TimeGrid({
                 {col.blocks.map((b) => {
                   const { lane, lanes } = layout.get(b.id)!;
                   const live = drag && 'id' in drag && drag.id === b.id && isActive && drag.moved ? drag : null;
-                  const start = live ? live.start : b.start, end = live ? live.end : b.end;
+                  const given = isActive ? room?.get(b.id) : undefined;
+                  const { start, end } = live ?? given ?? b;
                   const crossed = col.closedAt != null && b.end > col.closedAt;
                   const h = (end - start) * PPM;
                   const short = h < 44;

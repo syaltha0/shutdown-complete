@@ -165,7 +165,8 @@
   .day-screen > :not(.spread) { flex-shrink: 0; }
   .day-screen .spread { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .day-screen .page-left { overflow-y: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(min-content, 1fr); align-content: stretch; }
-  .day-screen .plan { align-self: stretch; min-height: 0; }
+  /* as tall as its hours: a short day in a tall window ends where it ends, with no empty strip under it */
+  .day-screen .plan { align-self: start; max-height: 100%; min-height: 0; }
   .day-screen .grid-wrap { min-height: 0; overflow: auto; border-radius: 0 0 var(--radius-card) var(--radius-card); }
   .day-screen .hours-head { position: sticky; top: 0; z-index: 4; background: var(--surface); }
   .day-screen .col-head { z-index: 6; }
@@ -253,3 +254,6 @@
 /* the numeric date (Settings → date format) sits beside the title, not on a line of its own */
 .day-title h1 { display: inline; }
 .day-title h1 + .meta { margin-left: 10px; vertical-align: 3px; }
+/* a block that makes room (or goes back) glides there; the one in the hand follows the pointer at once */
+.col.active .block:not(.dragging, .ghost) { transition: transform var(--t-press) var(--ease-out), top var(--t-ui) var(--ease-out), height var(--t-ui) var(--ease-out), left var(--t-ui) var(--ease-out), width var(--t-ui) var(--ease-out); }
+:root[data-motion="reduce"] .col.active .block:not(.dragging, .ghost) { transition: none; }

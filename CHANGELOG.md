@@ -58,6 +58,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Dragging a card on the overview trades places with the card under it: nothing
   else moves, the drop always lands, and cards that cannot take each other's
   size step back while you drag.
+- Moving a block onto another makes room instead of squeezing both to half
+  width: a small overlap shortens the neighbour, a larger one moves it into free
+  time. Appointments keep their hour, and one undo puts everything back.
 - The overview no longer cuts off the next action in a short, narrow window on
   the weekly review day.
 - Account link pages and published calendar feeds suppress referrers and caching.

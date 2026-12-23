@@ -71,6 +71,7 @@ export const day = {
   blockAria: (label: string, time: string, kind: string, crossed: boolean) =>
     `${label}, ${time}, ${kind}${crossed ? ', crossed out' : ''}`,
   blockDragHelp: 'Drag to move; drag either edge to resize. Alt+Up/Down moves 5 minutes; Alt+Shift+Up/Down changes the end. Hold to drag on touch. Escape cancels.',
+  blocksMadeRoom: (n: number) => n === 1 ? 'Block moved, the one beside it made room' : `Block moved, ${n} others made room`,
   blockChanged: 'Block time changed',
   blockMoved: (label: string, a: string, b: string) => `${label}, ${a} to ${b}`,
   dragHint: 'Drag down this column to block out time',
