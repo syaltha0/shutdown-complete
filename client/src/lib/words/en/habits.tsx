@@ -62,11 +62,11 @@ export const habits = {
     statOf: (done: number, total: number, unit: string) => `${done} of ${total} ${unit}`, unitDays: 'planned days', unitQuota: 'goal completions',
     statOut: (off: number, skipped: number) => `${off} not planned or paused · ${skipped} skipped`, statOutNone: 'no days left out',
     monthDetail: (done: number, total: number, running: boolean) => `${done} of ${total}${running ? ' · month not over yet' : ''}`,
-    archiveSummary: (n: number) => `Archive (${n})`, archiveEmpty: 'Nothing archived.', viewHistory: 'View history', hideHistory: 'Hide history',
+    archiveSummary: (n: number) => `Archive (${n})`, viewHistory: 'View history', hideHistory: 'Hide history',
     completions: (n: number) => n === 1 ? 'Completed once in the loaded history' : `Completed ${n} times in the loaded history`, bestWeek: 'Best week in this view',
     slotLabel: 'Time of day', slots: { morning: 'Morning', noon: 'Noon', evening: 'Evening', any: 'Any time' }, slotFilter: 'Time of day', slotAll: 'All day', slotNone: 'Any time',
     direction: 'Goal', build: 'Build it up', avoid: 'Keep it low', avoidLimit: 'At most (limit)', withinLimit: 'Stayed within the limit', withinLimitDone: 'Within the limit', overLimit: 'Over the limit',
-    limitOf: (n: number, unit: string) => `at most ${n}${unit ? ' ' + unit : ''}`, avoidTag: 'Avoid',
+    limitOf: (n: string) => `at most ${n}`, avoidTag: 'Avoid',
     cue: 'Reasons and cues', why: 'Why / who I want to be', after: 'After…', smallest: 'Smallest step', afterPh: 'After my morning coffee', smallestPh: 'Read one page',
     remindAdd: 'Add a time', remindRemove: (time: string) => `Remove ${time}`, remindList: 'Reminder times',
     export: 'Export', exportTitle: 'Export habits', exportFrom: 'From', exportTo: 'Through', exportArchived: 'Include archived habits', exportDownload: 'Download CSV', exportRows: (n: number) => `${n} rows`, exportMore: 'Page actions', exportEmpty: 'No habits to export.'

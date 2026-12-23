@@ -66,8 +66,10 @@ try {
     await p.screenshot({ path: `${shots}/values-${w}-${theme}.png`, fullPage: true });
   }
   await p.setViewportSize({ width: 1440, height: 900 });
+  const d = await doc('day:' + t); await api.put('day:' + t, { ...d, metrics: { ...d.metrics, deep: 1.5 } });
   await p.goto(s.url + '/shutdown'); const list = p.locator('.vl-today'); await list.waitFor();
   assert.equal(await list.locator('input:checked').count(), 1, 'the shutdown shows today');
+  assert.ok((await p.locator('.shutdown-summary').innerText()).includes('1,5'), 'amounts are written the Turkish way');
   await list.getByLabel('Ahlaklı davrandım').click();
   await until(async () => (await doc('day:' + t)).values, [waste.id, moral.id], 'and marks it');
   await p.screenshot({ path: `${shots}/shutdown-1440.png`, fullPage: true });

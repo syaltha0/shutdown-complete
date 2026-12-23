@@ -1,3 +1,4 @@
+import { amount } from '../lib/numbers';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { isHabit, planned, habitState } from '../lib/habits';
 import { RitualEditor } from '../components/RitualEditor';
@@ -175,8 +176,8 @@ export function Shutdown({ date }: { date: string }) {
               <div className="kpi" key={m.id}>
                 <div className="kpi-label">{m.name}</div>
                 <div className="kpi-value">{m.kind === 'check' ? (v === true ? T.yes : v === false ? T.no : <span className="muted">—</span>)
-                  : typeof v === 'number' ? <>{v}<small>{m.unit}</small></> : <span className="muted">—</span>}</div>
-                <div className="delta">{m.kind === 'number' && m.target != null ? T.targetLower(`${m.target} ${m.unit}`.trim()) : m.kind === 'check' ? T.todayLower : ' '}</div>
+                  : typeof v === 'number' ? <>{amount(v)}<small>{m.unit}</small></> : <span className="muted">—</span>}</div>
+                <div className="delta">{m.kind === 'number' && m.target != null ? T.targetLower(amount(m.target, m.unit)) : m.kind === 'check' ? T.todayLower : ' '}</div>
               </div>
             );
           })}

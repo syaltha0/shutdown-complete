@@ -39,6 +39,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   answers with an error page, a cut-off list or a task it cannot hand over.
 - Metrics no longer calls a planner begun this week behind on its goal for the
   days before it.
+- Amounts on the day, habits and shutdown screens follow the language: 1,5 in
+  Turkish.
 - The overview no longer cuts off the next action in a short, narrow window on
   the weekly review day.
 - Account link pages and published calendar feeds suppress referrers and caching.

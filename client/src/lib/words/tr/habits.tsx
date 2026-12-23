@@ -60,11 +60,11 @@ export const habits: typeof EnglishArea = {
     statOf: (done: number, total: number, unit: string) => `${total} ${unit} içinde ${done}`, unitDays: 'planlı gün', unitQuota: 'hedef tamamlama',
     statOut: (off: number, skipped: number) => `${off} gün planlı değil ya da duraklatılmış · ${skipped} gün atlandı`, statOutNone: 'hesap dışında kalan gün yok',
     monthDetail: (done: number, total: number, running: boolean) => `${total} içinde ${done}${running ? ' · ay henüz bitmedi' : ''}`,
-    archiveSummary: (n: number) => `Arşiv (${n})`, archiveEmpty: 'Arşivde bir şey yok.', viewHistory: 'Geçmişi gör', hideHistory: 'Geçmişi gizle',
+    archiveSummary: (n: number) => `Arşiv (${n})`, viewHistory: 'Geçmişi gör', hideHistory: 'Geçmişi gizle',
     completions: (n: number) => `Gösterilen dönemde ${n} kez tamamlandı`, bestWeek: 'Bu dönemdeki en iyi hafta',
     slotLabel: 'Günün saati', slots: { morning: 'Sabah', noon: 'Öğle', evening: 'Akşam', any: 'Gün boyu' }, slotFilter: 'Günün saati', slotAll: 'Tümü', slotNone: 'Gün boyu',
     direction: 'Amaç', build: 'Alışkanlık edin', avoid: 'Kaçın', avoidLimit: 'En fazla (sınır)', withinLimit: 'Sınırda kaldım', withinLimitDone: 'Sınırda kaldı', overLimit: 'Sınırı aştı',
-    limitOf: (n: number, unit: string) => `en fazla ${n}${unit ? ' ' + unit : ''}`, avoidTag: 'Kaçın',
+    limitOf: (n: string) => `en fazla ${n}`, avoidTag: 'Kaçın',
     cue: 'Neden ve ipuçları', why: 'Neden / olmak istediğim kişi', after: 'Şundan sonra…', smallest: 'En küçük adım', afterPh: 'Sabah kahvesinden sonra', smallestPh: 'Bir sayfa oku',
     remindAdd: 'Saat ekle', remindRemove: (time: string) => `${time} saatini kaldır`, remindList: 'Hatırlatma saatleri',
     export: 'Dışa aktar', exportTitle: 'Alışkanlıkları dışa aktar', exportFrom: 'Başlangıç', exportTo: 'Bitiş (dâhil)', exportArchived: 'Arşivlenmiş alışkanlıkları da ekle', exportDownload: 'CSV indir', exportRows: (n: number) => `${n} satır`, exportMore: 'Sayfa işlemleri', exportEmpty: 'Dışa aktarılacak alışkanlık yok.'

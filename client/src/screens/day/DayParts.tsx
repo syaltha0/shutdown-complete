@@ -1,3 +1,4 @@
+import { amount } from '../../lib/numbers';
 import { Pop } from '../../components/Pop';
 import { finishForecast, forecastText } from '../../lib/forecast';
 import { closeShutdown, emptyInbox, type InboxDoc } from '../../lib/model';
@@ -110,7 +111,7 @@ export function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: str
         {(allMetrics ? defs : defs.slice(0, 6)).map((m) => {
           const v = day.metrics[m.id];
           const hint = m.kind === 'number'
-            ? [m.target != null ? T.target(`${m.target} ${m.unit}`.trim()) : '', m.id === 'deep' ? T.plannedDeep(duration(deepPlanned)) : ''].filter(Boolean).join(' · ')
+            ? [m.target != null ? T.target(amount(m.target, m.unit)) : '', m.id === 'deep' ? T.plannedDeep(duration(deepPlanned)) : ''].filter(Boolean).join(' · ')
             : '';
           return (
             <div className={`metric-row${m.kind === 'check' ? ' metric-check' : ''}${hint ? ' metric-wide' : ''}`} key={m.id}>
