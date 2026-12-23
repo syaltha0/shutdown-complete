@@ -35,7 +35,7 @@ try {
       await page.emulateMedia({ media: null }); await page.setViewportSize({ width: 1440, height: 900 });
       console.log(`PASS print ${path} ${colorScheme}: ${pages} page${pages === 1 ? '' : 's'}`);
     }
-    for (const path of ['/week', '/month']) { await page.goto(server.url + path); assert.equal(await page.getByRole('button', { name: 'Yazdır ya da PDF olarak kaydet' }).isVisible(), true); }
+    for (const path of ['/week', '/month']) { await page.goto(server.url + path); await page.getByRole('button', { name: 'Yazdır ya da PDF olarak kaydet' }).waitFor({ timeout: 8000 }); }
     await context.close();
   }
   console.log('PASS print: week and month have a print button');

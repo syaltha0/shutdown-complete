@@ -5,8 +5,7 @@
   html, body, #root, .app, .canvas { height: auto !important; min-height: 0 !important; overflow: visible !important; display: block !important; }
   .canvas:not(.canvas-day) > * { max-width: none; }
 
-  .canvas:not(.canvas-day) .title-row:not(.home-title *) { display: flex !important; align-items: baseline; gap: 6mm; margin: 0 0 4mm; }
-  .canvas:has(.hc) .title-row { display: none !important; }
+  .canvas:not(.canvas-day, :has(.hc)) .title-row { display: flex !important; align-items: baseline; gap: 6mm; margin: 0 0 4mm; }
   .title-row h1 { font-size: 20pt; line-height: 1.2; }
   .title-row .sub { font-size: 10.5pt; }
 
