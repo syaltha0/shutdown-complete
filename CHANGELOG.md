@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Account link pages and published calendar feeds suppress referrers and caching.
 - CalDAV can read tasks with percent-encoded names and keeps multiget lookups within the requested list.
 - Malformed JSON gets a client error, and calendar publication options require boolean values.
+- First-account setup saves the owner, registration mode and legacy planner data together.
 
 ## [0.9.1] - 2026-12-20
 

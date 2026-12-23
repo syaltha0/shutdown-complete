@@ -92,12 +92,17 @@ export function authRoutes(app, {
     b.name = String(b.name || '').trim().slice(0, 80) || String(b.email).trim().split('@')[0].slice(0, 80);
     const weak = weakness(b.password, b.email, b.name);
     if (weak) return fail(c, `weak-${weak}`);
-    const user = db.users.create({ email: b.email, name: b.name, password: hashPassword(b.password), isAdmin: true, verified: true, lang: lang(b.lang) });
-    // a new server takes only invited people until its owner chooses otherwise in Settings > Server
-    db.meta.set('signups', MODES.has(b.signupMode) ? b.signupMode : 'invite');
-    const claimed = db.claimLegacy(user.id);
-    startSession(c, user, true);
-    return c.json({ ok: true, claimed });
+    const setup = db.transaction(() => {
+      // The body was awaited. The final check and writes share a database transaction.
+      if (db.users.count() > 0) return null;
+      const user = db.users.create({ email: b.email, name: b.name, password: hashPassword(b.password), isAdmin: true, verified: true, lang: lang(b.lang) });
+      // A new server takes only invited people until its owner chooses otherwise in Settings > Server.
+      db.meta.set('signups', MODES.has(b.signupMode) ? b.signupMode : 'invite');
+      return { user, claimed: db.claimLegacy(user.id) };
+    }, true);
+    if (!setup) return fail(c, 'done', 409);
+    startSession(c, setup.user, true);
+    return c.json({ ok: true, claimed: setup.claimed });
   });
 
   app.post('/api/auth/register', async (c) => {

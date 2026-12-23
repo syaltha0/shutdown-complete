@@ -38,7 +38,6 @@ export function openDb(file) {
   } catch (error) { db.close(); throw error; }
 
   const now = () => new Date().toISOString();
-  const hasLegacy = !!db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'docs'").get();
 
   const q = {
     metaGet: db.prepare('SELECT value FROM meta WHERE key = ?'),
@@ -502,12 +501,10 @@ export function openDb(file) {
     backupTo: (file) => db.exec(`VACUUM INTO '${String(file).replace(/'/g, "''")}'`),
     /** The first version kept one planner without accounts; the first account to be created takes it over. */
     claimLegacy(userId) {
-      if (!hasLegacy) return 0;
-      return tx(() => {
-        const n = db.prepare('INSERT OR IGNORE INTO user_docs (user_id, key, value, version, updated_at) SELECT ?, key, value, version, updated_at FROM docs').run(userId).changes;
-        db.exec('DROP TABLE docs');
-        return n;
-      });
+      if (!db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'docs'").get()) return 0;
+      const n = db.prepare('INSERT OR IGNORE INTO user_docs (user_id, key, value, version, updated_at) SELECT ?, key, value, version, updated_at FROM docs').run(userId).changes;
+      db.exec('DROP TABLE docs');
+      return n;
     },
   };
 }
