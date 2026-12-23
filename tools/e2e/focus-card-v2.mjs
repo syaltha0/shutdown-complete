@@ -201,7 +201,12 @@ try {
   await planDay(plan, [session(1, 30, { blockId: null, label: 'Unplanned focus', kind: null })]);
   const m0 = (await doc()).metrics?.deep ?? 0;
   await open();
-  await p.locator('.session-link').first().click();
+  const sessionLink = p.locator('.session-link').first();
+  await sessionLink.press('Enter');
+  await p.locator('.focus-sessions .bp-sheet input:focus').waitFor();
+  await p.keyboard.press('Escape');
+  check('Escape from the session block picker returns focus to its launcher', await sessionLink.evaluate(el => el === document.activeElement));
+  await sessionLink.press('Enter');
   await p.locator('.focus-sessions .bp-sheet').waitFor();
   await p.locator('.focus-sessions .bp-sheet').getByRole('option', { name: /Alpha now/ }).click();
   const linked = await until(async () => { const x = await doc(); return x.focus.sessions[0]?.blockId === 'pa' ? x : null; });

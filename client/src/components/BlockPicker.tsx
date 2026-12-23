@@ -71,7 +71,7 @@ type Entry = { key: string; id: string | null; block: Block | null; past: boolea
  * it. Arrow keys move, Enter chooses, Esc closes; the field is the combobox and the list its listbox.
  */
 export function BlockSheet({ blocks, value, nowMin, focusedMin, onChoose, onClose, title }: {
-  blocks: Block[]; value: string | null; nowMin: number; focusedMin: (b: Block) => number; onChoose: (id: string | null) => void; onClose: () => void; title?: string;
+  blocks: Block[]; value: string | null; nowMin: number; focusedMin: (b: Block) => number; onChoose: (id: string | null) => void; onClose: (restoreFocus: boolean) => void; title?: string;
 }) {
   const T = useT();
   const uid = useId();
@@ -111,7 +111,7 @@ export function BlockSheet({ blocks, value, nowMin, focusedMin, onChoose, onClos
   };
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     containOverlayTab(e.currentTarget, e);
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(true); return; }
     if (e.target !== input.current) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); move(active + 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(active - 1); }
@@ -121,10 +121,10 @@ export function BlockSheet({ blocks, value, nowMin, focusedMin, onChoose, onClos
   };
   const noMatch = !!q && !groups.some((g) => g.name !== 'free');
   return (
-    <div className="bp-sheet" role="dialog" aria-labelledby={`${uid}-title`} onKeyDown={onKeyDown} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) onClose(); }}>
+    <div className="bp-sheet" role="dialog" aria-labelledby={`${uid}-title`} onKeyDown={onKeyDown} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) onClose(false); }}>
       <div className="bp-top">
         <h3 id={`${uid}-title`}>{title ?? T.blockSheetTitle}</h3>
-        <button type="button" className="btn ghost sm bp-close" onClick={onClose}><IconX />{T.close}</button>
+        <button type="button" className="btn ghost sm bp-close" onClick={() => onClose(true)}><IconX />{T.close}</button>
       </div>
       <div className="bp-search">
         <svg className="bp-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>

@@ -159,6 +159,12 @@ export function Focus() {
   const [picking, setPicking] = useState(false);
   // a logged session being tied to a block afterwards
   const [linking, setLinking] = useState<string | null>(null);
+  const sessionLink = useRef<HTMLButtonElement>(null);
+  const sessionsHeading = useRef<HTMLHeadingElement>(null);
+  function closeSessionPicker(restoreFocus: boolean) {
+    setLinking(null);
+    if (restoreFocus) sessionLink.current?.focus({ preventScroll: true });
+  }
   const chipRef = useRef<HTMLButtonElement>(null);
   const closePicker = () => setPicking(false);
   // the chip is inert while the list is open, so focus goes back to it once the list has closed
@@ -461,11 +467,11 @@ export function Focus() {
         <FocusWidgets day={day} />
         <section className="panel focus-sessions" aria-labelledby="fs-h" data-anim>
           <header>
-            <h2 id="fs-h">{T.sessionsToday} <small className="session-count num">{T.sessionCount(sessions.length, duration(total))}</small></h2>
+            <h2 id="fs-h" ref={sessionsHeading} tabIndex={-1}>{T.sessionsToday} <small className="session-count num">{T.sessionCount(sessions.length, duration(total))}</small></h2>
             <a className="card-link" href={`/day/${today()}`} onClick={onLinkClick}>{T.nav.today}</a>
           </header>
           {linking && <BlockSheet blocks={blocks} value={sessions.find((x) => x.id === linking)?.blockId ?? null} nowMin={now} focusedMin={byBlock} title={T.linkSessionTitle}
-            onChoose={(id) => { const sid = linking; setLinking(null); void linkSession(settings, sid, id, T.freeFocus, key); }} onClose={() => setLinking(null)} />}
+            onChoose={(id) => { closeSessionPicker(false); sessionsHeading.current?.focus({ preventScroll: true }); void linkSession(settings, linking, id, T.freeFocus, key); }} onClose={closeSessionPicker} />}
           {sessions.length === 0 ? <div className="empty fs-empty">
             <div className="fs-empty-copy"><b>{T.noSessions}</b><span>{T.noSessionsHint}</span></div>
             {upcoming.length > 0 && <div className="fs-plan" aria-label={T.planNext}>
@@ -485,7 +491,7 @@ export function Focus() {
                   <div className="session" key={s.id}>
                     <span className="t num">{clock(st.getHours() * 60 + st.getMinutes())}–{clock(en.getHours() * 60 + en.getMinutes())}</span>
                     <span className="l" title={s.label || T.freeFocus}>{s.label || T.freeFocus}</span>
-                    {!s.blockId && blocks.length > 0 && <button type="button" className="session-link" onClick={() => setLinking(s.id)}>{T.linkToBlock}</button>}
+                    {!s.blockId && blocks.length > 0 && <button type="button" className="session-link" aria-haspopup="dialog" aria-expanded={linking === s.id} onClick={event => { sessionLink.current = event.currentTarget; setLinking(s.id); }}>{T.linkToBlock}</button>}
                     <span className="n num">{duration(s.minutes)}</span>
                     {(s.intent || s.note) && <span className="more">{[s.intent, s.note].filter(Boolean).join(' · ')}</span>}
                   </div>
