@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { assertSchemaVersion, migrateFile } from './migrate-sql.mjs';
 
 /** Whether a file is a planner database (it opens and has accounts). */
-export function isPlannerDb(file) {
+function isPlannerDb(file) {
   let d = null;
   try {
     d = new DatabaseSync(file, { readOnly: true });

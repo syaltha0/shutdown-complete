@@ -83,7 +83,7 @@ export const settings = {
     deleteOpen: 'Delete…',
     modeAbout: 'Who may create an account on this server.',
     domainsTitle: 'E-mail domains', domainsAny: 'Any address',
-    mailTitle: 'E-mail', mailReady: 'Ready', mailMissing: 'Not set up',
+    mailTitle: 'E-mail',
     announcementNone: 'None', noteNone: 'No note',
     invitesSummary: (n: number) => n ? `${n} active ${s(n, 'link', 'links')}` : 'No links',
     newLink: 'New link',

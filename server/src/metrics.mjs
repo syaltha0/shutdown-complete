@@ -6,7 +6,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 
 const digest = (s) => createHash('sha256').update(String(s)).digest();
 
-export const MIN_TOKEN = 24;
+const MIN_TOKEN = 24;
 
 export function metrics({ token, db, backups, dbFile, version, now = () => Date.now(), log = console.error }) {
   // the endpoint has no rate limit of its own, so a short token could be guessed: refuse to serve with one

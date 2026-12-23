@@ -83,7 +83,7 @@ export const settings: typeof EnglishArea = {
     deleteOpen: 'Sil…',
     modeAbout: 'Bu sunucuda kimlerin hesap açabileceği.',
     domainsTitle: 'E-posta alan adları', domainsAny: 'Her adres',
-    mailTitle: 'E-posta', mailReady: 'Hazır', mailMissing: 'Ayarlanmamış',
+    mailTitle: 'E-posta',
     announcementNone: 'Yok', noteNone: 'Not yok',
     invitesSummary: (n: number) => n ? `${n} etkin bağlantı` : 'Bağlantı yok',
     newLink: 'Yeni bağlantı',

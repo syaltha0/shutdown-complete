@@ -19,7 +19,7 @@ import {
   type ScheduleDraftInput,
 } from '../lib/scheduleDraft';
 
-export const DEFAULT_DRAFT_OPTIONS: ScheduleDraftOptions = {
+const DEFAULT_DRAFT_OPTIONS: ScheduleDraftOptions = {
   useCalibration: false,
   applyReserve: true,
   deepThreshold: 45,
