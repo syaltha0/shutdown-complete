@@ -13,6 +13,34 @@ try {
   await c.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: s.url }]);
   await c.route('**/api/**', async r => { await new Promise(x => setTimeout(x, 400)); await r.continue(); });
   const p = await c.newPage();
+  // The calendar menu is usable while the Day document is still loading.
+  {
+    const date = '2026-11-18';
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    const pattern = '**/api/doc/day%3A' + date;
+    const holdDay = async request => { await gate; await request.continue(); };
+    await p.route(pattern, holdDay);
+    try {
+      await p.goto(s.url + '/day/' + date);
+      const launcher = p.locator('.calendar-view > button');
+      const menu = p.locator('.calendar-menu:popover-open');
+      await launcher.press('Enter');
+      const focused = menu.getByRole('button', { name: 'Close', exact: true });
+      assert.equal(await focused.evaluate(el => el === document.activeElement), true, 'opening the Day menu while loading gives it focus');
+      release();
+      await p.locator('.day-screen .spread').waitFor();
+      assert.equal(await menu.count(), 1, 'the Day menu stays open after the document arrives');
+      assert.equal(await focused.evaluate(el => el === document.activeElement), true, 'loading does not take focus out of the Day menu');
+      await p.keyboard.press('Escape');
+      assert.equal(await launcher.evaluate(el => el === document.activeElement), true, 'Escape returns to the original Day launcher');
+      console.log('PASS the Day calendar menu survives loading');
+    } finally {
+      release();
+      await p.unroute(pattern, holdDay);
+    }
+  }
+
   const flashes = [];
   const probe = () => p.evaluate(() => [...document.querySelectorAll('.empty, .is-empty, [class*="empty"]')].filter(e => e.getClientRects().length && !e.closest('.skeleton')).map(e => (e.className + ' ' + (e.textContent || '').trim().slice(0, 50))));
   for (const [n, u] of Object.entries(routes)) {

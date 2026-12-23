@@ -41,6 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Keep the Day calendar menu open while the day finishes loading.
 - Keep focus in the destination when calendar navigation removes the active control.
 - Open the current revision and focus its block when jumping to the current time on Day.
 - Return keyboard focus when closing the block picker for a recorded focus session.

@@ -136,7 +136,7 @@ export function Day({ date }: { date: string }) {
   }
 
   const head = (
-    <div className="title-row day-title">
+    <div key="day-title" className="title-row day-title">
       <div>
         <h1>{title}</h1><time className="meta" dateTime={date}>{numericDate(date)}</time>
         <p className="sub">{day ? <Finding day={day} isToday={isToday} past={date < t} onJump={jumpToCurrentBlock} /> : ' '}</p>
