@@ -29,7 +29,7 @@ export function InboxTriage({ ids, items, lists, update, onPlan, onRemove, onClo
   const card = useRef<HTMLDivElement>(null), busy = useRef(false);
   const current = useUndoOffer(), seen = useRef(current?.id);
   // only what was decided in this card is offered back here
-  const offer = current && current.id !== seen.current ? current : null;
+  const offer = current && !current.undone && current.id !== seen.current ? current : null;
   // a task that is gone meanwhile (deleted on another device) is passed over
   const at = (i: number) => items.find((t) => t.id === ids[i]);
   useEffect(() => { if (idx < ids.length && !at(idx)) setIdx((i) => Math.max(i, idx + 1)); }, [idx, items]); // eslint-disable-line react-hooks/exhaustive-deps

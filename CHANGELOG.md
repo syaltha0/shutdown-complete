@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Print a habit's year as an A4 wall poster from the Chain view: done days are
   crossed, the rest are boxes to cross by hand.
 - The Markdown export includes the values each day was true to.
+- Ctrl+Z goes on after the note has gone: it steps back through the last twenty
+  changes of the past ten minutes and says what it put back.
 - Ticking a habit, a task or a chain day answers two to four times faster on a
   slow device: date formats and motion timings are no longer worked out anew
   for every row.
@@ -27,6 +29,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Edits made at the same time on two devices are merged when they touch
   different things; you are asked only when both changed the same one.
+- Opening the same day on two devices no longer makes a conflict out of the
+  weekly schedule's blocks.
 - A focus phase that ends while the planner is open in several tabs or devices
   is logged and announced once.
 - The server stops cleanly on `docker stop`: open requests finish and the

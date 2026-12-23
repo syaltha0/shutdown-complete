@@ -20,7 +20,7 @@
   season and the week's events, what this week is for, and which days each item goes on. A quiet reminder on
   Monday and Tuesday.
 - **On a phone** — swipe sideways between days, weeks and months; hold a block for a moment to move it.
-- **Keyboard shortcuts** (press `?`) and **undo** for anything deleted (the note at the bottom, or Ctrl+Z).
+- **Keyboard shortcuts** (press `?`) and **undo** for anything deleted or changed (the note at the bottom, or Ctrl+Z, step by step).
 - **Focus** — a pomodoro timer that runs inside your blocks, or **Flowtime**, which counts up and gives a break in proportion to the work. A finished session is logged on the day, and time spent
   in a deep-focus block is added to your *Deep focus* metric by itself.
 - **Tasks** — task lists of your own plus Today, Next 7 days, Important, In progress and Completed: start and due

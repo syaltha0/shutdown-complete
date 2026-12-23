@@ -102,6 +102,6 @@ export const shared = {
 
   // more sheet, tour
   more: 'More', close: 'Close',
-  undo: 'Undo', deleted: (what: string) => `Deleted: ${what}`, metricWord: 'metric',
+  undo: 'Undo', undone: (what: string) => `Put back: ${what}`, deleted: (what: string) => `Deleted: ${what}`, metricWord: 'metric',
   needsAttention: (n: number) => (n === 1 ? '1 thing waits for you in Server settings' : `${n} things wait for you in Server settings`),
 };

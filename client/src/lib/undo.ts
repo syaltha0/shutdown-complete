@@ -1,35 +1,62 @@
 import { useSyncExternalStore } from 'react';
 
-// Undo for deletions: whatever was just removed (a block, a task, a template…) can be put back for a few seconds,
-// from the note at the bottom of the screen or with Ctrl+Z (⌘Z). Only the latest deletion is kept.
+// Undo: whatever was just removed or changed (a block, a task, a template…) can be put back from the note at the
+// bottom of the screen for a few seconds. Ctrl+Z (⌘Z) goes on working after the note has gone, step by step through
+// the last changes of this visit; it then says what it put back, as that may be on another screen.
 
-interface Offer { id: number; message: string; restore: () => void; until: number; action?: string }
+interface Offer {
+  id: number;
+  message: string;
+  restore: () => void;
+  /** how long the note stays */
+  until: number;
+  at: number;
+  /** a button that does something else than undo ("Turn on"); the keyboard leaves it alone */
+  action?: string;
+  /** the note only tells that this was put back */
+  undone?: true;
+}
 
 const WINDOW = 8000;
+const STEPS = 20;
+const REMEMBERED = 10 * 60_000;
 let current: Offer | null = null;
+let past: Offer[] = [];
 let n = 0;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-/** Something was deleted: offer to put it back. `restore` must re-insert it into the latest state, not overwrite it. */
-export const offerUndo = (message: string, restore: () => void, windowMs = WINDOW) => show(message, restore, windowMs);
-/** Something the person should know, with one thing to do about it (`action` names the button). Ctrl+Z leaves it alone. */
-export const offerAction = (message: string, action: string, run: () => void) => show(message, run, WINDOW, action);
+/** Something was deleted or changed: offer to put it back. `restore` must work on the latest state, not overwrite it. */
+export const offerUndo = (message: string, restore: () => void, windowMs = WINDOW) => { past = [...past, show({ message, restore }, windowMs)].slice(-STEPS); };
+/** Something the person should know, with one thing to do about it (`action` names the button). */
+export const offerAction = (message: string, action: string, run: () => void) => { show({ message, restore: run, action }, WINDOW); };
 
-function show(message: string, restore: () => void, windowMs: number, action?: string) {
-  const offer = { id: ++n, message, restore, until: Date.now() + windowMs, action };
+function show(what: Pick<Offer, 'message' | 'restore' | 'action' | 'undone'>, windowMs: number) {
+  const offer: Offer = { ...what, id: ++n, at: Date.now(), until: Date.now() + windowMs };
   current = offer;
   emit();
   window.setTimeout(() => { if (current === offer) { current = null; emit(); } }, windowMs);
+  return offer;
 }
 
-/** Puts back the latest deletion, if it is still on offer. */
-export function undo(byKey = false) {
+/** The note's button: does what the note offers, if it is still there. */
+export function undo() {
   const o = current;
-  if (!o || Date.now() > o.until || (byKey && o.action)) return false;
+  if (!o || o.undone || Date.now() > o.until) return false;
   current = null;
+  past = past.filter((x) => x !== o);
   emit();
   o.restore();
+  return true;
+}
+
+/** Ctrl+Z: puts back the latest change not yet put back, and says which. */
+export function undoStep() {
+  past = past.filter((o) => Date.now() - o.at < REMEMBERED);
+  const o = past.pop();
+  if (!o) return false;
+  o.restore();
+  show({ message: o.message, restore: () => {}, undone: true }, 3000);
   return true;
 }
 

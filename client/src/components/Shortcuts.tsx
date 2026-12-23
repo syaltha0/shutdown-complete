@@ -6,7 +6,7 @@ import { useT } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { useSettings } from '../App';
 import { featureOn } from '../lib/model';
-import { dismissUndo, undo, useUndoOffer } from '../lib/undo';
+import { dismissUndo, undo, undoStep, useUndoOffer } from '../lib/undo';
 import { prefersMotion } from '../lib/motion';
 
 // Keyboard shortcuts for the planner, and the note that offers to undo a deletion.
@@ -39,9 +39,9 @@ export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (paletteRef.current) return;
-      // undo a deletion: Ctrl+Z / ⌘Z, unless a text field is undoing its own typing
+      // undo step by step: Ctrl+Z / ⌘Z, unless a text field is undoing its own typing
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') {
-        if (!typing(e.target) && undo(true)) e.preventDefault();
+        if (!typing(e.target) && undoStep()) e.preventDefault();
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || typing(e.target)) return;
@@ -142,8 +142,8 @@ function UndoNote() {
   if (!offer) return leaving ? <div className="undo-note is-leaving" aria-hidden="true" inert key={leaving.id}><span>{leaving.message}</span></div> : null;
   return (
     <div className="undo-note" role="status" key={offer.id}>
-      <span>{offer.message}</span>
-      <button type="button" className="btn" onClick={() => undo()}>{offer.action ?? T.undo}</button>
+      <span>{offer.undone ? T.undone(offer.message) : offer.message}</span>
+      {!offer.undone && <button type="button" className="btn" onClick={() => undo()}>{offer.action ?? T.undo}</button>}
       <button type="button" className="btn ghost icon" aria-label={T.close} onClick={dismissUndo}><IconX /></button>
     </div>
   );

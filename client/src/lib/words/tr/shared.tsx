@@ -100,6 +100,6 @@ export const shared: typeof EnglishArea = {
   chartBars: (count: string, first: string, last: string, highest: string) => `${first} – ${last} arasında ${count} çubuk; en yüksek ${highest}`,
 
   more: 'Daha fazla', close: 'Kapat',
-  undo: 'Geri al', deleted: (what) => `Silindi: ${what}`, metricWord: 'metrik',
+  undo: 'Geri al', undone: (what) => `Geri alındı: ${what}`, deleted: (what) => `Silindi: ${what}`, metricWord: 'metrik',
   needsAttention: (n) => `Sunucu ayarlarında ilgilenmen gereken ${n} konu var`,
 };

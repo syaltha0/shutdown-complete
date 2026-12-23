@@ -86,7 +86,7 @@ try {
   await shot(page, 'undo');
   await page.keyboard.press('Control+z');
   await wait(1200);
-  check('Ctrl+Z puts the block back', (await doc(`day:${D}`)).columns.at(-1).blocks.some((b) => b.label === 'Design review') && !(await page.locator('.undo-note').count()));
+  check('Ctrl+Z puts the block back', (await doc(`day:${D}`)).columns.at(-1).blocks.some((b) => b.label === 'Design review') && (await page.locator('.undo-note').innerText()).startsWith('Put back'));
   const firstTask = (await doc(`day:${D}`)).tasks[0];
   await page.getByRole('button', { name: `Remove ${firstTask.text}` }).click();
   await page.locator('.undo-note').getByRole('button', { name: 'Undo' }).click();
