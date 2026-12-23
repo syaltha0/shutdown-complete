@@ -34,7 +34,19 @@ try {
    const box=await panel.boundingBox(), pill=await root.boundingBox();
    check('one body: details inside the pill, all on screen',box.x>=pill.x-1 && box.x+box.width<=pill.x+pill.width+1 && box.y>=pill.y-1 && pill.x>=12 && pill.x+pill.width<=width-12 && pill.y>=0 && pill.y+pill.height<=900);
    check('phone tab clearance',width!==390 || pill.y+pill.height<=824);
-   await p.mouse.move(0,0);check('leave closes',await trigger.getAttribute('aria-expanded')==='false');
+   await p.mouse.move(0,0);await p.waitForTimeout(260);check('leave closes',await trigger.getAttribute('aria-expanded')==='false');
+   if(width!==390){ // shrunk to its ring, a pointer resting anywhere on it opens it once: the growing corner must not chase it away
+    await trigger.hover();await root.locator('.mt-compact').click();await p.mouse.move(0,0);await p.waitForTimeout(350);
+    await root.evaluate(el=>{window.flips=0;window.flipWatch=new MutationObserver(l=>{window.flips+=l.length;});window.flipWatch.observe(el,{attributes:true,attributeFilter:['data-open']});});
+    const ring=await root.boundingBox();
+    for(const [dx,dy] of [[6,6],[14,1],[ring.width-6,6],[ring.width-14,14]]){
+     await p.evaluate(()=>{window.flips=0;});await p.mouse.move(ring.x+dx,ring.y+dy);await p.waitForTimeout(500);
+     check('a resting pointer opens the ring at most once',await p.evaluate(()=>window.flips)<=1);
+     await p.mouse.move(0,0);await p.waitForTimeout(350);
+    }
+    await p.evaluate(()=>window.flipWatch.disconnect());
+    await trigger.hover();await root.locator('.mt-compact').click();await p.mouse.move(0,0);await p.waitForTimeout(260);await p.evaluate(()=>document.activeElement?.blur());
+   }
    await trigger.focus();check('keyboard opens',await trigger.getAttribute('aria-expanded')==='true');
    await p.keyboard.press('Escape');check('Escape closes',await trigger.getAttribute('aria-expanded')==='false');
    await trigger.tap();check('touch opens',await trigger.getAttribute('aria-expanded')==='true');
@@ -84,14 +96,14 @@ try {
     check(`${lc} drag settles in ${c}`,await at(c));
     check(`${lc} corner ${c} remembered`,await stored()===c);
     check('a drag does not leave the card open',await trigger.getAttribute('aria-expanded')==='false');
-    await p.mouse.move(700,450);
+    await p.mouse.move(700,450);await p.waitForTimeout(400);
     await p.screenshot({path:`${dir}/${lang}-corner-${c}.png`});
     await trigger.hover();
     const pill=await root.boundingBox(),box=await p.locator('.mt-panel').boundingBox(),row=await p.locator('.mt-row').boundingBox();
     check(`${c}: details open ${c[0]==='t'?'below':'above'} the pill row`,c[0]==='t'?box.y>=row.y+row.height-1:box.y+box.height<=row.y+1);
     check(`${c}: open card fits the screen at 300 px`,pill.x>=0&&pill.y>=0&&pill.x+pill.width<=1440&&pill.y+pill.height<=900&&Math.abs(pill.width-300)<=1);
     await p.screenshot({path:`${dir}/${lang}-corner-${c}-open.png`});
-    await p.mouse.move(700,450);
+    await p.mouse.move(700,450);await p.waitForTimeout(400);
    }
    await dragTo(1320,120);await p.waitForTimeout(100);
    await p.reload();await root.waitFor();
@@ -143,7 +155,7 @@ try {
    const size=async()=>{const r=await root.boundingBox();return {w:Math.round(r.width),h:Math.round(r.height),right:Math.round(r.x+r.width),bottom:Math.round(r.y+r.height)};};
    await trigger.hover();
    await p.locator('.mt-compact').click();
-   await p.mouse.move(700,450);
+   await p.mouse.move(700,450);await p.waitForTimeout(400);
    check('minimize: 44 px circle in the corner it was in',JSON.stringify(await size())==='{"w":44,"h":44,"right":1416,"bottom":876}');
    check('minimize: remembered on this device',await flag()==='1');
    check('minimize: no number or pause button, ring stays',!(await p.locator('.mt-pause').isVisible())&&!(await root.locator('.mt-trigger b').isVisible())&&await root.locator('svg.ring').isVisible());
@@ -157,7 +169,7 @@ try {
    await trigger.hover();
    check('hover brings the full card back (300 px)',(await size()).w===300&&await trigger.getAttribute('aria-expanded')==='true');
    await p.screenshot({path:`${dir}/${lang}-compact-open.png`});
-   await p.mouse.move(700,450);
+   await p.mouse.move(700,450);await p.waitForTimeout(400);
    check('leaving shrinks it again',(await size()).w===44);
    await trigger.focus();
    check('keyboard focus opens it',(await size()).w===300&&await trigger.getAttribute('aria-expanded')==='true');
@@ -172,7 +184,7 @@ try {
    const c0=await trigger.boundingBox();await p.mouse.move(c0.x+22,c0.y+22);
    const r=await trigger.boundingBox();const sx=r.x+r.width/2,sy=r.y+r.height/2;
    await p.mouse.move(sx,sy);await p.mouse.down();for(let i=1;i<=6;i++) await p.mouse.move(sx-1200*i/6,sy-700*i/6);await p.mouse.up();
-   await p.mouse.move(700,450);
+   await p.mouse.move(700,450);await p.waitForTimeout(400);
    const moved=await size();
    check('the circle drags to another corner',(await p.evaluate(()=>localStorage.getItem('sc-mini-corner')))==='tl'&&moved.w===44&&moved.right===124);
    // a phone: the circle sits at the right edge; open it is full width

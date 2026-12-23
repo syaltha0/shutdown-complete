@@ -242,6 +242,28 @@ function FocusMiniPanel({ a, docKey, count, blocks }: { a: FocusActive; docKey: 
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, []);
+  // The mouse is judged by the card's rectangle, never by enter and leave alone: while the ring grows into the card its
+  // rounded corner slips from under a resting pointer, which read as leaving, closed it, and opened it again without end.
+  // `hushed`: shrunk by its button with the pointer still on it; it opens again only after the pointer has been away.
+  const hushed = useRef(false);
+  useEffect(() => {
+    let timer = 0;
+    const within = (e: PointerEvent) => {
+      const r = root.current?.getBoundingClientRect();
+      return !!r && e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4;
+    };
+    const away = () => { timer ||= window.setTimeout(() => { timer = 0; if (!root.current?.contains(document.activeElement)) setOpen(false); }, 140); };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || press.current?.moved) return;
+      if (within(e)) { window.clearTimeout(timer); timer = 0; return; }
+      hushed.current = false;
+      if (root.current?.dataset.open === 'true') away();
+    };
+    const gone = (e: PointerEvent) => { if (e.pointerType === 'mouse') away(); }; // out of the window
+    window.addEventListener('pointermove', move, { passive: true });
+    document.documentElement.addEventListener('pointerleave', gone);
+    return () => { window.clearTimeout(timer); window.removeEventListener('pointermove', move); document.documentElement.removeEventListener('pointerleave', gone); };
+  }, []);
   // after a drop the card is already at its new corner: slide it in from where it was let go
   useLayoutEffect(() => {
     const from = settleFrom.current, el = root.current;
@@ -273,7 +295,7 @@ function FocusMiniPanel({ a, docKey, count, blocks }: { a: FocusActive; docKey: 
   const togglePause = () => a.pausedLeft == null ? pauseFocus(docKey) : resumeFocus(docKey);
   const shrink = (on: boolean) => {
     setCompact(on); saveCompact(on);
-    if (on) { suppressed.current = true; trigger.current?.focus(); setOpen(false); }
+    if (on) { suppressed.current = true; hushed.current = true; trigger.current?.focus({ preventScroll: true }); setOpen(false); }
   };
   const place = (c: Corner) => { setCorner(c); saveCorner(c); };
 
@@ -340,8 +362,7 @@ function FocusMiniPanel({ a, docKey, count, blocks }: { a: FocusActive; docKey: 
   );
   const atTop = corner[0] === 't';
   return <div ref={root} className={`mini-timer phase-${a.phase}${flash ? ' mt-flash' : ''}`} data-open={open} data-v={atTop ? 'top' : 'bottom'} data-h={corner[1] === 'l' ? 'left' : 'right'} data-dragging={dragging} data-compact={compact}
-    onPointerEnter={e => { if (e.pointerType === 'mouse' && !press.current?.moved) { suppressed.current = false; setOpen(true); } }}
-    onPointerLeave={e => { if (e.pointerType === 'mouse' && !root.current?.contains(document.activeElement)) setOpen(false); }}
+    onPointerEnter={e => { if (e.pointerType === 'mouse' && !press.current?.moved && !hushed.current) { suppressed.current = false; setOpen(true); } }}
     onFocus={() => { if (!suppressed.current) setOpen(true); }}
     onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) { suppressed.current = false; setOpen(false); } }}
     onKeyDown={e => {

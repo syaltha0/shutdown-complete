@@ -17,7 +17,8 @@
 .mini-timer[data-h="left"] { right: auto; left: calc(var(--rail-width, 56px) + 24px); }
 .mini-timer[data-v="top"] { bottom: auto; top: 24px; }
 /* shrunk to a ring: only the phase ring stays; hover, focus or a tap brings the whole card back */
-.mini-timer[data-compact="true"]:not([data-open="true"]) { width: 44px; border-radius: 999px; }
+/* 22px, not 999: a radius that large stays an ellipse for most of the way while the ring grows into the card */
+.mini-timer[data-compact="true"]:not([data-open="true"]) { width: 44px; border-radius: 22px; }
 .mini-timer[data-compact="true"]:not([data-open="true"]) .mt-row { position: relative; padding: 3px; }
 .mini-timer[data-compact="true"]:not([data-open="true"]) .mt-trigger { position: absolute; inset: 0; border-radius: 999px; }
 .mini-timer[data-compact="true"]:not([data-open="true"]) :is(.mt-trigger > *, .mt-pause) { display: none; }
