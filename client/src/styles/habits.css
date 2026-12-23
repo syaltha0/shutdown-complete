@@ -692,3 +692,26 @@ button.hv-progress:disabled { cursor: default; }
 :root[data-motion="reduce"] .hl-day svg { animation: none; }
 @media (prefers-reduced-motion: reduce) { .hl-day svg { animation: none; } }
 @media (max-width: 640px) { .hc-figure strong { font-size: 32px; } .hc-today { margin-left: 0; width: 100%; justify-content: center; } }
+
+/* The year on one upright A4 page for the wall: done days are crossed, the ones to come are empty boxes to cross by hand. */
+@media print {
+  @page chain { size: A4 portrait; margin: 9mm; }
+  .hc { page: chain; margin: 0; }
+  .habits-v2 :is(.hv-summary, .hv-toolbar), .hc :is(.hc-head, .hc-summary, .hc-rule, .hc-legend), .undo-note { display: none !important; }
+  .print-only.hc-poster { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 6mm; margin: 0 0 4mm; font-size: 22pt; line-height: 1.15; }
+  .hc-poster b { font-weight: 500; overflow-wrap: anywhere; }
+  .hc-poster span { grid-row: 2; grid-column: 1 / -1; font-size: 10pt; color: #3d3d3d; }
+  .hc-year { grid-template-columns: repeat(3, 1fr); gap: 5mm 7mm; }
+  .hc-month { break-inside: avoid; }
+  .hc-grid { row-gap: 0; }
+  .hc-day { height: 7.4mm; aspect-ratio: auto; }
+  .hc-x { height: 80%; inset: 10% 0; width: 100%; }
+  .hc-day, .hc .hc-day[data-state] { outline: 0; box-shadow: inset 0 0 0 .25mm #b5b5b5; border-radius: 0; background: none; color: #555; opacity: 1; }
+  .hm { max-width: none; margin: 0; grid-template-columns: 0 repeat(12, 1fr); }
+  .hm-n { display: none; }
+  .hm .hc-day { width: 100%; max-width: none; height: 8mm; aspect-ratio: auto; }
+  .hm .hc-n { display: block; position: absolute; top: .6mm; left: 1mm; font-size: 6.5pt; }
+  .hm .hc-day[data-state]::before { display: none; }
+  .hm .hc-day[data-left]::before { display: block; }
+  .hc-day[data-today] .hc-n { font-weight: 400; }
+}

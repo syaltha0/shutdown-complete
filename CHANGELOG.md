@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Habits has a Chain view: a year of joined X marks as a wall calendar or
   as month columns, or your recent days as a vertical chain of links that
   breaks where you missed a day.
+- Print a habit's year as an A4 wall poster from the Chain view: done days are
+  crossed, the rest are boxes to cross by hand.
+- The Markdown export includes the values each day was true to.
 - The first days of a new account offer an example day made from the setup's
   answers.
 - Opening the address of a feature that is turned off says so and offers to

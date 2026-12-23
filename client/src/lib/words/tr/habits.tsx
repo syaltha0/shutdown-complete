@@ -96,5 +96,6 @@ export const habits: typeof EnglishArea = {
     links: 'Halkalar',
     addLink: 'Bugünün halkasını ekle',
     older: 'Daha eski günleri göster',
+    print: 'Bu yılı duvar posteri olarak yazdır',
   },
 };

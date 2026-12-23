@@ -3,7 +3,7 @@ import { habitChain, habitLongest, habitState, planned, shift, type ChainDay } f
 import { fmtDay, longDate } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { useRange } from '../lib/useDoc';
-import { IconLeft, IconRight } from '../components/Icons';
+import { IconLeft, IconPrint, IconRight } from '../components/Icons';
 import type { DayDoc, MetricDef } from '../lib/model';
 
 const STYLES = ['calendar', 'months', 'links'] as const;
@@ -64,6 +64,7 @@ export function HabitChain({ habits, chosen, onChoose, style, onStyle, today: t,
     </button>;
   };
   return <section className="hc" aria-label={C.view} aria-busy={!docs}>
+    <header className="print-only hc-poster"><b>{h.name}</b><span>{C.rule}</span><b>{year}</b></header>
     <div className="hc-head">
       <label className="hc-pick"><span>{C.pick}</span>
         <select className="input" value={h.id} onChange={e => onChoose(e.target.value)}>{habits.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
@@ -73,6 +74,7 @@ export function HabitChain({ habits, chosen, onChoose, style, onStyle, today: t,
         <button className="btn icon" aria-label={C.prevYear} onClick={() => setYear(year - 1)}><IconLeft /></button>
         <button className="btn" onClick={() => setYear(Number(t.slice(0, 4)))}>{year}</button>
         <button className="btn icon" aria-label={C.nextYear} onClick={() => setYear(year + 1)}><IconRight /></button>
+        <button className="btn icon hide-phone" aria-label={C.print} title={C.print} disabled={!docs} onClick={() => window.print()}><IconPrint /></button>
       </div>}
     </div>
     {error && <div className="notice error"><span role="alert">{T.couldntLoadDays}</span> <button className="btn" onClick={retry}>{T.retry}</button></div>}

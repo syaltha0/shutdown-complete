@@ -98,5 +98,6 @@ export const habits = {
     links: 'Links',
     addLink: "Add today's link",
     older: 'Show older days',
+    print: 'Print this year as a wall poster',
   },
 };

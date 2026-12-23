@@ -86,6 +86,20 @@ try {
  const touch=await day(t).boundingBox();assert.ok(touch.width>=24&&touch.height>=24,'touch size '+JSON.stringify(touch));
  await p.screenshot({path:`${shots}/months-390-light.png`,fullPage:true});
  console.log('PASS chain months: a column per month, vertical links, keys, phone size');
+ // on paper: one upright A4 page, whichever style, with nothing of the app around it
+ await p.setViewportSize({width:1440,height:900});
+ for (const name of ['Takvim','Aylar']) {
+  await p.getByRole('button',{name,exact:true}).click();await p.locator('.hc[aria-busy=false]').waitFor();await p.waitForTimeout(300);
+  assert.equal(await p.getByRole('button',{name:'Bu yılı duvar posteri olarak yazdır'}).isVisible(),true);
+  const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true,path:`${shots}/poster-${name}.pdf`});
+  const text=pdf.toString('latin1');
+  assert.equal((text.match(/\/Type\s*\/Page\b(?!s)/g)??[]).length,1,name+' fits one page');
+  const [,w,h]=text.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);assert.ok(+h>+w,'upright');
+  await p.emulateMedia({media:'print'});
+  assert.equal(await p.locator('.hc-poster').isVisible(),true);assert.equal(await p.locator('.hc-head').isVisible(),false);
+  await p.emulateMedia({media:null});
+ }
+ console.log('PASS chain poster: one upright A4 page in both styles');
  // the links style: a vertical chain, today on top
  const link=d=>p.locator(`.hl-day[data-date="${d}"]`),attr=(d,a)=>link(d).getAttribute(a);
  await p.setViewportSize({width:1440,height:900});await p.goto(s.url+'/habits');await p.locator('.hc[aria-busy=false]').waitFor();
