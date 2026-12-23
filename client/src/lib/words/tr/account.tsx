@@ -79,6 +79,7 @@ serverStatus: { mailOff: 'Şifreni sıfırlamak için sunucu sahibinden yardım 
       url: 'Bu bir web adresi değil.', missing: 'Üçünü de doldur.', private: 'Bu adrese bağlanmak için sunucu ayarlarının güncellenmesi gerekiyor.',
       conflict: 'Bağlı hesaptaki görev eşitleme sırasında değişti. Görevin üzerine yazılmadı. Yeniden eşitle.',
       unreachable: 'Sunucu yanıt vermedi. Adresi kontrol et.', auth: 'Kullanıcı adı ya da uygulama şifresi kabul edilmedi.',
+      report: 'Karşı sunucudan eksik yanıt geldi. Burada hiçbir şey değişmedi, birkaç dakika sonra yeniden denenecek.', mkcalendar: 'Karşı sunucu orada yeni liste oluşturmaya izin vermedi.',
       'no-caldav': 'Bu adreste görev eşitleme hizmeti bulunamadı.', busy: 'Görevler eşitleme sırasında değişti. Eşitleme birazdan yeniden başlayacak.',
       'too-many': 'Çok fazla deneme. Biraz bekle.', failed: 'Son eşitleme başarısız oldu. Birkaç dakika içinde yeniden denenecek.',
     },

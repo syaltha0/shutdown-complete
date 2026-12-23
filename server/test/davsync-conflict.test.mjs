@@ -17,7 +17,7 @@ async function fixture(t, doc) {
   const user = db.users.create({ email: 'sync@example.test', name: 'Sync', password: 'unused', isAdmin: true });
   const id = user.id, remote = new Map(), requests = [];
   const calendars = ['inbox', ...(doc.lists ?? []).map(l => l.id)];
-  let sequence = 0, hook = null, failReport = null;
+  let sequence = 0, hook = null, failReport = null, override = null;
   const store = (item) => {
     const r = resource(item), path = `/home/sc-${item.list ?? 'inbox'}/${item.id}.ics`;
     remote.set(path, { ics: r.ics, etag: `"remote-${++sequence}"` });
@@ -28,6 +28,9 @@ async function fixture(t, doc) {
     const path = req.url;
     requests.push({ method: req.method, path, headers: req.headers });
     const reply = (status, text = '', headers = {}) => { res.writeHead(status, headers); res.end(text); };
+    const changed = override?.(req.method, path);
+    if (changed) return reply(...changed);
+    if (req.method === 'MKCALENDAR') return reply(201);
     if (req.method === 'PROPFIND') {
       return reply(207, '<d:multistatus>' + calendars.map(l => `<d:response><d:href>/home/sc-${l}/</d:href><d:propstat><d:prop><d:resourcetype><c:calendar/></d:resourcetype><d:displayname>${l}</d:displayname></d:prop></d:propstat></d:response>`).join('') + '</d:multistatus>');
     }
@@ -58,7 +61,7 @@ async function fixture(t, doc) {
   const write = (value) => { const result = db.docs.put(id, 'inbox', value, read()?.version ?? 0); assert.ok(result.doc); };
   write(doc);
   return { db, id, remote, requests, store, read, write, sync: () => sync.sync(id),
-    hook(fn) { hook = fn; }, fail(path) { failReport = path; },
+    hook(fn) { hook = fn; }, fail(path) { failReport = path; }, answer(fn) { override = fn; },
     assertEtags() { for (const item of Object.values(db.davLinks.get(id).state.items)) assert.equal(item.etag, remote.get(new URL(item.href).pathname)?.etag); },
   };
 }
@@ -119,4 +122,50 @@ test('d: when both sides edit an already synced task, the planner wins on both s
   assert.equal(f.read().value.items[0].text, 'Planner edit');
   assert.equal(parseTodo(f.remote.get('/home/sc-inbox/shared.ics').ics).text, 'Planner edit');
   f.assertEtags();
+});
+
+// ---- a server that answers badly must never read as "everything was deleted there" ----
+const two = () => ({ lists: [{ id: 'second', name: 'Second' }], items: [task('one'), task('two', 'two', 'second')] });
+const ids = (f) => f.read().value.items.map((x) => x.id).sort().join();
+const synced = async (t) => { const f = await fixture(t, two()); assert.deepEqual(await f.sync(), { ok: true }); return f; };
+
+test('e: a failed, empty or cut-off calendar listing deletes nothing here', async t => {
+  const f = await synced(t);
+  const answers = {
+    'an error page': [503, '<html>Maintenance</html>'],
+    'an empty answer': [207, '<d:multistatus></d:multistatus>'],
+    'a cut-off answer': [207, '<d:multistatus><d:response><d:href>/home/sc-inbox/</d:href><d:propstat><d:prop><d:resourcetype><c:calendar/></d:resourcetype></d:prop></d:propstat></d:response><d:resp'],
+  };
+  for (const [name, answer] of Object.entries(answers)) {
+    f.answer((method) => (method === 'PROPFIND' ? answer : null));
+    assert.equal((await f.sync()).ok, false, name);
+    assert.equal(ids(f), 'one,two', name); assert.equal(f.read().value.lists.length, 1, name);
+  }
+  f.answer(null);
+  assert.deepEqual(await f.sync(), { ok: true });
+  assert.equal(ids(f), 'one,two'); assert.equal(f.remote.size, 2);
+});
+
+test('f: a cut-off or limited task listing deletes nothing here', async t => {
+  const f = await synced(t);
+  for (const body of ['<d:multistatus><d:response><d:href>/home/sc-in', '<d:multistatus><d:response><d:href>/home/sc-inbox/</d:href><d:status>HTTP/1.1 507 Insufficient Storage</d:status></d:response></d:multistatus>']) {
+    f.answer((method) => (method === 'REPORT' ? [207, body] : null));
+    assert.equal((await f.sync()).ok, false); assert.equal(ids(f), 'one,two');
+  }
+});
+
+test('g: one task the server lists but cannot hand over is left alone; a missing one is still deleted', async t => {
+  const f = await fixture(t, { items: [task('kept'), task('removed')] });
+  assert.deepEqual(await f.sync(), { ok: true });
+  f.answer((method) => (method === 'REPORT' ? [207, '<d:multistatus><d:response><d:href>/home/sc-inbox/kept.ics</d:href><d:propstat><d:prop><d:getetag>"x"</d:getetag></d:prop></d:propstat></d:response></d:multistatus>'] : null));
+  assert.deepEqual(await f.sync(), { ok: true });
+  assert.equal(ids(f), 'kept');
+  assert.equal(f.requests.filter((r) => r.method === 'DELETE').length, 0);
+});
+
+test('h: a list whose calendar was really deleted there still goes here', async t => {
+  const f = await synced(t);
+  f.answer((method) => (method === 'PROPFIND' ? [207, '<d:multistatus><d:response><d:href>/home/</d:href></d:response><d:response><d:href>/home/sc-inbox/</d:href><d:propstat><d:prop><d:resourcetype><c:calendar/></d:resourcetype></d:prop></d:propstat></d:response></d:multistatus>'] : null));
+  assert.deepEqual(await f.sync(), { ok: true });
+  assert.equal(ids(f), 'one'); assert.equal(f.read().value.lists.length, 0);
 });

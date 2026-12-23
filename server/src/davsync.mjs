@@ -30,6 +30,18 @@ const responses = (xml) => String(xml).split(/<(?:[\w-]+:)?response[\s>]/).slice
   const ok = r.split(/<(?:[\w-]+:)?propstat[\s>]/).slice(1).filter((p) => /HTTP\/1\.\d 2\d\d/.test(tag(p, 'status') ?? 'HTTP/1.1 200')).join('');
   return { href: decodeURIComponent(tag(r, 'href') ?? ''), props: ok || r };
 });
+/**
+ * A listing decides what was deleted on the other side, so it only counts when it is whole: an error page, an empty
+ * answer, one cut off on the way or one the server limited (507) would otherwise read as "everything is gone".
+ */
+function listing(r, what) {
+  const all = r.status === 207 && /<\/(?:[\w-]+:)?multistatus>\s*$/.test(r.text) ? responses(r.text) : null;
+  const limited = all && String(r.text).split(/<(?:[\w-]+:)?response[\s>]/).slice(1).some((x) => /HTTP\/1\.\d 507/.test(tag(x.replace(/<(?:[\w-]+:)?propstat[\s>][\s\S]*?<\/(?:[\w-]+:)?propstat>/g, ''), 'status') ?? ''));
+  if (!all || limited) throw Object.assign(new Error(`${what} ${r.status}`), { code: 'report', status: r.status });
+  return all;
+}
+/** One address however it is escaped. */
+const plainPath = (href) => { const { pathname } = new URL(href); try { return decodeURIComponent(pathname); } catch { return pathname; } };
 const slug = (s) => String(s).replace(/\/+$/, '').split('/').pop().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || 'list';
 
 export function davSync({ db, feedProblem, log = () => {} }) {
@@ -84,21 +96,25 @@ export function davSync({ db, feedProblem, log = () => {} }) {
     const r = await propfind(link, home, 1, '<d:resourcetype/><d:displayname/><c:supported-calendar-component-set/><ic:calendar-color/>');
     // a calendar (not the account's scheduling in/outbox) that takes tasks, or says nothing of what it takes
     const takesTasks = (x) => /:calendar\b|<calendar\b/.test(tag(x.props, 'resourcetype') ?? '') && (!/<(?:[\w-]+:)?comp\b/.test(x.props) || /name="VTODO"/i.test(x.props));
-    return responses(r.text).filter(takesTasks)
+    const all = listing(r, 'calendars');
+    // the answer names at least the place that was asked about
+    if (!all.length) throw Object.assign(new Error('calendars empty'), { code: 'report', status: r.status });
+    return all.filter(takesTasks)
       .map((x) => ({ href: new URL(x.href, home).href, name: tag(x.props, 'displayname') || slug(x.href), color: nearestTint(tag(x.props, 'calendar-color')) }));
   }
 
-  /** A calendar's tasks: address -> {etag, ics, uid, parent}. */
+  /** A calendar's tasks: uid -> {href, etag, ics, parent}, and the addresses it listed without a readable task. */
   async function tasksOf(link, href) {
     const r = await call(link, 'REPORT', href, '<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VTODO"/></c:comp-filter></c:filter></c:calendar-query>', { depth: '1' });
-    if (r.status !== 207) throw Object.assign(new Error(`report ${r.status} ${href}`), { code: 'report', status: r.status });
-    const out = new Map();
-    for (const x of responses(r.text)) {
+    const out = new Map(), unread = new Set();
+    for (const x of listing(r, `report ${href}`)) {
       const ics = tag(x.props, 'calendar-data');
       const v = ics && parseTodo(ics);
-      if (v) out.set(v.uid, { href: new URL(x.href, href).href, etag: tag(x.props, 'getetag'), ics, parent: v.parent });
+      const at = new URL(x.href, href).href;
+      if (v) out.set(v.uid, { href: at, etag: tag(x.props, 'getetag'), ics, parent: v.parent });
+      else unread.add(plainPath(at));
     }
-    return out;
+    return { there: out, unread };
   }
 
   // ---- one account's sync ----
@@ -182,12 +198,14 @@ export function davSync({ db, feedProblem, log = () => {} }) {
       for (const l of lists()) if (!run.lists.some(x => x.id === l.id)) run.lists.push({ id: l.id, name: l.name, received: 0, sent: 0, deleted: 0, skipped: 0 });
       for (const [listId, href] of Object.entries(state.cals)) {
         current = run.lists.find(l => l.id === listId); title = '';
-        const there = await tasksOf(link, href);
+        const { there, unread } = await tasksOf(link, href);
         const here = new Map([...resources(doc, listId).values()].map((r) => [r.uid, r]));
         const uids = new Set([...there.keys(), ...here.keys(), ...Object.entries(state.items).filter(([, s]) => s.list === listId).map(([u]) => u)]);
         const pulls = [];
         for (const uid of uids) {
           const s = state.items[uid], L = here.get(uid), R = there.get(uid);
+          // listed there but not handed over this time: it is not deleted, so it waits for the next sync
+          if (!R && s && unread.has(plainPath(s.href))) { countSyncOperation(current, 'skipped'); continue; }
           title = parseTodo(L?.ics ?? R?.ics ?? '')?.text ?? '';
           const lChanged = !s || !L || L.etag !== s.hash, rChanged = !s || !R || R.etag !== s.etag;
           if (L && R) {

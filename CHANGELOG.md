@@ -25,6 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   or a taken port is explained.
 - A screen that fails no longer takes the whole planner down: the menu, the
   timer and the other screens stay.
+- Nextcloud sync no longer deletes lists or tasks here when the other server
+  answers with an error page, a cut-off list or a task it cannot hand over.
 - The overview no longer cuts off the next action in a short, narrow window on
   the weekly review day.
 - Account link pages and published calendar feeds suppress referrers and caching.
