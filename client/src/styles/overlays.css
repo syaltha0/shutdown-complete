@@ -315,10 +315,11 @@ dialog.overlay-surface.confirm-dialog .overlay-footer .btn { min-height: 38px; p
 
 /* Compact planner controls still need a full pointer target on narrow screens. */
 @media (max-width: 600px) {
-  main :is(.card-link, .agenda-day h2 a, .byweek td:first-child a, .year-quarter h2 a, .month-layout .date-list a.num, .week-focus-notes a) {
+  main :is(.card-link, .agenda-day h2 a, .byweek td:first-child a, .year-quarter h2 a, .month-layout .date-list a.num, .week-focus-notes a, p > a, .about > a) {
     display: inline-block;
     min-block-size: 24px;
   }
+  main :is(p, .about) > a { min-inline-size: 24px; }
   main :is(.goal-ifthen-toggle, .goal-ifthen-text, .goal-checkpoints summary, .week-focus-notes summary, .season-select, .day-screen button.now) {
     min-block-size: 24px;
   }

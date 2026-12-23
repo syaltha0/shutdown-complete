@@ -22,8 +22,6 @@ await tour({ width: 360, height: 740 }, ['en', 'tr'], async (page, route, lang) 
       if (el.matches('.kb-tile-link') && getComputedStyle(el, '::after').position === 'absolute') {
         targets.push(el.closest('.kb-tile').getBoundingClientRect());
       }
-      // Links in running prose share its line box.
-      const proseLink = el.matches('a') && style.display === 'inline' && el.parentElement?.matches('p, .about');
       let clipped = rect.left < -1 || rect.right > innerWidth + 1;
       for (let parent = el.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
         const overflow = getComputedStyle(parent).overflowX;
@@ -39,7 +37,7 @@ await tour({ width: 360, height: 740 }, ['en', 'tr'], async (page, route, lang) 
         }
       }
       if (clipped) issues.push('clipped ' + name);
-      if (!proseLink && !targets.some(r => r.width >= 23.99 && r.height >= 23.99)) {
+      if (!targets.some(r => r.width >= 23.99 && r.height >= 23.99)) {
         issues.push('target ' + name + ' ' + Math.round(rect.width) + 'x' + Math.round(rect.height));
       }
     }
