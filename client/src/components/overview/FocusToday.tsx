@@ -36,7 +36,7 @@ export function FocusToday({ T, settings, day, B, plan, now: minute, options, si
   return <section className="panel b-focus" aria-labelledby="overview-focus-title" data-complete={complete}>
     <CardHead id="overview-focus-title" title={B.focus} />
     <div className="b-rt-body">
-      <div className="b-focus-main">
+      <div className="b-focus-room"><div className="b-focus-main">
         {look === "ring" && <OverviewRing value={focused} total={goal} label={`${B.focus}: ${duration(focused)} / ${duration(goal)}`} text={goal ? `${Math.min(100, Math.round(focused / goal * 100))}%` : duration(focused)} complete={complete} />}
         <div className="b-focus-values">
           {active ? <>
@@ -49,7 +49,7 @@ export function FocusToday({ T, settings, day, B, plan, now: minute, options, si
       {active && <p className="b-focus-detail b-number-sm">{B.focusTodayTotal} <span className="num">{duration(focused)}</span>{manual && <span className="b-focus-manual">{T.focusManual}</span>}</p>}
       {showSessions && !active && sessions.length > 0 && <p className="b-focus-detail b-number-sm">{B.focusSessions(sessions.length)} · {B.focusLongest} <span className="num">{duration(Math.max(...sessions.map(s => s.minutes)))}</span></p>}
         </div>
-      </div>
+      </div></div>
       {nextLine}
       <a className="b-act main" href="/focus" onClick={onLinkClick}><span>{active ? B.focusOpen : T.startFocus}</span><span aria-hidden="true">›</span></a>
     </div>

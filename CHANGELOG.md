@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   open steps.
 - Ctrl+Z goes on after the note has gone: it steps back through the last twenty
   changes of the past ten minutes and says what it put back.
+- Overview cards use the room they are given: a larger focus ring, five weeks of
+  shutdowns, taller habit rows and plan bars, more rows in lists. Two small
+  cards beside a tall one stand over each other.
 - The focus-together card is on the Focus screen at once instead of appearing
   after the server has answered.
 - Smoother movement: a screen is ready before the old one leaves, so nothing

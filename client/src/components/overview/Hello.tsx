@@ -13,6 +13,7 @@ import { displayWeekOf as weekOf } from "../../lib/dates";
 import { addDays } from "../../lib/dates";
 import type { HomeOptions } from "../../lib/homeLayout";
 import { shows } from "./options";
+import { RoomList } from "./RoomList";
 export function Hello({ T, settings, t, now, plan, B, day, docs, docOf, monday, options }: OverviewData & { options?: HomeOptions }) {
   // the card's parts: the blocks up next (or the week's items), this week in figures, the day's summary line
   const showNext = shows(options, "next"), showWeek = shows(options, "week"), showSummary = shows(options, "summary");
@@ -79,7 +80,7 @@ export function Hello({ T, settings, t, now, plan, B, day, docs, docOf, monday, 
     </div>
     {aside && <aside className={`b-hello-side${!side && !weekList.length ? " is-quiet" : ""}`} aria-label={side?.title ?? B.helloThisWeek}>
       {side ? <><h3>{side.title}</h3>
-        <ul>{side.items.slice(0, 3).map((b, i) => <li key={b.id}><span className="num">{clock(b.start)}</span><span title={b.label || T.untitledBlock} className={b.kind === "deep" ? "deep" : undefined}>{b.label || T.untitledBlock}</span>{i === 2 && side.items.length > 3 && <small className="b-hello-more" title={B.helloMore(side.items.length - 3)}>{B.helloMore(side.items.length - 3)}</small>}</li>)}</ul></>
+        <RoomList base={3} total={side.items.length}>{n => side.items.slice(0, n).map((b, i) => <li key={b.id}><span className="num">{clock(b.start)}</span><span title={b.label || T.untitledBlock} className={b.kind === "deep" ? "deep" : undefined}>{b.label || T.untitledBlock}</span>{i === n - 1 && side.items.length > n && <small className="b-hello-more" title={B.helloMore(side.items.length - n)}>{B.helloMore(side.items.length - n)}</small>}</li>)}</RoomList></>
         : weekList.length > 0 && <><h3>{B.helloWeek}</h3><ul>{weekList.map(x => <li className="b-hello-week-item" key={x.id}><a href={`/week/${weekOf(t)}`} onClick={onLinkClick}>{x.text}</a></li>)}</ul></>}
       {/* always there: the week so far in three figures, meaningful even on a brand-new account */}
       {showWeek && <><h3 className="b-hello-week-title">{B.helloThisWeek}</h3>

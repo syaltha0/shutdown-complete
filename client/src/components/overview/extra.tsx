@@ -10,6 +10,7 @@ import { aggregate } from '../../lib/timeReport';
 import { onLinkClick } from '../../lib/router';
 import { useDoc } from '../../lib/useDoc';
 import { CardHead } from './CardHead';
+import { RoomList } from './RoomList';
 import { Chart, themeColor } from '../Chart';
 import { Segmented } from '../Segmented';
 import { featureOn } from '../../lib/model';
@@ -28,10 +29,10 @@ export function RoutinesCard({ T, t, size }: OverviewData & { size?: string }) {
   const done = (value?.log?.[t] ?? []).length;
   return <section className="panel b-extra b-routines">
     <CardHead title={T.nav.routines} aside={go('/routines', C.open)} />
-    {due.length ? <ul className="b-extra-list">{due.slice(0, listLimit(size, 4)).map(r => <li key={r.id}>
+    {due.length ? <RoomList className="b-extra-list" base={listLimit(size, 4)} total={due.length}>{n => due.slice(0, n).map(r => <li key={r.id}>
       <span className="b-extra-main"><b>{r.name}</b><small className="muted num">{[r.time, routineMinutes(r) ? T.routines.totalMinutes(routineMinutes(r)) : ''].filter(Boolean).join(' · ')}</small></span>
       <a className="btn ghost sm" href={routineRunHref(r.id)} onClick={onLinkClick}>{T.routines.start}</a>
-    </li>)}</ul> : <p className="b-extra-empty muted">{value && done ? C.routinesDone(done) : C.routinesNone}</p>}
+    </li>)}</RoomList> : <p className="b-extra-empty muted">{value && done ? C.routinesDone(done) : C.routinesNone}</p>}
   </section>;
 }
 
@@ -48,14 +49,14 @@ export function BillsCard({ T, t, size, options }: OverviewData & { size?: strin
   return <section className="panel b-extra b-bills">
     <CardHead title={T.nav.bills} aside={go('/bills', C.open)} />
     <p className="b-extra-figure"><strong className="num b-number-lg">{money(remaining)}</strong><small className="muted">{C.billsLeft}</small></p>
-    {look === 'total' ? thisMonth.length ? <ul className="b-extra-list">{thisMonth.slice(0, listLimit(size, 4)).map(d => <li key={d.bill.id + d.date} className={isPaid(d, t) ? 'is-done' : undefined}>
+    {look === 'total' ? thisMonth.length ? <RoomList className="b-extra-list" base={listLimit(size, 4)} total={thisMonth.length}>{n => thisMonth.slice(0, n).map(d => <li key={d.bill.id + d.date} className={isPaid(d, t) ? 'is-done' : undefined}>
       <span className="b-extra-main"><b>{d.bill.name}</b><small className="num muted">{fmtDay(d.date, { day: 'numeric', month: 'short' })}{isPaid(d, t) ? ` · ${C.billsPaid}` : ''}</small></span>
       <span className="num">{money(d.bill.amount)}</span>
-    </li>)}</ul> : <p className="b-extra-empty muted">{C.billsNone}</p>
-    : next.length ? <ul className="b-extra-list">{next.slice(0, listLimit(size, 3)).map(d => <li key={d.bill.id + d.date}>
+    </li>)}</RoomList> : <p className="b-extra-empty muted">{C.billsNone}</p>
+    : next.length ? <RoomList className="b-extra-list" base={listLimit(size, 3)} total={next.length}>{n => next.slice(0, n).map(d => <li key={d.bill.id + d.date}>
       <span className="b-extra-main"><b>{d.bill.name}</b><small className={`num ${isOverdue(d, t) ? 'b-extra-late' : 'muted'}`}>{fmtDay(d.date, { day: 'numeric', month: 'short' })}</small></span>
       <span className="num">{money(d.bill.amount)}</span>
-    </li>)}</ul> : <p className="b-extra-empty muted">{C.billsNone}</p>}
+    </li>)}</RoomList> : <p className="b-extra-empty muted">{C.billsNone}</p>}
   </section>;
 }
 
@@ -75,15 +76,15 @@ export function GradesCard({ T, t, size, options }: OverviewData & { size?: stri
       <p className="b-extra-figure"><strong className="num b-number-lg b-extra-hue">{overall == null ? '—' : fmt(overall)}</strong><small className="muted">{T.grades.overall}</small></p>
       {look === 'upcoming' ? (() => {
         const coming = courses.flatMap(c => c.parts.filter(p => p.date && p.date >= t && p.score == null).map(p => ({ c, p })))
-          .sort((a, b) => a.p.date!.localeCompare(b.p.date!)).slice(0, listLimit(size, 4));
-        return coming.length ? <ul className="b-extra-list">{coming.map(({ c, p }) => <li key={c.id + p.id}>
+          .sort((a, b) => a.p.date!.localeCompare(b.p.date!));
+        return coming.length ? <RoomList className="b-extra-list" base={listLimit(size, 4)} total={coming.length}>{n => coming.slice(0, n).map(({ c, p }) => <li key={c.id + p.id}>
           <a className="b-extra-main" href={gradeCourseHref(c.id)} onClick={onLinkClick}><b>{p.name || T.grades.untitled}</b><small className="muted">{c.name || T.grades.untitled}</small></a>
           <span className="num">{fmtDay(p.date!, { day: 'numeric', month: 'short' })}</span>
-        </li>)}</ul> : <p className="b-extra-empty muted">{C.gradesNone}</p>;
-      })() : <ul className="b-extra-list">{courses.slice(0, listLimit(size, 4)).map(c => { const avg = gradeTotals(c.parts).average; return <li key={c.id}>
+        </li>)}</RoomList> : <p className="b-extra-empty muted">{C.gradesNone}</p>;
+      })() : <RoomList className="b-extra-list" base={listLimit(size, 4)} total={courses.length}>{n => courses.slice(0, n).map(c => { const avg = gradeTotals(c.parts).average; return <li key={c.id}>
         <a className="b-extra-main" href={gradeCourseHref(c.id)} onClick={onLinkClick}><b>{c.name || T.grades.untitled}</b></a>
         <span className="num">{avg == null ? '—' : fmt(avg)}</span>
-      </li>; })}</ul>}
+      </li>; })}</RoomList>}
     </> : <p className="b-extra-empty muted">{C.gradesNone}</p>}
   </section>;
 }
@@ -92,13 +93,13 @@ export function TimeWeekCard({ T, t, docs, monday, now, size }: OverviewData & {
   const C = T.homeCards;
   const week = { from: monday, to: addDays(monday, 6) };
   const report = docs ? aggregate(docs, week, { day: t, minutes: now }) : null;
-  const top = report ? [...report.bySubject].sort(([, a], [, b]) => b.minutes - a.minutes).slice(0, listLimit(size, 3)) : [];
+  const top = report ? [...report.bySubject].sort(([, a], [, b]) => b.minutes - a.minutes) : [];
   return <section className="panel b-extra b-timeweek">
     <CardHead title={C.timeWeek} aside={go(`/time?from=${week.from}&to=${week.to}`, C.open)} />
     <p className="b-extra-figure"><strong className="num b-number-lg">{duration(report?.total ?? 0)}</strong><small className="muted">{C.timeFocus(duration(report?.focusMinutes ?? 0))}</small></p>
-    {top.length ? <ul className="b-extra-list">{top.map(([subject, v]) => <li key={subject}>
+    {top.length ? <RoomList className="b-extra-list" base={listLimit(size, 3)} total={top.length}>{n => top.slice(0, n).map(([subject, v]) => <li key={subject}>
       <span className="b-extra-main"><b>{subject || T.timeReport.noProject}</b></span><span className="num">{duration(v.minutes)}</span>
-    </li>)}</ul> : <p className="b-extra-empty muted">{T.timeReport.empty}</p>}
+    </li>)}</RoomList> : <p className="b-extra-empty muted">{T.timeReport.empty}</p>}
   </section>;
 }
 
@@ -166,7 +167,7 @@ export function MetricChartCard({ T, t, settings, docOf, options }: OverviewData
     {metric && logged.length ? <>
       <p className="b-extra-figure"><strong className="num">{fmt(logged.reduce((a, b) => a + b, 0) / logged.length)}{unit}</strong><small className="muted">{C.metricAverage(span)}</small></p>
       <Chart label={metric.name} deps={[metric.id, values.join(), T.locale]} draw={(el, Ch) => Ch.bars(el, {
-        labels: dates.map((d) => fmtDay(d, { day: 'numeric', month: 'short' })), values, height: Math.min(140, Math.max(90, el.clientHeight)),
+        labels: dates.map((d) => fmtDay(d, { day: 'numeric', month: 'short' })), values, height: Math.min(320, Math.max(90, el.clientHeight)),
         colour: themeColor('--hue'), mutedColour: themeColor('--chart-1'), highlight: span - 1,
         reference: metric.target ? { value: metric.target, label: fmt(metric.target) + unit, at: 'left' } : undefined,
         format: (v: number) => fmt(v) + unit, xAt: [0, Math.floor(span / 2), span - 1],

@@ -54,7 +54,7 @@ export function Habits({ T, settings, day, update, B, recent, docOf, t, options 
       {habits.length > 0 ? <>
         {due.length > 0 && <div className="b-habits-progress" aria-hidden="true"><i style={{ width: `${(done / due.length) * 100}%` }} /></div>}
         <div className="b-habit-days" aria-hidden="true"><span />{week.map(d => <span key={d} className={d === t ? "today" : ""}>{fmtDay(d, { weekday: "narrow" })}</span>)}<span /></div>
-        <div className="b-habit-list" ref={list} role="group" aria-label={T.nav.habits}>
+        <div className={`b-habit-list${hidden ? "" : " is-all"}`} ref={list} role="group" aria-label={T.nav.habits}>
           {shown.map((m, i) => {
             const state = habitState(m, day), checked = state === "done", due = planned(m, t);
             const weekly = m.frequency?.mode === "weekly";

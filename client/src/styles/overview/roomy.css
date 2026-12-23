@@ -1,0 +1,48 @@
+/* A card is often taller or wider than its content needs: a neighbour is tall, or it was given a larger size. It then
+   uses the room (a bigger ring, five weeks instead of one, taller rows and bars) instead of floating in it.
+   Each growing part is a size container with a small base height: it takes free space but never asks for any, so
+   growing cannot push its row and shrinking back needs no script. */
+@media (min-width: 861px) {
+  .home-personal .b-focus-room { container: focus-room / size; flex: 1 1 58px; min-height: 58px; max-height: 240px; display: grid; align-items: center; }
+  .home-personal .b-focus-room:has(.b-focus-detail) { flex-basis: 66px; min-height: 66px; }
+  .home.bento.home-personal .b-focus .b-rt-body { flex: 1 1 auto; }
+  .home-personal .b-streak-room { container: streak-room / size; flex: 1 1 22px; min-height: 22px; max-height: 250px; display: grid; align-items: center; }
+
+  .home.overview.home-personal .b-timeline { grid-template-rows: 20px minmax(28px, 1fr) 14px; align-content: stretch; }
+  .home-personal .b-track { height: 100%; min-height: 28px; max-height: 260px; align-self: end; }
+
+  .home-personal .b-habit-list.is-all { display: flex; flex-direction: column; }
+  .home-personal .b-habit-list.is-all .b-habit-row { flex: 1 0 auto; max-height: 48px; }
+  .home-personal .b-habits.is-sparse .b-habit-list { flex: 1 1 auto; }
+
+  /* the days ahead grow with the card up to a readable tile, no further */
+  .home.overview.home-personal .b-ahead .b-calendar { flex: 1 1 auto; grid-template-rows: auto repeat(var(--ahead-weeks, 2), minmax(96px, 1fr)); max-height: calc(26px + var(--ahead-weeks, 2) * 156px); }
+  .home-personal .b-metricchart .chart { flex: 1 1 120px; min-height: 120px; overflow: hidden; }
+}
+/* more columns to spend: larger squares and names */
+@container (min-width: 560px) {
+  .home-personal .b-habits { --sq: 15px; }
+  .home-personal .b-habits .b-chip { font-size: 14px; }
+  .home-personal .b-habit-days { font-size: 11px; }
+}
+
+@container focus-room (height >= 84px) {
+  .home.bento.home-personal .b-focus .b-ring { width: min(100cqh, 40cqw); height: min(100cqh, 40cqw); }
+  .home.bento.home-personal .b-focus .b-ring strong { font-size: clamp(15px, min(22cqh, 9cqw), 38px); }
+  .home.bento.home-personal .b-focus .b-number-lg { font-size: clamp(24px, min(24cqh, 10cqw), 48px); }
+  .home-personal .b-focus-goal { font-size: clamp(12px, min(9cqh, 4cqw), 17px); line-height: 1.4; }
+  .home-personal .b-focus-main { gap: clamp(14px, 5cqw, 32px); }
+}
+
+.b-streak-weeks { display: none; }
+@container streak-room (height >= 116px) {
+  .home.bento.home-personal .b-streak .b-streak-days { display: none; }
+  .b-streak-weeks { display: grid; grid-template: 14px repeat(5, minmax(0, 1fr)) / repeat(7, minmax(0, 48px)); gap: 5px; height: 100%; box-sizing: border-box; padding: 2px; }
+  .b-streak-weeks small { color: var(--muted); font-size: 11px; line-height: 14px; text-align: center; }
+  .b-streak-weeks a { box-sizing: border-box; border: 1px solid var(--line-soft); border-radius: 4px; }
+  .b-streak-weeks a.weekend:not(.on) { background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .b-streak-weeks a.on { background: var(--hue); border-color: var(--hue); }
+  .b-streak-weeks a.today:not(.on) { background: transparent; border: 1.5px solid var(--hue); }
+  .b-streak-weeks a:hover { border-color: var(--text); }
+  .b-streak-weeks a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+}

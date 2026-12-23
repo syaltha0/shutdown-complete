@@ -105,7 +105,7 @@ export function Home() {
           if (!layout && !session) return content ?? <section key={card.id} className={`panel ${def.className}`} />;
           const place = places?.get(card.id);
           return <CardShell key={card.id} card={card} title={def.title(T, card.options)} scrollLabel={layout ? def.title(T, card.options) : undefined}
-            style={place || slots || session ? { ...(place && { gridColumn: `span ${place.span}`, gridRow: `span ${place.rows}` }), ...(slots && { gridArea: slots.get(card.id) }),
+            style={place || slots || session ? { ...(place && { gridColumn: `${place.at ? `${place.at.col} / ` : ''}span ${place.span}`, gridRow: `${place.at ? `${place.at.row} / ` : ''}span ${place.rows}` }), ...(slots && { gridArea: slots.get(card.id) }),
               ...(editor.dragging && { order }), ['--i' as string]: order } : undefined}
             className={arranged ? undefined : card.id === 'today' ? 'b-open b-today' : def.className}
             controls={session && <HomeCardControls card={card} editor={editor} />}>{content}</CardShell>;

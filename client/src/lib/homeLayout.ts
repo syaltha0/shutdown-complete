@@ -126,15 +126,15 @@ export function stockPlaces(cards: readonly { id: string; size: string }[]): Map
   return new Map(cards.map((card, i) => [card.id, stockSlots[i]]));
 }
 
-/** Where a card sits in the packed grid: how many columns it spans and on how many rows. */
-interface HomePlace { span: number; rows: 1 | 2 }
+/** Where a card sits in the packed grid: how many columns it spans and on how many rows; `at` when it cannot follow from the order. */
+interface HomePlace { span: number; rows: 1 | 2; at?: { row: number; col: number } }
 
 /**
  * Packs the visible cards into full rows, whatever their sizes and order: cards keep their order and fill a row while
  * their usual widths fit (small a quarter, medium and tall a half, wide the whole row); the columns a row leaves over
  * are shared out among its cards, so every row ends flush and the grid stays symmetric. A tall card covers two rows;
- * when nothing would stand beside it on the second one, its neighbours grow as tall as it (or, alone, it stays one row
- * high) instead of leaving a hole.
+ * when nothing would stand beside it on the second one, its neighbours fill that too: two of them stand one over the
+ * other, one grows as tall as it (or, alone, it stays one row high) instead of leaving a hole.
  */
 export function packHome(cards: readonly { id: string; size: string }[], cols: number): Map<string, HomePlace> {
   const places = new Map<string, HomePlace>();
@@ -157,6 +157,14 @@ export function packHome(cards: readonly { id: string; size: string }[], cols: n
     const r = row(i);
     if (!r.own.length && r.from.length) {
       const beside = (rows[i - 1]?.own ?? []).filter(id => places.get(id)!.rows === 1);
+      if (beside.length === 2 && r.from.length === 1) {
+        // two narrow cards twice as high as wide would be mostly empty
+        const own = rows[i - 1].own, [top, bottom] = beside, tall = places.get(r.from[0])!;
+        places.get(top)!.span = cols - tall.span;
+        places.set(bottom, { span: cols - tall.span, rows: 1, at: { row: i + 1, col: own.indexOf(top) < own.indexOf(r.from[0]) ? 1 : tall.span + 1 } });
+        r.free = 0; r.own.push(bottom);
+        return true;
+      }
       if (beside.length) {
         for (const id of beside) { places.get(id)!.rows = 2; r.free -= places.get(id)!.span; r.from.push(id); }
         return true;

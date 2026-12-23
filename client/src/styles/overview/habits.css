@@ -10,7 +10,7 @@
 .b-habits-progress i { display: block; height: 100%; background: var(--hue); border-radius: 1px; transition: width var(--t-emph) var(--ease-out); }
 
 /* one grid for the letters and every row, so the columns line up */
-.b-habit-days, .b-habit-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 11px) 34px; column-gap: 4px; align-items: center; }
+.b-habit-days, .b-habit-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, var(--sq, 11px)) 34px; column-gap: 4px; align-items: center; }
 .b-habit-days { flex-shrink: 0; color: var(--muted); font-size: 9px; line-height: 1; text-align: center; }
 .b-habit-days span:first-child { grid-column: 1; }
 .b-habit-days .today { color: var(--hue); font-weight: 600; }
@@ -37,7 +37,7 @@
 .b-habits .b-chip:disabled > span { color: var(--muted); }
 .b-habit-row.is-done .b-chip > span { color: var(--muted); }
 
-.b-habit-week > span { width: 11px; height: 11px; border: 1px solid var(--line-soft); border-radius: 3px; box-sizing: border-box; }
+.b-habit-week > span { width: var(--sq, 11px); height: var(--sq, 11px); border: 1px solid var(--line-soft); border-radius: 3px; box-sizing: border-box; }
 .b-habit-week > .done { background: var(--hue); border-color: var(--hue); }
 .b-habit-week > .skipped { background: linear-gradient(to top right, transparent 45%, var(--line-mid) 45% 55%, transparent 55%); } /* taste-skill-ignore: a slash mark, not a colour gradient */
 .b-habit-week > .off { border-style: dashed; opacity: .45; }
@@ -54,7 +54,7 @@
 /* narrow tiles (phone, two to a row): the name on its own line, the days and run under it */
 @media (max-width: 1100px) {
   .b-habit-days { display: none; }
-  .b-habit-row { grid-template-columns: repeat(7, 11px) minmax(0, 1fr); row-gap: 2px; padding: 4px 0; }
+  .b-habit-row { grid-template-columns: repeat(7, var(--sq, 11px)) minmax(0, 1fr); row-gap: 2px; padding: 4px 0; }
   .b-habits .b-chip { grid-column: 1 / -1; }
   .b-habit-run { grid-column: 8; }
 }
@@ -63,7 +63,7 @@
 .b-habits.no-week :is(.b-habit-days, .b-habit-week) { display: none; }
 .b-habits.no-run .b-habit-run { display: none; }
 .home.bento .b-habits.no-week .b-habit-row, .b-habits.no-week .b-habit-row { grid-template-columns: minmax(0, 1fr) 34px; }
-.home.bento .b-habits.no-run .b-habit-row, .b-habits.no-run .b-habit-row { grid-template-columns: minmax(0, 1fr) repeat(7, 11px); }
-.home.bento .b-habits.no-run .b-habit-days, .b-habits.no-run .b-habit-days { grid-template-columns: minmax(0, 1fr) repeat(7, 11px); }
+.home.bento .b-habits.no-run .b-habit-row, .b-habits.no-run .b-habit-row { grid-template-columns: minmax(0, 1fr) repeat(7, var(--sq, 11px)); }
+.home.bento .b-habits.no-run .b-habit-days, .b-habits.no-run .b-habit-days { grid-template-columns: minmax(0, 1fr) repeat(7, var(--sq, 11px)); }
 .home.bento .b-habits.no-week.no-run .b-habit-row, .b-habits.no-week.no-run .b-habit-row { grid-template-columns: minmax(0, 1fr); }
 .b-habits.no-run .b-habit-days > span:last-child { display: none; }

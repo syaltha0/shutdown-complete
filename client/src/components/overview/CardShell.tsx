@@ -34,7 +34,7 @@ export function CardShell({ card, title, children, className = '', controls, scr
     return () => { observer.disconnect(); mutations.disconnect(); };
   }, [scrollLabel, children]);
   return <section ref={surface} className={`panel home-card ${className}`} data-home-card={card.id}
-    data-home-size={card.size} data-home-rows={style?.gridRow ? String(style.gridRow).slice(5) : undefined} aria-label={title} style={style}>
+    data-home-size={card.size} data-home-rows={style?.gridRow ? String(style.gridRow).slice(-1) : undefined} aria-label={title} style={style}>
     {controls}
     {children && <div className="home-card-body" inert={!!controls}>{children}</div>}
   </section>;
