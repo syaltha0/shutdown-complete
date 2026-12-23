@@ -61,6 +61,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Moving a block onto another makes room instead of squeezing both to half
   width: a small overlap shortens the neighbour, a larger one moves it into free
   time. Appointments keep their hour, and one undo puts everything back.
+- The week's calendar has room to read: taller hours, larger names, no hatch
+  behind words, and today marked in colour instead of grey on grey.
 - The overview no longer cuts off the next action in a short, narrow window on
   the weekly review day.
 - Account link pages and published calendar feeds suppress referrers and caching.

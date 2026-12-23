@@ -59,7 +59,7 @@
   }
 
   /* Reserve room for the plan and summary below a long calendar. */
-  .week-screen .week-cal-scroll { max-height: calc(100dvh - 408px); scroll-padding-top: 40px; }
+  .week-screen .week-cal-scroll { max-height: calc(100dvh - 466px); scroll-padding-top: 48px; }
   .week-cal-corner, .week-cal-dayhead { position: sticky; top: 0; z-index: 3; }
 
   .week-screen > .week-experiment { flex: none; max-height: 18dvh; overflow: auto; }

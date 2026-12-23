@@ -10,7 +10,7 @@ import { reducedMotion } from '../lib/theme';
 import { dropKey, saveKey, updateKey } from '../lib/useDoc';
 import { Pop } from './Pop';
 
-const WEEK_PPM = 0.65;
+const WEEK_PPM = 0.8; // 48px an hour: half an hour holds its name, an hour its name and its time
 const HOLD_MS = 320;
 
 interface DragState {
@@ -428,9 +428,9 @@ export function WeekCalendar({
                 )}
 
                 {blocks.map((b) => {
-                  const top = (b.start - r0) * WEEK_PPM + 1;
-                  const height = Math.max(18, (b.end - b.start) * WEEK_PPM - 2);
-                  const showTime = height >= 36;
+                  const top = (b.start - r0) * WEEK_PPM + 2;
+                  const height = Math.max(18, (b.end - b.start) * WEEK_PPM - 3);
+                  const showTime = height >= 42;
                   const pos = lanes.get(b.id) ?? { lane: 0, lanes: 1 };
                   const isDraggingThis = drag?.moved && drag.sourceDate === d && drag.block.id === b.id;
                   const widthPct = 100 / pos.lanes;
@@ -448,8 +448,8 @@ export function WeekCalendar({
                       style={{
                         top,
                         height,
-                        left: `calc(${leftPct}% + 2px)`,
-                        width: `calc(${widthPct}% - 4px)`,
+                        left: `calc(${leftPct}% + 4px)`,
+                        width: `calc(${widthPct}% - 8px)`,
                       }}
                       aria-label={`${b.label || T.untitled}, ${clock(b.start)}–${clock(b.end)}, ${weekdayShort(d)}`} // visible text first (WCAG 2.5.3)
                       onPointerDown={(e) => onBlockPointerDown(e, d, b)}

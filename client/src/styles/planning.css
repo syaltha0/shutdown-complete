@@ -74,37 +74,46 @@ body:has(.drag-chip) { cursor: grabbing; user-select: none; }
 .week-cal-notice { font-size: 13px; color: var(--muted); }
 .week-cal-notice.is-error { color: var(--text); font-weight: 500; }
 .week-cal-scroll { overflow-x: auto; border-top: 1px solid var(--rule); }
-.week-cal-grid { display: grid; grid-template-columns: 52px repeat(7, minmax(112px, 1fr)); min-width: 780px; }
+.week-cal-grid { display: grid; grid-template-columns: 56px repeat(7, minmax(124px, 1fr)); min-width: 924px; }
 .week-cal-corner { border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule); background: var(--surface); }
-.week-cal-dayhead { border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule); padding: 8px 10px; background: var(--surface); }
+.week-cal-dayhead { border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule); padding: 12px; background: var(--surface); }
 .week-cal-dayhead:last-of-type { border-right: 0; }
-.week-cal-dayhead a { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; color: var(--text); text-decoration: none; font-size: 13px; }
+.week-cal-dayhead a { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; color: var(--text); text-decoration: none; font-size: 14px; }
 .week-cal-dayhead a:hover b { text-decoration: underline; }
 .week-cal-dayhead small { color: var(--muted); font-size: 12px; }
-.week-cal-dayhead.is-today { background: var(--raised); }
+/* today is marked by the one colour, not by a grey its own grey blocks would sink into */
+.week-cal-dayhead.is-today { box-shadow: inset 0 2px 0 var(--hue); }
 .week-cal-dayhead.is-today :is(a, small) { color: var(--hue); }
 .week-cal-dayhead.is-past a { color: var(--muted); }
 .week-cal-dayhead.is-drop { background: var(--active); }
 .week-cal-dayhead.is-refused { opacity: 0.6; }
 .week-cal-axis { position: relative; border-right: 1px solid var(--rule); background: var(--surface); }
-.week-cal-hour { position: absolute; right: 6px; font-size: 11px; color: var(--faint); transform: translateY(-6px); }
-.week-cal-hour:first-child { transform: translateY(2px); }
+.week-cal-hour { position: absolute; right: 8px; font-size: 12px; color: var(--muted); transform: translateY(-8px); }
+.week-cal-hour:first-child { transform: translateY(4px); }
 .week-cal-col { position: relative; border-right: 1px solid var(--rule); background: var(--surface); }
 .week-cal-col:last-child { border-right: 0; }
-.week-cal-col.is-today { background: var(--raised); }
+.week-cal-col.is-today { background: color-mix(in srgb, var(--hue) 4%, var(--surface)); }
 .week-cal-col.is-past { background: var(--ground); }
 .week-cal-col.is-drop { background: var(--active); }
 .week-cal-col.is-refused { background: var(--ground); }
 .week-cal-line { position: absolute; left: 0; right: 0; height: 1px; background: var(--rule); pointer-events: none; }
-.week-cal-block { position: absolute; text-align: left; padding: 2px 6px; font: inherit; border-radius: 5px; overflow: hidden; display: flex; flex-direction: column; gap: 0; z-index: 2; }
+.week-cal-block { position: absolute; text-align: left; padding: 4px 8px; font: inherit; border-radius: 5px; overflow: hidden; display: flex; flex-direction: column; gap: 1px; z-index: 2; }
+.week-cal-block.tiny { padding-block: 0; justify-content: center; }
+.week-cal-block.k-deep { background: color-mix(in srgb, var(--text) 8%, var(--surface)); border-color: transparent; border-left: 3px solid var(--text); padding-left: 8px; }
+/* no hatch at this size: the lines ran through the words */
+.week-cal-block.k-personal { background-image: none; background-color: var(--surface); border-color: var(--border); }
+.week-cal-block.k-personal .bl { font-weight: 400; }
+/* days gone by step back as a whole: lighter blocks, quieter words */
+.week-cal-col.is-past .week-cal-block { border-color: var(--border); }
+.week-cal-col.is-past .week-cal-block.k-deep { background: color-mix(in srgb, var(--text) 5%, var(--surface)); border-left-color: var(--line-mid); }
 .week-cal-block.is-movable { cursor: grab; touch-action: none; }
 .week-cal-block.is-movable:active { cursor: grabbing; }
 .week-cal-block.is-locked { cursor: pointer; }
-.week-cal-col.is-past .week-cal-block .bl { color: var(--pill-neutral-ink); }
-.week-cal-col.is-past .week-cal-block .bt { color: var(--text); }
+.week-cal-col:not(.is-past) .week-cal-block.k-deep .bt { color: color-mix(in srgb, var(--text) 74%, var(--surface)); }
+.week-cal-col.is-past .week-cal-block :is(.bl, .bt) { color: var(--muted); }
 .week-cal-block.is-origin { opacity: 0.35; }
-.week-cal-block .bl { font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.week-cal-block .bt { font-size: 11px; color: var(--muted); line-height: 14px; }
+.week-cal-block .bl { font-size: 13px; font-weight: 500; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.week-cal-block .bt { font-size: 12px; color: var(--muted); line-height: 16px; }
 .week-cal-ghost { position: absolute; left: 2px; right: 2px; padding: 3px 6px; border-radius: 5px; border: 1px dashed var(--text); background: var(--ghost); pointer-events: none; z-index: 3; display: flex; flex-direction: column; gap: 1px; }
 .week-cal-ghost.is-refused { border-style: dotted; opacity: 0.45; }
 .week-cal-pop-body { display: grid; gap: 12px; min-width: 220px; }
