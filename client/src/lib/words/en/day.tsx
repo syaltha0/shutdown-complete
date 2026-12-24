@@ -199,7 +199,6 @@ export const day = {
   },
   draftTasksHeading: 'Tasks to place',
   draftBlocksHeading: 'Proposed blocks',
-  draftUnplacedHeading: 'Did not fit',
   draftFixed: 'Fixed',
   draftNoBlocks: 'No blocks placed yet.',
   draftColumnLimit: 'No revision columns left for this day.',

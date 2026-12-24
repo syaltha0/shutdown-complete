@@ -17,10 +17,12 @@
 .draft-section { display: grid; gap: 6px; padding-top: 12px; }
 .draft-heading { margin: 0; font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .draft-tasks { display: grid; }
-.draft-task-row { display: flex; align-items: center; gap: 10px; min-height: 38px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.draft-task-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
+.draft-task-row label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .draft-task-row input[type="checkbox"] { flex: none; accent-color: var(--text); }
-.draft-task-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.draft-fixed { opacity: 0.65; }
+.draft-task-text { min-width: 0; overflow-wrap: anywhere; }
+.draft-task-text small { display: block; line-height: 1.4; }
+.draft-task-row > small { white-space: nowrap; }
 .draft-min-input { width: 76px; flex: none; text-align: right; }
 .btn svg + * { margin-left: 0; }
 .stamp.flash { animation: rise-in 300ms var(--ease-out) both; color: var(--positive); }

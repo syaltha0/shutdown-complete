@@ -194,7 +194,6 @@ export const day: typeof EnglishArea = {
   },
   draftTasksHeading: 'Yerleştirilecek görevler',
   draftBlocksHeading: 'Önerilen bloklar',
-  draftUnplacedHeading: 'Sığmadı',
   draftFixed: 'Sabit',
   draftNoBlocks: 'Henüz plana yerleştirilen blok yok.',
   draftColumnLimit: 'Bu gün için revizyon sütunu kalmadı.',

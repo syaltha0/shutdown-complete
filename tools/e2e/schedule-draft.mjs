@@ -49,6 +49,7 @@ try {
       { id: 'draft-t1', text: 'Write design spec', done: false, due: dateStr, estimate: 60 },
       { id: 'draft-t2', text: 'Review pull request', done: false, due: dateStr, estimate: 45 },
       { id: 'draft-t3', text: 'Marathon refactor', done: false, due: dateStr, estimate: 480 },
+      { id: 'draft-t4', text: 'Answer mail', done: false, due: dateStr },
     ],
   });
 
@@ -69,9 +70,16 @@ try {
   check(placedText.includes('Write design spec') && placedText.includes('Review pull request'), 'placed rows show both tasks');
   check(placedText.includes('Team sync'), 'fixed meeting anchor is shown');
 
-  const tooLongRow = p.locator('dialog[open] [data-testid=draft-unplaced] [data-reason=too-long]');
-  check(await tooLongRow.count() === 1, 'too-long task is in Did not fit with reason too-long');
+  const tooLongRow = p.locator('dialog[open] [data-testid=draft-tasks] [data-reason=too-long]');
+  check(await tooLongRow.count() === 1, 'the task row gives the too-long reason');
   check((await tooLongRow.innerText()).includes('Marathon refactor'), 'too-long row names the task');
+
+  const estimate = p.getByRole('spinbutton', { name: 'Estimate in minutes for Answer mail' });
+  await estimate.pressSequentially('45');
+  check(await estimate.count() === 1 && await estimate.inputValue() === '45', 'entering the first digit keeps the estimate editable');
+  check(await placedRows.count() === 3, 'the new estimate updates the preview');
+  await estimate.fill('');
+  check(await placedRows.count() === 2, 'clearing the estimate removes the proposed block');
 
   // Cancel writes nothing
   await p.locator('dialog[open]').getByRole('button', { name: 'Cancel', exact: true }).click();

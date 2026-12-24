@@ -204,6 +204,7 @@ export function ScheduleDraftDialog({
     });
   };
 
+  const unplacedById = new Map(plan.unplaced.map(u => [u.task.id, u]));
   const reasonText = (u: DraftUnplaced) => {
     switch (u.reason) {
       case 'no-estimate':
@@ -299,19 +300,34 @@ export function ScheduleDraftDialog({
           <div className="draft-tasks" data-testid="draft-tasks">
             {eligibleTasks.map((ref) => {
               const checked = selectedIds.has(ref.task.id);
-              const overrideVal = estimateOverrides[ref.task.id];
-              const est = overrideVal && Number(overrideVal) > 0 ? Number(overrideVal) : ref.task.estimate;
+              const { task } = ref;
+              const issue = unplacedById.get(task.id);
               return (
-                <label className="draft-task-row" key={ref.task.id}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={applying}
-                    onChange={() => toggleTask(ref.task.id)}
-                  />
-                  <span className="draft-task-text">{ref.task.text}</span>
-                  {est ? <small className="muted num">{duration(est)}</small> : null}
-                </label>
+                <div className="draft-task-row" key={task.id} data-reason={issue?.reason}>
+                  <label>
+                    <input type="checkbox" checked={checked} disabled={applying} onChange={() => toggleTask(task.id)} />
+                    <span className="draft-task-text">
+                      {task.text}
+                      {issue && <small className="muted">{reasonText(issue)}</small>}
+                    </span>
+                  </label>
+                  {task.estimate ? <small className="muted num">{duration(task.estimate)}</small> : (
+                    <input
+                      type="number"
+                      className="input draft-min-input num"
+                      min={1}
+                      inputMode="numeric"
+                      placeholder={T.draftMinutesPh}
+                      aria-label={T.draftEstimateLabel(task.text)}
+                      value={estimateOverrides[task.id] ?? ''}
+                      disabled={applying || !checked}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setEstimateOverrides(prev => ({ ...prev, [task.id]: value }));
+                      }}
+                    />
+                  )}
+                </div>
               );
             })}
           </div>
@@ -350,38 +366,6 @@ export function ScheduleDraftDialog({
           </div>
         )}
       </section>
-
-      {plan.unplaced.length > 0 && (
-        <section className="draft-section" aria-label={T.draftUnplacedHeading}>
-          <h3 className="draft-heading">{T.draftUnplacedHeading}</h3>
-          <div className="tpl-list" data-testid="draft-unplaced">
-            {plan.unplaced.map((u) => (
-              <div className="tpl-row" key={u.task.id} data-reason={u.reason}>
-                <span>
-                  <b>{u.task.text}</b>
-                  <small className="muted">{reasonText(u)}</small>
-                </span>
-                {u.reason === 'no-estimate' && (
-                  <input
-                    type="number"
-                    className="input draft-min-input num"
-                    min={15}
-                    step={15}
-                    inputMode="numeric"
-                    placeholder={T.draftMinutesPh}
-                    aria-label={T.draftEstimateLabel(u.task.text)}
-                    value={estimateOverrides[u.task.id] ?? ''}
-                    disabled={applying}
-                    onChange={(e) =>
-                      setEstimateOverrides((prev) => ({ ...prev, [u.task.id]: e.target.value }))
-                    }
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
     </OverlayDialog>
   );
 }
