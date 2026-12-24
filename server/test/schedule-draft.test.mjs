@@ -144,6 +144,45 @@ test('split work respects prerequisite bounds, calendar buffers and the reserve'
   assert.equal(plan({ ...input, tasks: [ref(task('work', 285, { after: ['pre'] })), input.tasks[1]] }).unplaced[0].reason, 'too-long');
 });
 
+test('split choices match exhaustive gap subsets for minimum parts and earliest finish', () => {
+  // All five-gap calendars with openings from 15 to 60 minutes, separated by 15-minute meetings.
+  for (let pattern = 0; pattern < 4 ** 5; pattern++) {
+    let dayEnd = 540;
+    const blocks = [];
+    const gaps = Array.from({ length: 5 }, (_, i) => {
+      const start = dayEnd;
+      const length = 15 * (1 + Math.floor(pattern / 4 ** i) % 4);
+      dayEnd += length;
+      if (i < 4) {
+        blocks.push(block('meeting-' + i, dayEnd, dayEnd + 15));
+        dayEnd += 15;
+      }
+      return { start, length };
+    });
+    const subsets = Array.from({ length: 31 }, (_, mask) => gaps.filter((_, i) => (mask + 1) & (1 << i)));
+    for (let estimate = 15; estimate <= 315; estimate += 15) {
+      let count = Infinity, finish = Infinity;
+      for (const subset of subsets) {
+        const min = subset.length === 1 ? 15 : 30;
+        if (subset.length * min > estimate || subset.some(gap => gap.length < min)) continue;
+        const total = subset.reduce((sum, gap) => sum + gap.length, 0);
+        if (total < estimate) continue;
+        const last = subset.at(-1);
+        const end = last.start + Math.max(min, estimate - (total - last.length));
+        if (subset.length < count || (subset.length === count && end < finish)) {
+          count = subset.length;
+          finish = end;
+        }
+      }
+      const p = plan({ dayEnd, blocks, tasks: [ref(task('work', estimate))], options: { splitTaskIds: new Set(['work']) } });
+      const label = `gaps ${gaps.map(g => g.length)}, estimate ${estimate}`;
+      assert.equal(p.placed.length, count === Infinity ? 0 : count, label);
+      assert.equal(p.finish, finish === Infinity ? null : finish, label);
+      if (p.placed.length) assert.equal(p.placed.reduce((sum, part) => sum + part.duration, 0), estimate, label);
+    }
+  }
+});
+
 test('after closing time nothing is placed', () => {
   const from = draftRevisionPoint(date, date, 1021, { from: null }, settings);
   const p = plan({ from, tasks: [ref(task('late', 15))] });
