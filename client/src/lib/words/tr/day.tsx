@@ -186,9 +186,13 @@ export const day: typeof EnglishArea = {
   draftCalendarFailed: 'Bağlı takvimler yüklenemedi. Etkinlikleri hesaba katmak için yeniden dene.',
   draftCalendarRetry: 'Takvimi yeniden dene',
   draftWindow: (from, to, reserve = 0) => reserve > 0 ? `${from}–${to} (${reserve} dk pay)` : `${from}–${to}`,
-  draftSummary: (placed, unplaced, finish) => {
-    const parts = [`${placed} yerleşti`];
-    if (unplaced > 0) parts.push(`${unplaced} sığmadı`);
+  draftSplit: (n) => `${n} bloğa böl`,
+  draftWhole: 'Tek blokta tut',
+  draftPart: (index, count) => `Bölüm ${index}/${count}`,
+  draftSummary: (placed, unplaced, finish, blocks) => {
+    const parts = [`${placed} görev yerleşti`];
+    if (blocks > placed) parts.push(`${blocks} blok`);
+    if (unplaced > 0) parts.push(`${unplaced} planlanmadı`);
     if (finish) parts.push(`Bitiş ${finish}`);
     return parts.join(' · ');
   },
@@ -199,8 +203,8 @@ export const day: typeof EnglishArea = {
   draftColumnLimit: 'Bu gün için revizyon sütunu kalmadı.',
   draftReasonNoEstimate: 'Tahmin yok',
   draftReasonBlocked: 'Önce bağlı görev tamamlanmalı',
-  draftReasonPrereqUnplaced: 'Ön koşul sığmadı',
-  draftReasonTooLong: (req, gap) => `${req} gerekli. En uzun boş aralık ${gap}`,
+  draftReasonPrereqUnplaced: 'Önceki görev planlanamadı',
+  draftReasonTooLong: (gap) => `En uzun boşluk ${gap}`,
   draftReasonPastClosing: 'Kapanıştan sonra',
   draftReasonAlreadyScheduled: 'Zaten planda',
   draftMinutesPh: 'dk',

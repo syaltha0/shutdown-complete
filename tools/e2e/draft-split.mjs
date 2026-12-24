@@ -1,0 +1,101 @@
+// A long task fits around a meeting only if the user opts in to splitting it.
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { launch } from '../lib/browser.mjs';
+import { startServer, client } from '../lib/server.mjs';
+import { demoAccount, iso } from '../lib/demo.mjs';
+
+const server = await startServer();
+const browser = await launch();
+const shots = process.env.DRAFT_SHOTS;
+try {
+  if (shots) await mkdir(shots, { recursive: true });
+  for (const lang of ['tr', 'en']) {
+    const tr = lang === 'tr';
+    const api = await demoAccount(client(server.url), { lang });
+    const ctx = await browser.newContext({ viewport: tr ? { width: 375, height: 812 } : { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+    await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: server.url }]);
+    const page = await ctx.newPage();
+    const target = new Date();
+    target.setDate(target.getDate() + 5);
+    const date = iso(target);
+    const key = 'day:' + date;
+    await api.put('settings', { ...(await api.get('settings')).value, wholeDay: false, startHour: 9, endHour: 13,
+      interruptionReserve: 0, appointmentBuffer: 0, schedule: [] });
+    const label = tr ? 'Araştırma raporunu yaz' : 'Write the research report';
+    const meeting = { id: 'sync', start: 630, end: 690, kind: 'meeting', note: '', label: tr ? 'Ekip toplantısı' : 'Team meeting' };
+    await api.put(key, {
+      ...(await api.get(key)).value,
+      columns: [{ from: null, closedAt: null, blocks: [meeting] }],
+      tasks: [
+        { id: 'report', text: label, done: false, estimate: 135, priority: 1 },
+        { id: 'send', text: tr ? 'Raporu paylaş' : 'Share the report', done: false, after: ['report'], estimate: 15 },
+        { id: 'mail', text: tr ? 'E-postaları yanıtla' : 'Reply to emails', done: false },
+      ],
+    });
+    await api.put('inbox', { ...(await api.get('inbox')).value, items: [] });
+    await page.goto(server.url + '/day/' + date);
+    const dialog = page.locator('dialog[open].draft-sheet');
+    const open = async () => {
+      await page.locator('.draft-btn').click();
+      await dialog.locator('[data-reason="too-long"]').waitFor();
+      await page.evaluate(() => document.fonts.ready);
+    };
+    const capture = async state => {
+      if (shots) await dialog.screenshot({ path: shots + '/' + lang + '-' + state + '.png' });
+    };
+    await open();
+    await capture('initial');
+    const split = dialog.getByRole('button', { name: tr ? /2 bloğa böl/ : /Split into 2 blocks/ });
+    const whole = dialog.getByRole('button', { name: tr ? /Tek blokta tut/ : /Keep together/ });
+    const placed = dialog.locator('[data-draft-kind="placed"]');
+    const apply = dialog.locator('button.btn.primary');
+    assert.equal(await placed.count(), 0);
+    assert(await apply.isDisabled());
+    await split.press('Enter');
+    await whole.waitFor();
+    assert(await whole.evaluate(el => el === document.activeElement), 'the keyboard action keeps focus');
+    await page.keyboard.press('Tab');
+    assert.equal(await placed.count(), 3);
+    assert.match(await dialog.locator('.draft-summary').innerText(), tr ? /2 görev yerleşti · 3 blok/ : /2 tasks placed · 3 blocks/);
+    assert.match(await placed.nth(1).innerText(), tr ? /Bölüm 2\/2/ : /Part 2 of 2/);
+    assert.match(await placed.last().innerText(), /12:15–12:30/);
+    await capture('split');
+    const fits = () => dialog.evaluate(el => [el, ...el.querySelectorAll('.overlay-body, .draft-task-row, .draft-timeline li')]
+      .every(node => node.scrollWidth <= node.clientWidth + 1));
+    assert(await fits(), 'no horizontal scrolling');
+    if (tr) {
+      await page.setViewportSize({ width: 320, height: 640 });
+      assert(await fits(), 'narrow layout fits');
+      await page.setViewportSize({ width: 375, height: 812 });
+    }
+    await whole.click();
+    assert.equal(await placed.count(), 0);
+    await split.click();
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal((await api.get(key)).value.columns.length, 1);
+    await open();
+    assert.equal(await placed.count(), 0, 'split choices are local to a single draft');
+    await split.click();
+    await apply.click();
+    const undo = page.getByRole('button', { name: tr ? 'Geri al' : 'Undo', exact: true });
+    await undo.waitFor();
+    const saved = (await api.get(key)).value;
+    assert.equal(saved.columns.length, 2);
+    assert.equal(saved.tasks.length, 3);
+    const parts = saved.columns[1].blocks.filter(b => b.task?.id === 'report');
+    assert.deepEqual(parts.map(b => [b.start, b.end, b.task.day]), [[540, 630, date], [690, 735, date]]);
+    assert.notEqual(parts[0].id, parts[1].id);
+    const restored = page.waitForResponse(r => r.request().method() === 'PUT'
+      && decodeURIComponent(new URL(r.url()).pathname) === '/api/doc/' + key);
+    await undo.click();
+    assert((await restored).ok());
+    assert.equal((await api.get(key)).value.columns.length, 1);
+    console.log('PASS', lang, 'preview, split, revert, cancel, save linked parts and undo');
+    await ctx.close();
+  }
+} finally {
+  await browser.close();
+  server.stop();
+}

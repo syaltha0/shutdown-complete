@@ -123,6 +123,7 @@ export function ScheduleDraftDialog({
     () => (initialSelectedIds ? new Set(initialSelectedIds) : new Set(eligibleTasks.map((t) => t.task.id))),
   );
   const [estimateOverrides, setEstimateOverrides] = useState<Record<string, string>>({});
+  const [splitTaskIds, setSplitTaskIds] = useState<Set<string>>(() => new Set());
   const [applying, setApplying] = useState(false);
   const [applyNotice, setApplyNotice] = useState<'changed' | 'failed' | null>(null);
 
@@ -130,6 +131,7 @@ export function ScheduleDraftDialog({
     if (open) {
       setSelectedIds(initialSelectedIds ? new Set(initialSelectedIds) : new Set(eligibleTasks.map((t) => t.task.id)));
       setEstimateOverrides({});
+      setSplitTaskIds(new Set());
       setApplyNotice(null);
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -156,9 +158,9 @@ export function ScheduleDraftDialog({
         allTasks,
         events,
         settings,
-        options: DEFAULT_DRAFT_OPTIONS,
+        options: { ...DEFAULT_DRAFT_OPTIONS, splitTaskIds },
       }),
-    [date, from, dayEnd, blocks, selectedTasks, allTasks, events, settings],
+    [date, from, dayEnd, blocks, selectedTasks, allTasks, events, settings, splitTaskIds],
   );
   const plan = useMemo(() => planScheduleDraft(input), [input]);
   const apply = async () => {
@@ -195,13 +197,11 @@ export function ScheduleDraftDialog({
     return rows;
   }, [plan.fixed, plan.placed]);
 
-  const toggleTask = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const toggle = (prev: Set<string>, id: string) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
   };
 
   const unplacedById = new Map(plan.unplaced.map(u => [u.task.id, u]));
@@ -214,7 +214,7 @@ export function ScheduleDraftDialog({
       case 'prereq-unplaced':
         return T.draftReasonPrereqUnplaced;
       case 'too-long':
-        return T.draftReasonTooLong(duration(u.required ?? 0), duration(u.largestGap ?? 0));
+        return T.draftReasonTooLong(duration(u.largestGap ?? 0));
       case 'past-closing':
         return T.draftReasonPastClosing;
       case 'already-scheduled':
@@ -224,9 +224,10 @@ export function ScheduleDraftDialog({
 
   const windowLine = T.draftWindow(clock(plan.windowStart), clock(plan.windowEnd), plan.reserveMinutes);
   const summaryLine = T.draftSummary(
-    plan.placed.length,
+    new Set(plan.placed.map(p => p.task.id)).size,
     plan.unplaced.length,
     plan.finish != null ? clock(plan.finish) : null,
+    plan.placed.length,
   );
 
   return (
@@ -302,10 +303,13 @@ export function ScheduleDraftDialog({
               const checked = selectedIds.has(ref.task.id);
               const { task } = ref;
               const issue = unplacedById.get(task.id);
+              const split = splitTaskIds.has(task.id);
+              const action = split ? T.draftWhole : issue?.splitCount ? T.draftSplit(issue.splitCount) : null;
               return (
                 <div className="draft-task-row" key={task.id} data-reason={issue?.reason}>
                   <label>
-                    <input type="checkbox" checked={checked} disabled={applying} onChange={() => toggleTask(task.id)} />
+                    <input type="checkbox" checked={checked} disabled={applying}
+                      onChange={() => setSelectedIds(prev => toggle(prev, task.id))} />
                     <span className="draft-task-text">
                       {task.text}
                       {issue && <small className="muted">{reasonText(issue)}</small>}
@@ -327,6 +331,13 @@ export function ScheduleDraftDialog({
                       }}
                     />
                   )}
+                  {action && checked && (
+                    <button className="draft-split" type="button" disabled={applying}
+                      aria-label={`${action} · ${task.text}`}
+                      onClick={() => setSplitTaskIds(prev => toggle(prev, task.id))}>
+                      {action}
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -339,31 +350,24 @@ export function ScheduleDraftDialog({
         {timeline.length === 0 ? (
           <p className="muted">{T.draftNoBlocks}</p>
         ) : (
-          <div className="tpl-list" data-testid="draft-blocks">
-            {timeline.map((row) =>
-              row.kind === 'fixed' ? (
-                <div className="tpl-row draft-fixed" key={row.key} data-draft-kind="fixed">
-                  <span>
-                    <b className="muted">{row.block.label || T.untitledBlock}</b>
-                    <small className="muted num">
-                      {clock(row.start)}–{clock(row.end)}
+          <ol className="draft-timeline" data-testid="draft-blocks">
+            {timeline.map(row => {
+              const block = row.kind === 'fixed' ? row.block : row.placement.block;
+              const part = row.kind === 'placed' && row.placement.part;
+              return (
+                <li key={row.key} data-draft-kind={row.kind}>
+                  <span className="num">{clock(row.start)}–{clock(row.end)}</span>
+                  <span>{block.label || T.untitledBlock}
+                    <small className="muted">
+                      {part && <>{T.draftPart(part.index, part.count)} · </>}
+                      {row.kind === 'fixed' ? T.draftFixed : T.kinds[block.kind].name}
                     </small>
                   </span>
-                  <small className="muted">{T.draftFixed}</small>
-                </div>
-              ) : (
-                <div className="tpl-row" key={row.key} data-draft-kind="placed">
-                  <span>
-                    <b>{row.placement.block.label || T.untitledBlock}</b>
-                    <small className="muted num">
-                      {clock(row.start)}–{clock(row.end)}
-                    </small>
-                  </span>
-                  <small className="muted">{T.kinds[row.placement.kind].name}</small>
-                </div>
-              ),
-            )}
-          </div>
+                  <small className="muted num">{duration(row.end - row.start)}</small>
+                </li>
+              );
+            })}
+          </ol>
         )}
       </section>
     </OverlayDialog>

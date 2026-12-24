@@ -36,6 +36,8 @@ export interface ScheduleDraftOptions {
   deepThreshold?: number;
   /** Keep all existing blocks after `from` as fixed anchors (true); if false, keep only meetings and calendar-sourced blocks. Default: true. */
   keepExisting?: boolean;
+  /** A task can use separate gaps only if explicitly chosen and no single gap fits. */
+  splitTaskIds?: ReadonlySet<string>;
 }
 
 export type DraftSettings = Pick<
@@ -73,6 +75,7 @@ export interface DraftPlacement {
   duration: number;
   kind: Kind;
   block: Block;
+  part?: { index: number; count: number };
 }
 
 export interface DraftUnplaced {
@@ -82,6 +85,7 @@ export interface DraftUnplaced {
   reason: DraftUnplacedReason;
   required?: number;
   largestGap?: number;
+  splitCount?: number;
   blockerIds?: string[];
 }
 
@@ -135,10 +139,50 @@ function isFixedAnchor(b: Block, keepExisting: boolean): boolean {
   return keepExisting || b.kind === 'meeting' || Boolean(b.source);
 }
 
-/**
- * Pure, deterministic schedule draft planner.
- * Places selected open tasks into 15-minute-aligned free gaps without splitting blocks.
- */
+const MIN_PART = 30;
+type Slot = Interval & { gap: number };
+
+/** Prefer one block, then the fewest parts, then the earliest feasible finish.
+ * Return a complete proposal before reserving any of the day's gaps. */
+function proposeSlots(gaps: Interval[], earliest: number, minutes: number): Slot[] {
+  const usable: Slot[] = [];
+  for (const [gap, { start, end }] of gaps.entries()) {
+    const at = Math.max(start, earliest);
+    if (end - at >= minutes) return [{ gap, start: at, end: at + minutes }];
+    if (end - at >= MIN_PART) usable.push({ gap, start: at, end });
+  }
+  const size = (s: Slot) => s.end - s.start;
+  const longestFirst = (a: Slot, b: Slot) => size(b) - size(a) || a.start - b.start;
+  let capacity = 0;
+  let count = 0;
+  for (const slot of [...usable].sort(longestFirst)) {
+    capacity += size(slot);
+    count++;
+    if (capacity >= minutes) break;
+  }
+  if (capacity < minutes || count * MIN_PART > minutes) return [];
+
+  // Keep the longest gaps in each prefix until that many parts can finish the job.
+  const chosen: Slot[] = [];
+  capacity = 0;
+  for (const slot of usable) {
+    chosen.push(slot);
+    capacity += size(slot);
+    if (chosen.length > count) {
+      chosen.sort(longestFirst);
+      capacity -= size(chosen.pop()!);
+    }
+    if (capacity >= minutes) break;
+  }
+  let left = minutes;
+  return chosen.sort((a, b) => a.start - b.start).map((slot, i) => {
+    const take = Math.min(size(slot), left - (count - i - 1) * MIN_PART);
+    left -= take;
+    return { ...slot, end: slot.start + take };
+  });
+}
+
+/** Place selected open tasks in 15-minute-aligned gaps around fixed anchors. */
 export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan {
   const {
     date,
@@ -340,19 +384,8 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
       }
     }
 
-    let chosenIndex = -1;
-    let chosenStart = 0;
-    for (let i = 0; i < gaps.length; i++) {
-      const g = gaps[i];
-      const start = Math.max(g.start, earliestStart);
-      if (start + c.duration <= g.end) {
-        chosenIndex = i;
-        chosenStart = start;
-        break;
-      }
-    }
-
-    if (chosenIndex < 0) {
+    const slots = proposeSlots(gaps, earliestStart, c.duration);
+    if (!slots.length || (slots.length > 1 && !options.splitTaskIds?.has(task.id))) {
       unplacedIds.add(task.id);
       let largestGap = 0;
       for (const g of gaps) {
@@ -374,42 +407,34 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
           reason: 'too-long',
           required: c.duration,
           largestGap,
+          ...(slots.length > 1 ? { splitCount: slots.length } : {}),
         });
       }
       continue;
     }
 
-    const g = gaps[chosenIndex];
-    const start = chosenStart;
-    const end = start + c.duration;
-    const replacement: Interval[] = [];
-    if (start - g.start >= STEP) replacement.push({ start: g.start, end: start });
-    if (g.end - end >= STEP) replacement.push({ start: end, end: g.end });
-    gaps.splice(chosenIndex, 1, ...replacement);
+    // Reserve from the end so earlier gap indices remain valid.
+    for (let i = slots.length - 1; i >= 0; i--) {
+      const { gap, start, end } = slots[i];
+      const g = gaps[gap];
+      const replacement: Interval[] = [];
+      if (start > g.start) replacement.push({ start: g.start, end: start });
+      if (end < g.end) replacement.push({ start: end, end: g.end });
+      gaps.splice(gap, 1, ...replacement);
 
-    const kind: Kind = c.duration >= deepThreshold ? 'deep' : 'shallow';
-    const block: Block = {
-      id: uid(),
-      start,
-      end,
-      label: task.text,
-      note: '',
-      kind,
-      task: list === 'day' ? { id: task.id, list: 'day', day: day ?? date } : { id: task.id, list: 'inbox' },
-      ...(task.tags?.[0] ? { subject: task.tags[0] } : {}),
-    };
-
-    placed.push({
-      task,
-      list,
-      ...(day ? { day } : {}),
-      start,
-      end,
-      duration: c.duration,
-      kind,
-      block,
-    });
-    placedEndById.set(task.id, end);
+      const duration = end - start;
+      const kind: Kind = duration >= deepThreshold ? 'deep' : 'shallow';
+      const block: Block = {
+        id: uid(), start, end, label: task.text, note: '', kind,
+        task: list === 'day' ? { id: task.id, list: 'day', day: day ?? date } : { id: task.id, list: 'inbox' },
+        ...(task.tags?.[0] ? { subject: task.tags[0] } : {}),
+      };
+      placed.push({
+        task, list, ...(day ? { day } : {}), start, end, duration, kind, block,
+        ...(slots.length > 1 ? { part: { index: i + 1, count: slots.length } } : {}),
+      });
+    }
+    placedEndById.set(task.id, slots[slots.length - 1].end);
   }
 
   placed.sort((a, b) => a.start - b.start || a.end - b.end || a.task.id.localeCompare(b.task.id));

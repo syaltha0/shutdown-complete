@@ -88,6 +88,58 @@ test('a task longer than every gap is too long', () => {
   assert.equal(u.reason, 'too-long');
 });
 
+test('splitting is opt-in and dependents wait for the last linked part', () => {
+  const input = {
+    dayEnd: 780, blocks: [block('meeting', 630, 690)],
+    tasks: [{ task: task('report', 135, { tags: ['research'] }), list: 'day', day: date },
+      ref(task('send', 15, { after: ['report'] }))],
+  };
+  const original = plan(input);
+  assert.equal(original.placed.length, 0);
+  assert.equal(original.unplaced[0].splitCount, 2);
+  const split = plan({ ...input, options: { splitTaskIds: new Set(['report']) } });
+  assert.deepEqual(split.placed.map(x => [x.task.id, x.start, x.end]), [
+    ['report', 540, 630], ['report', 690, 735], ['send', 735, 750],
+  ]);
+  const parts = split.placed.slice(0, 2);
+  assert.notEqual(parts[0].block.id, parts[1].block.id);
+  for (const { block } of parts) {
+    assert.deepEqual(block.task, { id: 'report', list: 'day', day: date });
+    assert.equal(block.subject, 'research');
+  }
+});
+
+test('keep a task whole if possible and use the fewest useful gaps otherwise', () => {
+  const input = { blocks: [block('a', 570, 600), block('b', 660, 690)], dayEnd: 765,
+    options: { splitTaskIds: new Set(['work']) } };
+  const work = minutes => plan({ ...input, tasks: [ref(task('work', minutes))] }).placed;
+  assert.deepEqual(work(75).map(p => p.start), [690]);
+  assert.deepEqual(work(120).map(p => [p.start, p.duration]), [[600, 60], [690, 60]]);
+  assert.deepEqual(work(165).map(p => p.duration), [30, 60, 75]);
+  assert.deepEqual(work(90).map(p => p.start), [540, 600], 'prefer an earlier finish over a larger gap later');
+});
+
+test('leave at least 30 minutes for each part and never consume gaps for a partial fit', () => {
+  const input = { dayEnd: 675, blocks: [block('m', 600, 630)], options: { splitTaskIds: new Set(['work']) } };
+  const p = plan({ ...input, tasks: [ref(task('work', 73))] });
+  assert.deepEqual(p.placed.map(x => [x.duration, x.kind]), [[45, 'deep'], [30, 'shallow']]);
+  const failed = plan({ ...input, dayEnd: 645, tasks: [ref(task('work', 75)), ref(task('small', 60))] });
+  assert.equal(failed.unplaced[0].splitCount, undefined);
+  assert.deepEqual(failed.placed.map(x => x.task.id), ['small']);
+});
+
+test('split work respects prerequisite bounds, calendar buffers and the reserve', () => {
+  const input = {
+    settings: { ...settings, appointmentBuffer: 15, interruptionReserve: 10 },
+    tasks: [ref(task('work', 180, { after: ['pre'] })), ref(task('pre', 60))],
+    events: [{ start: 720, end: 810, allDay: false, status: 'confirmed', uid: 'e1' }],
+    options: { splitTaskIds: new Set(['work']) },
+  };
+  const p = plan(input);
+  assert.deepEqual(p.placed.map(x => [x.start, x.end]), [[540, 600], [600, 705], [825, 900]]);
+  assert.equal(plan({ ...input, tasks: [ref(task('work', 285, { after: ['pre'] })), input.tasks[1]] }).unplaced[0].reason, 'too-long');
+});
+
 test('after closing time nothing is placed', () => {
   const from = draftRevisionPoint(date, date, 1021, { from: null }, settings);
   const p = plan({ from, tasks: [ref(task('late', 15))] });

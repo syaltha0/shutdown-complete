@@ -191,9 +191,13 @@ export const day = {
   draftCalendarFailed: 'Could not load linked calendars. Retry to account for your events.',
   draftCalendarRetry: 'Retry calendar',
   draftWindow: (from: string, to: string, reserve = 0) => reserve > 0 ? `${from}–${to} (${reserve}m reserve)` : `${from}–${to}`,
-  draftSummary: (placed: number, unplaced: number, finish: string | null) => {
-    const parts = [`${placed} placed`];
-    if (unplaced > 0) parts.push(`${unplaced} did not fit`);
+  draftSplit: (n: number) => `Split into ${n} blocks`,
+  draftWhole: 'Keep together',
+  draftPart: (index: number, count: number) => `Part ${index} of ${count}`,
+  draftSummary: (placed: number, unplaced: number, finish: string | null, blocks: number) => {
+    const parts = [`${placed} ${s(placed, 'task', 'tasks')} placed`];
+    if (blocks > placed) parts.push(`${blocks} blocks`);
+    if (unplaced > 0) parts.push(`${unplaced} unplanned`);
     if (finish) parts.push(`ends ${finish}`);
     return parts.join(' · ');
   },
@@ -205,7 +209,7 @@ export const day = {
   draftReasonNoEstimate: 'No estimate',
   draftReasonBlocked: 'Blocked by an open prerequisite',
   draftReasonPrereqUnplaced: 'Prerequisite did not fit',
-  draftReasonTooLong: (req: string, gap: string) => `Needs ${req} (largest gap ${gap})`,
+  draftReasonTooLong: (gap: string) => `Longest opening is ${gap}`,
   draftReasonPastClosing: 'Past closing time',
   draftReasonAlreadyScheduled: 'Already on the schedule',
   draftMinutesPh: 'min',
