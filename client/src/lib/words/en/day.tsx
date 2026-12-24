@@ -195,6 +195,7 @@ export const day = {
   draftOpenTime: (time: string) => `${time} free`,
   draftBusy: 'Unavailable',
   draftProposed: 'Proposed',
+  draftLate: (due: string, delay: string | null) => `Due ${due} · ${delay ? `finishes ${delay} late` : 'finishes after the due date'}`,
   draftWhole: 'Keep together',
   draftPart: (index: number, count: number) => `Part ${index} of ${count}`,
   draftSummary: (placed: number, unplaced: number, finish: string | null, blocks: number) => {

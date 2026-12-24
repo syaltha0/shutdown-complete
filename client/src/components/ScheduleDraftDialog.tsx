@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { OverlayDialog } from './OverlayDialog';
 import { IconRight } from './Icons';
-import { clock, duration, nowMinutes, numericDate, today } from '../lib/dates';
+import { addDays, clock, clockText, duration, nowMinutes, numericDate, today } from '../lib/dates';
 import { api } from '../lib/api';
 import { useT } from '../lib/i18n';
 import type { BusyCalendarEvent } from '../lib/layout';
@@ -75,6 +75,8 @@ export function applyReviewedDraft(
   const unchanged = fresh.placed.length === plan.placed.length && plan.placed.every((p, i) => {
     const next = fresh.placed[i];
     return p.task.id === next.task.id && p.list === next.list && p.start === next.start && p.end === next.end
+      && p.task.due === next.task.due && p.task.dueTime === next.task.dueTime && p.task.start === next.task.start
+      && !!p.task.waiting === !!next.task.waiting && !!p.task.someday === !!next.task.someday
       && p.kind === next.kind && p.block.label === next.block.label && p.block.subject === next.block.subject;
   });
   return unchanged ? applyScheduleDraft(day, fresh, at) : day;
@@ -124,6 +126,23 @@ function DraftWindow({ plan, ready }: { plan: ScheduleDraftPlan; ready: boolean 
 
 function heldForLater(task: Item, date: string) {
   return task.waiting || task.someday || (task.start && task.start > date);
+}
+
+function DraftDeadline({ task, date, finish }: { task: Item; date: string; finish?: number }) {
+  const T = useT();
+  if (!task.due || !task.dueTime || !/^([01]?\d|2[0-3]):[0-5]\d$/.test(task.dueTime)) return null;
+  const time = clockText(task.dueTime);
+  const when = task.due === date ? time : `${numericDate(task.due)} · ${time}`;
+  if (finish != null) {
+    // A planning day can extend past midnight. Due times use the calendar date.
+    const endDate = addDays(date, Math.floor(finish / 1440));
+    const [h, m] = task.dueTime.split(':').map(Number);
+    const late = finish % 1440 - (h * 60 + m);
+    if (endDate > task.due || (endDate === task.due && late > 0)) {
+      return <small className="draft-late">{T.draftLate(when, endDate === task.due ? duration(late) : null)}</small>;
+    }
+  }
+  return <small className="muted">{T.tkDue} {when}</small>;
 }
 
 export function ScheduleDraftDialog({
@@ -249,6 +268,8 @@ export function ScheduleDraftDialog({
   };
 
   const unplacedById = new Map(plan.unplaced.map(u => [u.task.id, u]));
+  // Placements are chronological, so each later part replaces the previous finish.
+  const finishes = new Map(plan.placed.map(p => [p.task.id, p.end]));
   const reasonText = (u: DraftUnplaced) => {
     switch (u.reason) {
       case 'no-estimate':
@@ -267,7 +288,7 @@ export function ScheduleDraftDialog({
   };
 
   const summaryLine = T.draftSummary(
-    new Set(plan.placed.map(p => p.task.id)).size,
+    finishes.size,
     plan.unplaced.length,
     plan.finish != null ? clock(plan.finish) : null,
     plan.placed.length,
@@ -356,6 +377,7 @@ export function ScheduleDraftDialog({
                       {task.waiting && <small className="muted">{T.tkWaiting}</small>}
                       {task.someday && <small className="muted">{T.tkViews.someday}</small>}
                       {task.start && task.start > date && <small className="muted">{T.tkStart} {numericDate(task.start)}</small>}
+                      <DraftDeadline task={task} date={date} finish={finishes.get(task.id)} />
                       {issue && <small className="muted">{reasonText(issue)}</small>}
                     </span>
                   </label>

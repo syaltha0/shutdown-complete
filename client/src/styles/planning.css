@@ -36,6 +36,7 @@
 .draft-task-row input[type="checkbox"] { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--text); }
 .draft-task-text { min-width: 0; overflow-wrap: anywhere; }
 .draft-task-text small { display: block; line-height: 1.4; }
+.draft-late { font-weight: 500; color: var(--text); }
 .draft-task-row > small { white-space: nowrap; }
 .draft-min-input { width: 76px; flex: none; text-align: right; }
 .draft-split { grid-column: 1 / -1; justify-self: start; margin-left: 26px; min-height: 32px; border: 0; padding: 0; background: none; color: var(--text); text-decoration: underline; text-underline-offset: 3px; font-size: var(--fs-small); cursor: pointer; }

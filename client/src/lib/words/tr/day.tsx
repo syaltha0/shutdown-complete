@@ -190,6 +190,7 @@ export const day: typeof EnglishArea = {
   draftOpenTime: (time) => `${time} boş`,
   draftBusy: 'Ayrılmış',
   draftProposed: 'Önerilen',
+  draftLate: (due, delay) => `Teslim ${due} · ${delay ? `${delay} geç biter` : 'teslim tarihini geçer'}`,
   draftWhole: 'Tek blokta tut',
   draftPart: (index, count) => `Bölüm ${index}/${count}`,
   draftSummary: (placed, unplaced, finish, blocks) => {

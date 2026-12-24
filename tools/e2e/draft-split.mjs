@@ -29,8 +29,8 @@ try {
       ...(await api.get(key)).value,
       columns: [{ from: null, closedAt: null, blocks: [meeting] }],
       tasks: [
-        { id: 'report', text: label, done: false, estimate: 135, priority: 1 },
-        { id: 'send', text: tr ? 'Raporu paylaş' : 'Share the report', done: false, after: ['report'], estimate: 15 },
+        { id: 'report', text: label, done: false, estimate: 135, priority: 1, due: date, dueTime: '11:45' },
+        { id: 'send', text: tr ? 'Raporu paylaş' : 'Share the report', done: false, after: ['report'], estimate: 15, due: date, dueTime: '12:30' },
         { id: 'mail', text: tr ? 'E-postaları yanıtla' : 'Reply to emails', done: false },
       ],
     });
@@ -67,6 +67,9 @@ try {
     assert.match(await dialog.locator('.draft-summary').innerText(), tr ? /2\/3 görev planlandı · 3 blok/ : /2 of 3 tasks scheduled · 3 blocks/);
     assert.match(await placed.nth(1).innerText(), tr ? /Bölüm 2\/2/ : /Part 2 of 2/);
     assert.match(await placed.last().innerText(), /12:15–12:30/);
+    const late = dialog.locator('.draft-late');
+    assert.equal(await late.count(), 1, 'only the final part determines lateness and exact deadlines are on time');
+    assert.match(await late.innerText(), tr ? /11:45.*30 dk/ : /11:45.*30 m/);
     await capture('split');
     await summary.press('Enter');
     assert.match(await summary.innerText(), tr ? /30 dk boş/ : /30 m free/);
@@ -95,6 +98,7 @@ try {
     }
     await whole.click();
     assert.equal(await placed.count(), 0);
+    assert.equal(await late.count(), 0);
     await split.click();
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
@@ -102,6 +106,16 @@ try {
     await open();
     assert.equal(await placed.count(), 0, 'split choices are local to a single draft');
     await split.click();
+    if (!tr) {
+      const moved = (await api.get(key)).value;
+      moved.tasks[0].dueTime = '12:15';
+      const remote = await api.put(key, moved);
+      await apply.click();
+      await dialog.getByText('The day changed — review the draft again', { exact: true }).waitFor({ timeout: 5000 });
+      assert.equal((await api.get(key)).version, remote.version, 'changed deadlines need a fresh review even when the hours still fit');
+      assert.equal(await late.count(), 0, 'new deadline matches the end of the last part');
+      console.log('PASS recheck a changed deadline before saving');
+    }
     await apply.click();
     const undo = page.getByRole('button', { name: tr ? 'Geri al' : 'Undo', exact: true });
     await undo.waitFor();
