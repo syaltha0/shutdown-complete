@@ -429,6 +429,7 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
       const kind: Kind = duration >= deepThreshold ? 'deep' : 'shallow';
       const block: Block = {
         id: uid(), start, end, label: task.text, note: '', kind,
+        ...(list === 'day' ? { taskLabel: task.text } : {}),
         task: list === 'day' ? { id: task.id, list: 'day', day: day ?? date } : { id: task.id, list: 'inbox' },
         ...(task.tags?.[0] ? { subject: task.tags[0] } : {}),
       };

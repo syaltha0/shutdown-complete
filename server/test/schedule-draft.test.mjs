@@ -107,6 +107,7 @@ test('splitting is opt-in and dependents wait for the last linked part', () => {
   assert.notEqual(parts[0].block.id, parts[1].block.id);
   for (const { block } of parts) {
     assert.deepEqual(block.task, { id: 'report', list: 'day', day: date });
+    assert.equal(block.taskLabel, block.label);
     assert.equal(block.subject, 'research');
   }
 });

@@ -129,6 +129,23 @@ try {
       await page.getByText('The draft revision is no longer available to undo.', { exact: true }).waitFor();
       assert.equal((await api.get(key)).version, remote.version, 'undo must not overwrite a block edited on another device');
       console.log('PASS undo preserves edits within the active revision');
+      const rename = async text => {
+        const saved = page.waitForResponse(r => r.request().method() === 'PUT'
+          && decodeURIComponent(new URL(r.url()).pathname) === '/api/doc/' + key
+          && r.request().postDataJSON().value.tasks.some(t => t.id === 'report' && t.text === text));
+        await page.locator('.check-row.grabbable textarea').first().fill(text);
+        assert((await saved).ok());
+        return (await api.get(key)).value;
+      };
+      const linked = day => day.columns.at(-1).blocks.filter(b => b.task?.id === 'report');
+      const renamed = await rename('Revise the report');
+      assert.deepEqual(linked(renamed).map(b => b.label), ['Revise the report', 'Revise the report']);
+      Object.assign(linked(renamed)[1], { label: 'Prepare charts', taskLabelCustom: true });
+      await api.put(key, renamed);
+      await page.reload();
+      const next = await rename('Edit the report');
+      assert.deepEqual(linked(next).map(b => b.label), ['Edit the report', 'Prepare charts']);
+      console.log('PASS linked draft parts track task renames and preserve custom labels');
     }
     await ctx.close();
   }
