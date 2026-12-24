@@ -4,6 +4,11 @@ import type { Item } from '../lib/model';
 
 export const ESTIMATES = [15, 30, 45, 60, 90, 120, 180, 240];
 
+export function EstimateOptions({ value }: { value?: number }) {
+  const minutes = value && !ESTIMATES.includes(value) ? [...ESTIMATES, value].sort((a, b) => a - b) : ESTIMATES;
+  return <>{minutes.map(m => <option key={m} value={m}>{duration(m)}</option>)}</>;
+}
+
 const daysTo = (d: string) => Math.round((parseISODate(d).getTime() - parseISODate(today()).getTime()) / 86400000);
 
 /** When a task is due, in words: "due today", "due tomorrow", "due 28 Oct", "3 days late". */
@@ -26,7 +31,7 @@ export function TaskMeta({ item, onChange, editDue = false }: { item: Item; onCh
       <select className="est-select num" aria-label={T.estimateLabel(item.text)} value={item.estimate ?? ''}
         onChange={(e) => onChange({ estimate: e.target.value ? Number(e.target.value) : undefined })}>
         <option value="">{T.estimateNone}</option>
-        {ESTIMATES.map((m) => <option key={m} value={m}>{duration(m)}</option>)}
+        <EstimateOptions value={item.estimate} />
       </select>
     </span>
   );

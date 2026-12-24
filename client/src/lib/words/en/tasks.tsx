@@ -4,7 +4,7 @@ import { s } from '../plural';
 export const tasks = {
   captureAbout: 'Keep quick capture within reach on your phone.',
  taskImport: { duplicates: (n: number) => `${n} tasks already imported`, ...{"title":"Import from another app","source":"Source","file":"CSV file","todoist":"Todoist","ticktick":"TickTick","completed":"Include completed tasks","preview":"Import preview","confirm":"Import tasks","cancel":"Cancel","error":"Could not read the file or invalid format.","reasons":{"completed":"Completed task","empty":"Empty title","unsupported":"Unsupported row"}}, count: (tasks: number, lists: number) => `${tasks} tasks, ${lists} new lists`, skipped: (n: number) => `${n} rows skipped`, result: (n: number) => `${n} tasks imported` },
-  quickCapture: { title: "Add task", add: "Add", preference: "Show Add instead of Week in the bottom bar", placeholder: "Report tomorrow 10am" },
+  quickCapture: { title: "Add task", add: "Add", preference: "Show Add instead of Week in the bottom bar", placeholder: "Report tomorrow 10am ~45m" },
   keyTask: 'Today’s key task',
   fromInbox: 'Add from your tasks', addToToday: (n: number) => (n ? `Add ${n} to today` : 'Add to today'),
   // the task lists (screens/Tasks.tsx)
@@ -33,9 +33,9 @@ export const tasks = {
     someday: 'No tasks saved for someday.', completed: 'Done tasks show here until you delete them.', list: 'This list is empty. Write a task above.',
   } as Record<string, string>,
   tkNoMatch: 'No task matches the search.',
-  tkDetected: 'Detected', tkLiteral: 'Keep as plain text',
-  smartTaskSyntax: 'Recognize dates and times in text', smartTaskSyntaxAbout: 'Recognize dates, times, lists and tags when adding tasks from any capture field.',
-  tkTools: 'View and settings', tkFilterEmptyHint: 'Keep a useful view close at hand.', tkQuickExamples: ['tomorrow 9', '#Work', '!1'],
+  tkDetected: 'Detected', tkLiteral: 'Keep as plain text', tkSmart: 'Recognize details',
+  smartTaskSyntax: 'Recognize dates and times in text', smartTaskSyntaxAbout: 'Recognize dates, times, estimates, repeats, lists, priorities and tags when adding a task.',
+  tkTools: 'View and settings', tkFilterEmptyHint: 'Keep a useful view close at hand.', tkQuickExamples: ['tomorrow 9', '~45m', '#Work', '!1'],
   tkSearch: 'Search tasks', tkSortLabel: 'Order',
   tkLayout: { label: 'Task layout', list: 'List', matrix: 'Matrix' },
   tkMatrix: {

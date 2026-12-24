@@ -7,7 +7,7 @@ import { TimeSelect } from '../../components/TimeSelect';
 import { Checklist } from '../../components/Checklist';
 import {  IconExternal, IconX } from '../../components/Icons';
 import { Segmented } from '../../components/Segmented';
-import { ESTIMATES } from '../../components/TaskMeta';
+import { EstimateOptions } from '../../components/TaskMeta';
 import { addDays, duration, longDate, shortDate, today } from '../../lib/dates';
 import { useT } from '../../lib/i18n';
 import {  emptyInbox, type DayDoc, type InboxDoc, type Item, type Recur, type TaskList } from '../../lib/model';
@@ -225,7 +225,7 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
           <label className="field" htmlFor={estimateId}><span>{T.tkEstimate}{t.spent ? <b className="num">{T.tkFocusedFor(duration(t.spent))}</b> : null}</span>
             <select id={estimateId} aria-describedby={estimateHint ? `${estimateId}-hint` : undefined} className="input num" value={t.estimate ?? ''} onChange={(e) => set({ estimate: e.target.value ? Number(e.target.value) : undefined })}>
               <option value="">{T.estimateNone}</option>
-              {ESTIMATES.map((m) => <option key={m} value={m}>{duration(m)}</option>)}
+              <EstimateOptions value={t.estimate} />
             </select>
           </label>
           {estimateHint && <small id={`${estimateId}-hint`} className="tk-note num">{estimateHint}</small>}

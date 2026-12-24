@@ -22,7 +22,7 @@ import { refreshCalendars, useCalendar } from '../lib/calendar';
 import { navigate } from '../lib/router';
 import { useSettings } from '../App';
 import {
-  matchesFilter, COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, type Sort, type TaskQuadrant,
+  matchesFilter, COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, taskDraftDetails, type Sort, type TaskQuadrant,
 } from '../lib/tasks';
 import { assignSortOrder } from '../../../server/src/task-order.mjs';
 import { insertAt, offerUndo } from '../lib/undo';
@@ -128,7 +128,9 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const [literalEntry, setLiteralEntry] = useState(false);
   const smartAdd = settings.smartTaskSyntax !== false && !literalEntry;
   const setSmartAdd = (enabled: boolean) => setLiteralEntry(!enabled);
-  const parsedDraft = smartAdd ? parseTaskDraft(draft, lists, today()) : { text: draft.trim() };
+  const parsedDraft = parseTaskDraft(draft, lists, today(), smartAdd);
+  const draftDetails = taskDraftDetails(T, parsedDraft, lists);
+  const missingLists = smartAdd ? unknownTaskLists(draft, lists) : [];
   const taskRows = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   useWholeRows(taskRows, '.tk-row');
@@ -614,15 +616,24 @@ function InboxTasks({ view: asked }: { view?: string }) {
           {view !== 'trash' && view !== 'completed' && (
             <form className="tk-add" onSubmit={(e) => { e.preventDefault(); const t = draft.trim(); if (t) { add(t); setDraft(''); setSmartAdd(true); } }}>
               <label htmlFor="tk-new" className="sr-only">{isList ? T.tkAddPh(viewName) : T.tkAddPhAny}</label>
-              <input id="tk-new" ref={addInput} className="input" autoComplete="off" aria-describedby="tk-add-help" placeholder={isList ? T.tkAddPh(viewName) : T.tkAddPhAny} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setDraft(''); setSmartAdd(true); e.currentTarget.blur(); } }} />
+              <input id="tk-new" ref={addInput} className="input" autoComplete="off" aria-describedby="tk-add-help" placeholder={isList ? T.tkAddPh(viewName) : T.tkAddPhAny} value={draft} onChange={(e) => { setDraft(e.target.value); if (!e.target.value) setSmartAdd(true); }} onKeyDown={(e) => { if (e.key === 'Escape') { setDraft(''); setSmartAdd(true); e.currentTarget.blur(); } }} />
               <button type="submit" className="btn primary" disabled={!draft.trim()}>{T.tkAdd}</button>
             </form>
           )}
           {view !== 'trash' && view !== 'completed' && <div id="tk-add-help" className="muted tk-quick-help">
-            {draft.trim() ? <>
-              {smartAdd && unknownTaskLists(draft, lists).map(name => <small key={name}>{T.missingTaskList(name)} · <button type="button" className="card-link" onClick={() => { add(draft.trim(), name); setDraft(''); setSmartAdd(true); }}>{T.createTaskList}</button></small>)}<span role="status">{T.tkDetected}: {parsedDraft.text} · {[parsedDraft.due, parsedDraft.dueTime, parsedDraft.list && lists.find((l) => l.id === parsedDraft.list)?.name, parsedDraft.priority && `${T.tkPriority} ${parsedDraft.priority}`, parsedDraft.tags?.map((g) => `@${g}`).join(' '), parsedDraft.repeat && recurWords(T, parsedDraft.repeat)].filter(Boolean).join(' · ')}</span>{' '}
-              <button type="button" className="card-link quiet" onClick={() => setSmartAdd(false)}>{T.tkLiteral}</button>
-            </> : <span className="tk-examples">{T.tkQuickExamples.map(example => <button type="button" className="btn ghost" key={example} onClick={() => { setDraft(example); addInput.current?.focus(); }}>{example}</button>)}</span>}
+            {settings.smartTaskSyntax !== false && (draft.trim() ? <>
+              {missingLists.map(name => <small key={name}>
+                {T.missingTaskList(name)}
+                <button type="button" className="card-link" onClick={() => { add(draft.trim(), name); setDraft(''); setSmartAdd(true); }}>{T.createTaskList}</button>
+              </small>)}
+              {(literalEntry || draftDetails.length > 0 || missingLists.length > 0) && <>
+                <span role="status">{literalEntry ? draft.trim() : [T.tkDetected + ': ' + parsedDraft.text, ...draftDetails].join(' · ')}</span>{' '}
+                <button type="button" className="card-link quiet" onClick={() => {
+                  setSmartAdd(literalEntry);
+                  addInput.current?.focus();
+                }}>{literalEntry ? T.tkSmart : T.tkLiteral}</button>
+              </>}
+            </> : <span className="tk-examples">{T.tkQuickExamples.map(example => <button type="button" className="btn ghost" key={example} onClick={() => { setDraft(example + ' '); addInput.current?.focus(); }}>{example}</button>)}</span>)}
           </div>}
           <header className="tk-head">
             <h2 id="tk-h">{viewName}</h2>

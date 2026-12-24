@@ -4,7 +4,7 @@ import type { tasks as EnglishArea } from '../en/tasks';
 export const tasks: typeof EnglishArea = {
   captureAbout: 'Hızlı ekleme düğmesini telefonunda kolayca erişebileceğin bir yerde göster.',
  taskImport: { title: 'Başka uygulamadan al', source: 'Kaynak', file: 'CSV dosyası', todoist: 'Todoist', ticktick: 'TickTick', completed: 'Tamamlananları da al', preview: 'İçe aktarma önizlemesi', confirm: 'İçe aktar', cancel: 'Vazgeç', error: 'Dosya okunamadı veya biçimi geçersiz.', reasons: { completed: 'Tamamlanmış görev', empty: 'Boş başlık', unsupported: 'Desteklenmeyen satır' }, count: (tasks: number, lists: number) => tasks + ' görev, ' + lists + ' yeni liste', skipped: (n: number) => n + ' satır atlandı', result: (n: number) => n + ' görev içe aktarıldı', duplicates: (n: number) => n + ' görev zaten içe aktarılmış' },
-  quickCapture: { title: "Görev ekle", add: "Ekle", preference: "Alt çubukta Hafta yerine Ekle", placeholder: "yarın 10:00 Rapor" },
+  quickCapture: { title: "Görev ekle", add: "Ekle", preference: "Alt çubukta Hafta yerine Ekle", placeholder: "Rapor yarın 10:00 ~45dk" },
   keyTask: 'Bugünün temel işi',
   fromInbox: 'Görevlerinden ekle', addToToday: (n) => (n ? `${n} tanesini bugüne ekle` : 'Bugüne ekle'),
   // görev listeleri (screens/Tasks.tsx)
@@ -33,9 +33,9 @@ export const tasks: typeof EnglishArea = {
     someday: 'Bir gün yapmak üzere ayrılmış görev yok.', completed: 'Biten görevler sen silene kadar burada durur.', list: 'Bu liste boş. Yukarıya bir görev yaz.',
   },
   tkNoMatch: 'Aramaya uyan görev yok.',
-  tkDetected: 'Algılanan', tkLiteral: 'Düz metin olarak bırak',
-  smartTaskSyntax: 'Yazıdan tarih ve saat tanıma', smartTaskSyntaxAbout: 'Görev yazarken tarih, saat, liste ve etiketleri algıla.',
-  tkTools: 'Görünüm ve ayarlar', tkFilterEmptyHint: 'Sık kullandığın görünümü burada sakla.', tkQuickExamples: ['yarın 9', '#İş', '!1'],
+  tkDetected: 'Algılanan', tkLiteral: 'Düz metin olarak bırak', tkSmart: 'Ayrıntıları algıla',
+  smartTaskSyntax: 'Yazıdan tarih ve saat tanıma', smartTaskSyntaxAbout: 'Görev yazarken tarih, saat, süre, tekrar, liste, öncelik ve etiketleri algıla.',
+  tkTools: 'Görünüm ve ayarlar', tkFilterEmptyHint: 'Sık kullandığın görünümü burada sakla.', tkQuickExamples: ['yarın 9', '~45dk', '#İş', '!1'],
   tkSearch: 'Görevlerde ara', tkSortLabel: 'Sıralama',
   tkLayout: { label: 'Görev görünümü', list: 'Liste', matrix: 'Matris' },
   tkMatrix: {

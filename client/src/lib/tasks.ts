@@ -1,6 +1,6 @@
 // The task lists (screens/Tasks.tsx): lists of one's own and the collections drawn from all of them, the order they
 // are shown in, and tasks that come back (every day, every 2 days, every week on chosen days, every month...).
-import { addDays, displayWeekOf, fmtDay, parseISODate, shortDate, today, weekDays, weekOf } from './dates';
+import { addDays, clockText, displayWeekOf, duration, fmtDay, numericDate, parseISODate, shortDate, today, weekDays, weekOf } from './dates';
 import type { InboxDoc, Item, Recur, TaskList } from './model';
 import type { Words } from './words/en';
 
@@ -139,6 +139,22 @@ export function recurWords(W: Words, r: Recur): string {
 
 /** When it is due, short: a date (late ones flagged by the caller). */
 export const dueShort = (d: string) => shortDate(d);
+
+/** Show the same parsed fields in Tasks, phone capture and the command palette. */
+export function taskDraftDetails(W: Words, task: Partial<Item>, lists: TaskList[] = []): string[] {
+  const schedule: string[] = [], details: string[] = [];
+  if (task.due) {
+    const day = task.due.slice(0, 4) === today().slice(0, 4) ? shortDate(task.due) : numericDate(task.due);
+    schedule.push(task.dueTime ? day + ' ' + clockText(task.dueTime) : day);
+  }
+  if (task.estimate) schedule.push(duration(task.estimate));
+  if (task.repeat) schedule.push(recurWords(W, task.repeat));
+  const list = task.list && lists.find(l => l.id === task.list);
+  if (list) details.push('#' + list.name);
+  if (task.priority) details.push(W.tkPriority + ' ' + task.priority);
+  for (const tag of task.tags ?? []) details.push('@' + tag);
+  return [schedule, details].filter(row => row.length).map(row => row.join(' · '));
+}
 export { daysTo };
 
 export function matchesFilter(t: Item, f: import('./model').SavedTaskFilter, now = today()): boolean {

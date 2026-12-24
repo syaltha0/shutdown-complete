@@ -6,6 +6,8 @@ const weekdays = [
   ['perşembe', 'thursday'], ['cuma', 'friday'], ['cumartesi', 'saturday'], ['pazar', 'sunday'],
 ];
 const fold = (s: string) => s.toLocaleLowerCase('tr-TR');
+const listToken = /(?:^|\s)#(?:"([^"\r\n]+)"|“([^”\r\n]+)”|([^\s#@"“”]+))(?=\s|$)/gu;
+const listName = (m: RegExpMatchArray) => (m[1] ?? m[2] ?? m[3]).trim();
 const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Deliberately bounded grammar; unsupported text stays in the title. Never creates lists. */
@@ -19,13 +21,21 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
       return apply(match) === false ? match[0] : ' ';
     });
   };
-  take(/(?:^|\s)#([^\s#@]+)/gu, (m) => {
-    const list = lists.find((l) => fold(l.name) === fold(m[1]));
+  take(listToken, (m) => {
+    const name = fold(listName(m));
+    if (!name) return false;
+    const list = lists.find((l) => fold(l.name) === name);
     if (!list) return;
     result.list = list.id;
   });
   take(/(?:^|\s)@([^\s#@]+)/gu, (m) => { result.tags = [...new Set([...(result.tags ?? []), m[1]])]; });
   take(/(?:^|\s)!([159])(?=\s|$)/g, (m) => { result.priority = Number(m[1]) as 1 | 5 | 9; });
+  // Keep ordinary quantities in the title. Only a tilde and a duration unit opt in.
+  take(/(?:^|\s)~(?:(\d{1,2})\s*(?:h|sa)(?:\s*(\d{1,2})\s*(?:m|dk))?|(\d{1,4})\s*(?:m|dk))(?=\s|$)/giu, m => {
+    const minutes = m[3] ? Number(m[3]) : Number(m[1]) * 60 + Number(m[2] ?? 0);
+    if (result.estimate || Number(m[2]) >= 60 || minutes < 1 || minutes > 1440) return false;
+    result.estimate = minutes;
+  });
   // Parse a clock only as part of a recognized date or repeat expression.
   const timed = (pattern: RegExp, apply: (match: RegExpMatchArray) => boolean | void, bareHour = false) => {
     // "tomorrow 9" is shorthand, but "every day 3 pages" should keep its quantity.
@@ -86,7 +96,8 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
 
 /** Unknown list references are previewed, never persisted as task metadata. */
 export function unknownTaskLists(input: string, lists: TaskList[]): string[] {
- return [...input.matchAll(/(?:^|\s)#([^\s#@]+)/gu)].map(m => m[1]).filter(name => !lists.some(l => fold(l.name) === fold(name)));
+  const names = [...input.matchAll(listToken)].map(listName);
+  return [...new Set(names.filter(name => name && !lists.some(l => fold(l.name) === fold(name))))];
 }
 
 /** Resolve capture defaults at save time, including deleted lists. */

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useT } from '../lib/i18n';
-import { clockText, today } from '../lib/dates';
+import { today } from '../lib/dates';
+import { taskDraftDetails } from '../lib/tasks';
 import { emptyInbox, uid, type InboxDoc } from '../lib/model';
 import { useDoc, updateKey } from '../lib/useDoc';
 import { useSettings } from '../App';
@@ -13,7 +14,13 @@ export function QuickCapture({ onClose, onSaved }: { onClose: () => void; onSave
   const { value: inbox } = useDoc<InboxDoc>('inbox', emptyInbox);
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState(false);
   const saving = useRef(false);
-  const draft = parseTaskDraft(text, inbox?.lists ?? [], today(), settings.smartTaskSyntax !== false);
+  const input = useRef<HTMLInputElement>(null);
+  const [literal, setLiteral] = useState(false);
+  const smart = settings.smartTaskSyntax !== false && !literal;
+  const draft = parseTaskDraft(text, inbox?.lists ?? [], today(), smart);
+  const details = taskDraftDetails(T, draft, inbox?.lists);
+  const unknown = smart ? unknownTaskLists(text, inbox?.lists ?? []) : [];
+  const detected = details.length > 0 || unknown.length > 0;
   const save = async () => {
     if (saving.current || !inbox || !draft.text) return;
     saving.current = true; setBusy(true); setError(false);
@@ -24,9 +31,21 @@ export function QuickCapture({ onClose, onSaved }: { onClose: () => void; onSave
   };
   return <OverlayDialog className="quick-capture" title={T.quickCapture.title} busy={busy} onClose={onClose}
     form={{ onSubmit: event => { event.preventDefault(); void save(); } }}
-    footer={<button type="submit" className="btn primary" disabled={busy || !inbox || !draft.text}>{busy ? T.save.saving : T.quickCapture.add}</button>}>
-      <input data-overlay-focus aria-label={T.quickCapture.title} placeholder={T.quickCapture.placeholder} value={text} onChange={e => setText(e.target.value)} readOnly={busy} onKeyDown={e => { if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault(); }} />
-      <p className="hint">{settings.smartTaskSyntax !== false && unknownTaskLists(text, inbox?.lists ?? []).map(name => <span key={name}>{T.unknownTaskList(name)} </span>)}{draft.text} {draft.due} {draft.dueTime && clockText(draft.dueTime)}</p>
+    footer={<>
+      {(detected || literal) && <button type="button" disabled={busy} className="card-link" onClick={() => {
+        setLiteral(!literal);
+        input.current?.focus();
+      }}>{literal ? T.tkSmart : T.tkLiteral}</button>}
+      <button type="submit" className="btn primary" disabled={busy || !inbox || !draft.text}>{busy ? T.save.saving : T.quickCapture.add}</button>
+    </>}>
+      <input ref={input} className="input" data-overlay-focus aria-label={T.quickCapture.title} placeholder={smart ? T.quickCapture.placeholder : T.tkAddPhAny}
+        value={text} onChange={e => { setText(e.target.value); if (!e.target.value) setLiteral(false); }} readOnly={busy}
+        onKeyDown={e => { if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault(); }} />
+      {(detected || literal) && <div className="capture-preview" role="status">
+        <strong>{draft.text}</strong>
+        {details.map(line => <span className="muted" key={line}>{line}</span>)}
+        {unknown.map(name => <span className="muted" key={name}>{T.unknownTaskList(name)}</span>)}
+      </div>}
       {error && <p role="alert">{T.palette.error}</p>}
   </OverlayDialog>;
 }

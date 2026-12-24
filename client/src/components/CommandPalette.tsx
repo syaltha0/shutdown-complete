@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react';
 import { useAccount, useSettings } from '../App';
 import { getLang, loadedWords, loadLang, useT } from '../lib/i18n';
 import { navigate, navigateSection } from '../lib/router';
-import { addDays, today, displayWeekOf as weekOf, monthOf, quarterOf, displayWeekStart as weekStart, weekNumber, rangeLabel, monthTitle, weekdayLong, shortDate, clock, clockText } from '../lib/dates';
+import { addDays, today, displayWeekOf as weekOf, monthOf, quarterOf, displayWeekStart as weekStart, weekNumber, rangeLabel, monthTitle, weekdayLong, shortDate, clock } from '../lib/dates';
+import { taskDraftDetails } from '../lib/tasks';
 import { effectivePlan, emptyDay, emptyInbox, featureOn, uid, type Block, type DayDoc, type Feature, type InboxDoc } from '../lib/model';
 import { useDoc, updateKey } from '../lib/useDoc';
 import { captureTask, insertCaptured, parseTaskDraft } from '../lib/taskQuickAdd';
@@ -95,8 +96,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     filtered.unshift({id:'block-add',label:`${P.add}: ${blockName(d)}`,note:clash.length ? T.blockOverlap([...new Set(clash)].slice(0,2).join(', ')) : undefined,run:()=>addBlock(d)});
   }
   if (natural?.type === 'task') {
-    const d = parseTaskDraft(natural.body, inbox?.lists ?? [], t, settings.smartTaskSyntax !== false), list = d.list && inbox?.lists?.find(l=>l.id===d.list)?.name;
-    const meta = [d.due && shortDate(d.due), d.dueTime && clockText(d.dueTime), d.priority && `!${d.priority}`, list, ...(d.tags ?? []).map(x=>`@${x}`)].filter(Boolean);
+    const d = parseTaskDraft(natural.body, inbox?.lists ?? [], t, settings.smartTaskSyntax !== false);
+    const meta = taskDraftDetails(T, d, inbox?.lists);
     const text = natural.body;
     filtered.unshift({id:'task-add',label:`${P.add}: ${P.taskWord} · ${[d.text, ...meta].join(' · ')}`,run:()=>addTask(text)});
   }
@@ -122,7 +123,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     leading={<input className="palette-search" data-overlay-focus role="combobox" aria-label={P.title} aria-expanded="true" aria-controls="palette-results" aria-autocomplete="list" aria-activedescendant={filtered[index]?`palette-option-${index}`:undefined} placeholder={P.placeholder} value={query} onChange={e=>{setQuery(e.target.value);setSelected(0);}} />}
     footer={<p className="palette-help">{P.syntax}</p>}>
     <div className="palette-body">
-      {task && body && <p className="palette-preview">{P.preview}: {draft.text} {draft.due} {draft.dueTime && clockText(draft.dueTime)} {draft.tags?.map(x=>`@${x}`).join(' ')} {draft.priority && `!${draft.priority}`} {draft.list && inbox?.lists?.find(l=>l.id===draft.list)?.name}</p>}
+      {task && body && <p className="palette-preview">{P.preview}: {[draft.text, ...taskDraftDetails(T, draft, inbox?.lists)].join(' · ')}</p>}
       <div id="palette-results" role="listbox" aria-label={P.title} aria-busy={busy}>{filtered.map((c,i)=><div key={c.id} id={`palette-option-${i}`} role="option" aria-selected={i===index} onMouseMove={()=>setSelected(i)} onClick={()=>void execute(c)}><span>{i===commandCount && query.trim().length>=2 && searchOn && <small className="palette-history-heading">{T.historySearch.history}</small>}{c.result?<SearchResult result={c.result} query={query}/>:c.label}{c.note&&<small className="palette-note">{c.note}</small>}</span>{c.shortcut&&<kbd>{c.shortcut}</kbd>}</div>)}{!filtered.length&&<p role="status">{P.none}</p>}</div>
       {searchOn && query.trim().length >= 2 && !searchResults.length && <p role={searchError?'alert':'status'}>{T.historySearch.history}: {searching?T.historySearch.loading:searchError?T.historySearch.error:T.historySearch.none}</p>}
       {error&&<p role="alert">{P.error}</p>}

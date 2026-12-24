@@ -14,6 +14,29 @@ test('timed capture defaults apply only with a due time and preserve explicit re
 import { taskIcs, parseTodo, upsert } from '../src/vtodo.mjs';
 
 const lists = [{ id: 'work', name: 'İş' }, { id: 'en-work', name: 'Work' }];
+test('quoted lists keep spaces and syntax inside the list name out of the title', () => {
+  const names = [...lists, {id: 'team', name: 'İş ekibi'}, {id: 'special', name: 'Tomorrow @team !1 ~3h'}];
+  const parse = text => parseTaskDraft(text, names, '2026-11-13');
+  assert.deepEqual(parse('Not #"İş ekibi"'), { text: 'Not', list: 'team' });
+  assert.deepEqual(parse('Not #“iş ekibi” !5'), { text: 'Not', list: 'team', priority: 5 });
+  assert.deepEqual(parse('Write #"Tomorrow @team !1 ~3h"'), { text: 'Write', list: 'special' });
+  assert.deepEqual(unknownTaskLists('Not #"Yeni liste" #"Yeni liste" #“İş ekibi”', names), ['Yeni liste']);
+  assert.deepEqual(unknownTaskLists('Not #"Yeni', names), []);
+  assert.deepEqual(parse('Not #"Yeni liste'), { text: 'Not #"Yeni liste' });
+  assert.deepEqual(parse('Not #"Yeni liste"'), { text: 'Not' });
+});
+test('explicit estimates round trip as minutes without guessing ordinary quantities', () => {
+  for (const [token, estimate] of [['~45m', 45], ['~25 dk', 25], ['~1h15m', 75], ['~1 sa 15 dk', 75], ['~2SA', 120], ['~24h', 1440]]) {
+    const input = 'Read tomorrow at 1pm ' + token + ' #Work';
+    const p = parseTaskDraft(input, lists, '2026-11-13');
+    assert.deepEqual(p, {text: 'Read', due: '2026-11-14', dueTime: '13:00', estimate, list: 'en-work'});
+    assert.equal(parseTodo(taskIcs({ id: 'est', done: false, ...p })).estimate, estimate);
+    assert.deepEqual(parseTaskDraft(input, lists, '2026-11-13', false), {text: input});
+  }
+  for (const input of ['~45m', 'Run 30 minutes', 'Read ~30 pages', 'Read ~0m', 'Read ~1h70m', 'Read ~24h01m', 'Read ~2hours', 'Task~1h']) {
+    assert.deepEqual(parseTaskDraft(input, lists, '2026-11-13'), {text: input});
+  }
+});
 test('meridiem times are parsed only alongside a recognized date or recurrence', () => {
   const parse = text => parseTaskDraft(text, lists, '2026-11-13');
   assert.deepEqual(parse('Write tomorrow 10am'), { text: 'Write', due: '2026-11-14', dueTime: '10:00' });
