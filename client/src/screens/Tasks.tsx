@@ -34,7 +34,7 @@ import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '.
 import { cleanTrash, trashTasks, restoreTasks } from '../lib/taskTrash';
 import { taskSearch, type EstimateFilter } from '../lib/taskSearch';
 import { TaskTimeFilter } from './tasks/TaskTimeFilter';
-import { TaskFilterDialog } from './tasks/TaskFilterDialog';
+import { TaskFilterBar, TaskFilterDialog } from './tasks/TaskFilterDialog';
 import { savedTaskSearch } from '../lib/taskFilters';
 import { useListMotion } from '../lib/motion';
 
@@ -574,6 +574,26 @@ function InboxTasks({ view: asked }: { view?: string }) {
   };
 
   const go = (v: string) => navigate(`/tasks/${encodeURIComponent(v)}`);
+  function removeFilter(current: SavedTaskFilter) {
+    const at = savedFilters?.findIndex(f => f.id === current.id) ?? -1;
+    if (at < 0) return;
+    update(b => ({ ...b, filters: b.filters?.filter(f => f.id !== current.id) }));
+    offerUndo(T.tkFilterDeleted(current.name), () => update(b => {
+      const filters = b.filters ?? [];
+      return filters.some(f => f.id === current.id) ? b : { ...b, filters: insertAt(filters, at, current) };
+    }));
+    go('all');
+  }
+
+  function moveFilter(id: string, delta: number) {
+    update(b => {
+      const filters = [...(b.filters ?? [])];
+      const i = filters.findIndex(f => f.id === id), j = i + delta;
+      if (i < 0 || j < 0 || j >= filters.length) return b;
+      [filters[i], filters[j]] = [filters[j], filters[i]];
+      return { ...b, filters };
+    });
+  }
   // the collections a task can be dropped on (into "all" or "next 7 days" means nothing)
   const DROPS = ['today', 'important', 'current', 'completed'];
 
@@ -697,7 +717,9 @@ function InboxTasks({ view: asked }: { view?: string }) {
             </label></Pop></details>
             </>}
           </header>
-          {filter && <div className="tk-done-bar"><button type="button" className="btn ghost" onClick={() => setEditingFilter(filter)}>{T.tkFilterEdit}</button><button type="button" className="btn ghost" onClick={() => { update((b) => ({ ...b, filters: b.filters?.filter((f) => f.id !== filter.id) })); go('all'); }}>{T.tkDeleteAll}</button>{[-1, 1].map((delta) => <button key={delta} type="button" className="btn ghost" onClick={() => update((b) => { const filters = [...(b.filters ?? [])]; const i = filters.findIndex((f) => f.id === filter.id), j = i + delta; if (j >= 0 && j < filters.length) [filters[i], filters[j]] = [filters[j], filters[i]]; return { ...b, filters }; })}>{delta < 0 ? T.tkFilterUp : T.tkFilterDown}</button>)}</div>}
+          {filter && savedFilters && <TaskFilterBar filter={filter} lists={lists} index={savedFilters.indexOf(filter)}
+            count={savedFilters.length} onEdit={() => setEditingFilter(filter)} onDelete={() => removeFilter(filter)}
+            onMove={delta => moveFilter(filter.id, delta)} />}
           {editingFilter && <TaskFilterDialog initial={editingFilter} editing={editingFilter.id === filter?.id}
             items={items} lists={lists} tags={allTags} date={date} onSave={saveFilter} onClose={() => setEditingFilter(null)} />}
           <div className="tk-rows m-list" ref={taskRows}>

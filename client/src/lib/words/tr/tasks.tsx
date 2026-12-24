@@ -11,6 +11,7 @@ export const tasks: typeof EnglishArea = {
   tkTitle: 'Görevler', tkInbox: 'Gelen kutusu', tkLists: 'Listeler',
   tkSummary: (open, now) => (open ? `${open} açık görev${now ? `, ${now} tanesi bugüne kadar teslim ya da başlıyor` : ''}` : 'Açık görev yok'),
   tkFilterStatus: 'Durum', tkFilterWeek: 'Bu hafta',
+  tkFilterDeleted: (name) => `“${name}” filtresi silindi`, tkFilterMissingList: 'Liste bulunamadı',
   tkPlanToday: 'Bugüne planla', tkPlanTomorrow: 'Yarına planla', tkPlanDate: 'Tarihe planla', tkPlanError: 'Görev planlanamadı. Yeniden denemeden önce günün planını kontrol et.',
   tkDraftIntoDay: 'Gün için taslak oluştur…', tkDraftDayTitle: 'Gün için taslak oluştur', tkDraftDayLabel: 'Hedef gün', tkDraftContinue: 'Devam',
   tkTrash: 'Çöp kutusu', tkRestore: 'Geri al', tkPurge: 'Kalıcı sil', tkEmptyTrash: 'Çöpü boşalt', tkPurgeConfirm: 'Bu görevler kalıcı olarak silinsin mi?', tkTrashHelp: 'Silinen görevler 30 gün saklanır.', tkTrashEmpty: 'Çöp kutusu boş.',

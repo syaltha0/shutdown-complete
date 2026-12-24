@@ -1,9 +1,54 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { IconCaret } from '../../components/Icons';
 import { OverlayDialog } from '../../components/OverlayDialog';
-import { duration } from '../../lib/dates';
+import { duration, numericDate } from '../../lib/dates';
 import { useT } from '../../lib/i18n';
 import { savedTaskSearch } from '../../lib/taskFilters';
 import type { Item, SavedTaskFilter, TaskList } from '../../lib/model';
+
+export function TaskFilterBar({ filter, lists, index, count, onEdit, onDelete, onMove }: {
+  filter: SavedTaskFilter; lists: TaskList[]; index: number; count: number;
+  onEdit: () => void; onDelete: () => void; onMove: (delta: number) => void;
+}) {
+  const T = useT();
+  const up = useRef<HTMLButtonElement>(null);
+  const down = useRef<HTMLButtonElement>(null);
+  const moved = useRef(false);
+  useLayoutEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    if (document.activeElement === document.body) (up.current ?? down.current)?.focus();
+  }, [index]);
+  const range = [
+    filter.from && `${T.timeReport.from} ${numericDate(filter.from)}`,
+    filter.to && `${T.timeReport.to} ${numericDate(filter.to)}`,
+  ].filter(Boolean).join(' ');
+  const due = filter.date === 'today' ? T.todayBtn : filter.date === 'week' ? T.tkFilterWeek
+    : filter.date === 'late' ? T.tkFilterLate : filter.date === 'none' ? T.tkNoDue : range;
+  const criteria = [
+    filter.list && (lists.find(list => list.id === filter.list)?.name ?? T.tkFilterMissingList),
+    filter.query && `“${filter.query}”`,
+    filter.estimate === 'none' ? T.tkTimeFilter.missing : filter.estimate && `≤ ${duration(filter.estimate)}`,
+    filter.tag && '@' + filter.tag,
+    filter.priority && `${T.tkPriority} ${filter.priority}`,
+    due,
+    filter.status === 'completed' ? T.tkViews.completed : T.tkFilterOpen,
+  ].filter(Boolean).join(' · ');
+  return <div className="tk-done-bar tk-filter-bar" role="group" aria-label={filter.name}>
+    <span className="tk-filter-criteria muted" title={criteria}>{criteria}</span>
+    <div className="tk-filter-actions">
+      <button type="button" className="btn ghost" onClick={onEdit}>{T.tkFilterEdit}</button>
+      <button type="button" className="btn ghost" onClick={onDelete}>{T.tkDeleteAll}</button>
+      {count > 1 && <>
+        <span className="num muted" role="status">{index + 1} / {count}</span>
+        {index > 0 && <button type="button" ref={up} className="btn ghost icon tk-filter-up"
+          aria-label={T.tkFilterUp} title={T.tkFilterUp} onClick={() => { moved.current = true; onMove(-1); }}><IconCaret /></button>}
+        {index < count - 1 && <button type="button" ref={down} className="btn ghost icon"
+          aria-label={T.tkFilterDown} title={T.tkFilterDown} onClick={() => { moved.current = true; onMove(1); }}><IconCaret /></button>}
+      </>}
+    </div>
+  </div>;
+}
 
 export function TaskFilterDialog({ initial, editing, items, lists, tags, date, onSave, onClose }: {
   initial: SavedTaskFilter;
@@ -55,6 +100,9 @@ export function TaskFilterDialog({ initial, editing, items, lists, tags, date, o
       <select name={key} aria-label={label} className="input" value={filter[key] ?? ''}
         onChange={e => setFilter({ ...filter, [key]: e.target.value })}>
         <option value="">{key === 'status' ? T.tkFilterOpen : T.tkFilterAny}</option>
+        {key === 'list' && filter.list && !lists.some(l => l.id === filter.list) &&
+          <option value={filter.list}>{T.tkFilterMissingList}</option>}
+        {key === 'tag' && filter.tag && !tags.includes(filter.tag) && <option value={filter.tag}>{filter.tag}</option>}
         {options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
       </select>
     </label>)}

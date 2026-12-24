@@ -11,6 +11,7 @@ export const tasks = {
   tkTitle: 'Tasks', tkInbox: 'Inbox', tkLists: 'Lists',
   tkSummary: (open: number, now: number) => (open ? `${open} open${now ? `, ${now} due or started by today` : ''}` : 'Nothing open'),
   tkFilterStatus: 'Status', tkFilterWeek: 'This week',
+  tkFilterDeleted: (name: string) => `Deleted filter “${name}”`, tkFilterMissingList: 'Missing list',
   tkPlanToday: 'Plan today', tkPlanTomorrow: 'Plan tomorrow', tkPlanDate: 'Plan on date', tkPlanError: 'Could not finish planning. Check the day before trying again.',
   tkDraftIntoDay: 'Draft into a day…', tkDraftDayTitle: 'Draft into a day', tkDraftDayLabel: 'Target day', tkDraftContinue: 'Continue',
   tkTrash: 'Trash', tkRestore: 'Restore', tkPurge: 'Delete permanently', tkEmptyTrash: 'Empty trash', tkPurgeConfirm: 'Permanently delete these tasks?', tkTrashHelp: 'Deleted tasks are kept for 30 days.', tkTrashEmpty: 'The trash is empty.',

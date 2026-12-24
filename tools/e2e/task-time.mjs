@@ -29,6 +29,7 @@ try {
     const ctx = await b.newContext({ viewport: tr ? { width: 375, height: 812 } : { width: 1366, height: 768 }, reducedMotion: 'reduce' });
     await ctx.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: s.url }]);
     const page = await ctx.newPage();
+    await page.addInitScript({ content: axe.source });
     const shot = async name => {
       if (shots) {
         await page.evaluate(() => document.fonts.ready);
@@ -44,7 +45,6 @@ try {
     const popup = page.locator('.tk-time-pop');
     await trigger.click();
     await shot('choose');
-    await page.evaluate(axe.source);
     const audit = async surface => {
       const issues = await surface.evaluate(async el => (await window.axe.run(el, {
         runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'],
@@ -119,6 +119,13 @@ try {
     await page.locator('.tk-row[data-id=check]').waitFor();
     assert.deepEqual(await ids(), ['check', 'send']);
     await shot('saved');
+    const bar = page.locator('.tk-filter-bar');
+    const up = bar.getByRole('button', { name: tr ? 'Yukarı taşı' : 'Move up', exact: true });
+    const down = bar.getByRole('button', { name: tr ? 'Aşağı taşı' : 'Move down', exact: true });
+    assert.equal(await bar.count(), 1, 'show saved criteria alongside the management controls');
+    assert.match(await bar.innerText(), tr ? /İş.*rapor.*20 dk/ : /Work.*report.*20 m/);
+    assert.equal(await up.count() + await down.count(), 0, 'a single filter has nowhere to move');
+    await audit(bar);
     if (!tr) assert.match(await page.locator('.tk-side .tk-views button').filter({ hasText: filterName }).innerText(), /2/);
     const edit = page.getByRole('button', { name: tr ? 'Filtreyi düzenle' : 'Edit filter', exact: true });
     await edit.click();
@@ -157,6 +164,26 @@ try {
     assert.equal((await submit()).estimate, undefined);
     assert.equal((await ids()).length, 5);
     console.log('PASS', lang, 'save search and estimate, reload, sidebar counts, edit, cancel and remove criteria');
+    const doc = (await api.get('inbox')).value;
+    await api.put('inbox', { ...doc, filters: [...doc.filters, { id: 'another', name: 'Another', tag: 'other' }] });
+    await page.reload();
+    await down.waitFor();
+    assert.equal(await up.count(), 0);
+    const savedOrder = async action => {
+      const written = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().endsWith('/api/doc/inbox'));
+      await action.click();
+      assert((await written).ok());
+      return (await api.get('inbox')).value.filters.map(f => f.id);
+    };
+    assert.deepEqual(await savedOrder(down), ['another', saved.id]);
+    assert.equal(await down.count(), 0);
+    assert(await up.evaluate(el => el === document.activeElement), 'moving to the edge preserves keyboard focus');
+    await shot('reordered');
+    assert.deepEqual(await savedOrder(bar.getByRole('button', { name: tr ? 'Sil' : 'Delete', exact: true })), ['another']);
+    const undo = page.locator('.undo-note').getByRole('button', { name: tr ? 'Geri al' : 'Undo', exact: true });
+    assert.deepEqual(await savedOrder(undo), ['another', saved.id]);
+    assert.equal((await api.get('inbox')).value.items.length, items.length);
+    console.log('PASS', lang, 'boundary-aware filter order, deletion and undo without touching tasks');
     await ctx.close();
   }
 } finally {
