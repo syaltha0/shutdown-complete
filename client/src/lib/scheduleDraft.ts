@@ -94,6 +94,8 @@ export interface ScheduleDraftPlan {
   windowEnd: number;
   closing: number;
   reserveMinutes: number;
+  /** Grid-aligned openings left after protecting calendar time and placing the draft. */
+  openings: Interval[];
   fixed: Block[];
   placed: DraftPlacement[];
   unplaced: DraftUnplaced[];
@@ -227,6 +229,7 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
       closing,
       reserveMinutes,
       fixed,
+      openings: [],
       placed: [],
       unplaced: openRefs.map((r) => ({
         task: r.task,
@@ -446,6 +449,7 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
     closing,
     reserveMinutes,
     fixed,
+    openings: gaps,
     placed,
     unplaced,
     finish,

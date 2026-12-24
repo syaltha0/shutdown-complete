@@ -95,9 +95,11 @@ test('splitting is opt-in and dependents wait for the last linked part', () => {
       ref(task('send', 15, { after: ['report'] }))],
   };
   const original = plan(input);
+  assert.deepEqual(original.openings, [{ start: 540, end: 630 }, { start: 690, end: 780 }]);
   assert.equal(original.placed.length, 0);
   assert.equal(original.unplaced[0].splitCount, 2);
   const split = plan({ ...input, options: { splitTaskIds: new Set(['report']) } });
+  assert.deepEqual(split.openings, [{ start: 750, end: 780 }]);
   assert.deepEqual(split.placed.map(x => [x.task.id, x.start, x.end]), [
     ['report', 540, 630], ['report', 690, 735], ['send', 735, 750],
   ]);
@@ -137,12 +139,14 @@ test('split work respects prerequisite bounds, calendar buffers and the reserve'
   };
   const p = plan(input);
   assert.deepEqual(p.placed.map(x => [x.start, x.end]), [[540, 600], [600, 705], [825, 900]]);
+  assert.deepEqual(p.openings, [{ start: 900, end: 960 }], 'openings do not include reserve or unusable trailing minutes');
   assert.equal(plan({ ...input, tasks: [ref(task('work', 285, { after: ['pre'] })), input.tasks[1]] }).unplaced[0].reason, 'too-long');
 });
 
 test('after closing time nothing is placed', () => {
   const from = draftRevisionPoint(date, date, 1021, { from: null }, settings);
   const p = plan({ from, tasks: [ref(task('late', 15))] });
+  assert.deepEqual(p.openings, []);
   assert.equal(p.placed.length, 0);
   assert.equal(p.unplaced[0].reason, 'past-closing');
 });

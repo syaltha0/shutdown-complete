@@ -1,5 +1,6 @@
 // A long task fits around a meeting only if the user opts in to splitting it.
 import assert from 'node:assert/strict';
+import axe from 'axe-core';
 import { mkdir } from 'node:fs/promises';
 import { launch } from '../lib/browser.mjs';
 import { startServer, client } from '../lib/server.mjs';
@@ -7,7 +8,7 @@ import { demoAccount, iso } from '../lib/demo.mjs';
 
 const server = await startServer();
 const browser = await launch();
-const shots = process.env.DRAFT_SHOTS;
+const shots = process.argv.find(arg => arg.startsWith('--shots='))?.slice('--shots='.length);
 try {
   if (shots) await mkdir(shots, { recursive: true });
   for (const lang of ['tr', 'en']) {
@@ -46,6 +47,12 @@ try {
     };
     await open();
     await capture('initial');
+    const capacity = dialog.locator('.draft-capacity');
+    const summary = capacity.locator('summary');
+    assert.match(await summary.innerText(), tr ? /3 sa boş/ : /3 h free/);
+    await summary.click();
+    assert.deepEqual(await capacity.locator('li > span:first-child').allTextContents(), ['09:00–10:30', '11:30–13:00']);
+    await summary.click();
     const split = dialog.getByRole('button', { name: tr ? /2 bloğa böl/ : /Split into 2 blocks/ });
     const whole = dialog.getByRole('button', { name: tr ? /Tek blokta tut/ : /Keep together/ });
     const placed = dialog.locator('[data-draft-kind="placed"]');
@@ -57,10 +64,27 @@ try {
     assert(await whole.evaluate(el => el === document.activeElement), 'the keyboard action keeps focus');
     await page.keyboard.press('Tab');
     assert.equal(await placed.count(), 3);
-    assert.match(await dialog.locator('.draft-summary').innerText(), tr ? /2 görev yerleşti · 3 blok/ : /2 tasks placed · 3 blocks/);
+    assert.match(await dialog.locator('.draft-summary').innerText(), tr ? /2\/3 görev planlandı · 3 blok/ : /2 of 3 tasks scheduled · 3 blocks/);
     assert.match(await placed.nth(1).innerText(), tr ? /Bölüm 2\/2/ : /Part 2 of 2/);
     assert.match(await placed.last().innerText(), /12:15–12:30/);
     await capture('split');
+    await summary.press('Enter');
+    assert.match(await summary.innerText(), tr ? /30 dk boş/ : /30 m free/);
+    assert.deepEqual(await capacity.locator('li > span:first-child').allTextContents(), ['12:30–13:00']);
+    await capture('openings');
+    await page.evaluate(axe.source);
+    const audit = async () => {
+      const issues = await dialog.evaluate(async el => (await window.axe.run(el, {
+        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'],
+      })).violations.map(v => [v.id, v.nodes.map(n => n.target)]));
+      assert.deepEqual(issues, [], 'dialog accessibility');
+    };
+    await audit();
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await capture('dark');
+    await audit();
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+    await summary.press('Enter');
     const fits = () => dialog.evaluate(el => [el, ...el.querySelectorAll('.overlay-body, .draft-task-row, .draft-timeline li')]
       .every(node => node.scrollWidth <= node.clientWidth + 1));
     assert(await fits(), 'no horizontal scrolling');

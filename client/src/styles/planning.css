@@ -14,7 +14,21 @@
 .tpl-btn { gap: 6px; }
 .draft-meta { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
 .draft-summary { margin: 0; font-size: 14px; font-weight: 500; }
-.draft-section { display: grid; gap: 6px; padding-top: 12px; }
+.draft-capacity summary { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; cursor: pointer; list-style: none; padding-bottom: 6px; min-height: 44px; }
+.draft-capacity summary::-webkit-details-marker { display: none; }
+.draft-capacity summary > span:nth-child(2) { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.draft-capacity summary svg { width: 16px; height: 16px; transform: rotate(90deg); }
+.draft-capacity[open] summary svg { transform: rotate(-90deg); }
+.draft-strip { flex: 0 0 100%; position: relative; height: 8px; overflow: hidden; border-radius: 2px; background: var(--muted); }
+.draft-strip i { position: absolute; height: 100%; background: var(--raised); }
+.draft-strip .proposed { background: var(--hue); box-shadow: inset -1px 0 var(--surface); }
+.draft-key { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 4px 0; }
+.draft-key span { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); }
+.draft-key span::before { content: ""; width: 8px; height: 8px; background: var(--muted); }
+.draft-key span:first-child::before { background: var(--hue); }
+.draft-capacity ul { list-style: none; padding: 0; margin: 4px 0 10px; }
+.draft-capacity li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--rule); padding: 4px 0; }
+.draft-section { display: grid; gap: 6px; padding-top: 4px; }
 .draft-heading { margin: 0; font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .draft-tasks { display: grid; }
 .draft-task-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
@@ -33,7 +47,7 @@
 .draft-timeline small { display: block; }
 @media (max-width: 600px) {
   .draft-split { min-height: 44px; }
-  .draft-timeline li { column-gap: 8px; }
+  .draft-timeline li { column-gap: 8px; padding: 6px 0; }
 }
 @media (max-width: 360px) {
   .draft-timeline li { grid-template-columns: 1fr auto; row-gap: 2px; }

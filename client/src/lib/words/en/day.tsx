@@ -192,12 +192,14 @@ export const day = {
   draftCalendarRetry: 'Retry calendar',
   draftWindow: (from: string, to: string, reserve = 0) => reserve > 0 ? `${from}–${to} (${reserve}m reserve)` : `${from}–${to}`,
   draftSplit: (n: number) => `Split into ${n} blocks`,
+  draftOpenTime: (time: string) => `${time} free`,
+  draftBusy: 'Unavailable',
+  draftProposed: 'Proposed',
   draftWhole: 'Keep together',
   draftPart: (index: number, count: number) => `Part ${index} of ${count}`,
   draftSummary: (placed: number, unplaced: number, finish: string | null, blocks: number) => {
-    const parts = [`${placed} ${s(placed, 'task', 'tasks')} placed`];
+    const parts = [`${placed} of ${placed + unplaced} ${s(placed + unplaced, 'task', 'tasks')} scheduled`];
     if (blocks > placed) parts.push(`${blocks} blocks`);
-    if (unplaced > 0) parts.push(`${unplaced} unplanned`);
     if (finish) parts.push(`ends ${finish}`);
     return parts.join(' · ');
   },

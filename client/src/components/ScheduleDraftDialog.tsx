@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { OverlayDialog } from './OverlayDialog';
+import { IconRight } from './Icons';
 import { clock, duration, nowMinutes, today } from '../lib/dates';
 import { api } from '../lib/api';
 import { useT } from '../lib/i18n';
@@ -82,6 +83,44 @@ export function applyReviewedDraft(
 type TimelineRow =
   | { kind: 'fixed'; key: string; start: number; end: number; block: Block }
   | { kind: 'placed'; key: string; start: number; end: number; placement: DraftPlacement };
+
+function DraftWindow({ plan, ready }: { plan: ScheduleDraftPlan; ready: boolean }) {
+  const T = useT();
+  const { windowStart, windowEnd, reserveMinutes, openings, placed } = plan;
+  const span = windowEnd - windowStart;
+  const windowLine = <span className="muted num" data-testid="draft-window">
+    {T.draftWindow(clock(windowStart), clock(windowEnd), reserveMinutes)}
+  </span>;
+  if (!ready || span <= 0) return windowLine;
+  const free = openings.reduce((sum, gap) => sum + gap.end - gap.start, 0);
+  const proposed = placed.reduce((sum, block) => sum + block.duration, 0);
+  const position = ({ start, end }: { start: number; end: number }) => ({
+    left: `${100 * (start - windowStart) / span}%`,
+    width: `${100 * (end - start) / span}%`,
+  });
+  return (
+    <details className="draft-capacity num">
+      <summary>
+        {windowLine}
+        <span>{T.draftOpenTime(duration(free))} <IconRight /></span>
+        <span className="draft-strip" aria-hidden="true">
+          {openings.map(gap => <i key={gap.start} style={position(gap)} />)}
+          {placed.map(block => <i className="proposed" key={block.start} style={position(block)} />)}
+        </span>
+      </summary>
+      <div className="draft-key">
+        <span>{T.draftProposed} {duration(proposed)}</span>
+        <span>{T.draftBusy} {duration(span - proposed - free)}</span>
+      </div>
+      {openings.length ? <ul aria-label={T.dayFreeTitle}>
+        {openings.map(({ start, end }) => <li key={start}>
+          <span>{clock(start)}–{clock(end)}</span>
+          <span className="muted">{duration(end - start)}</span>
+        </li>)}
+      </ul> : <p className="muted">{T.dayFull}</p>}
+    </details>
+  );
+}
 
 export function ScheduleDraftDialog({
   open,
@@ -222,7 +261,6 @@ export function ScheduleDraftDialog({
     }
   };
 
-  const windowLine = T.draftWindow(clock(plan.windowStart), clock(plan.windowEnd), plan.reserveMinutes);
   const summaryLine = T.draftSummary(
     new Set(plan.placed.map(p => p.task.id)).size,
     plan.unplaced.length,
@@ -259,9 +297,7 @@ export function ScheduleDraftDialog({
       }
     >
       <div className="draft-meta">
-        <span className="muted num" data-testid="draft-window">
-          {windowLine}
-        </span>
+        <DraftWindow plan={plan} ready={calendarStatus === 'ready'} />
         <p className="draft-summary num" data-testid="draft-summary" role="status" aria-live="polite" aria-atomic="true">
           {summaryLine}
         </p>

@@ -187,12 +187,14 @@ export const day: typeof EnglishArea = {
   draftCalendarRetry: 'Takvimi yeniden dene',
   draftWindow: (from, to, reserve = 0) => reserve > 0 ? `${from}–${to} (${reserve} dk pay)` : `${from}–${to}`,
   draftSplit: (n) => `${n} bloğa böl`,
+  draftOpenTime: (time) => `${time} boş`,
+  draftBusy: 'Ayrılmış',
+  draftProposed: 'Önerilen',
   draftWhole: 'Tek blokta tut',
   draftPart: (index, count) => `Bölüm ${index}/${count}`,
   draftSummary: (placed, unplaced, finish, blocks) => {
-    const parts = [`${placed} görev yerleşti`];
+    const parts = [`${placed}/${placed + unplaced} görev planlandı`];
     if (blocks > placed) parts.push(`${blocks} blok`);
-    if (unplaced > 0) parts.push(`${unplaced} planlanmadı`);
     if (finish) parts.push(`Bitiş ${finish}`);
     return parts.join(' · ');
   },
