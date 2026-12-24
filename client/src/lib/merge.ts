@@ -20,6 +20,7 @@ const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null &
 const isRows = (v: unknown): v is Row[] => Array.isArray(v) && v.every((x) => isObject(x) && typeof x.id === 'string') && new Set(v.map((x) => x.id)).size === v.length;
 const isNames = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string') && new Set(v).size === v.length;
 
+export { equal as sameDocumentValue };
 function equal(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((x, i) => equal(x, b[i]));

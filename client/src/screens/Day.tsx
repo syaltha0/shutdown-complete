@@ -7,6 +7,7 @@ import { inView } from '../lib/tasks';
 import { confirmAction } from '../components/ConfirmDialog';
 import { busyCalendarIntervals, freeIntervals, type Interval, shiftTouchingBlocks, suggestBlockStart } from '../lib/layout';
 import { splitBlock } from '../lib/blockSplit';
+import { sameDocumentValue } from '../lib/merge';
 import {  emptyInbox, type InboxDoc } from '../lib/model';
 import { CalendarView } from '../components/CalendarView';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -351,12 +352,11 @@ export function Day({ date }: { date: string }) {
     setDraftOpen(false);
     setShownCol(-1);
     const revision = activeColumn(result.day);
-    const blockIds = new Set(revision.blocks.map((b) => b.id));
     offerUndo(T.draftApplied(review.plan.placed.length), () => {
       void updateDraftDay(review.input.date, retry, (d) => {
         const current = activeColumn(d);
-        const sameRevision = d.columns.length === result.day.columns.length && current.from === revision.from
-          && current.blocks.some((b) => blockIds.has(b.id));
+        // Undo removes this entire column, including any edits made on another device.
+        const sameRevision = d.columns.length === result.day.columns.length && sameDocumentValue(current, revision);
         return sameRevision ? { ...d, columns: undoRevision(d.columns) } : d;
       }).then(({ status }) => {
         if (status !== 'saved') setFlash(T.draftUndoUnavailable);

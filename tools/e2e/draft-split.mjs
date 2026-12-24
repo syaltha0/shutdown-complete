@@ -93,6 +93,19 @@ try {
     assert((await restored).ok());
     assert.equal((await api.get(key)).value.columns.length, 1);
     console.log('PASS', lang, 'preview, split, revert, cancel, save linked parts and undo');
+    if (!tr) {
+      await open();
+      await split.click();
+      await apply.click();
+      await undo.waitFor();
+      const edited = (await api.get(key)).value;
+      edited.columns.at(-1).blocks[0].note = 'Updated from another device';
+      const remote = await api.put(key, edited);
+      await undo.click();
+      await page.getByText('The draft revision is no longer available to undo.', { exact: true }).waitFor();
+      assert.equal((await api.get(key)).version, remote.version, 'undo must not overwrite a block edited on another device');
+      console.log('PASS undo preserves edits within the active revision');
+    }
     await ctx.close();
   }
 } finally {
