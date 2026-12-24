@@ -26,6 +26,22 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
   });
   take(/(?:^|\s)@([^\s#@]+)/gu, (m) => { result.tags = [...new Set([...(result.tags ?? []), m[1]])]; });
   take(/(?:^|\s)!([159])(?=\s|$)/g, (m) => { result.priority = Number(m[1]) as 1 | 5 | 9; });
+  // Parse a clock only as part of a recognized date or repeat expression.
+  const timed = (pattern: RegExp, apply: (match: RegExpMatchArray) => boolean | void, bareHour = false) => {
+    // "tomorrow 9" is shorthand, but "every day 3 pages" should keep its quantity.
+    const prefix = bareHour ? /(?:(?:at|saat)\s+)?/ : /(?:(?:at|saat)\s+|(?=\d{1,2}(?::|\s*(?:am|pm))))/;
+    const clock = /(\d{1,2})(?::([0-5]\d))?(?:\s*(am|pm))?/;
+    take(new RegExp(pattern.source + '(?:\\s+' + prefix.source + clock.source + ')?(?=\\s|$)', 'giu'), m => {
+      const [raw, minute, period] = m.slice(-3);
+      const hour = Number(raw);
+      if (raw && (period ? hour < 1 || hour > 12 : hour > 23)) return false;
+      if (apply(m) === false) return false;
+      if (raw) {
+        const h = period ? hour % 12 + (period.toLowerCase() === 'pm' ? 12 : 0) : hour;
+        result.dueTime = String(h).padStart(2, '0') + ':' + (minute ?? '00');
+      }
+    });
+  };
   // an interval: "4 günde bir", "her 4 günde", "her 4 gün", "every 4 days", "2 haftada bir", "every 3 months"
   const unitOf = (w: string) => (/^(gün|günde|day|days)$/.test(w) ? 'day' : /^(hafta|haftada|week|weeks)$/.test(w) ? 'week' : /^(ay|ayda|month|months)$/.test(w) ? 'month' : null);
   const interval = (n: string, w: string) => {
@@ -34,9 +50,9 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
     result.repeat = { every, unit };
     result.due ??= base;
   };
-  take(/(?:^|\s)(\d{1,3})\s+(günde|haftada|ayda)\s+(?:bir|1)(?=\s|$)/giu, (m) => interval(m[1], m[2]));
-  take(/(?:^|\s)(?:her|every)\s+(\d{1,3})\s+([\p{L}]+)(?=\s|$)/giu, (m) => interval(m[1], m[2]));
-  take(/(?:^|\s)(her|every)\s+([\p{L}]+)(?=\s|$)/giu, (m) => {
+  timed(/(?:^|\s)(\d{1,3})\s+(günde|haftada|ayda)\s+(?:bir|1)/u, (m) => interval(m[1], m[2]));
+  timed(/(?:^|\s)(?:her|every)\s+(\d{1,3})\s+([\p{L}]+)/u, (m) => interval(m[1], m[2]));
+  timed(/(?:^|\s)(her|every)\s+([\p{L}]+)/u, (m) => {
     const word = fold(m[2]);
     const day = weekdays.findIndex((names) => names.includes(word));
     const unit = ['gün', 'day'].includes(word) ? 'day' : ['hafta', 'week'].includes(word) ? 'week' : ['ay', 'month'].includes(word) ? 'month' : null;
@@ -46,7 +62,7 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
     if (day >= 0) d.setDate(d.getDate() + (day - (d.getDay() + 6) % 7 + 7) % 7);
     result.due = dateKey(d);
   });
-  take(/(?:^|\s)(bugün|yarın|today|tomorrow|\d{4}-\d{2}-\d{2})(?:\s+(?:at\s+|saat\s+)?(\d{1,2})(?::([0-5]\d))?)?(?=\s|$)/giu, (m) => {
+  timed(/(?:^|\s)(bugün|yarın|today|tomorrow|\d{4}-\d{2}-\d{2})/u, (m) => {
     const word = fold(m[1]);
     let due = base;
     if (['yarın', 'tomorrow'].includes(word)) { const d = new Date(`${base}T12:00:00`); d.setDate(d.getDate() + 1); due = dateKey(d); }
@@ -55,10 +71,8 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
       if (!Number.isFinite(d.getTime()) || dateKey(d) !== word) return false;
       due = word;
     }
-    if (m[2] && Number(m[2]) > 23) return false;
     result.due = due;
-    if (m[2]) result.dueTime = `${m[2].padStart(2, '0')}:${m[3] ?? '00'}`;
-  });
+  }, true);
   // a weekly rule counts from one of its own weekdays: a date beside it moves on to the next such day
   if (result.due && result.repeat?.days?.length) {
     const d = new Date(`${result.due}T12:00:00`);

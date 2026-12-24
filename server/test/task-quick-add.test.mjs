@@ -14,6 +14,26 @@ test('timed capture defaults apply only with a due time and preserve explicit re
 import { taskIcs, parseTodo, upsert } from '../src/vtodo.mjs';
 
 const lists = [{ id: 'work', name: 'İş' }, { id: 'en-work', name: 'Work' }];
+test('meridiem times are parsed only alongside a recognized date or recurrence', () => {
+  const parse = text => parseTaskDraft(text, lists, '2026-11-13');
+  assert.deepEqual(parse('Write tomorrow 10am'), { text: 'Write', due: '2026-11-14', dueTime: '10:00' });
+  assert.equal(parse('Review today at 1:05 PM').dueTime, '13:05');
+  assert.equal(parse('Call 2026-11-20 12am').dueTime, '00:00');
+  assert.equal(parse('Lunch today 12 pm').dueTime, '12:00');
+  assert.deepEqual(parse('Check 10am newsletter'), { text: 'Check 10am newsletter' });
+  assert.deepEqual(parse('Call tomorrow 13pm'), { text: 'Call tomorrow 13pm' });
+  assert.deepEqual(parse('Call today 0 AM'), { text: 'Call today 0 AM' });
+  assert.deepEqual(parse('Office hours every Friday at 2pm'), {
+    text: 'Office hours', due: '2026-11-13', dueTime: '14:00', repeat: { every: 1, unit: 'week', days: [4] },
+  });
+  assert.equal(parse('Su iç her gün saat 08:15').dueTime, '08:15');
+  assert.equal(parse('Read every day 3 pages').text, 'Read 3 pages');
+  assert.equal(parse('Run every day 07:00').dueTime, '07:00');
+  assert.equal(parse('Kontrol 3 günde bir saat 18:15').dueTime, '18:15');
+  assert.deepEqual(parse('Write every 2 weeks at 8 AM'), {
+    text: 'Write', due: '2026-11-13', dueTime: '08:00', repeat: { every: 2, unit: 'week' },
+  });
+});
 test('disabled smart syntax preserves every token as literal text', () => {
   const text = 'Read tomorrow 10:00 #Work @review !1';
   assert.deepEqual(parseTaskDraft(text, lists, '2026-11-27', false), {text});
