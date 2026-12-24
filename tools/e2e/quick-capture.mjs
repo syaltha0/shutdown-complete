@@ -19,7 +19,7 @@ try {
     const bar = page.locator('.tabbar');
     assert.equal(await bar.locator(':scope > *').count(), 5);
     await bar.getByRole('button', { name: lang === 'tr' ? 'Görev ekle' : 'Add task', exact: true }).click();
-    const input = page.locator('.quick-capture input');
+    const input = page.locator('.quick-capture').getByRole('textbox');
     assert.equal(await input.evaluate(e => e === document.activeElement), true);
     await input.fill(lang === 'tr' ? 'yarın 10:00 Rapor' : 'Report tomorrow 10am');
     await input.press('Enter');

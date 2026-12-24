@@ -28,7 +28,7 @@ try {
     const add = p.locator('.tabbar').getByRole('button', { name: tr ? 'Görev ekle' : 'Add task', exact: true });
     await add.click();
     const dialog = p.locator('dialog.quick-capture[open]');
-    const input = dialog.locator('input');
+    const input = dialog.getByRole('textbox');
     const title = tr ? 'Taslağı gözden geçir' : 'Review the draft';
     const details = tr ? 'yarın 14:30 ~1sa15dk' : 'tomorrow 2:30pm ~1h15m';
     const text = `${title} ${details} #"${list}" @review !1`;
@@ -45,6 +45,16 @@ try {
       const item = (await api.get('inbox')).value.items.find(t => t.text === expected);
       assert.deepEqual([item.dueTime, item.estimate, item.list, item.priority, item.tags], ['14:30', 75, 'edit', 1, ['review']]);
     };
+    const emptyHeight = await input.evaluate(el => el.clientHeight);
+    await input.fill(text);
+    assert(await input.evaluate((el, height) => el.clientHeight > height && el.scrollWidth <= el.clientWidth + 1, emptyHeight),
+      'a long task wraps without hiding the beginning');
+    await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true });
+    assert(await dialog.isVisible(), 'an IME confirmation does not save the task');
+    await input.fill(title.repeat(40));
+    assert(await input.evaluate(el => el.offsetHeight < 200 && el.scrollHeight > el.clientHeight), 'very long titles scroll in a bounded field');
+    await input.fill(title);
+    assert.equal(await input.evaluate(el => el.clientHeight), emptyHeight, 'the field shrinks when text is removed');
     await input.fill(text);
     await shot(dialog, 'quick');
     await expectPreview(dialog);
@@ -57,6 +67,14 @@ try {
     await p.setViewportSize({ width: 320, height: 640 });
     await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
     await shot(dialog, 'narrow');
+    await p.setViewportSize({ width: 320, height: 340 });
+    const submit = dialog.locator('button[type=submit]');
+    assert(await submit.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight && r.height >= 44;
+    }), 'save stays reachable in a short viewport');
+    await shot(dialog, 'short');
+    await p.setViewportSize({ width: 320, height: 640 });
     assert(await dialog.locator('.overlay-body').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await p.evaluate(axe.source);
     const issues = await dialog.evaluate(async el => (await window.axe.run(el, {

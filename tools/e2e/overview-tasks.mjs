@@ -29,8 +29,9 @@ try {
   if(state==='empty') {
    // the round action opens a small dialog that adds straight onto today's list
    await p.locator('.b-today :is(.b-round-action, .b-today-add)').click();
-   await p.locator('dialog.quick-capture input').fill('Round action task');
-   await p.locator('dialog.quick-capture input').press('Enter');
+   const capture = p.locator('dialog.quick-capture').getByRole('textbox');
+   await capture.fill('Round action task');
+   await capture.press('Enter');
    await assertEventually(async()=>assert.deepEqual((await api.get(key)).value.tasks.map(x=>x.text),['Round action task']));
    await api.put(key,{...base,tasks:[]});
   }

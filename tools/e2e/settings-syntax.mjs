@@ -19,7 +19,8 @@ try {
     if (kind === 'tasks') { await p.locator('#tk-new').fill(text); await p.locator('#tk-new').press('Enter'); }
     else if (kind === 'quick') {
       await p.locator('.tabbar').getByRole('button',{name:'Add task',exact:true}).click();
-      await p.locator('.quick-capture input').fill(text); await p.locator('.quick-capture input').press('Enter');
+      const capture = p.locator('.quick-capture').getByRole('textbox');
+      await capture.fill(text); await capture.press('Enter');
       await p.locator('.quick-capture').waitFor({state:'detached'});
     } else {
       await p.keyboard.press('Control+k');

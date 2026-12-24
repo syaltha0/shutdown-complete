@@ -56,7 +56,9 @@ try {
    await p.locator('.b-today input.check').first().click();
    await p.getByRole('button',{name:'Undo',exact:true}).click();
    assert.equal(await p.locator('.b-today input.check').count(),3);
-   await p.locator('.b-today :is(.b-round-action, .b-today-add)').click(); await p.locator('dialog.quick-capture input').fill('Captured from overview'); await p.locator('dialog.quick-capture input').press('Enter');
+   await p.locator('.b-today :is(.b-round-action, .b-today-add)').click();
+   const capture = p.locator('dialog.quick-capture').getByRole('textbox');
+   await capture.fill('Captured from overview'); await capture.press('Enter');
    await p.clock.runFor(1500); await p.waitForTimeout(400);
    assert.ok((await api.get(key)).value.tasks.some(x=>x.text==='Captured from overview'));
    await p.locator('.b-today input.check').first().click(); await p.clock.runFor(1500); await p.waitForTimeout(400);

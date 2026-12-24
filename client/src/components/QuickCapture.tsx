@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useT } from '../lib/i18n';
 import { today } from '../lib/dates';
 import { taskDraftDetails } from '../lib/tasks';
@@ -14,7 +14,13 @@ export function QuickCapture({ onClose, onSaved }: { onClose: () => void; onSave
   const { value: inbox } = useDoc<InboxDoc>('inbox', emptyInbox);
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState(false);
   const saving = useRef(false);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!field || CSS.supports('field-sizing', 'content')) return;
+    field.style.height = 'auto';
+    field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+  }, [text]);
   const [literal, setLiteral] = useState(false);
   const smart = settings.smartTaskSyntax !== false && !literal;
   const draft = parseTaskDraft(text, inbox?.lists ?? [], today(), smart);
@@ -38,9 +44,17 @@ export function QuickCapture({ onClose, onSaved }: { onClose: () => void; onSave
       }}>{literal ? T.tkSmart : T.tkLiteral}</button>}
       <button type="submit" className="btn primary" disabled={busy || !inbox || !draft.text}>{busy ? T.save.saving : T.quickCapture.add}</button>
     </>}>
-      <input ref={input} className="input" data-overlay-focus aria-label={T.quickCapture.title} placeholder={smart ? T.quickCapture.placeholder : T.tkAddPhAny}
-        value={text} onChange={e => { setText(e.target.value); if (!e.target.value) setLiteral(false); }} readOnly={busy}
-        onKeyDown={e => { if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault(); }} />
+      <textarea ref={input} className="input" rows={1} enterKeyHint="done" data-overlay-focus
+        aria-label={T.quickCapture.title} placeholder={smart ? T.quickCapture.placeholder : T.tkAddPhAny}
+        value={text} readOnly={busy} onChange={e => {
+          setText(e.target.value.replace(/[\r\n]+/g, ' '));
+          if (!e.target.value) setLiteral(false);
+        }}
+        onKeyDown={e => {
+          if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+          e.preventDefault();
+          e.currentTarget.form?.requestSubmit();
+        }} />
       {(detected || literal) && <div className="capture-preview" role="status">
         <strong>{draft.text}</strong>
         {details.map(line => <span className="muted" key={line}>{line}</span>)}

@@ -70,7 +70,7 @@
 
 .quick-capture { position: fixed; inset: auto 0 0; margin: 0 auto; width: min(100%, 540px); max-width: 100%; max-height: 90dvh; overflow: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border: 1px solid var(--border); border-radius: 16px 16px 0 0; background: var(--surface); color: var(--text); }
 .quick-capture::backdrop { background: rgb(0 0 0 / 30%); }
-.quick-capture input { width: 100%; min-height: 44px; font-size: 16px; }
+.quick-capture textarea.input { field-sizing: content; width: 100%; min-height: 44px; max-height: min(30dvh, 150px); resize: none; padding: 10px 12px; font-size: 16px; line-height: 22px; overflow-wrap: anywhere; }
 .quick-capture .capture-preview { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .capture-preview strong { font-weight: 500; }
 .quick-capture .overlay-footer .card-link { margin-right: auto; }

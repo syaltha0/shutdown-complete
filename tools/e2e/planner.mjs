@@ -394,8 +394,9 @@ try {
     check('it draws today\'s plan as a line through the hours', await page.locator('.b-track i').first().waitFor({ timeout: 6000 }).then(() => true, () => false));
     check('it shows the week day by day', (await page.locator('.b-calendar a').count()) === 14 && (await page.locator('.b-calendar .today').count()) === 1);
     await page.locator('.b-open .b-round-action').click();
-    await page.locator('dialog.quick-capture input').fill('Buy a notebook');
-    await page.locator('dialog.quick-capture input').press('Enter');
+    const capture = page.locator('dialog.quick-capture').getByRole('textbox');
+    await capture.fill('Buy a notebook');
+    await capture.press('Enter');
     await wait(1200);
     check('a task can be written from the overview', (await doc(`day:${D}`)).tasks.some((x) => x.text === 'Buy a notebook'));
     check('coming up shows the exam, in its day cell or the list below', await page.locator('.b-ahead :is(.b-events a, .b-ahead-event)', { hasText: 'Physics final' }).first().isVisible());
