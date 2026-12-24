@@ -1,6 +1,6 @@
 // The task lists (screens/Tasks.tsx): lists of one's own and the collections drawn from all of them, the order they
 // are shown in, and tasks that come back (every day, every 2 days, every week on chosen days, every month...).
-import { addDays, clockText, displayWeekOf, duration, fmtDay, numericDate, parseISODate, shortDate, today, weekDays, weekOf } from './dates';
+import { addDays, clockText, duration, fmtDay, numericDate, parseISODate, shortDate, today, weekDays, weekOf } from './dates';
 import type { InboxDoc, Item, Recur, TaskList } from './model';
 import type { Words } from './words/en';
 
@@ -161,8 +161,3 @@ export function taskDraftDetails(W: Words, task: Partial<Item>, lists: TaskList[
   return lines;
 }
 export { daysTo };
-
-export function matchesFilter(t: Item, f: import('./model').SavedTaskFilter, now = today()): boolean {
-  return (!f.list || listOf(t) === f.list) && (!f.tag || !!t.tags?.includes(f.tag)) && (!f.priority || String(t.priority ?? '') === f.priority)
-    && (f.status === 'completed' ? !!t.done : isOpen(t)) && (!f.date || (f.date === 'none' ? !t.due : !!t.due && (f.date === 'today' ? t.due === now : f.date === 'week' ? displayWeekOf(t.due) === displayWeekOf(now) : f.date === 'late' ? t.due < now : (!f.from || t.due >= f.from) && (!f.to || t.due <= f.to))));
-}

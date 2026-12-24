@@ -40,6 +40,8 @@ export const tasks = {
   tkTimeFilter: {
     title: 'Filter by estimate', hint: 'Show tasks that take this long or less.',
     minutes: 'Maximum minutes', apply: 'Apply', missing: 'No estimate', any: 'Any duration',
+    limit: 'Set a maximum', matches: (count: number) => `${count} matching ${s(count, 'task', 'tasks')}`,
+    total: (time: string) => `Estimates total ${time}`,
   },
   tkLayout: { label: 'Task layout', list: 'List', matrix: 'Matrix' },
   tkMatrix: {

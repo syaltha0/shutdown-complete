@@ -40,6 +40,8 @@ export const tasks: typeof EnglishArea = {
   tkTimeFilter: {
     title: 'Süreye göre filtrele', hint: 'Tahmini süresi bu sınırı aşmayan görevleri göster.',
     minutes: 'En fazla kaç dakika?', apply: 'Uygula', missing: 'Süresi belirsiz', any: 'Tüm süreler',
+    limit: 'Üst sınır belirle', matches: (count) => `${count} görev eşleşiyor`,
+    total: (time) => `Tahmini toplam ${time}`,
   },
   tkLayout: { label: 'Görev görünümü', list: 'Liste', matrix: 'Matris' },
   tkMatrix: {

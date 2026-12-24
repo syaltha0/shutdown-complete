@@ -1,8 +1,9 @@
-.tk-filter-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 0 20px 20px; }
-.tk-filter-form label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.tk-filter-form .input { width: 100%; min-width: 0; }
-.tk-filter-form > button { align-self: end; }
-@media (max-width: 600px) { .tk-filter-form { grid-template-columns: 1fr; } }
+.tk-filter-form .overlay-layout > .overlay-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tk-filter-form .wide { grid-column: 1 / -1; }
+.tk-filter-form label { display: grid; gap: 4px; align-content: end; font-size: var(--fs-small); color: var(--muted); min-width: 0; }
+.tk-filter-form .input { width: 100%; min-width: 0; color: var(--text); font-size: var(--fs-body); }
+.tk-filter-form .tk-filter-preview { border-top: 1px solid var(--rule); padding-top: 12px; margin: 0; }
+.tk-filter-form .overlay-footer { justify-content: space-between; }
 
 .tk-row.waiting .tk-open { opacity: .6; }
 

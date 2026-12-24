@@ -14,7 +14,7 @@ import { Segmented } from '../components/Segmented';
 import {  dueWords } from '../components/TaskMeta';
 import { addDays, clockText, duration, nowMinutes, shortDate, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { activeColumn, emptyDay, emptyInbox, MAX_COLUMNS, readLegacyChoice, setPageView, uid, type DayDoc, type InboxDoc, type Item, type TaskTemplate } from '../lib/model';
+import { activeColumn, emptyDay, emptyInbox, MAX_COLUMNS, readLegacyChoice, setPageView, uid, type DayDoc, type InboxDoc, type Item, type SavedTaskFilter, type TaskTemplate } from '../lib/model';
 import { api } from '../lib/api';
 import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/draftEligibility';
 import type { DraftReview } from '../components/ScheduleDraftDialog';
@@ -23,7 +23,7 @@ import { navigate } from '../lib/router';
 import { useSettings } from '../App';
 import { useListSuggestions } from '../components/useListSuggestions';
 import {
-  matchesFilter, COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, taskDraftDetails, type Sort, type TaskQuadrant,
+  COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, taskDraftDetails, type Sort, type TaskQuadrant,
 } from '../lib/tasks';
 import { assignSortOrder } from '../../../server/src/task-order.mjs';
 import { insertAt, offerUndo } from '../lib/undo';
@@ -34,6 +34,8 @@ import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '.
 import { cleanTrash, trashTasks, restoreTasks } from '../lib/taskTrash';
 import { taskSearch, type EstimateFilter } from '../lib/taskSearch';
 import { TaskTimeFilter } from './tasks/TaskTimeFilter';
+import { TaskFilterDialog } from './tasks/TaskFilterDialog';
+import { savedTaskSearch } from '../lib/taskFilters';
 import { useListMotion } from '../lib/motion';
 
 import { safeUrl, planOn, forTemplate, fromTemplate, noTasks } from './tasks/shared';
@@ -85,24 +87,32 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const filter = doc?.filters?.find((f) => f.id === wanted);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [reorderMsg, setReorderMsg] = useState('');
-  const [editingFilter, setEditingFilter] = useState<import('../lib/model').SavedTaskFilter | null>(null);
+  const [editingFilter, setEditingFilter] = useState<SavedTaskFilter | null>(null);
+  const [q, setQ] = useState('');
+  const [estimate, setEstimate] = useState<EstimateFilter>();
+  const search = useMemo(() => taskSearch(q, estimate), [q, estimate]);
+  const searching = !!q.trim() || estimate !== undefined;
+  const clearSearch = () => { setQ(''); setEstimate(undefined); };
+  const matchesSaved = useMemo(() => filter && savedTaskSearch(filter, date), [filter, date]);
   const view = wanted === 'trash' ? 'trash' : filter ? wanted : (COLLECTIONS as readonly string[]).includes(wanted) || lists.some((l) => l.id === wanted) || (tagView && allTags.includes(tagView)) ? wanted : 'all';
   const isList = view !== 'trash' && !filter && !(COLLECTIONS as readonly string[]).includes(view) && !view.startsWith(TAG);
   const viewName = view === 'trash' ? T.tkTrash : filter ? filter.name : isList ? lists.find((l) => l.id === view)!.name : view.startsWith(TAG) ? `#${view.slice(TAG.length)}` : T.tkViews[view as keyof typeof T.tkViews];
-  const newFilterDraft = (): import('../lib/model').SavedTaskFilter => filter
-    ? { ...filter, id: uid(), name: '' }
-    : {
-      id: uid(), name: '',
-      ...(isList ? { list: view } : {}),
-      ...(view.startsWith(TAG) ? { tag: view.slice(TAG.length) } : {}),
-      ...(view === 'today' || view === 'week' ? { date: view } : {}),
-      ...(view === 'completed' ? { status: 'completed' } : {}),
-    };
-  const saveFilter = (draftFilter: import('../lib/model').SavedTaskFilter) => {
+  const newFilterDraft = (): SavedTaskFilter => ({
+    ...filter, id: uid(), name: '',
+    query: [filter?.query, q.trim()].filter(Boolean).join(' '),
+    estimate: estimate ?? filter?.estimate,
+    ...(isList ? { list: view } : {}),
+    ...(view.startsWith(TAG) ? { tag: view.slice(TAG.length) } : {}),
+    ...(view === 'today' || view === 'week' ? { date: view } : {}),
+    ...(view === 'completed' ? { status: 'completed' } : {}),
+  });
+  const saveFilter = (draftFilter: SavedTaskFilter) => {
     const name = draftFilter.name.trim();
     if (!name) return;
-    const f: import('../lib/model').SavedTaskFilter = {
+    const f: SavedTaskFilter = {
       id: draftFilter.id, name,
+      ...(draftFilter.query?.trim() ? { query: draftFilter.query.trim() } : {}),
+      ...(draftFilter.estimate ? { estimate: draftFilter.estimate } : {}),
       ...(draftFilter.list ? { list: draftFilter.list } : {}),
       ...(draftFilter.tag ? { tag: draftFilter.tag } : {}),
       ...(draftFilter.priority ? { priority: draftFilter.priority } : {}),
@@ -113,6 +123,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
     };
     update((b) => ({ ...b, filters: b.filters?.some((x) => x.id === f.id) ? b.filters.map((x) => x.id === f.id ? f : x) : [...(b.filters ?? []), f] }));
     setEditingFilter(null);
+    clearSearch();
     go(f.id);
   };
   const sort = settings.views?.tasks?.sort ?? readLegacyChoice('sc-tasks-sort', SORTS) ?? 'due';
@@ -120,11 +131,6 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const [layout, setLayout] = useState(() => readLegacyChoice(TASK_LAYOUT_KEY, TASK_LAYOUTS) ?? 'list');
   const canChooseLayout = view !== 'trash' && view !== 'completed' && filter?.status !== 'completed';
   const matrix = canChooseLayout && layout === 'matrix';
-  const [q, setQ] = useState('');
-  const [estimate, setEstimate] = useState<EstimateFilter>();
-  const search = useMemo(() => taskSearch(q, estimate), [q, estimate]);
-  const searching = !!q.trim() || estimate !== undefined;
-  const clearSearch = () => { setQ(''); setEstimate(undefined); };
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('task'));
   const [completionOverride, setCompletionOverride] = useState<{ view: string; show: boolean }>();
   const showDone = completionOverride?.view === view ? completionOverride.show : settings.views?.tasks?.showCompleted ?? false;
@@ -173,8 +179,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
     update((b) => ({ ...b, items: b.items.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
   };
   const shown = useMemo(() => view === 'trash' ? noTasks : sortTasks(items.filter((t) =>
-    (!matrix || isActive(t)) && (filter ? matchesFilter(t, filter, date) : inView(t, view, byId, date)) && search(t)), sort),
-  [items, view, filter, date, byId, search, sort, matrix]);
+    (!matrix || isActive(t)) && (matchesSaved ? matchesSaved(t) : inView(t, view, byId, date)) && search(t)), sort),
+  [items, view, matchesSaved, date, byId, search, sort, matrix]);
   const quadrants = useMemo(() => {
     if (!matrix) return null;
     const groups: Record<TaskQuadrant, Item[]> = { doNow: [], schedule: [], quickWins: [], later: [] };
@@ -212,7 +218,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
     return { counts, openCount };
   }, [items, byId, date]);
   const savedFilters = doc?.filters;
-  const filterCounts = useMemo(() => savedFilters?.map((f) => items.filter((t) => matchesFilter(t, f, date)).length), [savedFilters, items, date]);
+  const filterCounts = useMemo(() => savedFilters?.map(f => items.filter(savedTaskSearch(f, date)).length), [savedFilters, items, date]);
   const count = (v: string) => counts.get(v) ?? 0;
   const open = openId === null ? null : byId.get(openId) ?? null;
   const waitingInInbox = useMemo(() => items.filter((t) => isActive(t) && !t.list && !t.due && !t.start && !t.waiting && !t.repeat), [items]);
@@ -241,7 +247,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   };
   const animateTick = (task: Item, patch: Partial<Item>) => {
     const next = { ...task, ...patch };
-    const staysShown = (!matrix || isActive(next)) && (filter ? matchesFilter(next, filter, date) : inView(next, view, byId, date));
+    const staysShown = (!matrix || isActive(next)) && (matchesSaved ? matchesSaved(next) : inView(next, view, byId, date)) && search(next);
     if (shown.includes(task) && !staysShown) {
       animateRows(task.id, true);
     }
@@ -692,14 +698,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
             </>}
           </header>
           {filter && <div className="tk-done-bar"><button type="button" className="btn ghost" onClick={() => setEditingFilter(filter)}>{T.tkFilterEdit}</button><button type="button" className="btn ghost" onClick={() => { update((b) => ({ ...b, filters: b.filters?.filter((f) => f.id !== filter.id) })); go('all'); }}>{T.tkDeleteAll}</button>{[-1, 1].map((delta) => <button key={delta} type="button" className="btn ghost" onClick={() => update((b) => { const filters = [...(b.filters ?? [])]; const i = filters.findIndex((f) => f.id === filter.id), j = i + delta; if (j >= 0 && j < filters.length) [filters[i], filters[j]] = [filters[j], filters[i]]; return { ...b, filters }; })}>{delta < 0 ? T.tkFilterUp : T.tkFilterDown}</button>)}</div>}
-          {editingFilter && <form className="panel tk-filter-form" onSubmit={(e) => { e.preventDefault(); saveFilter(editingFilter); }}>
-            <label>{T.tkRename}<input className="input" required value={editingFilter.name} onChange={(e) => setEditingFilter({ ...editingFilter, name: e.target.value })} /></label>
-            {(['list', 'tag', 'priority', 'date', 'status'] as const).map((key) => <label key={key}>{({ list: T.tkList, tag: T.tkTags, priority: T.tkPriority, date: T.tkDue, status: T.tkFilterStatus })[key]}<select aria-label={({ list: T.tkList, tag: T.tkTags, priority: T.tkPriority, date: T.tkDue, status: T.tkFilterStatus })[key]} className="input" value={editingFilter[key] ?? ''} onChange={(e) => setEditingFilter({ ...editingFilter, [key]: e.target.value })}>
-              {key === 'status' ? <><option value="">{T.tkFilterOpen}</option><option value="completed">{T.tkViews.completed}</option></> : <><option value="">{T.tkFilterAny}</option>{(key === 'list' ? lists.map((l) => [l.id, l.name]) : key === 'tag' ? allTags.map((g) => [g, g]) : key === 'priority' ? ['1','5','9'].map((v) => [v,v]) : [['today',T.todayBtn],['week',T.tkFilterWeek],['late',T.tkFilterLate],['none',T.tkNoDue],['range',T.tkFilterRange]]).map(([v,n]) => <option key={v} value={v}>{n}</option>)}</>}
-            </select></label>)}
-            {editingFilter.date === 'range' && <>{(['from','to'] as const).map((key) => <label key={key}>{T.tkFilterRange}<input type="date" className="input" value={editingFilter[key] ?? ''} onChange={(e) => setEditingFilter({ ...editingFilter, [key]: e.target.value })} /></label>)}</>}
-            <button className="btn" type="submit">{T.tkFilterSave}</button><button className="btn ghost" type="button" onClick={() => setEditingFilter(null)}>{T.tkClose}</button>
-          </form>}
+          {editingFilter && <TaskFilterDialog initial={editingFilter} editing={editingFilter.id === filter?.id}
+            items={items} lists={lists} tags={allTags} date={date} onSave={saveFilter} onClose={() => setEditingFilter(null)} />}
           <div className="tk-rows m-list" ref={taskRows}>
           {view === 'trash' && doc && (doc.trash?.length ? <>
             <div className="tk-trash-actions">
