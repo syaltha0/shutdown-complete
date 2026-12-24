@@ -18,7 +18,8 @@
   Give blocks a **subject** and see the hours planned and focused per subject. Open tasks of earlier days are offered
   on today (or moved by themselves), showing how long each has waited. Optional **reminders** as a block begins.
 - **Week, Month, Quarter** — multi-scale planning. A weekly plan, monthly goals with dates to remember and a calendar,
-  the season's goals. Each scale shows the one above it.
+  the season's goals. Each scale shows the one above it. The quarter summary compares deep work by month or
+  weekday. Open a weekday to see the dates you focused, longest first, and jump back to a day's plan.
 - **Calendars** — link a Google, Outlook or iCloud calendar by its private iCal address; its events show faintly on the
   day's grid (in your own time zone, repeats and exceptions included) and one click turns an event into an appointment block.
   Read-only: nothing is written to the calendar. The server fetches the feed and refuses addresses on its own network.

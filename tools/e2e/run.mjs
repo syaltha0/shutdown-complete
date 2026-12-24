@@ -25,7 +25,7 @@ suite.push('calibration','day-buffers','finish-forecast','work-ledger','goal-pro
 suite.push('grades');
 suite.push('bills', 'personalize');
 suite.push('home-layout', 'home-edit', 'home-card-options');
-suite.push('day-breaks', 'draft-split');
+suite.push('day-breaks', 'draft-split', 'quarter-weekdays');
 suite.push('uiux-2026-12-19');
 suite.push('lang-split', 'pwa-update', 'narrow-tour', 'keyboard-tour');
 // Deliberately NOT in the suite (screenshot capture only, or live external service): focus-card-shots focus-css-snapshot focus-sessions-shots focus-shots pomatez-shots room-shots widget-today-shots (write images, nothing meaningful to assert); nextcloud-live (needs a real Nextcloud account and credentials).

@@ -1,13 +1,14 @@
 import { Fragment, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { OverlayDialog } from '../components/OverlayDialog';
+import { Segmented } from '../components/Segmented';
 import { dayFocus } from '../lib/focus';
 import { ProseArea } from '../components/ProseArea';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconLeft, IconRight } from '../components/Icons';
 import {
-  addQuarters, duration, monthDays, monthName, monthRange, parseISODate, quarterMonths, quarterOf, quarterRange, quarterWeeks, rangeLabel, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
+  addQuarters, duration, monthDays, monthName, monthRange, parseISODate, quarterMonths, quarterOf, quarterRange, quarterWeeks, rangeLabel, shortDate, today, weekdayLong, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
 import { emptyQuarter, YEAR_INTENTION, type DayDoc, type Item, type QuarterDoc, type WeekDoc, type YearDoc } from '../lib/model';
 import { computeGoalProgress, type GoalProgress } from '../lib/goalProgress';
@@ -124,6 +125,59 @@ export function GoalCheckpoints({ goal, progress, change }: {
   );
 }
 
+type FocusDay = { date: string; minutes: number };
+const averageTime = (minutes: number) => minutes > 0 && minutes < 0.5 ? `<${duration(1)}` : duration(Math.round(minutes));
+
+function QuarterWeekdays({ from, days }: { from: string; days: FocusDay[] }) {
+  const T = useT();
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const byDay = Array.from({ length: 7 }, () => [] as FocusDay[]);
+  for (const day of days) byDay[parseISODate(day.date).getDay()].push(day);
+  const rows = weekDays(weekOf(from)).map(date => {
+    const key = parseISODate(date).getDay();
+    const entries = byDay[key];
+    const minutes = entries.reduce((sum, day) => sum + day.minutes, 0);
+    const records = entries.filter(day => day.minutes > 0)
+      .sort((a, b) => b.minutes - a.minutes || b.date.localeCompare(a.date));
+    return { key, name: weekdayLong(date), minutes, records, elapsed: entries.length, average: entries.length ? minutes / entries.length : null };
+  });
+  const peak = Math.max(1, ...rows.map(row => row.average ?? 0));
+  const total = rows.reduce((sum, row) => sum + row.minutes, 0);
+  return <>
+    <p className="muted q-average-note" id="q-average-note">{total ? T.quarterAverageHint : T.quarterNoFocus}</p>
+    <table className="q-weekdays" aria-label={T.quarterByWeekday} aria-describedby="q-average-note">
+      <thead><tr><th>{T.quarterWeekday}</th>
+        <th className="n">{T.year.heat}</th><th className="n">{T.quarterAverage}</th></tr></thead>
+      <tbody>{rows.map(({ key, name, minutes, records, elapsed, average }) => {
+        const open = expanded === key && records.length > 0;
+        return <Fragment key={key}>
+          <tr>
+            <th scope="row">{records.length ? (
+              <button className="q-weekday" type="button" aria-expanded={open}
+                onClick={() => setExpanded(open ? null : key)}>{name}<IconRight /></button>
+            ) : name}</th>
+            <td className="n">{average === null ? '—' : duration(minutes)}</td>
+            <td className="n">{average === null ? '—' : <>
+              {averageTime(average)}
+              <span className="q-bar" aria-hidden="true"><i style={{ width: `${average / peak * 100}%` }} /></span>
+            </>}</td>
+          </tr>
+          {open && <tr><td colSpan={3} className="q-records">
+            <p className="muted">{T.quarterRecordedDays(records.length, elapsed)}</p>
+            <ul aria-label={name}>{records.map(day => <li key={day.date}>
+              <a href={`/day/${day.date}`} onClick={onLinkClick}>
+                <span>{shortDate(day.date)}</span><span>{duration(day.minutes)}</span><IconRight />
+              </a>
+            </li>)}</ul>
+          </td></tr>}
+        </Fragment>;
+      })}</tbody>
+      <tfoot><tr><th scope="row">{T.quarterTotal}</th><td className="n">{duration(total)}</td>
+        <td className="n">{days.length ? averageTime(total / days.length) : '—'}</td></tr></tfoot>
+    </table>
+  </>;
+}
+
 function QuarterSummary({ id, today, docs, onClose }: {
   id: string;
   today: string;
@@ -132,22 +186,31 @@ function QuarterSummary({ id, today, docs, onClose }: {
 }) {
   const T = useT();
   const { settings } = useSettings();
+  const [byWeekday, setByWeekday] = useState(false);
   const [from, to] = quarterRange(id);
+  const days: FocusDay[] = [];
   const months = quarterMonths(id).map(month => {
     let minutes = 0, shutdowns = 0;
     for (const day of monthDays(month)) {
       if (day > today) break;
       const doc = docs.get(`day:${day}`);
-      if (!doc) continue;
-      minutes += dayFocus(doc, settings).minutes;
-      if (doc.shutdown?.done) shutdowns++;
+      const focus = dayFocus(doc, settings).minutes;
+      days.push({ date: day, minutes: focus });
+      minutes += focus;
+      if (doc?.shutdown?.done) shutdowns++;
     }
     return { month, minutes, shutdowns };
   });
   const peak = Math.max(1, ...months.map(m => m.minutes));
   return <OverlayDialog title={T.quarterSummary} onClose={onClose} className="q-summary">
-    <p className="muted">{rangeLabel(from, today < to ? today : to)}</p>
-    <table aria-label={T.quarterSummary}>
+    <div className="q-summary-tools">
+      <span className="muted">{rangeLabel(from, today < to ? today : to)}</span>
+      <Segmented role="group" aria-label={T.quarterSummary}>
+        <button type="button" aria-pressed={!byWeekday} onClick={() => setByWeekday(false)}>{T.quarterByMonth}</button>
+        <button type="button" aria-pressed={byWeekday} onClick={() => setByWeekday(true)}>{T.quarterByWeekday}</button>
+      </Segmented>
+    </div>
+    {byWeekday ? <QuarterWeekdays from={from} days={days} /> : <table aria-label={T.quarterSummary}>
       <thead><tr><th>{T.nav.month}</th><th className="n">{T.year.heat}</th><th className="n">{T.year.shutdowns}</th></tr></thead>
       <tbody>{months.map(({ month, minutes, shutdowns }) => {
         const future = month > today.slice(0, 7);
@@ -165,7 +228,7 @@ function QuarterSummary({ id, today, docs, onClose }: {
         <td className="n">{duration(months.reduce((sum, m) => sum + m.minutes, 0))}</td>
         <td className="n">{months.reduce((sum, m) => sum + m.shutdowns, 0)}</td>
       </tr></tfoot>
-    </table>
+    </table>}
   </OverlayDialog>;
 }
 

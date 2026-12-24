@@ -91,14 +91,33 @@
 .q-week-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 4px 16px; font-size: var(--fs-small); }
 .q-week-meta .card-link { min-height: 32px; margin-block: -6px; }
 .q-summary table { table-layout: fixed; font-variant-numeric: tabular-nums; }
+.q-summary-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.q-average-note { margin: 0; line-height: 1.45; }
+.q-summary .q-weekdays tbody :is(th, td) { padding-block: 0; height: 46px; }
+.q-weekdays th:first-child { width: 38%; }
+.q-weekday, .q-records a { display: flex; align-items: center; min-height: 44px; width: 100%; text-align: left; color: var(--text); }
+.q-weekday { gap: 3px; border: 0; padding: 0; background: none; cursor: pointer; }
+.q-weekday svg, .q-records svg { width: 16px; height: 16px; flex: none; }
+.q-weekday[aria-expanded="true"] svg { transform: rotate(90deg); }
+.q-weekday:is(:hover, [aria-expanded="true"]) { font-weight: 500; }
+.q-records { background: var(--ground); }
+.q-records p { margin: 0; padding: 8px 12px 0; font-size: var(--fs-small); }
+.q-records ul { margin: 0; padding: 0 12px; list-style: none; }
+.q-records a { gap: 6px; text-decoration: none; }
+.q-records a span:first-child { margin-right: auto; }
+.q-records a:hover span:first-child { text-decoration: underline; }
+.q-records li + li { border-top: 1px solid var(--rule); }
 .q-summary :is(th, td) { padding: 12px 4px; height: auto; white-space: normal; vertical-align: middle; }
 .q-summary th:first-child { padding-left: 0; }
 .q-summary :is(th, td):last-child { padding-right: 0; }
 .q-summary tbody th { border-bottom-color: var(--rule); }
+.q-summary tbody tr:last-child :is(th, td) { border-bottom: 1px solid var(--border); }
 .q-summary tfoot :is(th, td) { border-bottom: none; font-weight: 500; color: var(--text); }
 .q-bar { display: block; height: 4px; margin-top: 5px; background: var(--border); border-radius: 2px; }
 .q-bar i { display: block; height: 100%; background: var(--hue); border-radius: inherit; }
 @media (max-width: 480px) {
   .q-summary table { font-size: var(--fs-small); }
+  .q-summary-tools .segmented { width: 100%; }
+  .q-summary-tools .segmented button { flex: 1; min-height: 44px; }
   .q-week-meta { gap: 4px 8px; }
 }
