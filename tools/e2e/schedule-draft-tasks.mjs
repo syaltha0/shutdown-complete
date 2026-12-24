@@ -121,8 +121,22 @@ try {
   check(await refreshed.count() === 1, 'stale Apply keeps the updated preview open');
   check(await placedRows.count() === 2, 'refreshed preview retains the selected tasks');
 
+  // Renaming or putting a task on hold in a different client can leave all block times unchanged.
+  const inbox = (await api.get('inbox')).value;
+  inbox.items.find(t => t.id === 'td-1').waiting = true;
+  await api.put('inbox', inbox);
   await p.locator('dialog[open] button.btn.primary').click();
-  await p.locator('dialog[open]').waitFor({ state: 'detached' });
+  await p.locator('dialog[open] .draft-task-row').filter({ hasText: 'Draft alpha task' })
+    .getByText('Waiting', { exact: true }).waitFor({ timeout: 5000 });
+  check((await api.get(key)).version === changed.version, 'a change in the task list requires a new review before writing the day');
+
+  await p.route('**/api/doc/inbox', route => route.fulfill({ status: 503, json: { error: 'temporary' } }), { times: 1 });
+  await p.locator('dialog[open] button.btn.primary').click();
+  const retry = p.locator('dialog[open]').getByRole('button', { name: 'Retry', exact: true });
+  await retry.waitFor({ timeout: 5000 });
+  check((await api.get(key)).version === changed.version, 'a failed task refresh leaves the day unchanged');
+  await retry.click();
+  await p.locator('dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
 
   // Leaves selection mode
   check(await p.locator('.tk-bulk').count() === 0, 'Apply leaves selection mode');

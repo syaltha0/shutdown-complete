@@ -5,8 +5,8 @@ import { addDays, clock, clockText, duration, nowMinutes, numericDate, today } f
 import { api } from '../lib/api';
 import { useT } from '../lib/i18n';
 import type { BusyCalendarEvent } from '../lib/layout';
-import { activeColumn, emptyDay, type Block, type DayDoc, type Item } from '../lib/model';
-import { restoreDraft } from '../lib/useDoc';
+import { activeColumn, emptyDay, type Block, type DayDoc, type InboxDoc, type Item } from '../lib/model';
+import { refreshSavedDoc, restoreDraft } from '../lib/useDoc';
 import {
   applyScheduleDraft,
   draftRevisionPoint,
@@ -38,13 +38,13 @@ export type DraftReview = {
 export async function updateDraftDay(
   date: string,
   refresh: () => Promise<unknown>,
-  revise: (day: DayDoc) => DayDoc,
+  revise: (day: DayDoc) => DayDoc | Promise<DayDoc>,
 ): Promise<DraftWrite> {
   const key = `day:${date}`;
   await refresh();
   const doc = await api.get<DayDoc>(key);
   const day = doc.value ?? emptyDay();
-  const next = revise(day);
+  const next = await revise(day);
   if (next === day) {
     await refresh();
     return { status: 'changed', day };
@@ -57,12 +57,13 @@ export async function updateDraftDay(
   return { status, day: status === 'saved' ? next : day };
 }
 
-export function applyReviewedDraft(
+export async function applyReviewedDraft(
   day: DayDoc,
   { input, plan, estimates }: DraftReview,
-  inboxItems: readonly Item[],
-): DayDoc {
+): Promise<DayDoc> {
   if (day.shutdown.done || input.date < today()) return day;
+  const needsInbox = input.tasks.some(ref => ref.list === 'inbox') || day.tasks.some(task => task.after?.length);
+  const inboxItems = needsInbox ? (await refreshSavedDoc<InboxDoc>('inbox'))?.items ?? [] : [];
   const column = activeColumn(day);
   const at = draftRevisionPoint(input.date, today(), nowMinutes(), column, input.settings);
   const tasks = input.tasks.flatMap((ref) => {

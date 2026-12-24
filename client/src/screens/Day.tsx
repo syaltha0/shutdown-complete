@@ -347,7 +347,7 @@ export function Day({ date }: { date: string }) {
   const canDraft = date >= t && !day.shutdown.done && eligibleDraftTasks.length > 0;
   async function applyDraft(review: DraftReview) {
     const { applyReviewedDraft, updateDraftDay } = await loadScheduleDraft();
-    const result = await updateDraftDay(review.input.date, retry, (d) => applyReviewedDraft(d, review, inbox?.items ?? []));
+    const result = await updateDraftDay(review.input.date, retry, (d) => applyReviewedDraft(d, review));
     if (result.status !== 'saved') return result.status;
     setDraftOpen(false);
     setShownCol(-1);

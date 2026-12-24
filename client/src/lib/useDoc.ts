@@ -413,6 +413,21 @@ export async function saveKey(key: string) {
   if (e?.status !== 'saved') throw new Error('Document was not saved');
 }
 
+/** Refresh a mounted document before committing a change that depends on its contents. */
+export async function refreshSavedDoc<T>(key: string): Promise<T | null> {
+  const owner = docOwner;
+  const e = entries.get(key);
+  if (!owner || !e || !isActiveAccount(owner)) throw new Error('Document is unavailable');
+  // A failed read has nothing to flush. Let Retry make another request.
+  if (e.pending || e.inflight || e.status === 'conflict') await saveKey(key);
+  if (owner !== docOwner || !isActiveAccount(owner)) throw new Error('Account changed');
+  await load(key, true);
+  if (owner !== docOwner || !isActiveAccount(owner) || entries.get(key) !== e || e.status !== 'saved') {
+    throw new Error('Document could not be refreshed');
+  }
+  return (e.value as T | null) ?? null;
+}
+
 /** Change a document from anywhere (the habit grid writes days it never opened). */
 /** Change a document; `field` names the one top-level field the change is about (the Home editor's layout or note),
  *  so a change that leaves that field as it was writes nothing. */

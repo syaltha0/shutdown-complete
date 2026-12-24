@@ -487,7 +487,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   }, [draftTarget, draftCol, items]);
   const applyDraftIntoDay = async (review: DraftReview) => {
     const { applyReviewedDraft, updateDraftDay } = await loadScheduleDraft();
-    const result = await updateDraftDay(review.input.date, refreshDraftDay, (d) => applyReviewedDraft(d, review, items));
+    const result = await updateDraftDay(review.input.date, refreshDraftDay, (d) => applyReviewedDraft(d, review));
     if (result.status !== 'saved') {
       if (result.status === 'changed') setDraftTarget((target) => target && { ...target, day: result.day });
       return result.status;
