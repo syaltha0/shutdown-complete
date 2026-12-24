@@ -50,6 +50,9 @@ try {
       { id: 'draft-t2', text: 'Review pull request', done: false, due: dateStr, estimate: 45 },
       { id: 'draft-t3', text: 'Marathon refactor', done: false, due: dateStr, estimate: 480 },
       { id: 'draft-t4', text: 'Answer mail', done: false, due: dateStr },
+      { id: 'draft-wait', text: 'Wait for approval', done: false, due: dateStr, estimate: 30, waiting: true },
+      { id: 'draft-later', text: 'Learn guitar', done: false, due: dateStr, estimate: 30, someday: true },
+      { id: 'draft-future', text: 'Start next month', done: false, due: dateStr, estimate: 30, start: '2099-01-05' },
     ],
   });
 
@@ -65,6 +68,13 @@ try {
 
   await openDraft();
   const placedRows = p.locator('dialog[open] [data-testid=draft-blocks] [data-draft-kind=placed]');
+  const held = p.locator('dialog[open] .draft-task-row').filter({ hasText: /Wait for approval|Learn guitar|Start next month/ });
+  check(await held.count() === 3 && await held.locator(':checked').count() === 0, 'held and future work are offered without consuming time');
+  check(/Waiting/.test(await held.nth(0).innerText()) && /Someday/.test(await held.nth(1).innerText())
+    && /2099/.test(await held.nth(2).innerText()), 'each held task explains why it starts unchecked');
+  await held.first().getByRole('checkbox').check();
+  check(await placedRows.count() === 3, 'explicit selection can still reserve time for waiting work');
+  await held.first().getByRole('checkbox').uncheck();
   check(await placedRows.count() === 2, 'two eligible tasks are placed');
   const placedText = await p.locator('dialog[open] [data-testid=draft-blocks]').innerText();
   check(placedText.includes('Write design spec') && placedText.includes('Review pull request'), 'placed rows show both tasks');

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { OverlayDialog } from './OverlayDialog';
 import { IconRight } from './Icons';
-import { clock, duration, nowMinutes, today } from '../lib/dates';
+import { clock, duration, nowMinutes, numericDate, today } from '../lib/dates';
 import { api } from '../lib/api';
 import { useT } from '../lib/i18n';
 import type { BusyCalendarEvent } from '../lib/layout';
@@ -122,6 +122,10 @@ function DraftWindow({ plan, ready }: { plan: ScheduleDraftPlan; ready: boolean 
   );
 }
 
+function heldForLater(task: Item, date: string) {
+  return task.waiting || task.someday || (task.start && task.start > date);
+}
+
 export function ScheduleDraftDialog({
   open,
   date,
@@ -158,9 +162,10 @@ export function ScheduleDraftDialog({
   onClose: () => void;
 }) {
   const T = useT();
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(
-    () => (initialSelectedIds ? new Set(initialSelectedIds) : new Set(eligibleTasks.map((t) => t.task.id))),
-  );
+  // A selection made on the Tasks screen is explicit. Only automatic picks skip held work.
+  const defaultSelection = () => new Set(initialSelectedIds ??
+    eligibleTasks.filter(({ task }) => !heldForLater(task, date)).map(({ task }) => task.id));
+  const [selectedIds, setSelectedIds] = useState(defaultSelection);
   const [estimateOverrides, setEstimateOverrides] = useState<Record<string, string>>({});
   const [splitTaskIds, setSplitTaskIds] = useState<Set<string>>(() => new Set());
   const [applying, setApplying] = useState(false);
@@ -168,7 +173,7 @@ export function ScheduleDraftDialog({
 
   useEffect(() => {
     if (open) {
-      setSelectedIds(initialSelectedIds ? new Set(initialSelectedIds) : new Set(eligibleTasks.map((t) => t.task.id)));
+      setSelectedIds(defaultSelection());
       setEstimateOverrides({});
       setSplitTaskIds(new Set());
       setApplyNotice(null);
@@ -348,6 +353,9 @@ export function ScheduleDraftDialog({
                       onChange={() => setSelectedIds(prev => toggle(prev, task.id))} />
                     <span className="draft-task-text">
                       {task.text}
+                      {task.waiting && <small className="muted">{T.tkWaiting}</small>}
+                      {task.someday && <small className="muted">{T.tkViews.someday}</small>}
+                      {task.start && task.start > date && <small className="muted">{T.tkStart} {numericDate(task.start)}</small>}
                       {issue && <small className="muted">{reasonText(issue)}</small>}
                     </span>
                   </label>

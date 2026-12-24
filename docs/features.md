@@ -8,7 +8,8 @@
   Drag a task onto the grid to give it a block, save a day as a **template** (offered again on its weekdays) or copy yesterday or the same day last week, and
   **print** the day on one A4 page to keep it on the desk.
   The day plan can suggest an undoable 10-minute break between consecutive deep-focus blocks, with a threshold in Planner settings.
-  **Draft schedule** previews a day from selected tasks. Enter missing estimates in minutes, or split a task across
+  **Draft schedule** previews a day from selected tasks. Waiting and Someday tasks and tasks with a future start date
+  stay unchecked unless you select them. Enter missing estimates in minutes, or split a task across
   gaps when it will not fit in one stretch. Each part lasts at least 30 minutes. The draft keeps the full estimate
   together when possible and schedules dependent work after the last part. Expand the time bar to see the openings
   left around proposed blocks, calendar events and buffers. Apply the preview as a revision or cancel it.
