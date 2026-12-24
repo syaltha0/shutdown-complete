@@ -43,6 +43,8 @@
   `#Inbox` overrides the active list and the capture default. Type `#` at the end of an entry in Tasks or
   on the phone to choose a list by touch or with the arrow keys and Enter. Escape closes the suggestions.
   Use `Capture:` in the palette for literal text.
+  The hourglass next to task search filters the current list or matrix by maximum estimated minutes.
+  A 20-minute limit includes 20-minute tasks. Choose *No estimate* to find tasks that still need a duration.
   A list downloads as a TickTick-style CSV that imports back here or into TickTick. The **Matrix** groups active tasks in the current filter into Do now, Schedule, Quick wins, and Later. Priorities 1 and 2 are important. Overdue tasks and tasks due within two days are urgent. The layout choice is saved on the device.
 - **Plans that hang together** — a month goal can serve a season goal, a week's item a month goal, a day's task a week's item; each shows what it serves and how far what serves it has come, and breaks down into the scale below in one click. Tasks take smaller steps, and a task made from a board card moves the card when it is done.
 - **Only what you use** — Personalize → Features turns parts on and off, grouped for study, work and the rest of life, each open to anyone, with one-tap presets (the first-run answers turn on the matching group).

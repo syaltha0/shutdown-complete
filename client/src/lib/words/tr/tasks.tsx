@@ -37,6 +37,10 @@ export const tasks: typeof EnglishArea = {
   smartTaskSyntax: 'Yazıdan tarih ve saat tanıma', smartTaskSyntaxAbout: 'Görev yazarken tarih, saat, süre, tekrar, liste, öncelik ve etiketleri algıla.',
   tkTools: 'Görünüm ve ayarlar', tkFilterEmptyHint: 'Sık kullandığın görünümü burada sakla.', tkQuickExamples: ['yarın 9', '~45dk', '#İş', '!1'],
   tkSearch: 'Görevlerde ara', tkSortLabel: 'Sıralama',
+  tkTimeFilter: {
+    title: 'Süreye göre filtrele', hint: 'Tahmini süresi bu sınırı aşmayan görevleri göster.',
+    minutes: 'En fazla kaç dakika?', apply: 'Uygula', missing: 'Süresi belirsiz', any: 'Tüm süreler',
+  },
   tkLayout: { label: 'Görev görünümü', list: 'Liste', matrix: 'Matris' },
   tkMatrix: {
     doNow: 'Şimdi yap', schedule: 'Planla', quickWins: 'Hızlı işler', later: 'Sonra', empty: 'Görev yok.',

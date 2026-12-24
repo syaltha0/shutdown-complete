@@ -37,6 +37,10 @@ export const tasks = {
   smartTaskSyntax: 'Recognize dates and times in text', smartTaskSyntaxAbout: 'Recognize dates, times, estimates, repeats, lists, priorities and tags when adding a task.',
   tkTools: 'View and settings', tkFilterEmptyHint: 'Keep a useful view close at hand.', tkQuickExamples: ['tomorrow 9', '~45m', '#Work', '!1'],
   tkSearch: 'Search tasks', tkSortLabel: 'Order',
+  tkTimeFilter: {
+    title: 'Filter by estimate', hint: 'Show tasks that take this long or less.',
+    minutes: 'Maximum minutes', apply: 'Apply', missing: 'No estimate', any: 'Any duration',
+  },
   tkLayout: { label: 'Task layout', list: 'List', matrix: 'Matrix' },
   tkMatrix: {
     doNow: 'Do now', schedule: 'Schedule', quickWins: 'Quick wins', later: 'Later', empty: 'No tasks.',

@@ -41,8 +41,21 @@
 .tk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
 .tk-head h2 { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tk-search { position: relative; display: flex; align-items: center; }
-.tk-search svg { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--muted); pointer-events: none; }
-.tk-search .input { width: 200px; padding-left: 32px; }
+.tk-search > label { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
+.tk-search > label svg { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--muted); pointer-events: none; }
+.tk-search > label .input { width: 168px; padding-left: 32px; border-radius: var(--radius-control) 0 0 var(--radius-control); }
+.tk-time-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 5px; background: var(--surface); border: 1px solid var(--control); border-left: none; min-height: 38px; min-width: 38px; padding: 0 9px; color: var(--muted); font-size: var(--fs-small); cursor: pointer; border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+.tk-time-trigger:hover, .tk-time-trigger[aria-expanded="true"], .tk-time-trigger:has(span) { color: var(--text); background: var(--raised); }
+.tk-time-trigger svg { width: 16px; height: 16px; }
+.tk-time-pop p { margin: 0; }
+.tk-time-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.tk-time-pop .btn { padding-inline: 6px; }
+.tk-time-pop .btn[aria-pressed="true"] { background: var(--raised); border-color: var(--text); }
+.tk-time-pop form, .tk-time-other { display: flex; align-items: end; gap: 8px; }
+.tk-time-other { justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 8px; }
+.tk-time-pop label { flex: 1; min-width: 0; display: grid; gap: 4px; font-size: var(--fs-small); }
+.tk-time-pop .input { width: 100%; }
+.tk-time-pop form .btn { padding-inline: 16px; }
 .tk-sort .input { width: auto; }
 .tk-add { display: flex; gap: 8px; margin-bottom: 6px; }
 .tk-add .input { flex: 1; min-width: 0; }
@@ -149,7 +162,7 @@
   .tk-side { display: none; }
   .tk-pick { display: block; }
   .tk-search { flex: 1 1 160px; }
-  .tk-search .input { width: 100%; }
+  .tk-search > label .input { width: 100%; }
   .tk-row:not(:hover) .tk-star:not(.on) { opacity: 0.5; }
 }
 :root[data-motion="reduce"] .tk-row, :root[data-motion="reduce"] .tk-detail { animation: none; }
@@ -292,6 +305,8 @@ label.btn { cursor: pointer; }
  .tk-main > .tk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
  .tk-head h2 { display: none; }
  .tk-head .tk-search { flex: 1 0 100%; }
+ .tk-search > label .input, .tk-time-trigger { min-height: 44px; }
+ .tk-time-trigger { min-width: 44px; }
  /* the tools sit in one row under the search, a size down so all three fit a phone */
  .tk-head > .btn, .tk-head .tk-tools summary { height: 32px; padding-inline: 8px; font-size: 13px; }
  .tk-search, .tk-search .input { width: 100%; min-width: 0; }

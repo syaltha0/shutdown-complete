@@ -32,7 +32,8 @@ import { updateKey, useDoc } from '../lib/useDoc';
 import { SettingRow, SwitchRow } from '../components/SettingRow';
 import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '../lib/taskQuickAdd';
 import { cleanTrash, trashTasks, restoreTasks } from '../lib/taskTrash';
-import { taskMatches } from '../lib/taskSearch';
+import { taskSearch, type EstimateFilter } from '../lib/taskSearch';
+import { TaskTimeFilter } from './tasks/TaskTimeFilter';
 import { useListMotion } from '../lib/motion';
 
 import { safeUrl, planOn, forTemplate, fromTemplate, noTasks } from './tasks/shared';
@@ -120,6 +121,10 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const canChooseLayout = view !== 'trash' && view !== 'completed' && filter?.status !== 'completed';
   const matrix = canChooseLayout && layout === 'matrix';
   const [q, setQ] = useState('');
+  const [estimate, setEstimate] = useState<EstimateFilter>();
+  const search = useMemo(() => taskSearch(q, estimate), [q, estimate]);
+  const searching = !!q.trim() || estimate !== undefined;
+  const clearSearch = () => { setQ(''); setEstimate(undefined); };
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('task'));
   const [completionOverride, setCompletionOverride] = useState<{ view: string; show: boolean }>();
   const showDone = completionOverride?.view === view ? completionOverride.show : settings.views?.tasks?.showCompleted ?? false;
@@ -168,15 +173,15 @@ function InboxTasks({ view: asked }: { view?: string }) {
     update((b) => ({ ...b, items: b.items.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
   };
   const shown = useMemo(() => view === 'trash' ? noTasks : sortTasks(items.filter((t) =>
-    (!matrix || isActive(t)) && (filter ? matchesFilter(t, filter, date) : inView(t, view, byId, date)) && taskMatches(t, q)), sort),
-  [items, view, filter, date, byId, q, sort, matrix]);
+    (!matrix || isActive(t)) && (filter ? matchesFilter(t, filter, date) : inView(t, view, byId, date)) && search(t)), sort),
+  [items, view, filter, date, byId, search, sort, matrix]);
   const quadrants = useMemo(() => {
     if (!matrix) return null;
     const groups: Record<TaskQuadrant, Item[]> = { doNow: [], schedule: [], quickWins: [], later: [] };
     for (const task of shown) groups[quadrantOf(task, date)].push(task);
     return groups;
   }, [matrix, shown, date]);
-  const matrixNoMatch = matrix && !!q.trim() && shown.length === 0;
+  const matrixNoMatch = matrix && searching && shown.length === 0;
   useLayoutEffect(() => {
     const move = matrixFocus.current;
     matrixFocus.current = null;
@@ -187,8 +192,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
     (checkbox(move.nextId) || checkbox(move.previousId) || heading || clearSearchButton.current)?.focus();
   }, [quadrants]);
   // in a list, its done tasks fold away under the open ones
-  const doneHere = useMemo(() => isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view && taskMatches(t, q)), sort) : noTasks,
-    [items, isList, view, q, sort]);
+  const doneHere = useMemo(() => isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view && search(t)), sort) : noTasks,
+    [items, isList, view, search, sort]);
   const animateRows = useListMotion(taskRows, doc ? items.map(t => t.id) : undefined, JSON.stringify(shown.map(t => t.id)));
   const { counts, openCount } = useMemo(() => {
     const counts = new Map<string, number>();
@@ -211,7 +216,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const count = (v: string) => counts.get(v) ?? 0;
   const open = openId === null ? null : byId.get(openId) ?? null;
   const waitingInInbox = useMemo(() => items.filter((t) => isActive(t) && !t.list && !t.due && !t.start && !t.waiting && !t.repeat), [items]);
-  useLayoutEffect(() => { if (taskRows.current) taskRows.current.scrollTop = 0; }, [view, q, layout]);
+  useLayoutEffect(() => { if (taskRows.current) taskRows.current.scrollTop = 0; }, [view, search, layout]);
 
   /** Ticked: a repeating task comes back on its next date, any other is done (both can be undone). */
   const tick = (t: Item) => {
@@ -424,7 +429,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
     }));
     setTemplateDialog(null);
     setSel(null);
-    setQ('');
+    clearSearch();
     go(destination);
   };
   const deleteTemplate = (template: TaskTemplate) => {
@@ -648,11 +653,20 @@ function InboxTasks({ view: asked }: { view?: string }) {
           <header className="tk-head">
             <h2 id="tk-h">{viewName}</h2>
             {view !== 'trash' && <>
-            <label className="tk-search">
-              <IconSearch />
-              <span className="sr-only">{T.tkSearch}</span>
-              <input ref={searchInput} type="search" className="input" placeholder={T.tkSearch} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { if (q) setQ(''); else e.currentTarget.blur(); } }} />
-            </label>
+            <div className="tk-search">
+              <label>
+                <IconSearch />
+                <span className="sr-only">{T.tkSearch}</span>
+                <input ref={searchInput} type="search" className="input" placeholder={T.tkSearch} value={q}
+                  onChange={e => setQ(e.target.value)} onKeyDown={e => {
+                    if (e.key !== 'Escape') return;
+                    if (q) setQ('');
+                    else if (estimate !== undefined) setEstimate(undefined);
+                    else e.currentTarget.blur();
+                  }} />
+              </label>
+              <TaskTimeFilter value={estimate} onChange={setEstimate} />
+            </div>
             {canChooseLayout && <div className="tk-layout-controls">
               <Segmented className="sm" role="group" aria-label={T.tkLayout.label}>
                 {TASK_LAYOUTS.map((mode) => <button key={mode} type="button" aria-pressed={layout === mode} onClick={() => changeLayout(mode)}>{T.tkLayout[mode]}</button>)}
@@ -704,7 +718,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             <div className={matrixNoMatch ? 'empty tk-empty tk-matrix-no-match' : 'sr-only'}>
               <p role="status">{matrixNoMatch ? T.tkNoMatch : ''}</p>
               {matrixNoMatch && <button ref={clearSearchButton} type="button" className="btn ghost" onClick={() => {
-                setQ('');
+                clearSearch();
                 searchInput.current?.focus();
               }}>{T.historySearch.clear}</button>}
             </div>
@@ -723,7 +737,10 @@ function InboxTasks({ view: asked }: { view?: string }) {
             </div>}
           </>) : <>
           {shown.length > 0 && <TasksRows key={JSON.stringify([view, q])} items={shown} row={row} />}
-          {view !== 'trash' && doc && shown.length === 0 && <p className="empty tk-empty">{q.trim() ? T.tkNoMatch : T.tkEmpty[view as keyof typeof T.tkEmpty] ?? T.tkEmpty.list}</p>}
+          {view !== 'trash' && doc && shown.length === 0 && <div className="empty tk-empty">
+            {searching ? T.tkNoMatch : T.tkEmpty[view as keyof typeof T.tkEmpty] ?? T.tkEmpty.list}
+            {searching && <button type="button" className="btn ghost" onClick={() => { clearSearch(); searchInput.current?.focus(); }}>{T.historySearch.clear}</button>}
+          </div>}
           {(doneHere.length > 0 || (view === 'completed' && shown.length > 0)) && (
             <div className="tk-done-bar">
               {view !== 'completed' && <button type="button" className="card-link quiet" aria-expanded={showDone} onClick={() => setCompletionOverride({ view, show: !showDone })}>{T.tkCompletedN(doneHere.length, showDone)}</button>}
