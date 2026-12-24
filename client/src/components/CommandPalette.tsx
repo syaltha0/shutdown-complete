@@ -7,10 +7,10 @@ import { useAccount, useSettings } from '../App';
 import { getLang, loadedWords, loadLang, useT } from '../lib/i18n';
 import { navigate, navigateSection } from '../lib/router';
 import { addDays, today, displayWeekOf as weekOf, monthOf, quarterOf, displayWeekStart as weekStart, weekNumber, rangeLabel, monthTitle, weekdayLong, shortDate, clock } from '../lib/dates';
-import { taskDraftDetails } from '../lib/tasks';
+import { listsOf, taskDraftDetails } from '../lib/tasks';
 import { effectivePlan, emptyDay, emptyInbox, featureOn, uid, type Block, type DayDoc, type Feature, type InboxDoc } from '../lib/model';
 import { useDoc, updateKey } from '../lib/useDoc';
-import { captureTask, insertCaptured, parseTaskDraft } from '../lib/taskQuickAdd';
+import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '../lib/taskQuickAdd';
 import { parsePalette, type BlockDraft, type GoTarget } from '../lib/paletteParse';
 import { offerUndo } from '../lib/undo';
 import { useFocusDay, startFocus, pauseFocus, resumeFocus, finishPhase, resetCycle, settingsFocus } from '../lib/focus';
@@ -75,7 +75,14 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   add('theme',()=>setThemePref(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
   add('motion',()=>setMotionPref(document.documentElement.dataset.motion === 'reduce' ? 'full' : 'reduce'));
   commands.push({id:'help',label:T.keys.help,shortcut:'?',keywords:other?.keys.help,run:()=>setTimeout(()=>window.dispatchEvent(new Event('sc:help')),0)});
-  const draft = task ? parseTaskDraft(body,inbox?.lists ?? [],t,settings.smartTaskSyntax !== false) : {text:body};
+  const lists = listsOf(inbox ?? emptyInbox(), T);
+  const smart = settings.smartTaskSyntax !== false;
+  const preview = (text: string) => {
+    const draft = parseTaskDraft(text, lists, t, smart);
+    const missing = smart && inbox ? unknownTaskLists(text, lists) : [];
+    return [draft.text, ...taskDraftDetails(T, draft, lists, missing, settings.defaultCaptureList)];
+  };
+  const taskPreview = task && body ? preview(body) : null;
   const dayName = (d: string) => `${weekdayLong(d)} ${shortDate(d)}${d.slice(0,4) === t.slice(0,4) ? '' : ' ' + d.slice(0,4)}`;
   const goName = (g: GoTarget) => g.level === 'day' ? dayName(g.id) : g.level === 'week' ? `${T.nav.week} ${weekNumber(g.id)} · ${rangeLabel(weekStart(g.id), addDays(weekStart(g.id), 6))}` : g.level === 'month' ? monthTitle(g.id) : g.level === 'quarter' ? `Q${g.id.slice(-1)} ${g.id.slice(0,4)}` : g.id;
   const blockName = (d: BlockDraft) => `${P.blockWord} · ${dayName(d.date)} ${clock(d.start)}–${clock(d.end)} · ${T.kinds[d.kind].name} · ${d.label || T.untitledBlock}`;
@@ -84,10 +91,16 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     await updateKey<DayDoc>(key, emptyDay, doc => ({ ...doc, columns: doc.columns.map((c, i) => i === doc.columns.length - 1 ? { ...c, blocks: [...c.blocks, block].sort((a, z) => a.start - z.start) } : c) }));
     offerUndo(P.added(blockName(d)), () => { void updateKey<DayDoc>(key, emptyDay, doc => ({ ...doc, columns: doc.columns.map(c => ({ ...c, blocks: c.blocks.filter(b => b.id !== block.id) })) })); });
   };
-  const addTask = async (body: string) => {
-    const item = { ...parseTaskDraft(body, inbox?.lists ?? [], t, settings.smartTaskSyntax !== false), id: uid(), done: false, created: new Date().toISOString() };
-    await updateKey<InboxDoc>('inbox', emptyInbox, d => ({ ...d, items: insertCaptured(d.items, captureTask(d, item, settings), settings) }));
-    offerUndo(P.added(`${P.taskWord} · ${item.text}`), () => { void updateKey<InboxDoc>('inbox', emptyInbox, d => ({ ...d, items: d.items.filter(x => x.id !== item.id) })); });
+  const addTask = async (text: string, literal = false) => {
+    const id = uid();
+    let title = text;
+    await updateKey<InboxDoc>('inbox', emptyInbox, d => {
+      const draft = parseTaskDraft(text, listsOf(d, T), t, smart && !literal);
+      title = draft.text;
+      const item = { ...draft, id, done: false, created: new Date().toISOString() };
+      return { ...d, items: insertCaptured(d.items, captureTask(d, item, settings), settings) };
+    });
+    offerUndo(P.added(`${P.taskWord} · ${title}`), () => { void updateKey<InboxDoc>('inbox', emptyInbox, d => ({ ...d, items: d.items.filter(x => x.id !== id) })); });
   };
   let filtered = commands.filter(c=>matches(`${c.label} ${c.keywords ?? ''}`,query));
   if (natural?.type === 'go') { const g = natural.target; filtered.unshift({id:'date',label:`${P.go}: ${goName(g)}`,run:()=>navigate(g.path)}); }
@@ -96,12 +109,13 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     filtered.unshift({id:'block-add',label:`${P.add}: ${blockName(d)}`,note:clash.length ? T.blockOverlap([...new Set(clash)].slice(0,2).join(', ')) : undefined,run:()=>addBlock(d)});
   }
   if (natural?.type === 'task') {
-    const d = parseTaskDraft(natural.body, inbox?.lists ?? [], t, settings.smartTaskSyntax !== false);
-    const meta = taskDraftDetails(T, d, inbox?.lists);
     const text = natural.body;
-    filtered.unshift({id:'task-add',label:`${P.add}: ${P.taskWord} · ${[d.text, ...meta].join(' · ')}`,run:()=>addTask(text)});
+    filtered.unshift({id:'task-add',label:`${P.add}: ${P.taskWord} · ${preview(text).join(' · ')}`,run:()=>addTask(text)});
   }
-  if ((task || capture) && body && featureOn(settings,'inbox')) filtered = [{id:task?'task':'capture',label:`${task?P.task:P.capture}: ${draft.text}`,run:()=>updateKey<InboxDoc>('inbox',emptyInbox,d=>({...d,items:insertCaptured(d.items,captureTask(d,{...draft,id:uid(),done:false,created:new Date().toISOString()},settings),settings)}))}];
+  if ((task || capture) && body && featureOn(settings,'inbox')) {
+    const title = taskPreview?.[0] ?? body;
+    filtered = [{id:task?'task':'capture',label:`${task?P.task:P.capture}: ${title}`,run:()=>addTask(body, capture)}];
+  }
   if (!query) filtered.sort((a,b)=>(history.indexOf(a.id)<0?99:history.indexOf(a.id))-(history.indexOf(b.id)<0?99:history.indexOf(b.id)));
   const commandCount = filtered.length;
   if (searchOn && query.trim().length >= 2 && searchResults.length) filtered.push(...searchResults.map((r,i)=>({id:'history-'+i,label:r.title,result:r,run:()=>navigate(r.href)})), {id:'search-all',label:T.historySearch.more,run:()=>navigate('/search?q='+encodeURIComponent(query))});
@@ -123,7 +137,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     leading={<input className="palette-search" data-overlay-focus role="combobox" aria-label={P.title} aria-expanded="true" aria-controls="palette-results" aria-autocomplete="list" aria-activedescendant={filtered[index]?`palette-option-${index}`:undefined} placeholder={P.placeholder} value={query} onChange={e=>{setQuery(e.target.value);setSelected(0);}} />}
     footer={<p className="palette-help">{P.syntax}</p>}>
     <div className="palette-body">
-      {task && body && <p className="palette-preview">{P.preview}: {[draft.text, ...taskDraftDetails(T, draft, inbox?.lists)].join(' · ')}</p>}
+      {taskPreview && <p className="palette-preview">{P.preview}: {taskPreview.join(' · ')}</p>}
       <div id="palette-results" role="listbox" aria-label={P.title} aria-busy={busy}>{filtered.map((c,i)=><div key={c.id} id={`palette-option-${i}`} role="option" aria-selected={i===index} onMouseMove={()=>setSelected(i)} onClick={()=>void execute(c)}><span>{i===commandCount && query.trim().length>=2 && searchOn && <small className="palette-history-heading">{T.historySearch.history}</small>}{c.result?<SearchResult result={c.result} query={query}/>:c.label}{c.note&&<small className="palette-note">{c.note}</small>}</span>{c.shortcut&&<kbd>{c.shortcut}</kbd>}</div>)}{!filtered.length&&<p role="status">{P.none}</p>}</div>
       {searchOn && query.trim().length >= 2 && !searchResults.length && <p role={searchError?'alert':'status'}>{T.historySearch.history}: {searching?T.historySearch.loading:searchError?T.historySearch.error:T.historySearch.none}</p>}
       {error&&<p role="alert">{P.error}</p>}

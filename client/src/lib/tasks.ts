@@ -141,7 +141,7 @@ export function recurWords(W: Words, r: Recur): string {
 export const dueShort = (d: string) => shortDate(d);
 
 /** Show the same parsed fields in Tasks, phone capture and the command palette. */
-export function taskDraftDetails(W: Words, task: Partial<Item>, lists: TaskList[] = []): string[] {
+export function taskDraftDetails(W: Words, task: Partial<Item>, lists: TaskList[], missing: string[] = [], defaultList?: string): string[] {
   const schedule: string[] = [], details: string[] = [];
   if (task.due) {
     const day = task.due.slice(0, 4) === today().slice(0, 4) ? shortDate(task.due) : numericDate(task.due);
@@ -153,7 +153,12 @@ export function taskDraftDetails(W: Words, task: Partial<Item>, lists: TaskList[
   if (list) details.push('#' + list.name);
   if (task.priority) details.push(W.tkPriority + ' ' + task.priority);
   for (const tag of task.tags ?? []) details.push('@' + tag);
-  return [schedule, details].filter(row => row.length).map(row => row.join(' · '));
+  const lines = [schedule, details].filter(row => row.length).map(row => row.join(' · '));
+  if (missing.length) {
+    const destination = lists.find(l => l.id === (task.list ?? defaultList))?.name ?? W.tkInbox;
+    for (const name of missing) lines.push(W.unknownTaskList(name, destination));
+  }
+  return lines;
 }
 export { daysTo };
 

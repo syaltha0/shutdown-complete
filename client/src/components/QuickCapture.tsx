@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useT } from '../lib/i18n';
 import { today } from '../lib/dates';
-import { taskDraftDetails } from '../lib/tasks';
+import { listsOf, taskDraftDetails } from '../lib/tasks';
 import { emptyInbox, uid, type InboxDoc } from '../lib/model';
 import { useDoc, updateKey } from '../lib/useDoc';
 import { useSettings } from '../App';
@@ -23,10 +23,11 @@ export function QuickCapture({ onClose, onSaved }: { onClose: () => void; onSave
   }, [text]);
   const [literal, setLiteral] = useState(false);
   const smart = settings.smartTaskSyntax !== false && !literal;
-  const draft = parseTaskDraft(text, inbox?.lists ?? [], today(), smart);
-  const details = taskDraftDetails(T, draft, inbox?.lists);
-  const unknown = smart ? unknownTaskLists(text, inbox?.lists ?? []) : [];
-  const detected = details.length > 0 || unknown.length > 0;
+  const lists = listsOf(inbox ?? emptyInbox(), T);
+  const draft = parseTaskDraft(text, lists, today(), smart);
+  const unknown = smart && inbox ? unknownTaskLists(text, lists) : [];
+  const details = taskDraftDetails(T, draft, lists, unknown, settings.defaultCaptureList);
+  const detected = details.length > 0;
   const save = async () => {
     if (saving.current || !inbox || !draft.text) return;
     saving.current = true; setBusy(true); setError(false);
@@ -58,7 +59,6 @@ export function QuickCapture({ onClose, onSaved }: { onClose: () => void; onSave
       {(detected || literal) && <div className="capture-preview" role="status">
         <strong>{draft.text}</strong>
         {details.map(line => <span className="muted" key={line}>{line}</span>)}
-        {unknown.map(name => <span className="muted" key={name}>{T.unknownTaskList(name)}</span>)}
       </div>}
       {error && <p role="alert">{T.palette.error}</p>}
   </OverlayDialog>;

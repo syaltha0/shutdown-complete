@@ -268,7 +268,6 @@ function InboxTasks({ view: asked }: { view?: string }) {
     const parsed = smartAdd ? parseTaskDraft(text, availableLists, today()) : { text };
     const tags = [...new Set([...(t.tags ?? []), ...(parsed.tags ?? [])])];
     const task: Item = { ...t, ...parsed, tags: tags.length ? tags : undefined };
-    if (task.list === DEFAULT_LIST) task.list = undefined;
     update((b) => ({ ...b, lists: newList ? [...(b.lists ?? []), newList] : b.lists, items: insertCaptured(b.items, captureTask(newList ? {...b, lists:[...(b.lists ?? []),newList]} : b, task, settings, isList ? view : undefined), settings) }));
   };
   /** The completed tasks on screen come back open (one undo puts them all back as they were). */

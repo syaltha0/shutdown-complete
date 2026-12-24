@@ -20,7 +20,7 @@ export const habits = {
   habitWeeks: (n: number) => `${n} weeks`,
   missingTaskList: (name: string) => `#${name} list does not exist`,
   createTaskList: 'Create',
-  unknownTaskList: (name: string) => `#${name} list does not exist — will be added to inbox`,
+  unknownTaskList: (name: string, destination: string) => `No list named #${name}. This task will go to ${destination}.`,
   habitCellLabel: (name: string, date: string, state: string) => `${name}, ${date}: ${state === "done" ? "done" : state === "skipped" ? "skipped" : "not yet"}`,
   habitName: 'Name', habitDelete: 'Delete for good',
   habitDeleteConfirm: (name: string) => `Delete "${name}" for good? Its ticks stay in your days but the habit and its history view go away.`,
