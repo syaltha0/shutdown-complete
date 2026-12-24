@@ -17,7 +17,7 @@ import { useFocusDay, startFocus, pauseFocus, resumeFocus, finishPhase, resetCyc
 import { setThemePref, setMotionPref } from '../lib/theme';
 import './palette.css';
 
-const fold = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/\p{M}/gu, '');
+import { foldSearch as fold } from '../../../server/src/search-text.mjs';
 const matches = (text: string, query: string) => { let i = 0; const s = fold(text); for (const c of fold(query)) { i = s.indexOf(c, i); if (i < 0) return false; i++; } return true; };
 const storage = 'sc:palette:recent';
 function recent(): string[] { try { const v: unknown = JSON.parse(localStorage.getItem(storage) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 8) : []; } catch { return []; } }

@@ -1,6 +1,6 @@
 import { useT } from '../lib/i18n';
 import type { SearchResult as Result } from '../lib/historySearch';
-const fold = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/\p{M}/gu,'');
+import { foldSearch as fold } from '../../../server/src/search-text.mjs';
 export function Highlight({text, query}: {text:string; query:string}) {
   const terms = fold(query).trim().split(/\s+/).filter(Boolean), chars = [...text];
   let offset = 0;

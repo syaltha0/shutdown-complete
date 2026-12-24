@@ -17,6 +17,15 @@ test('a subtask title finds its task', () => {
   assert.ok(taskMatches(task, 'balance rent'));
   assert.ok(!taskMatches({ ...task, steps: undefined }, 'balance'));
 });
+test('task search handles Turkish casing and plain keyboard equivalents across fields', () => {
+  const item = { ...task, text: 'İŞ PLANI', notes: 'Çarşamba öğleden sonra', tags: ['Sağlık'],
+    steps: [{ id: 'step', text: 'Görüşmeyi hazırlayıp ilet', done: false }], estimate: 15 };
+  for (const q of ['iş planı', 'is plani', 'İş ÇARŞAMBA', 'saglik gorusme', 'OGLEDEN', 'I\u0307S\u0327']) {
+    assert(taskSearch(q, 15)(item), q);
+  }
+  assert(!taskSearch('iş pazartesi')(item));
+  assert(!taskSearch('iş', 10)(item));
+});
 
 test('time limits are inclusive, combine with words, and do not count a missing estimate as zero', () => {
   const matches = taskSearch('balance bank', 20);

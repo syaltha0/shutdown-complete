@@ -60,6 +60,10 @@ try {
     assert.deepEqual(await ids(), ['check', 'receipt', 'send']);
     assert(await trigger.evaluate(el => el === document.activeElement), 'the trigger regains focus');
     const search = page.locator('.tk-search input');
+    if (tr) {
+      await search.fill('makbuzu ARSIVLE');
+      assert.deepEqual(await ids(), ['receipt'], 'ASCII spelling finds Turkish letters in a filtered list');
+    }
     await search.fill(tr ? 'rapor' : 'report');
     assert.deepEqual(await ids(), ['check', 'send']);
     await shot('results');

@@ -6,6 +6,8 @@ import type { Kind } from './model';
 // understand gives nothing, so the palette never guesses. It takes today's date as a plain argument and keeps its
 // own few calendar helpers (dates.ts needs the browser) so the unit tests can run it as it is.
 
+import { foldSearch as fold } from '../../../server/src/search-text.mjs';
+
 export type Level = 'day' | 'week' | 'month' | 'quarter' | 'year';
 export interface GoTarget { level: Level; id: string; path: string }
 export interface BlockDraft { date: string; dateGiven: boolean; start: number; end: number; kind: Kind; label: string }
@@ -34,7 +36,6 @@ function weekMonday(id: string): string {
 }
 
 const own = (o: object, k: string) => Object.hasOwn(o, k);
-const fold = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/\p{M}/gu, '');
 interface Tok { raw: string; f: string; end: number }
 function tokens(input: string): Tok[] {
   return [...input.matchAll(/\S+/gu)].map((m) => ({ raw: m[0], f: fold(m[0]), end: (m.index ?? 0) + m[0].length }));

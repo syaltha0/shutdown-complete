@@ -1,5 +1,5 @@
-/** Search only an account's documents and its current team memberships. */
-export const normalize = s => String(s ?? '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/\p{M}/gu, '');
+import { foldSearch as normalize } from './search-text.mjs';
+export { normalize };
 export function snippet(text, terms) {
   const chars = [...text], folded = chars.map(normalize), flat = folded.join('');
   const hit = Math.min(...terms.map(t => flat.indexOf(t)).filter(i => i >= 0));
@@ -8,6 +8,7 @@ export function snippet(text, terms) {
   const start = Math.max(0, index - 30), end = Math.min(chars.length, start + 80);
   return (start ? '…' : '') + chars.slice(start, end).join('') + (end < chars.length ? '…' : '');
 }
+/** Search only an account's documents and its current team memberships. */
 export function search(db, user, query, limit = 50) {
   const foldedQuery = normalize(query).trim();
   if (foldedQuery.length < 2) return [];

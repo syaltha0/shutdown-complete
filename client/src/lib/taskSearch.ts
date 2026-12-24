@@ -1,6 +1,5 @@
+import { foldSearch as fold } from '../../../server/src/search-text.mjs';
 import type { Item } from './model';
-
-const fold = (s: string) => s.toLocaleLowerCase();
 
 export type EstimateFilter = number | 'none';
 
