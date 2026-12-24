@@ -21,6 +21,7 @@ import type { DraftReview } from '../components/ScheduleDraftDialog';
 import { refreshCalendars, useCalendar } from '../lib/calendar';
 import { navigate } from '../lib/router';
 import { useSettings } from '../App';
+import { useListSuggestions } from '../components/useListSuggestions';
 import {
   matchesFilter, COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, taskDraftDetails, type Sort, type TaskQuadrant,
 } from '../lib/tasks';
@@ -131,11 +132,14 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const parsedDraft = parseTaskDraft(draft, lists, today(), smartAdd);
   const draftDetails = taskDraftDetails(T, parsedDraft, lists);
   const missingLists = smartAdd ? unknownTaskLists(draft, lists) : [];
+  const captureList = parsedDraft.list ?? (isList ? view : settings.defaultCaptureList);
+  const destination = lists.find(list => list.id === captureList)?.name ?? T.tkInbox;
   const taskRows = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   useWholeRows(taskRows, '.tk-row');
   useWholeRows(sidebar, '.tk-views li');
   const addInput = useRef<HTMLInputElement>(null);
+  const suggestions = useListSuggestions(addInput, draft, setDraft, lists, smartAdd);
   const searchInput = useRef<HTMLInputElement>(null);
   const clearSearchButton = useRef<HTMLButtonElement>(null);
   const matrixFocus = useRef<{ source: HTMLInputElement; headingId: string; nextId?: string; previousId?: string } | null>(null);
@@ -615,14 +619,21 @@ function InboxTasks({ view: asked }: { view?: string }) {
           {view !== 'trash' && view !== 'completed' && (
             <form className="tk-add" onSubmit={(e) => { e.preventDefault(); const t = draft.trim(); if (t) { add(t); setDraft(''); setSmartAdd(true); } }}>
               <label htmlFor="tk-new" className="sr-only">{isList ? T.tkAddPh(viewName) : T.tkAddPhAny}</label>
-              <input id="tk-new" ref={addInput} className="input" autoComplete="off" aria-describedby="tk-add-help" placeholder={isList ? T.tkAddPh(viewName) : T.tkAddPhAny} value={draft} onChange={(e) => { setDraft(e.target.value); if (!e.target.value) setSmartAdd(true); }} onKeyDown={(e) => { if (e.key === 'Escape') { setDraft(''); setSmartAdd(true); e.currentTarget.blur(); } }} />
+              <input id="tk-new" ref={addInput} className="input" autoComplete="off" aria-describedby="tk-add-help"
+                placeholder={isList ? T.tkAddPh(viewName) : T.tkAddPhAny} value={draft} {...suggestions.inputProps}
+                onChange={(e) => { setDraft(e.target.value); if (!e.target.value) setSmartAdd(true); }}
+                onKeyDown={(e) => {
+                  if (suggestions.handleKey(e)) return;
+                  if (e.key === 'Escape') { setDraft(''); setSmartAdd(true); e.currentTarget.blur(); }
+                }} />
               <button type="submit" className="btn primary" disabled={!draft.trim()}>{T.tkAdd}</button>
             </form>
           )}
           {view !== 'trash' && view !== 'completed' && <div id="tk-add-help" className="muted tk-quick-help">
+            {suggestions.menu}
             {settings.smartTaskSyntax !== false && (draft.trim() ? <>
               {missingLists.map(name => <small key={name}>
-                {T.missingTaskList(name)}
+                {T.unknownTaskList(name, destination, name === suggestions.prefix)}
                 <button type="button" className="card-link" onClick={() => { add(draft.trim(), name); setDraft(''); setSmartAdd(true); }}>{T.createTaskList}</button>
               </small>)}
               {(literalEntry || draftDetails.length > 0 || missingLists.length > 0) && <>

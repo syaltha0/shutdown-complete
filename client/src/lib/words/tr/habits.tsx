@@ -17,9 +17,10 @@ export const habits: typeof EnglishArea = {
   habitPh: '20 sayfa oku, yürüyüş, 21:00’den sonra telefon yok',
   toggleAria: (name, date, done) => `${name}, ${date}: ${done ? 'yapıldı' : 'yapılmadı'}`,
   habitWeeks: (n: number) => `${n} hafta`,
-  missingTaskList: (name: string) => `#${name} listesi yok`,
   createTaskList: 'Oluştur',
-  unknownTaskList: (name, destination) => `#${name} listesi yok. Görev “${destination}” listesine eklenecek.`,
+  unknownTaskList: (name, destination, typing = false) => typing
+    ? `Liste seçmezsen görev “${destination}” listesine eklenecek.`
+    : `#${name} listesi yok. Görev “${destination}” listesine eklenecek.`,
   habitCellLabel: (name: string, date: string, state: string) => `${name}, ${date}: ${state === "done" ? "yapıldı" : state === "skipped" ? "atlandı" : "henüz değil"}`,
   habitName: 'Ad', habitDelete: 'Kalıcı olarak sil',
   habitDeleteConfirm: (name: string) => `"${name}" kalıcı olarak silinsin mi? Günlerindeki işaretler kalır ama alışkanlık ve geçmiş görünümü kaybolur.`,

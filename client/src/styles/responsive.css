@@ -74,6 +74,12 @@
 .quick-capture .capture-preview { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .capture-preview strong { font-weight: 500; }
 .quick-capture .overlay-footer .card-link { margin-right: auto; }
+.capture-lists { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 0; list-style: none; }
+.capture-lists [role="option"] { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 36px; padding: 4px 10px; border-radius: var(--radius-control); color: var(--text); background: var(--ground); cursor: pointer; overflow-wrap: anywhere; }
+.capture-lists [role="option"] span { color: var(--muted); }
+.capture-lists [role="option"]:hover { background: var(--raised); }
+.capture-lists [aria-selected="true"] { outline: 2px solid var(--text); outline-offset: -2px; }
+@media (max-width: 860px) { .capture-lists [role="option"] { min-height: 44px; min-width: 44px; } }
 .quick-capture button { min-height: 44px; min-width: 44px; }
 .capture-stamp { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--surface); color: var(--text); z-index: 25; }
 .capture-stamp:not(:empty) { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; }

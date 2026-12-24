@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { captureTask, parseTaskDraft, unknownTaskLists } from '../../client/src/lib/taskQuickAdd.ts';
+import { captureTask, listCompletions, parseTaskDraft, unknownTaskLists } from '../../client/src/lib/taskQuickAdd.ts';
 
 test('timed capture defaults apply only with a due time and preserve explicit reminders', () => {
   const d = {items: [], lists: []};
@@ -24,6 +24,26 @@ test('quoted lists keep spaces and syntax inside the list name out of the title'
   assert.deepEqual(unknownTaskLists('Not #"Yeni', names), []);
   assert.deepEqual(parse('Not #"Yeni liste'), { text: 'Not #"Yeni liste' });
   assert.deepEqual(parse('Not #"Yeni liste"'), { text: 'Not' });
+});
+test('list lookup handles Turkish and English I and prefers an exact name', () => {
+  const names = [...lists, {id: 'inbox', name: 'Inbox'}, {id: 'literal', name: 'work'}];
+  assert.equal(parseTaskDraft('Read #inbox', names, '2026-11-13').list, 'inbox');
+  assert.equal(parseTaskDraft('Read #work', names, '2026-11-13').list, 'literal');
+  assert.deepEqual(unknownTaskLists('Read #inbox #iş', names), []);
+});
+test('suggestions complete only the last list token and can be read back', () => {
+  const names = [...lists, { id: 'team', name: 'Work team' }, { id: 'quotes', name: 'Team "A"' }];
+  for (const start of ['Read #w', 'Read #"Work ', 'Read #“Work ']) {
+    const suggestion = listCompletions(start, names).find(l => l.id === 'team');
+    assert.equal(suggestion.text, 'Read #"Work team" ');
+    assert.equal(parseTaskDraft(suggestion.text, names, '2026-11-13').list, 'team');
+  }
+  const [quoted] = listCompletions('Write tomorrow @tag #T', names);
+  assert.equal(quoted.text, 'Write tomorrow @tag #“Team "A"” ');
+  assert.equal(parseTaskDraft(quoted.text, names, '2026-11-13').list, 'quotes');
+  for (const text of ['FAQ#W', 'Read #Work already', 'Read #"Work team"', 'Read #Work ']) {
+    assert.deepEqual(listCompletions(text, names), []);
+  }
 });
 test('explicit estimates round trip as minutes without guessing ordinary quantities', () => {
   for (const [token, estimate] of [['~45m', 45], ['~25 dk', 25], ['~1h15m', 75], ['~1 sa 15 dk', 75], ['~2SA', 120], ['~24h', 1440]]) {

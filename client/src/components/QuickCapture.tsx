@@ -7,6 +7,7 @@ import { useDoc, updateKey } from '../lib/useDoc';
 import { useSettings } from '../App';
 import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '../lib/taskQuickAdd';
 import { OverlayDialog } from './OverlayDialog';
+import { useListSuggestions } from './useListSuggestions';
 
 export function QuickCapture({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const T = useT();
@@ -24,9 +25,10 @@ export function QuickCapture({ onClose, onSaved }: { onClose: () => void; onSave
   const [literal, setLiteral] = useState(false);
   const smart = settings.smartTaskSyntax !== false && !literal;
   const lists = listsOf(inbox ?? emptyInbox(), T);
+  const suggestions = useListSuggestions(input, text, setText, lists, smart && !busy);
   const draft = parseTaskDraft(text, lists, today(), smart);
   const unknown = smart && inbox ? unknownTaskLists(text, lists) : [];
-  const details = taskDraftDetails(T, draft, lists, unknown, settings.defaultCaptureList);
+  const details = taskDraftDetails(T, draft, lists, unknown, settings.defaultCaptureList, suggestions.prefix);
   const detected = details.length > 0;
   const save = async () => {
     if (saving.current || !inbox || !draft.text) return;
@@ -45,17 +47,18 @@ export function QuickCapture({ onClose, onSaved }: { onClose: () => void; onSave
       }}>{literal ? T.tkSmart : T.tkLiteral}</button>}
       <button type="submit" className="btn primary" disabled={busy || !inbox || !draft.text}>{busy ? T.save.saving : T.quickCapture.add}</button>
     </>}>
-      <textarea ref={input} className="input" rows={1} enterKeyHint="done" data-overlay-focus
+      <textarea ref={input} className="input" rows={1} enterKeyHint="done" data-overlay-focus {...suggestions.inputProps}
         aria-label={T.quickCapture.title} placeholder={smart ? T.quickCapture.placeholder : T.tkAddPhAny}
         value={text} readOnly={busy} onChange={e => {
           setText(e.target.value.replace(/[\r\n]+/g, ' '));
           if (!e.target.value) setLiteral(false);
         }}
         onKeyDown={e => {
-          if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+          if (suggestions.handleKey(e) || e.key !== 'Enter' || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
           e.preventDefault();
           e.currentTarget.form?.requestSubmit();
         }} />
+      {suggestions.menu}
       {(detected || literal) && <div className="capture-preview" role="status">
         <strong>{draft.text}</strong>
         {details.map(line => <span className="muted" key={line}>{line}</span>)}

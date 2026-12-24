@@ -18,9 +18,10 @@ export const habits = {
   habitPh: 'Read 20 pages, walk, no phone after 21:00',
   toggleAria: (name: string, date: string, done: boolean) => `${name}, ${date}: ${done ? 'done' : 'not done'}`,
   habitWeeks: (n: number) => `${n} weeks`,
-  missingTaskList: (name: string) => `#${name} list does not exist`,
   createTaskList: 'Create',
-  unknownTaskList: (name: string, destination: string) => `No list named #${name}. This task will go to ${destination}.`,
+  unknownTaskList: (name: string, destination: string, typing = false) => typing
+    ? `Without a selection, this task will go to ${destination}.`
+    : `No list named #${name}. This task will go to ${destination}.`,
   habitCellLabel: (name: string, date: string, state: string) => `${name}, ${date}: ${state === "done" ? "done" : state === "skipped" ? "skipped" : "not yet"}`,
   habitName: 'Name', habitDelete: 'Delete for good',
   habitDeleteConfirm: (name: string) => `Delete "${name}" for good? Its ticks stay in your days but the habit and its history view go away.`,

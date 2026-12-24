@@ -15,6 +15,9 @@ try {
   await p.waitForTimeout(1200);
   assert.equal((await api.get('settings')).value.smartTaskSyntax,false);
   await saveSettings(p);await p.reload();
+  await p.locator('#tk-new').fill('Plain #');
+  assert.equal(await p.locator('.capture-lists').count(), 0, 'no list suggestions with recognition disabled');
+  await p.locator('#tk-new').fill('');
   const save = async (text, kind) => {
     if (kind === 'tasks') { await p.locator('#tk-new').fill(text); await p.locator('#tk-new').press('Enter'); }
     else if (kind === 'quick') {
@@ -32,7 +35,7 @@ try {
     assert(item,kind+' preserves literal title');
     assert.equal(item.due,undefined); assert.equal(item.tags,undefined);
   };
-  for (const kind of ['tasks','quick','palette']) await save(kind+' tomorrow 10:00 @review !1',kind);
+  for (const kind of ['tasks','quick','palette']) await save(kind+' tomorrow 10:00 @review !1 ~1h15m #Inbox',kind);
   await p.locator('.tk-tools summary').click();
   await p.locator('[aria-labelledby="s-smart-syntax"]').getByRole('switch').click();
   await p.waitForTimeout(1200); await saveSettings(p);await p.reload();

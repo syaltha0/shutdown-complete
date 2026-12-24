@@ -8,6 +8,29 @@ const weekdays = [
 const fold = (s: string) => s.toLocaleLowerCase('tr-TR');
 const listToken = /(?:^|\s)#(?:"([^"\r\n]+)"|“([^”\r\n]+)”|([^\s#@"“”]+))(?=\s|$)/gu;
 const listName = (m: RegExpMatchArray) => (m[1] ?? m[2] ?? m[3]).trim();
+function findList(name: string, lists: TaskList[]) {
+  const tr = fold(name), en = name.toLowerCase();
+  return lists.find(l => l.name === name) ?? lists.find(l => fold(l.name) === tr) ??
+    lists.find(l => l.name.toLowerCase() === en);
+}
+
+/** Complete only the trailing list token, leaving the rest of the entry byte-for-byte intact. */
+export function listCompletions(text: string, lists: TaskList[]) {
+  const match = /(?:^|\s)(#(?:"([^"\n]*)|“([^”\n]*)|([^\s#@"“”]*)))$/u.exec(text);
+  if (!match) return [];
+  const prefix = match[2] ?? match[3] ?? match[4];
+  const tr = fold(prefix), en = prefix.toLowerCase();
+  const before = text.slice(0, -match[1].length);
+  const choices = [];
+  for (const { id, name } of lists) {
+    if (!fold(name).startsWith(tr) && !name.toLowerCase().startsWith(en)) continue;
+    const token = !/[\s#@"“”]/u.test(name) ? name : !name.includes('"') ? '"' + name + '"' : '“' + name + '”';
+    if (match[1] === '#' + token || (name.includes('"') && name.includes('”'))) continue;
+    choices.push({ id, name, prefix, text: before + '#' + token + ' ' });
+    if (choices.length === 5) break;
+  }
+  return choices;
+}
 const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Deliberately bounded grammar; unsupported text stays in the title. Never creates lists. */
@@ -22,9 +45,9 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
     });
   };
   take(listToken, (m) => {
-    const name = fold(listName(m));
+    const name = listName(m);
     if (!name) return false;
-    const list = lists.find((l) => fold(l.name) === name);
+    const list = findList(name, lists);
     if (!list) return;
     result.list = list.id;
   });
@@ -97,7 +120,7 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
 /** Unknown list references are previewed, never persisted as task metadata. */
 export function unknownTaskLists(input: string, lists: TaskList[]): string[] {
   const names = [...input.matchAll(listToken)].map(listName);
-  return [...new Set(names.filter(name => name && !lists.some(l => fold(l.name) === fold(name))))];
+  return [...new Set(names.filter(name => name && !findList(name, lists)))];
 }
 
 /** Resolve capture defaults at save time, including deleted lists. */
