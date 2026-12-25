@@ -28,6 +28,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Keep the native control and use one menu across screens and dialogs. */
 @supports (appearance: base-select) {
   select:not([multiple], [size]), select:not([multiple], [size])::picker(select) { appearance: base-select; }
+  select:not([multiple], [size]) { align-items: center; align-content: center; }
   select::picker(select) { margin-block: 4px; max-height: min(320px, 55dvh); }
   select::picker-icon { color: var(--muted); }
 }
