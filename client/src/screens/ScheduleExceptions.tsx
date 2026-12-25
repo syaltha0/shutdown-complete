@@ -2,7 +2,7 @@
 import { useT } from '../lib/i18n';
 import { addDays, today, numericDate, fmtDay } from '../lib/dates';
 import { uid, type Settings, type ScheduleException } from '../lib/model';
-import { weekdayOf, onItsWeek } from '../lib/repeat';
+import { weekdayOf, occursOn } from '../lib/repeat';
 import { Switch } from '../components/SettingRow';
 import { IconX } from '../components/Icons';
 
@@ -20,7 +20,7 @@ export function ScheduleExceptions({ settings, update, selection, onClose }: { o
     const days: string[] = []; let count = 0;
     for (let d = e.from, n = 0; d <= e.to && n < 3660; d = addDays(d, 1), n++) {
       const includes = (id: string) => e.applies === 'all' || e.applies.includes(id);
-      const blocks = (settings.schedule ?? []).filter(r => includes(r.id) && r.since <= d && r.days.includes(weekdayOf(d)) && onItsWeek(r, d)).length
+      const blocks = (settings.schedule ?? []).filter(r => includes(r.id) && occursOn(r, d)).length
         + (settings.templates ?? []).filter(t => includes(t.id) && t.days.includes(weekdayOf(d))).reduce((n, t) => n + t.blocks.length, 0);
       if (blocks) { days.push(fmtDay(d, { day: 'numeric', month: 'short' })); count += blocks; }
     }

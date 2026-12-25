@@ -93,6 +93,7 @@ export function Day({ date }: { date: string }) {
   });
   const [draftDays, setDraftDays] = useState<number[]>([]);
   const [draftEvery, setDraftEvery] = useState(1);
+  const [draftUntil, setDraftUntil] = useState<string>();
   const [draft, setDraft] = useState<Block | null>(null);
   const [noGapId, setNoGapId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('block'));
@@ -309,7 +310,7 @@ export function Day({ date }: { date: string }) {
   }
 
   function saveNewBlock(block: Block) {
-    const rule = draftDays.length ? repeatFromBlock(block, draftDays, date, draftEvery) : null;
+    const rule = draftDays.length ? repeatFromBlock(block, draftDays, date, draftEvery, draftUntil) : null;
     if (rule) updateSettings(s => ({ ...s, schedule: [...(s.schedule ?? []), rule] }));
     const saved = rule ? { ...block, repeatId: rule.id } : block;
     update(d => ({
@@ -346,6 +347,7 @@ export function Day({ date }: { date: string }) {
     setNoGapId(noGap ? b.id : null);
     setDraftDays([]);
     setDraftEvery(1);
+    setDraftUntil(undefined);
     setDraft(b);
     setOpenId(b.id);
   }
@@ -659,6 +661,10 @@ export function Day({ date }: { date: string }) {
         repeatEvery={draft ? draftEvery : repeatOf?.every ?? 1} repeatSince={repeatOf?.since} exceptions={settings.exceptions}
         onRepeatEvery={draft ? setDraftEvery : repeatOf ? (n) => updateSettings((s) => ({
           ...s, schedule: (s.schedule ?? []).map(r => r.id === repeatOf.id && (r.every ?? 1) !== n ? { ...r, every: n, since: date } : r),
+        })) : undefined}
+        repeatUntil={draft ? draftUntil : repeatOf?.until}
+        onRepeatUntil={draft ? setDraftUntil : repeatOf ? (until) => updateSettings((s) => ({
+          ...s, schedule: (s.schedule ?? []).map(r => r.id === repeatOf.id ? { ...r, until } : r),
         })) : undefined}
         onChange={(p) => draft ? setDraft({ ...draft, ...p }) : openBlock && patchBlock(openBlock.id, p)}
         onSave={draft ? () => saveNewBlock(draft) : undefined}

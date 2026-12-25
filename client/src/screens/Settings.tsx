@@ -6,6 +6,7 @@ import { ActionRow, MenuButton, SettingDisclosure, SettingRow, Switch, SwitchRow
 import { SettingsGroup } from '../components/SettingsGroup';
 import { Segmented } from '../components/Segmented';
 import { DayChips } from '../components/TemplatesDialog';
+import { RepeatEnd } from '../components/RepeatEnd';
 import { SettingsIndex } from '../components/SettingsIndex';
 import { TaskImport } from './TaskImport';
 
@@ -226,6 +227,7 @@ function WeeklySchedule() {
                   update((s) => ({ ...s, schedule: (s.schedule ?? []).filter((x) => x.id !== r.id) }));
                   offerUndo(T.deleted(r.label || T.untitledBlock), () => update((s) => ({ ...s, schedule: insertAt(s.schedule ?? [], at, r) })));
                 }}><IconX /></button>
+              <RepeatEnd value={r.until} min={r.since} onChange={(until) => setRep({ until })} />
             </div>
           );
         })}

@@ -19,6 +19,7 @@
   left around proposed blocks, calendar events and buffers. Apply the preview as a revision or cancel it.
 - **Weekly schedule** — choose weekdays and repeat a block every week or every other week. Before saving,
   preview the next three dates and see which schedule exception skips a date. A break does not shift the cycle.
+  A repeat can have a last day, also when importing a timetable: later weeks stay free.
   Give blocks a **subject** and see the hours planned and focused per subject. Open tasks of earlier days are offered
   on today (or moved by themselves), showing how long each has waited. Optional **reminders** as a block begins.
 - **Week, Month, Quarter** — multi-scale planning. A weekly plan, monthly goals with dates to remember and a calendar,

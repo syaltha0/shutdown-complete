@@ -124,6 +124,8 @@ export const day: typeof EnglishArea = {
   subject: 'Konu', subjectPh: 'Matematik, Fizik, Proje',
   repeatWeekly: 'Tekrarlanacak günler', repeatsWeekly: 'Her hafta tekrarlanır',
   repeatNone: 'Bu bloğu tekrarlamak için gün seç.',
+  repeatEnd: 'Son gün', repeatEndAdd: 'Son gün belirle', repeatEndClear: 'Son günü kaldır', repeatEndEarly: (date) => `${date} veya sonrasını seç.`,
+  repeatOver: 'Bu günden sonra tekrar kalmadı.',
   repeatNext: 'Sonraki tarihler', repeatChanges: 'Buradaki değişiklikler sonraki haftalara da yansır.',
   repeatSkipped: (date, label) => `${date} atlanacak${label ? ' (' + label + ')' : ''}.`,
   scheduleTitle: 'Haftalık program',

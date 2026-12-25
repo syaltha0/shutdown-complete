@@ -20,6 +20,16 @@ const board = {
 const team = { name: 'Team', boards: [board], created: '' };
 const withStatus = (status) => (error) => error instanceof DocumentValidationError && error.status === status;
 
+test('weekly schedules accept an optional calendar end date and reject invalid ones', () => {
+  const rule = { ...day.columns[0].blocks[0], days: [0], since: '2027-01-04' };
+  for (const schedule of [[rule], [{ ...rule, until: '2028-02-29' }]]) {
+    assert.deepEqual(validateDocument('settings', { schedule }).value.schedule, schedule);
+  }
+  for (const until of ['2027-02-29', '2027-04-31', 123, {}, '2027-1-2', '']) {
+    assert.throws(() => validateDocument('settings', { schedule: [{ ...rule, until }] }), withStatus(400));
+  }
+});
+
 test('daily values preserve complete definitions and string marks', () => {
   const definition = { id: 'purpose', name: 'Purpose', extra: true };
   assert.deepEqual(validateDocument('settings', { values: [definition] }).value.values, [definition]);

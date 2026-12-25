@@ -2,14 +2,15 @@
 // on a day once, the first time that day is opened from the day it was made on, and the day remembers it (`repeats`),
 // so a repeating block moved or deleted on one day stays that way. Past days are never touched.
 import { addDays, parseISODate, today, weekOf, weekStart } from './dates';
+import { sameDocumentValue } from './merge';
 import { uid, type Block, type DayDoc, type Repeat, type ScheduleException } from './model';
 
 /** Monday = 0 … Sunday = 6 */
 export const weekdayOf = (date: string) => (parseISODate(date).getDay() + 6) % 7;
 
-type Pattern = Pick<Repeat, 'days' | 'since' | 'every' | 'id'>;
-const occursOn = (rule: Pattern, date: string) =>
-  date >= rule.since && rule.days.includes(weekdayOf(date)) && onItsWeek(rule, date);
+type Pattern = Pick<Repeat, 'days' | 'since' | 'until' | 'every' | 'id'>;
+export const occursOn = (rule: Pattern, date: string) =>
+  date >= rule.since && (!rule.until || date <= rule.until) && rule.days.includes(weekdayOf(date)) && onItsWeek(rule, date);
 
 const exceptionOn = (exceptions: ScheduleException[] | undefined, date: string, id: string) =>
   exceptions?.find(e => e.from <= date && date <= e.to && (e.applies === 'all' || e.applies.includes(id)));
@@ -28,7 +29,7 @@ export function repeatPreview(rule: Pattern, after: string, exceptions: Schedule
     const sameWeek = phase === 0 ? days.find(d => d >= weekday) : undefined;
     const offset = sameWeek ?? ((every - phase) * 7 + days[0]);
     const date = addDays(cursor, offset - weekday);
-    if (date.length !== 10 || date < cursor) break;
+    if (date.length !== 10 || date < cursor || (rule.until && date > rule.until)) break;
     const exception = exceptionOn(exceptions, date, rule.id);
     if (exception) preview.skipped ??= { date, label: exception.label };
     else preview.dates.push(date);
@@ -37,15 +38,32 @@ export function repeatPreview(rule: Pattern, after: string, exceptions: Schedule
   return preview;
 }
 
+// A stable ID lets two devices materialize the same occurrence independently.
+function occurrence(r: Repeat, date: string): Block {
+  return {
+    id: `${r.id}-${date}`, start: r.start, end: r.end, label: r.label, note: r.note, kind: r.kind, subject: r.subject, repeatId: r.id,
+  };
+}
+
 /** The day with the repeating blocks it does not have yet, or null when nothing is due. */
 export function placeRepeats(day: DayDoc, date: string, schedule: Repeat[] | undefined, exceptions: ScheduleException[] = []): DayDoc | null {
   if (!schedule?.length || date < today()) return null;
   let changed = false;
   if (date > today()) {
     const blocked = new Set(schedule.filter(r => isExcepted(exceptions, date, r.id)).map(r => r.id));
-    const removed = new Set(day.columns.flatMap(c => c.blocks.filter(b => b.repeatId && blocked.has(b.repeatId)).map(b => b.repeatId!)));
-    const columns = day.columns.map(c => ({ ...c, blocks: c.blocks.filter(b => !b.repeatId || !blocked.has(b.repeatId)) }));
-    changed = columns.some((c, i) => c.blocks.length !== day.columns[i].blocks.length);
+    // A later end-date edit may affect a day opened in advance. Preserve revisions,
+    // personal edits and the markers for deliberately deleted occurrences.
+    const expired = new Map(schedule.filter(r => r.until && date > r.until).map(r => [r.id, r]));
+    const removed = new Set<string>();
+    const columns = day.columns.map(c => ({ ...c, blocks: c.blocks.filter(b => {
+      if (!b.repeatId) return true;
+      const rule = expired.get(b.repeatId);
+      const untouched = rule && day.columns.length === 1 && sameDocumentValue(b, occurrence(rule, date));
+      if (!blocked.has(b.repeatId) && !untouched) return true;
+      removed.add(b.repeatId);
+      return false;
+    }) }));
+    changed = removed.size > 0;
     if (changed) day = { ...day, columns, repeats: day.repeats?.filter(id => !removed.has(id)) };
   }
   const seen = new Set(day.repeats ?? []);
@@ -54,10 +72,7 @@ export function placeRepeats(day: DayDoc, date: string, schedule: Repeat[] | und
   const last = day.columns.length - 1;
   const floor = day.columns[last].from ?? 0;
   // a day already redrawn from some hour takes only what still lies ahead of that hour
-  const add: Block[] = due.filter((r) => r.start >= floor).map((r) => ({
-    // named after the rule and the day: two devices that open the same day place the same block, not two that clash
-    id: `${r.id}-${date}`, start: r.start, end: r.end, label: r.label, note: r.note, kind: r.kind, subject: r.subject, repeatId: r.id,
-  }));
+  const add = due.filter(r => r.start >= floor).map(r => occurrence(r, date));
   return {
     ...day,
     repeats: [...(day.repeats ?? []), ...due.map((r) => r.id)],
@@ -76,9 +91,10 @@ function weekPhase(r: Pick<Repeat, 'every' | 'since'>, date: string) {
 export const onItsWeek = (rule: Pick<Repeat, 'every' | 'since'>, date: string) => weekPhase(rule, date) === 0;
 
 /** A repeat made from a block, on the given weekdays, from `date` on. */
-export const repeatFromBlock = (b: Block, days: number[], date: string, every = 1): Repeat => ({
+export const repeatFromBlock = (b: Block, days: number[], date: string, every = 1, until?: string): Repeat => ({
   id: uid(), label: b.label, note: b.note, kind: b.kind, subject: b.subject, start: b.start, end: b.end, days, since: date,
   ...(every > 1 ? { every } : {}),
+  ...(until ? { until } : {}),
 });
 
 export const isExcepted = (exceptions: ScheduleException[] | undefined, date: string, id: string) =>

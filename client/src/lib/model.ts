@@ -44,6 +44,8 @@ export interface Repeat {
   end: number;
   days: number[];
   since: string;
+  /** Optional final calendar date, inclusive. */
+  until?: string;
   /** every how many weeks: 1 (every week, the default) or 2 (an A/B timetable), counted from the week of `since` */
   every?: number;
 }

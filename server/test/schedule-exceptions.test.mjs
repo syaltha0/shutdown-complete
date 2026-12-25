@@ -89,3 +89,33 @@ test('every weekday combination agrees with actual placement around leap day and
     }
   }
 });
+
+test('the last date is inclusive in both previews and placement, including alternate weeks', () => {
+  const rule = { ...r, days: [0], since: '2099-11-16', every: 2, until: '2099-12-14' };
+  assert.deepEqual(nextRepeatDates(rule, rule.since), ['2099-11-30', '2099-12-14']);
+  assert.equal(placeRepeats(day(), rule.until, [rule]).columns[0].blocks.length, 1);
+  assert.equal(placeRepeats(day(), '2099-12-28', [rule]), null);
+  assert.deepEqual(nextRepeatDates(rule, rule.until), []);
+  const holiday = { ...ex, from: '2099-12-14', to: '2099-12-30' };
+  assert.deepEqual(repeatPreview(rule, '2099-12-01', [holiday]), {
+    dates: [], skipped: { date: '2099-12-14', label: 'Holiday' },
+  });
+  assert.deepEqual(repeatPreview(rule, rule.until, [holiday]), { dates: [] });
+});
+
+test('shortening a series only retires untouched future copies and can be reversed', () => {
+  const date = '2099-12-28';
+  const earlyEnd = { ...r, until: '2099-12-14' };
+  const placed = placeRepeats(day(), date, [r]);
+  const ended = placeRepeats(placed, date, [earlyEnd]);
+  assert.deepEqual(ended.columns[0].blocks, []);
+  assert.deepEqual(ended.repeats, []);
+  assert.deepEqual(placeRepeats(ended, date, [r]), placed);
+  const manual = structuredClone(placed);
+  manual.columns[0].blocks[0].note = 'Keep this one';
+  assert.equal(placeRepeats(manual, date, [earlyEnd]), null);
+  const removed = { ...day(), repeats: [r.id] };
+  assert.equal(placeRepeats(removed, date, [earlyEnd]), null);
+  assert.equal(placeRepeats(removed, date, [r]), null);
+  assert.equal(placeRepeats(placed, '2001-01-01', [{ ...earlyEnd, until: '2000-12-31' }]), null);
+});

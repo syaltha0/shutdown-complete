@@ -129,6 +129,8 @@ export const day = {
   subject: 'Subject', subjectPh: 'Maths, Physics, Project',
   repeatWeekly: 'Repeat on', repeatsWeekly: 'Repeats every week',
   repeatNone: 'Choose days to repeat this block.',
+  repeatEnd: 'Last day', repeatEndAdd: 'Set a last day', repeatEndClear: 'Remove last day', repeatEndEarly: (date: string) => `Choose ${date} or later.`,
+  repeatOver: 'No dates left after this day.',
   repeatNext: 'Next dates', repeatChanges: 'Changes here apply to future weeks.',
   repeatSkipped: (date: string, label: string) => `${date} will be skipped${label ? ' (' + label + ')' : ''}.`,
   scheduleTitle: 'Weekly schedule',

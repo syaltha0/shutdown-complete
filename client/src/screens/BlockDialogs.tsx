@@ -12,6 +12,7 @@ import { shiftTouchingBlocks } from '../lib/layout';
 import { kindSwatch, type ReviseMode } from './TimeGrid';
 import { Segmented } from '../components/Segmented';
 import { DayChips } from '../components/TemplatesDialog';
+import { RepeatEnd } from '../components/RepeatEnd';
 import { repeatPreview } from '../lib/repeat';
 import { estimateFor, insights } from '../lib/insights';
 import { useRange } from '../lib/useDoc';
@@ -25,7 +26,7 @@ function times(min: number, max: number) {
 /** Edits one block of the active column. Every change applies at once; Done closes. */
 export function BlockEditor({
   onSave, date, day, block, min, max, onChange, onDelete, onSplit, onInsertBreak, onClose, subjects = [],
-  repeatDays = [], onRepeat, repeatEvery = 1, onRepeatEvery, repeatSince = date, exceptions, drift, onDrift, noFreeSlot, triggerRef,
+  repeatDays = [], onRepeat, repeatEvery = 1, onRepeatEvery, repeatSince = date, repeatUntil, onRepeatUntil, exceptions, drift, onDrift, noFreeSlot, triggerRef,
 }: {
   onSave?: () => void;
   noFreeSlot?: boolean;
@@ -48,6 +49,9 @@ export function BlockEditor({
   /** every how many weeks the repeat comes (1 or 2) */
   repeatEvery?: number;
   repeatSince?: string;
+  /** the last day the repeat comes on, when it has one */
+  repeatUntil?: string;
+  onRepeatUntil?: (until?: string) => void;
   exceptions?: ScheduleException[];
   onRepeatEvery?: (n: number) => void;
   /** the block's calendar event changed: what happened, and what to do about it (never written to the calendar) */
@@ -58,8 +62,8 @@ export function BlockEditor({
   const kind = block ? T.kinds[block.kind] : null;
   const repeatId = block?.repeatId;
   const preview = useMemo(() => repeatDays.length ? repeatPreview({
-    id: repeatId ?? '', days: repeatDays, every: repeatEvery, since: repeatSince,
-  }, date, exceptions) : null, [date, exceptions, repeatDays, repeatEvery, repeatSince, repeatId]);
+    id: repeatId ?? '', days: repeatDays, every: repeatEvery, since: repeatSince, until: repeatUntil,
+  }, date, exceptions) : null, [date, exceptions, repeatDays, repeatEvery, repeatSince, repeatUntil, repeatId]);
   const previewRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = previewRef.current;
@@ -164,8 +168,11 @@ export function BlockEditor({
                 <button type="button" aria-pressed={repeatEvery === 2} onClick={() => onRepeatEvery(2)}>{T.everyOtherWeek}</button>
               </Segmented>
             )}
+            {repeatDays.length > 0 && onRepeatUntil && <RepeatEnd key={block.id} value={repeatUntil}
+              min={repeatUntil && repeatUntil < date ? repeatSince : date} onChange={onRepeatUntil} />}
             {preview ? <div className="repeat-preview" ref={previewRef} role="status" aria-atomic="true">
               {preview.dates.length > 0 && <span className="kind-hint">{T.repeatNext}</span>}
+              {!preview.dates.length && !preview.skipped && <span className="kind-hint">{T.repeatOver}</span>}
               <div className="repeat-dates num">{preview.dates.map(d => <time dateTime={d} key={d}>
                 {fmtDay(d, { weekday: 'short', day: 'numeric', month: 'short', ...(d.slice(0, 4) !== date.slice(0, 4) ? { year: 'numeric' } : {}) })}
               </time>)}</div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { OverlayDialog } from '../components/OverlayDialog';
+import { RepeatEnd } from '../components/RepeatEnd';
 import { Segmented } from '../components/Segmented';
 import { api, ApiError } from '../lib/api';
 import { viewerZone } from '../lib/calendar';
@@ -71,11 +72,12 @@ export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClos
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [off, setOff] = useState<Set<number>>(new Set());
   const [kind, setKind] = useState<Kind>('meeting');
+  const [until, setUntil] = useState<string>();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const names = weekdayNames();
   useEffect(() => {
-    if (open) { setSlots(null); setText(''); setError(null); setOff(new Set()); }
+    if (open) { setSlots(null); setText(''); setError(null); setOff(new Set()); setUntil(undefined); }
   }, [open]);
   const show = (s: Slot[]) => { setSlots(s); setOff(new Set()); setError(s.length ? null : W.nothing); };
   const changeMode = (next: typeof mode) => {
@@ -93,7 +95,7 @@ export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClos
     <OverlayDialog open={open} className="sheet sched-import" title={W.title} labelledBy="si-title" onClose={onClose}
       form={{ onSubmit: e => {
         e.preventDefault();
-        onAdd(chosen.map((s) => ({ id: uid(), label: s.title, note: '', kind, subject: s.title, start: s.start, end: s.end, days: s.days, since: today() })));
+        onAdd(chosen.map((s) => ({ id: uid(), label: s.title, note: '', kind, subject: s.title, start: s.start, end: s.end, days: s.days, since: today(), ...(until ? { until } : {}) })));
         onClose();
       } }} footer={<>
         <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
@@ -134,6 +136,7 @@ export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClos
                 {(['meeting', 'deep', 'shallow', 'personal'] as Kind[]).map((k) => <option key={k} value={k}>{T.kinds[k].name}</option>)}
               </select>
             </label>
+            <RepeatEnd value={until} min={today()} onChange={setUntil} />
           </>
         )}
     </OverlayDialog>

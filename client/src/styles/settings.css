@@ -185,7 +185,8 @@
 }
 .settings-list .repeat-item { grid-template-columns: minmax(140px, 1fr) 220px auto var(--set-control); }
 .settings-list .repeat-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.settings-list .repeat-item .input { width: 100%; }
+.settings-list .repeat-item > .input { width: 100%; }
+.settings-list .repeat-item > .repeat-end { grid-column: 1 / -1; }
 .settings-list .exception-item, .settings-list .log-item { grid-template-columns: minmax(0, 1fr) auto; }
 .settings-list .switch-item { cursor: pointer; }
 .settings-list .user-row { flex-wrap: nowrap; }

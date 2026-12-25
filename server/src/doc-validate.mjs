@@ -20,11 +20,14 @@ const strings = array(string);
 const named = shape({ id: string, name: string });
 const valueDefinition = (value) => object(value) && string(value.id) && string(value.name);
 const textItem = { id: string, text: string };
+const calendarDate = (value) => {
+  if (!string(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
 const checkpoint = (value) => {
-  if (!object(value) || !string(value.date) || !/^\d{4}-\d{2}-\d{2}$/.test(value.date)
+  if (!object(value) || !calendarDate(value.date)
     || !string(value.text) || !value.text.trim() || /[\r\n]/.test(value.text)) return false;
-  const date = new Date(value.date);
-  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value.date) return false;
   const { progress } = value;
   return progress === undefined || (object(progress) && Number.isSafeInteger(progress.done)
     && Number.isSafeInteger(progress.total) && progress.done >= 0 && progress.total > 0 && progress.done <= progress.total);
@@ -75,7 +78,7 @@ const validators = {
     metrics: optional(array(shape({ id: string, name: string, unit: string, kind: string }))),
     ritual: optional(array(shape(textItem))), focus: optional(nullable(shape({ breaks: optional(array(object)) }))),
     values: optional(array(valueDefinition)), workDays: optional(array(number)), subjects: optional(strings), calendars: optional(array(shape({ id: string, name: string, url: string }))),
-    schedule: optional(array(shape({ id: string, ...blockFields, days: array(number), since: string }))),
+    schedule: optional(array(shape({ id: string, ...blockFields, days: array(number), since: string, until: optional(calendarDate) }))),
     templates: optional(array(shape({ id: string, name: string, days: array(number), blocks: array(shape(blockFields)) }))),
     exceptions: optional(array(object)), countdowns: optional(array(object)), exams: optional(array(object)),
     profile: optional(shape({ uses: strings, activities: strings })),

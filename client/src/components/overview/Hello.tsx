@@ -6,7 +6,7 @@ import { dayFocus, settingsFocus, startFocus, useFocusDay } from "../../lib/focu
 import { navigate, onLinkClick } from "../../lib/router";
 import type { OverviewData } from "./data";
 import { activeColumn } from "../../lib/model";
-import { weekdayOf, onItsWeek, isExcepted } from "../../lib/repeat";
+import { weekdayOf, occursOn, isExcepted } from "../../lib/repeat";
 import { useDoc } from "../../lib/useDoc";
 import { emptyWeek, type WeekDoc } from "../../lib/model";
 import { displayWeekOf as weekOf } from "../../lib/dates";
@@ -20,7 +20,7 @@ export function Hello({ T, settings, t, now, plan, B, day, docs, docOf, monday, 
   const { value: week } = useDoc<WeekDoc>(`week:${weekOf(t)}`, emptyWeek);
   const weekItems = week?.items.filter(x => !x.done && x.text.trim()).slice(0, 2) ?? [];
   const template = settings.templates?.find(x => x.days.includes(weekdayOf(t)));
-  const scheduled = settings.schedule?.filter(x => x.days.includes(weekdayOf(t)) && x.since <= t && onItsWeek(x, t) && !isExcepted(settings.exceptions ?? [], t, x.id)).length ?? 0;
+  const scheduled = settings.schedule?.filter(x => occursOn(x, t) && !isExcepted(settings.exceptions, t, x.id)).length ?? 0;
   const { user } = useAccount();
   const { active } = useFocusDay();
   const [starting, setStarting] = useState(false);
