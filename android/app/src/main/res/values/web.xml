@@ -1454,7 +1454,6 @@
     <string name="w_serverStatus_storage">Storage</string>
     <string name="w_serverStatus_testLimited">Too many tests. Try again in one minute.</string>
     <string name="w_serverStatus_testSent">Sent successfully.</string>
-    <string name="w_serverStatus_title">Server status</string>
     <string name="w_serverStatus_unknown">Unknown</string>
     <string name="w_serverStatus_upToDate">Up to date</string>
     <string name="w_serverStatus_uptime">Uptime</string>

@@ -21,7 +21,8 @@ const out = await build({
     contents: `export { mergeDocs } from './merge'; export { parseTaskDraft, unknownTaskLists, listCompletions } from './taskQuickAdd';
       export { placeRepeats } from './repeat'; export * as focus from './focus'; export { docs } from './useDoc';
       export { nextDate, rollOn } from '../../../server/src/recur.mjs'; export * as habits from '../../../server/src/habit-rules.mjs';
-      export { inView } from './tasks'; export { weekOf } from './dates';`,
+      export { inView } from './tasks'; export * as dates from './dates'; export * as stats from './habits'; export * as bills from './bills';
+      export * as grades from './grades'; export { repeatPreview } from './repeat'; export { longRuns } from './breaks';`,
   },
   bundle: true, platform: 'node', format: 'esm', write: false, jsx: 'automatic',
   plugins: [{ name: 'store', setup(b) {
@@ -151,8 +152,36 @@ const views = [];
 const listed = [{}, { due: day(0) }, { due: day(7) }, { due: day(8) }, { start: day(-1) }, { waiting: true, review: day(0) }, { waiting: true, due: day(0) }, { someday: true, due: day(0) }, { done: true }, { after: ['t1'], due: day(0) }, { after: ['t8'], due: day(0) }, { cancelled: true, due: day(0) }, { list: 'work' }]
   .map((x, i) => ({ id: 't' + i, text: 't', done: false, ...x }));
 for (const view of ['all', 'today', 'week', 'waiting', 'someday', 'completed', 'inbox', 'work']) views.push({ view, items: listed, value: listed.filter((t) => lib.inView(t, view, listed, TODAY)).map((t) => t.id) });
-const weeks = Array.from({ length: 40 }, (_, i) => day(i * 37 - 700)).map((date) => ({ date, value: lib.weekOf(date) }));
+const weeks = Array.from({ length: 40 }, (_, i) => day(i * 37 - 700)).map((date) => ({ date, value: lib.dates.weekOf(date) }));
+
+// ---- how habits go, dates, repeats ahead, breaks, bills and grades ----
+const span = Array.from({ length: 60 }, (_, i) => day(i - 56)), stats = [];
+for (const def of defs) for (let round = 0; round < 3; round++) {
+  const h = { id: 'h', name: 'H', unit: '', target: null, ...def }, docs = {};
+  for (const d of span) if (d <= TODAY && rnd(5)) docs[d] = rnd(8) ? { metrics: { h: def.kind === 'number' ? rnd(5) : rnd(4) > 0 } } : { metrics: {}, skippedHabits: ['h'] };
+  const get = (d) => docs[d], { rate: _, ...value } = lib.stats.habitStats(h, span, get, TODAY);
+  stats.push({ habit: h, docs, dates: span, value, longest: lib.stats.habitLongest(h, span, get, TODAY), chain: lib.stats.habitChain(h, span, get, TODAY).map((x) => x.state) });
+}
+const calendar = [0, 1, 6].flatMap((start) => Array.from({ length: 30 }, (_, i) => day(i * 41 - 600)).map((date) => {
+  const D = lib.dates, week = D.weekOf(date, start), month = D.monthOf(date), quarter = D.quarterOf(date);
+  return { date, start, week, days: D.weekDays(week, start), next: D.addWeeks(week, 3), month: D.monthDays(month).length, later: D.addMonths(month, -14), quarter, range: D.quarterRange(quarter), weeks: D.quarterWeeks(quarter), after: D.addQuarters(quarter, 5) };
+}));
+const ahead = [];
+for (const every of [undefined, 2, 3]) for (const until of [undefined, '2027-02-01']) for (const days of [[0, 2], [4], [6, 1]]) for (const exceptions of [[], [{ id: 'e', from: '2027-01-15', to: '2027-01-26', label: 'Off', applies: 'all' }]]) {
+  const rule = { id: 'r', days, since: '2027-01-06', ...(every ? { every } : {}), ...(until ? { until } : {}) };
+  for (const after of [TODAY, '2027-01-02']) ahead.push({ rule, after, exceptions, value: clone(lib.repeatPreview(rule, after, exceptions)) });
+}
+const runs = Array.from({ length: 60 }, () => {
+  let at = 480; const blocks = [];
+  for (let i = 0; i < 6; i++) { at += pick([0, 0, 5, 15, 30]); const end = at + pick([30, 45, 60, 90]); blocks.push({ id: 'b' + i, start: at, end, label: '', note: '', kind: pick(['deep', 'deep', 'deep', 'meeting', 'personal']) }); at = end; }
+  return { blocks, value: lib.longRuns(blocks, 120).map((x) => [x.start, x.end]) };
+});
+const billItems = ['weekly', 'monthly', 'quarterly', 'yearly'].flatMap((cycle, i) => ['2026-08-31', '2027-01-15', '2024-02-29'].map((anchor, j) => ({ id: cycle + j, name: 'B' + ((i * 3 + j * 5) % 12), amount: 10 + i * 7 + j, kind: j ? 'bill' : 'subscription', cycle, anchor, autopay: j === 1, paid: j ? ['2027-01-15'] : [], ...(j === 2 ? { endsOn: '2027-03-01' } : {}) })));
+const billed = [['2027-01-01', '2027-01-31'], ['2026-11-01', '2027-04-30'], [TODAY, day(29)]].map(([from, to]) => ({ from, to, value: lib.bills.dueIn(billItems, from, to).map((x) => [x.bill.id, x.date, lib.bills.isPaid(x, TODAY)]) }));
+const bills = { items: billItems, due: billed, preview: billItems.map((b) => lib.bills.paymentPreview(b, TODAY)), monthly: billItems.map(lib.bills.monthlyEquivalent) };
+const courses = Array.from({ length: 24 }, (_, i) => ({ id: 'c' + i, name: 'C' + i, ...(i % 3 ? { credits: i % 5 } : {}), ...(i % 7 === 6 ? { archived: true } : {}), parts: Array.from({ length: rnd(5) }, (_, j) => ({ id: 'p' + j, name: 'P', weight: pick([10, 20, 25, 40]), ...(rnd(3) ? { score: rnd(101) } : {}) })) }));
+const grades = { courses, overall: lib.grades.overallGrade(courses) ?? null, needed: courses.map((c) => { const t = lib.grades.gradeTotals(c.parts); return { average: t.average ?? null, projected: lib.grades.projectedGrade(t, 70) ?? null, ...lib.grades.requiredGrade(t, 75, 100) }; }) };
 
 const file = join(root, 'android/core/src/test/resources/vectors.json');
-writeFileSync(file, JSON.stringify({ today: TODAY, lists, merge, parse, complete, roll, repeats, habits, timer, views, weeks }) + '\n');
+writeFileSync(file, JSON.stringify({ today: TODAY, lists, merge, parse, complete, roll, repeats, habits, timer, views, weeks, stats, calendar, ahead, runs, bills, grades }) + '\n');
 console.log(`${merge.length} merges (${merge.filter((m) => m.value).length} resolved), ${parse.length} lines, ${roll.length} repeats, ${repeats.length} days, ${habits.length} habits, ${timer.length} timers`);

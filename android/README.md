@@ -1,15 +1,18 @@
 # Shutdown Complete for Android
 
-A native app (Kotlin, Jetpack Compose) for a planner you already run. It needs Android 8 or later. Accounts, boards,
-goals and settings stay on the web; the app has what a day needs: the plan, tasks, focus, habits and the shutdown.
+A native app (Kotlin, Jetpack Compose) for a planner you already run. It needs Android 8 or later. It does what the web
+client does on a phone: the overview and its cards, the day with its blocks, week, month, quarter and year, tasks,
+boards, focus with friends and sound, habits, metrics, countdowns and exams, grades, bills, routines, values, the time
+report, search and the shutdown, and every setting of the planner, the account and the server. Creating an account and
+adding a passkey stay on the web.
 
 - **Offline.** Every edit is kept on the phone first and sent when the server can be reached, also while the app is
   closed. Edits from other devices are merged by the web client's rules; when two devices changed the same thing, you
   choose which stays.
 - **Focus timer.** The phase ends on time with the screen off, and a phase started on the web can be paused or ended
   here.
-- **Reminders** for blocks, tasks, habits, the morning and the evening follow the choices made on the web. They are
-  set on the phone itself, so they need no push service. If the web planner also sends push messages to the same phone,
+- **Reminders** for blocks, tasks, habits, the morning and the evening follow the account's choices. They are set on
+  the phone itself, so they need no push service. If the web planner also sends push messages to the same phone,
   turn those off in the browser to avoid hearing everything twice.
 
 ## Build
@@ -32,7 +35,10 @@ updates an installed app with the same one.
   from the web client's code; run it when one of those rules changes.
 - `app/` holds storage and the exchange with the server (`Repo.kt`), alarms and notifications (`Alarms.kt`), the widget
   and the screens (`ui/`). It uses the same HTTP API and session as the web client.
+- Words the app shares with the web client are named after their place in the web's dictionaries
+  (`R.string.w_weekPlan_title` is `weekPlan.title`). `tools/android-words.mjs` writes `values/web.xml` and
+  `values-tr/web.xml` from the names the code uses; run it after using a new one.
 
 `node tools/android-demo.mjs` starts a throwaway planner that an emulator can sign in to.
 
-Passkeys do not work in the app; sign in with your password and, when it is on, a two-step code.
+You cannot sign in with a passkey in the app; sign in with your password and, when it is on, a two-step code.

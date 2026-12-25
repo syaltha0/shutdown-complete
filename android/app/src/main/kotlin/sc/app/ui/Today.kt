@@ -460,7 +460,7 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
             }
             // the hour of now runs behind the blocks, so that no name is struck through; its dot stays on top
             if (date == ui.today && now in from..to && !old) {
-                Box(Modifier.offset(left, perMinute * (now - from) - 1.dp).width(width).height(2.dp).background(ink.hue))
+                Box(Modifier.offset(left, perMinute * (now - from) - 1.dp).width(width).height(2.dp).zIndex(-1f).background(ink.hue))
                 Box(Modifier.offset(left - 5.dp, perMinute * (now - from) - 5.dp).size(10.dp).zIndex(2f).clip(CircleShape).background(ink.hue))
             }
         }

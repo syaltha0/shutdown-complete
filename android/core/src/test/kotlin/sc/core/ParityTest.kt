@@ -68,4 +68,52 @@ class ParityTest {
     }
 
     @Test fun weeks() = cases("weeks", 30).forEach { assertEquals(it.str("value"), weekId(it.str("date")!!)) }
+
+    @Test fun habitStatistics() = cases("stats", 30).forEach { c ->
+        val h = c.child("habit")!!
+        val docs = c.child("docs")!!
+        val dates = c.strings("dates")
+        val s = habitStats(h, dates, today) { docs.child(it) }
+        check("$h", c["value"], obj("done" to s.done, "total" to s.total, "streak" to s.streak))
+        assertEquals("$h longest", c.int("longest"), habitLongest(h, dates, today) { docs.child(it) })
+        assertEquals("$h chain", c.strings("chain"), habitChain(h, dates, today) { docs.child(it) }.map { it.name.lowercase() })
+    }
+
+    @Test fun calendar() = cases("calendar", 80).forEach { c ->
+        val date = c.str("date")!!
+        val start = c.int("start")!!
+        val week = weekOf(date, start)
+        val quarter = quarterOf(date)
+        check("$date $start", JsonObject(c - "date" - "start"), obj("week" to week, "days" to weekDays(week, start), "next" to addWeeks(week, 3), "month" to monthDays(monthOf(date)).size, "later" to addMonths(monthOf(date), -14),
+            "quarter" to quarter, "range" to quarterRange(quarter).toList(), "weeks" to quarterWeeks(quarter), "after" to addQuarters(quarter, 5)))
+    }
+
+    @Test fun repeatsAhead() = cases("ahead", 60).forEach { c ->
+        val p = repeatPreview(c.child("rule")!!, c.str("after")!!, c.rows("exceptions"))
+        check("${c["rule"]} ${c["after"]}", c["value"], obj("dates" to p.dates, "skipped" to p.skipped?.let { obj("date" to it.first, "label" to it.second) }))
+    }
+
+    @Test fun longStretches() = cases("runs", 50).forEach { c -> check(c["blocks"], c["value"], json(longRuns(c.rows("blocks"), 120).map { listOf(it.start, it.end) })) }
+
+    @Test fun bills() {
+        val b = v.child("bills")!!
+        val items = b.rows("items")
+        b.rows("due").forEach { c -> check(c["from"], c["value"], json(dueIn(items, c.str("from")!!, c.str("to")!!).map { listOf(it.bill.id, it.date, it.paid(today)) })) }
+        check("preview", b["preview"], json(items.map { billPreview(it, today) }))
+        items.forEachIndexed { i, x -> assertEquals(b["monthly"]!!.jsonArray[i].jsonPrimitive.double, monthlyAmount(x), 1e-9) }
+    }
+
+    @Test fun grades() {
+        val g = v.child("grades")!!
+        val courses = g.rows("courses")
+        assertEquals(g.num("overall")!!, overallGrade(courses)!!, 1e-9)
+        courses.zip(g.rows("needed")).forEach { (c, want) ->
+            val t = GradeTotals(c.rows("parts"))
+            assertEquals("$c", want.num("average") ?: -1.0, t.average ?: -1.0, 1e-9)
+            assertEquals("$c", want.num("projected") ?: -1.0, t.projected(70.0) ?: -1.0, 1e-9)
+            val (status, score) = t.needed(75.0, 100.0)
+            assertEquals("$c", want.str("status"), status)
+            assertEquals("$c", want.num("score") ?: 0.0, score, 1e-9)
+        }
+    }
 }

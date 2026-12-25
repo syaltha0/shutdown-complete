@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.syaltha0.shutdowncomplete"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         androidResources.localeFilters += listOf("en", "tr")
     }
     // both languages come with every install: the app changes its language itself

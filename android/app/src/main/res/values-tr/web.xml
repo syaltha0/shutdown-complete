@@ -1454,7 +1454,6 @@
     <string name="w_serverStatus_storage">Depolama</string>
     <string name="w_serverStatus_testLimited">Çok fazla test yapıldı. Bir dakika sonra tekrar dene.</string>
     <string name="w_serverStatus_testSent">Gönderildi.</string>
-    <string name="w_serverStatus_title">Sunucu durumu</string>
     <string name="w_serverStatus_unknown">Bilinmiyor</string>
     <string name="w_serverStatus_upToDate">Güncel</string>
     <string name="w_serverStatus_uptime">Çalışma süresi</string>

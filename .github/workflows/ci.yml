@@ -58,5 +58,7 @@ jobs:
       - run: npm ci
       - name: The shared rules still give the web client's answers
         run: node tools/android-vectors.mjs && git diff --exit-code android/core/src/test/resources/vectors.json
+      - name: The app says what the web client says
+        run: node tools/android-words.mjs --check
       - run: ./gradlew :core:test :app:lintDebug :app:assembleDebug
         working-directory: android
