@@ -133,8 +133,9 @@ import java.time.LocalDateTime
     val events by ui.repo.events.collectAsStateWithLifecycle()
     val s = ui.settings
     val all = days.map { d -> d to activeBlocks(ui.planner.day(d)) }
-    val from = minOf(if (s.flag("wholeDay")) 0 else (s.int("startHour") ?: 9) * 60, all.minOf { (_, b) -> b.minOfOrNull { it.start } ?: 1440 }) / 60 * 60
-    val to = maxOf(if (s.flag("wholeDay")) 1440 else (s.int("endHour") ?: 17) * 60, all.maxOf { (_, b) -> b.maxOfOrNull { it.end } ?: 0 })
+    val whole = days.any { ui.planner.day(it).bool("wholeDay") ?: s.flag("wholeDay") }
+    val from = minOf(if (whole) 0 else (s.int("startHour") ?: 9) * 60, all.minOf { (_, b) -> b.minOfOrNull { it.start } ?: 1440 }) / 60 * 60
+    val to = maxOf(if (whole) 1440 else (s.int("endHour") ?: 17) * 60, all.maxOf { (_, b) -> b.maxOfOrNull { it.end } ?: 0 })
     val now = rememberMinute(ui.today)
     var moving by remember { mutableStateOf<Pair<String, JsonObject>?>(null) }
     Card(padding = 0.dp) {
@@ -194,8 +195,9 @@ import java.time.LocalDateTime
             Spacer(Modifier.weight(1f))
             Primary(stringResource(R.string.save), {
                 val s = ui.settings
-                val lo = if (s.flag("wholeDay")) 0 else minOf(start, (s.int("startHour") ?: 9) * 60)
-                val hi = if (s.flag("wholeDay")) 1440 else maxOf(start + length, (s.int("endHour") ?: 17) * 60)
+                val whole = ui.planner.day(day).bool("wholeDay") ?: s.flag("wholeDay")
+                val lo = if (whole) 0 else minOf(start, (s.int("startHour") ?: 9) * 60)
+                val hi = if (whole) 1440 else maxOf(start + length, (s.int("endHour") ?: 17) * 60)
                 val busy = activeBlocks(ui.planner.day(day)).filter { it.id != b.id }.map { it.span }
                 val at = if (busy.none { it.first < start + length && start < it.second }) start else freeIntervals(busy, lo, hi).filter { it.second - it.first >= length }.map { start.coerceIn(it.first, it.second - length) }.minByOrNull { kotlin.math.abs(it - start) }
                 if (at == null) ui.say(R.string.w_weekCalendar_noFreeSlot) else {

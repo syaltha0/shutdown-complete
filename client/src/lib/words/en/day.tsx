@@ -2,6 +2,10 @@
 import { s } from '../plural';
 
 export const day = {
+  dayOptions: 'Day options',
+  showWholeDay: 'Show all 24 hours for this day',
+  showWorkHours: 'Use work hours for this day',
+  resetDayHours: 'Restore default hours',
  taskBlock: {"open":"Open task","deleted":"Task deleted","planned":"Planned:","go":"Go to block","done":"Completed"},
   draft: {
     notice: 'This page changed on another device. Your changes were kept.',

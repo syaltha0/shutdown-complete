@@ -2,6 +2,10 @@
 import type { day as EnglishArea } from '../en/day';
 
 export const day: typeof EnglishArea = {
+  dayOptions: 'Gün seçenekleri',
+  showWholeDay: 'Bu günü 24 saat göster',
+  showWorkHours: 'Bu gün için çalışma saatlerini kullan',
+  resetDayHours: 'Varsayılan saatlere dön',
  taskBlock: {"open":"Görevi aç","deleted":"Görev silindi","planned":"Planlandı:","go":"Bloğa git","done":"Tamamlandı"},
   draft: {
     notice: 'Bu sayfa başka bir cihazda değişti. Değişikliklerin saklandı.',

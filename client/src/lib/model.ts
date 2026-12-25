@@ -245,7 +245,13 @@ export interface FocusSession {
   note?: string;
 }
 
+/** A date can use a different planning window without changing account defaults. */
+export function daySettings(settings: Settings, day?: DayDoc | null): Settings {
+  return typeof day?.wholeDay === 'boolean' ? { ...settings, wholeDay: day.wholeDay } : settings;
+}
+
 export interface DayDoc {
+  wholeDay?: boolean;
   columns: Column[];
   keyTaskId?: string;
   tasks: Item[];

@@ -68,9 +68,10 @@ fun kindName(kind: String?): Int = when (kind) {
 /** The hours the plan shows: the workday, and whatever a block needs beyond it. */
 class Hours(settings: JsonObject, day: Doc) {
     private val blocks = day.rows("columns").flatMap { it.rows("blocks") }
+    val whole = day.bool("wholeDay") ?: settings.flag("wholeDay")
     private val start = settings.int("dayStart") ?: 0
-    val from = minOf(if (settings.flag("wholeDay")) start else (settings.int("startHour") ?: 9) * 60, blocks.minOfOrNull { it.start } ?: 1440) / 60 * 60
-    val to = maxOf(if (settings.flag("wholeDay")) 1440 + start else if (start > 0) maxOf((settings.int("endHour") ?: 17) * 60, 1440 + start) else (settings.int("endHour") ?: 17) * 60, ((blocks.maxOfOrNull { it.end } ?: 0) + 59) / 60 * 60)
+    val from = minOf(if (whole) start else (settings.int("startHour") ?: 9) * 60, blocks.minOfOrNull { it.start } ?: 1440) / 60 * 60
+    val to = maxOf(if (whole) 1440 + start else if (start > 0) maxOf((settings.int("endHour") ?: 17) * 60, 1440 + start) else (settings.int("endHour") ?: 17) * 60, ((blocks.maxOfOrNull { it.end } ?: 0) + 59) / 60 * 60)
     /** nothing is planned before this: a redrawn day begins where it was redrawn */
     val floor = maxOf(from, day.rows("columns").lastOrNull()?.int("from") ?: from)
 }
@@ -119,6 +120,8 @@ class Hours(settings: JsonObject, day: Doc) {
             if (columns.size > 1) stringResource(R.string.w_undoRevision) to { val was = day; ui.repo.editDay(date, ::undoRevision); ui.undo(context.getString(R.string.w_undoRevision)) { ui.repo.editDay(date) { it.with("columns" to was["columns"]) } } } else null,
             stringResource(R.string.w_tplTitle) to { sheet = "templates" },
             if (date >= today && !closed(day)) stringResource(R.string.w_draftButton) to { sheet = "draft" } else null,
+            stringResource(if (hours.whole) R.string.w_showWorkHours else R.string.w_showWholeDay) to { ui.repo.editDay(date) { it.with("wholeDay" to !hours.whole) } },
+            if (day.bool("wholeDay") != null) stringResource(R.string.w_resetDayHours) to { ui.repo.editDay(date) { it.with("wholeDay" to null) } } else null,
             stringResource(if (off) R.string.w_dayOff_remove else R.string.w_dayOff_make) to { ui.repo.edit("settings") { x -> x.with("exceptions" to toggleDayOff(x, date, context.getString(R.string.w_dayOff_title))) } },
             stringResource(R.string.w_shutdownRitual) to { ui.go("shutdown/$date") },
         ), tint = ink.text)
@@ -683,7 +686,7 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
     var out by remember { mutableStateOf(setOf<String>()) }
     val guess = remember { mutableStateMapOf<String, Int>() }
     val from = maxOf(hours.floor, if (date == ui.today) (now + 14) / 15 * 15 else 0)
-    val draft = draftSchedule(date, blocks.filter { it.end > from }, events.map { it.span }, tasks.filter { it.first.id !in out }.map { (t, l) -> guess[t.id]?.let { t.with("estimate" to it) }.let { (it ?: t) to l } }, day.rows("tasks") + inbox, from, minOf(hours.to, maxOf(from, if (ui.settings.flag("wholeDay")) hours.to else closingMinute(ui.settings))))
+    val draft = draftSchedule(date, blocks.filter { it.end > from }, events.map { it.span }, tasks.filter { it.first.id !in out }.map { (t, l) -> guess[t.id]?.let { t.with("estimate" to it) }.let { (it ?: t) to l } }, day.rows("tasks") + inbox, from, minOf(hours.to, maxOf(from, if (hours.whole) hours.to else closingMinute(ui.settings.with("wholeDay" to false)))))
     Sheet(onClose, stringResource(R.string.w_draftTitle)) {
         if (picked != null) Muted(dateText(context, date, "EEEEdMMMM"))
         if (tasks.isEmpty()) { Muted(stringResource(R.string.no_tasks_day)); return@Sheet }

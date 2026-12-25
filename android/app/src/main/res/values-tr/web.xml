@@ -1237,6 +1237,7 @@
     <string name="w_researchSettings_zone">Saat dilimi değişikliği uyarısı</string>
     <string name="w_researchSettings_zoneAbout">Bu cihazın saat dilimi değiştiğinde uyarı gösterir.</string>
     <string name="w_researchSettings_zoneExplanation">Zaman blokları yerel saatini korur. Takvim etkinlikleri cihazın saat dilimine göre gösterilir.</string>
+    <string name="w_resetDayHours">Varsayılan saatlere dön</string>
     <string name="w_restoreConfirm">Geri yükle</string>
     <string name="w_restoreCount">%1$s belge</string>
     <string name="w_restoreDates">Gün aralığı</string>
@@ -1548,6 +1549,8 @@
     <string name="w_shortLen">Kısa mola</string>
     <string name="w_showOnline">Beni çevrim içi göster</string>
     <string name="w_showTour">Turu yeniden göster</string>
+    <string name="w_showWholeDay">Bu günü 24 saat göster</string>
+    <string name="w_showWorkHours">Bu gün için çalışma saatlerini kullan</string>
     <string name="w_shutdownComplete">Kapanış tamamlandı</string>
     <string name="w_shutdownRitual">Kapanış ritüeli</string>
     <string name="w_shutdownTitle">Kapanış, %1$s</string>

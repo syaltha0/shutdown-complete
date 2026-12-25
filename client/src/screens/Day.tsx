@@ -19,7 +19,7 @@ import { addDays, duration, gridHours, numericDate, longDate, nowMinutes, shortD
 import { useT } from '../lib/i18n';
 import {
   activeColumn, emptyDay, emptyWeek, KIND_IDS, MAX_COLUMNS, minutesOfKind, plannedByKind, uid,
-  type Block, type DayDoc, type DayTemplate, type Item, type WeekDoc,
+  daySettings, type Block, type DayDoc, type DayTemplate, type Item, type WeekDoc,
   featureOn,
 } from '../lib/model';
 import { onLinkClick } from '../lib/router';
@@ -57,11 +57,12 @@ const FIT_DAY = 'screen and (width > 860px) and (min-height: 600px)';
 export function Day({ date }: { date: string }) {
   const T = useT();
   const pixelsPerMinute = usePhone() ? 1.8 : 1.2;
-  const { settings, update: updateSettings } = useSettings();
+  const { settings: defaults, update: updateSettings } = useSettings();
+  const { value: day, update, status, error, retry } = useDoc<DayDoc>(`day:${date}`, emptyDay);
+  const settings = daySettings(defaults, day);
   const { value: inbox, update: updateInbox } = useDoc<InboxDoc>('inbox', emptyInbox);
   const unified = !!settings.unifiedTasks && featureOn(settings, 'inbox') && date === today();
   const incoming = unified ? (inbox?.items ?? []).filter(x => inView(x, 'today')) : [];
-  const { value: day, update, status, error, retry } = useDoc<DayDoc>(`day:${date}`, emptyDay);
   const [fitDay, setFitDay] = useState(() => window.matchMedia(FIT_DAY).matches);
   useEffect(() => {
     const media = window.matchMedia(FIT_DAY);
@@ -148,7 +149,12 @@ export function Day({ date }: { date: string }) {
       </div>
       <div className="title-actions"><span className="day-view"><CalendarView view="day" date={date} /></span>
         <SaveStamp status={status} />
-        <MenuButton label={T.dayOff.title} title={T.dayOff.title} items={[{ key: 'day-off', label: (settings.exceptions ?? []).some(e => e.from <= date && date <= e.to) ? T.dayOff.remove : T.dayOff.make, onSelect: () => updateSettings(s => {
+        <MenuButton label={T.dayOptions} title={T.dayOptions} disabled={!day} items={[
+          { key: 'hours', label: settings.wholeDay ? T.showWorkHours : T.showWholeDay,
+            onSelect: () => update(d => ({ ...d, wholeDay: !settings.wholeDay })) },
+          ...(day?.wholeDay == null ? [] : [{ key: 'default-hours', label: T.resetDayHours,
+            onSelect: () => update(d => ({ ...d, wholeDay: undefined })) }]),
+          { key: 'day-off', separator: true, label: (settings.exceptions ?? []).some(e => e.from <= date && date <= e.to) ? T.dayOff.remove : T.dayOff.make, onSelect: () => updateSettings(s => {
           const matches = (s.exceptions ?? []).filter(e => e.from <= date && date <= e.to);
           return { ...s, exceptions: matches.length ? (s.exceptions ?? []).flatMap(e => !matches.includes(e) ? [e] : [...(e.from < date ? [{ ...e, to: addDays(date, -1) }] : []), ...(date < e.to ? [{ ...e, id: uid(), from: addDays(date, 1) }] : [])]) : [...(s.exceptions ?? []), { id: uid(), from: date, to: date, label: '', applies: 'all' }] };
         }) }]} />

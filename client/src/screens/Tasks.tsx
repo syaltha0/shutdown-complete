@@ -14,7 +14,7 @@ import { Segmented } from '../components/Segmented';
 import {  dueWords } from '../components/TaskMeta';
 import { addDays, clockText, duration, nowMinutes, shortDate, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { activeColumn, emptyDay, emptyInbox, MAX_COLUMNS, readLegacyChoice, setPageView, uid, type DayDoc, type InboxDoc, type Item, type SavedTaskFilter, type TaskTemplate } from '../lib/model';
+import { daySettings, activeColumn, emptyDay, emptyInbox, MAX_COLUMNS, readLegacyChoice, setPageView, uid, type DayDoc, type InboxDoc, type Item, type SavedTaskFilter, type TaskTemplate } from '../lib/model';
 import { api } from '../lib/api';
 import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/draftEligibility';
 import type { DraftReview } from '../components/ScheduleDraftDialog';
@@ -487,9 +487,10 @@ function InboxTasks({ view: asked }: { view?: string }) {
     }
   };
   const draftDay = draftTarget?.day;
+  const draftSettings = daySettings(settings, draftDay);
   const draftCol = draftDay ? activeColumn(draftDay) : null;
-  const draftAt = draftCol ? draftRevisionPoint(draftPreviewDate, today(), nowMinutes(), draftCol, settings) : 0;
-  const draftDayEnd = settings.wholeDay ? 1440 : settings.endHour * 60;
+  const draftAt = draftCol ? draftRevisionPoint(draftPreviewDate, today(), nowMinutes(), draftCol, draftSettings) : 0;
+  const draftDayEnd = draftSettings.wholeDay ? 1440 : draftSettings.endHour * 60;
   const draftData = useMemo(() => {
     if (!draftTarget || !draftCol) return { eligible: [], allTasks: [] as Item[] };
     const { date, day, selectedIds } = draftTarget;
@@ -863,7 +864,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             eligibleTasks={draftData.eligible}
             allTasks={draftData.allTasks}
             events={(draftCalendar?.days[draftTarget.date] ?? []).filter((event) => !event.allDay)}
-            settings={settings}
+            settings={draftSettings}
             atColumnLimit={draftDay.columns.length >= MAX_COLUMNS}
             calendarStatus={!settings.calendars?.length ? 'ready' : draftCalendar == null ? 'loading' : draftCalendar.failed || draftCalendar.errors.length > 0 ? 'failed' : 'ready'}
             onRetryCalendar={refreshCalendars}

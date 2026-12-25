@@ -58,8 +58,10 @@ export function WeekCalendar({
   const phone = usePhone();
   const pixelsPerMinute = phone ? 1.8 : 0.8;
   const minimumBlockHeight = phone ? 24 : 18;
-  const r0 = settings.wholeDay ? 0 : settings.startHour * 60;
-  const r1 = settings.wholeDay ? 24 * 60 : settings.endHour * 60;
+  // All columns share one time axis. Keep every date’s planning window visible.
+  const whole = days.some(date => dayDocs?.get(`day:${date}`)?.wholeDay ?? settings.wholeDay);
+  const r0 = whole ? 0 : settings.startHour * 60;
+  const r1 = whole ? 24 * 60 : settings.endHour * 60;
   const hours = Array.from({ length: Math.max(1, Math.floor((r1 - r0) / 60)) }, (_, i) => r0 + i * 60);
   const bodyHeight = (r1 - r0) * pixelsPerMinute;
 

@@ -1237,6 +1237,7 @@
     <string name="w_researchSettings_zone">Time-zone change warning</string>
     <string name="w_researchSettings_zoneAbout">Show a notice when this device changes time zone.</string>
     <string name="w_researchSettings_zoneExplanation">Planning blocks keep their local clock times; calendar events follow the device time zone.</string>
+    <string name="w_resetDayHours">Restore default hours</string>
     <string name="w_restoreConfirm">Restore</string>
     <string name="w_restoreCount">%1$s documents</string>
     <string name="w_restoreDates">Day range</string>
@@ -1548,6 +1549,8 @@
     <string name="w_shortLen">Short break</string>
     <string name="w_showOnline">Show me online</string>
     <string name="w_showTour">Show the tour again</string>
+    <string name="w_showWholeDay">Show all 24 hours for this day</string>
+    <string name="w_showWorkHours">Use work hours for this day</string>
     <string name="w_shutdownComplete">Shutdown complete</string>
     <string name="w_shutdownRitual">Shutdown ritual</string>
     <string name="w_shutdownTitle">Shutdown, %1$s</string>
