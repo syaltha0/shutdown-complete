@@ -1,5 +1,4 @@
 import { flushSync } from 'react-dom';
-import { OverlayDialog } from '../components/OverlayDialog';
 import { ProseArea } from '../components/ProseArea';
 import { ReviewPrompt } from '../components/ReviewPrompt';
 import { ListedRows } from '../components/overview/Today';
@@ -15,8 +14,8 @@ import { MenuButton } from '../components/SettingRow';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp, ScreenLoading } from '../components/Common';
-import { IconCalendar, IconPlus, IconLeft, IconPrint, IconRight, IconTemplate } from '../components/Icons';
-import { addDays, clock, duration, gridHours, numericDate, longDate, nowMinutes, shortDate, today, displayWeekOf as weekOf } from '../lib/dates';
+import { IconCalendar, IconLeft, IconPrint, IconRight, IconTemplate } from '../components/Icons';
+import { addDays, duration, gridHours, numericDate, longDate, nowMinutes, shortDate, today, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import {
   activeColumn, emptyDay, emptyWeek, KIND_IDS, MAX_COLUMNS, minutesOfKind, plannedByKind, uid,
@@ -48,6 +47,7 @@ import { choicesOf, syncCards } from '../lib/links';
 
 import { PlanActions, FocusCurrentBlock, Finding, MetricsBox, DaySkeleton, PrintHeader, useShortcut, daysBetween, useCarry, Overload } from './day/DayParts';
 import { loadScreen } from '../lib/pwa';
+import OpenTime from './day/OpenTime';
 
 const loadScheduleDraft = () => loadScreen(() => import('../components/ScheduleDraftDialog'));
 const ScheduleDraftDialog = lazy(() => loadScheduleDraft().then((m) => ({ default: m.ScheduleDraftDialog })));
@@ -182,6 +182,7 @@ export function Day({ date }: { date: string }) {
   const floor = Math.max(r0, col.from ?? r0);
   const openBlock = draft ?? col.blocks.find((b) => b.id === openId) ?? null;
   const linked = (settings.calendars ?? []).map((c) => c.id);
+  const calendarStatus = linked.length === 0 ? 'ready' : cal == null ? 'loading' : cal.failed || cal.errors.length > 0 ? 'failed' : 'ready';
   const drifts = watch && date >= t ? col.blocks.flatMap((b) => driftOf(b, date, watch.days, watch.errors, linked) ?? []) : [];
   const driftKinds = new Map(drifts.map((d) => [d.block.id, d.kind] as const));
   const openDrift = openBlock ? drifts.find((d) => d.block.id === openBlock.id) ?? null : null;
@@ -293,13 +294,30 @@ export function Day({ date }: { date: string }) {
       patchBlock(openBlock.id, { repeatId: r.id });
     }
   }
-  // a new subject is remembered for the next block once the dialog closes
-  function closeEditor() {
+  function dismissEditor() {
     setDraft(null);
     setNoGapId(null);
+    setOpenId(null);
+  }
+
+  // Only remember a subject after saving a draft or closing a live edit.
+  function closeEditor() {
     const subj = openBlock?.subject?.trim();
     if (subj && !(settings.subjects ?? []).includes(subj)) updateSettings((s) => ({ ...s, subjects: [...(s.subjects ?? []), subj].slice(-40) }));
-    setOpenId(null);
+    dismissEditor();
+  }
+
+  function saveNewBlock(block: Block) {
+    const rule = draftDays.length ? repeatFromBlock(block, draftDays, date) : null;
+    if (rule) updateSettings(s => ({ ...s, schedule: [...(s.schedule ?? []), rule] }));
+    const saved = rule ? { ...block, repeatId: rule.id } : block;
+    update(d => ({
+      ...d,
+      ...(rule ? { repeats: [...(d.repeats ?? []), rule.id] } : {}),
+      columns: d.columns.map((c, i) => i === d.columns.length - 1
+        ? { ...c, blocks: [...c.blocks, saved].sort((a, b) => a.start - b.start) } : c),
+    }));
+    closeEditor();
   }
 
   const buffer = settings.appointmentBuffer ?? 0;
@@ -315,11 +333,15 @@ export function Day({ date }: { date: string }) {
   };
 
   function addBlock(task?: Item, opener?: HTMLButtonElement, chosen?: Interval) {
-    addTrigger.current = opener ?? null;
     const { noGap, ...slot } = chosen ? { ...chosen, noGap: false } : suggestedSlot(task);
     const b: Block = task
       ? { id: uid(), ...slot, label: task.text, taskLabel: task.text, task: { id: task.id, day: date, list: 'day' }, note: '', kind: 'shallow' }
       : { id: uid(), ...slot, label: '', note: '', kind: 'deep' };
+    openDraft(b, opener, noGap);
+  }
+
+  function openDraft(b: Block, opener?: HTMLButtonElement, noGap = false) {
+    addTrigger.current = opener ?? null;
     setNoGapId(noGap ? b.id : null);
     setDraftDays([]);
     setDraft(b);
@@ -612,23 +634,20 @@ export function Day({ date }: { date: string }) {
         </section>
       </div>
 
-      {gapsOpen && <OverlayDialog title={T.dayFreeTitle} onClose={() => setGapsOpen(false)} className="day-gaps" triggerRef={gapTrigger}>
-        <p className="muted">{gaps.length ? T.dayFreeHint : T.dayFull}</p>
-        {gaps.length > 0 && <ul>
-          {gaps.map(gap => <li key={gap.start}>
-            <button type="button" className="num" onClick={() => {
-              setGapsOpen(false);
-              addBlock(undefined, gapTrigger.current ?? undefined, {
-                start: gap.start, end: Math.min(gap.end, gap.start + (settings.defaultBlockMinutes ?? 60)),
-              });
-            }}>
-              <span>{clock(gap.start)}–{clock(gap.end)}</span>
-              <span className="muted">{duration(gap.end - gap.start)}</span>
-              <IconPlus />
-            </button>
-          </li>)}
-        </ul>}
-      </OverlayDialog>}
+      {gapsOpen && <OpenTime day={day} date={date} isToday={isToday} triggerRef={gapTrigger} gaps={gaps}
+          candidates={canDraft ? eligibleDraftTasks.filter(ref => ref.list === 'day' || featureOn(settings, 'inbox')) : []}
+          allTasks={allDraftTasks} calendarStatus={calendarStatus} retry={refreshCalendars}
+          onClose={() => setGapsOpen(false)}
+          onBlank={gap => {
+            setGapsOpen(false);
+            addBlock(undefined, gapTrigger.current ?? undefined, {
+              start: gap.start, end: Math.min(gap.end, gap.start + (settings.defaultBlockMinutes ?? 60)),
+            });
+          }}
+          onTask={block => {
+            setGapsOpen(false);
+            openDraft(block, gapTrigger.current ?? undefined);
+          }} />}
 
       <BlockEditor
         triggerRef={draft ? addTrigger : undefined}
@@ -638,16 +657,15 @@ export function Day({ date }: { date: string }) {
         repeatEvery={repeatOf?.every ?? 1}
         onRepeatEvery={repeatOf ? (n) => updateSettings((s) => ({ ...s, schedule: (s.schedule ?? []).map((r) => (r.id === repeatOf.id ? { ...r, every: n, since: date } : r)) })) : undefined}
         onChange={(p) => draft ? setDraft({ ...draft, ...p }) : openBlock && patchBlock(openBlock.id, p)}
-        onSave={draft ? () => { if (draftDays.length) { const rule = repeatFromBlock(draft, draftDays, date); draft.repeatId = rule.id; updateSettings(s => ({ ...s, schedule: [...(s.schedule ?? []), rule] })); update(d => ({ ...d, repeats: [...(d.repeats ?? []), rule.id] })); } setCols((cols) => cols.map((c, i) => i === cols.length - 1 ? { ...c, blocks: [...c.blocks, draft] } : c)); closeEditor(); } : undefined}
+        onSave={draft ? () => saveNewBlock(draft) : undefined}
         drift={openDrift} onDrift={driftAct}
         onDelete={() => {
           if (openBlock && !draft) deleteBlock(openBlock);
-          setDraft(null);
-          setOpenId(null);
+          dismissEditor();
         }}
         onSplit={!draft && openBlock ? (at) => splitOpenBlock(openBlock, at) : undefined}
         onInsertBreak={!draft && openBlock ? insertBreakBetween : undefined}
-        onClose={closeEditor}
+        onClose={draft ? dismissEditor : closeEditor}
       />
       <TemplatesDialog
         open={tplOpen} date={date} templates={templates} column={col} floor={floor} isOff={(t) => isExcepted(settings.exceptions, date, t.id)} canSave={col.blocks.length > 0} weekday={weekday}
@@ -670,7 +688,7 @@ export function Day({ date }: { date: string }) {
             events={timedEvents}
             settings={settings}
             atColumnLimit={day.columns.length >= MAX_COLUMNS}
-            calendarStatus={linked.length === 0 ? 'ready' : cal == null ? 'loading' : cal.failed || cal.errors.length > 0 ? 'failed' : 'ready'}
+            calendarStatus={calendarStatus}
             onRetryCalendar={refreshCalendars}
             triggerRef={draftTrigger}
             onApply={applyDraft}

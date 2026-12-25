@@ -9,6 +9,7 @@ import { activeColumn, emptyDay, type Block, type DayDoc, type InboxDoc, type It
 import { refreshSavedDoc, restoreDraft } from '../lib/useDoc';
 import {
   applyScheduleDraft,
+  heldForLater,
   draftRevisionPoint,
   planScheduleDraft,
   type DraftPlacement,
@@ -123,10 +124,6 @@ function DraftWindow({ plan, ready }: { plan: ScheduleDraftPlan; ready: boolean 
       </ul> : <p className="muted">{T.dayFull}</p>}
     </details>
   );
-}
-
-function heldForLater(task: Item, date: string) {
-  return task.waiting || task.someday || (task.start && task.start > date);
 }
 
 function DraftDeadline({ task, date, finish }: { task: Item; date: string; finish?: number }) {

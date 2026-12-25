@@ -14,9 +14,9 @@ import {
 } from './model';
 import { closingTime } from './notify';
 import { blockedBy, isOpen } from './tasks';
-import { ceilDraftStep as ceilStep, DRAFT_STEP as STEP, scheduledDraftEnd, type DraftTaskRef } from './draftEligibility';
+import { ceilDraftStep as ceilStep, compareCandidates, draftTaskBlock, DRAFT_STEP as STEP, scheduledDraftEnd, type DraftTaskRef } from './draftEligibility';
 
-export { collectEligibleDraftTasks, draftRevisionPoint, type DraftTaskRef } from './draftEligibility';
+export { collectEligibleDraftTasks, draftRevisionPoint, draftTaskBlock, heldForLater, openingTasks, tasksThatFit, type DraftTaskRef } from './draftEligibility';
 
 
 export type DraftUnplacedReason =
@@ -106,35 +106,6 @@ interface Candidate {
   ref: DraftTaskRef;
   duration: number;
   blockers: Item[];
-}
-
-function priorityRank(p?: 1 | 5 | 9): number {
-  if (p === 1) return 0;
-  if (p === 5) return 1;
-  if (p === 9) return 2;
-  return 3;
-}
-
-function compareCandidates(a: Candidate, b: Candidate): number {
-  const pa = priorityRank(a.ref.task.priority);
-  const pb = priorityRank(b.ref.task.priority);
-  if (pa !== pb) return pa - pb;
-
-  const da = a.ref.task.due ?? '9999-99-99';
-  const db = b.ref.task.due ?? '9999-99-99';
-  if (da !== db) return da.localeCompare(db);
-
-  const ta = a.ref.task.dueTime ?? '99:99';
-  const tb = b.ref.task.dueTime ?? '99:99';
-  if (ta !== tb) return ta.localeCompare(tb);
-
-  if (a.duration !== b.duration) return b.duration - a.duration;
-
-  const ca = a.ref.task.created ?? '9999';
-  const cb = b.ref.task.created ?? '9999';
-  if (ca !== cb) return ca.localeCompare(cb);
-
-  return a.ref.task.id.localeCompare(b.ref.task.id);
 }
 
 function isFixedAnchor(b: Block, keepExisting: boolean): boolean {
@@ -426,15 +397,9 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
       gaps.splice(gap, 1, ...replacement);
 
       const duration = end - start;
-      const kind: Kind = duration >= deepThreshold ? 'deep' : 'shallow';
-      const block: Block = {
-        id: uid(), start, end, label: task.text, note: '', kind,
-        ...(list === 'day' ? { taskLabel: task.text } : {}),
-        task: list === 'day' ? { id: task.id, list: 'day', day: day ?? date } : { id: task.id, list: 'inbox' },
-        ...(task.tags?.[0] ? { subject: task.tags[0] } : {}),
-      };
+      const block = draftTaskBlock(c.ref, date, start, end, deepThreshold);
       placed.push({
-        task, list, ...(day ? { day } : {}), start, end, duration, kind, block,
+        task, list, ...(day ? { day } : {}), start, end, duration, kind: block.kind, block,
         ...(slots.length > 1 ? { part: { index: i + 1, count: slots.length } } : {}),
       });
     }

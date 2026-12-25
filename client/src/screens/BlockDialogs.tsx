@@ -75,10 +75,10 @@ export function BlockEditor({
   const breakFits = touchingLater ? shiftTouchingBlocks(colBlocks, touchingLater.id, 15, max).ok : false;
   return (
     block && kind && <OverlayDialog className="sheet block-editor-sheet" labelledBy="be-title"
-      title={block.label ? T.editBlock : T.newBlock} onClose={onClose} triggerRef={triggerRef}
+      title={onSave ? T.newBlock : T.editBlock} onClose={onClose} triggerRef={triggerRef}
       form={{ onSubmit: event => { event.preventDefault(); (onSave ?? onClose)(); } }}
       footer={<>
-          <button type="button" className="btn danger" onClick={onDelete}>{T.deleteBlock}</button>
+          {!onSave && <button type="button" className="btn danger" onClick={onDelete}>{T.deleteBlock}</button>}
           <div className="right">{onSave && <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>}<button type="submit" className="btn primary">{onSave ? T.saveBlock : T.done}</button></div>
         </>}>
         {drift && onDrift && <DriftNote drift={drift} onAct={onDrift} />}

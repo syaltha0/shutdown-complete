@@ -1,4 +1,5 @@
-import type { Block, Column, Item, Settings } from './model';
+import { uid, type Block, type Column, type Item, type Settings } from './model';
+import type { Interval } from './layout';
 import { blockedBy, isOpen } from './tasks';
 
 export const DRAFT_STEP = 15;
@@ -9,6 +10,78 @@ export interface DraftTaskRef {
   task: Item;
   list: 'inbox' | 'day';
   day?: string;
+}
+
+function priorityRank(p?: 1 | 5 | 9): number {
+  if (p === 1) return 0;
+  if (p === 5) return 1;
+  if (p === 9) return 2;
+  return 3;
+}
+
+type TimedTask = { ref: DraftTaskRef; duration: number };
+export function compareCandidates(a: TimedTask, b: TimedTask): number {
+  const pa = priorityRank(a.ref.task.priority);
+  const pb = priorityRank(b.ref.task.priority);
+  if (pa !== pb) return pa - pb;
+
+  const da = a.ref.task.due ?? '9999-99-99';
+  const db = b.ref.task.due ?? '9999-99-99';
+  if (da !== db) return da.localeCompare(db);
+
+  const ta = a.ref.task.dueTime ?? '99:99';
+  const tb = b.ref.task.dueTime ?? '99:99';
+  if (ta !== tb) return ta.localeCompare(tb);
+
+  if (a.duration !== b.duration) return b.duration - a.duration;
+
+  const ca = a.ref.task.created ?? '9999';
+  const cb = b.ref.task.created ?? '9999';
+  if (ca !== cb) return ca.localeCompare(cb);
+
+  return a.ref.task.id.localeCompare(b.ref.task.id);
+}
+
+export function heldForLater(task: Item, date: string) {
+  return task.waiting || task.someday || (task.start && task.start > date);
+}
+
+/** These choices schedule one task at a time, so any open prerequisite must already have a block. */
+export function openingTasks(date: string, refs: readonly DraftTaskRef[], allTasks: readonly Item[], blocks: readonly Block[]) {
+  const byId = new Map(allTasks.map(t => [t.id, t]));
+  const candidates: (TimedTask & { after: number })[] = [];
+  for (const ref of refs) {
+    const { task } = ref;
+    if (!isOpen(task) || heldForLater(task, date) || !task.text.trim()) continue;
+    if (!task.estimate || !Number.isFinite(task.estimate) || task.estimate < 0) continue;
+    if (scheduledDraftEnd(task, date, blocks) !== undefined) continue;
+    let after = 0;
+    for (const prerequisite of blockedBy(task, byId)) {
+      const end = scheduledDraftEnd(prerequisite, date, blocks);
+      if (end === undefined) { after = Infinity; break; }
+      after = Math.max(after, ceilDraftStep(end));
+    }
+    if (Number.isFinite(after)) candidates.push({ ref, duration: ceilDraftStep(task.estimate), after });
+  }
+  return candidates.sort(compareCandidates);
+}
+
+export function tasksThatFit(candidates: ReturnType<typeof openingTasks>, gap: Interval, now = 0) {
+  const earliest = Math.max(gap.start, ceilDraftStep(now));
+  if (earliest >= gap.end) return [];
+  return candidates.flatMap(({ ref, duration, after }) => {
+    const start = Math.max(earliest, after);
+    return start + duration <= gap.end ? [{ ref, start, end: start + duration }] : [];
+  });
+}
+
+export function draftTaskBlock({ task, list, day }: DraftTaskRef, date: string, start: number, end: number, deepThreshold = 45): Block {
+  return {
+    id: uid(), start, end, label: task.text, note: '', kind: end - start >= deepThreshold ? 'deep' : 'shallow',
+    ...(list === 'day' ? { taskLabel: task.text } : {}),
+    task: list === 'day' ? { id: task.id, list: 'day', day: day ?? date } : { id: task.id, list: 'inbox' },
+    ...(task.tags?.[0] ? { subject: task.tags[0] } : {}),
+  };
 }
 
 export function scheduledDraftEnd(

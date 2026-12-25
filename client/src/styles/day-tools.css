@@ -252,10 +252,19 @@ dialog.focus-room {
 .day-jumps { display: none; }
 .day-gaps p, .day-gaps ul { margin: 0; padding: 0; list-style: none; }
 .day-gaps li + li { border-top: 1px solid var(--rule); }
-.day-gaps li button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 8px; border: 0; border-radius: var(--radius-control); font: inherit; background: transparent; color: var(--text); cursor: pointer; }
+.day-gaps li button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 8px; border: 0; border-radius: var(--radius-control); font: inherit; background: transparent; color: var(--text); cursor: pointer; }
 .day-gaps li button:hover { background: var(--raised); }
-.day-gaps li .muted { margin-inline-start: auto; font-size: var(--fs-small); }
-.day-gaps svg { width: 18px; height: 18px; }
+.day-gaps svg { width: 18px; height: 18px; flex: none; }
+.gap-row { display: flex; align-items: center; gap: 6px; }
+.gap-blank { flex: 1; flex-wrap: wrap; }
+.gap-blank .muted { margin-inline-start: auto; font-size: var(--fs-small); }
+.day-gaps .gap-choices { gap: 4px; font-size: var(--fs-small); }
+.gap-choices[aria-expanded="true"] svg { transform: rotate(180deg); }
+.gap-matches { background: var(--ground); border-radius: var(--radius-control); }
+.gap-task { text-align: left; width: 100%; }
+.gap-task > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.gap-task small { display: block; font-size: var(--fs-small); }
+.gap-task > .num { font-size: var(--fs-small); white-space: nowrap; }
 .day-progress { display: block; height: 3px; margin-block: 8px; border-radius: 2px; background: var(--border); }
 .day-break-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .day-break-action { border: 0; padding: 0; background: none; font: inherit; color: var(--text); text-decoration: underline; cursor: pointer; }
@@ -331,6 +340,7 @@ dialog.focus-room {
 @media (max-width: 600px) { .agenda-tick { min-height: 44px; } }
 
 .block-editor-sheet .row2 > .field:only-child { grid-column: 1 / -1; }
+.block-editor-sheet .overlay-footer .right { display: flex; gap: 8px; margin-inline-start: auto; }
 @media (max-width: 600px) {
   dialog.block-editor-sheet form { padding: 16px 16px 0; }
   dialog.block-editor-sheet .foot { position: sticky; bottom: 0; margin-inline: -16px; padding: 12px 16px; background: var(--surface); border-top: 1px solid var(--border); }

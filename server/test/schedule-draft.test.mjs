@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 
 const { outputFiles } = await build({ entryPoints: ['client/src/lib/scheduleDraft.ts'], bundle: true, platform: 'node', format: 'esm', write: false });
 globalThis.document ??= { documentElement: {} };
-const { planScheduleDraft, applyScheduleDraft, collectEligibleDraftTasks, draftRevisionPoint } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+const { planScheduleDraft, applyScheduleDraft, collectEligibleDraftTasks, draftRevisionPoint, openingTasks, tasksThatFit, draftTaskBlock } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
 
 const date = '2026-12-14';
 // closing 17:00 (setup done, end hour 17)
@@ -14,6 +14,27 @@ const ref = (t) => ({ task: t, list: 'inbox' });
 const block = (id, start, end, extra = {}) => ({ id, start, end, label: id, note: '', kind: 'shallow', ...extra });
 const plan = (over = {}) => planScheduleDraft({ date, from: 540, blocks: [], tasks: [], settings, ...over });
 const overlaps = (a, b) => a.start < b.end && b.start < a.end;
+
+test('single-opening choices respect the clock, grid and last prerequisite finish', () => {
+  const items = [
+    task('pre', 15), task('after', 15, { after: ['pre'] }), task('other', 16, { priority: 1 }),
+    task('held', 15, { waiting: true }), task('someday', 15, { someday: true }),
+    task('future', 15, { start: '2027-01-01' }), task('blocked', 15, { after: ['held'] }),
+    task('completed', 15, { done: true }), task('missing'), task('blank', 15, { text: '  ' }),
+  ];
+  const anchors = [block('a', 510, 525, { task: { id: 'pre', list: 'inbox' } }),
+    block('b', 645, 661, { task: { id: 'pre', list: 'inbox' } })];
+  const choices = openingTasks(date, items.map(ref), items, anchors);
+  const fit = (start, end, now) => tasksThatFit(choices, { start, end }, now).map(x => [x.ref.task.id, x.start, x.end]);
+  assert.deepEqual(fit(540, 585, 541), [['other', 555, 585]]);
+  assert.deepEqual(fit(540, 585, 556), []);
+  assert.deepEqual(fit(540, 585, 585), []);
+  assert.deepEqual(fit(675, 705), [['other', 675, 705], ['after', 675, 690]]);
+  const item = task('day', 45, { tags: ['Design'] });
+  const drafted = draftTaskBlock({ task: item, list: 'day' }, date, 600, 645);
+  assert.deepEqual([drafted.kind, drafted.subject, drafted.taskLabel], ['deep', 'Design', item.text]);
+  assert.deepEqual(drafted.task, { id: 'day', list: 'day', day: date });
+});
 
 test('orders by priority, then due date, then longer first', () => {
   const p = plan({ tasks: [ref(task('low', 30, { priority: 9 })), ref(task('high', 30, { priority: 1 })), ref(task('mid-late', 30, { priority: 5, due: '2026-12-20' })), ref(task('mid-soon', 30, { priority: 5, due: '2026-12-15' }))] });
