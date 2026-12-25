@@ -212,7 +212,12 @@ function SecurityLog() {
   const T = useT(), W = T.securityLog, S = T.settingsUi;
   const [items, setItems] = useState<SecurityEvent[]>([]), [group, setGroup] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState(false), [more, setMore] = useState(false), [shown, setShown] = useState(8);
-  async function load(before?: number, signal?: AbortSignal) {
+  const logRequest = useRef<AbortController | null>(null);
+  async function load(before?: number) {
+    logRequest.current?.abort();
+    const request = new AbortController();
+    logRequest.current = request;
+    const { signal } = request;
     setBusy(true); setError(false);
     try {
       const data = await api.securityLog(group, before, signal);
@@ -221,7 +226,13 @@ function SecurityLog() {
     } catch { if (!signal?.aborted) setError(true); }
     finally { if (!signal?.aborted) setBusy(false); }
   }
-  useEffect(() => { const c = new AbortController(); setItems([]); setShown(8); void load(undefined, c.signal); return () => c.abort(); }, [group]);
+  useEffect(() => {
+    setItems([]);
+    setMore(false);
+    setShown(8);
+    void load();
+    return () => logRequest.current?.abort();
+  }, [group]);
   // one line per event under its day: the time, what happened, and quietly who, from where
   const days: { day: string; events: SecurityEvent[] }[] = [];
   for (const e of items.slice(0, shown)) {
