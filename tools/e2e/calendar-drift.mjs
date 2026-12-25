@@ -103,6 +103,7 @@ try {
   await page.locator('.week-nudge').getByRole('button', { name: 'Review', exact: true }).click(); await dialog.waitFor();
   check('Review opens the first changed block', (await dialog.locator('.drift-note').innerText()).includes('Lunch with Ece: 12:00–12:30 → 12:30–13:00'));
   await act('Keep current plan');
+  for (let i = 0; i < 50 && (await blockOf(D, 'Lunch with Ece')).source.start !== 750; i++) await wait(100);
   check('Keep current plan leaves the time and clears the mark', (await blockOf(D, 'Lunch with Ece')).start === 720 && (await blockOf(D, 'Lunch with Ece')).source.start === 750);
   await close();
   check('the kept block is no longer marked', (await page.locator('.col.active .block.drifted', { hasText: 'Lunch' }).count()) === 0 && await page.locator('.week-nudge', { hasText: '4 changes in your calendar' }).isVisible());

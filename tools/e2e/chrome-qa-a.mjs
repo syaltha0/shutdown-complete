@@ -8,7 +8,7 @@ const shots = 'reports/chrome-qa-a'; mkdirSync(shots, {recursive:true});
 try {
  const api = await demoAccount(client(s.url), {lang:'en'});
  const d = iso(new Date()), w = weekOf(d), monday = new Date(d+'T12:00:00'); monday.setDate(monday.getDate() - (monday.getDay()+6)%7);
- const base = (await api.get('day:2026-11-13')).value;
+ const base = (await api.get('day:' + iso(new Date()))).value;
  for(let i=0;i<7;i++) { const dt=new Date(monday); dt.setDate(dt.getDate()+i); await api.put('day:'+iso(dt), {...base,metrics:{},focus:{active:null,sessions:[]},shutdown:{done:false,at:null,steps:{}}}); }
  const zeroDate=new Date(monday);zeroDate.setDate(zeroDate.getDate()+2);
  const date0=iso(monday), date1=new Date(monday);date1.setDate(date1.getDate()+1);

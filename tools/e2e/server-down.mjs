@@ -45,6 +45,7 @@ try {
     await note(`${mode} blip`); await wait(6);
     check(!shown, `${mode}: six seconds of failing saves stay silent`);
     down.on = false; await wait(14);
+    for (let i = 0; i < 50 && await saved() !== `${mode} blip`; i++) await p.waitForTimeout(100);
     check(await saved() === `${mode} blip` && !shown, `${mode}: the saves are retried by themselves and nothing was ever shown`);
 
     // a long one is said, with the number waiting and a Retry

@@ -45,7 +45,7 @@ try {
  console.log('PASS localized single habit state, archive undo and cancelled in-app deletion');
  await p.goto(s.url+'/tasks');
  const input = p.locator('.tk-add input').first(); await input.fill('QA tomorrow 9 #Missing !1');
- await p.getByText('#Missing list does not exist', {exact:false}).waitFor();
+ await p.getByText('No list named #Missing', {exact:false}).waitFor();
  console.log('PASS unknown list preview');
  await p.setViewportSize({width:390,height:844}); await p.goto(s.url+'/year/2026');
  await p.locator('.year-mobile-month').first().waitFor();

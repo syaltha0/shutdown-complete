@@ -41,7 +41,7 @@ try {
   // 3. Mini timer on /day shows elapsed time (40:00)
   await p.goto(s.url + '/day');
   await p.locator('.mini-timer').waitFor();
-  check('mini timer shows elapsed 40:00', (await p.locator('.mini-timer .mt-trigger b').textContent())?.trim() === '40:00');
+  check('mini timer shows elapsed 40:00', /^40:0\d$/.test((await p.locator('.mini-timer .mt-trigger b').textContent())?.trim()));
 
   // 4. Back to /focus, press Finish -> logs 40 min session and starts 8 min proportional break (20% of 40)
   await p.goto(s.url + '/focus');

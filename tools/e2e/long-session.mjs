@@ -4,7 +4,7 @@ import { createServer as createHttpServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { launch } from '../lib/browser.mjs';
-import { demoAccount } from '../lib/demo.mjs';
+import { demoAccount, iso } from '../lib/demo.mjs';
 import { client, startServer } from '../lib/server.mjs';
 
 const server = await startServer();
@@ -22,7 +22,7 @@ const withBlock = (doc, label) => ({ ...doc, columns: [{ from: null, closedAt: n
 
 try {
   const api = await demoAccount(client(server.url), { lang: 'en' });
-  const base = (await api.get('day:2026-11-13')).value;
+  const base = (await api.get('day:' + iso(new Date()))).value;
   await api.put(from, withBlock(base, 'Existing plan'));
   for (const key of [offlineKey, conflictKey]) await api.put(key, base);
 
