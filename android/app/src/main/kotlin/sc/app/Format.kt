@@ -1,10 +1,13 @@
 package sc.app
 
 import android.content.Context
+import android.icu.text.DateIntervalFormat
+import android.icu.util.DateInterval
 import android.text.format.DateFormat
 import sc.core.date
 import sc.core.str
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -30,8 +33,10 @@ fun dateText(context: Context, date: String, skeleton: String): String =
 
 fun amount(context: Context, v: Double): String = java.text.NumberFormat.getInstance(locale(context)).apply { maximumFractionDigits = 2 }.format(v)
 
-/** "21–27 December 2026" */
-fun rangeText(context: Context, from: String, to: String): String = if (from.take(7) == to.take(7)) "${from.takeLast(2).toInt()}–${dateText(context, to, "dMMMMy")}"
-    else "${dateText(context, from, if (from.take(4) == to.take(4)) "dMMMM" else "dMMMMy")} – ${dateText(context, to, "dMMMMy")}"
+/** "21–27 December 2026", "December 21 – 27, 2026": as the language writes a span of days. */
+fun rangeText(context: Context, from: String, to: String): String {
+    fun noon(d: String) = d.date().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    return DateIntervalFormat.getInstance("dMMMMy", locale(context)).format(DateInterval(noon(from), noon(to)))
+}
 
 fun money(context: Context, v: Double, currency: String): String = java.text.NumberFormat.getCurrencyInstance(locale(context)).apply { runCatching { this.currency = java.util.Currency.getInstance(currency) } }.format(v)

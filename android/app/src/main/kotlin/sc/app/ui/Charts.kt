@@ -60,7 +60,7 @@ import kotlin.math.ceil
             Row(Modifier.fillMaxWidth()) {
                 names.forEachIndexed { i, name ->
                     val words = name + ": " + series.joinToString(", ") { "%.1f %s".format(it.first[i], unit) }
-                    Column(Modifier.weight(1f).then(if (onPick != null) Modifier.clip(MaterialTheme.shapes.extraSmall).clickable { onPick(i) } else Modifier).semantics(mergeDescendants = true) { contentDescription = words }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).then(if (onPick != null) Modifier.clickable { onPick(i) } else Modifier).semantics(mergeDescendants = true) { contentDescription = words }, horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(Modifier.height(height), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             series.forEach { (values, color) -> Box(Modifier.widthIn(max = 18.dp).weight(1f, fill = false).fillMaxWidth(if (names.size > 14) .7f else 1f).padding(horizontal = if (series.size == 1 && names.size < 14) 4.dp else 0.dp).fillMaxHeight((values[i] / top * rise).coerceIn(0f, 1f)).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)).background(color)) }
                         }
