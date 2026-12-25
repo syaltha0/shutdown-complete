@@ -1,4 +1,5 @@
 import { settingMetadata } from '../lib/settingMetadata';
+import { usePhone } from './MiniTimerPrefs';
 import { TimeSelect } from './TimeSelect';
 import { useState } from 'react';
 import { useSettings } from '../App';
@@ -13,6 +14,7 @@ import { SettingRow, Switch, SwitchRow } from './SettingRow';
 export function NotificationSettings() {
   const T = useT(), N = T.notif, W = T.settingsUi;
   const { settings, update } = useSettings();
+  const phone = usePhone();
   const enabled = usePush();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReturnType<typeof pushErrorKey> | null>(null);
@@ -37,15 +39,17 @@ export function NotificationSettings() {
       <Switch aria-labelledby={id} checked={n[key]} onChange={(e) => set({ [key]: e.target.checked })} />
     </SettingRow>
   );
+  const testAction = on && <><button type="button" className="btn" onClick={() => void test()}>{W.pushTest}</button><span role="status">{sent ? T.settingsSuggestions.sent : ''}</span></>;
   return (
     <section className="set-rows notif-panel" aria-labelledby="s-notif" data-state={!supported ? 'unsupported' : blocked ? 'blocked' : on ? 'on' : 'off'}>
       <h3 id="s-notif" className="sr-only" tabIndex={-1}>{N.title}</h3>
       <SettingRow id="s-push" title={settingMetadata()['s-push'].title} about={about} inline
-        body={(blocked || error) && <>
+        body={(blocked || error || (on && phone)) && <>
+          {phone && on && <div className="row-actions">{testAction}</div>}
           {blocked && <details className="set-help"><summary>{N.help}</summary><p>{help}</p><button type="button" className="btn" onClick={() => recheck(v => v + 1)}>{N.recheck}</button></details>}
           {error && <p className="err-line" role="alert">{T[error]}</p>}
         </>}>
-        {on && <><span role="status">{sent ? T.settingsSuggestions.sent : ''}</span><button type="button" className="btn" onClick={() => void test()}>{W.pushTest}</button></>}
+        {!phone && testAction}
         <Switch aria-labelledby="s-push" checked={on} disabled={!supported || blocked || enabled == null || busy} onChange={(e) => void toggle(e.target.checked)} />
       </SettingRow>
       {on && <>

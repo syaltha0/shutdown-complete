@@ -61,7 +61,7 @@ function PlannerSettings() {
         return;
       }
       if (location.pathname === '/settings' && location.hash) history.replaceState(history.state, '', '/settings/' + settingsGroupForSection(id) + location.hash);
-      const row = document.getElementById(id);
+      const row = document.getElementById(id) ?? (id.startsWith('s-notif-') ? document.getElementById('s-push') : null);
       row?.scrollIntoView({ block: 'start' });
       if (location.hash) row?.focus({ preventScroll: true });
     };

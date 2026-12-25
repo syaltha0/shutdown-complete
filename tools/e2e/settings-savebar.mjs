@@ -16,7 +16,7 @@ let passed = 0;
 const check = (name, ok) => { if (!ok) throw new Error(name); passed++; console.log('PASS ' + name); };
 try {
   await page.goto(srv.url + '/personalize');
-  const row = page.locator('section[aria-labelledby="s-capture"] input');
+  const row = page.locator('section[aria-labelledby="s-unified"] input');
   await row.waitFor();
   const original = await row.isChecked();
   const bar = page.locator('.settings-draft-bar');
@@ -24,7 +24,7 @@ try {
   await bar.waitFor();
   check('draft shows bar', await bar.isVisible());
   await page.waitForTimeout(900);
-  check('draft does not persist', (await api.get('settings')).value.phoneQuickCapture !== !original);
+  check('draft does not persist', (await api.get('settings')).value.unifiedTasks !== !original);
   await bar.getByRole('button', { name: 'Sıfırla', exact: true }).click();
   check('reset restores value', await row.isChecked() === original);
   await row.setChecked(!original);

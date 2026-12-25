@@ -35,12 +35,15 @@ try {
       await p.screenshot({ path: `${dir}/${group}-${theme}-${width}.png` });
       if (group === 'personalize') {
         const sw = p.locator('#s-capture-switch');
-        await sw.scrollIntoViewIfNeeded();
-        const box = await sw.boundingBox();
-        assert(box.width >= 44 && box.height >= 44);
-        const checked = await sw.isChecked();
-        await p.locator('label[for=s-capture-switch]').click();
-        assert.equal(await sw.isChecked(), !checked);
+        if (width > 860) assert.equal(await sw.count(), 0);
+        else {
+          await sw.scrollIntoViewIfNeeded();
+          const box = await sw.boundingBox();
+          assert(box.width >= 44 && box.height >= 44);
+          const checked = await sw.isChecked();
+          await p.locator('label[for=s-capture-switch]').click();
+          assert.equal(await sw.isChecked(), !checked);
+        }
         await p.locator('[aria-labelledby=s-features] .set-toggle').click();
         await p.screenshot({ path: `${dir}/features-${theme}-${width}.png` });
         await saveSettings(p);

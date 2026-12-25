@@ -30,7 +30,7 @@ export function SettingsSearch() {
       // the reminders' own rows appear once this device's notifications are on; until then the switch is the way to them
       const row = (document.getElementById(id) ?? (id.startsWith('s-notif-') ? document.getElementById('s-push') : null))?.closest<HTMLElement>('.set-row');
       if (!row) return false;
-      row.scrollIntoView({ block: 'center' }); document.getElementById(id)?.focus({ preventScroll: true });
+      row.scrollIntoView({ block: 'center' }); (document.getElementById(id) ?? row.querySelector<HTMLElement>('input'))?.focus({ preventScroll: true });
       row.classList.add('settings-search-highlight'); window.setTimeout(() => row.classList.remove('settings-search-highlight'), 1500); return true;
     };
     const observer = new MutationObserver(() => { if (reveal()) observer.disconnect(); });

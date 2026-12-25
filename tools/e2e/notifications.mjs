@@ -67,7 +67,7 @@ try {
   const { api, sub, p, c } = A;
   await p.goto(`${s.url}/settings/focus`);
   await p.locator('.notif-panel[data-state="off"]').waitFor();
-  check('off: choices are unavailable until allowed', await p.locator('input[aria-labelledby=s-notif-focus]').isDisabled());
+  check('off: choices are unavailable until allowed', await p.locator('input[aria-labelledby=s-notif-focus]').count() === 0);
   await p.locator('input[aria-labelledby=s-push]:enabled').waitFor();
   check('off: device switch is available', await p.locator('input[aria-labelledby=s-push]').isEnabled());
   await allow(A);
@@ -75,11 +75,12 @@ try {
   check('on: choices enabled', await p.locator('input[aria-labelledby=s-notif-focus]').isEnabled());
   const sw0 = p.locator('input[aria-labelledby=s-notif-focus], input[aria-labelledby=s-notif-morning], input[aria-labelledby=s-notif-evening]'), tm = p.locator('.notif-panel select.time');
   check('defaults: focus on, plans off', await sw0.nth(0).isChecked() && !(await sw0.nth(1).isChecked()) && !(await sw0.nth(2).isChecked()));
-  check('defaults: 08:30 and, with no workday chosen, 17:30', (await tm.nth(0).inputValue()) === '08:30' && (await tm.nth(1).inputValue()) === '17:30');
-  check('times are locked while no plan reminder is on', await tm.first().isDisabled() && await tm.last().isDisabled());
+  check('times are hidden while no plan reminder is on', await tm.count() === 0);
   await sw0.nth(1).check();
-  await tm.nth(0).selectOption('07:45');
+  check('morning alone shows one time', await tm.count() === 1);
   await sw0.nth(2).check();
+  check('defaults: 08:30 and, with no workday chosen, 17:30', (await tm.nth(0).inputValue()) === '08:30' && (await tm.nth(1).inputValue()) === '17:30');
+  await tm.nth(0).selectOption('07:45');
   await tm.nth(1).selectOption('18:15');
   await sw0.nth(0).uncheck();
   await saveSettings(p);
