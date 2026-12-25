@@ -23,8 +23,9 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>Shutdown Complete needs JavaScript to plan your day.</noscript>
+    <!-- the mark until the planner is here (paths from src/lib/mark.ts, look in styles/common.css, carried on by components/Opening.tsx) -->
+    <div id="root"><div class="loading-screen opening" aria-hidden="true"><svg viewBox="0 0 256 256" width="72" height="72" class="mark-svg"><g fill="none" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M144 52H64a20 20 0 0 0-20 20v112a20 20 0 0 0 20 20h112a20 20 0 0 0 20-20v-40" stroke="var(--text)" /><path class="mark-tick" d="M72 124l36 36 106-106" stroke="var(--hue)" pathLength="1" /></g></svg></div></div>
+    <noscript><style>.opening { display: none; }</style>Shutdown Complete needs JavaScript to plan your day.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

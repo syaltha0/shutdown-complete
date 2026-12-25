@@ -57,6 +57,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The opening screen shows the mark ticking itself off; its line of text comes
+  only when opening takes a while.
 - A fresh look on phones: white cards on a grey ground, round and filled controls,
   a larger title at the top of each page instead of the name of the app, and a tab
   bar where adding a task stands out. "More" shows its pages as tiles.

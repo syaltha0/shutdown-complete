@@ -15,6 +15,7 @@ import { dict, getLang, loadLang, setLang, useLang, useT, type Lang } from './li
 import { useA } from './lib/i18n-auth';
 import { offerAction } from './lib/undo';
 import { ScreenLoading } from './components/Common';
+import { Opening } from './components/Opening';
 import { ScreenBoundary } from './components/ScreenBoundary';
 import { canonicalDateId, monthOf, quarterOf, setDateFormat, setDayStart, setTimeFormat, setWeekStart, today, displayWeekOf as weekOf } from './lib/dates';
 import {
@@ -190,7 +191,7 @@ export function App() {
   }, [state, path]);
 
   if (!state && unreachable) return <Unreachable onRetry={load} />;
-  if (!state) return <div className="loading-screen">{useT().loading}</div>;
+  if (!state) return <Opening />;
   // signing in reloads the page, so no document of a previous account stays in memory
   if (!state.user) return <Suspense fallback={<ScreenLoading full label={useA().loading} />}><Auth state={state} onIn={() => { location.href = sessionStorage.getItem('sc-app-sign-in') ? '/app-sign-in' : sessionStorage.getItem('together') ? '/focus' : '/'; }} /></Suspense>;
   if (state.user.mustChange) return <Suspense fallback={<ScreenLoading full label={useA().loading} />}><MustChange user={state.user} source={state.source} /></Suspense>;
@@ -207,8 +208,8 @@ function Unreachable({ onRetry }: { onRetry: () => void }) {
   const T = useT();
   useEffect(() => { const t = window.setInterval(onRetry, 4000); return () => window.clearInterval(t); }, []);
   return (
-    <div className="loading-screen" role="alert">
-      <div className="unreachable"><p>{T.unreachable}</p><button type="button" className="btn" onClick={onRetry}>{T.retry}</button></div>
+    <div className="loading-screen opening-failed" role="alert">
+      <div className="unreachable"><Mark /><p>{T.unreachable}</p><button type="button" className="btn" onClick={onRetry}>{T.retry}</button></div>
     </div>
   );
 }
@@ -266,7 +267,7 @@ function Planner() {
     setLanguageError(false);
     retryLanguage(n => n + 1);
   }}>{useT().retry}</button></div>;
-  if (!value || applyingLang) return <div className="loading-screen">{useT().loading}</div>;
+  if (!value || applyingLang) return <Opening />;
   // "today" follows the day start chosen in Settings (midnight unless set later)
   setDayStart(value.dayStart ?? 0);
   setWeekStart(value.weekStart);

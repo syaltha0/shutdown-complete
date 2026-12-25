@@ -108,6 +108,21 @@ td a { font-weight: 500; }
   .notice .sync-details-trigger { min-height: 44px; }
 }
 .loading-screen { display: grid; place-items: center; min-height: 60vh; color: var(--muted); }
+/* opening the planner: the mark ticks itself off until the plan is here. index.html paints the same mark before any
+   script runs (components/Opening.tsx takes over from it). Nothing shows on a quick start; the words wait longer still. */
+.opening, .opening-failed { min-height: 100svh; }
+.opening { position: relative; }
+.opening .mark-svg { width: 72px; height: 72px; animation: fade-in 240ms ease 140ms both; }
+.opening .mark-tick { stroke-dasharray: 1 1.2; animation: opening-tick 2s var(--ease-out) 140ms infinite both; }
+.opening p { position: absolute; top: calc(50% + 56px); left: 16px; right: 16px; margin: 0; text-align: center; animation: fade-in 400ms ease 1200ms both; }
+.opening-failed .mark-svg { width: 56px; height: 56px; }
+@keyframes opening-tick {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  5% { opacity: 1; }
+  40%, 75% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+:root[data-motion="reduce"] .opening .mark-tick { animation: none; }
 .screen-loading { position: relative; width: 100%; min-width: 0; }
 .screen-loading-body { display: grid; gap: 16px; width: 100%; min-width: 0; align-content: start; }
 .loading-screen.screen-loading { min-height: 100svh; padding: 16px; }
