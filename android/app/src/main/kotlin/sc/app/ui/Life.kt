@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -97,7 +98,7 @@ fun payBill(ui: Ui, context: android.content.Context, due: Due, paid: Boolean) {
                 key(due.bill.id + due.date) {
                     if (i > 0) Rule()
                     val n = daysBetween(today, due.date)
-                    val whenText = dateText(context, due.date, "EEEdMMM") + if (due.paid(today)) "" else " · " + (if (n > 0) stringResource(R.string.w_bills_dueInDays, n) else if (n == 0) stringResource(R.string.today) else stringResource(R.string.w_cdAgo, -n))
+                    val whenText = dateText(context, due.date, "EEEdMMM") + if (due.paid(today)) "" else " · " + (if (n > 0) pluralStringResource(R.plurals.w_bills_dueInDays, n, n) else if (n == 0) stringResource(R.string.today) else pluralStringResource(R.plurals.w_cdAgo, -n, -n))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { TickRow(due.bill.str("name").orEmpty(), due.paid(today), { if (!due.autopaid(today) && due.date >= cutoff) payBill(ui, context, due, !due.paid(today)) }, meta = if (due.autopaid(today)) "$whenText · ${stringResource(R.string.w_bills_autopaid)}" else whenText, late = due.overdue(today), onOpen = { editing = due.bill }) }
                         Text(m(due.bill.num("amount") ?: 0.0), style = MaterialTheme.typography.titleSmall)
@@ -194,7 +195,7 @@ fun payBill(ui: Ui, context: android.content.Context, due: Due, paid: Boolean) {
                 R.string.w_routines_templates_1_name to listOf(R.string.w_routines_templates_1_steps_0_text to 2, R.string.w_routines_templates_1_steps_1_text to 3, R.string.w_routines_templates_1_steps_2_text to null),
                 R.string.w_routines_templates_2_name to listOf(R.string.w_routines_templates_2_steps_0_text to 10, R.string.w_routines_templates_2_steps_1_text to 10, R.string.w_routines_templates_2_steps_2_text to 10),
             )
-            starters.forEach { (n, steps) -> Line(stringResource(n), stringResource(R.string.w_routines_stepCount, steps.size), onClick = { editing = obj("id" to uid(), "name" to context.getString(n), "steps" to steps.map { (t, m) -> obj("id" to uid(), "text" to context.getString(t), "minutes" to m) }) }) }
+            starters.forEach { (n, steps) -> Line(stringResource(n), pluralStringResource(R.plurals.w_routines_stepCount, steps.size, steps.size), onClick = { editing = obj("id" to uid(), "name" to context.getString(n), "steps" to steps.map { (t, m) -> obj("id" to uid(), "text" to context.getString(t), "minutes" to m) }) }) }
         }
         if (due.isNotEmpty()) Card(title = stringResource(R.string.w_routines_todayTitle)) {
             val next = due.find { !routineDone(doc, it.id, today) && !late(it) }?.id
@@ -216,7 +217,7 @@ fun payBill(ui: Ui, context: android.content.Context, due: Due, paid: Boolean) {
                         Column(Modifier.weight(1f)) {
                             Text(r.str("name").orEmpty(), style = MaterialTheme.typography.titleMedium)
                             val days = r.ints("days").sorted().joinToString(", ") { dateText(context, addDays("2024-01-01", it), "EEE") }
-                            Small(listOf(stringResource(R.string.w_routines_stepCount, r.rows("steps").size), stringResource(R.string.w_routines_totalMinutes, routineMinutes(r)), days, r.str("time")?.let(::minuteOfTime)?.let { clock(context, it) }.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "))
+                            Small(listOf(pluralStringResource(R.plurals.w_routines_stepCount, r.rows("steps").size, r.rows("steps").size), stringResource(R.string.w_routines_totalMinutes, routineMinutes(r)), days, r.str("time")?.let(::minuteOfTime)?.let { clock(context, it) }.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "))
                         }
                         Menu(stringResource(R.string.more_for, r.str("name").orEmpty()), listOf(stringResource(R.string.w_routines_edit) to { editing = r }, stringResource(R.string.w_routines_addToToday) to {
                             var overlaps = false

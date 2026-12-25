@@ -41,8 +41,8 @@ import java.io.File
 import java.io.IOException
 import kotlin.math.ceil
 
-/** Upright bars, one or two to a name; `goal` draws a dashed line, `marks` a dot under each. */
-@Composable fun Bars(names: List<String>, series: List<Pair<List<Float>, Color>>, unit: String, modifier: Modifier = Modifier, height: Dp = 132.dp, goal: Float? = null, marks: List<Boolean>? = null, onPick: ((Int) -> Unit)? = null) {
+/** Upright bars, one or two to a name; `goal` draws a dashed line, `marks` a dot under each; `spoken` names every bar where only some have room for it. */
+@Composable fun Bars(names: List<String>, series: List<Pair<List<Float>, Color>>, unit: String, modifier: Modifier = Modifier, height: Dp = 132.dp, goal: Float? = null, marks: List<Boolean>? = null, spoken: List<String> = names, onPick: ((Int) -> Unit)? = null) {
     val peak = maxOf(series.maxOf { it.first.maxOrNull() ?: 0f }, goal ?: 0f)
     val top = if (peak <= 1f) 1f else if (peak <= 2f) 2f else (ceil(peak / 2) * 2)
     var shown by remember { mutableStateOf(false) }
@@ -59,7 +59,7 @@ import kotlin.math.ceil
             }
             Row(Modifier.fillMaxWidth()) {
                 names.forEachIndexed { i, name ->
-                    val words = name + ": " + series.joinToString(", ") { "%.1f %s".format(it.first[i], unit) }
+                    val words = spoken[i] + ": " + series.joinToString(", ") { "%.1f %s".format(it.first[i], unit) }
                     Column(Modifier.weight(1f).then(if (onPick != null) Modifier.clickable { onPick(i) } else Modifier).semantics(mergeDescendants = true) { contentDescription = words }, horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(Modifier.height(height), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             series.forEach { (values, color) -> Box(Modifier.widthIn(max = 18.dp).weight(1f, fill = false).fillMaxWidth(if (names.size > 14) .7f else 1f).padding(horizontal = if (series.size == 1 && names.size < 14) 4.dp else 0.dp).fillMaxHeight((values[i] / top * rise).coerceIn(0f, 1f)).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)).background(color)) }

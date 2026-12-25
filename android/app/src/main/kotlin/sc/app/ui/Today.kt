@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -97,7 +98,7 @@ class Hours(settings: JsonObject, day: Doc) {
     val name = { b: JsonObject -> b.str("label").orEmpty().ifEmpty { context.getString(R.string.untitled) } }
     // the one thing to know about this day
     val sub = when {
-        date > today -> if (blocks.isEmpty()) stringResource(R.string.w_nothingBlocked) else stringResource(R.string.w_futureSummary, blocks.size, duration(context, minutesOfKind(day, "deep")))
+        date > today -> if (blocks.isEmpty()) stringResource(R.string.w_nothingBlocked) else pluralStringResource(R.plurals.w_futureSummary, blocks.size, blocks.size, duration(context, minutesOfKind(day, "deep")))
         date < today -> stringResource(R.string.deep_planned, duration(context, minutesOfKind(day, "deep"))) + if (closed(day)) " · " + stringResource(R.string.w_shutdownComplete) else ""
         closed(day) -> stringResource(R.string.w_shutdownComplete)
         blocks.isEmpty() -> stringResource(R.string.w_noBlocksYet)
@@ -213,7 +214,7 @@ class Hours(settings: JsonObject, day: Doc) {
     val auto = ui.settings.str("carryTasks") == "auto"
     if (auto) LaunchedEffect(today) { bring(all) } else Once("carry-$today") { close ->
         val yesterday = left[0].first == addDays(today, -1)
-        Text(stringResource(R.string.w_carryOffer, all.size, if (yesterday) stringResource(R.string.w_yesterday) else dateText(context, left[0].first, "dMMM")))
+        Text(pluralStringResource(R.plurals.w_carryOffer, all.size, all.size, if (yesterday) stringResource(R.string.w_yesterday) else dateText(context, left[0].first, "dMMM")))
         Row(Modifier.padding(top = 10.dp)) { Primary(stringResource(R.string.w_carryBring), ::start); Quiet(stringResource(R.string.w_carryLeave), close, color = ink.muted) }
     }
     if (deciding) DeferDialog(all.filter { (it.int("deferCount") ?: 0) >= 3 }, { deciding = false }) { back, gone -> bring(all.filter { (it.int("deferCount") ?: 0) < 3 }, back, gone) }
@@ -578,12 +579,12 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
     val under = activeBlocks(day).find { it.start < at && it.end > at }
     var bookmark by remember(under?.id) { mutableStateOf(under?.str("resumeNote").orEmpty()) }
     Sheet(onClose, stringResource(R.string.w_reviseTitle)) {
-        Muted(stringResource(R.string.w_reviseBody) + " " + stringResource(R.string.w_columnsLeft, MAX_COLUMNS - day.rows("columns").size - 1))
+        Muted(stringResource(R.string.w_reviseBody) + " " + pluralStringResource(R.plurals.w_columnsLeft, MAX_COLUMNS - day.rows("columns").size - 1, MAX_COLUMNS - day.rows("columns").size - 1))
         TimeStepper(stringResource(R.string.w_redrawFromLabel), at, { at = it }, range = hours.floor + 15..hours.to - 15)
         if (under != null) Field(bookmark, { bookmark = it }, stringResource(R.string.w_resumeNoteLabel))
         Segments(listOf("cut" to stringResource(R.string.w_reviseModes_cut), "shift" to stringResource(R.string.w_reviseModes_shift), "none" to stringResource(R.string.w_reviseModes_none)), mode, { mode = it })
         Small(stringResource(when (mode) { "cut" -> R.string.w_reviseModeHint_cut; "shift" -> R.string.w_reviseModeHint_shift; else -> R.string.w_reviseModeHint_none }))
-        if (mode == "shift") revise(day, at, mode, hours.to).let { Small(stringResource(R.string.w_shiftPreview, it.moved, it.left.size)) }
+        if (mode == "shift") revise(day, at, mode, hours.to).let { Small(pluralStringResource(R.plurals.w_shiftPreview, it.moved, it.moved, it.left.size)) }
         Primary(stringResource(R.string.w_reviseFrom, clock(context, at)), {
             val was = day
             ui.repo.editDay(date) { d ->
@@ -610,15 +611,15 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
             val plan = planTemplate(day, t, hours.floor)
             Text(t.str("name").orEmpty(), style = MaterialTheme.typography.titleSmall)
             val n = plan.count { it.second == Fit.Add }
-            Small(stringResource(R.string.w_tplPreviewSummary, n, plan.size - n))
+            Small(pluralStringResource(R.plurals.w_tplPreviewSummary, n, n, plan.size - n))
             Column { plan.forEach { (b, fit) -> Line(b.str("label").orEmpty().ifEmpty { stringResource(R.string.untitled) }, "${clock(context, b.start)}–${clock(context, b.end)}" + when (fit) { Fit.Add -> ""; Fit.Before -> " · " + stringResource(R.string.w_tplOutcomeBeforeRevision); Fit.Overlap -> " · " + stringResource(R.string.w_tplOutcomeOverlap) }) } }
-            Primary(stringResource(R.string.w_tplConfirmApply, n), { val was = activeBlocks(day); ui.repo.editDay(date) { applyTemplate(it, t, hours.floor) }; onClose(); ui.undo(context.getString(R.string.w_tplApplied, n)) { ui.repo.editDay(date) { d -> changeBlocks(d) { was } } } }, Modifier.fillMaxWidth(), enabled = n > 0)
+            Primary(pluralStringResource(R.plurals.w_tplConfirmApply, n, n), { val was = activeBlocks(day); ui.repo.editDay(date) { applyTemplate(it, t, hours.floor) }; onClose(); ui.undo(context.resources.getQuantityString(R.plurals.w_tplApplied, n, n)) { ui.repo.editDay(date) { d -> changeBlocks(d) { was } } } }, Modifier.fillMaxWidth(), enabled = n > 0)
             Quiet(stringResource(R.string.back), { preview = null })
             return@Sheet
         }
         if (templates.isEmpty()) Muted(stringResource(R.string.w_tplNone))
-        Column { templates.forEach { t -> Line(t.str("name").orEmpty(), stringResource(R.string.w_tplBlocks, t.rows("blocks").size), onClick = { preview = t }) } }
-        if (copies.isNotEmpty()) Column { Text(stringResource(R.string.w_tplFromDayTitle), style = MaterialTheme.typography.titleSmall); copies.forEach { t -> Line(t.str("name").orEmpty(), stringResource(R.string.w_tplBlocks, t.rows("blocks").size), onClick = { preview = t }) } }
+        Column { templates.forEach { t -> Line(t.str("name").orEmpty(), pluralStringResource(R.plurals.w_tplBlocks, t.rows("blocks").size, t.rows("blocks").size), onClick = { preview = t }) } }
+        if (copies.isNotEmpty()) Column { Text(stringResource(R.string.w_tplFromDayTitle), style = MaterialTheme.typography.titleSmall); copies.forEach { t -> Line(t.str("name").orEmpty(), pluralStringResource(R.plurals.w_tplBlocks, t.rows("blocks").size, t.rows("blocks").size), onClick = { preview = t }) } }
         if (activeBlocks(day).isNotEmpty()) {
             Rule()
             Text(stringResource(R.string.w_tplSaveTitle), style = MaterialTheme.typography.titleSmall)
@@ -683,7 +684,7 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
             // a day with nothing on it yet needs no second version
             ui.repo.editDay(date) { d -> if (activeBlocks(d).isEmpty()) changeBlocks(d) { it + draft.placed } else revise(d, maxOf(from, hours.floor + 15), "cut", hours.to).day.let { r -> changeBlocks(r) { it + draft.placed.filter { b -> b.start >= maxOf(from, hours.floor + 15) } } } }
             onClose()
-            ui.undo(context.getString(R.string.w_draftApplied, draft.placed.size)) { ui.repo.editDay(date) { it.with("columns" to was["columns"]) } }
+            ui.undo(context.resources.getQuantityString(R.plurals.w_draftApplied, draft.placed.size, draft.placed.size)) { ui.repo.editDay(date) { it.with("columns" to was["columns"]) } }
         }, Modifier.fillMaxWidth(), enabled = draft.placed.isNotEmpty() && fits)
     }
 }
@@ -744,7 +745,7 @@ fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
                 val steps = t.rows("steps")
                 val waited = t.str("since")?.takeIf { it < date }?.let { daysBetween(it, date) }
                 TickRow(t.str("text").orEmpty(), t.flag("done"), { tickDayTask(ui, date, t) }, onOpen = { open = t.id },
-                    meta = listOfNotNull(if (t.id == day.str("keyTaskId")) "★ " + stringResource(R.string.w_keyTask) else null, t.int("estimate")?.let { duration(context, it) }, if (steps.isEmpty()) null else "${steps.count { it.flag("done") }}/${steps.size}", waited?.let { stringResource(R.string.w_waitingDays, it) }, t.child("card")?.let { stringResource(R.string.w_linkCard) }).joinToString(" · "),
+                    meta = listOfNotNull(if (t.id == day.str("keyTaskId")) "★ " + stringResource(R.string.w_keyTask) else null, t.int("estimate")?.let { duration(context, it) }, if (steps.isEmpty()) null else "${steps.count { it.flag("done") }}/${steps.size}", waited?.let { pluralStringResource(R.plurals.w_waitingDays, it, it) }, t.child("card")?.let { stringResource(R.string.w_linkCard) }).joinToString(" · "),
                     trailing = { Menu(stringResource(R.string.more_for, t.str("text").orEmpty()), listOfNotNull(
                         if (!t.flag("done")) stringResource(R.string.give_time) to { giveTime(ui, context, date, t, "day") } else null,
                         if (!t.flag("done")) stringResource(R.string.to_tomorrow) to { move(t, tomorrow) } else null,

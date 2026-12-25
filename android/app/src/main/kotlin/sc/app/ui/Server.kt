@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -49,11 +50,11 @@ private fun size(context: Context, v: Double?): String {
     val users = s.rows("users")
     val waiting = users.filter { !it.flag("approved") && !it.flag("isAdmin") }
 
-    if (waiting.isNotEmpty()) Card(title = stringResource(R.string.w_auth_waiting, waiting.size)) {
+    if (waiting.isNotEmpty()) Card(title = pluralStringResource(R.plurals.w_auth_waiting, waiting.size, waiting.size)) {
         waiting.forEach { u -> Column(Modifier.padding(vertical = 6.dp)) { Text(u.str("name").orEmpty()); Small(u.str("email").orEmpty()); Row { Quiet(stringResource(R.string.w_auth_approve), { act("users/${u.id}/approve", "POST") }); Quiet(stringResource(R.string.w_auth_decline), { act("users/${u.id}", "DELETE") }, color = ink.negative) } } }
     }
     val requests = s.rows("requests")
-    if (requests.isNotEmpty()) Card(title = stringResource(R.string.w_auth_requestsTitle, requests.size)) {
+    if (requests.isNotEmpty()) Card(title = pluralStringResource(R.plurals.w_auth_requestsTitle, requests.size, requests.size)) {
         Small(stringResource(R.string.w_auth_requestsAbout))
         requests.forEach { q -> Column(Modifier.padding(vertical = 6.dp)) {
             Text(q.str("email").orEmpty()); Small(listOfNotNull(q.str("note")?.ifEmpty { null }, ago(context, q.str("created"))).joinToString(" · "))
@@ -187,7 +188,7 @@ private fun whenText(context: Context, iso: String?): String = millis(iso)?.let 
     if (d.isEmpty()) return Muted(stringResource(R.string.w_serverStatus_checking), Modifier.padding(4.dp))
     val warnings = d.strings("warnings")
     val config = d.child("config") ?: obj()
-    Card(title = if (warnings.isEmpty()) stringResource(R.string.w_serverStatus_allGood) else stringResource(R.string.w_serverStatus_attentionCount, warnings.size), action = stringResource(R.string.w_serverStatus_refresh) to { again++ }) {
+    Card(title = if (warnings.isEmpty()) stringResource(R.string.w_serverStatus_allGood) else pluralStringResource(R.plurals.w_serverStatus_attentionCount, warnings.size, warnings.size), action = stringResource(R.string.w_serverStatus_refresh) to { again++ }) {
         warnings.forEach { w ->
             val (title, about) = when (w) {
                 "backupOld" -> R.string.w_serverStatus_issues_backupOld_title to R.string.w_serverStatus_issues_backupOld_about
@@ -221,11 +222,11 @@ private fun whenText(context: Context, iso: String?): String = millis(iso)?.let 
             if (test != null && ready) Quiet(stringResource(R.string.w_settingsUi_pushTest), { ui.ask(context, tests) { ui.repo.call("api/admin/test-$test", "POST"); ui.say(R.string.w_serverStatus_testSent) } })
         })
         row(R.string.w_serverStatus_email, config.flag("smtp"), null, "email")
-        row(R.string.w_serverStatus_devices, config.flag("vapid"), stringResource(R.string.w_serverStatus_deviceCount, d.int("push") ?: 0), "push")
+        row(R.string.w_serverStatus_devices, config.flag("vapid"), pluralStringResource(R.plurals.w_serverStatus_deviceCount, d.int("push") ?: 0, d.int("push") ?: 0), "push")
         row(R.string.w_serverStatus_appUrlName, config.flag("appUrl"), null, null)
-        @Composable fun links(name: Int, n: Int, errors: Int, count: Int, none: Int) = Line(stringResource(name), if (n == 0) stringResource(none) else "${stringResource(count, n)} · ${if (errors > 0) stringResource(R.string.w_serverStatus_failing, errors) else stringResource(R.string.w_serverStatus_noErrors)}")
-        d.child("nextcloud")?.let { links(R.string.w_serverStatus_nextcloud, it.int("count") ?: 0, it.int("errors") ?: 0, R.string.w_serverStatus_linkCount, R.string.w_serverStatus_noLinks) }
-        d.child("calendars")?.let { links(R.string.w_serverStatus_calendarFeeds, it.int("checked") ?: 0, it.int("errors") ?: 0, R.string.w_serverStatus_feedCount, R.string.w_serverStatus_noFeeds) }
+        @Composable fun links(name: Int, n: Int, errors: Int, count: Int, none: Int) = Line(stringResource(name), if (n == 0) stringResource(none) else "${pluralStringResource(count, n, n)} · ${if (errors > 0) stringResource(R.string.w_serverStatus_failing, errors) else stringResource(R.string.w_serverStatus_noErrors)}")
+        d.child("nextcloud")?.let { links(R.string.w_serverStatus_nextcloud, it.int("count") ?: 0, it.int("errors") ?: 0, R.plurals.w_serverStatus_linkCount, R.string.w_serverStatus_noLinks) }
+        d.child("calendars")?.let { links(R.string.w_serverStatus_calendarFeeds, it.int("checked") ?: 0, it.int("errors") ?: 0, R.plurals.w_serverStatus_feedCount, R.string.w_serverStatus_noFeeds) }
     }
 }
 

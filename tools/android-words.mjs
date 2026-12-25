@@ -4,7 +4,7 @@
 //   node tools/android-words.mjs [--check]        (--check only says whether the files are up to date)
 //   node tools/android-words.mjs --list [filter]  (every name there is, with its English words)
 // A word that takes arguments gets %1$s, %2$s… in their place; R.plurals.w_x holds the forms for one and for many,
-// counted by its first argument.
+// counted by the argument the English words turn on: pass it first, as the quantity.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
@@ -32,16 +32,22 @@ function at(dict, name) {
   return found.get(dict).get(name);
 }
 const holders = (n) => Array.from({ length: n }, (_, i) => `%${i + 1}$s`);
-function text(v, first) {
+function text(v, one = -1) {
   if (typeof v !== 'function') return plain(v).replace(/\n\s*/g, ' ');
   const args = holders(Math.max(v.length, 1));
-  if (first != null) args[0] = first;
+  if (one >= 0) args[one] = 1;
   const s = plain(v(...args));
   if (/NaN|undefined|\[object/.test(s)) throw new Error(`computes with its arguments: ${s}`);
   // a sign of its own must not read as a placeholder
   return s.replace(/%(?!\d\$s)/g, '%%');
 }
-const one = (v) => text(v, 1).replace(/(?<![\d$])1(?!\$)/, '%1$s');
+/** Which argument is counted: the first one whose 1 changes more than the number. */
+const counted = (v) => {
+  const say = (i, n) => plain(v(...Array.from({ length: v.length }, (_, j) => (j === i ? n : 7))));
+  for (let i = 0; i < v.length; i++) if (say(i, 1).replace(/1/g, '5') !== say(i, 5)) return i;
+  return 0;
+};
+const one = (v, i) => text(v, i).replace(/(?<![\d$%])1(?!\$)/, `%${i + 1}$s`);
 const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/[\\'"]/g, '\\$&').replace(/^([@?])/, '\\$1');
 
 if (process.argv.includes('--list')) {
@@ -65,7 +71,7 @@ if (process.argv.includes('--list')) {
         if (v === undefined) throw new Error('no such word');
         if (typeof v === 'object' && !v?.props && !Array.isArray(v)) throw new Error('a group of words');
         lines.push(kind === 'string' ? `    <string name="${name}">${xml(text(v))}</string>`
-          : `    <plurals name="${name}"><item quantity="one">${xml(one(v))}</item><item quantity="other">${xml(text(v))}</item></plurals>`);
+          : `    <plurals name="${name}"><item quantity="one">${xml(one(v, counted(at(words.en, name))))}</item><item quantity="other">${xml(text(v))}</item></plurals>`);
       } catch (e) { failed = true; console.error(`${lang} ${name}: ${e.message}`); }
     }
     const file = join(app, 'res', folder, 'web.xml');

@@ -177,7 +177,7 @@
     <string name="next_at">%1$s: %2$s</string>
     <string name="plan_over">The plan of the day is over.</string>
     <string name="quarter_name">Q%1$s %2$s</string>
-    <string name="closed_n">%1$d days closed</string>
+    <plurals name="closed_n"><item quantity="one">%1$d day closed</item><item quantity="other">%1$d days closed</item></plurals>
     <string name="days_kept">Days that kept their plan</string>
     <string name="remove_of">Remove %1$s</string>
     <string name="view">View</string>

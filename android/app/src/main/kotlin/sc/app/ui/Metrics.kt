@@ -74,7 +74,7 @@ private const val FOCUS = "__focus"
                 // by day while it stays readable: the last four weeks; the weeks before stand below in the table
                 val days = weeks.takeLast(4).flatMap { weekDays(it, ui.weekStart) }
                 val old = ink.control
-                Bars(days.mapIndexed { i, d -> if (i % 7 == 0) dateText(context, d, "dMMM") else "" }, listOf(days.map { (value(it) ?: 0.0).toFloat() } to (if (weeks.size > 0) ink.hue else old)), unit, height = 150.dp, goal = target?.toFloat()) { ui.go("day/${days[it]}") }
+                Bars(days.mapIndexed { i, d -> if (i % 7 == 0) dateText(context, d, "dMMM") else "" }, listOf(days.map { (value(it) ?: 0.0).toFloat() } to (if (weeks.size > 0) ink.hue else old)), unit, height = 150.dp, goal = target?.toFloat(), spoken = days.map { dateText(context, it, "dMMMM") }) { ui.go("day/${days[it]}") }
             }
         }
         if (!check) Card(title = stringResource(R.string.w_byWeekday)) {

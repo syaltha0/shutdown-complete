@@ -131,7 +131,7 @@ fun Modifier.swipe(back: () -> Unit, on: () -> Unit): Modifier = composed {
         if (scroll != null) {
             val away by remember { derivedStateOf { scroll.value > 160 } }
             AnimatedVisibility(away, enter = fadeIn() + slideInVertically { -it }, exit = fadeOut() + slideOutVertically { -it }) {
-                Column(Modifier.fillMaxWidth().background(ink.ground.copy(alpha = .97f)).clearAndSetSemantics {}) {
+                Column(Modifier.fillMaxWidth().background(ink.ground).clearAndSetSemantics {}) {
                     Row(Modifier.height(44.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (ui.deep) IconButton(ui::back) { Icon(Icons.Left, null, tint = ink.text) } else Spacer(Modifier.width(12.dp))
                         Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

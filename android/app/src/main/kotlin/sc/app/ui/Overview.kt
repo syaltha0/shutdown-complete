@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -70,7 +71,7 @@ private fun layoutOf(settings: JsonObject): List<JsonObject> = settings.child("h
         Tool(Icons.Search, stringResource(R.string.w_historySearch_title), { ui.go("search") })
         Menu(stringResource(R.string.w_dayActions), listOf(stringResource(R.string.w_homeEdit_customize) to { editing = true }, stringResource(R.string.w_nav_settings) to { ui.go("settings") }), tint = ink.text)
     }) {
-        if (ui.planner.pending > 0 && ui.planner.link == Link.Offline) Small(stringResource(R.string.w_serverDown, ui.planner.pending), Modifier.padding(start = 4.dp, bottom = 10.dp))
+        if (ui.planner.pending > 0 && ui.planner.link == Link.Offline) Small(pluralStringResource(R.plurals.w_serverDown, ui.planner.pending, ui.planner.pending), Modifier.padding(start = 4.dp, bottom = 10.dp))
         val reviewDay = (ui.settings.int("reviewDay") ?: Math.floorMod(ui.weekStart + 6, 7)) == today.date().dayOfWeek.value % 7
         if (reviewDay) Once("review-$today") { close -> Text(stringResource(R.string.w_review_prompt)); Row(Modifier.padding(top = 10.dp)) { Primary(stringResource(R.string.w_review_open), { ui.go("review/${ui.thisWeek}") }); Quiet(stringResource(R.string.w_weekPlan_later), close, color = ink.muted) } }
         if (cards.isEmpty()) Card { Empty(stringResource(R.string.w_homeEdit_empty), stringResource(R.string.w_homeEdit_customize)) { editing = true } }
@@ -187,7 +188,7 @@ private fun hides(o: JsonObject, part: String) = part in o.strings("hide")
         if (more > 0) Quiet(stringResource(R.string.w_bento_openMore, more), { ui.go("inbox/today") }, color = ink.muted)
         if (open.isEmpty() && listed.isEmpty()) Muted(stringResource(if (own.isEmpty()) R.string.w_bento_tasksReady else R.string.w_bento_allDone), Modifier.padding(vertical = 8.dp))
         if (ui.on("grades") && !hides(o, "grades")) ui.doc("courses").rows("courses").filter { !it.flag("archived") }.flatMap { c -> c.rows("parts").filter { it.num("score") == null && (it.str("date") ?: "9") < today && it.str("date")!! >= addDays(today, -14) }.map { c to it } }.take(3).forEach { (c, p) -> Line("${c.str("name")} · ${p.str("name")}", stringResource(R.string.w_homeOptions_todayParts_grades), onClick = { ui.go("grades/${c.id}") }) }
-        if (!hides(o, "metrics")) ui.settings.rows("metrics").count { !it.flag("archived") && !isHabit(it) && day.child("metrics")?.get(it.id) == null }.let { if (it > 0) Line(stringResource(R.string.w_bento_openMetrics, it), icon = Icons.Metrics, onClick = { ui.go("metrics") }) }
+        if (!hides(o, "metrics")) ui.settings.rows("metrics").count { !it.flag("archived") && !isHabit(it) && day.child("metrics")?.get(it.id) == null }.let { if (it > 0) Line(pluralStringResource(R.plurals.w_bento_openMetrics, it, it), icon = Icons.Metrics, onClick = { ui.go("metrics") }) }
         if (!hides(o, "shutdown")) Line(stringResource(if (closed(day)) R.string.w_shutdownComplete else R.string.w_bento_streakRun), icon = Icons.Power, onClick = { ui.go("shutdown") })
         Adder(stringResource(R.string.w_overviewTasksAdd)) { line -> val p = parseTask(line, emptyList(), today); ui.repo.editDay(today) { d -> d.with("tasks" to d.rows("tasks") + obj("id" to uid(), "text" to (p.str("text") ?: line), "done" to false, "estimate" to p.int("estimate"), "tags" to p["tags"])) } }
     }
@@ -216,7 +217,7 @@ private fun hides(o: JsonObject, part: String) = part in o.strings("hide")
                 }
             }
         }
-        if (all.size > 6) Small(stringResource(R.string.w_bento_habitsMore, all.size - 6))
+        if (all.size > 6) Small(pluralStringResource(R.plurals.w_bento_habitsMore, all.size - 6, all.size - 6))
     }
 }
 
@@ -228,7 +229,7 @@ private fun hides(o: JsonObject, part: String) = part in o.strings("hide")
     Card(Modifier.fillMaxHeight(), title = stringResource(R.string.w_bento_focus), onClick = { ui.go("focus") }) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Ring(if (goal > 0) m / goal.toFloat() else 0f, 96.dp, 8.dp) { Text(duration(context, m), style = MaterialTheme.typography.titleSmall) }
-            Small(if (goal > 0 && m >= goal) stringResource(R.string.w_bento_focusComplete) else if (goal > 0) stringResource(R.string.w_fwGoalLeft, duration(context, goal - m)) else stringResource(R.string.w_bento_focusSessions, day?.child("focus")?.rows("sessions").orEmpty().size), Modifier.padding(top = 10.dp))
+            Small(if (goal > 0 && m >= goal) stringResource(R.string.w_bento_focusComplete) else if (goal > 0) stringResource(R.string.w_fwGoalLeft, duration(context, goal - m)) else pluralStringResource(R.plurals.w_bento_focusSessions, day?.child("focus")?.rows("sessions").orEmpty().size, day?.child("focus")?.rows("sessions").orEmpty().size), Modifier.padding(top = 10.dp))
         }
     }
 }
@@ -350,7 +351,7 @@ fun datesAhead(ui: Ui, days: Int, hide: List<String> = emptyList()): List<Triple
     Card(title = stringResource(R.string.w_homeCards_nextDate), onClick = { ui.go(if (ui.on("countdown")) "countdown" else "month") }) {
         if (next == null) return@Card Muted(stringResource(R.string.w_homeCards_nextDateNone))
         val n = daysBetween(ui.today, next.second!!)
-        Text(if (n == 0) stringResource(R.string.today) else stringResource(R.string.w_homeCards_daysLeft, n), style = MaterialTheme.typography.headlineMedium, color = ink.hue)
+        Text(if (n == 0) stringResource(R.string.today) else pluralStringResource(R.plurals.w_homeCards_daysLeft, n, n), style = MaterialTheme.typography.headlineMedium, color = ink.hue)
         Text(next.first.orEmpty(), Modifier.padding(top = 4.dp)); Small(dateText(context, next.second!!, "EEEEdMMMM"))
     }
 }
@@ -365,7 +366,7 @@ fun datesAhead(ui: Ui, days: Int, hide: List<String> = emptyList()): List<Triple
         if (m == null) return@Card Muted(stringResource(R.string.w_homeCards_metricNoMetrics))
         val v = days.map { ui.planner.doc("day:$it")?.child("metrics")?.num(m.id) }
         if (v.all { it == null }) return@Card Muted(stringResource(R.string.w_homeCards_metricNone))
-        Bars(days.mapIndexed { i, d -> if (i % 7 == 0) dateText(context, d, "dMMM") else "" }, listOf(v.map { (it ?: 0.0).toFloat() } to ink.hue), m.str("unit").orEmpty(), height = 110.dp, goal = m.num("target")?.toFloat())
+        Bars(days.mapIndexed { i, d -> if (i % 7 == 0) dateText(context, d, "dMMM") else "" }, listOf(v.map { (it ?: 0.0).toFloat() } to ink.hue), m.str("unit").orEmpty(), height = 110.dp, goal = m.num("target")?.toFloat(), spoken = days.map { dateText(context, it, "dMMMM") })
         Small("${amount(context, v.filterNotNull().average())} ${m.str("unit").orEmpty()} · ${stringResource(R.string.w_homeCards_metricAverage, n)}", Modifier.padding(top = 8.dp))
     }
 }

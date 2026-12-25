@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -44,7 +45,7 @@ import java.time.LocalDateTime
     NeedDays(ui, days[0], days[6], events = true)
     val done = items.count { it.flag("done") }
     val closed = days.count { closed(ui.planner.doc("day:$it")) }
-    val sub = listOfNotNull(rangeText(context, days[0], days[6]), if (items.isNotEmpty()) stringResource(R.string.done_of, done, items.size) else null, if (id <= thisWeek && closed > 0) stringResource(R.string.closed_n, closed) else null).joinToString(" · ")
+    val sub = listOfNotNull(rangeText(context, days[0], days[6]), if (items.isNotEmpty()) stringResource(R.string.done_of, done, items.size) else null, if (id <= thisWeek && closed > 0) pluralStringResource(R.plurals.closed_n, closed, closed) else null).joinToString(" · ")
     fun to(n: Int) = ui.swap("week/${addWeeks(id, n)}")
     Screen(ui, stringResource(R.string.w_weekN, weekNumber(id)), sub, actions = {
         ViewMenu(ui, "week", if (ui.today in days) ui.today else days[0])
@@ -269,7 +270,7 @@ import java.time.LocalDateTime
                     if (dates.isNotEmpty()) { Text(stringResource(R.string.w_weekPlan_datesThisWeek), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall); dates.forEach { Text("${dateText(context, it.str("date")!!, "dMMM")} · ${it.str("text")}", Modifier.padding(vertical = 2.dp)) } }
                     Text(stringResource(R.string.w_weekPlan_calendarWeek), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall)
                     if (ui.settings.rows("calendars").isEmpty()) Muted(stringResource(R.string.w_weekPlan_noCalendar))
-                    else days.forEach { d -> val e = events[d].orEmpty().filter { !it.flag("allDay") }; Line(dateText(context, d, "EEEE"), trailing = if (e.isEmpty()) "—" else "${stringResource(R.string.w_weekPlan_meetings, e.size)} · ${duration(context, e.sumOf { it.end - it.start })}") }
+                    else days.forEach { d -> val e = events[d].orEmpty().filter { !it.flag("allDay") }; Line(dateText(context, d, "EEEE"), trailing = if (e.isEmpty()) "—" else "${pluralStringResource(R.plurals.w_weekPlan_meetings, e.size, e.size)} · ${duration(context, e.sumOf { it.end - it.start })}") }
                 }
                 2 -> {
                     Muted(stringResource(R.string.w_weekPlan_writeBody), Modifier.padding(bottom = 6.dp))
@@ -361,7 +362,7 @@ import java.time.LocalDateTime
             val sessions = days.map { dayFocus(get(it), ui.settings) }
             Bars(days.map { dateText(context, it, "EEE") }, listOf(planned.map { it / 60f } to ink.control, sessions.map { it / 60f } to ink.hue), unit = stringResource(R.string.unit_h), marks = days.map { closed(get(it)) }) { ui.go("day/${days[it]}") }
             Small("${stringResource(R.string.w_review_planned)} ▪  ${stringResource(R.string.w_review_focusedShort)} ", Modifier.padding(top = 6.dp))
-            totals?.int("revisions")?.takeIf { it > 0 }?.let { Small(stringResource(R.string.w_review_revisions, it), Modifier.padding(top = 6.dp)) }
+            totals?.int("revisions")?.takeIf { it > 0 }?.let { Small(pluralStringResource(R.plurals.w_review_revisions, it, it), Modifier.padding(top = 6.dp)) }
             r?.child("reasons")?.takeIf { it.isNotEmpty() }?.let { x -> Small(stringResource(R.string.w_ledger_weekReasons) + ": " + x.keys.map { k -> "${reasonName(k)} ×${x.int(k)}" }.joinToString(", "), Modifier.padding(top = 6.dp)) }
         }
         val where = r?.rows("focusOn").orEmpty()

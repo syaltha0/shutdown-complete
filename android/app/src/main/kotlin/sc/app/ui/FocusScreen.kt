@@ -268,7 +268,7 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
     val week = weekDays(ui.thisWeek, ui.weekStart).filter { it <= ui.today }.sumOf { dayFocus(ui.planner.doc("day:$it"), ui.settings) }
     Card(title = stringResource(R.string.w_focusFourWeeks)) {
         Facts(duration(context, week) to stringResource(R.string.w_focusStats_week), duration(context, m.filter { it > 0 }.average().toInt()) to stringResource(R.string.w_focusStats_avg), duration(context, m.max()) to stringResource(R.string.w_focusStats_best), modifier = Modifier.padding(bottom = 16.dp))
-        Bars(days.mapIndexed { i, d -> if (i % 7 == 0) dateText(context, d, "dMMM") else "" }, listOf(m.map { it / 60f } to ink.hue), stringResource(R.string.unit_h), goal = goal?.toFloat()) { ui.go("day/${days[it]}") }
+        Bars(days.mapIndexed { i, d -> if (i % 7 == 0) dateText(context, d, "dMMM") else "" }, listOf(m.map { it / 60f } to ink.hue), stringResource(R.string.unit_h), goal = goal?.toFloat(), spoken = days.map { dateText(context, it, "dMMMM") }) { ui.go("day/${days[it]}") }
     }
 }
 

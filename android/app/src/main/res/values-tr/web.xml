@@ -130,10 +130,8 @@
     <string name="w_auth_policyStrong">Güçlü</string>
     <string name="w_auth_policyTitle">Şifre kuralları</string>
     <string name="w_auth_recoveryBody">Telefonunu kaybedersen her kodla bir kez giriş yapabilirsin. Kodları bu cihazın dışında güvenli bir yerde sakla.</string>
-    <string name="w_auth_recoveryLeft">%1$s yedek kod kaldı</string>
     <string name="w_auth_recoveryTitle">Yedek kodlarını sakla</string>
     <string name="w_auth_requestsAbout">Bu kişiler kayıt sayfasından davet istedi. Her davet ilgili e-posta adresine gönderilir, tek kullanımlıktır ve bir hafta geçerlidir.</string>
-    <string name="w_auth_requestsTitle">%1$s kişi davet istiyor</string>
     <string name="w_auth_revoke">İptal et</string>
     <string name="w_auth_saved">Kaydedildi</string>
     <string name="w_auth_sendInvite">Davet gönder</string>
@@ -154,7 +152,6 @@
     <string name="w_auth_usesAny">Sınırsız</string>
     <string name="w_auth_usesFive">5 kez</string>
     <string name="w_auth_usesOne">Bir kez</string>
-    <string name="w_auth_waiting">%1$s hesap onayını bekliyor</string>
     <string name="w_auth_waitingTag">bekliyor</string>
     <string name="w_backup_errors_damaged">Dosya bozuk ya da bu planlayıcının bir yedeği değil.</string>
     <string name="w_backup_errors_not_found">Bu yedek artık yok.</string>
@@ -181,9 +178,7 @@
     <string name="w_bento_focus">Bugünkü odak</string>
     <string name="w_bento_focusComplete">Günlük hedef tamamlandı</string>
     <string name="w_bento_focusOpen">Odağa dön</string>
-    <string name="w_bento_focusSessions">%1$s oturum</string>
     <string name="w_bento_habitsComplete">Bugün tüm alışkanlıklar tamam</string>
-    <string name="w_bento_habitsMore">+%1$s alışkanlık daha</string>
     <string name="w_bento_helloUpNext">Sıradaki</string>
     <string name="w_bento_helloWeekClosed">Kapanış</string>
     <string name="w_bento_helloWeekFocus">Odak</string>
@@ -192,7 +187,6 @@
     <string name="w_bento_left">%1$s kaldı</string>
     <string name="w_bento_noHabits">Başlamak için alışkanlık ekle</string>
     <string name="w_bento_noHistory">Son 12 haftada odak oturumu yok</string>
-    <string name="w_bento_openMetrics">Kaydedilecek %1$s metrik</string>
     <string name="w_bento_openMore">+%1$s görev daha</string>
     <string name="w_bento_recent">Son 7 gün</string>
     <string name="w_bento_recentDays">Son %1$s gün</string>
@@ -225,7 +219,6 @@
     <string name="w_bills_delete">Sil</string>
     <string name="w_bills_deleteMessage">%1$s ve ödeme geçmişi silinecek.</string>
     <string name="w_bills_deleteQuestion">Bu fatura silinsin mi?</string>
-    <string name="w_bills_dueInDays">%1$s gün sonra</string>
     <string name="w_bills_editBill">Faturayı düzenle</string>
     <string name="w_bills_empty">Ne zaman ne kadar ödeyeceğini takip etmek için düzenli bir fatura ya da abonelik ekle.</string>
     <string name="w_bills_endsOn">Bitiş tarihi (isteğe bağlı)</string>
@@ -272,7 +265,6 @@
     <string name="w_byWeek">Haftalara göre</string>
     <string name="w_byWeekday">Haftanın günlerine göre</string>
     <string name="w_calAdd">Takvimi ekle</string>
-    <string name="w_calAdded">Bağlandı. Önümüzdeki 30 günde %1$s etkinlik var.</string>
     <string name="w_calBatchResult">%1$s eklendi; çakışan veya uygun olmayan %2$s olay atlandı.</string>
     <string name="w_calBlockOut">Takvimdekileri plana al (%1$s)</string>
     <string name="w_calChecking">Kontrol ediliyor…</string>
@@ -291,7 +283,6 @@
     <string name="w_calName">Ad</string>
     <string name="w_calNamePh">Dersler</string>
     <string name="w_calPreview">Önizle</string>
-    <string name="w_calPreviewCount">Önümüzdeki 30 günde %1$s etkinlik · Saatler cihazının saat dilimine göre</string>
     <string name="w_calPreviewEmpty">Önizlenecek yeni etkinlik yok.</string>
     <string name="w_calPreviewNamed">Kaynak saat dilimi: %1$s</string>
     <string name="w_calPreviewTreatment_all_day">Tüm gün</string>
@@ -317,9 +308,7 @@
     <string name="w_carryAuto">Otomatik devret</string>
     <string name="w_carryBring">Bugüne devret</string>
     <string name="w_carryLeave">Bırak</string>
-    <string name="w_carryOffer">%2$s %1$s açık görev kaldı.</string>
     <string name="w_carryTitle">Yarım kalan görevler</string>
-    <string name="w_cdAgo">%1$s gün önce</string>
     <string name="w_cdDays">gün kaldı</string>
     <string name="w_cdDelete">Sil</string>
     <string name="w_cdEditTitle">Geri sayımı değiştir</string>
@@ -335,7 +324,6 @@
     <string name="w_cdName">Ne</string>
     <string name="w_cdNamePh">Matematik sınavı, tatil, Ece’nin doğum günü</string>
     <string name="w_cdNew">Yeni geri sayım</string>
-    <string name="w_cdNext">%1$s: %2$s gün kaldı</string>
     <string name="w_cdPassed">Geçenler</string>
     <string name="w_cdPassedMeta">İstediğinde temizle.</string>
     <string name="w_cdPrepare">Hazırlan</string>
@@ -346,7 +334,6 @@
     <string name="w_cdYearly">Her yıl tekrar eder</string>
     <string name="w_checkFinding">%1$s: bu hafta %2$s/%3$s gün</string>
     <string name="w_close">Kapat</string>
-    <string name="w_columnsLeft"> Bugün için %1$s sütun kaldı.</string>
     <string name="w_completeSub">Kapanış tamamlandı (%1$s). Gerisi %2$s gününe kadar bekleyebilir.</string>
     <string name="w_copyLink">Kopyala</string>
     <string name="w_cycleReset">Döngüyü sıfırla</string>
@@ -387,7 +374,6 @@
     <string name="w_dav_lastUsed">en son %1$s kullanıldı</string>
     <string name="w_dav_link">Bağla</string>
     <string name="w_dav_linkedTo">%1$s adresine bağlı</string>
-    <string name="w_dav_listsN">%1$s liste</string>
     <string name="w_dav_madeFor">%1$s için uygulama şifresi:</string>
     <string name="w_dav_makePassword">Uygulama şifresi oluştur</string>
     <string name="w_dav_ncAddress">Nextcloud adresi</string>
@@ -447,7 +433,6 @@
     <string name="w_defaults_metrics_words_name">Yazılan kelime</string>
     <string name="w_defaults_metrics_words_unit">kelime</string>
     <string name="w_deviceOn">%2$s üzerinde %1$s</string>
-    <string name="w_draftApplied">Taslak uygulandı (%1$s blok)</string>
     <string name="w_draftApply">Revizyon olarak uygula</string>
     <string name="w_draftBlocksHeading">Önerilen bloklar</string>
     <string name="w_draftButton">Program taslağı</string>
@@ -478,15 +463,12 @@
     <string name="w_examDaily">Günde çalışma</string>
     <string name="w_examDate">Tarih</string>
     <string name="w_examDays">Çalışılacak günler</string>
-    <string name="w_examDone">%1$s oturum yerleştirildi.</string>
     <string name="w_examFill">Planı görmek için sınavın adını yaz ve bugünden sonraki bir tarihi seç.</string>
     <string name="w_examFrom">En erken</string>
-    <string name="w_examLeft">%1$s gün kaldı</string>
     <string name="w_examName">Sınav</string>
     <string name="w_examNamePh">Fizik finali</string>
     <string name="w_examNone">Bu saatler ve günler içinde sınavdan önce boş zaman yok.</string>
     <string name="w_examPlan">Sınav planla</string>
-    <string name="w_examPreview">%2$s güne %1$s oturum</string>
     <string name="w_examRemove">%1$s sınavını kaldır</string>
     <string name="w_examReplan">Yeniden dağıt</string>
     <string name="w_examReplanTitle">Yeniden dağıt: %1$s</string>
@@ -609,7 +591,6 @@
     <string name="w_friendsNone">Bu sunucuda hesabı olan bir arkadaşını ekle. Birbirinizin odak oturumlarını görebilir ve birlikte oturum başlatabilirsiniz.</string>
     <string name="w_friendsOptions">Seçenekler</string>
     <string name="w_fromInbox">Görevlerinden ekle</string>
-    <string name="w_futureSummary">%1$s blok planlandı · %2$s derin odak</string>
     <string name="w_fwGoalLeft">%1$s kaldı</string>
     <string name="w_goalCheckpoints_add">Ara not ekle</string>
     <string name="w_goalCheckpoints_label">Ara notlar (%1$s)</string>
@@ -771,7 +752,6 @@
     <string name="w_historySearch_title">Arama</string>
     <string name="w_historySearch_undated">Tarihsiz</string>
     <string name="w_homeCards_billsLeft">bu ay ödenecek</string>
-    <string name="w_homeCards_daysLeft">%1$s gün</string>
     <string name="w_homeCards_gradesNone">Ortalamalarını burada görmek için bir ders ekle.</string>
     <string name="w_homeCards_metricAverage">son %1$s günün ortalaması</string>
     <string name="w_homeCards_metricChart">Metrik grafiği</string>
@@ -859,7 +839,6 @@
     <string name="w_kbBgNames_rust">Mavi</string>
     <string name="w_kbBgNames_slate">Arduvaz</string>
     <string name="w_kbBoardPh">Okuma, Yazma, 1. hafta</string>
-    <string name="w_kbBoardsN">%1$s pano</string>
     <string name="w_kbCardTitle">Kart</string>
     <string name="w_kbClear">Temizle</string>
     <string name="w_kbColors_amber">Çerçeve</string>
@@ -923,7 +902,6 @@
     <string name="w_kbProjectDescPh">Ne için, kimler var</string>
     <string name="w_kbProjectTitle">Başlık</string>
     <string name="w_kbProjectTitlePh">Tez, Fizik 101, kulüp sitesi</string>
-    <string name="w_kbProjectsLine">%1$s kişisel · %2$s takım projesi · bir hafta içinde %3$s kart teslim</string>
     <string name="w_kbRemove">Çıkar</string>
     <string name="w_kbRename">Yeniden adlandır</string>
     <string name="w_kbSearch">Metinle filtrele</string>
@@ -1031,16 +1009,12 @@
     <string name="w_metricsTitle">Metrikler</string>
     <string name="w_miniEnds">Bitiş %1$s</string>
     <string name="w_minutesLeft">%1$s kaldı</string>
-    <string name="w_monthCarry_confirm">%1$s hedefi devral</string>
-    <string name="w_monthCarry_done">%1$s hedef devralındı</string>
     <string name="w_monthCarry_help">Bu ay hâlâ önemli olanları seç. Seçmediklerin %1$s ayında kalır.</string>
     <string name="w_monthCarry_leave">Hepsini bırak</string>
     <string name="w_monthCarry_leftBehind">Hedefler geride bırakıldı</string>
-    <string name="w_monthCarry_offer">%1$s ayından %2$s hedef</string>
     <string name="w_monthCarry_title">%1$s ayında yarım kalanlar</string>
     <string name="w_monthDatesLess">Daha az tarih göster</string>
     <string name="w_monthDatesMore">+%1$s daha</string>
-    <string name="w_monthFinding">%1$s/%2$s hedef tamam · %3$s kapanış · %4$s derin odak</string>
     <string name="w_monthNotes">Ayın notları</string>
     <string name="w_monthNotesPh">Bu ay neyle ilgili, neyi korumalı, neyi bırakmalı</string>
     <string name="w_morningTasks_about">Sabah bildirimine bugün teslimi olan görevlerin sayısını ekler.</string>
@@ -1207,9 +1181,7 @@
     <string name="w_quarterByMonth">Aylara göre</string>
     <string name="w_quarterByWeekday">Haftanın günleri</string>
     <string name="w_quarterNoFocus">Bu dönemde henüz odak kaydı yok.</string>
-    <string name="w_quarterStarts">%1$s gün sonra başlıyor</string>
     <string name="w_quarterSummary">Dönem özeti</string>
-    <string name="w_quarterTime">%1$s gün kaldı</string>
     <string name="w_quarterTitle">%2$s, %1$s. çeyrek</string>
     <string name="w_quickCapture_add">Ekle</string>
     <string name="w_quickCapture_preference">Alt çubukta Hafta yerine Ekle</string>
@@ -1269,7 +1241,6 @@
     <string name="w_review_planned">planlanan</string>
     <string name="w_review_prev">Önceki hafta</string>
     <string name="w_review_prompt">Bugün değerlendirme günün. Haftayı kapatmadan önce gözden geçir.</string>
-    <string name="w_review_revisions">Plan bu hafta %1$s kez revize edildi.</string>
     <string name="w_review_shutdowns">Kapanan gün</string>
     <string name="w_review_tasksDone">Biten görev</string>
     <string name="w_review_title">%1$s. haftanın özeti</string>
@@ -1311,7 +1282,6 @@
     <string name="w_routines_scratch">Sıfırdan başla</string>
     <string name="w_routines_skip">Atla</string>
     <string name="w_routines_start">Başlat</string>
-    <string name="w_routines_stepCount">%1$s adım</string>
     <string name="w_routines_stepText">%1$s. adım</string>
     <string name="w_routines_suggestedDays">Önerilen günler</string>
     <string name="w_routines_suggestedTime">Önerilen saat</string>
@@ -1343,7 +1313,6 @@
     <string name="w_schedImport_failed">Dosya okunamadı.</string>
     <string name="w_schedImport_fileHint">Okulun sisteminden ya da bir takvim uygulamasından dışa aktarılmış. İlk iki haftasındaki dersler önerilir.</string>
     <string name="w_schedImport_fileLabel">Bir takvim dosyası (.ics)</string>
-    <string name="w_schedImport_found">%1$s ders bulundu. İstemediklerinin işaretini kaldır.</string>
     <string name="w_schedImport_fromFile">Takvim dosyası</string>
     <string name="w_schedImport_fromText">Tablo yapıştır</string>
     <string name="w_schedImport_kindLabel">Blok türü</string>
@@ -1399,11 +1368,9 @@
     <string name="w_securityLog_more">Daha fazla</string>
     <string name="w_securityLog_settings">Ayarlar</string>
     <string name="w_securityLog_title">Güvenlik günlüğü</string>
-    <string name="w_serverDown">Sunucuya ulaşılamıyor · %1$s değişiklik bekliyor</string>
     <string name="w_serverStatus_accounts">Hesaplar</string>
     <string name="w_serverStatus_allGood">Her şey yolunda</string>
     <string name="w_serverStatus_appUrlName">Sunucu web adresi</string>
-    <string name="w_serverStatus_attentionCount">İlgilenilmesi gereken %1$s konu var</string>
     <string name="w_serverStatus_available">%1$s yayımlandı</string>
     <string name="w_serverStatus_backup">Yedekler</string>
     <string name="w_serverStatus_calendarFeeds">Takvim abonelikleri</string>
@@ -1412,14 +1379,12 @@
     <string name="w_serverStatus_dataFolder">Planlayıcı verileri (yedekler dâhil)</string>
     <string name="w_serverStatus_databaseFiles">Veritabanı</string>
     <string name="w_serverStatus_days">gün</string>
-    <string name="w_serverStatus_deviceCount">%1$s cihaz</string>
     <string name="w_serverStatus_devices">Cihaz bildirimleri</string>
     <string name="w_serverStatus_disk">Sunucu diski</string>
     <string name="w_serverStatus_diskUse">%1$s dolu · %2$s boş (toplam %3$s)</string>
     <string name="w_serverStatus_download">İndir</string>
     <string name="w_serverStatus_email">E-posta</string>
     <string name="w_serverStatus_failing">%1$s hatalı</string>
-    <string name="w_serverStatus_feedCount">%1$s abonelik</string>
     <string name="w_serverStatus_hours">sa</string>
     <string name="w_serverStatus_issues_appUrlMissing_about">APP_URL ayarlanana kadar doğrulama, şifre sıfırlama ve davet e-postaları gönderilmez.</string>
     <string name="w_serverStatus_issues_appUrlMissing_title">Sunucunun web adresi ayarlanmamış</string>
@@ -1434,7 +1399,6 @@
     <string name="w_serverStatus_issues_syncFailed_about">Bazı Nextcloud hesapları ya da takvim abonelikleri güncel değil.</string>
     <string name="w_serverStatus_issues_syncFailed_title">Bazı eşitlemeler başarısız</string>
     <string name="w_serverStatus_last">Son başarılı yedek</string>
-    <string name="w_serverStatus_linkCount">%1$s bağlantı</string>
     <string name="w_serverStatus_mailFailed">E-posta gönderilemedi.</string>
     <string name="w_serverStatus_minutes">dk</string>
     <string name="w_serverStatus_next">Sonraki yedek</string>
@@ -1555,7 +1519,6 @@
     <string name="w_shareFocus">Arkadaşlarım odakta olduğumu görsün</string>
     <string name="w_shareLabel">ve bloğumun adını da</string>
     <string name="w_shareLabelOff">Önce yukarıdaki seçeneği aç.</string>
-    <string name="w_shiftPreview">%1$s blok kayar, %2$s blok güne sığmaz ve görevlere eklenir.</string>
     <string name="w_shortLen">Kısa mola</string>
     <string name="w_showOnline">Beni çevrim içi göster</string>
     <string name="w_shutdownComplete">Kapanış tamamlandı</string>
@@ -1581,7 +1544,6 @@
     <string name="w_starterDay_offer">Örnek bir günle başla</string>
     <string name="w_startsAt">Başlangıç</string>
     <string name="w_stepN">%1$s. adım</string>
-    <string name="w_stepsChip">%2$s adımın %1$s tanesi bitti</string>
     <string name="w_stepsDone">%1$s/%2$s adım tamam · bugün %3$s görev hâlâ açık</string>
     <string name="w_stillOpen">Yarım kalanlar</string>
     <string name="w_stop">Durdur</string>
@@ -1656,16 +1618,12 @@
     <string name="w_tkColour">Renk</string>
     <string name="w_tkCreated">%1$s yazıldı</string>
     <string name="w_tkDatedN">%1$s görevin teslim tarihi değişti</string>
-    <string name="w_tkDaysN">%1$s gün</string>
     <string name="w_tkDecisionApply">Kararları uygula</string>
     <string name="w_tkDeferred">Bu görev 3 kez ertelendi:</string>
     <string name="w_tkDeleteAll">Sil</string>
     <string name="w_tkDeleteDone">Tamamlananları sil</string>
     <string name="w_tkDeleteList">Listeyi görevleriyle sil</string>
-    <string name="w_tkDeletedN">%1$s görev silindi</string>
-    <string name="w_tkDoneDeleted">Tamamlanan %1$s görev silindi</string>
     <string name="w_tkDoneN">%1$s görev tamamlandı olarak işaretlendi</string>
-    <string name="w_tkDoneTimes">%1$s kez yapıldı</string>
     <string name="w_tkDueTime">Saat</string>
     <string name="w_tkEmptyTrash">Çöpü boşalt</string>
     <string name="w_tkEmpty_all">Açık görev yok. Yukarıya bir ödev, günlük iş veya sonra yapacağın bir görev yaz.</string>
@@ -1743,7 +1701,6 @@
     <string name="w_tkRemindNone">Hatırlatma yok</string>
     <string name="w_tkRename">Ad</string>
     <string name="w_tkReopenDone">Tamamlananları yeniden aç</string>
-    <string name="w_tkReopenedN">%1$s görev yeniden açıldı</string>
     <string name="w_tkRepeat">Tekrar</string>
     <string name="w_tkRepeats_biweekly">2 haftada bir</string>
     <string name="w_tkRepeats_custom">N günde, haftada ya da ayda bir…</string>
@@ -1785,7 +1742,6 @@
     <string name="w_tkTemplates_target">Hedef liste</string>
     <string name="w_tkTemplates_title">Görev şablonları</string>
     <string name="w_tkTimeFilter_any">Tüm süreler</string>
-    <string name="w_tkTimeFilter_matches">%1$s görev eşleşiyor</string>
     <string name="w_tkTimeFilter_missing">Süresi belirsiz</string>
     <string name="w_tkTimeFilter_total">Tahmini toplam %1$s</string>
     <string name="w_tkTimes">, %1$s kez</string>
@@ -1823,10 +1779,7 @@
     <string name="w_togetherLabel">Birlikte</string>
     <string name="w_togetherLink">Davet bağlantısı oluştur</string>
     <string name="w_togetherSent">Davet gönderildi.</string>
-    <string name="w_tplApplied">Şablondan %1$s blok eklendi</string>
     <string name="w_tplApplyNamed">“%1$s” şablonunu uygula</string>
-    <string name="w_tplBlocks">%1$s blok</string>
-    <string name="w_tplConfirmApply">%1$s blok ekle</string>
     <string name="w_tplDays">Şu günlerde öner</string>
     <string name="w_tplDelete">“%1$s” şablonunu sil</string>
     <string name="w_tplFromDayTitle">Başka bir günü kopyala</string>
@@ -1836,7 +1789,6 @@
     <string name="w_tplNone">Henüz şablon yok. Her zamanki gibi bir gün planla, sonra tekrar kullanmak için buraya kaydet.</string>
     <string name="w_tplOutcomeBeforeRevision">Atlandı: revizyon saatinden önce</string>
     <string name="w_tplOutcomeOverlap">Atlandı: mevcut bir blokla çakışıyor</string>
-    <string name="w_tplPreviewSummary">%1$s blok eklenecek, %2$s atlanacak.</string>
     <string name="w_tplSave">Şablonu kaydet</string>
     <string name="w_tplSaveTitle">Bu günü şablon olarak kaydet</string>
     <string name="w_tplSettingsAbout">Sık tekrarlanan günleri şablon olarak kaydet. Örneğin 9’da ders, öğlene kadar derin odak, 18’de koşu. Bir günü Zaman blokları → Şablonlar bölümünden kaydet. Seçtiğin günlerin planı boşsa şablon önerilir.</string>
@@ -1885,7 +1837,6 @@
     <string name="w_values_weekFocus">Bu hafta en çok dikkat edeceğin</string>
     <string name="w_volume">Ses düzeyi</string>
     <string name="w_vsLastWeek">geçen haftanın aynı günlerine göre %1$s</string>
-    <string name="w_waitingDays">%1$s gündür</string>
     <string name="w_wantsFriend">%1$s arkadaş olmak istiyor</string>
     <string name="w_weekAllDone">Bu haftanın planındaki her şey tamam</string>
     <string name="w_weekCalendar_moved">“%1$s” taşındı: %2$s %3$s.</string>
@@ -1910,7 +1861,6 @@
     <string name="w_weekPlan_lookBackBody">Geçen hafta neleri tamamladığına bak. Yarım kalanlardan hangilerinin bu haftaya devredeceğini seç.</string>
     <string name="w_weekPlan_lookUp">Aylık plana, çeyreğe ve takvime bak</string>
     <string name="w_weekPlan_lookUpBody">Haftanı aylık ve çeyreklik planlara göre düzenle. Hedefleri, bu haftanın önemli tarihlerini ve takvimdeki boş zamanı gözden geçir.</string>
-    <string name="w_weekPlan_meetings">%1$s etkinlik</string>
     <string name="w_weekPlan_monthGoals">Bu ay</string>
     <string name="w_weekPlan_noCalendar">Bu haftanın etkinliklerini burada görmek için bir takvim bağla.</string>
     <string name="w_weekPlan_noGoals">Henüz hedef yazılmamış.</string>
@@ -1971,7 +1921,6 @@
     <string name="w_year_addIntention">Yıl niyeti ekle</string>
     <string name="w_year_baseline">%1$s aynı dönem · %2$s derin iş · %3$s odaklı gün · %4$s kapanış</string>
     <string name="w_year_carry">Bitmemiş hedefleri devret</string>
-    <string name="w_year_carryConfirm">%1$s hedefi devret</string>
     <string name="w_year_carryFrom">Kaynak: %1$s</string>
     <string name="w_year_carryHelp">%1$s yılından kalan hedeflerden devretmek istediklerini seç. Hedefler ancak onayladığında kopyalanır.</string>
     <string name="w_year_carryTarget">Hedef çeyrek</string>
@@ -1979,7 +1928,6 @@
     <string name="w_year_change">Gelecek yıl neyi değiştireceğim?</string>
     <string name="w_year_changeGoal">Değiştir</string>
     <string name="w_year_checkin">Değerlendir</string>
-    <string name="w_year_checkinCount">%1$s hedef eklenecek (%2$s)</string>
     <string name="w_year_checkinDone">%1$s tarihinde değerlendirildi</string>
     <string name="w_year_checkinHelp">Her hedefi işaretle. Sen onaylayana kadar sonraki çeyreğe hiçbir şey eklenmez.</string>
     <string name="w_year_checkinTitle">Çeyrek değerlendirmesi</string>
@@ -1988,7 +1936,6 @@
     <string name="w_year_cues_good">Somut bir sonuç ve ona ulaşmana yardımcı olan şey</string>
     <string name="w_year_cues_less">Bırakmak istediğin bir taahhüt ya da alışkanlık</string>
     <string name="w_year_current">Bu yıl</string>
-    <string name="w_year_dayCount">%1$s gün</string>
     <string name="w_year_days">Odaklı gün</string>
     <string name="w_year_drop">Bırak</string>
     <string name="w_year_good">Bu yıl neyi iyi yaptım?</string>
@@ -2006,7 +1953,6 @@
     <string name="w_year_legend_3">1–2 sa</string>
     <string name="w_year_legend_4">2+ sa</string>
     <string name="w_year_less">Neyi daha az yapacağım?</string>
-    <string name="w_year_linkedGoals">%1$s çeyrek hedefi bağlı</string>
     <string name="w_year_monthly">Aylık derin iş</string>
     <string name="w_year_next">Sonraki yıl</string>
     <string name="w_year_nextReview">Sonraki gözden geçirme: %1$s</string>
@@ -2029,4 +1975,58 @@
     <string name="w_year_top">En çok odak alan konular</string>
     <string name="w_yesNo">Evet / hayır</string>
     <string name="w_yesterday">Dünden</string>
+    <plurals name="w_auth_recoveryLeft"><item quantity="one">%1$s yedek kod kaldı</item><item quantity="other">%1$s yedek kod kaldı</item></plurals>
+    <plurals name="w_auth_requestsTitle"><item quantity="one">%1$s kişi davet istiyor</item><item quantity="other">%1$s kişi davet istiyor</item></plurals>
+    <plurals name="w_auth_waiting"><item quantity="one">%1$s hesap onayını bekliyor</item><item quantity="other">%1$s hesap onayını bekliyor</item></plurals>
+    <plurals name="w_bento_focusSessions"><item quantity="one">%1$s oturum</item><item quantity="other">%1$s oturum</item></plurals>
+    <plurals name="w_bento_habitsMore"><item quantity="one">+%1$s alışkanlık daha</item><item quantity="other">+%1$s alışkanlık daha</item></plurals>
+    <plurals name="w_bento_openMetrics"><item quantity="one">Kaydedilecek %1$s metrik</item><item quantity="other">Kaydedilecek %1$s metrik</item></plurals>
+    <plurals name="w_bills_dueInDays"><item quantity="one">Yarın</item><item quantity="other">%1$s gün sonra</item></plurals>
+    <plurals name="w_calAdded"><item quantity="one">Bağlandı. Önümüzdeki 30 günde %1$s etkinlik var.</item><item quantity="other">Bağlandı. Önümüzdeki 30 günde %1$s etkinlik var.</item></plurals>
+    <plurals name="w_calPreviewCount"><item quantity="one">Önümüzdeki 30 günde %1$s etkinlik · Saatler cihazının saat dilimine göre</item><item quantity="other">Önümüzdeki 30 günde %1$s etkinlik · Saatler cihazının saat dilimine göre</item></plurals>
+    <plurals name="w_carryOffer"><item quantity="one">%2$s %1$s açık görev kaldı.</item><item quantity="other">%2$s %1$s açık görev kaldı.</item></plurals>
+    <plurals name="w_cdAgo"><item quantity="one">dün</item><item quantity="other">%1$s gün önce</item></plurals>
+    <plurals name="w_cdNext"><item quantity="one">%1$s: %2$s gün kaldı</item><item quantity="other">%1$s: %2$s gün kaldı</item></plurals>
+    <plurals name="w_columnsLeft"><item quantity="one"> Bu, bugünün son sütunu.</item><item quantity="other"> Bugün için %1$s sütun kaldı.</item></plurals>
+    <plurals name="w_dav_listsN"><item quantity="one">%1$s liste</item><item quantity="other">%1$s liste</item></plurals>
+    <plurals name="w_draftApplied"><item quantity="one">Taslak uygulandı (%1$s blok)</item><item quantity="other">Taslak uygulandı (%1$s blok)</item></plurals>
+    <plurals name="w_examDone"><item quantity="one">%1$s oturum yerleştirildi.</item><item quantity="other">%1$s oturum yerleştirildi.</item></plurals>
+    <plurals name="w_examLeft"><item quantity="one">%1$s gün kaldı</item><item quantity="other">%1$s gün kaldı</item></plurals>
+    <plurals name="w_examPreview"><item quantity="one">%2$s güne %1$s oturum</item><item quantity="other">%2$s güne %1$s oturum</item></plurals>
+    <plurals name="w_futureSummary"><item quantity="one">%1$s blok planlandı · %2$s derin odak</item><item quantity="other">%1$s blok planlandı · %2$s derin odak</item></plurals>
+    <plurals name="w_homeCards_daysLeft"><item quantity="one">%1$s gün</item><item quantity="other">%1$s gün</item></plurals>
+    <plurals name="w_kbBoardsN"><item quantity="one">%1$s pano</item><item quantity="other">%1$s pano</item></plurals>
+    <plurals name="w_kbProjectsLine"><item quantity="one">%1$s kişisel · %2$s takım projesi · bir hafta içinde %3$s kart teslim</item><item quantity="other">%1$s kişisel · %2$s takım projesi · bir hafta içinde %3$s kart teslim</item></plurals>
+    <plurals name="w_monthCarry_confirm"><item quantity="one">%1$s hedefi devral</item><item quantity="other">%1$s hedefi devral</item></plurals>
+    <plurals name="w_monthCarry_done"><item quantity="one">%1$s hedef devralındı</item><item quantity="other">%1$s hedef devralındı</item></plurals>
+    <plurals name="w_monthCarry_offer"><item quantity="one">%1$s ayından %2$s hedef</item><item quantity="other">%1$s ayından %2$s hedef</item></plurals>
+    <plurals name="w_monthFinding"><item quantity="one">%1$s/%2$s hedef tamam · %3$s kapanış · %4$s derin odak</item><item quantity="other">%1$s/%2$s hedef tamam · %3$s kapanış · %4$s derin odak</item></plurals>
+    <plurals name="w_quarterStarts"><item quantity="one">%1$s gün sonra başlıyor</item><item quantity="other">%1$s gün sonra başlıyor</item></plurals>
+    <plurals name="w_quarterTime"><item quantity="one">%1$s gün kaldı</item><item quantity="other">%1$s gün kaldı</item></plurals>
+    <plurals name="w_review_revisions"><item quantity="one">Plan bu hafta %1$s kez revize edildi.</item><item quantity="other">Plan bu hafta %1$s kez revize edildi.</item></plurals>
+    <plurals name="w_routines_stepCount"><item quantity="one">%1$s adım</item><item quantity="other">%1$s adım</item></plurals>
+    <plurals name="w_schedImport_found"><item quantity="one">%1$s ders bulundu. İstemediklerinin işaretini kaldır.</item><item quantity="other">%1$s ders bulundu. İstemediklerinin işaretini kaldır.</item></plurals>
+    <plurals name="w_serverDown"><item quantity="one">Sunucuya ulaşılamıyor · %1$s değişiklik bekliyor</item><item quantity="other">Sunucuya ulaşılamıyor · %1$s değişiklik bekliyor</item></plurals>
+    <plurals name="w_serverStatus_attentionCount"><item quantity="one">İlgilenilmesi gereken %1$s konu var</item><item quantity="other">İlgilenilmesi gereken %1$s konu var</item></plurals>
+    <plurals name="w_serverStatus_deviceCount"><item quantity="one">%1$s cihaz</item><item quantity="other">%1$s cihaz</item></plurals>
+    <plurals name="w_serverStatus_feedCount"><item quantity="one">%1$s abonelik</item><item quantity="other">%1$s abonelik</item></plurals>
+    <plurals name="w_serverStatus_linkCount"><item quantity="one">%1$s bağlantı</item><item quantity="other">%1$s bağlantı</item></plurals>
+    <plurals name="w_shiftPreview"><item quantity="one">%1$s blok kayar, %2$s blok güne sığmaz ve görevlere eklenir.</item><item quantity="other">%1$s blok kayar, %2$s blok güne sığmaz ve görevlere eklenir.</item></plurals>
+    <plurals name="w_stepsChip"><item quantity="one">%2$s adımın %1$s tanesi bitti</item><item quantity="other">%2$s adımın %1$s tanesi bitti</item></plurals>
+    <plurals name="w_tkDaysN"><item quantity="one">%1$s gün</item><item quantity="other">%1$s gün</item></plurals>
+    <plurals name="w_tkDeletedN"><item quantity="one">%1$s görev silindi</item><item quantity="other">%1$s görev silindi</item></plurals>
+    <plurals name="w_tkDoneDeleted"><item quantity="one">Tamamlanan %1$s görev silindi</item><item quantity="other">Tamamlanan %1$s görev silindi</item></plurals>
+    <plurals name="w_tkDoneTimes"><item quantity="one">%1$s kez yapıldı</item><item quantity="other">%1$s kez yapıldı</item></plurals>
+    <plurals name="w_tkReopenedN"><item quantity="one">%1$s görev yeniden açıldı</item><item quantity="other">%1$s görev yeniden açıldı</item></plurals>
+    <plurals name="w_tkTimeFilter_matches"><item quantity="one">%1$s görev eşleşiyor</item><item quantity="other">%1$s görev eşleşiyor</item></plurals>
+    <plurals name="w_tplApplied"><item quantity="one">Şablondan %1$s blok eklendi</item><item quantity="other">Şablondan %1$s blok eklendi</item></plurals>
+    <plurals name="w_tplBlocks"><item quantity="one">%1$s blok</item><item quantity="other">%1$s blok</item></plurals>
+    <plurals name="w_tplConfirmApply"><item quantity="one">%1$s blok ekle</item><item quantity="other">%1$s blok ekle</item></plurals>
+    <plurals name="w_tplPreviewSummary"><item quantity="one">%1$s blok eklenecek, %2$s atlanacak.</item><item quantity="other">%1$s blok eklenecek, %2$s atlanacak.</item></plurals>
+    <plurals name="w_waitingDays"><item quantity="one">%1$s gündür</item><item quantity="other">%1$s gündür</item></plurals>
+    <plurals name="w_weekPlan_meetings"><item quantity="one">%1$s etkinlik</item><item quantity="other">%1$s etkinlik</item></plurals>
+    <plurals name="w_year_carryConfirm"><item quantity="one">%1$s hedefi devret</item><item quantity="other">%1$s hedefi devret</item></plurals>
+    <plurals name="w_year_checkinCount"><item quantity="one">%1$s hedef eklenecek (%2$s)</item><item quantity="other">%1$s hedef eklenecek (%2$s)</item></plurals>
+    <plurals name="w_year_dayCount"><item quantity="one">%1$s gün</item><item quantity="other">%1$s gün</item></plurals>
+    <plurals name="w_year_linkedGoals"><item quantity="one">%1$s çeyrek hedefi bağlı</item><item quantity="other">%1$s çeyrek hedefi bağlı</item></plurals>
 </resources>

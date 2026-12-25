@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,7 +52,7 @@ import sc.core.*
     fun go(n: Int) = ui.swap("month/${addMonths(id, n)}")
     val now = monthOf(ui.today)
 
-    Screen(ui, dateText(context, "$id-01", "LLLLy").replaceFirstChar { it.titlecase(locale(context)) }, stringResource(R.string.w_monthFinding, goals.count { it.flag("done") }, goals.size, days.count { closed(it) }, duration(context, deep)), actions = {
+    Screen(ui, dateText(context, "$id-01", "LLLLy").replaceFirstChar { it.titlecase(locale(context)) }, pluralStringResource(R.plurals.w_monthFinding, days.count { closed(it) }, goals.count { it.flag("done") }, goals.size, days.count { closed(it) }, duration(context, deep)), actions = {
         ViewMenu(ui, "month", if (id == now) ui.today else "$id-01")
         Stepper2(stringResource(R.string.w_prevMonth), stringResource(R.string.w_nextMonth), { go(-1) }, { go(1) })
     }, swipe = { go(-1) } to { go(1) }) {
@@ -138,18 +139,18 @@ import sc.core.*
     var open by remember { mutableStateOf(false) }
     var dropped by remember { mutableStateOf(setOf<String>()) }
     val name = dateText(context, "$from-01", "LLLL")
-    Card(onClick = { open = true }) { Line(stringResource(R.string.w_monthCarry_offer, name, left.size), end = { }) }
+    Card(onClick = { open = true }) { Line(pluralStringResource(R.plurals.w_monthCarry_offer, left.size, name, left.size), end = { }) }
     if (open) Sheet({ open = false }, stringResource(R.string.w_monthCarry_title, name)) {
         Muted(stringResource(R.string.w_monthCarry_help, name))
         Column { left.forEach { g -> TickRow(g.str("text").orEmpty(), g.id !in dropped, { dropped = if (g.id in dropped) dropped - g.id else dropped + g.id }) } }
         val n = left.size - dropped.size
-        Primary(if (n > 0) stringResource(R.string.w_monthCarry_confirm, n) else stringResource(R.string.w_monthCarry_leave), {
+        Primary(if (n > 0) pluralStringResource(R.plurals.w_monthCarry_confirm, n, n) else stringResource(R.string.w_monthCarry_leave), {
             val added = left.filter { it.id !in dropped }.map { carriedGoal(it, quarterOf("$from-01") == quarterOf("$id-01")) }
             val ids = added.map { it.id }.toSet()
             if (added.isNotEmpty()) ui.repo.edit("month:$id") { it.with("goals" to it.rows("goals") + added) }
             ui.repo.edit("month:$from") { markCarried(it, left.associate { g -> g.id to if (g.id in dropped) "left" else id }) }
             open = false
-            ui.undo(if (n > 0) context.getString(R.string.w_monthCarry_done, n) else context.getString(R.string.w_monthCarry_leftBehind)) {
+            ui.undo(if (n > 0) context.resources.getQuantityString(R.plurals.w_monthCarry_done, n, n) else context.getString(R.string.w_monthCarry_leftBehind)) {
                 ui.repo.edit("month:$id") { m -> m.with("goals" to m.rows("goals").filter { it.id !in ids }) }
                 ui.repo.edit("month:$from") { markCarried(it, left.associate { g -> g.id to null }) }
             }
@@ -235,7 +236,7 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
                     Column(Modifier.weight(1f).clip(MaterialTheme.shapes.extraSmall).clickable(role = Role.Button) { ui.go("month/$m") }.padding(vertical = 6.dp)) { Text(dateText(context, "$m-01", "LLL"), Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.labelLarge); Bar(gone, color = ink.primary) }
                 }
             }
-            Small(if (ui.today < from) stringResource(R.string.w_quarterStarts, daysBetween(ui.today, from)) else if (ui.today <= to) stringResource(R.string.w_quarterTime, daysBetween(ui.today, to)) else "", Modifier.padding(top = 6.dp))
+            Small(if (ui.today < from) pluralStringResource(R.plurals.w_quarterStarts, daysBetween(ui.today, from), daysBetween(ui.today, from)) else if (ui.today <= to) pluralStringResource(R.plurals.w_quarterTime, daysBetween(ui.today, to), daysBetween(ui.today, to)) else "", Modifier.padding(top = 6.dp))
         }
         if (id.endsWith("Q1")) CarryYear(ui, id.take(4), id)
         Card(title = stringResource(R.string.w_seasonFor), trailing = if (goals.isEmpty()) null else "${goals.count { it.flag("done") }}/${goals.size}") {
@@ -295,7 +296,7 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
             }
         }
         val n = choices.values.count { it != "drop" }
-        Small(stringResource(R.string.w_year_checkinCount, n, quarterName(context, next)))
+        Small(pluralStringResource(R.plurals.w_year_checkinCount, n, n, quarterName(context, next)))
         Primary(stringResource(R.string.w_year_confirm), {
             val added = checkinGoals(goals, choices, steps)
             if (added.isNotEmpty()) ui.repo.edit("quarter:$next") { it.with("goals" to it.rows("goals") + added) }
@@ -320,7 +321,7 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
         Muted(stringResource(R.string.w_year_carryHelp, year.toInt() - 1))
         Picker(stringResource(R.string.w_year_carryTarget), (1..4).map { "$year-Q$it" to quarterName(context, "$year-Q$it") }, to, { to = it })
         Column { found.forEach { (q, g) -> TickRow(g.str("text").orEmpty(), g.id in picked, { picked = if (g.id in picked) picked - g.id else picked + g.id }, meta = stringResource(R.string.w_year_carryFrom, quarterName(context, q))) } }
-        Primary(stringResource(R.string.w_year_carryConfirm, picked.size), {
+        Primary(pluralStringResource(R.plurals.w_year_carryConfirm, picked.size, picked.size), {
             val chosen = found.filter { it.second.id in picked }
             ui.repo.edit("quarter:$to") { d -> d.with("goals" to d.rows("goals") + chosen.map { (_, g) -> obj("id" to uid(), "text" to g.str("text").orEmpty().trim(), "done" to false) }) }
             chosen.groupBy({ it.first }, { it.second.id }).forEach { (q, ids) -> ui.repo.edit("quarter:$q") { markCarried(it, ids.associateWith { to }) } }
@@ -366,12 +367,12 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
             Small(stringResource(R.string.w_year_intention))
             Text(intention.ifEmpty { stringResource(R.string.w_year_addIntention) }, style = MaterialTheme.typography.titleMedium, color = if (intention.isEmpty()) ink.muted else ink.text)
             val linked = quarters.sumOf { q -> ui.doc("quarter:$q").rows("goals").count { serves(it, key, "intention") } }
-            if (intention.isNotEmpty()) Small(stringResource(R.string.w_year_linkedGoals, linked), Modifier.padding(top = 4.dp))
+            if (intention.isNotEmpty()) Small(pluralStringResource(R.plurals.w_year_linkedGoals, linked, linked), Modifier.padding(top = 4.dp))
         }
         if (start <= today) Card {
             Facts(duration(context, total) to stringResource(R.string.w_year_heat), focus.count { it.value > 0 }.toString() to stringResource(R.string.w_year_days), hue = true)
             Spacer(Modifier.height(16.dp))
-            Facts(stringResource(R.string.w_year_dayCount, longestStreak(focus.values.map { it > 0 })) to stringResource(R.string.w_year_streak), yearDays(id).count { closed(docs["day:$it"]?.value) }.toString() to stringResource(R.string.w_year_shutdowns))
+            Facts(pluralStringResource(R.plurals.w_year_dayCount, longestStreak(focus.values.map { it > 0 }), longestStreak(focus.values.map { it > 0 })) to stringResource(R.string.w_year_streak), yearDays(id).count { closed(docs["day:$it"]?.value) }.toString() to stringResource(R.string.w_year_shutdowns))
             val was = before.sumOf { dayFocus(it, s) }
             if (was > 0 || before.any { closed(it) }) Small(stringResource(R.string.w_year_baseline, prior, duration(context, was), before.count { dayFocus(it, s) > 0 }, before.count { closed(it) }), Modifier.padding(top = 14.dp))
         }

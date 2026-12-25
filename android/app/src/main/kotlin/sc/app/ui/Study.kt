@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,7 +42,7 @@ fun newExam(ui: Ui, name: String = "", date: String = addDays(ui.today, 14)): Js
     if (exams.isEmpty()) return
     Card(title = stringResource(R.string.w_exams)) {
         exams.forEach { e ->
-            Line(e.str("name").orEmpty(), "${dateText(context, e.str("date")!!, "EEEdMMM")} · ${stringResource(R.string.w_examLeft, daysBetween(ui.today, e.str("date")!!))}", onClick = { onOpen(e) }, end = {
+            Line(e.str("name").orEmpty(), "${dateText(context, e.str("date")!!, "EEEdMMM")} · ${pluralStringResource(R.plurals.w_examLeft, daysBetween(ui.today, e.str("date")!!), daysBetween(ui.today, e.str("date")!!))}", onClick = { onOpen(e) }, end = {
                 Tool(Icons.Close, stringResource(R.string.w_examRemove, e.str("name").orEmpty()), {
                     ui.repo.edit("settings") { s -> s.with("exams" to s.rows("exams").filter { it.id != e.id }) }
                     ui.undo(context.getString(R.string.deleted, e.str("name"))) { ui.repo.edit("settings") { s -> s.with("exams" to s.rows("exams") + e) } }
@@ -79,7 +80,7 @@ fun newExam(ui: Ui, name: String = "", date: String = addDays(ui.today, 14)): Js
         }
         ui.repo.edit("settings") { s -> s.with("exams" to s.rows("exams").filter { it.id != x.id } + x) }
         if (!known) ui.repo.edit("month:${monthOf(date)}") { m -> m.with("dates" to m.rows("dates") + obj("id" to uid(), "date" to date, "text" to x["name"])) }
-        ui.say(context.getString(R.string.w_examDone, p.sittings.size))
+        ui.say(context.resources.getQuantityString(R.plurals.w_examDone, p.sittings.size, p.sittings.size))
         onClose()
     }
     Sheet(onClose, if (known) stringResource(R.string.w_examReplanTitle, exam.str("name").orEmpty()) else stringResource(R.string.w_examTitle)) {
@@ -105,7 +106,7 @@ fun newExam(ui: Ui, name: String = "", date: String = addDays(ui.today, 14)): Js
             plan == null -> Muted(stringResource(R.string.w_examFill))
             plan.sittings.isEmpty() -> Muted(stringResource(R.string.w_examNone))
             else -> Column {
-                Text(stringResource(R.string.w_examPreview, plan.sittings.size, plan.days), style = MaterialTheme.typography.titleSmall)
+                Text(pluralStringResource(R.plurals.w_examPreview, plan.sittings.size, plan.sittings.size, plan.days), style = MaterialTheme.typography.titleSmall)
                 if (plan.crowded) Small(stringResource(R.string.w_examTight))
                 plan.sittings.take(12).forEach { Row(Modifier.padding(vertical = 5.dp)) { Muted("${dateText(context, it.date, "EEEdMMM")} ${clock(context, it.start)}", Modifier.width(150.dp)); Text(it.label) } }
                 if (plan.sittings.size > 12) Small(stringResource(R.string.w_andMore, plan.sittings.size - 12))
@@ -134,7 +135,7 @@ private val KIND = listOf("exam" to R.string.w_cdKinds_exam, "due" to R.string.w
         ui.undo(context.getString(R.string.deleted, c.str("name"))) { ui.repo.edit("settings") { s -> s.with("countdowns" to s.rows("countdowns") + c) } }
     }
     fun add() { editing = obj("id" to uid(), "name" to "", "created" to today) }
-    Screen(ui, stringResource(R.string.w_cdTitle), ahead.firstOrNull()?.let { (c, d) -> stringResource(R.string.w_cdNext, c.str("name").orEmpty(), daysBetween(today, d)) }, actions = { Tool(Icons.Plus, stringResource(R.string.w_cdNew), ::add) }) {
+    Screen(ui, stringResource(R.string.w_cdTitle), ahead.firstOrNull()?.let { (c, d) -> pluralStringResource(R.plurals.w_cdNext, daysBetween(today, d), c.str("name").orEmpty(), daysBetween(today, d)) }, actions = { Tool(Icons.Plus, stringResource(R.string.w_cdNew), ::add) }) {
         if (rows.isEmpty()) Card { Text(stringResource(R.string.w_cdFirst), style = MaterialTheme.typography.titleMedium); Empty(stringResource(R.string.w_cdFirstBody), stringResource(R.string.w_cdNew), ::add) }
         ahead.forEachIndexed { i, (c, d) ->
             val lead = i == 0
@@ -160,7 +161,7 @@ private val KIND = listOf("exam" to R.string.w_cdKinds_exam, "due" to R.string.w
         }
         if (passed.isNotEmpty()) Card(title = stringResource(R.string.w_cdPassed)) {
             Small(stringResource(R.string.w_cdPassedMeta))
-            passed.forEach { (c, d) -> Line(c.str("name").orEmpty(), stringResource(R.string.w_cdAgo, daysBetween(d, today)), end = { Tool(Icons.Close, stringResource(R.string.remove_of, c.str("name").orEmpty()), { remove(c) }, tint = ink.muted) }) }
+            passed.forEach { (c, d) -> Line(c.str("name").orEmpty(), pluralStringResource(R.plurals.w_cdAgo, daysBetween(d, today), daysBetween(d, today)), end = { Tool(Icons.Close, stringResource(R.string.remove_of, c.str("name").orEmpty()), { remove(c) }, tint = ink.muted) }) }
         }
     }
     exam?.let { ExamSheet(ui, it) { exam = null } }

@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,11 +102,11 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
                     IconButton({ ui.repo.edit("boards") { d -> d.with("favorites" to if (on) favorites - p.id else favorites + p.id) } }) { Icon(Icons.Star, stringResource(R.string.w_kbFavorite, p.str("name").orEmpty()), tint = if (on) words else words.copy(alpha = .4f)) }
                 }
                 p.str("description")?.ifBlank { null }?.let { Text(it, color = words.copy(alpha = .85f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                Text(listOfNotNull(stringResource(R.string.w_kbBoardsN, boards.size), if (all > 0) stringResource(R.string.w_kbProgress, boards.sumOf { it.closedCards() }, all) else null, p.rows("members").takeIf { it.isNotEmpty() }?.joinToString(", ") { it.str("name").orEmpty() }).joinToString(" · "), Modifier.padding(top = 10.dp), color = words.copy(alpha = .85f), style = MaterialTheme.typography.bodySmall)
+                Text(listOfNotNull(pluralStringResource(R.plurals.w_kbBoardsN, boards.size, boards.size), if (all > 0) stringResource(R.string.w_kbProgress, boards.sumOf { it.closedCards() }, all) else null, p.rows("members").takeIf { it.isNotEmpty() }?.joinToString(", ") { it.str("name").orEmpty() }).joinToString(" · "), Modifier.padding(top = 10.dp), color = words.copy(alpha = .85f), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
-    Screen(ui, stringResource(R.string.w_nav_boards), stringResource(R.string.w_kbProjectsLine, own.size, shared.size, due.size), actions = {
+    Screen(ui, stringResource(R.string.w_nav_boards), pluralStringResource(R.plurals.w_kbProjectsLine, shared.size, own.size, shared.size, due.size), actions = {
         Menu(stringResource(R.string.w_kbSort), listOf("recent" to R.string.w_kbSorts_recent, "name" to R.string.w_kbSorts_name, "created" to R.string.w_kbSorts_created).map { (k, n) -> (if (sort == k) "✓ " else "") + stringResource(n) to { ui.saveView("projects", "sort" to k) } })
         Tool(Icons.Plus, stringResource(R.string.w_kbCreateProject), { making = false })
     }) {

@@ -421,7 +421,7 @@ private fun hostOf(url: String): String = runCatching { java.net.URI(url.replace
         }
     }
     @Composable fun found(r: JsonObject) = Column(Modifier.padding(top = 8.dp)) {
-        Small(stringResource(R.string.w_calPreviewCount, r.int("upcoming") ?: 0))
+        Small(pluralStringResource(R.plurals.w_calPreviewCount, r.int("upcoming") ?: 0, r.int("upcoming") ?: 0))
         r.rows("preview").forEach { e -> val date = e.str("date").orEmpty().take(10); if (date.length == 10) Row(Modifier.padding(vertical = 3.dp)) { Text(dateText(context, date, "EEEdMMM") + e.int("minute")?.let { " · " + clock(context, it) }.orEmpty(), Modifier.weight(1f)); Small(when (e.str("treatment")) { "unknown" -> stringResource(R.string.w_calPreviewUnknown, e.str("zone").orEmpty()); "named" -> stringResource(R.string.w_calPreviewNamed, e.str("zone").orEmpty()); "all-day" -> stringResource(R.string.w_calPreviewTreatment_all_day); "utc" -> "UTC"; else -> stringResource(R.string.w_calPreviewTreatment_floating) }) } }
         if (r.rows("preview").isEmpty()) Small(stringResource(R.string.w_calPreviewEmpty))
     }
@@ -452,7 +452,7 @@ private fun hostOf(url: String): String = runCatching { java.net.URI(url.replace
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Primary(stringResource(if (busy) R.string.w_calChecking else R.string.w_calAdd), { ask(url) { r ->
                     ui.repo.edit("settings") { it.with("calendars" to it.rows("calendars") + obj("id" to uid(), "name" to name.trim().ifEmpty { hostOf(url) }, "url" to url)) }
-                    ui.say(context.getString(R.string.w_calAdded, r.int("upcoming") ?: 0)); name = ""; url = ""; again++
+                    ui.say(context.resources.getQuantityString(R.plurals.w_calAdded, r.int("upcoming") ?: 0, r.int("upcoming") ?: 0)); name = ""; url = ""; again++
                     ui.repo.needEvents(ui.today, addDays(ui.today, 14), true)
                 } }, enabled = url.isNotBlank() && !busy)
                 Secondary(stringResource(R.string.w_calPreview), { ask(url) { preview = "" to it } }, enabled = url.isNotBlank() && !busy)

@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -69,7 +70,7 @@ fun quarterName(context: Context, q: String): String = context.getString(R.strin
                 if (i > 0) Rule()
                 val steps = it.rows("steps")
                 TickRow(it.str("text").orEmpty(), it.flag("done"), { onChange { l -> l.change(it.id) { x -> x.with("done" to !it.flag("done")) } } },
-                    meta = if (steps.isEmpty()) null else stringResource(R.string.w_stepsChip, steps.count { s -> s.flag("done") }, steps.size), onOpen = { open = it.id })
+                    meta = if (steps.isEmpty()) null else pluralStringResource(R.plurals.w_stepsChip, steps.size, steps.count { s -> s.flag("done") }, steps.size), onOpen = { open = it.id })
                 Box(Modifier.padding(start = 38.dp)) { line(it) }
             }
         }

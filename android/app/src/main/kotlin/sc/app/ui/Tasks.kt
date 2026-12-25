@@ -23,6 +23,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -129,8 +130,8 @@ private val SORT = mapOf("due" to R.string.w_tkSorts_due, "priority" to R.string
         }
         val finished = if (view == "completed") shown else if (doneShown) done else emptyList()
         if (finished.isNotEmpty() && picked == null) Row {
-            Quiet(stringResource(R.string.w_tkReopenDone), { val ids = finished.map { it.id }.toSet(); ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items").map { if (it.id in ids) it.with("done" to false, "doneAt" to null) else it }) }; ui.undo(context.getString(R.string.w_tkReopenedN, ids.size)) { ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items").map { t -> finished.find { it.id == t.id } ?: t }) } } }, color = ink.muted)
-            Quiet(stringResource(R.string.w_tkDeleteDone), { trash(ui, finished, context.getString(R.string.w_tkDoneDeleted, finished.size)) }, color = ink.negative)
+            Quiet(stringResource(R.string.w_tkReopenDone), { val ids = finished.map { it.id }.toSet(); ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items").map { if (it.id in ids) it.with("done" to false, "doneAt" to null) else it }) }; ui.undo(context.resources.getQuantityString(R.plurals.w_tkReopenedN, ids.size, ids.size)) { ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items").map { t -> finished.find { it.id == t.id } ?: t }) } } }, color = ink.muted)
+            Quiet(stringResource(R.string.w_tkDeleteDone), { trash(ui, finished, context.resources.getQuantityString(R.plurals.w_tkDoneDeleted, finished.size, finished.size)) }, color = ink.negative)
         }
         if (picked != null) Spacer(Modifier.height(150.dp))
     }
@@ -324,7 +325,7 @@ private val PRESETS = listOf(
         }
         if (due != null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TimeField(stringResource(R.string.w_tkDueTime), t.str("dueTime")?.let(::minuteOfTime), { m -> set("dueTime" to m?.let(::timeOf), "remind" to if (m == null) null else t.int("remind") ?: if (t.str("dueTime") == null) ui.settings.int("defaultTaskReminder") else null) }, Modifier.weight(1f), clear = true)
-            if (t.str("dueTime") != null) Picker(stringResource(R.string.w_tkRemind), listOf<Pair<Int?, String>>(null to stringResource(R.string.w_tkRemindNone), 0 to stringResource(R.string.w_tkRemindAt)) + (listOf(5, 10, 15, 30, 60, 120, 1440) + listOfNotNull(t.int("remind")?.takeIf { it > 0 })).distinct().sorted().map { it to stringResource(R.string.w_tkRemindBefore, if (it >= 1440) stringResource(R.string.w_tkDaysN, it / 1440) else duration(context, it)) }, t.int("remind"), { set("remind" to it) }, Modifier.weight(1f))
+            if (t.str("dueTime") != null) Picker(stringResource(R.string.w_tkRemind), listOf<Pair<Int?, String>>(null to stringResource(R.string.w_tkRemindNone), 0 to stringResource(R.string.w_tkRemindAt)) + (listOf(5, 10, 15, 30, 60, 120, 1440) + listOfNotNull(t.int("remind")?.takeIf { it > 0 })).distinct().sorted().map { it to stringResource(R.string.w_tkRemindBefore, if (it >= 1440) pluralStringResource(R.plurals.w_tkDaysN, it / 1440, it / 1440) else duration(context, it)) }, t.int("remind"), { set("remind" to it) }, Modifier.weight(1f))
         }
         Column {
             Small(stringResource(R.string.estimate), Modifier.padding(bottom = 4.dp))
@@ -360,7 +361,7 @@ private val PRESETS = listOf(
             r.int("count")?.let { n -> Stepper(stringResource(R.string.w_tkEndCount), n.toString(), { repeat(r.with("count" to maxOf(1, n - 1))) }, { repeat(r.with("count" to minOf(999, n + 1))) }) }
             r.str("until")?.let { d -> DateField(stringResource(R.string.w_tkEndUntil), d, { x -> if (x != null) repeat(r.with("until" to x)) }, clear = false) }
             SwitchRow(stringResource(R.string.w_tkAfter), r.flag("after"), { repeat(r.with("after" to if (it) true else null)) })
-            Small(repeatWords(context, r) + (t.int("doneCount")?.takeIf { it > 0 }?.let { " · " + stringResource(R.string.w_tkDoneTimes, it) } ?: ""))
+            Small(repeatWords(context, r) + (t.int("doneCount")?.takeIf { it > 0 }?.let { " · " + pluralStringResource(R.plurals.w_tkDoneTimes, it, it) } ?: ""))
         }
 
         if (!more) Quiet(stringResource(R.string.more_options), { more = true }, color = ink.muted) else Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -450,7 +451,7 @@ private val PRESETS = listOf(
                     Choice(stringResource(R.string.w_tkStarAll), false) { val star = chosen.any { it.int("priority") != 1 }; bulk(context.getString(if (star) R.string.w_tkStarredN else R.string.w_tkUnstarredN, n)) { it.with("priority" to if (star) 1 else null) } }
                     Choice(stringResource(R.string.w_tkTags), false) { sheet = "tag" }
                     Choice(stringResource(R.string.w_tkTemplates_saveAs), false, onTemplate)
-                    Choice(stringResource(R.string.delete), false) { trash(ui, chosen, context.getString(R.string.w_tkDeletedN, n)); onPicked(emptySet()) }
+                    Choice(stringResource(R.string.delete), false) { trash(ui, chosen, context.resources.getQuantityString(R.plurals.w_tkDeletedN, n, n)); onPicked(emptySet()) }
                 }
             }
         }
@@ -520,7 +521,7 @@ private val PRESETS = listOf(
         Picker(stringResource(R.string.due), listOf(any, "today" to stringResource(R.string.today), "week" to stringResource(R.string.w_tkFilterWeek), "late" to stringResource(R.string.w_tkFilterLate), "none" to stringResource(R.string.w_tkNoDue), "range" to stringResource(R.string.w_tkFilterRange)), f.str("date").orEmpty(), { set("date", it) })
         if (f.str("date") == "range") Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { DateField(stringResource(R.string.w_timeReport_from), f.str("from"), { f = f.with("from" to it) }, Modifier.weight(1f)); DateField(stringResource(R.string.w_timeReport_to), f.str("to"), { f = f.with("to" to it) }, Modifier.weight(1f)) }
         Picker(stringResource(R.string.estimate), listOf<Pair<Int?, String>>(null to stringResource(R.string.w_tkTimeFilter_any), 0 to stringResource(R.string.w_tkTimeFilter_missing)) + (listOf(15, 30, 45, 60, 90, 120) + listOfNotNull(f.int("estimate"))).distinct().sorted().map { it to "≤ ${duration(context, it)}" }, if (f.str("estimate") == "none") 0 else f.int("estimate"), { f = f.with("estimate" to if (it == 0) "none" else it) })
-        Small(stringResource(R.string.w_tkTimeFilter_matches, found.size) + found.sumOf { it.int("estimate") ?: 0 }.let { if (it > 0) " · " + stringResource(R.string.w_tkTimeFilter_total, duration(context, it)) else "" })
+        Small(pluralStringResource(R.plurals.w_tkTimeFilter_matches, found.size, found.size) + found.sumOf { it.int("estimate") ?: 0 }.let { if (it > 0) " · " + stringResource(R.string.w_tkTimeFilter_total, duration(context, it)) else "" })
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (known) Quiet(stringResource(R.string.delete), { ui.repo.edit("inbox") { b -> b.with("filters" to b.rows("filters").filter { it.id != f.id }) }; onClose(); onOpen("all"); ui.undo(context.getString(R.string.w_tkFilterDeleted, first.str("name"))) { ui.repo.edit("inbox") { b -> b.with("filters" to b.rows("filters") + first) } } }, color = ink.negative)
             Spacer(Modifier.weight(1f))

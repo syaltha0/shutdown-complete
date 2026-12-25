@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.serialization.json.JsonObject
 import sc.app.*
@@ -128,7 +129,7 @@ fun billsCsv(context: Context, doc: JsonObject): String = csv(listOf(head(contex
         }
         val list = slots ?: return@Sheet
         if (list.isEmpty()) return@Sheet Text(stringResource(R.string.w_schedImport_nothing), color = ink.negative)
-        Muted(stringResource(R.string.w_schedImport_found, list.size))
+        Muted(pluralStringResource(R.plurals.w_schedImport_found, list.size, list.size))
         val week = weekDays(ui.thisWeek, 1)
         Column { list.forEachIndexed { i, s -> TickRow(s.title, i !in out, { out = if (i in out) out - i else out + i }, "${s.days.joinToString(", ") { dateText(context, week[it], "EEE") }} · ${clock(context, s.start)}–${clock(context, s.end)}") } }
         Picker(stringResource(R.string.w_schedImport_kindLabel), listOf("meeting", "deep", "shallow", "personal").map { it to stringResource(kindName(it)) }, kind, { kind = it })

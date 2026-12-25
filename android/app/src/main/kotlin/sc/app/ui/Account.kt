@@ -164,7 +164,7 @@ private fun deviceName(context: Context, name: String): String = Regex("(Browser
     }
     Card(title = stringResource(R.string.w_settingGroups_security)) {
         Line(stringResource(R.string.w_auth_changePassword), stringResource(R.string.w_settingsUi_passwordAbout), onClick = { open = "password" })
-        Line(stringResource(R.string.w_auth_twoStep), if (me.flag("totp")) stringResource(R.string.w_auth_recoveryLeft, me.int("recoveryLeft") ?: 0) else stringResource(R.string.w_settingsUi_twoStepAbout), stringResource(if (me.flag("totp")) R.string.w_auth_twoOn else R.string.w_auth_twoOff), onClick = { open = if (me.flag("totp")) "two" else "scan" })
+        Line(stringResource(R.string.w_auth_twoStep), if (me.flag("totp")) pluralStringResource(R.plurals.w_auth_recoveryLeft, me.int("recoveryLeft") ?: 0, me.int("recoveryLeft") ?: 0) else stringResource(R.string.w_settingsUi_twoStepAbout), stringResource(if (me.flag("totp")) R.string.w_auth_twoOn else R.string.w_auth_twoOff), onClick = { open = if (me.flag("totp")) "two" else "scan" })
     }
     val keys = (rememberCall(ui, "api/account/passkeys", again = again) as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
     if (keys.isNotEmpty()) Card(title = stringResource(R.string.w_passkeys_title)) {
@@ -318,7 +318,7 @@ private fun deviceName(context: Context, name: String): String = Regex("(Browser
             Secondary(stringResource(R.string.w_settingsUi_setUp), { open = "cloud" }, Modifier.padding(top = 10.dp), enabled = cloud != null)
         } else {
             Text(stringResource(R.string.w_dav_linkedTo, link.str("url").orEmpty()))
-            Small(listOfNotNull(stringResource(R.string.w_dav_as, link.str("username").orEmpty()), stringResource(R.string.w_dav_listsN, link.int("lists") ?: 0), link.str("lastSync")?.let { stringResource(R.string.w_dav_synced, ago(context, it)) }).joinToString(" · "))
+            Small(listOfNotNull(stringResource(R.string.w_dav_as, link.str("username").orEmpty()), pluralStringResource(R.plurals.w_dav_listsN, link.int("lists") ?: 0, link.int("lists") ?: 0), link.str("lastSync")?.let { stringResource(R.string.w_dav_synced, ago(context, it)) }).joinToString(" · "))
             link.str("error")?.let { Small(stringResource(failed(it)), color = ink.negative) }
             link.rows("routes").forEach { l -> SwitchRow(l.str("name").orEmpty(), l.flag("published"), { on -> nextcloud("/lists/${l.id}", "PUT", obj("published" to on)) }, stringResource(R.string.w_dav_publishDirect)) }
             link.rows("history").firstOrNull()?.let { run ->
