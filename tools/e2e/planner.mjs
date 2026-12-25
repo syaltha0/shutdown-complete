@@ -95,9 +95,11 @@ try {
 
   // ---------- shortcuts ----------
   await page.locator('h1').click();
+  const beforeDraft = (await doc(`day:${D}`)).columns.at(-1).blocks.length;
   await page.keyboard.press('n');
   check('N makes a new block on the day', await page.locator('dialog.sheet[open] #be-label').waitFor({ timeout: 3000 }).then(() => true, () => false));
-  await page.locator('dialog.sheet[open]').getByRole('button', { name: /Delete/ }).click();
+  await page.locator('dialog.sheet[open]').getByRole('button', { name: 'Cancel', exact: true }).click();
+  check('cancelling a new block leaves the plan untouched', (await doc(`day:${D}`)).columns.at(-1).blocks.length === beforeDraft);
   await page.locator('h1').click();
   const shortcutOpener = page.locator('button:visible').first();
   await shortcutOpener.focus();
