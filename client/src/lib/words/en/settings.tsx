@@ -77,7 +77,7 @@ export const settings = {
     davAbout: 'Sync tasks with an app on your phone or computer.',
     apiTokensSummary: (n: number) => n ? `${n} API ${s(n, 'token', 'tokens')}` : 'No API tokens',
     apiTokensAbout: 'Scoped bearer tokens for scripts and self-hosted automations.',
-    ncAbout: 'Keep task lists in step with a Nextcloud, both ways.',
+    ncAbout: 'Keep tasks, calendars and time blocks in step with your Nextcloud.', cloudCalendars: 'Nextcloud calendars',
     ncLinked: 'Linked', ncNotLinked: 'Not linked',
     deleteAbout: 'Deletes this account and its whole planner from this server.',
     deleteOpen: 'Delete…',

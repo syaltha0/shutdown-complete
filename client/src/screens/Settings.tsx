@@ -178,6 +178,7 @@ function PlannerSettings() {
 
         <SettingsGroup id="group-calendars" title={T.plannerGroups.calendars}>
           <Calendars />
+          <ActionRow id="s-cloud-calendars" {...settingMetadata()['s-cloud-calendars']} href="/settings/account#a-nc" />
         </SettingsGroup>
 
         <SettingsGroup id="group-data" title={T.plannerGroups.data}>

@@ -45,7 +45,7 @@ Only what you set up:
 - **Published calendar feeds:** whoever has the link sees the planner's blocks (or only busy times). Tasks, bills
   and assessments are included only when the owner turns each one on.
 - **Push services** of the browser maker (Google, Mozilla, Apple) receive encrypted reminders.
-- **Nextcloud**, when a person connects it, receives their tasks.
+- **Nextcloud**, when a person connects it, receives their tasks and, unless that is turned off, their time blocks; events of the calendars they choose are read from it.
 
 - **Metrics**, only if you set `METRICS_TOKEN`: installation totals (accounts, database size, backups, responses by
   status) for your own Prometheus; nothing about any person.

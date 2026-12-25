@@ -1,5 +1,6 @@
 import { confirmAction } from '../components/ConfirmDialog';
 import { useAccount } from '../App';
+import { refreshCalendars, viewerZone } from '../lib/calendar';
 import { useEffect, useState } from 'react';
 import { IconCopy, IconX } from '../components/Icons';
 import { api, ApiError, type ApiTokenScope, type ApiTokensInfo, type DavInfo, type NextcloudLink } from '../lib/api';
@@ -169,12 +170,14 @@ export function Nextcloud() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const { refresh } = useAccount();
   const load = () => { setFailed(false); api.nextcloud().then(setLink).catch(() => setFailed(true)); };
   useEffect(load, []);
   const said = (code: string | null | undefined) => (code ? W.errors[code] ?? W.errors.failed : null);
   const act = (fn: () => Promise<NextcloudLink | null>) => {
     setBusy(true); setError(null);
-    fn().then(setLink).catch((e) => setError(e instanceof ApiError ? e.code : 'failed')).finally(() => setBusy(false));
+    // its calendars show on other screens: they ask again after any change here
+    fn().then((l) => { setLink(l); refresh(); refreshCalendars(); }).catch((e) => setError(e instanceof ApiError ? e.code : 'failed')).finally(() => setBusy(false));
   };
   const host = link ? (() => { try { return new URL(link.url).host; } catch { return link.url; } })() : '';
   return (
@@ -184,6 +187,15 @@ export function Nextcloud() {
       {link === undefined ? <div className="skeleton" style={{ height: 56 }} /> : link ? (
         <div className="dav-linked">
           <p><b>{W.linkedTo(link.url)}</b><small className="num">{W.as(link.username)} · {W.listsN(link.lists)}{link.lastSync ? ` · ${W.synced(ago(link.lastSync))}` : ''}</small></p>
+          <div className="set-subs narrow">
+            <label className="set-sub"><span><b>{W.planSync}</b><small id="a-nc-plan-about">{W.planSyncAbout}</small></span>
+              <Switch aria-label={W.planSync} aria-describedby="a-nc-plan-about" checked={link.plan} disabled={busy} onChange={e => act(() => api.nextcloudChoose({ plan: e.target.checked, timezone: viewerZone() }))} /></label>
+          </div>
+          {link.calendars.length > 0 && <div className="set-subs narrow" role="group" aria-labelledby="a-nc-cals">
+            <p className="set-note"><b id="a-nc-cals">{W.ncCalendars}</b> {W.ncCalendarsAbout}</p>
+            {link.calendars.map(cal => <label className="set-sub" key={cal.id}><b>{cal.name}</b>
+              <Switch aria-label={cal.name} checked={cal.shown} disabled={busy} onChange={e => act(() => api.nextcloudChoose({ id: cal.id, shown: e.target.checked, timezone: viewerZone() }))} /></label>)}
+          </div>}
           <p className="set-note">{W.howItSyncs} {W.duplicateWarning}</p>
           {link.routes.length > 0 && <div className="set-list">{link.routes.map(route => <label className="set-item switch-item" key={route.id}>
             <span><b>{route.name}</b><small>{W.viaNextcloud} · {W.publishDirect}</small></span>
@@ -207,7 +219,7 @@ export function Nextcloud() {
           <div className="row-actions"><button type="button" className="btn" disabled={busy} onClick={() => act(() => api.nextcloudUnlink())}>{W.unlink}</button></div>
         </div>
       ) : (
-        <form className="set-form" onSubmit={(e) => { e.preventDefault(); act(() => api.nextcloudLink({ url: url.trim(), username: user.trim(), password: pw.trim() })); }}>
+        <form className="set-form" onSubmit={(e) => { e.preventDefault(); act(() => api.nextcloudLink({ url: url.trim(), username: user.trim(), password: pw.trim(), timezone: viewerZone() })); }}>
           <div className="set-fields">
             <div className="field grow"><label htmlFor="a-nc-url">{W.ncAddress}</label>
               <input id="a-nc-url" className="input" type="url" inputMode="url" autoComplete="url" placeholder="https://cloud.example.org" value={url} onChange={(e) => setUrl(e.target.value)} /></div>

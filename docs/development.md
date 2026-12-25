@@ -18,7 +18,7 @@ error. `npm run build` also writes brotli and gzip copies of the built scripts a
 ```
 client/   React app (screens, components, the shared document store in lib/useDoc.ts)
 server/   API, accounts, sessions and passkeys (src/index.mjs, db.mjs, auth.mjs, webauthn.mjs, mail.mjs, cli.mjs),
-          CalDAV and Nextcloud sync (caldav.mjs, vtodo.mjs, davsync.mjs), backups, week in review, friends and teams
+          CalDAV and Nextcloud sync (caldav.mjs, vtodo.mjs, davsync.mjs, plansync.mjs), backups, week in review, friends and teams
 deploy/   nginx example
 tools/    recorder, screenshots and browser tests (below)
 ```

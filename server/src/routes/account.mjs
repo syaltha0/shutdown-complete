@@ -232,11 +232,16 @@ export function accountIntegrationRoutes(app, { db, me, uid, fail, body, limited
     if (typeof b.published !== 'boolean' || !syncer.publish(uid(c), c.req.param('id'), b.published)) return fail(c, 'missing', 400);
     return c.json(syncer.status(uid(c)));
   });
+  app.put('/api/account/nextcloud/calendars', async (c) => {
+    if (limited(`nextcloud-choice:${uid(c)}`, 60, 60_000)) return fail(c, 'too-many', 429);
+    if (!syncer.choose(uid(c), await body(c))) return fail(c, 'missing', 400);
+    return c.json(syncer.status(uid(c)));
+  });
   app.put('/api/account/nextcloud', async (c) => {
     if (limited(`nextcloud:${uid(c)}`, 20, 3600_000)) return fail(c, 'too-many', 429);
     const b = await body(c);
     if (!b.url || !b.username || !b.password) return fail(c, 'missing');
-    const r = await syncer.connect(uid(c), { url: b.url, username: String(b.username).trim(), password: String(b.password).trim() }, !!me(c).user.is_admin);
+    const r = await syncer.connect(uid(c), { url: b.url, username: String(b.username).trim(), password: String(b.password).trim(), timezone: b.timezone }, !!me(c).user.is_admin);
     if (r.error) return fail(c, r.error, 400);
     return c.json(syncer.status(uid(c)));
   });

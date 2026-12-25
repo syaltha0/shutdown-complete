@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Nextcloud calendars: the events of the calendars you choose show beside the
+  plan, and time blocks sync both ways with a calendar of their own there.
 - A native Android app (`android/`) with every screen the planner has on a
   phone, offline editing, a home screen widget, exact alarms and tasks added by
   sharing. Built from source for now.

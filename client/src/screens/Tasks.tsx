@@ -18,7 +18,7 @@ import { daySettings, activeColumn, emptyDay, emptyInbox, MAX_COLUMNS, readLegac
 import { api } from '../lib/api';
 import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/draftEligibility';
 import type { DraftReview } from '../components/ScheduleDraftDialog';
-import { refreshCalendars, useCalendar } from '../lib/calendar';
+import { refreshCalendars, useCalendar, useHasCalendars } from '../lib/calendar';
 import { navigate } from '../lib/router';
 import { useSettings } from '../App';
 import { useListSuggestions } from '../components/useListSuggestions';
@@ -471,6 +471,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const [draftLoadError, setDraftLoadError] = useState(false);
   const draftPreviewDate = draftTarget?.date ?? draftDate;
   const { retry: refreshDraftDay } = useDoc<DayDoc>(`day:${draftPreviewDate || today()}`, emptyDay);
+  const hasCalendars = useHasCalendars();
   const draftCalendar = useCalendar(draftPreviewDate, draftPreviewDate, draftStage === 'preview');
   const openDraftPreview = async (date: string) => {
     if (draftLoading) return;
@@ -866,7 +867,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             events={(draftCalendar?.days[draftTarget.date] ?? []).filter((event) => !event.allDay)}
             settings={draftSettings}
             atColumnLimit={draftDay.columns.length >= MAX_COLUMNS}
-            calendarStatus={!settings.calendars?.length ? 'ready' : draftCalendar == null ? 'loading' : draftCalendar.failed || draftCalendar.errors.length > 0 ? 'failed' : 'ready'}
+            calendarStatus={!hasCalendars ? 'ready' : draftCalendar == null ? 'loading' : draftCalendar.failed || draftCalendar.errors.length > 0 ? 'failed' : 'ready'}
             onRetryCalendar={refreshCalendars}
             triggerRef={draftTrigger}
             initialSelectedIds={draftTarget.selectedIds}

@@ -551,7 +551,7 @@ function CalendarEvent({ event: ev, top, height, planned, onEvent }: { event: Ca
       <span className="ct">{ev.title}{planned && <small> {'\u00b7'} {T.calPlanned}</small>}</span><span className="cw num">{clock(ev.start)}{'\u2013'}{clock(ev.end)}</span>
     </button>
     <Pop open={open} onClose={close} title={ev.title} beside>
-      <p>{clock(ev.start)}{'\u2013'}{clock(ev.end)} {'\u00b7'} {settings.calendars?.find((c) => c.id === ev.cal)?.name ?? ev.cal}</p>
+      <p>{clock(ev.start)}{'\u2013'}{clock(ev.end)} {'\u00b7'} {settings.calendars?.find((c) => c.id === ev.cal)?.name ?? ev.calName ?? ev.cal}</p>
       {planned && <p role="status">{T.calAlreadyPlanned}</p>}
       <button type="button" className="btn" onClick={() => { close(); onEvent?.(ev); }}>{T.calMakeBlock}</button>
       <button type="button" className="btn" onClick={() => { close(); onEvent?.(ev, true); }}>{T.calMakeEdit}</button>

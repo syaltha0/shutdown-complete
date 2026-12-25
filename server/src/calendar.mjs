@@ -396,7 +396,13 @@ export async function loadFeed(url) {
 export const forgetFeed = (url) => cache.delete(url);
 export const RANGE_DAYS = MAX_DAYS;
 
-export { zonedToUtc };
+export { zonedToUtc, partsIn as zoneParts };
+/** When a timed event starts and ends (ms), or null for one that lasts whole days. */
+export function eventSpan(ev, viewerTz) {
+  if (!ev.start || ev.start.allDay) return null;
+  const start = zonedToUtc(ev.start.wall, ev.start.tz || viewerTz);
+  return { start, end: start + eventLengthMs(ev, viewerTz) };
+}
 
 /** When a feed last loaded, and why it fails now (if it does); nothing is fetched. */
 export const feedState = (url) => ({ fetchedAt: fetched.get(url) ?? null, error: cache.get(url)?.error ?? null });

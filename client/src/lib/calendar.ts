@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useSettings } from '../App';
+import { useAccount, useSettings } from '../App';
 import { api } from './api';
 import { addDays } from './dates';
 import { dayStartOf } from '../../../server/src/planday.mjs';
 
 /** One calendar event on one day, in this device's time zone (minutes since midnight). */
-export interface CalEvent { uid?: string; location?: string; description?: string; title: string; start: number; end: number; allDay: boolean; cal: string; declined?: boolean }
+export interface CalEvent { uid?: string; location?: string; description?: string; title: string; start: number; end: number; allDay: boolean; cal: string; /** the name of a linked Nextcloud's calendar, which the settings do not list */ calName?: string; declined?: boolean }
 
 export const viewerZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
 
@@ -19,20 +19,27 @@ export function checkCalendar(url: string): Promise<CalendarCheck> {
 }
 
 // one request per range and set of calendars, shared by every screen that asks within a few minutes
-const cache = new Map<string, { at: number; p: Promise<{ days: Record<string, CalEvent[]>; errors: { id: string; error: string }[] }> }>();
+const cache = new Map<string, { at: number; p: Promise<{ days: Record<string, CalEvent[]>; errors: { id: string; error: string }[]; cloud?: string[] }> }>();
 const FRESH = 5 * 60_000;
+
+/** Whether any calendar is linked: a subscription in the settings, or one of a linked Nextcloud. */
+export function useHasCalendars() {
+  const { settings } = useSettings(), { user } = useAccount();
+  return !!settings.calendars?.length || !!user.cloudCalendar;
+}
 
 /** The linked calendars' events from one date to another (inclusive), by day; null while loading or with none linked. */
 export function useCalendar(from: string, to: string, enabled = true) {
   const { settings } = useSettings();
   const cals = settings.calendars ?? [];
+  const any = useHasCalendars();
   const dayStart = dayStartOf(settings);
   const [revision, setRevision] = useState(0);
   useEffect(() => { const refresh = () => setRevision(n => n + 1); window.addEventListener('sc:calendars', refresh); return () => window.removeEventListener('sc:calendars', refresh); }, []);
   const sig = cals.map((c) => `${c.id}:${c.url}`).join('|');
-  const [data, setData] = useState<{ days: Record<string, CalEvent[]>; errors: { id: string; error: string }[]; failed?: boolean } | null>(null);
+  const [data, setData] = useState<{ days: Record<string, CalEvent[]>; errors: { id: string; error: string }[]; /** the linked Nextcloud's shown calendars */ cloud?: string[]; failed?: boolean } | null>(null);
   useEffect(() => {
-    if (!cals.length || !enabled) { setData(null); return; }
+    if (!any || !enabled) { setData(null); return; }
     let live = true;
     const key = `${from}|${to}|${sig}|${dayStart}`;
     let hit = cache.get(key);
@@ -55,7 +62,7 @@ export function useCalendar(from: string, to: string, enabled = true) {
     hit.p.then((d) => { if (live) setData(d); }, () => { if (live) setData({ days: {}, errors: [], failed: true }); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, sig, enabled, dayStart, revision]);
+  }, [from, to, sig, any, enabled, dayStart, revision]);
   return data;
 }
 

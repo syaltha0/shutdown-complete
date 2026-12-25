@@ -278,7 +278,7 @@ class Repo(private val context: Context) {
         val s = _state.value.settings
         val key = "events|$from|$to|${s.rows("calendars").joinToString { it.str("url").orEmpty() }}"
         val now = System.currentTimeMillis()
-        if (token == null || s.rows("calendars").isEmpty() || !again && now - (fetched[key] ?: 0) < 5 * 60_000) return
+        if (token == null || !again && now - (fetched[key] ?: 0) < 5 * 60_000) return
         fetched[key] = now
         scope.launch {
             val dayStart = s.int("dayStart") ?: 0

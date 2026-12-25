@@ -140,7 +140,7 @@ function takeChallenge(clientDataB64) {
 function publicUser(u) {
   return {
     id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin, verified: !!u.email_verified,
-    totp: !!u.totp_enabled, recoveryLeft: u.totp_enabled ? JSON.parse(u.recovery || '[]').length : 0, mustChange: u.must_change || 0,
+    totp: !!u.totp_enabled, recoveryLeft: u.totp_enabled ? JSON.parse(u.recovery || '[]').length : 0, mustChange: u.must_change || 0, cloudCalendar: syncer.shows(u.id),
   };
 }
 
@@ -226,7 +226,7 @@ app.get('/api/health', (c) => {
 // The task lists over CalDAV for phone and desktop task apps (caldav.mjs); they sign in with app passwords.
 app.all('/dav', (c) => c.redirect('/dav/', 301));
 // The link to a Nextcloud (davsync.mjs); the owner may link one on this server's own network.
-const syncer = davSync({ db, feedProblem: async (u, mayPrivate) => { const p = await feedProblem(u); return p === 'private' && mayPrivate ? null : p; }, log: (m) => console.log(`[nextcloud] ${m}`) });
+const syncer = davSync({ db, feedProblem: async (u, mayPrivate) => { const p = await feedProblem(u); return p === 'private' && mayPrivate ? null : p; }, log: (m) => console.log(`[nextcloud] ${m}`), onDays: (u) => void push.refresh(u).catch(() => {}) });
 const dav = davRoutes(app, { db, sha256, clientIp, onChange: (u) => syncer.schedule(u) });
 
 async function auditRequests(c, next) {
@@ -327,6 +327,7 @@ app.post('/api/calendar/refresh', async (c) => {
   const b = await body(c);
   const settings = db.docs.get(uid(c), 'settings')?.value || {};
   const cals = (Array.isArray(settings.calendars) ? settings.calendars : []).filter(x => x?.url).slice(0, 10).filter(x => !b.id || x.id === b.id);
+  if (!b.id) syncer.forgetEvents(uid(c));
   const errors = [];
   await Promise.all(cals.map(async cal => { forgetFeed(cal.url); try { await loadFeed(cal.url); } catch (e) { errors.push({ id: cal.id, error: e.code || 'unreachable' }); } }));
   return c.json({ updatedAt: Date.now(), errors, feeds: cals.map(cal => ({ id: cal.id, ...feedState(cal.url) })) });
@@ -344,15 +345,19 @@ app.get('/api/calendar', async (c) => {
   if ((Date.parse(to) - Date.parse(from)) / 86_400_000 > RANGE_DAYS) return fail(c, 'range');
   const settings = db.docs.get(uid(c), 'settings')?.value || {};
   const cals = (Array.isArray(settings.calendars) ? settings.calendars : []).filter((x) => x && x.url).slice(0, 10);
-  const days = {}, errors = [];
-  await Promise.all(cals.map(async (cal) => {
-    try {
-      const byDay = eventsBetween(await loadFeed(cal.url), from, to, validZone(tz) ? tz : 'UTC');
-      for (const [date, list] of Object.entries(byDay)) for (const e of list) (days[date] ||= []).push({ ...e, cal: cal.id });
-    } catch (e) { errors.push({ id: cal.id, error: e.code || 'unreachable' }); }
-  }));
+  const days = {}, errors = [], cloud = [];
+  const add = (feed, cal) => {
+    for (const [date, list] of Object.entries(eventsBetween(feed, from, to, validZone(tz) ? tz : 'UTC'))) for (const e of list) (days[date] ||= []).push({ ...e, ...cal });
+  };
+  await Promise.all([...cals.map(async (cal) => {
+    try { add(await loadFeed(cal.url), { cal: cal.id }); } catch (e) { errors.push({ id: cal.id, error: e.code || 'unreachable' }); }
+  }), syncer.eventsBetween(uid(c), from, to).then((linked) => {
+    // the calendars of the linked Nextcloud; they are not in the settings, so each event brings its calendar's name
+    for (const x of linked) cloud.push(x.id);
+    for (const x of linked) if (x.error) errors.push({ id: x.id, error: x.error }); else add(parseFeed(x.ics), { cal: x.id, calName: x.name });
+  })]);
   for (const list of Object.values(days)) list.sort((a, b) => a.start - b.start);
-  return c.json({ days, errors });
+  return c.json({ days, errors, ...(cloud.length ? { cloud } : {}) });
 });
 
 /** Checks reachability and previews how upcoming events appear in the viewer's time zone. */
@@ -444,7 +449,7 @@ app.put('/api/doc/:key', async (c) => {
   }
   const res = db.docs.put(uid(c), key, value, b.version, fmt);
   if (res.conflict) return c.json({ error: 'Changed on another device', current: res.conflict }, 409);
-  if (key === 'inbox') syncer.schedule(uid(c));
+  if (key === 'inbox') syncer.schedule(uid(c)); else if (key.startsWith('day:')) syncer.schedule(uid(c), 'days');
   // a focus timer or the notification choices changed: send what is due and plan the push for the new end time
   if (key === 'settings' || key.startsWith('day:')) void push.refresh(uid(c)).catch(() => {});
   return c.json(res.doc);

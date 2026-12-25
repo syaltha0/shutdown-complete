@@ -3,6 +3,8 @@
 // a change on one side is copied to the other, a task made or deleted on one side is made or deleted on the other.
 // When both changed the same task, this planner's version wins. The app password for the Nextcloud is kept encrypted
 // with a key of this server's own.
+// Its calendars of events are shown beside the plan (read only, asked for by the days on screen), and the time blocks
+// are kept in a calendar of their own there, both ways (plansync.mjs).
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { DEFAULT_LIST, listOf, parseTodo, removeUid, resources, upsert } from './vtodo.mjs';
 import { planningDay, dayStartOf } from './planday.mjs';
@@ -10,6 +12,7 @@ import { TINT_HEX, nearestTint } from './caldav.mjs';
 import { guardedFetch } from './safefetch.mjs';
 import { newSyncRun, countSyncOperation, finishSyncRun } from './sync-log.mjs';
 import { privateAllowed } from './calendar.mjs';
+import { PLAN_SLUG, syncPlan } from './plansync.mjs';
 
 const MAX_REPLY = 16 * 1024 * 1024; // what another server may answer with, at most
 const TIMEOUT = 15_000, EVERY = 5 * 60_000, SOON = 15_000;
@@ -30,21 +33,24 @@ const responses = (xml) => String(xml).split(/<(?:[\w-]+:)?response[\s>]/).slice
   const ok = r.split(/<(?:[\w-]+:)?propstat[\s>]/).slice(1).filter((p) => /HTTP\/1\.\d 2\d\d/.test(tag(p, 'status') ?? 'HTTP/1.1 200')).join('');
   return { href: decodeURIComponent(tag(r, 'href') ?? ''), props: ok || r };
 });
+// Nextcloud answers for a calendar with nothing in it with one self-closed element, which is whole.
+const EMPTY_LISTING = /^\s*(?:<\?xml[^>]{0,200}\?>\s*)?<(?:[\w-]+:)?multistatus\b[^<>]{0,2000}\/>\s*$/;
 /**
  * A listing decides what was deleted on the other side, so it only counts when it is whole: an error page, an empty
  * answer, one cut off on the way or one the server limited (507) would otherwise read as "everything is gone".
  */
 function listing(r, what) {
-  const all = r.status === 207 && /<\/(?:[\w-]+:)?multistatus>\s*$/.test(r.text) ? responses(r.text) : null;
+  const all = r.status === 207 && (/<\/(?:[\w-]+:)?multistatus>\s*$/.test(r.text) || EMPTY_LISTING.test(r.text)) ? responses(r.text) : null;
   const limited = all && String(r.text).split(/<(?:[\w-]+:)?response[\s>]/).slice(1).some((x) => /HTTP\/1\.\d 507/.test(tag(x.replace(/<(?:[\w-]+:)?propstat[\s>][\s\S]*?<\/(?:[\w-]+:)?propstat>/g, ''), 'status') ?? ''));
   if (!all || limited) throw Object.assign(new Error(`${what} ${r.status}`), { code: 'report', status: r.status });
   return all;
 }
 /** One address however it is escaped. */
 const plainPath = (href) => { const { pathname } = new URL(href); try { return decodeURIComponent(pathname); } catch { return pathname; } };
+const isPlan = (href) => slug(href).replace(/-\d$/, '') === PLAN_SLUG;
 const slug = (s) => String(s).replace(/\/+$/, '').split('/').pop().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || 'list';
 
-export function davSync({ db, feedProblem, log = () => {} }) {
+export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) {
   // ---- the stored password, encrypted ----
   const key = Buffer.from(db.meta.get('dav_key') || (() => { const k = randomBytes(32).toString('hex'); db.meta.set('dav_key', k); return k; })(), 'hex');
   const seal = (s) => { const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', key, iv); const d = Buffer.concat([c.update(s, 'utf8'), c.final()]); return [iv, c.getAuthTag(), d].map((b) => b.toString('base64')).join('.'); };
@@ -91,16 +97,29 @@ export function davSync({ db, feedProblem, log = () => {} }) {
     throw Object.assign(new Error('no-caldav'), { code: 'no-caldav' });
   }
 
-  /** The other side's calendars that hold tasks. */
+  /** The other side's calendars, each with whether it takes tasks and events. */
   async function calendars(link, home) {
     const r = await propfind(link, home, 1, '<d:resourcetype/><d:displayname/><c:supported-calendar-component-set/><ic:calendar-color/>');
-    // a calendar (not the account's scheduling in/outbox) that takes tasks, or says nothing of what it takes
-    const takesTasks = (x) => /:calendar\b|<calendar\b/.test(tag(x.props, 'resourcetype') ?? '') && (!/<(?:[\w-]+:)?comp\b/.test(x.props) || /name="VTODO"/i.test(x.props));
+    // a calendar, not the account's scheduling in/outbox
+    const isCalendar = (x) => /:calendar\b|<calendar\b/.test(tag(x.props, 'resourcetype') ?? '');
     const all = listing(r, 'calendars');
     // the answer names at least the place that was asked about
     if (!all.length) throw Object.assign(new Error('calendars empty'), { code: 'report', status: r.status });
-    return all.filter(takesTasks)
-      .map((x) => ({ href: new URL(x.href, home).href, name: tag(x.props, 'displayname') || slug(x.href), color: nearestTint(tag(x.props, 'calendar-color')) }));
+    return all.filter(isCalendar)
+      .map((x) => ({ href: new URL(x.href, home).href, name: tag(x.props, 'displayname') || slug(x.href), color: nearestTint(tag(x.props, 'calendar-color')),
+        // one that says nothing of what it takes is one of tasks, as before; the blocks' own never is
+        tasks: !isPlan(x.href) && (!/<(?:[\w-]+:)?comp\b/.test(x.props) || /name=["']VTODO["']/i.test(x.props)), events: /name=["']VEVENT["']/i.test(x.props) }));
+  }
+
+  /** A new calendar there. A deleted one keeps its address while it waits in Nextcloud's bin, so the next free one is taken. */
+  async function makeCalendar(link, home, name, title, component, color) {
+    for (let n = 1; n < 10; n++) {
+      const href = `${home.replace(/\/?$/, '/')}${name}${n > 1 ? `-${n}` : ''}/`;
+      const made = await call(link, 'MKCALENDAR', href, `<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:ic="http://apple.com/ns/ical/"><d:set><d:prop><d:displayname>${String(title).replace(/[<&]/g, '')}</d:displayname><c:supported-calendar-component-set><c:comp name="${component}"/></c:supported-calendar-component-set>${color ? `<ic:calendar-color>${TINT_HEX[color]}</ic:calendar-color>` : ''}</d:prop></d:set></c:mkcalendar>`);
+      if (made.status < 300) return href;
+      if (made.status !== 405) break;
+    }
+    throw Object.assign(new Error('mkcalendar'), { code: 'mkcalendar' });
   }
 
   /** A calendar's tasks: uid -> {href, etag, ics, parent}, and the addresses it listed without a readable task. */
@@ -115,6 +134,44 @@ export function davSync({ db, feedProblem, log = () => {} }) {
       else unread.add(plainPath(at));
     }
     return { there: out, unread };
+  }
+
+  /** A calendar's events that touch a stretch of time: [{href, etag, ics}], and the addresses listed without their text. */
+  async function eventsOf(link, href, from, to) {
+    const at = (t) => t.replace(/[-:]/g, '');
+    const r = await call(link, 'REPORT', href, `<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${at(from)}" end="${at(to)}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`, { depth: '1' });
+    const there = [], unread = new Set();
+    for (const x of listing(r, `events ${href}`)) {
+      const ics = tag(x.props, 'calendar-data'), full = new URL(x.href, href).href;
+      if (ics && /BEGIN:VEVENT/i.test(ics)) there.push({ href: full, etag: tag(x.props, 'getetag'), ics }); else unread.add(plainPath(full));
+    }
+    return { there, unread: (h) => unread.has(plainPath(h)) };
+  }
+
+  // ---- the events beside the plan ----
+  const linkOf = (row, user) => { const password = open(row.secret); return { password, link: { url: row.url, auth: `Basic ${Buffer.from(`${row.username}:${password}`).toString('base64')}`, mayPrivate: !!user.is_admin } }; };
+  const isShown = (state, cal) => !!state.options?.events && !state.options.hidden?.includes(cal.href);
+  const listed = (state) => (state.calendars ?? []).filter((x) => !isPlan(x.href)).map((x) => ({ ...x, id: `nc-${slug(x.href)}`, shown: isShown(state, x) }));
+  const seen = new Map(), FRESH = 5 * 60_000; // `user|calendar|from|to` -> { at, p }
+  const forgetEvents = (userId) => { for (const k of seen.keys()) if (k.startsWith(`${userId}|`)) seen.delete(k); };
+  /** The shown calendars' events around some days, as calendar text: [{ id, name, ics } or { id, name, error }]. */
+  async function eventsBetween(userId, from, to) {
+    const row = db.davLinks.get(userId), user = db.users.byId(userId);
+    const cals = row && user ? listed(row.state).filter((x) => x.shown).slice(0, 20) : [];
+    if (!cals.length) return [];
+    const { link } = linkOf(row, user);
+    const day = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 19) + 'Z';
+    return Promise.all(cals.map(async ({ id, name, href }) => {
+      const key = `${userId}|${href}|${from}|${to}`;
+      let hit = seen.get(key);
+      if (!hit || Date.now() - hit.at > FRESH) {
+        hit = { at: Date.now(), p: eventsOf(link, href, day(from, -1), day(to, 2)).then((r) => r.there.map((x) => x.ics).join('\n')) };
+        seen.set(key, hit);
+        if (seen.size > 300) seen.delete(seen.keys().next().value);
+        hit.p.catch(() => { if (seen.get(key) === hit) seen.delete(key); });
+      }
+      try { return { id, name, ics: await hit.p }; } catch (e) { return { id, name, error: e.code || 'unreachable' }; }
+    }));
   }
 
   // ---- one account's sync ----
@@ -137,10 +194,12 @@ export function davSync({ db, feedProblem, log = () => {} }) {
     const state = { cals: {}, items: {}, ignored: [], ...row.state };
     // Only acknowledged remote writes may survive a failed inbox commit. Pulled
     // tasks must be compared again until their local document is actually saved.
-    const checkpoint = structuredClone(state);
+    let checkpoint = structuredClone(state);
+    // what the person chose while this ran must not be undone by saving it
+    const choices = () => { const now = db.davLinks.get(userId)?.state; return { published: now?.published, options: now?.options }; };
     try {
-      password = open(row.secret);
-      const link = { url: row.url, auth: `Basic ${Buffer.from(`${row.username}:${password}`).toString('base64')}`, mayPrivate: !!user.is_admin };
+      const opened = linkOf(row, user), { link } = opened;
+      password = opened.password;
       const home = state.home ?? await discover(link);
       state.home = home;
       const cur = db.docs.get(userId, 'inbox') ?? { value: null, version: 0 };
@@ -148,7 +207,8 @@ export function davSync({ db, feedProblem, log = () => {} }) {
       const today = planningDay(new Date(), dayStartOf(db.docs.get(userId, 'settings')?.value));
 
       // lists <-> calendars
-      const remote = await calendars(link, home), gone = new Set();
+      const everything = await calendars(link, home), remote = everything.filter((x) => x.tasks), gone = new Set();
+      state.calendars = checkpoint.calendars = everything.filter((x) => x.events).map(({ href, name }) => ({ href, name }));
       const lists = () => [{ id: DEFAULT_LIST, name: inboxName(user) }, ...(doc.lists ?? [])];
       for (const [id, href] of Object.entries(state.cals)) {
         if (!lists().some((l) => l.id === id)) {
@@ -174,7 +234,8 @@ export function davSync({ db, feedProblem, log = () => {} }) {
       }
       for (const r of remote) {
         if (Object.values(state.cals).includes(r.href) || state.ignored.includes(r.href) || gone.has(r.href)) continue;
-        const own = slug(r.href).startsWith('sc-') ? slug(r.href).slice(3) : null;
+        const given = slug(r.href).startsWith('sc-') ? slug(r.href).slice(3) : null;
+        const own = given && !lists().some((l) => l.id === given) ? given.replace(/-\d$/, '') : given;
         if (own && lists().some((l) => l.id === own) && !state.cals[own]) { state.cals[own] = r.href; continue; }
         // a calendar of tasks made there: a list here
         let id = slug(r.href);
@@ -184,9 +245,7 @@ export function davSync({ db, feedProblem, log = () => {} }) {
       }
       for (const l of lists()) {
         if (state.cals[l.id]) continue;
-        const href = `${home.replace(/\/?$/, '/')}sc-${l.id}/`;
-        const made = await call(link, 'MKCALENDAR', href, `<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:ic="http://apple.com/ns/ical/"><d:set><d:prop><d:displayname>${String(l.name).replace(/[<&]/g, '')}</d:displayname><c:supported-calendar-component-set><c:comp name="VTODO"/></c:supported-calendar-component-set>${l.color ? `<ic:calendar-color>${TINT_HEX[l.color]}</ic:calendar-color>` : ''}</d:prop></d:set></c:mkcalendar>`);
-        if (made.status >= 300 && made.status !== 405) throw Object.assign(new Error('mkcalendar'), { code: 'mkcalendar' });
+        const href = await makeCalendar(link, home, `sc-${l.id}`, l.name, 'VTODO', l.color);
         state.cals[l.id] = href;
       }
 
@@ -254,20 +313,43 @@ export function davSync({ db, feedProblem, log = () => {} }) {
       if (JSON.stringify(doc) !== JSON.stringify(cur.value ?? { items: [] })) {
         const res = db.docs.put(userId, 'inbox', doc, cur.version);
         if (res.conflict) {
-          checkpoint.published = db.davLinks.get(userId)?.state.published;
+          Object.assign(checkpoint, choices());
           db.davLinks.saveState(userId, checkpoint, 'busy');
           run.error = 'busy'; schedule(userId); return { ok: false, error: 'busy' };
         } // changed meanwhile: again soon
       }
-      state.published = db.davLinks.get(userId)?.state.published;
+      Object.assign(state, choices());
       db.davLinks.saveState(userId, state, null);
+      checkpoint = state;
+
+      // the time blocks, once the tasks are safely saved
+      forgetEvents(userId);
+      if (state.options?.plan) {
+        const l = { id: PLAN_SLUG, name: planName(user), received: 0, sent: 0, deleted: 0, skipped: 0 };
+        run.lists.push(l); current = l; title = '';
+        let at = (everything.find((x) => x.href === state.plan?.href) ?? everything.find((x) => isPlan(x.href)))?.href;
+        if (state.plan?.href && at !== state.plan.href) {
+          // its calendar was deleted there: the blocks stay here and are no longer sent
+          delete state.plan; setOptions(userId, { plan: false });
+        } else {
+          if (!at) {
+            at = await makeCalendar(link, home, PLAN_SLUG, l.name, 'VEVENT');
+          }
+          state.plan = { items: {}, ...state.plan, href: at };
+          const changed = await syncPlan({ db, userId, plan: state.plan, tz: state.options.timezone || serverZone(), events: (from, to) => eventsOf(link, at, from, to),
+            call: (...a) => call(link, ...a), count: (what) => countSyncOperation(l, what), onTitle: (t) => { title = t; } });
+          if (changed) onDays(userId);
+        }
+        Object.assign(state, choices());
+        db.davLinks.saveState(userId, state, null);
+      }
       run.ok = true;
       return { ok: true };
     } catch (e) {
       run.error = e.code || 'failed';
       run.errors.push({ listId: current?.id ?? null, title, status: Number.isInteger(e.status) ? e.status : null, reason: run.error });
       log(`sync ${userId}: ${e.code || 'failed'}`);
-      checkpoint.published = db.davLinks.get(userId)?.state.published;
+      Object.assign(checkpoint, choices());
       db.davLinks.saveState(userId, checkpoint, e.code || 'failed');
       return { ok: false, error: e.code || 'failed' };
     } finally {
@@ -276,30 +358,63 @@ export function davSync({ db, feedProblem, log = () => {} }) {
     }
   }
 
+  const planName = (u) => (u.lang === 'tr' ? 'Zaman blokları' : 'Time blocks');
+  const validZone = (tz) => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return typeof tz === 'string'; } catch { return false; } };
+  const serverZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  function setOptions(userId, patch) {
+    const l = db.davLinks.get(userId);
+    if (l) db.davLinks.saveState(userId, { ...l.state, options: { ...l.state.options, ...patch } }, l.last_error);
+  }
+
   /** A sync soon (after a change here), several changes in a row making one. */
-  function schedule(userId) {
-    if (!db.davLinks.get(userId)) return;
+  function schedule(userId, what = 'tasks') {
+    const link = db.davLinks.get(userId);
+    if (!link || (what === 'days' && !link.state.options?.plan)) return;
     clearTimeout(timers.get(userId));
     timers.set(userId, setTimeout(() => { timers.delete(userId); sync(userId); }, SOON).unref());
   }
   setInterval(() => { for (const u of db.davLinks.users()) sync(u); }, EVERY).unref();
 
   return {
-    sync, schedule,
+    sync, schedule, eventsBetween, forgetEvents,
+    /** Whether any of the linked server's calendars is shown, so the screens know to ask for events. */
+    shows: (userId) => { const l = db.davLinks.get(userId); return !!l && listed(l.state).some((x) => x.shown); },
     /** Linked after checking that the address answers and the password works. */
-    async connect(userId, { url, username, password }, mayPrivate) {
+    async connect(userId, { url, username, password, timezone }, mayPrivate) {
       let u;
       try { u = new URL(String(url).trim()); } catch { return { error: 'url' }; }
       if (!['http:', 'https:'].includes(u.protocol)) return { error: 'url' };
       const link = { url: u.href, auth: `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`, mayPrivate };
       try { await discover(link); } catch (e) { return { error: e.code || 'unreachable' }; }
       db.davLinks.set(userId, u.href, String(username), seal(String(password)));
-      return { ok: true, result: await sync(userId) };
+      if (validZone(timezone)) setOptions(userId, { timezone });
+      const result = await sync(userId);
+      // a server that keeps events: they are shown, and the time blocks go there too (in the background, there may be many)
+      if (result?.ok && db.davLinks.get(userId)?.state.calendars?.length) { setOptions(userId, { events: true, hidden: [], plan: true }); void sync(userId); }
+      return { ok: true, result };
+    },
+    /** Which calendars are shown, whether the time blocks are synced, and the zone their hours are in. */
+    choose(userId, { id, shown, plan, timezone }) {
+      const l = db.davLinks.get(userId);
+      if (!l) return false;
+      const patch = validZone(timezone) ? { timezone } : {};
+      if (typeof plan === 'boolean') patch.plan = plan;
+      if (id !== undefined) {
+        const cals = listed(l.state), cal = cals.find((x) => x.id === id);
+        if (!cal || typeof shown !== 'boolean') return false;
+        patch.events = true;
+        patch.hidden = cals.filter((x) => (x.id === id ? !shown : !x.shown)).map((x) => x.href);
+        forgetEvents(userId);
+      }
+      setOptions(userId, patch);
+      if (patch.plan) void sync(userId);
+      return true;
     },
     status(userId) {
       const l = db.davLinks.get(userId);
       const doc = db.docs.get(userId, 'inbox')?.value;
       return l ? { history: l.state.history ?? [], url: l.url, username: l.username, lastSync: l.last_sync, error: l.last_error, lists: Object.keys(l.state.cals ?? {}).length,
+        plan: !!l.state.options?.plan, calendars: listed(l.state).map(({ id, name, shown }) => ({ id, name, shown })),
         routes: Object.keys(l.state.cals ?? {}).map(id => ({ id, name: doc?.lists?.find(x => x.id === id)?.name ?? inboxName(db.users.byId(userId)), published: l.state.published?.[id] === true })) } : null;
     },
     publish(userId, id, enabled) {
@@ -308,6 +423,6 @@ export function davSync({ db, feedProblem, log = () => {} }) {
       db.davLinks.saveState(userId, { ...l.state, published: { ...l.state.published, [id]: enabled } }, l.last_error);
       return true;
     },
-    disconnect: (userId) => { clearTimeout(timers.get(userId)); db.davLinks.remove(userId); },
+    disconnect: (userId) => { forgetEvents(userId); clearTimeout(timers.get(userId)); db.davLinks.remove(userId); },
   };
 }

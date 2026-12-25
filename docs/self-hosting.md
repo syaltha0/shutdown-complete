@@ -115,6 +115,9 @@ everything through; another proxy must let the WebDAV methods (PROPFIND, REPORT,
 
 Settings → Account → Nextcloud links the lists to a Nextcloud (its address, user name and an app password made in
 Nextcloud): each list becomes a task calendar there, and changes go both ways every few minutes and soon after a change.
+Time blocks from a week ago to two months ahead go to a "Time blocks" calendar there, and events moved, changed, deleted
+or added in it change the plan here (all-day and repeating events are left alone). When both sides changed the same task
+or block, the planner's version wins. The other calendars can be shown beside the plan, read-only.
 Only the server's owner may link a Nextcloud on the server's own network.
 
 ### Command line

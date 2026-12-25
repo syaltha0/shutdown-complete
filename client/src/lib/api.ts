@@ -17,6 +17,8 @@ export interface User {
   recoveryLeft: number;
   /** a new password before anything else: 1 = the password rules got stricter, 2 = a temporary password */
   mustChange?: 0 | 1 | 2;
+  /** calendars of a linked Nextcloud are shown beside the plan */
+  cloudCalendar?: boolean;
 }
 
 export type PasswordPolicy = 'basic' | 'strong';
@@ -208,7 +210,7 @@ export type ApiTokenScope = 'capture' | 'read';
 export interface ApiTokenRow { id: string; name: string; scope: ApiTokenScope; created: string; lastUsed: string | null }
 export interface ApiTokensInfo { url: string; tokens: ApiTokenRow[] }
 export interface SyncRun { at: string; durationMs: number; ok: boolean; error: string | null; lists: { id: string; name: string; received: number; sent: number; deleted: number; skipped: number }[]; errors: { listId: string | null; title: string; status: number | null; reason: string }[] }
-export interface NextcloudLink { history: SyncRun[]; url: string; username: string; lastSync: string | null; error: string | null; lists: number; routes: { id: string; name: string; published: boolean }[] }
+export interface NextcloudLink { history: SyncRun[]; url: string; username: string; lastSync: string | null; error: string | null; lists: number; routes: { id: string; name: string; published: boolean }[]; plan: boolean; calendars: { id: string; name: string; shown: boolean }[] }
 
 const post = <T>(path: string, data: unknown = {}) => request<T>(path, { method: 'POST', body: JSON.stringify(data) });
 
@@ -330,7 +332,8 @@ export const api = {
   apiTokenRemove: (id: string) => request<ApiTokensInfo>(`/api/account/api-tokens/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   nextcloud: () => request<NextcloudLink | null>('/api/account/nextcloud'),
   nextcloudPublish: (id: string, published: boolean) => request<NextcloudLink>(`/api/account/nextcloud/lists/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ published }) }),
-  nextcloudLink: (b: { url: string; username: string; password: string }) => request<NextcloudLink>('/api/account/nextcloud', { method: 'PUT', body: JSON.stringify(b) }),
+  nextcloudChoose: (b: { plan?: boolean; id?: string; shown?: boolean; timezone: string }) => request<NextcloudLink>('/api/account/nextcloud/calendars', { method: 'PUT', body: JSON.stringify(b) }),
+  nextcloudLink: (b: { url: string; username: string; password: string; timezone: string }) => request<NextcloudLink>('/api/account/nextcloud', { method: 'PUT', body: JSON.stringify(b) }),
   nextcloudSync: () => post<NextcloudLink>('/api/account/nextcloud/sync'),
   nextcloudUnlink: () => request<null>('/api/account/nextcloud', { method: 'DELETE' }),
   // passkeys

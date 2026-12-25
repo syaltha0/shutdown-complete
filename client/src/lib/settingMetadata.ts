@@ -42,6 +42,7 @@ export function settingMetadata() {
     's-rail': { title: T.personalize.rail, about: T.personalize.railAbout, path: '/personalize' },
     's-phone-tabs': { title: T.personalize.phone, about: T.personalize.phoneAbout, path: '/personalize' },
     's-cal': { title: T.calTitle, about: W.calAbout, path: '/settings/calendars' },
+    's-cloud-calendars': { title: W.cloudCalendars, about: W.ncAbout, path: '/settings/calendars' },
     's-hours': { title: T.workday, about: W.hoursAbout, path: '/personalize' },
     's-server': { title: A.signupMode, about: A.modeAbout.open, path: '/settings/server' },
     's-pw': { title: A.policyTitle, about: A.policyNote.strong, path: '/settings/server' },

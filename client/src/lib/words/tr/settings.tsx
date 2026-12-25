@@ -77,7 +77,7 @@ export const settings: typeof EnglishArea = {
     davAbout: 'Görevlerini telefonundaki ya da bilgisayarındaki bir uygulamayla eşitle.',
     apiTokensSummary: (n: number) => n ? `${n} API belirteci` : 'API belirteci yok',
     apiTokensAbout: 'Betikler ve kendi sunucundaki otomasyonlar için kapsamlı belirteçler.',
-    ncAbout: 'Görev listelerini Nextcloud’la iki yönlü eşit tut.',
+    ncAbout: 'Görevlerini, takvimlerini ve zaman bloklarını Nextcloud ile eşitle.', cloudCalendars: 'Nextcloud takvimleri',
     ncLinked: 'Bağlı', ncNotLinked: 'Bağlı değil',
     deleteAbout: 'Bu hesabı ve bütün planını bu sunucudan siler.',
     deleteOpen: 'Sil…',

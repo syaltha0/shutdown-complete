@@ -207,6 +207,7 @@
 .set-body .ok-line:empty { display: none; }
 .set-editor .set-subs { width: 100%; }
 .set-editor .set-subs.narrow { max-width: var(--set-form); }
+.set-editor .set-subs > .set-note { padding-bottom: 10px; }
 .set-form h4, .set-preview h4 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 500; }
 .set-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; min-width: 0; }
 .settings .field { display: grid; gap: 6px; min-width: 0; }

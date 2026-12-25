@@ -11,6 +11,25 @@ const clock = (d, min, zone) => {
 const busyTitle = (lang) => (lang === 'tr' ? 'Meşgul' : 'Busy');
 export const isPrivateTask = (task) => task.privacy === 'PRIVATE' || task.privacy === 'CONFIDENTIAL';
 
+/** The tasks kept out of sight elsewhere: the private ones, their steps, and the copies a private repeating task left on days. */
+export function privateTaskIds(docs) {
+  const ids = new Set(), copies = [];
+  const collect = (items, inherited = false) => {
+    for (const task of items) {
+      const hidden = inherited || isPrivateTask(task);
+      if (hidden) ids.add(task.id);
+      if (!hidden && task.plannedRepeat?.id) copies.push(task);
+      collect(task.steps ?? [], hidden);
+    }
+  };
+  for (const { key, value } of docs) {
+    if (key === 'inbox') collect(value?.items ?? []);
+    else if (key.startsWith('day:')) collect(value?.tasks ?? []);
+  }
+  for (const copy of copies) if (ids.has(copy.plannedRepeat.id)) collect([copy], true);
+  return ids;
+}
+
 /** Active plans in the account's zone. Busy-only UIDs are scoped to the feed token. */
 export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy = false, bills = false, assessments = false, lang = 'en', uidSecret } = {}) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
@@ -19,25 +38,7 @@ export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy =
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Shutdown Complete//Planner//EN', 'CALSCALE:GREGORIAN', `X-WR-TIMEZONE:${zone}`];
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const event = (uid, title, fields) => lines.push('BEGIN:VEVENT', `UID:${esc(uid)}`, `DTSTAMP:${stamp}`, `SUMMARY:${esc(title)}`, ...fields, 'END:VEVENT');
-  const privateIds = new Set();
-  const repeatCopies = [];
-  function collectPrivacy(items, inherited = false) {
-    for (const task of items) {
-      const hidden = inherited || isPrivateTask(task);
-      if (hidden) privateIds.add(task.id);
-      if (!hidden && task.plannedRepeat?.id) repeatCopies.push(task);
-      collectPrivacy(task.steps ?? [], hidden);
-    }
-  }
-  if (!busy) {
-    for (const { key, value } of docs) {
-      if (key === 'inbox') collectPrivacy(value?.items ?? []);
-      else if (key.startsWith('day:')) collectPrivacy(value?.tasks ?? []);
-    }
-    for (const copy of repeatCopies) {
-      if (privateIds.has(copy.plannedRepeat.id)) collectPrivacy([copy], true);
-    }
-  }
+  const privateIds = busy ? new Set() : privateTaskIds(docs);
   const seen = new Set();
   for (const { key, value: v } of docs) {
     if (!v) continue;

@@ -273,7 +273,7 @@ import java.time.LocalDateTime
                     val dates = listOf(days[0], days[6]).map(::monthOf).distinct().flatMap { ui.doc("month:$it").rows("dates") }.filter { (it.str("date") ?: "") in days[0]..days[6] }.sortedBy { it.str("date") }
                     if (dates.isNotEmpty()) { Text(stringResource(R.string.w_weekPlan_datesThisWeek), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall); dates.forEach { Text("${dateText(context, it.str("date")!!, "dMMM")} · ${it.str("text")}", Modifier.padding(vertical = 2.dp)) } }
                     Text(stringResource(R.string.w_weekPlan_calendarWeek), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall)
-                    if (ui.settings.rows("calendars").isEmpty()) Muted(stringResource(R.string.w_weekPlan_noCalendar))
+                    if (ui.settings.rows("calendars").isEmpty() && days.all { events[it].isNullOrEmpty() }) Muted(stringResource(R.string.w_weekPlan_noCalendar))
                     else days.forEach { d -> val e = events[d].orEmpty().filter { !it.flag("allDay") }; Line(dateText(context, d, "EEEE"), trailing = if (e.isEmpty()) "—" else "${pluralStringResource(R.plurals.w_weekPlan_meetings, e.size, e.size)} · ${duration(context, e.sumOf { it.end - it.start })}") }
                 }
                 2 -> {

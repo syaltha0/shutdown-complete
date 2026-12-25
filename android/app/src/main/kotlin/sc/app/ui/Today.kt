@@ -230,7 +230,7 @@ class Hours(settings: JsonObject, day: Doc) {
     for (b in activeBlocks(day)) {
         val src = b.child("source") ?: continue
         val was = src.int("start") ?: continue
-        if (events[date] == null || ui.settings.rows("calendars").none { it.id == src.str("calendar") }) continue
+        if (events[date] == null || src.str("calendar").orEmpty().let { cal -> !cal.startsWith("nc-") && ui.settings.rows("calendars").none { it.id == cal } }) continue
         val now = (-7..7).map { addDays(date, it) }.firstNotNullOfOrNull { d -> events[d].orEmpty().find { it.str("cal") == src.str("calendar") && eventId(it) == src.str("uid") }?.let { d to it } }
         if (now != null && now.first == date && now.second.start == was && now.second.end == src.int("end")) continue
         // an event that is nowhere near any more may only lie outside the days that were fetched

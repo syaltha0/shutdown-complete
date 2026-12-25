@@ -37,7 +37,7 @@ import { collectEligibleDraftTasks, draftRevisionPoint } from '../lib/draftEligi
 import { applyTemplate, templateFromBlocks, weekdayIndex } from '../lib/templates';
 import { starterBlocks, starterOffered } from '../lib/starterDay';
 import { Segmented } from '../components/Segmented';
-import { eventUid, refreshCalendars, useCalendar, type CalEvent } from '../lib/calendar';
+import { eventUid, refreshCalendars, useCalendar, useHasCalendars, type CalEvent } from '../lib/calendar';
 import { DRIFT_SPAN, driftOf } from '../lib/drift';
 import { offerUndo } from '../lib/undo';
 import { TaskMeta } from '../components/TaskMeta';
@@ -115,6 +115,7 @@ export function Day({ date }: { date: string }) {
 
   const t = today();
   const title = isToday ? T.todayTitle(longDate(date)) : longDate(date);
+  const hasCalendars = useHasCalendars();
   const cal = useCalendar(date, date);
   // blocks made from a calendar event are compared with the event as the calendar has it now (today and later days only)
   const watching = !!day && date >= t && activeColumn(day).blocks.some((b) => b.source?.start != null);
@@ -189,8 +190,8 @@ export function Day({ date }: { date: string }) {
   const fitFocusAt = fitDay ? (isToday ? nowMinutes() : blocks.length ? Math.min(...blocks.map((b) => b.start)) : r0) : null;
   const floor = Math.max(r0, col.from ?? r0);
   const openBlock = draft ?? col.blocks.find((b) => b.id === openId) ?? null;
-  const linked = (settings.calendars ?? []).map((c) => c.id);
-  const calendarStatus = linked.length === 0 ? 'ready' : cal == null ? 'loading' : cal.failed || cal.errors.length > 0 ? 'failed' : 'ready';
+  const linked = [...(settings.calendars ?? []).map((c) => c.id), ...(watch?.cloud ?? [])];
+  const calendarStatus = !hasCalendars ? 'ready' : cal == null ? 'loading' : cal.failed || cal.errors.length > 0 ? 'failed' : 'ready';
   const drifts = watch && date >= t ? col.blocks.flatMap((b) => driftOf(b, date, watch.days, watch.errors, linked) ?? []) : [];
   const driftKinds = new Map(drifts.map((d) => [d.block.id, d.kind] as const));
   const openDrift = openBlock ? drifts.find((d) => d.block.id === openBlock.id) ?? null : null;

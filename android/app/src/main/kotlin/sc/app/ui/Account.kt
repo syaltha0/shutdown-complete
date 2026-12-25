@@ -451,6 +451,13 @@ private fun deviceName(context: Context, name: String): String = Regex("(Browser
             Text(stringResource(R.string.w_dav_linkedTo, link.str("url").orEmpty()))
             Small(listOfNotNull(stringResource(R.string.w_dav_as, link.str("username").orEmpty()), pluralStringResource(R.plurals.w_dav_listsN, link.int("lists") ?: 0, link.int("lists") ?: 0), link.str("lastSync")?.let { stringResource(R.string.w_dav_synced, ago(context, it)) }).joinToString(" · "))
             link.str("error")?.let { Small(stringResource(failed(it)), color = ink.negative) }
+            SwitchRow(stringResource(R.string.w_dav_planSync), link.flag("plan"), { on -> nextcloud("/calendars", "PUT", obj("plan" to on, "timezone" to TimeZone.getDefault().id)) }, stringResource(R.string.w_dav_planSyncAbout))
+            if (link.rows("calendars").isNotEmpty()) {
+                Text(stringResource(R.string.w_dav_ncCalendars), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall)
+                Small(stringResource(R.string.w_dav_ncCalendarsAbout))
+                link.rows("calendars").forEach { c -> SwitchRow(c.str("name").orEmpty(), c.flag("shown"), { on -> nextcloud("/calendars", "PUT", obj("id" to c.id, "shown" to on, "timezone" to TimeZone.getDefault().id)) }) }
+                Rule()
+            }
             link.rows("routes").forEach { l -> SwitchRow(l.str("name").orEmpty(), l.flag("published"), { on -> nextcloud("/lists/${l.id}", "PUT", obj("published" to on)) }, stringResource(R.string.w_dav_publishDirect)) }
             link.rows("history").firstOrNull()?.let { run ->
                 Rule()
@@ -507,7 +514,7 @@ private fun deviceName(context: Context, name: String): String = Regex("(Browser
             Field(user, { user = it.trim() }, stringResource(R.string.w_dav_ncUser), type = KeyboardType.Email)
             Secret(password, { password = it }, stringResource(R.string.w_dav_ncPassword))
             Small(stringResource(R.string.w_dav_ncPasswordHint))
-            Primary(stringResource(R.string.w_dav_link), { nextcloud("", "PUT", obj("url" to url, "username" to user, "password" to password.trim())) }, Modifier.fillMaxWidth(), enabled = url.isNotEmpty() && user.isNotEmpty() && password.isNotBlank())
+            Primary(stringResource(R.string.w_dav_link), { nextcloud("", "PUT", obj("url" to url, "username" to user, "password" to password.trim(), "timezone" to TimeZone.getDefault().id)) }, Modifier.fillMaxWidth(), enabled = url.isNotEmpty() && user.isNotEmpty() && password.isNotBlank())
         }
         "log" -> Sheet(close, stringResource(R.string.w_dav_syncLog_last)) {
             Small(stringResource(R.string.w_dav_syncLog_counts))
