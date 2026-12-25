@@ -90,6 +90,18 @@ function weekPhase(r: Pick<Repeat, 'every' | 'since'>, date: string) {
 /** Whether a repeat that comes every few weeks falls in the week of `date`. */
 export const onItsWeek = (rule: Pick<Repeat, 'every' | 'since'>, date: string) => weekPhase(rule, date) === 0;
 
+/**
+ * The rule at another frequency, still coming on `date`. The start moves by a week at most, only to put `date` in a
+ * week the rule comes: starting it over from `date` would empty the weeks before it that were not opened yet.
+ */
+export function changeFrequency(rule: Repeat, every: number, date: string): Repeat {
+  if ((rule.every ?? 1) === every) return rule;
+  const next = { ...rule, every };
+  if (date < rule.since || onItsWeek(next, date)) return next;
+  const later = addDays(rule.since, weekPhase(next, date) * 7);
+  return { ...next, since: later < date ? later : date };
+}
+
 /** A repeat made from a block, on the given weekdays, from `date` on. */
 export const repeatFromBlock = (b: Block, days: number[], date: string, every = 1, until?: string): Repeat => ({
   id: uid(), label: b.label, note: b.note, kind: b.kind, subject: b.subject, start: b.start, end: b.end, days, since: date,

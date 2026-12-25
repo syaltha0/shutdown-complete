@@ -25,7 +25,7 @@ import {
 import { onLinkClick } from '../lib/router';
 import { useSwipeNav } from '../lib/swipe';
 import { updateKey, useDoc } from '../lib/useDoc';
-import { isExcepted, placeRepeats, repeatFromBlock } from '../lib/repeat';
+import { changeFrequency, isExcepted, placeRepeats, repeatFromBlock } from '../lib/repeat';
 import {  settingsFocus, sourceDayTask } from '../lib/focus';
 import { CapacityNote } from '../components/CapacityNote';
 import { BlockEditor, ReviseDialog } from './BlockDialogs';
@@ -660,7 +660,7 @@ export function Day({ date }: { date: string }) {
         subjects={settings.subjects} repeatDays={draft ? draftDays : repeatOf?.days ?? []} onRepeat={date >= t ? (draft ? setDraftDays : setRepeat) : undefined}
         repeatEvery={draft ? draftEvery : repeatOf?.every ?? 1} repeatSince={repeatOf?.since} exceptions={settings.exceptions}
         onRepeatEvery={draft ? setDraftEvery : repeatOf ? (n) => updateSettings((s) => ({
-          ...s, schedule: (s.schedule ?? []).map(r => r.id === repeatOf.id && (r.every ?? 1) !== n ? { ...r, every: n, since: date } : r),
+          ...s, schedule: (s.schedule ?? []).map(r => r.id === repeatOf.id ? changeFrequency(r, n, date) : r),
         })) : undefined}
         repeatUntil={draft ? draftUntil : repeatOf?.until}
         onRepeatUntil={draft ? setDraftUntil : repeatOf ? (until) => updateSettings((s) => ({

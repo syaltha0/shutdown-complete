@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 const result = await build({ entryPoints: ['client/src/lib/repeat.ts'], bundle: true, platform: 'node', format: 'esm', write: false });
 globalThis.document = { documentElement: {} };
-const { placeRepeats, isExcepted, repeatPreview, repeatFromBlock } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+const { placeRepeats, isExcepted, repeatPreview, repeatFromBlock, changeFrequency } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 const nextRepeatDates = (...args) => repeatPreview(...args).dates;
 const r = { id: 'math', label: 'Math', note: '', kind: 'deep', start: 600, end: 660, days: [0,1,2,3,4,5,6], since: '2099-11-16' };
 const day = () => ({ columns: [{ from: 0, blocks: [] }] });
@@ -118,4 +118,23 @@ test('shortening a series only retires untouched future copies and can be revers
   assert.equal(placeRepeats(removed, date, [earlyEnd]), null);
   assert.equal(placeRepeats(removed, date, [r]), null);
   assert.equal(placeRepeats(placed, '2001-01-01', [{ ...earlyEnd, until: '2000-12-31' }]), null);
+});
+
+test('a new frequency keeps the weeks before the edited day and still comes on that day', () => {
+  const rule = { ...r, days: [0], since: '2099-11-16' };
+  const comes = (x, date) => !!placeRepeats(day(), date, [x]);
+  // two weeks in: the start stays, the week between is off
+  const even = changeFrequency(rule, 2, '2099-11-30');
+  assert.equal(even.since, rule.since);
+  assert.deepEqual(['2099-11-16', '2099-11-23', '2099-11-30'].map(d => comes(even, d)), [true, false, true]);
+  // three weeks in: the cycle shifts by one week, not to the edited day
+  const odd = changeFrequency(rule, 2, '2099-12-07');
+  assert.deepEqual(['2099-11-23', '2099-11-30', '2099-12-07'].map(d => comes(odd, d)), [true, false, true]);
+  // back to every week leaves no gap
+  assert(comes(changeFrequency(even, 1, '2099-11-30'), '2099-11-23'));
+  assert.equal(changeFrequency(rule, 1, '2099-12-07'), rule);
+  // a start late in its week never passes an edited day early in the next one
+  const late = changeFrequency({ ...rule, days: [2, 4], since: '2099-11-20' }, 2, '2099-11-25');
+  assert.equal(late.since, '2099-11-25');
+  assert(comes(late, '2099-11-25'));
 });
