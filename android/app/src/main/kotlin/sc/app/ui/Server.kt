@@ -211,7 +211,7 @@ private fun whenText(context: Context, iso: String?): String = millis(iso)?.let 
     }
     val st = d.child("storage") ?: obj()
     Card(title = stringResource(R.string.w_serverStatus_storage)) {
-        st.num("used")?.let { u -> Meter(stringResource(R.string.w_serverStatus_disk), "${(u * 100).toInt()}%", u.toFloat(), if (u > .9) ink.negative else ink.hue); Small(stringResource(R.string.w_serverStatus_diskUse, "${(u * 100).toInt()}%", size(context, st.num("free")), size(context, st.num("total")))) }
+        st.num("used")?.let { u -> Meter(stringResource(R.string.w_serverStatus_disk), sc.app.percent(context, (u * 100).toInt()), u.toFloat(), if (u > .9) ink.negative else ink.hue); Small(stringResource(R.string.w_serverStatus_diskUse, sc.app.percent(context, (u * 100).toInt()), size(context, st.num("free")), size(context, st.num("total")))) }
         Line(stringResource(R.string.w_serverStatus_dataFolder), trailing = size(context, st.num("data")))
         Line(stringResource(R.string.w_serverStatus_databaseFiles), trailing = size(context, st.num("database")))
     }

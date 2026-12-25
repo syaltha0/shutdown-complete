@@ -227,7 +227,7 @@ private fun mark(ui: Ui, h: JsonObject, date: String, change: (Doc) -> Doc) {
     val paused = h.rows("pauseRanges").any { (it.str("from") ?: "9") <= today && (it.str("to").isNullOrEmpty() || it.str("to")!! >= today) }
     Sheet(onClose, h.str("name").orEmpty()) {
         Small(frequencyWords(h) + (h.str("why")?.let { " · $it" }.orEmpty()))
-        Facts(run.streak.toString() to stringResource(R.string.w_streakCol), "%${(month.rate * 100).toInt()}" to stringResource(R.string.w_habitDesign_consistency), habitLongest(h, history, today, get).toString() to stringResource(R.string.w_habitB_bestRun), hue = true)
+        Facts(run.streak.toString() to stringResource(R.string.w_streakCol), percent(context, (month.rate * 100).toInt()) to stringResource(R.string.w_habitDesign_consistency), habitLongest(h, history, today, get).toString() to stringResource(R.string.w_habitB_bestRun), hue = true)
         Segments(listOf(false to stringResource(R.string.w_habitA_weeks), true to stringResource(R.string.w_habitB_fullYear)), year, { year = it })
         val weeks = if (year) 52 else 12
         val from = addDays(weekStart(ui.thisWeek, ui.weekStart), -7 * (weeks - 1))

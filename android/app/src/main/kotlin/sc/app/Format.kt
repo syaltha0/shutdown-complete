@@ -33,6 +33,9 @@ fun dateText(context: Context, date: String, skeleton: String): String =
 
 fun amount(context: Context, v: Double): String = java.text.NumberFormat.getInstance(locale(context)).apply { maximumFractionDigits = 2 }.format(v)
 
+/** "40%", in Turkish "%40". */
+fun percent(context: Context, n: Int): String = if (locale(context).language == "tr") "%$n" else "$n%"
+
 /** "21–27 December 2026", "December 21 – 27, 2026": as the language writes a span of days. */
 fun rangeText(context: Context, from: String, to: String): String {
     fun noon(d: String) = d.date().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()

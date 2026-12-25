@@ -279,7 +279,7 @@ private val KIND = listOf("exam" to R.string.w_cdKinds_exam, "due" to R.string.w
     var sure by remember { mutableStateOf(false) }
     fun part(id: String, vararg x: Pair<String, Any?>) = edit { it.with("parts" to it.rows("parts").change(id) { p -> p.with(*x) }) }
     Sheet(onClose, c.str("name").orEmpty().ifBlank { stringResource(R.string.w_grades_untitled) }) {
-        Facts(f(t.average) to stringResource(R.string.w_grades_current), f(t.scored) + "%" to stringResource(R.string.w_grades_completedWeight), hue = true)
+        Facts(f(t.average) to stringResource(R.string.w_grades_current), percent(LocalContext.current, Math.round(t.scored).toInt()) to stringResource(R.string.w_grades_completedWeight), hue = true)
         Column { Need(c, t, max, f) }
         if (parts.isNotEmpty() && kotlin.math.abs(t.total - 100) > 1e-7) Small(stringResource(R.string.w_grades_weightWarning, f(t.total)), color = ink.negative)
         Field(c.str("name").orEmpty(), { v -> edit { it.with("name" to v) } }, stringResource(R.string.w_grades_courseName))

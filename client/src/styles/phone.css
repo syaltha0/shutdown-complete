@@ -33,6 +33,8 @@
   :root .title-actions { gap: 6px; }
   :root :is(.title-row .stamp, .day-title h1 + .meta) { display: none; } /* the title says the date */
   :root .title-row .btn:not(.primary, .ghost, .hv-primary-add):not(:disabled, [aria-disabled="true"]) { background: var(--surface); }
+  :root .btn:not(.ghost):is(:disabled, [aria-disabled="true"]) { background: var(--raised); }
+  :root .title-row .btn:not(.ghost):is(:disabled, [aria-disabled="true"]) { background: var(--surface); }
   :root .btn:active:not(:disabled, [aria-disabled="true"]) { transform: scale(.97); }
   :root .stepper .btn { border-radius: 0; }
   :root .stepper .btn:first-child { border-radius: 999px 0 0 999px; }

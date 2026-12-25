@@ -245,7 +245,7 @@ private val RITUAL_WORDS = listOf(R.string.ritual_inbox, R.string.ritual_capture
         val h = stringResource(R.string.w_serverStatus_hours)
         val limit = s.num("dailyWorkloadHours") ?: 0.0
         Many(stringResource(R.string.w_researchSettings_workload), stringResource(R.string.w_researchSettings_workloadAbout), (listOf(0.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0) + limit).distinct().sorted().map { it to if (it == 0.0) off else "${amount(context, it)} $h" }, limit) { ui.saveSettings("dailyWorkloadHours" to it) }
-        Few(stringResource(R.string.w_forecast_reserve), stringResource(R.string.w_forecast_reserveAbout), listOf(0, 10, 15, 20).map { it to "%$it" }.map { (v, _) -> v to if (locale(context).language == "tr") "%$v" else "$v%" }, s.int("interruptionReserve") ?: 0) { ui.saveSettings("interruptionReserve" to it) }
+        Few(stringResource(R.string.w_forecast_reserve), stringResource(R.string.w_forecast_reserveAbout), listOf(0, 10, 15, 20).map { it to percent(context, it) }, s.int("interruptionReserve") ?: 0) { ui.saveSettings("interruptionReserve" to it) }
         Few(stringResource(R.string.w_appointmentBuffer), stringResource(R.string.w_settingDescriptions_appointmentBuffer), listOf(0, 5, 10, 15).map { it to if (it == 0) off else "$it $min" }, s.int("appointmentBuffer") ?: 0) { ui.saveSettings("appointmentBuffer" to it) }
         Few(stringResource(R.string.w_suggestBreakAfter), stringResource(R.string.w_suggestBreakAbout), listOf(0, 90, 120, 150).map { it to if (it == 0) off else "$it" }, s.int("suggestBreakAfter") ?: 120) { ui.saveSettings("suggestBreakAfter" to it) }
         // the account counts work days from Sunday, the chips from Monday

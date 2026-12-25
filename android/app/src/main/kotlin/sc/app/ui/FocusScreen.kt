@@ -365,7 +365,7 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
             SwitchRow(stringResource(R.string.w_focusOptions_sound), f.bool("sound") != false, { set("sound" to it) })
             Segments(listOf("classic" to stringResource(R.string.w_focusOptions_classic), "soft" to stringResource(R.string.w_focusOptions_soft), "single" to stringResource(R.string.w_focusOptions_single)), f.str("bell") ?: "classic", { set("bell" to it); Bell.ring(f.with("bell" to it)) })
             var v by remember { mutableFloatStateOf((f.num("volume") ?: 1.0).toFloat()) }
-            LevelSlider(stringResource(R.string.w_volume), v, text = "%${(v * 100).toInt()}", onDone = { set("volume" to (v * 20).toInt() / 20.0); Bell.ring(f.with("volume" to v.toDouble())) }) { v = it }
+            LevelSlider(stringResource(R.string.w_volume), v, text = percent(LocalContext.current, (v * 100).toInt()), onDone = { set("volume" to (v * 20).toInt() / 20.0); Bell.ring(f.with("volume" to v.toDouble())) }) { v = it }
             SwitchRow(stringResource(R.string.w_focusOptions_voice), f.flag("voice"), { set("voice" to it) })
             val metrics = ui.settings.rows("metrics").filter { it.str("kind") == "number" }
             Picker(stringResource(R.string.w_metricFor), listOf<Pair<String?, String>>(null to stringResource(R.string.w_noneOpt)) + metrics.map { it.id to it.str("name").orEmpty() }, f.str("metricId"), { set("metricId" to (it ?: JsonNull)) })

@@ -249,7 +249,7 @@ private fun restore(b: Doc, ids: Set<String>): Doc = b.with("items" to b.rows("i
     if (listed) t.str("list")?.let { id -> ui.planner.inbox.rows("lists").find { it.id == id }?.str("name") }?.let { "#$it" } else null,
     t.strings("tags").joinToString(" ") { "@$it" }.ifEmpty { null },
     t.rows("steps").takeIf { it.isNotEmpty() }?.let { s -> "${s.count { it.flag("done") }}/${s.size}" },
-    t.int("percent")?.takeIf { it > 0 }?.let { "%$it" },
+    t.int("percent")?.takeIf { it > 0 }?.let { percent(context, it) },
     if (listed && isOpen(t)) ui.planner.inbox.rows("items").filter { it.id in t.strings("after") && isOpen(it) }.joinToString(", ") { it.str("text").orEmpty() }.ifEmpty { null }?.let { stringResource(R.string.w_tkWaitsForRow, it) } else null,
 ).joinToString(" · ").ifEmpty { null }
 
@@ -373,7 +373,7 @@ private val PRESETS = listOf(
                 Field(tag, { tag = it.replace(" ", "").replace("@", "") }, stringResource(R.string.w_tkTagPh), onDone = { if (tag.isNotBlank()) set("tags" to (tags + tag.trim()).distinct()); tag = "" })
             }
             val percent = t.int("percent") ?: 0
-            Stepper(stringResource(R.string.w_tkProgress), "%$percent", { set("percent" to (percent - 10).coerceAtLeast(0).takeIf { it > 0 }) }, { set("percent" to minOf(100, percent + 10)) })
+            Stepper(stringResource(R.string.w_tkProgress), percent(context, percent), { set("percent" to (percent - 10).coerceAtLeast(0).takeIf { it > 0 }) }, { set("percent" to minOf(100, percent + 10)) })
             SwitchRow(stringResource(R.string.w_tkPin), t.flag("pinned"), { set("pinned" to if (it) true else null) })
             SwitchRow(stringResource(R.string.someday), t.flag("someday"), { set("someday" to if (it) true else null) })
             SwitchRow(stringResource(R.string.w_tkCancelled), t.flag("cancelled"), { set("cancelled" to if (it) true else null, "done" to false, "doneAt" to null) })
