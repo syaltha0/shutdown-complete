@@ -1,14 +1,14 @@
 ﻿import { mkdirSync } from 'node:fs';
 import { launch } from '../lib/browser.mjs';
 import { startServer, client } from '../lib/server.mjs';
-import { demoAccount } from '../lib/demo.mjs';
+import { demoAccount, iso } from '../lib/demo.mjs';
 const s=await startServer(), api=await demoAccount(client(s.url),{lang:'en'}), b=await launch();
 const c=await b.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
 await c.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:s.url}]);
 const p=await c.newPage(), shots='reports/shots/week-focus'; mkdirSync(shots,{recursive:true});
 const check=(ok,label)=>{if(!ok)throw Error(label);console.log('PASS '+label);};
 try {
- const base=(await api.get('day:2026-11-13')).value;
+ const base=(await api.get('day:'+iso(new Date()))).value;
  for(let day=9;day<=15;day++) await api.put('day:2026-11-'+String(day).padStart(2,'0'),{...base,focus:{active:null,sessions:[]}});
  for(const [i,minutes] of [25,35,40].entries()) {
   const date=`2026-11-${String(9+i).padStart(2,'0')}`;
