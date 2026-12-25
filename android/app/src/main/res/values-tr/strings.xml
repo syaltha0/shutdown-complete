@@ -177,7 +177,6 @@
     <string name="plan_over">Günün planı bitti.</string>
     <string name="quarter_name">%2$s Ç%1$s</string>
     <plurals name="closed_n"><item quantity="one">%1$d gün kapatıldı</item><item quantity="other">%1$d gün kapatıldı</item></plurals>
-    <string name="days_kept">Planı bozulmayan günler</string>
     <string name="remove_of">%1$s: kaldır</string>
     <string name="view">Görünüm</string>
     <string name="more_options">Diğer seçenekler</string>
