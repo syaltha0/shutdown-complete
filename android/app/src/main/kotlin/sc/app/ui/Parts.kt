@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -300,7 +301,9 @@ fun Modifier.swipe(back: () -> Unit, on: () -> Unit): Modifier = composed {
 @Composable fun Facts(vararg facts: Pair<String, String>, modifier: Modifier = Modifier, hue: Boolean = false) = Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     facts.forEachIndexed { i, (value, label) ->
         Column(Modifier.weight(1f)) {
-            Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), color = if (hue && i == 0) ink.hue else ink.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // a long number shrinks: half of one would be wrong
+            val style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum", lineHeight = MaterialTheme.typography.titleLarge.fontSize * 1.3f, color = if (hue && i == 0) ink.hue else ink.text)
+            androidx.compose.foundation.text.BasicText(value, style = style, maxLines = 1, softWrap = false, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(11.sp, style.fontSize, 0.5.sp))
             Small(label)
         }
     }
