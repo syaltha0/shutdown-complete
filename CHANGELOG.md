@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Draft a day's schedule: long tasks can split around appointments, linked tasks
+  wait for the one before, and the draft shows the time left and late finishes
+  before anything is saved.
+- An opening in the day offers the tasks that fit it.
+- A weekly block can start on every other week, shows its next dates before it
+  is saved, and can end on a chosen last day; a timetable import can too.
+- Quick add reads a duration (`~45m`) and an hour after a date, suggests lists
+  after `#`, and gives long tasks the lines they need on a phone.
+- Find tasks by the time you have, and save a search as a filter. A deleted
+  filter can be brought back.
+- The quarter summary compares weekdays by average focus and links to the days.
 - Habits has a Chain view: a year of joined X marks as a wall calendar or
   as month columns, or your recent days as a vertical chain of links that
   breaks where you missed a day.
