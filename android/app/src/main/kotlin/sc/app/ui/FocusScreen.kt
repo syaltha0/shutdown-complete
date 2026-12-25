@@ -13,6 +13,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -285,7 +286,11 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
         }
         Surface(Modifier.fillMaxSize(), color = ink.ground) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
-                Tool(Icons.Close, stringResource(R.string.w_roomLeave), onClose, modifier = Modifier.align(Alignment.End))
+                var tasks by rememberSaveable { mutableStateOf(false) }
+                Row(Modifier.align(Alignment.End)) {
+                    Tool(if (tasks) Icons.Sound else Icons.Tasks, stringResource(if (tasks) R.string.w_ambientLabel else R.string.tasks), { tasks = !tasks })
+                    Tool(Icons.Close, stringResource(R.string.w_roomLeave), onClose)
+                }
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically)) {
                     if (a != null) {
                         Clock(a, 280.dp)
@@ -300,8 +305,28 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
                         Primary(stringResource(R.string.start_focus), { Focus.startWith(ui.repo, "", focusSettings(ui.settings).int("focusMin") ?: 25) })
                     }
                 }
-                Sounds()
+                if (tasks) RoomTasks(ui, a) else Sounds()
             }
+        }
+    }
+}
+
+/** The day's open tasks inside the room: tick one, add one, or give the running session to it. */
+@Composable private fun RoomTasks(ui: Ui, a: JsonObject?) {
+    val open = ui.planner.day(ui.today).rows("tasks").filter { !it.flag("done") && !it.flag("cancelled") }
+    val strict = focusSettings(ui.settings).flag("strict") && a?.str("phase") == "focus"
+    Card(Modifier.heightIn(max = 320.dp), title = stringResource(R.string.tasks_n, open.size)) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            open.forEach { t -> key(t.id) { TickRow(t.str("text").orEmpty(), false, { tickDayTask(ui, ui.today, t) }, trailing = {
+                if (a?.child("task")?.id == t.id) Icon(Icons.Focus, null, tint = ink.hue)
+                else if (!strict && a?.str("roomId") == null) Quiet(stringResource(R.string.w_roomTaskFocus), {
+                    // the time so far belongs to what was worked on; the rest of the phase goes to this task
+                    val left = a?.let { maxOf(1, (secondsLeft(it, System.currentTimeMillis()) + 59) / 60) } ?: focusSettings(ui.settings).int("focusMin") ?: 25
+                    if (a != null) Focus.finish(ui.repo, early = true)
+                    Focus.startWith(ui.repo, t.str("text").orEmpty(), left, task = obj("id" to t.id, "text" to t["text"], "day" to true), blockId = a?.str("blockId"))
+                })
+            }) } }
+            Adder(stringResource(R.string.w_captureTask)) { line -> ui.repo.editDay(ui.today) { d -> d.with("tasks" to d.rows("tasks") + obj("id" to uid(), "text" to line, "done" to false)) } }
         }
     }
 }

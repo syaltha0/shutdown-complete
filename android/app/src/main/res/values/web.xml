@@ -260,6 +260,7 @@
     <string name="w_bills_yearly">Estimated yearly total</string>
     <string name="w_blockLength">Default block length</string>
     <string name="w_blockSplitDone">Split: %1$s</string>
+    <string name="w_breakWindow">, most often between %1$s and %2$s</string>
     <string name="w_browserName">Browser</string>
     <string name="w_bySubject">Time by subject</string>
     <string name="w_byWeek">By week</string>
@@ -301,6 +302,7 @@
     <string name="w_capacity_dismiss">Dismiss</string>
     <string name="w_capacity_week">You planned %1$s of deep work this week; over the last 4 weeks you averaged %2$s.</string>
     <string name="w_captureAbout">Keep quick capture within reach on your phone.</string>
+    <string name="w_captureTask">Capture a task</string>
     <string name="w_cardAlt">The day’s card for %1$s: its blocks, focus time, tasks and habits</string>
     <string name="w_cardShare">Share</string>
     <string name="w_cardTitle">The day’s card</string>
@@ -416,6 +418,7 @@
     <string name="w_daysThisWeek">Days this week</string>
     <string name="w_decline">Decline</string>
     <string name="w_deep">Deep</string>
+    <string name="w_deepDone">%1$s%% of the planned deep focus happened (%2$s of %3$s).</string>
     <string name="w_defaultTaskReminder">Default timed-task reminder</string>
     <string name="w_defaultTaskReminderAbout">Applied when adding a due time. Each task can override it.</string>
     <string name="w_defaults_metrics_exercise_name">Exercise</string>
@@ -455,6 +458,10 @@
     <string name="w_emailChange_send">Send verification link</string>
     <string name="w_emailChange_sent">Check your new address for the verification link. Keep signing in with your current address until you open it.</string>
     <string name="w_endsAt">Ends at</string>
+    <string name="w_estApply">Make it %1$s</string>
+    <string name="w_estHint">Blocks like this ran %1$s%% long (%2$s times).</string>
+    <string name="w_estimateCalibration">Task estimates over the last 90 days</string>
+    <string name="w_estimateRatio">Median time ÷ estimate</string>
     <string name="w_everyOtherWeek">Every other week</string>
     <string name="w_everyWeek">Every week</string>
     <string name="w_examAbout">The sittings go into the free time between your blocks on the days before the exam, within the hours below; the last days are for review. Spreading again later keeps what is already behind you.</string>
@@ -728,6 +735,7 @@
     <string name="w_habitUx_remaining">Remaining</string>
     <string name="w_habitWeekly">Times per week</string>
     <string name="w_habitWeeklySummary">%1$s times per week</string>
+    <string name="w_halves">Morning plans held %1$s%% of the time, afternoon plans %2$s%%.</string>
     <string name="w_handoffDate">Choose date</string>
     <string name="w_handoffTomorrow">Tomorrow</string>
     <string name="w_historySearch_all">All</string>
@@ -956,7 +964,6 @@
     <string name="w_kbYou">you</string>
     <string name="w_keyTask">Today’s key task</string>
     <string name="w_kinds_deep_hint">Hard things that need your full attention: studying, writing, practice</string>
-    <string name="w_kinds_deep_name">Deep focus</string>
     <string name="w_kinds_meeting_hint">Fixed times: classes, meetings, calls</string>
     <string name="w_kinds_overflow_hint">Used if the block before runs long; otherwise do a backup task</string>
     <string name="w_kinds_personal_hint">Meals, exercise, travel, rest</string>
@@ -1041,6 +1048,7 @@
     <string name="w_nav_values">Values</string>
     <string name="w_nav_week">Week</string>
     <string name="w_nav_year">Year</string>
+    <string name="w_neverRevised">In %1$s planned days the plan never had to be redrawn.</string>
     <string name="w_nextMonth">Next month</string>
     <string name="w_nextQuarter">Next quarter</string>
     <string name="w_nextWeek">Next week</string>
@@ -1072,6 +1080,7 @@
     <string name="w_openLoopReviewDue">Review overdue</string>
     <string name="w_openLoopTaskList">Task list</string>
     <string name="w_openTheDay">Open the day</string>
+    <string name="w_overrun">%1$s blocks take %2$s%% longer than planned (%3$s times).</string>
     <string name="w_overviewTasksAdd">Add a task</string>
     <string name="w_passkeys_title">Passkeys</string>
     <string name="w_personalize_accent">Accent colour</string>
@@ -1141,6 +1150,7 @@
     <string name="w_planDay">Plan %1$s</string>
     <string name="w_planNext">Up next in your plan</string>
     <string name="w_planReal">Plan and reality</string>
+    <string name="w_planRealEmpty">After a few weeks of planning and redrawing, this shows how your plans hold up.</string>
     <string name="w_plannerGroups_calendars">Calendars</string>
     <string name="w_plannerGroups_data">Data &amp; help</string>
     <string name="w_plannerGroups_day">Day</string>
@@ -1256,9 +1266,11 @@
     <string name="w_reviseModes_none">Start empty</string>
     <string name="w_reviseModes_shift">Push it later</string>
     <string name="w_reviseTitle">Revise the rest of the day</string>
+    <string name="w_revisedDays">The plan was redrawn on %1$s of %2$s days</string>
     <string name="w_roomInvite">%1$s asks you to focus together for %2$s min</string>
     <string name="w_roomLeave">Leave the room</string>
     <string name="w_roomOpen">Focus room</string>
+    <string name="w_roomTaskFocus">Focus on this</string>
     <string name="w_routines_addStep">Add step</string>
     <string name="w_routines_addToToday">Add to today</string>
     <string name="w_routines_addedOverlap">Routine added to today. It overlaps another block.</string>

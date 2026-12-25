@@ -22,7 +22,7 @@ const out = await build({
       export { placeRepeats } from './repeat'; export * as focus from './focus'; export { docs } from './useDoc';
       export { nextDate, rollOn } from '../../../server/src/recur.mjs'; export * as habits from '../../../server/src/habit-rules.mjs';
       export { inView } from './tasks'; export * as dates from './dates'; export * as stats from './habits'; export * as bills from './bills';
-      export * as grades from './grades'; export { repeatPreview } from './repeat'; export { longRuns } from './breaks';`,
+      export * as grades from './grades'; export { repeatPreview } from './repeat'; export { longRuns } from './breaks'; export * as plans from './insights';`,
   },
   bundle: true, platform: 'node', format: 'esm', write: false, jsx: 'automatic',
   plugins: [{ name: 'store', setup(b) {
@@ -176,6 +176,16 @@ const runs = Array.from({ length: 60 }, () => {
   for (let i = 0; i < 6; i++) { at += pick([0, 0, 5, 15, 30]); const end = at + pick([30, 45, 60, 90]); blocks.push({ id: 'b' + i, start: at, end, label: '', note: '', kind: pick(['deep', 'deep', 'deep', 'meeting', 'personal']) }); at = end; }
   return { blocks, value: lib.longRuns(blocks, 120).map((x) => [x.start, x.end]) };
 });
+const plans = Array.from({ length: 40 }, () => {
+  const docs = Array.from({ length: 12 }, () => {
+    const blocks = ['Essay', 'Mail', 'Maths'].map((label, i) => ({ id: 'p' + i, start: 540 + i * 120, end: 540 + i * 120 + pick([60, 90]), label, note: '', kind: i === 1 ? 'shallow' : 'deep', ...(rnd(4) ? {} : { subject: 'Thesis' }) }));
+    const cut = rnd(3) ? 540 + rnd(24) * 15 : null, columns = [{ from: null, closedAt: cut, blocks }];
+    if (cut != null) columns.push({ from: cut, closedAt: null, blocks: blocks.filter((b) => b.end > cut).map((b) => ({ ...b, id: b.id + 'x', start: Math.max(b.start, cut), end: b.end + pick([0, 30, 60]) })) });
+    return { columns };
+  });
+  const v = lib.plans.insights(docs), b = block('q', 600);
+  return { docs, value: { ...v, overruns: v.overruns.map((o) => [o.key, o.name, o.n]) }, suggested: ['Essay', 'Mail', 'Thesis'].map((label) => lib.plans.estimateFor(v, { ...b, label })?.suggested ?? null) };
+});
 const billItems = ['weekly', 'monthly', 'quarterly', 'yearly'].flatMap((cycle, i) => ['2026-08-31', '2027-01-15', '2024-02-29'].map((anchor, j) => ({ id: cycle + j, name: 'B' + ((i * 3 + j * 5) % 12), amount: 10 + i * 7 + j, kind: j ? 'bill' : 'subscription', cycle, anchor, autopay: j === 1, paid: j ? ['2027-01-15'] : [], ...(j === 2 ? { endsOn: '2027-03-01' } : {}) })));
 const billed = [['2027-01-01', '2027-01-31'], ['2026-11-01', '2027-04-30'], [TODAY, day(29)]].map(([from, to]) => ({ from, to, value: lib.bills.dueIn(billItems, from, to).map((x) => [x.bill.id, x.date, lib.bills.isPaid(x, TODAY)]) }));
 const bills = { items: billItems, due: billed, preview: billItems.map((b) => lib.bills.paymentPreview(b, TODAY)), monthly: billItems.map(lib.bills.monthlyEquivalent) };
@@ -183,5 +193,5 @@ const courses = Array.from({ length: 24 }, (_, i) => ({ id: 'c' + i, name: 'C' +
 const grades = { courses, overall: lib.grades.overallGrade(courses) ?? null, needed: courses.map((c) => { const t = lib.grades.gradeTotals(c.parts); return { average: t.average ?? null, projected: lib.grades.projectedGrade(t, 70) ?? null, ...lib.grades.requiredGrade(t, 75, 100) }; }) };
 
 const file = join(root, 'android/core/src/test/resources/vectors.json');
-writeFileSync(file, JSON.stringify({ today: TODAY, lists, merge, parse, complete, roll, repeats, habits, timer, views, weeks, stats, calendar, ahead, runs, bills, grades }) + '\n');
+writeFileSync(file, JSON.stringify({ today: TODAY, lists, merge, parse, complete, roll, repeats, habits, timer, views, weeks, stats, calendar, ahead, runs, plans, bills, grades }) + '\n');
 console.log(`${merge.length} merges (${merge.filter((m) => m.value).length} resolved), ${parse.length} lines, ${roll.length} repeats, ${repeats.length} days, ${habits.length} habits, ${timer.length} timers`);

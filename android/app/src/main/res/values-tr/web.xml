@@ -260,6 +260,7 @@
     <string name="w_bills_yearly">Tahmini yıllık toplam</string>
     <string name="w_blockLength">Varsayılan blok süresi</string>
     <string name="w_blockSplitDone">Bölündü: %1$s</string>
+    <string name="w_breakWindow">, en çok %1$s–%2$s arasında</string>
     <string name="w_browserName">Tarayıcı</string>
     <string name="w_bySubject">Konulara göre zaman</string>
     <string name="w_byWeek">Haftalara göre</string>
@@ -301,6 +302,7 @@
     <string name="w_capacity_dismiss">Kapat</string>
     <string name="w_capacity_week">Bu hafta için %1$s derin odak süresi planladın. Son 4 haftanın ortalaması %2$s.</string>
     <string name="w_captureAbout">Hızlı ekleme düğmesini telefonunda kolayca erişebileceğin bir yerde göster.</string>
+    <string name="w_captureTask">Bir görev yakala</string>
     <string name="w_cardAlt">%1$s için gün kartı: bloklar, odak süresi, görevler ve alışkanlıklar</string>
     <string name="w_cardShare">Paylaş</string>
     <string name="w_cardTitle">Günün kartı</string>
@@ -416,6 +418,7 @@
     <string name="w_daysThisWeek">Bu hafta gün</string>
     <string name="w_decline">Hayır</string>
     <string name="w_deep">Derin</string>
+    <string name="w_deepDone">Planlanan derin odak süresinin %%%1$s kadarı gerçekleşti (%2$s / %3$s).</string>
     <string name="w_defaultTaskReminder">Saatli görevler için varsayılan hatırlatma</string>
     <string name="w_defaultTaskReminderAbout">Göreve teslim saati ekleyince hatırlatma kurulur. Hatırlatmayı her görev için değiştirebilirsin.</string>
     <string name="w_defaults_metrics_exercise_name">Spor</string>
@@ -455,6 +458,10 @@
     <string name="w_emailChange_send">Doğrulama bağlantısı gönder</string>
     <string name="w_emailChange_sent">Doğrulama bağlantısı için yeni adresinin gelen kutusuna bak. Bağlantıyı açana kadar mevcut adresinle giriş yapabilirsin.</string>
     <string name="w_endsAt">Bitiş</string>
+    <string name="w_estApply">%1$s yap</string>
+    <string name="w_estHint">Bunun gibi bloklar plandan %%%1$s uzun sürdü (%2$s kez).</string>
+    <string name="w_estimateCalibration">Son 90 gündeki görev tahminleri</string>
+    <string name="w_estimateRatio">Ortanca süre ÷ tahmin</string>
     <string name="w_everyOtherWeek">İki haftada bir</string>
     <string name="w_everyWeek">Her hafta</string>
     <string name="w_examAbout">Çalışma oturumları sınavdan önceki günlerde, aşağıdaki saat aralığında kalan boş zamanlara yerleşir. Son günler tekrara ayrılır. Oturumları yeniden dağıtırsan geçmiştekiler değişmez.</string>
@@ -728,6 +735,7 @@
     <string name="w_habitUx_remaining">Kalan</string>
     <string name="w_habitWeekly">Haftada kaç kez</string>
     <string name="w_habitWeeklySummary">Haftada %1$s kez</string>
+    <string name="w_halves">Sabah planlarına %%%1$s, öğleden sonraki planlara %%%2$s oranında uyuldu.</string>
     <string name="w_handoffDate">Tarih seç</string>
     <string name="w_handoffTomorrow">Yarın</string>
     <string name="w_historySearch_all">Tümü</string>
@@ -956,7 +964,6 @@
     <string name="w_kbYou">sen</string>
     <string name="w_keyTask">Bugünün temel işi</string>
     <string name="w_kinds_deep_hint">Bütün dikkatini isteyen zor şeyler: ders çalışmak, yazmak, pratik</string>
-    <string name="w_kinds_deep_name">Derin odak</string>
     <string name="w_kinds_meeting_hint">Saati belli olanlar: ders, buluşma, görüşme</string>
     <string name="w_kinds_overflow_hint">Önceki blok uzarsa kullanılır; uzamazsa yedek bir görev yapılır</string>
     <string name="w_kinds_personal_hint">Yemek, spor, yol, dinlenme</string>
@@ -1041,6 +1048,7 @@
     <string name="w_nav_values">Değerler</string>
     <string name="w_nav_week">Hafta</string>
     <string name="w_nav_year">Yıl</string>
+    <string name="w_neverRevised">Plan yaptığın %1$s günün hiçbirinde revizyon gerekmedi.</string>
     <string name="w_nextMonth">Sonraki ay</string>
     <string name="w_nextQuarter">Sonraki çeyrek</string>
     <string name="w_nextWeek">Sonraki hafta</string>
@@ -1072,6 +1080,7 @@
     <string name="w_openLoopReviewDue">Gözden geçirme tarihi geçti</string>
     <string name="w_openLoopTaskList">Görev listesi</string>
     <string name="w_openTheDay">Günü aç</string>
+    <string name="w_overrun">%1$s blokları plandan %%%2$s uzun sürüyor (%3$s kez).</string>
     <string name="w_overviewTasksAdd">Görev ekle</string>
     <string name="w_passkeys_title">Geçiş anahtarları</string>
     <string name="w_personalize_accent">Vurgu rengi</string>
@@ -1141,6 +1150,7 @@
     <string name="w_planDay">%1$s gününü planla</string>
     <string name="w_planNext">Planında sıradakiler</string>
     <string name="w_planReal">Plan ve gerçek</string>
+    <string name="w_planRealEmpty">Birkaç hafta plan yapıp planlarını revize ettiğinde burada plana ne kadar uyduğunu görebilirsin.</string>
     <string name="w_plannerGroups_calendars">Takvimler</string>
     <string name="w_plannerGroups_data">Veri ve yardım</string>
     <string name="w_plannerGroups_day">Gün</string>
@@ -1256,9 +1266,11 @@
     <string name="w_reviseModes_none">Boş başla</string>
     <string name="w_reviseModes_shift">İleri kaydır</string>
     <string name="w_reviseTitle">Günün kalanını revize et</string>
+    <string name="w_revisedDays">%2$s günün %1$s tanesinde plan revize edildi</string>
     <string name="w_roomInvite">%1$s seni %2$s dk birlikte odaklanmaya çağırıyor</string>
     <string name="w_roomLeave">Odadan çık</string>
     <string name="w_roomOpen">Odak odası</string>
+    <string name="w_roomTaskFocus">Buna odaklan</string>
     <string name="w_routines_addStep">Adım ekle</string>
     <string name="w_routines_addToToday">Bugüne ekle</string>
     <string name="w_routines_addedOverlap">Rutin bugüne eklendi. Başka bir blokla çakışıyor.</string>

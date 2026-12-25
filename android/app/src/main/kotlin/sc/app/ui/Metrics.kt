@@ -168,17 +168,29 @@ private const val FOCUS = "__focus"
     }
 }
 
-/** How plans hold up: days redrawn, deep work done of what was planned. */
+/** How plans held up over these weeks, in a few sentences, and how task estimates compare with the time tasks took. */
 @Composable private fun PlanReality(ui: Ui, weeks: List<String>) {
     val context = LocalContext.current
-    val days = weeks.flatMap { weekDays(it, ui.weekStart) }.filter { it < ui.today }.mapNotNull { ui.planner.doc("day:$it") }.filter { it.rows("columns").firstOrNull()?.rows("blocks").orEmpty().isNotEmpty() }
-    if (days.isEmpty()) return
-    val redrawn = days.count { it.rows("columns").size > 1 }
-    val planned = days.sumOf { d -> d.rows("columns")[0].rows("blocks").filter { it.str("kind") == "deep" }.sumOf { it.end - it.start } }
-    val done = days.sumOf { dayFocus(it, ui.settings) }
+    NeedDays(ui, addDays(ui.today, -89), ui.today)
+    val lines = remember(ui.planner.docs, weeks) {
+        val i = insights(weeks.flatMap { weekDays(it, ui.weekStart) }.mapNotNull { ui.planner.doc("day:$it") })
+        fun share(p: Pair<Int, Int>) = Math.round(p.first * 100f / maxOf(1, p.second))
+        if (i.days < 3) emptyList() else listOfNotNull(
+            if (i.revised == 0) context.getString(R.string.w_neverRevised, i.days) else context.getString(R.string.w_revisedDays, i.revised, i.days) + i.breaks?.let { (a, z) -> context.getString(R.string.w_breakWindow, clock(context, a), clock(context, z)) }.orEmpty() + ".",
+            *i.overruns.take(3).map { context.getString(R.string.w_overrun, it.name, Math.round((it.ratio - 1) * 100), it.count) }.toTypedArray(),
+            // the two halves of the day, only when they differ enough to mean something
+            if (i.morning.second >= 3 && i.afternoon.second >= 3 && kotlin.math.abs(share(i.morning) - share(i.afternoon)) >= 10) context.getString(R.string.w_halves, share(i.morning), share(i.afternoon)) else null,
+            if (i.deepPlanned >= 60) context.getString(R.string.w_deepDone, share(i.deepDone to i.deepPlanned), duration(context, i.deepDone), duration(context, i.deepPlanned)) else null,
+        )
+    }
+    val tags = remember(ui.planner.docs) { calibratedTags(ui.planner.inbox.rows("items"), (0..89).map { addDays(ui.today, -it) }.mapNotNull { d -> ui.planner.doc("day:$d")?.let { d to it } }, ui.today) }
     Card(title = stringResource(R.string.w_planReal)) {
-        Meter(stringResource(R.string.days_kept), "${days.size - redrawn}/${days.size}", (days.size - redrawn) / days.size.toFloat(), ink.primary)
-        if (planned > 0) Meter(stringResource(R.string.w_kinds_deep_name), stringResource(R.string.w_focusedOf, duration(context, done), duration(context, planned)), done / planned.toFloat())
+        if (lines.isEmpty() && tags.isEmpty()) Muted(stringResource(R.string.w_planRealEmpty))
+        lines.forEach { Text(it, Modifier.padding(vertical = 6.dp)) }
+        if (tags.isNotEmpty()) {
+            Small(stringResource(R.string.w_estimateCalibration), Modifier.padding(top = 10.dp))
+            tags.forEach { Line("@${it.tag}", stringResource(R.string.w_estimateRatio), "${amount(context, Math.round(it.ratio * 10) / 10.0)}× · ${it.count}") }
+        }
     }
 }
 

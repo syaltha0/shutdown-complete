@@ -95,6 +95,13 @@ class ParityTest {
 
     @Test fun longStretches() = cases("runs", 50).forEach { c -> check(c["blocks"], c["value"], json(longRuns(c.rows("blocks"), 120).map { listOf(it.start, it.end) })) }
 
+    @Test fun plansAndReality() = cases("plans", 30).forEach { c ->
+        val i = insights(c.rows("docs"))
+        fun half(p: Pair<Int, Int>) = obj("kept" to p.first, "total" to p.second)
+        check(c["docs"], c["value"], obj("days" to i.days, "revised" to i.revised, "breakWindow" to i.breaks?.toList(), "overruns" to i.overruns.map { listOf(it.key, it.name, it.count) }, "morning" to half(i.morning), "afternoon" to half(i.afternoon), "deep" to obj("planned" to i.deepPlanned, "done" to i.deepDone)))
+        check(c["docs"], c["suggested"], json(listOf("Essay", "Mail", "Thesis").map { i.estimateFor(newBlock(600, 660, it))?.second }))
+    }
+
     @Test fun bills() {
         val b = v.child("bills")!!
         val items = b.rows("items")

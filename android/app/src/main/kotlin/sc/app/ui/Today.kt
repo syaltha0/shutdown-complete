@@ -522,6 +522,16 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
             TimeField(stringResource(R.string.ends), end, { if (it != null) end = (if (it <= start) it + 1440 else it) }, Modifier.weight(1f))
         }
         ChipRow { listOf(15, 30, 45, 60, 90, 120, 180).forEach { m -> Choice(duration(context, m), length == m) { end = start + m } } }
+        // how long blocks of this name really took over the last eight weeks
+        NeedDays(ui, addDays(date, -56), addDays(date, -1))
+        val past = remember(date, ui.planner.docs) { insights((1..56).mapNotNull { ui.planner.doc("day:${addDays(date, -it)}") }) }
+        past.estimateFor(obj("label" to label, "subject" to subject, "start" to start, "end" to end))?.let { (o, minutes) ->
+            val longer = minOf(hours.to, start + minutes)
+            if (longer > end) Row(verticalAlignment = Alignment.CenterVertically) {
+                Small(stringResource(R.string.w_estHint, Math.round((o.ratio - 1) * 100), o.count), Modifier.weight(1f))
+                Quiet(stringResource(R.string.w_estApply, duration(context, longer - start)), { end = longer })
+            }
+        }
         if (clash != null) Small(stringResource(R.string.overlaps, clash.str("label").orEmpty().ifEmpty { stringResource(R.string.untitled) }), color = ink.negative)
         Choices { KINDS.forEach { k -> Choice(stringResource(kindName(k)), kind == k, { kind = k }) } }
         Small(stringResource(when (kind) { "shallow" -> R.string.w_kinds_shallow_hint; "meeting" -> R.string.w_kinds_meeting_hint; "overflow" -> R.string.w_kinds_overflow_hint; "personal" -> R.string.w_kinds_personal_hint; else -> R.string.w_kinds_deep_hint }))
