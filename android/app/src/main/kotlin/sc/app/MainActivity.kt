@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
     val nav = rememberSaveable(saver = Nav.Saver) { Nav(listOf(if (s.str("startScreen") == "day") "day" else "home")) }
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
     var more by remember { mutableStateOf(false) }
+    var toured by remember { mutableStateOf(Look.said("tour")) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val ui = Ui(repo, planner, nav, snackbar, scope, stringResource(R.string.undo))
@@ -106,7 +107,7 @@ class MainActivity : ComponentActivity() {
     BackHandler(nav.stack.size > 1 || nav.route != "home") { nav.back() }
 
     // a new account sets up its days first; an account that took the web's tour never sees this
-    if (planner.doc("settings") != null && !s.flag("setupDone") && !s.flag("tourDone")) return Surface(Modifier.fillMaxSize(), color = ink.ground) { Welcome(ui) }
+    if ("settings" in planner.docs && !s.flag("setupDone") && !s.flag("tourDone")) return Surface(Modifier.fillMaxSize(), color = ink.ground) { Welcome(ui) }
 
     Scaffold(
         containerColor = ink.ground,
@@ -124,6 +125,8 @@ class MainActivity : ComponentActivity() {
         }
     }
     if (more) MoreSheet(ui, nav) { more = false }
+    // once, after a first setup
+    if (s.str("setupAt") == ui.today && !toured) TourSheet { Look.say("tour"); toured = true }
     adding?.let { text -> Sheet({ adding = null }, stringResource(R.string.add_task)) { QuickAdd(ui, initial = text, focus = true) { adding = null } } }
 }
 

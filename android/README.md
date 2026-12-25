@@ -3,8 +3,8 @@
 A native app (Kotlin, Jetpack Compose) for a planner you already run. It needs Android 8 or later. It does what the web
 client does on a phone: the overview and its cards, the day with its blocks, week, month, quarter and year, tasks,
 boards, focus with friends and sound, habits, metrics, countdowns and exams, grades, bills, routines, values, the time
-report, search and the shutdown, and every setting of the planner, the account and the server. Creating an account and
-adding a passkey stay on the web.
+report, search and the shutdown, and every setting of the planner, the account and the server. Signing in with a passkey
+and adding one stay on the web.
 
 - **Offline.** Every edit is kept on the phone first and sent when the server can be reached, also while the app is
   closed. Edits from other devices are merged by the web client's rules; when two devices changed the same thing, you

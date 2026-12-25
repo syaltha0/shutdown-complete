@@ -17,6 +17,7 @@ import sc.core.Doc
 import sc.core.child
 import sc.core.int
 import sc.core.obj
+import sc.core.flag
 import sc.core.str
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -25,7 +26,7 @@ import java.util.concurrent.TimeUnit
 class Remote(val key: String, val value: Doc?, val version: Int, val fmt: Int?)
 
 /** The server said no: `code` is its error word ("wrong", "too-many", …). */
-class Refused(val status: Int, val code: String, val current: Remote? = null) : Exception("$status $code")
+class Refused(val status: Int, val code: String, val current: Remote? = null, val wait: Int? = null) : Exception("$status $code")
 
 /** The same HTTP API the web client uses, with the session cookie kept by the app. */
 class Api(private val session: () -> Session?) {
@@ -44,7 +45,7 @@ class Api(private val session: () -> Session?) {
             val json = runCatching { Json.parseToJsonElement(res.body.string()) }.getOrNull()
             if (!res.isSuccessful) {
                 val o = json as? JsonObject
-                throw Refused(res.code, o?.str("error").orEmpty(), o?.child("current")?.let(::remote))
+                throw Refused(res.code, o?.str("error").orEmpty(), o?.child("current")?.let(::remote), o?.int("wait"))
             }
             // a captive portal or another site answers 200 too, but not with the planner's JSON
             if (json == null) throw IOException("Not a planner")
@@ -88,6 +89,19 @@ class Api(private val session: () -> Session?) {
 
     suspend fun login2fa(url: HttpUrl, ticket: String, code: String): String =
         call(url, "api/auth/login/2fa", "POST", obj("ticket" to ticket, "code" to code.trim())).token ?: throw IOException("No session")
+
+    /** Makes an account: a session token, or what it waits for ("verify": the link in an e-mail, "pending": the owner). */
+    suspend fun register(url: HttpUrl, email: String, password: String, invite: String?, lang: String): Pair<String?, String?> {
+        val form = (call(url, "api/auth/state").body as? JsonObject)?.str("form")
+        suspend fun send() = call(url, "api/auth/register", "POST", obj("email" to email.trim(), "password" to password, "invite" to invite, "lang" to lang, "website" to "", "form" to form))
+        // the server wants a form to have been open for a moment, and says how long is left
+        val r = try { send() } catch (x: Refused) { if (x.code != "too-fast") throw x; kotlinx.coroutines.delay((x.wait ?: 3000) + 200L); send() }
+        val o = r.body as? JsonObject
+        return r.token to if (o?.flag("verify") == true) "verify" else if (o?.flag("pending") == true) "pending" else null
+    }
+
+    /** Asks for a link to choose a new password; false when the server cannot send e-mail. */
+    suspend fun forgot(url: HttpUrl, email: String, lang: String): Boolean = (call(url, "api/auth/forgot", "POST", obj("email" to email.trim(), "lang" to lang)).body as? JsonObject)?.flag("mail") == true
 
     suspend fun user(url: HttpUrl, token: String): JsonObject? = (call(url, "api/auth/state", token = token).body as? JsonObject)?.child("user")
 

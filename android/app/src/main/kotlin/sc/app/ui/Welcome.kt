@@ -7,10 +7,13 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -22,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import sc.app.*
 import sc.app.R
@@ -118,4 +122,30 @@ private val USES = listOf(
 ) {
     Column(Modifier.weight(1f).padding(end = 12.dp)) { Text(title, style = MaterialTheme.typography.titleMedium); Small(sub) }
     Tick(on)
+}
+
+/** What each part of the planner is for, a page at a time; it opens once after a first setup and again from the settings. */
+private val TOUR = listOf(
+    Triple(Icons.Day, R.string.w_tour_0_title, R.string.w_tour_0_body), Triple(Icons.Week, R.string.w_tour_1_title, R.string.plan_hint), Triple(Icons.Revise, R.string.w_tour_2_title, R.string.w_tour_2_body), Triple(Icons.Plus, R.string.w_tour_3_title, R.string.w_tour_3_body),
+    Triple(Icons.Metrics, R.string.w_tour_4_title, R.string.w_tour_4_body), Triple(Icons.Focus, R.string.w_tour_5_title, R.string.w_tour_5_body), Triple(Icons.Quarter, R.string.w_tour_6_title, R.string.w_tour_6_body), Triple(Icons.Habits, R.string.w_tour_7_title, R.string.w_tour_7_body), Triple(Icons.Power, R.string.w_tour_8_title, R.string.w_tour_8_body),
+)
+@Composable fun TourSheet(onClose: () -> Unit) {
+    val pages = rememberPagerState { TOUR.size }
+    val scope = rememberCoroutineScope()
+    val last = pages.currentPage == TOUR.lastIndex
+    Sheet(onClose, stringResource(R.string.w_tourSettings)) {
+        HorizontalPager(pages, Modifier.fillMaxWidth(), pageSpacing = 20.dp, verticalAlignment = Alignment.Top) { i ->
+            val (icon, title, body) = TOUR[i]
+            Column(Modifier.fillMaxWidth().heightIn(min = 230.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(56.dp).clip(MaterialTheme.shapes.medium).background(ink.raised), contentAlignment = Alignment.Center) { Icon(icon, null, tint = ink.hue) }
+                Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(body), color = ink.muted)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) { TOUR.indices.forEach { Box(Modifier.size(width = if (it == pages.currentPage) 18.dp else 6.dp, height = 6.dp).clip(CircleShape).background(if (it == pages.currentPage) ink.primary else ink.control)) } }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!last) Quiet(stringResource(R.string.w_tourSkip), onClose, color = ink.muted)
+            Primary(stringResource(if (last) R.string.w_tourDone else R.string.w_tourNext), { if (last) onClose() else scope.launch { pages.animateScrollToPage(pages.currentPage + 1) } }, Modifier.weight(1f))
+        }
+    }
 }

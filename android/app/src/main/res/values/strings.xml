@@ -121,7 +121,6 @@
     <string name="ok">OK</string>
     <string name="back">Back</string>
 
-    <string name="login_intro">Sign in to your planner. Accounts are made on the web.</string>
     <string name="login_expired">Your session ended. Sign in again: what you changed on this phone is still here and will be sent.</string>
     <string name="server_address">Server address</string>
     <string name="http_warning">Without https, others on the network can read your password. Use this only at home.</string>
@@ -194,4 +193,8 @@
     <string name="two_step_open">Open the authenticator app</string>
     <string name="two_step_none">There is no authenticator app on this phone. Type the key into the one you use.</string>
     <string name="server_state">Status</string>
+    <string name="register_intro">An account of your own on this server.</string>
+    <string name="invite_link">Invite link (if you have one)</string>
+    <string name="no_mail">This server cannot send e-mail. Ask its owner to reset your password.</string>
+    <string name="login_intro">Sign in to your planner.</string>
 </resources>

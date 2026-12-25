@@ -120,7 +120,6 @@
     <string name="ok">Tamam</string>
     <string name="back">Geri</string>
 
-    <string name="login_intro">Planlayıcına giriş yap. Hesaplar web\'de açılır.</string>
     <string name="login_expired">Oturumun sona erdi, yeniden giriş yap. Bu telefonda yaptığın değişiklikler duruyor ve gönderilecek.</string>
     <string name="server_address">Sunucu adresi</string>
     <string name="http_warning">https olmadan ağdaki başkaları şifreni okuyabilir. Bunu yalnızca evde kullan.</string>
@@ -193,4 +192,8 @@
     <string name="two_step_open">Doğrulama uygulamasını aç</string>
     <string name="two_step_none">Bu telefonda doğrulama uygulaması yok. Anahtarı kullandığın uygulamaya yaz.</string>
     <string name="server_state">Durum</string>
+    <string name="register_intro">Bu sunucuda sana ait bir hesap.</string>
+    <string name="invite_link">Davet bağlantısı (varsa)</string>
+    <string name="no_mail">Bu sunucu e-posta gönderemiyor. Şifreni sıfırlamasını sunucunun sahibinden iste.</string>
+    <string name="login_intro">Planlayıcına giriş yap.</string>
 </resources>

@@ -477,6 +477,7 @@ private val PREFERENCES = listOf("smartTaskSyntax", "newTaskPosition", "dateForm
     var tasks by remember { mutableStateOf(false) }
     var focus by remember { mutableStateOf(false) }
     var resetting by remember { mutableStateOf(false) }
+    var touring by remember { mutableStateOf(false) }
     fun export(name: String, type: String, make: (List<JsonObject>, JsonObject) -> String) = ui.attempt(context) { val all = ui.repo.call("api/export").obj(); share(context, name, type, make(all.rows("docs"), all).toByteArray()) }
     val open = rememberFile(arrayOf("application/json", "*/*")) { _, bytes ->
         val data = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(bytes.decodeToString()) as JsonObject }.getOrNull()
@@ -497,12 +498,14 @@ private val PREFERENCES = listOf("smartTaskSyntax", "newTaskPosition", "dateForm
         Line(stringResource(R.string.w_settingsUi_importRestore), stringResource(R.string.w_settingsUi_importRestoreHint), onClick = open)
     }
     Card {
+        Line(stringResource(R.string.w_showTour), stringResource(R.string.w_tourAbout), onClick = { touring = true })
         Line(stringResource(R.string.w_reviewSetup), onClick = { ui.saveSettings("setupDone" to false, "tourDone" to false, "setupAgain" to true) })
         val widgets = remember { AppWidgetManager.getInstance(context) }
         if (widgets.isRequestPinAppWidgetSupported) Line(stringResource(R.string.add_widget), onClick = { widgets.requestPinAppWidget(ComponentName(context, PlanWidgetReceiver::class.java), null, null) })
         Line(stringResource(R.string.w_auth_source), stringResource(R.string.w_auth_sourceAbout), onClick = { uri.openUri(SOURCE) })
         Line(stringResource(R.string.w_settingsSuggestions_reset), stringResource(R.string.w_settingsSuggestions_resetAbout), danger = true, onClick = { resetting = true })
     }
+    if (touring) TourSheet { touring = false }
     if (tasks) TaskImportSheet(ui) { tasks = false }
     if (resetting) Confirm(stringResource(R.string.w_settingsSuggestions_reset), stringResource(R.string.w_settingsSuggestions_resetAbout), stringResource(R.string.w_settingsDraft_reset), true, { resetting = false }) {
         val was = ui.settings

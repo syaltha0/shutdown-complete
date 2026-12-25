@@ -274,6 +274,8 @@ class Repo(private val context: Context) {
 
     suspend fun find(address: String): HttpUrl = api.find(address)
     suspend fun login(url: HttpUrl, email: String, password: String) = api.login(url, email, password)
+    suspend fun register(url: HttpUrl, email: String, password: String, invite: String?, lang: String) = api.register(url, email, password, invite, lang)
+    suspend fun forgot(url: HttpUrl, email: String, lang: String) = api.forgot(url, email, lang)
     suspend fun login2fa(url: HttpUrl, ticket: String, code: String) = api.login2fa(url, ticket, code)
 
     suspend fun signIn(url: HttpUrl, newToken: String) {

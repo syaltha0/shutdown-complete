@@ -56,6 +56,10 @@ import java.util.TimeZone
     var second by remember { mutableStateOf<Pair<HttpUrl, String>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // "in", "new" for an account to be made, "forgot" for a link to a new password
+    var mode by rememberSaveable { mutableStateOf("in") }
+    var invite by rememberSaveable { mutableStateOf("") }
+    var told by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun submit() {
         if (busy) return
@@ -69,6 +73,13 @@ import java.util.TimeZone
                 else {
                     val url = repo.find(address)
                     found = true
+                    val lang = locale(context).language
+                    if (mode == "forgot") { told = context.getString(if (repo.forgot(url, email, lang)) R.string.w_auth_linkSent else R.string.no_mail); return@launch }
+                    if (mode == "new") {
+                        val (made, waits) = repo.register(url, email, password.text.toString(), invite.trim().substringAfter("invite=").substringBefore('&').ifEmpty { null }, lang)
+                        if (made != null) repo.signIn(url, made) else { told = if (waits == "verify") context.getString(R.string.w_auth_checkInboxBody, email.trim()) else context.getString(R.string.w_auth_pendingBody); mode = "in" }
+                        return@launch
+                    }
                     val (token, ticket) = repo.login(url, email, password.text.toString())
                     if (token != null) repo.signIn(url, token) else if (ticket != null) second = url to ticket else error = context.getString(R.string.error_server)
                 }
@@ -80,7 +91,11 @@ import java.util.TimeZone
                     "unverified" -> R.string.error_unverified
                     "pending" -> R.string.error_pending
                     "expired" -> R.string.error_expired
-                    else -> if (found) R.string.error_server else R.string.error_address
+                    "signups-closed" -> R.string.w_auth_errors_signups_closed
+                    "invite-invalid" -> R.string.w_auth_errors_invite_invalid
+                    "domain" -> R.string.w_auth_errors_domain
+                    "mail-setup" -> R.string.w_auth_errors_mail_setup
+                    else -> PROBLEMS[x.code] ?: if (found) R.string.error_server else R.string.error_address
                 })
                 if (x.code == "expired") second = null
             } catch (_: java.io.IOException) {
@@ -91,21 +106,32 @@ import java.util.TimeZone
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
         Logo(Modifier.size(48.dp))
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-        Muted(stringResource(if (expired) R.string.login_expired else R.string.login_intro))
+        Text(stringResource(when (mode) { "new" -> R.string.w_auth_register; "forgot" -> R.string.w_auth_forgotTitle; else -> R.string.app_name }), style = MaterialTheme.typography.headlineMedium)
+        Muted(stringResource(if (expired) R.string.login_expired else when (mode) { "new" -> R.string.register_intro; "forgot" -> R.string.w_auth_forgotSub; else -> R.string.login_intro }))
+        told?.let { Card { Text(it) } }
         if (second == null) {
             Entry(address, { address = it }, stringResource(R.string.server_address), KeyboardType.Uri, placeholder = "plan.example.org")
             if (address.trim().startsWith("http://")) Muted(stringResource(R.string.http_warning))
             Entry(email, { email = it }, stringResource(R.string.email), KeyboardType.Email, ContentType.Username)
-            SecureTextField(password, Modifier.fillMaxWidth().semantics { contentType = ContentType.Password }, label = { Text(stringResource(R.string.password)) }, shape = MaterialTheme.shapes.small, colors = loginColors(),
+            if (mode != "forgot") SecureTextField(password, Modifier.fillMaxWidth().semantics { contentType = ContentType.Password }, label = { Text(stringResource(R.string.password)) }, shape = MaterialTheme.shapes.small, colors = loginColors(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), onKeyboardAction = { submit() })
+            if (mode == "new") {
+                Small(stringResource(R.string.w_auth_policyNote_basic))
+                Entry(invite, { invite = it }, stringResource(R.string.invite_link), KeyboardType.Uri)
+            }
         } else {
             Muted(stringResource(R.string.code_intro))
             Entry(code, { code = it }, stringResource(R.string.code), KeyboardType.Text, ContentType.SmsOtpCode, last = true, onDone = ::submit)
         }
         error?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, color = ink.negative) }
-        Primary(stringResource(if (busy) R.string.signing_in else R.string.sign_in), ::submit, Modifier.fillMaxWidth(), enabled = !busy && if (second != null) code.isNotBlank() else address.isNotBlank() && email.isNotBlank() && password.text.isNotEmpty())
+        Primary(stringResource(when (mode) { "new" -> if (busy) R.string.w_auth_registering else R.string.w_auth_register; "forgot" -> R.string.w_auth_sendLink; else -> if (busy) R.string.signing_in else R.string.sign_in }), ::submit, Modifier.fillMaxWidth(),
+            enabled = !busy && if (second != null) code.isNotBlank() else address.isNotBlank() && email.isNotBlank() && (mode == "forgot" || password.text.isNotEmpty()))
         if (second != null) Quiet(stringResource(R.string.back), { second = null; code = "" })
+        else if (mode != "in") Quiet(stringResource(R.string.back), { mode = "in"; error = null; told = null })
+        else if (!expired) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Quiet(stringResource(R.string.w_auth_register), { mode = "new"; error = null; told = null })
+            Quiet(stringResource(R.string.w_auth_forgot), { mode = "forgot"; error = null; told = null }, color = ink.muted)
+        }
     }
 }
 
