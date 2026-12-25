@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { deleteCookie } from 'hono/cookie';
 import { clearLimit, randomToken, sha256, useRecoveryCode, validEmail, verifyTotp } from '../auth.mjs';
 import { appOrigin as APP_URL, mailEnabled, sendEmailChanged, sendPasswordChanged, sendRequest, sendReset, sendVerify, sendWaiting } from '../mail.mjs';
@@ -240,6 +240,34 @@ export function authRoutes(app, {
     if (mailEnabled && !u.email_verified) return fail(c, 'unverified', 403);
     if (!u.approved) return fail(c, 'pending', 403);
     startSession(c, u, b.remember !== false);
+    return c.json({ ok: true });
+  });
+
+  // The Android app signs in through the browser too, where passkeys of any server's address work. The app keeps a
+  // secret and opens the site with its hash; a person signed in there agrees, and the site hands back a code. Only the
+  // app that holds the secret can turn the code into a session (PKCE), once and within two minutes.
+  app.post('/api/auth/app-code', async (c) => {
+    const me = current(c);
+    if (!me) return fail(c, 'signed-out', 401);
+    if (me.user.must_change) return fail(c, 'must-change', 403);
+    if (limited(`app-code:${me.user.id}`, 20, 15 * 60_000)) return fail(c, 'too-many', 429);
+    const { challenge } = await body(c);
+    if (!/^[A-Za-z0-9_-]{43}$/.test(String(challenge))) return fail(c, 'bad-challenge');
+    const code = randomToken();
+    db.tokens.clear(me.user.id, 'app-code');
+    db.tokens.create(sha256(code), 'app-code', me.user.id, new Date(Date.now() + 2 * 60_000).toISOString(), { challenge });
+    return c.json({ code });
+  });
+
+  app.post('/api/auth/app-code/exchange', async (c) => {
+    if (limited(`app-exchange:${clientIp(c)}`, 20, 15 * 60_000)) return fail(c, 'too-many', 429);
+    const b = await body(c);
+    const t = db.tokens.take(sha256(String(b.code || '')), 'app-code');
+    const got = Buffer.from(createHash('sha256').update(String(b.verifier || '')).digest('base64url')), want = Buffer.from(t?.data.challenge ?? '');
+    if (!t || got.length !== want.length || !timingSafeEqual(got, want)) return fail(c, 'expired', 410);
+    const u = db.users.byId(t.user_id);
+    if (!u || u.suspended || !u.approved) return fail(c, 'expired', 410);
+    startSession(c, u, true);
     return c.json({ ok: true });
   });
 

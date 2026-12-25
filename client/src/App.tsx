@@ -61,6 +61,7 @@ const Auth = later(() => import('./screens/Auth'), 'Auth', 'signedOut');
 // a visitor on a sign-in page gets its screen while the session is being checked, not after
 if (isAuthPath(location.pathname)) import('./screens/Auth').catch(() => {});
 const MustChange = later(() => import('./screens/Auth'), 'MustChange', 'signedOut');
+const AppSignIn = later(() => import('./screens/Auth'), 'AppSignIn', 'signedOut');
 const Welcome = later(() => import('./screens/Welcome'), 'Welcome', 'signedOut');
 const WeekPlan = later(() => import('./screens/WeekPlan'), 'WeekPlan');
 const WeekReview = later(() => import('./screens/WeekReview'), 'WeekReview');
@@ -183,6 +184,7 @@ export function App() {
   }, [accountId, hasState]);
   useEffect(() => {
     if (!state) return;
+    if (path === '/app-sign-in' && location.hash) { try { sessionStorage.setItem('sc-app-sign-in', location.hash.slice(1)); } catch { /* Storage can be unavailable. */ } }
     if (state.user && isAuthPath(path)) navigate('/', true);
     if (!state.user && !isAuthPath(path)) navigate('/login', true);
   }, [state, path]);
@@ -190,8 +192,9 @@ export function App() {
   if (!state && unreachable) return <Unreachable onRetry={load} />;
   if (!state) return <div className="loading-screen">{useT().loading}</div>;
   // signing in reloads the page, so no document of a previous account stays in memory
-  if (!state.user) return <Suspense fallback={<ScreenLoading full label={useA().loading} />}><Auth state={state} onIn={() => { location.href = sessionStorage.getItem('together') ? '/focus' : '/'; }} /></Suspense>;
+  if (!state.user) return <Suspense fallback={<ScreenLoading full label={useA().loading} />}><Auth state={state} onIn={() => { location.href = sessionStorage.getItem('sc-app-sign-in') ? '/app-sign-in' : sessionStorage.getItem('together') ? '/focus' : '/'; }} /></Suspense>;
   if (state.user.mustChange) return <Suspense fallback={<ScreenLoading full label={useA().loading} />}><MustChange user={state.user} source={state.source} /></Suspense>;
+  if (path === '/app-sign-in') return <Suspense fallback={<ScreenLoading full label={useA().loading} />}><AppSignIn user={state.user} source={state.source} /></Suspense>;
   return (
     <AccountContext.Provider value={{ user: state.user, source: state.source, mail: state.mail, attention: state.attention ?? 0, announcement: state.announcement, refresh: load }}>
       <Planner />

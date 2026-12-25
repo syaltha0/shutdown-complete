@@ -1,6 +1,7 @@
 package sc.app
 
 import android.content.Context
+import android.util.Base64
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -17,6 +18,8 @@ import kotlinx.serialization.json.JsonObject
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import sc.core.*
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.time.LocalDateTime
 
 /** How the last exchange with the server went. */
@@ -276,6 +279,19 @@ class Repo(private val context: Context) {
     suspend fun login(url: HttpUrl, email: String, password: String) = api.login(url, email, password)
     suspend fun register(url: HttpUrl, email: String, password: String, invite: String?, lang: String) = api.register(url, email, password, invite, lang)
     suspend fun forgot(url: HttpUrl, email: String, lang: String) = api.forgot(url, email, lang)
+    /** Where to sign in with the browser. The secret stays here until the browser comes back. */
+    fun browserSignIn(url: HttpUrl): String {
+        val flags = Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
+        val verifier = Base64.encodeToString(ByteArray(32).also { SecureRandom().nextBytes(it) }, flags)
+        Look.keep("browser", "$verifier $url")
+        return "${url}app-sign-in#" + Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()), flags)
+    }
+    suspend fun browserSignedIn(code: String) {
+        val (verifier, address) = Look.text("browser").split(' ').takeIf { it.size == 2 } ?: throw Refused(410, "expired")
+        Look.keep("browser", "")
+        val url = address.toHttpUrl()
+        signIn(url, api.exchange(url, code, verifier))
+    }
     suspend fun login2fa(url: HttpUrl, ticket: String, code: String) = api.login2fa(url, ticket, code)
 
     suspend fun signIn(url: HttpUrl, newToken: String) {

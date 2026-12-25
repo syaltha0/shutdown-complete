@@ -196,4 +196,5 @@
     <string name="invite_link">Davet bağlantısı (varsa)</string>
     <string name="no_mail">Bu sunucu e-posta gönderemiyor. Şifreni sıfırlamasını sunucunun sahibinden iste.</string>
     <string name="login_intro">Planlayıcına giriş yap.</string>
+    <string name="passkey_browser">Tarayıcı açılır; anahtar orada ve bu uygulamada çalışır.</string>
 </resources>

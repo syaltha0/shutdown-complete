@@ -50,6 +50,9 @@ class MainActivity : ComponentActivity() {
     /** Where a notification, the widget, a shortcut or a share leads; taken once. */
     private var request by mutableStateOf<Pair<String, String>?>(null)
 
+    /** What the browser brought back from signing in; taken once. */
+    private var code by mutableStateOf<String?>(null)
+
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Look.inLanguage(base))
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,7 +74,7 @@ class MainActivity : ComponentActivity() {
             val lang = planner.settings.str("lang")?.takeIf { planner.signedIn }
             LaunchedEffect(lang) { if (lang != null && Look.setLanguage(this@MainActivity, lang)) recreate() }
             val s = planner.settings
-            PlannerTheme(theme, s.str("accent"), s.str("textSize"), s.str("density") == "compact") { Root(repo, planner, request) { request = null } }
+            PlannerTheme(theme, s.str("accent"), s.str("textSize"), s.str("density") == "compact") { Root(repo, planner, request, code, { code = null }) { request = null } }
         }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); read(intent) }
@@ -79,14 +82,15 @@ class MainActivity : ComponentActivity() {
     private fun read(intent: Intent) {
         val action = intent.action.orEmpty()
         if (action == Intent.ACTION_SEND) request = "add" to listOfNotNull(intent.getStringExtra(Intent.EXTRA_SUBJECT), intent.getStringExtra(Intent.EXTRA_TEXT)).distinct().joinToString(" ").replace(Regex("\\s+"), " ").take(500)
+        else if (action == Intent.ACTION_VIEW) intent.data?.getQueryParameter("code")?.let { code = it }
         else if (action.startsWith(OPEN)) request = action.removePrefix(OPEN) to ""
     }
 
     companion object { const val OPEN = "sc.app.OPEN." }
 }
 
-@Composable private fun Root(repo: Repo, planner: Planner, request: Pair<String, String>?, onTaken: () -> Unit) {
-    if (!planner.signedIn) return Surface(Modifier.fillMaxSize(), color = ink.ground) { Login(repo, planner.expired) }
+@Composable private fun Root(repo: Repo, planner: Planner, request: Pair<String, String>?, code: String?, onCode: () -> Unit, onTaken: () -> Unit) {
+    if (!planner.signedIn) return Surface(Modifier.fillMaxSize(), color = ink.ground) { Login(repo, planner.expired, code, onCode) }
     val s = planner.settings
     val nav = rememberSaveable(saver = Nav.Saver) { Nav(listOf(if (s.str("startScreen") == "day") "day" else "home")) }
     var adding by rememberSaveable { mutableStateOf<String?>(null) }

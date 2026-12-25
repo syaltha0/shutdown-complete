@@ -1095,6 +1095,7 @@
     <string name="w_openTheDay">Günü aç</string>
     <string name="w_overrun">%1$s blokları plandan %%%2$s uzun sürüyor (%3$s kez).</string>
     <string name="w_overviewTasksAdd">Görev ekle</string>
+    <string name="w_passkeys_add">Geçiş anahtarı ekle</string>
     <string name="w_passkeys_title">Geçiş anahtarları</string>
     <string name="w_personalize_accent">Vurgu rengi</string>
     <string name="w_personalize_accentAbout">Bu renk, önemli sayıları ve bugünü vurgular. Grafit seçeneği tümünü gri gösterir.</string>
@@ -1551,6 +1552,7 @@
     <string name="w_shutdownRitual">Kapanış ritüeli</string>
     <string name="w_shutdownTitle">Kapanış, %1$s</string>
     <string name="w_shutdownsCol">Kapanışlar</string>
+    <string name="w_signInWithPasskey">Geçiş anahtarıyla giriş yap</string>
     <string name="w_skipCancel">Vazgeç</string>
     <string name="w_skipElapsed">Geçen süreyi kaydet (%1$s dk)</string>
     <string name="w_skipFull">Oturumun tamamını kaydet (%1$s dk)</string>

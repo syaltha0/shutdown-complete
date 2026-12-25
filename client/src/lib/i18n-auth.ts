@@ -14,6 +14,8 @@ const en = {
   passkeyLast: (t: string) => `last used ${t}`, passkeyNever: 'not used yet', removePasskey: (n: string) => `Remove ${n}`,
   noPasskeySupport: 'This browser cannot use passkeys.',
 
+  appTitle: 'Sign in to the app', appBody: (e: string) => `The Shutdown Complete app on this phone will open with ${e}. If you did not start this in the app, close this page.`,
+  appAllow: 'Continue in the app', appOpen: 'Open the app', appOther: 'Use another account',
   signInTitle: 'Sign in', signInSub: 'Welcome back. Your plan is where you left it.',
   email: 'E-mail', password: 'Password', name: 'Your name', remember: 'Keep me signed in for 30 days',
   show: 'Show', hide: 'Hide',
@@ -194,6 +196,8 @@ const tr: typeof en = {
   passkeyLast: (t) => `en son ${t} kullanıldı`, passkeyNever: 'henüz kullanılmadı', removePasskey: (n) => `${n} adlı geçiş anahtarını kaldır`,
   noPasskeySupport: 'Bu tarayıcı geçiş anahtarlarını desteklemiyor.',
 
+  appTitle: 'Uygulamada giriş yap', appBody: (e: string) => `Bu telefondaki Shutdown Complete uygulaması ${e} hesabıyla açılacak. Bunu uygulamadan sen başlatmadıysan sayfayı kapat.`,
+  appAllow: 'Uygulamada devam et', appOpen: 'Uygulamayı aç', appOther: 'Başka hesapla giriş yap',
   signInTitle: 'Giriş yap', signInSub: 'Yeniden hoş geldin. Planın bıraktığın yerde.',
   email: 'E-posta', password: 'Şifre', name: 'Adın', remember: '30 gün boyunca oturumum açık kalsın',
   show: 'Göster', hide: 'Gizle',

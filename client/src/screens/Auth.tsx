@@ -79,6 +79,35 @@ export function MustChange({ user, source }: { user: User; source: string }) {
   );
 }
 
+/** Opened by the Android app: a person signed in here agrees, and the app gets a code only it can use. */
+export function AppSignIn({ user, source }: { user: User; source: string }) {
+  const A = useA();
+  const s = useSubmit();
+  const [link, setLink] = useState('');
+  const [challenge] = useState(() => { try { return location.hash.slice(1) || sessionStorage.getItem('sc-app-sign-in') || ''; } catch { return location.hash.slice(1); } });
+  return (
+    <AuthFrame source={source} viewKey="app-sign-in">
+      <form className="auth-form" onSubmit={(e) => {
+        e.preventDefault();
+        s.run(async () => {
+          const { code } = await api.appCode(challenge);
+          try { sessionStorage.removeItem('sc-app-sign-in'); } catch { /* Storage can be unavailable. */ }
+          const to = 'shutdowncomplete://signed-in?code=' + encodeURIComponent(code);
+          setLink(to);
+          location.href = to;
+        });
+      }}>
+        <Title>{A.appTitle}</Title>
+        <p className="auth-sub">{A.appBody(user.email)}</p>
+        <ErrorLine code={s.error} />
+        {link ? <a className="btn primary big" href={link}>{A.appOpen}</a>
+          : <button className="btn primary big" type="submit" disabled={s.busy || !challenge}>{A.appAllow}</button>}
+        <p className="auth-alt"><a className="card-link" href="/login" onClick={(e) => { e.preventDefault(); api.logout().finally(() => { location.href = '/login'; }); }}>{A.appOther}</a></p>
+      </form>
+    </AuthFrame>
+  );
+}
+
 /**
  * ↓ and ↑ move between the text fields of these forms (e-mail, password…), round from the last to the first; Enter in
  * any field but the last moves on to the next one, and only Enter in the last field sends the form.

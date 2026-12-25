@@ -344,6 +344,7 @@ export const api = {
   passkeyRemove: (id: string) => request<{ ok: true }>(`/api/account/passkeys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   passkeyRename: (id: string, name: string) => request<{ ok: true }>(`/api/account/passkeys/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ name }) }),
   passkeyLoginOptions: () => post<{ challenge: string; rpId: string; timeout: number; userVerification: string }>('/api/auth/passkey/options'),
+  appCode: (challenge: string) => post<{ code: string }>('/api/auth/app-code', { challenge }),
   passkeyLogin: (credential: unknown) => post<{ ok: true }>('/api/auth/passkey', { credential }),
 
   // the owner's settings

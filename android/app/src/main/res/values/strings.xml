@@ -197,4 +197,5 @@
     <string name="invite_link">Invite link (if you have one)</string>
     <string name="no_mail">This server cannot send e-mail. Ask its owner to reset your password.</string>
     <string name="login_intro">Sign in to your planner.</string>
+    <string name="passkey_browser">Opens the browser; the key then works there and for this app.</string>
 </resources>

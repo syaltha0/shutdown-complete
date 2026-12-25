@@ -3,8 +3,7 @@
 A native app (Kotlin, Jetpack Compose) for a planner you already run. It needs Android 8 or later. It does what the web
 client does on a phone: the overview and its cards, the day with its blocks, week, month, quarter and year, tasks,
 boards, focus with friends and sound, habits, metrics, countdowns and exams, grades, bills, routines, values, the time
-report, search and the shutdown, and every setting of the planner, the account and the server. Signing in with a passkey
-and adding one stay on the web.
+report, search and the shutdown, and every setting of the planner, the account and the server.
 
 - **Offline.** Every edit is kept on the phone first and sent when the server can be reached, also while the app is
   closed. Edits from other devices are merged by the web client's rules; when two devices changed the same thing, you
@@ -41,4 +40,5 @@ updates an installed app with the same one.
 
 `node tools/android-demo.mjs` starts a throwaway planner that an emulator can sign in to.
 
-You cannot sign in with a passkey in the app; sign in with your password and, when it is on, a two-step code.
+Passkeys belong to a site, so the app uses the browser for them: "Sign in with a passkey" opens the planner there, and the
+browser hands the app a code that only the app that asked can use, once and within two minutes. This needs HTTPS.

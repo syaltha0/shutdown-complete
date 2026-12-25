@@ -103,6 +103,9 @@ class Api(private val session: () -> Session?) {
     /** Asks for a link to choose a new password; false when the server cannot send e-mail. */
     suspend fun forgot(url: HttpUrl, email: String, lang: String): Boolean = (call(url, "api/auth/forgot", "POST", obj("email" to email.trim(), "lang" to lang)).body as? JsonObject)?.flag("mail") == true
 
+    /** Turns the code the browser came back with into a session; only the secret this app kept fits it. */
+    suspend fun exchange(url: HttpUrl, code: String, verifier: String): String = call(url, "api/auth/app-code/exchange", "POST", obj("code" to code, "verifier" to verifier)).token ?: throw IOException("No session")
+
     suspend fun user(url: HttpUrl, token: String): JsonObject? = (call(url, "api/auth/state", token = token).body as? JsonObject)?.child("user")
 
     suspend fun logout() { signed("api/auth/logout", "POST") }

@@ -46,13 +46,15 @@ import sc.app.R
 import sc.core.*
 import java.util.TimeZone
 
-@Composable fun Login(repo: Repo, expired: Boolean) {
+@Composable fun Login(repo: Repo, expired: Boolean, code: String?, onCode: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var address by rememberSaveable { mutableStateOf(repo.account.url) }
     var email by rememberSaveable { mutableStateOf(repo.account.email) }
     val password = rememberTextFieldState()
-    var code by remember { mutableStateOf("") }
+    val uri = LocalUriHandler.current
+    val browserCode = code
+    @Suppress("NAME_SHADOWING") var code by remember { mutableStateOf("") }
     var second by remember { mutableStateOf<Pair<HttpUrl, String>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -60,6 +62,19 @@ import java.util.TimeZone
     var mode by rememberSaveable { mutableStateOf("in") }
     var invite by rememberSaveable { mutableStateOf("") }
     var told by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // back from the browser
+    LaunchedEffect(browserCode) {
+        if (browserCode == null) return@LaunchedEffect
+        busy = true
+        error = null
+        try { repo.browserSignedIn(browserCode) } catch (_: Refused) { error = context.getString(R.string.error_expired) } catch (_: java.io.IOException) { error = context.getString(R.string.error_connection) } finally { busy = false; onCode() }
+    }
+    fun browser() {
+        busy = true
+        error = null
+        scope.launch { try { uri.openUri(repo.browserSignIn(repo.find(address))) } catch (_: Exception) { error = context.getString(R.string.error_address) } finally { busy = false } }
+    }
 
     fun submit() {
         if (busy) return
@@ -126,6 +141,7 @@ import java.util.TimeZone
         error?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, color = ink.negative) }
         Primary(stringResource(when (mode) { "new" -> if (busy) R.string.w_auth_registering else R.string.w_auth_register; "forgot" -> R.string.w_auth_sendLink; else -> if (busy) R.string.signing_in else R.string.sign_in }), ::submit, Modifier.fillMaxWidth(),
             enabled = !busy && if (second != null) code.isNotBlank() else address.isNotBlank() && email.isNotBlank() && (mode == "forgot" || password.text.isNotEmpty()))
+        if (second == null && mode == "in") Secondary(stringResource(R.string.w_signInWithPasskey), ::browser, Modifier.fillMaxWidth(), enabled = !busy && address.isNotBlank())
         if (second != null) Quiet(stringResource(R.string.back), { second = null; code = "" })
         else if (mode != "in") Quiet(stringResource(R.string.back), { mode = "in"; error = null; told = null })
         else if (!expired) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -207,6 +223,9 @@ private fun deviceName(context: Context, name: String): String = Regex("(Browser
             Primary(stringResource(R.string.save), { renaming = null; ui.ask(context) { repo.call("api/account/passkeys/${k.id}", "PATCH", obj("name" to name.trim())); again++ } }, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
         } }
     }
+    val uri = LocalUriHandler.current
+    // made in the browser, where a passkey belongs to the server's address
+    Card { Line(stringResource(R.string.w_passkeys_add), stringResource(R.string.passkey_browser), onClick = { uri.openUri(repo.account.url.trimEnd('/') + "/settings/account#a-pk") }) }
     val sessions = (rememberCall(ui, "api/account/sessions", again = again) as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
     Card(title = stringResource(R.string.w_auth_sessions), trailing = sessions.size.takeIf { it > 0 }?.toString()) {
         sessions.forEach { x ->

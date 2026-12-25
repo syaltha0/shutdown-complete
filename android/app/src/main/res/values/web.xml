@@ -1095,6 +1095,7 @@
     <string name="w_openTheDay">Open the day</string>
     <string name="w_overrun">%1$s blocks take %2$s%% longer than planned (%3$s times).</string>
     <string name="w_overviewTasksAdd">Add a task</string>
+    <string name="w_passkeys_add">Add a passkey</string>
     <string name="w_passkeys_title">Passkeys</string>
     <string name="w_personalize_accent">Accent colour</string>
     <string name="w_personalize_accentAbout">The one colour the planner uses for your key figures and today. Graphite keeps everything grey.</string>
@@ -1551,6 +1552,7 @@
     <string name="w_shutdownRitual">Shutdown ritual</string>
     <string name="w_shutdownTitle">Shutdown, %1$s</string>
     <string name="w_shutdownsCol">Shutdowns</string>
+    <string name="w_signInWithPasskey">Sign in with a passkey</string>
     <string name="w_skipCancel">Keep going</string>
     <string name="w_skipElapsed">Count the time so far (%1$s min)</string>
     <string name="w_skipFull">Count the whole session (%1$s min)</string>
