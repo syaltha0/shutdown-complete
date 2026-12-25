@@ -164,7 +164,9 @@ private fun hides(o: JsonObject, part: String) = part in o.strings("hide")
                     if (w > 46.dp) Text(b.str("label").orEmpty(), color = if (deep) ink.onPrimary else ink.text, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (now in from..to) Box(Modifier.offset(x = minute * (now - from) - 1.dp).width(2.dp).height(44.dp).background(ink.hue))
+            // now, marked over and under the strip so that no name is struck through
+            if (now in from..to) Box(Modifier.offset(x = minute * (now - from) - 4.dp, y = (-4).dp).size(8.dp).clip(CircleShape).background(ink.hue))
+            if (now in from..to) Box(Modifier.offset(x = minute * (now - from) - 1.dp, y = 38.dp).width(2.dp).height(7.dp).background(ink.hue))
             Text(clock(context, from), Modifier.align(Alignment.BottomStart), style = MaterialTheme.typography.labelSmall, color = ink.muted)
             Text(clock(context, to), Modifier.align(Alignment.BottomEnd), style = MaterialTheme.typography.labelSmall, color = ink.muted)
         }

@@ -75,6 +75,11 @@
   :root .kb-list { border-color: transparent; border-radius: var(--radius-card); }
   :root .kb-card { border-color: transparent; border-radius: 14px; }
 
+  /* a goal has the whole width for its words; its tools stand under them, beside the quiet notes */
+  :root .check-row:has(> .row-tools):has(.goal-row-notes) { position: relative; }
+  :root .check-row:has(> .row-tools):has(.goal-row-notes):not(:has(details[open], .goal-ifthen-text, .goal-ifthen-input)) > .row-tools { position: absolute; right: 0; bottom: -4px; margin: 0; }
+  :root .check-row:has(> .row-tools):has(.goal-row-notes):not(:has(details[open], .goal-ifthen-text, .goal-ifthen-input)) .goal-row-notes { padding-inline-end: 46px; column-gap: 8px; min-height: 36px; align-items: center; flex-wrap: nowrap; white-space: nowrap; }
+
   /* each habit is a card of its own */
   :root:root .hv-layout-grid .hv-habit { margin-bottom: 12px; padding: 14px 16px; border-bottom: 0; border-radius: var(--radius-card); background: var(--surface); }
 
