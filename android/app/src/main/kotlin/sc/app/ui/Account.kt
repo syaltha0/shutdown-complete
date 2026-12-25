@@ -1,7 +1,7 @@
 package sc.app.ui
 
 import android.content.Context
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,10 +17,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -85,7 +90,7 @@ import java.util.TimeZone
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
-        Image(painterResource(R.drawable.ic_logo), null, Modifier.size(44.dp))
+        Logo(Modifier.size(48.dp))
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
         Muted(stringResource(if (expired) R.string.login_expired else R.string.login_intro))
         if (second == null) {
@@ -110,6 +115,17 @@ import java.util.TimeZone
     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
 )
 
+private val BOX = PathParser().parsePathString("M144 52H64a20 20 0 0 0-20 20v112a20 20 0 0 0 20 20h112a20 20 0 0 0 20-20v-40").toPath()
+private val TICK = PathParser().parsePathString("M72 124l36 36 106-106").toPath()
+/** The mark in the theme chosen in the app, which can differ from the phone's. */
+@Composable private fun Logo(modifier: Modifier) {
+    val box = ink.text
+    val tick = ink.hue
+    Canvas(modifier) {
+        val stroke = Stroke(30f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        scale(size.width / 256, Offset.Zero) { drawPath(BOX, box, style = stroke); drawPath(TICK, tick, style = stroke) }
+    }
+}
 @Composable private fun loginColors() = TextFieldDefaults.colors(focusedContainerColor = ink.surface, unfocusedContainerColor = ink.surface, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedLabelColor = ink.muted, unfocusedLabelColor = ink.muted)
 
 /** What the server's error words mean to the person. */
@@ -226,7 +242,7 @@ private fun deviceName(context: Context, name: String): String = Regex("(Browser
         val list = codes
         if (list != null) {
             Text(stringResource(R.string.w_auth_recoveryBody))
-            Card(padding = 0.dp) { Text(list.joinToString("\n"), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")) }
+            Text(list.joinToString("\n"), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Secondary(stringResource(R.string.w_auth_copy), { copy(context, list.joinToString("\n")); ui.say(R.string.w_auth_copied) })
                 Secondary(stringResource(R.string.w_auth_download), { share(context, "shutdown-complete-recovery-codes.txt", "text/plain", list.joinToString("\n").toByteArray()) })
