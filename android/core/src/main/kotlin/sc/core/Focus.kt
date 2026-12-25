@@ -1,0 +1,157 @@
+package sc.core
+
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import kotlin.math.abs
+
+// The focus timer lives in the day's document, as on the web (client/src/lib/focus.ts): any device can show, pause or
+// end a phase another one started.
+
+const val FLOWTIME_MAX = 180
+private const val MAX_PLANNED = 240
+private const val SKIP_FREE_SEC = 60
+
+private val ISO = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
+/** The time as JavaScript writes it, milliseconds always there. */
+fun iso(ms: Long): String = ISO.format(Instant.ofEpochMilli(ms))
+fun millis(iso: String?): Long? = runCatching { Instant.parse(iso).toEpochMilli() }.getOrNull()
+
+private val DEFAULTS = obj(
+    "focusMin" to 25, "shortMin" to 5, "longMin" to 15, "longEvery" to 4, "metricId" to "deep",
+    "flowBreakPct" to 20, "flowBreakMin" to 5, "flowBreakMax" to 20,
+)
+fun focusSettings(settings: JsonObject): JsonObject = JsonObject(DEFAULTS + settings.child("focus").orEmpty())
+
+fun activeFocus(day: Doc?): JsonObject? = day?.child("focus")?.child("active")
+fun isPaused(a: JsonObject) = a.num("pausedLeft") != null
+fun isCountUp(a: JsonObject) = a.flag("countUp") && a.str("phase") == "focus"
+private fun planned(a: JsonObject) = a.num("plannedMin") ?: 0.0
+
+fun secondsLeft(a: JsonObject, now: Long): Int {
+    val total = planned(a) * 60
+    a.num("pausedLeft")?.let { return it.coerceIn(0.0, total).toInt() }
+    val started = millis(a.str("startedAt")) ?: return 0
+    return Math.round(total - (now - started) / 1000.0).toDouble().coerceIn(0.0, total).toInt()
+}
+
+/** When the running phase ends, null while it is paused. */
+fun phaseEnd(a: JsonObject): Long? = if (isPaused(a)) null else millis(a.str("startedAt"))?.plus((planned(a) * 60_000).toLong())
+
+private fun setActive(day: Doc, active: JsonObject?): Doc =
+    day.with("focus" to (day.child("focus") ?: obj("sessions" to emptyList<Any>())).with("active" to (active ?: JsonNull)))
+
+fun startFocus(day: Doc, blockId: String?, label: String, minutes: Int, countUp: Boolean, now: Long): Doc {
+    val ref = activeBlocks(day).find { it.id == blockId }?.child("task")
+    val task = when {
+        ref == null -> null
+        ref.str("list") == "inbox" -> obj("id" to ref.id, "text" to label)
+        else -> day.rows("tasks").find { it.id == ref.id }?.let { obj("id" to it.id, "text" to it["text"], "day" to true) }
+    }
+    return setActive(day, obj(
+        "phase" to "focus", "startedAt" to iso(now), "plannedMin" to if (countUp) FLOWTIME_MAX else minutes.coerceIn(1, MAX_PLANNED),
+        "pausedLeft" to JsonNull, "blockId" to (blockId ?: JsonNull), "label" to label.take(200), "task" to task,
+        "countUp" to if (countUp) true else null,
+    ))
+}
+
+fun pauseFocus(day: Doc, now: Long): Doc {
+    val a = activeFocus(day) ?: return day
+    return if (isPaused(a)) day else setActive(day, a.with("pausedLeft" to secondsLeft(a, now)))
+}
+
+/** Restarts the clock so that exactly the paused seconds remain. */
+fun resumeFocus(day: Doc, now: Long): Doc {
+    val a = activeFocus(day) ?: return day
+    val left = a.num("pausedLeft") ?: return day
+    return setActive(day, a.with("startedAt" to iso(now - ((planned(a) * 60 - left) * 1000).toLong()), "pausedLeft" to JsonNull))
+}
+
+fun extendFocus(day: Doc, min: Int, now: Long): Doc {
+    val a = activeFocus(day) ?: return day
+    val add = minOf(min, MAX_PLANNED - planned(a).toInt())
+    if (isCountUp(a) || add <= 0) return day
+    val more = a.with("plannedMin" to planned(a) + add)
+    return setActive(day, if (isPaused(a)) more.with("pausedLeft" to secondsLeft(a, now) + add * 60) else more)
+}
+
+fun cancelFocus(day: Doc): Doc = if (day.child("focus") == null) day else setActive(day, null)
+
+/** Rounds of the cycle now under way; time added by hand at the end of the day is no round. */
+fun cycleDone(focus: JsonObject?): Int {
+    val n = focus?.rows("sessions").orEmpty().count { it.str("source") != "manual" }
+    return n - (focus?.int("cycleFrom") ?: 0).coerceIn(0, n) + maxOf(0, focus?.int("skippedRounds") ?: 0)
+}
+
+private fun flowBreak(minutes: Int, f: JsonObject): Int {
+    val min = f.num("flowBreakMin") ?: 5.0
+    val max = maxOf(min, f.num("flowBreakMax") ?: 20.0)
+    return Math.round(minutes * (f.num("flowBreakPct") ?: 20.0) / 100).toDouble().coerceIn(min, max).toInt()
+}
+
+enum class Finish { Logged, Skipped, BreakOver, None }
+
+/** `listed`: a task of the lists and the minutes to add to it in the inbox document. */
+class Finished(val day: Doc, val result: Finish, val listed: Pair<String, Int>? = null)
+
+/**
+ * Ends the running phase. A focus phase that ran at least a minute is logged and the right break starts; a break ends.
+ * `startedAt` names the phase the caller saw, so a late alarm cannot end the phase after it.
+ */
+fun finishPhase(day: Doc, date: String, settings: JsonObject, now: Long, early: Boolean = false, startedAt: String? = null): Finished {
+    val a = activeFocus(day)
+    if (a == null || startedAt != null && a.str("startedAt") != startedAt) return Finished(day, Finish.None)
+    val f = focusSettings(settings)
+    val focus = day.child("focus")!!
+    val left = secondsLeft(a, now)
+    val started = millis(a.str("startedAt")) ?: now
+    val plannedEnd = started + (planned(a) * 60_000).toLong()
+    val ran = planned(a) * 60 - left
+    val countUp = if (a.flag("countUp")) true else null
+    if (!early && left > 0) return Finished(day, Finish.None)
+    if (a.str("phase") != "focus") {
+        val next = if (early || !f.flag("autoFocus")) null else obj(
+            "phase" to "focus", "startedAt" to iso(if (abs(now - plannedEnd) < 5_000) plannedEnd else now),
+            "plannedMin" to if (countUp != null) FLOWTIME_MAX else f["focusMin"], "pausedLeft" to JsonNull,
+            "blockId" to (a["blockId"] ?: JsonNull), "label" to a["label"], "task" to a["task"], "countUp" to countUp,
+        )
+        return Finished(setActive(day, next), Finish.BreakOver)
+    }
+    if (early && ran <= SKIP_FREE_SEC) return Finished(setActive(day, null), Finish.Skipped)
+    val minutes = Math.round(ran / 60).toInt()
+    if (minutes < 1) return Finished(setActive(day, null), Finish.None)
+
+    val block = day.rows("columns").flatMap { it.rows("blocks") }.find { it.id == a.str("blockId") }
+    val task = a.child("task")
+    val ownTask = task?.flag("day") == true
+    // named after the phase: two devices that end it at the same moment write the same record, not two
+    val phaseId = "f" + started.toString(36)
+    // a phase that ran out while the phone slept ended at its planned time, not now
+    val end = if (!isPaused(a) && left == 0) plannedEnd else now
+    val session = obj(
+        "id" to if (focus.rows("sessions").any { it.id == phaseId }) uid() else phaseId, "blockId" to (a["blockId"] ?: JsonNull),
+        "label" to a["label"], "kind" to (block?.get("kind") ?: JsonNull), "subject" to block?.get("subject"),
+        "start" to iso(end - minutes * 60_000L), "end" to iso(end), "minutes" to minutes,
+        "taskId" to task?.id, "taskText" to task?.get("text"), "taskDay" to task?.let { if (ownTask) date else JsonNull }, "intent" to a["intent"],
+    )
+    var next = day
+    if (ownTask) next = changeTask(next, "tasks", task.id) { it.with("spent" to (it.int("spent") ?: 0) + minutes) }
+    val metric = settings.rows("metrics").find { it.id == f.str("metricId") && it.str("kind") == "number" }
+    if (metric != null && block?.str("kind") == "deep") {
+        val metrics = next.child("metrics") ?: obj()
+        next = next.with("metrics" to metrics.with(metric.id to Math.round(((metrics.num(metric.id) ?: 0.0) + minutes / 60.0) * 100) / 100.0))
+    }
+    val logged = focus.with("sessions" to focus.rows("sessions") + session, "skippedRounds" to (focus.int("skippedRounds") ?: 0))
+    val long = countUp == null && cycleDone(logged) % maxOf(1, f.int("longEvery") ?: 4) == 0
+    val rest = if (countUp != null) flowBreak(minutes, f) else if (long) f.int("longMin") ?: 15 else a.int("breakMin") ?: f.int("shortMin") ?: 5
+    val pause = obj(
+        "phase" to if (long) "long" else "short", "startedAt" to iso(end), "plannedMin" to rest,
+        "pausedLeft" to if (f.bool("autoBreak") == false) rest * 60 else JsonNull, "blockId" to (a["blockId"] ?: JsonNull),
+        "label" to a["label"], "sessionId" to session.id, "task" to a["task"], "countUp" to countUp,
+    )
+    return Finished(next.with("focus" to logged.with("active" to pause)), Finish.Logged, if (task != null && !ownTask) task.id to minutes else null)
+}
+
+fun focusMinutes(day: Doc?): Int = day?.child("focus")?.rows("sessions").orEmpty().sumOf { it.int("minutes") ?: 0 }

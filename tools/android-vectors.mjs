@@ -1,0 +1,158 @@
+// Writes the cases the Android core is tested against (android/core/src/test/resources/vectors.json), computed by the
+// web client's own code. Run it after changing one of the shared rules: node tools/android-vectors.mjs
+import { writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { build } from 'esbuild';
+
+const root = resolve(import.meta.dirname, '..');
+const RealDate = Date;
+let now = RealDate.parse('2027-01-13T09:00:00.000Z');
+globalThis.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } };
+process.env.TZ = 'UTC';
+globalThis.document = { documentElement: {} };
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+
+// the timer writes through the document store: here a plain map
+const store = `export const docs = new Map(); export const updateKey = async (k, empty, f) => { docs.set(k, f(docs.get(k) ?? empty())); };
+export const refreshKey = () => {}, useDoc = () => ({}), saveKey = () => {};`;
+const out = await build({
+  stdin: {
+    resolveDir: join(root, 'client/src/lib'), loader: 'ts',
+    contents: `export { mergeDocs } from './merge'; export { parseTaskDraft, unknownTaskLists, listCompletions } from './taskQuickAdd';
+      export { placeRepeats } from './repeat'; export * as focus from './focus'; export { docs } from './useDoc';
+      export { nextDate, rollOn } from '../../../server/src/recur.mjs'; export * as habits from '../../../server/src/habit-rules.mjs';
+      export { inView } from './tasks'; export { weekOf } from './dates';`,
+  },
+  bundle: true, platform: 'node', format: 'esm', write: false, jsx: 'automatic',
+  plugins: [{ name: 'store', setup(b) {
+    b.onLoad({ filter: /[\\/]lib[\\/]useDoc\.ts$/ }, () => ({ contents: store }));
+    b.onLoad({ filter: /[\\/]lib[\\/]pwa\.ts$/ }, () => ({ contents: 'export const showNotification = () => {};' }));
+  } }],
+});
+const lib = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
+
+let seed = 7;
+const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n; };
+const pick = (list) => list[rnd(list.length)];
+const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+const TODAY = '2027-01-13'; // a Wednesday
+const day = (n) => new RealDate(RealDate.parse(TODAY + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+// ---- merge: random edits on two sides of one document ----
+const block = (id, start) => ({ id, start, end: start + 60, label: 'B' + id, note: '', kind: 'deep' });
+const task = (id) => ({ id, text: 'T' + id, done: false });
+const dayDoc = () => ({
+  columns: [{ from: null, closedAt: null, blocks: [block('a', 540), block('b', 660), block('c', 780)] }],
+  tasks: ['1', '2', '3', '4'].map(task), notes: 'n', metrics: { deep: 1 }, skippedHabits: ['x', 'y'],
+  shutdown: { done: false, at: null, steps: {} }, focus: { active: null, sessions: [] },
+});
+const edits = [
+  (d) => { d.notes = 'n' + rnd(3); }, (d) => { d.metrics.deep = rnd(4); }, (d) => { d.metrics['m' + rnd(2)] = !!rnd(2); },
+  (d) => { d.tasks.splice(rnd(d.tasks.length + 1), 0, task('n' + rnd(40))); }, (d) => { if (d.tasks.length) d.tasks.splice(rnd(d.tasks.length), 1); },
+  (d) => { if (d.tasks.length) pick(d.tasks).done = true; }, (d) => { d.tasks.reverse(); }, (d) => { if (d.tasks.length) pick(d.tasks).due = day(rnd(3)); },
+  (d) => { const b = d.columns.at(-1).blocks; if (b.length) { const x = pick(b), at = 480 + rnd(30) * 15; x.start = at; x.end = at + 45; } },
+  (d) => { d.columns.at(-1).blocks.push(block('k' + rnd(40), 480 + rnd(30) * 15)); }, (d) => { d.columns.at(-1).blocks.splice(0, 1); },
+  (d) => { d.columns.push({ from: 700, closedAt: null, blocks: [] }); }, (d) => { d.shutdown.steps['s' + rnd(3)] = true; },
+  (d) => { d.focus.active = { phase: 'focus', startedAt: '2027-01-13T0' + rnd(9) + ':00:00.000Z', plannedMin: 25, pausedLeft: null }; },
+  (d) => { d.skippedHabits = (d.skippedHabits ?? []).filter(() => rnd(2)); d.skippedHabits.push('z' + rnd(5)); }, (d) => { delete d.skippedHabits; },
+];
+const merge = Array.from({ length: 600 }, () => {
+  const base = dayDoc(), mine = clone(base), theirs = clone(base);
+  for (const side of [mine, theirs]) for (let i = 1 + rnd(3); i > 0; i--) pick(edits)(side);
+  return { base, mine, theirs, value: lib.mergeDocs(base, mine, theirs)?.value ?? null };
+});
+
+// ---- the task line ----
+const lists = [{ id: 'work', name: 'İş' }, { id: 'home', name: 'Ev işleri' }, { id: 'team', name: 'Editör "A" ekibi' }, { id: 'eng', name: 'Engineering' }];
+const lines = ['Rapor yarın 14:30 ~45dk', 'Rapor yarın 9 #iş', 'Call Ece tomorrow 10am ~1h15m !1 @phone @phone', 'every day 3 pages', 'every day at 7 stretch', 'every Friday at 2pm review',
+  'her pazartesi saat 10 toplantı #"ev işleri"', '4 günde bir çiçek sula', 'her 2 hafta 09:30 fatura', 'every 3 months dentist', 'every 400 days x', 'her elma', 'Teslim 2027-02-29', 'Teslim 2027-03-01 17:45',
+  '#yok başlık', '#iş', '~0dk a', '~90m b ~20m', '~2sa 75dk c', 'tomorrow 25 things', 'tomorrow 13pm x', 'bugün 23:59 son', 'Oku ~20 sayfa', 'x #“Editör "A" ekibi”', 'a  b c yarın', 'every monday 2027-01-20 sync', '!5 !9 y', 'mail a@b.c !2',
+  '', '   ', 'today', 'her ay 1 kira', 'her gün 12:00 öğle', 'Plan #Engineering at 5', 'every week 8:15 AM standup', '1 haftada 1 spor'];
+const parse = [];
+for (const text of lines) for (const smart of [true, false]) parse.push({ text, smart, value: clone(lib.parseTaskDraft(text, lists, TODAY, smart)), unknown: lib.unknownTaskLists(text, lists) });
+const complete = ['x #', 'x #e', 'x #Ev', 'x #"ev', 'x #“', 'x #İ', 'x #iş', 'x #zz', 'x#e', '#eng'].map((text) => ({ text, value: lib.listCompletions(text, lists).map((c) => [c.name, c.text]) }));
+
+// ---- repeating tasks ----
+const roll = [];
+for (const unit of ['day', 'week', 'month', 'year']) for (const every of [1, 2, 5]) for (const extra of [{}, { after: true }, { days: [0, 4] }, { count: 2 }, { until: '2027-02-01' }, { monthDay: 31 }]) for (const dates of [{}, { due: '2027-01-31' }, { due: '2026-11-30', start: '2026-11-28' }, { start: '2027-01-10' }]) {
+  const t = { id: 't', text: 'x', done: false, percent: 40, doneCount: rnd(3), steps: [{ id: 's', text: 's', done: true }], repeat: { every, unit, ...extra }, ...dates };
+  const patch = lib.rollOn(t, TODAY), after = clone({ ...t, ...patch });
+  roll.push({ task: t, value: after });
+}
+
+// ---- the weekly schedule ----
+const rule = (id, extra) => ({ id, label: 'R' + id, note: '', kind: 'deep', start: 600, end: 660, days: [0, 2, 4], since: '2027-01-04', ...extra });
+const schedules = [
+  { schedule: [rule('a', {}), rule('b', { every: 2, start: 480, end: 500, subject: 'S' })] },
+  { schedule: [rule('a', { until: '2027-01-20' })], exceptions: [{ id: 'e', from: '2027-01-18', to: '2027-01-19', label: '', applies: 'all' }, { id: 'f', from: '2027-01-15', to: '2027-01-15', label: '', applies: ['a'] }] },
+];
+const repeats = [];
+for (const settings of schedules) for (let n = -2; n < 24; n++) for (const kind of ['empty', 'placed', 'revised', 'seen', 'edited']) {
+  const date = day(n);
+  const base = { columns: [{ from: null, closedAt: null, blocks: [block('z', 900)] }], tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} } };
+  if (kind === 'revised') base.columns.push({ from: 610, closedAt: null, blocks: [] });
+  if (kind === 'seen') base.repeats = ['a'];
+  if (kind === 'placed' || kind === 'edited') {
+    base.repeats = ['a'];
+    base.columns[0].blocks = [{ id: `a-${date}`, start: 600, end: kind === 'edited' ? 700 : 660, label: 'Ra', note: '', kind: 'deep', repeatId: 'a' }];
+  }
+  repeats.push({ settings, date, day: base, value: clone(lib.placeRepeats(clone(base), date, settings.schedule, settings.exceptions)) ?? null });
+}
+
+// ---- habits ----
+const habits = [];
+const defs = [{ kind: 'check' }, { kind: 'number', trackAsHabit: true, target: 2 }, { kind: 'number', trackAsHabit: true, target: 2, direction: 'avoid' }, { kind: 'number', target: 3 },
+  { kind: 'check', frequency: { mode: 'days', days: [1, 2] } }, { kind: 'check', frequency: { mode: 'weekly', count: 2 } }, { kind: 'check', frequency: { mode: 'monthly', count: 3 } },
+  { kind: 'check', frequency: { mode: 'interval', count: 3, anchor: '2027-01-01' } }, { kind: 'check', since: '2027-01-12' }, { kind: 'check', pauseRanges: [{ from: '2027-01-10', to: '2027-01-12' }] },
+  { kind: 'check', archived: true }, { kind: 'number', trackAsHabit: true, target: 5, ruleHistory: [{ from: '2027-01-12', target: 1 }] }];
+for (const def of defs) for (let round = 0; round < 4; round++) {
+  const h = { id: 'h', name: 'H', unit: '', target: null, ...def }, docs = {};
+  for (let n = -13; n <= 0; n++) {
+    const r = rnd(5);
+    if (r) docs[day(n)] = { metrics: r === 1 ? {} : { h: def.kind === 'number' ? rnd(5) : !!rnd(2) }, ...(r === 4 ? { skippedHabits: ['h'], metrics: {} } : {}) };
+  }
+  for (const date of [day(0), day(-1), day(-2)]) habits.push({ habit: h, date, docs, planned: lib.habits.planned(h, date), state: lib.habits.habitState(h, docs[date], date), due: lib.habits.habitDue(h, date, (d) => docs[d]) });
+}
+
+// ---- the timer: scripts of steps, the document after each ----
+const focusSets = [{}, { autoFocus: true, longEvery: 2 }, { autoBreak: false, focusMin: 50 }];
+const scripts = [
+  [['start', 25], ['wait', 1500], ['finish'], ['wait', 300], ['finish']],
+  [['start', 25], ['wait', 1510], ['finish'], ['wait', 1], ['finish', true]],
+  [['start', 25], ['wait', 600], ['pause'], ['wait', 900], ['resume'], ['wait', 300], ['extend'], ['finish', true]],
+  [['start', 25], ['wait', 30], ['finish', true]],
+  [['start', 25], ['wait', 100], ['finish'], ['pause'], ['extend'], ['finish', true]],
+  [['flow'], ['wait', 2400], ['extend'], ['finish', true], ['wait', 480], ['finish']],
+  [['start', 1], ['wait', 60], ['finish'], ['start', 1], ['wait', 60], ['finish'], ['start', 1], ['wait', 60], ['finish'], ['start', 1], ['wait', 60], ['finish']],
+  [['start', 25], ['cancel']],
+];
+const key = 'day:' + TODAY, metrics = [{ id: 'deep', name: 'Deep', kind: 'number', unit: 'h', target: 3 }], timer = [];
+for (const focus of focusSets) for (const blockId of ['a', 'm', null]) for (const script of scripts) {
+  const settings = { metrics, focus: { focusMin: 25, shortMin: 5, longMin: 15, longEvery: 4, sound: true, metricId: 'deep', ...focus } };
+  now = RealDate.parse('2027-01-13T09:00:00.000Z');
+  const start = { columns: [{ from: null, closedAt: null, blocks: [{ ...block('a', 540), task: { id: '1', list: 'day' }, subject: 'Maths' }, { ...block('m', 660), kind: 'meeting' }] }], tasks: [task('1')], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} } };
+  lib.docs.clear(); lib.docs.set(key, clone(start));
+  const steps = [];
+  for (const [op, arg] of script) {
+    let result = null;
+    if (op === 'wait') now += arg * 1000;
+    if (op === 'start' || op === 'flow') await lib.focus.startFocus({ blockId, label: blockId ?? '', minutes: arg ?? 25, ...(op === 'flow' ? { countUp: true } : {}) });
+    if (op === 'pause') await lib.focus.pauseFocus(key);
+    if (op === 'resume') await lib.focus.resumeFocus(key);
+    if (op === 'extend') await lib.focus.extendFocus(5, key);
+    if (op === 'cancel') await lib.focus.cancelFocus(key);
+    if (op === 'finish') result = await lib.focus.finishPhase(settings, !!arg, { key });
+    steps.push({ op, arg: arg ?? null, now, result, day: clone(lib.docs.get(key)) });
+  }
+  timer.push({ settings, blockId, start, steps });
+}
+
+const views = [];
+const listed = [{}, { due: day(0) }, { due: day(7) }, { due: day(8) }, { start: day(-1) }, { waiting: true, review: day(0) }, { waiting: true, due: day(0) }, { someday: true, due: day(0) }, { done: true }, { after: ['t1'], due: day(0) }, { after: ['t8'], due: day(0) }, { cancelled: true, due: day(0) }, { list: 'work' }]
+  .map((x, i) => ({ id: 't' + i, text: 't', done: false, ...x }));
+for (const view of ['all', 'today', 'week', 'waiting', 'someday', 'completed', 'inbox', 'work']) views.push({ view, items: listed, value: listed.filter((t) => lib.inView(t, view, listed, TODAY)).map((t) => t.id) });
+const weeks = Array.from({ length: 40 }, (_, i) => day(i * 37 - 700)).map((date) => ({ date, value: lib.weekOf(date) }));
+
+const file = join(root, 'android/core/src/test/resources/vectors.json');
+writeFileSync(file, JSON.stringify({ today: TODAY, lists, merge, parse, complete, roll, repeats, habits, timer, views, weeks }) + '\n');
+console.log(`${merge.length} merges (${merge.filter((m) => m.value).length} resolved), ${parse.length} lines, ${roll.length} repeats, ${repeats.length} days, ${habits.length} habits, ${timer.length} timers`);

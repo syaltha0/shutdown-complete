@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Shutdown Complete</string>
+    <string name="unit_h">h</string>
+    <string name="unit_m">m</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_tasks">Tasks</string>
+    <string name="tab_focus">Focus</string>
+    <string name="tab_habits">Habits</string>
+    <string name="tab_shutdown">Shutdown</string>
+
+    <string name="kind_deep">Deep focus</string>
+    <string name="kind_shallow">Small tasks</string>
+    <string name="kind_meeting">Appointment</string>
+    <string name="kind_overflow">Overflow</string>
+    <string name="kind_personal">Personal</string>
+
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="previous_day">Previous day</string>
+    <string name="next_day">Next day</string>
+    <string name="back_to_today">Back to today</string>
+    <string name="deep_planned">%1$s of deep focus</string>
+    <string name="plan">Plan</string>
+    <string name="tasks">Tasks</string>
+    <string name="tasks_n">Tasks (%1$d)</string>
+    <string name="blocks">Blocks</string>
+    <string name="empty_plan">Nothing planned. Tap an hour to add a block.</string>
+    <string name="plan_hint">Tap an hour to add a block. Hold a block to move it.</string>
+    <string name="untitled">Untitled</string>
+    <string name="new_block">New block</string>
+    <string name="edit_block">Edit block</string>
+    <string name="what_for">What is it for?</string>
+    <string name="starts">Starts</string>
+    <string name="ends">Ends</string>
+    <string name="overlaps">Overlaps with %1$s.</string>
+    <string name="note">Note</string>
+    <string name="less_of">%1$s: less</string>
+    <string name="more_of">%1$s: more</string>
+    <string name="moved_to">%1$s → %2$s</string>
+    <string name="deleted">Deleted: %1$s</string>
+    <string name="add_task_day">Add a task to this day</string>
+    <string name="no_tasks_day">No tasks on this day.</string>
+    <string name="from_lists">Due from your lists</string>
+    <string name="since">since %1$s</string>
+    <string name="more_for">Actions for %1$s</string>
+    <string name="give_time">Give it time</string>
+    <string name="give_time_today">Give it time today</string>
+    <string name="to_tomorrow">Move to tomorrow</string>
+    <string name="to_lists">Move to lists</string>
+    <string name="no_room">No free time left in this day.</string>
+
+    <string name="add">Add</string>
+    <string name="add_task">Add a task</string>
+    <string name="add_task_example">Report tomorrow 14:30 ~45m</string>
+    <string name="inbox">Inbox</string>
+    <string name="all">All</string>
+    <string name="next7">Next 7 days</string>
+    <string name="waiting">Waiting</string>
+    <string name="someday">Someday</string>
+    <string name="completed">Done</string>
+    <string name="open_n">%1$d open</string>
+    <string name="nothing_today">Nothing is due today.</string>
+    <string name="nothing_here">No tasks here.</string>
+    <string name="added_to">%1$s → #%2$s</string>
+    <string name="unknown_list">There is no list named #%1$s. The task goes to #%2$s.</string>
+    <string name="important">Important</string>
+    <string name="completed_task">Done: %1$s</string>
+    <string name="reopened">Open again: %1$s</string>
+    <string name="comes_back">%1$s comes back on %2$s</string>
+    <string name="edit_task">Edit task</string>
+    <string name="task">Task</string>
+    <string name="due">Due</string>
+    <string name="none">None</string>
+    <string name="pick_date">Choose a date</string>
+    <string name="time">Time</string>
+    <string name="add_time">Add a time</string>
+    <string name="remove_time">Remove time</string>
+    <string name="estimate">Estimate</string>
+    <string name="list">List</string>
+    <plurals name="every_days"><item quantity="one">every day</item><item quantity="other">every %1$d days</item></plurals>
+    <plurals name="every_weeks"><item quantity="one">every week</item><item quantity="other">every %1$d weeks</item></plurals>
+    <plurals name="every_months"><item quantity="one">every month</item><item quantity="other">every %1$d months</item></plurals>
+    <plurals name="every_years"><item quantity="one">every year</item><item quantity="other">every %1$d years</item></plurals>
+
+    <string name="focused_today">%1$s today · sessions: %2$d</string>
+    <string name="no_focus_today">No focus session yet today</string>
+    <string name="sessions_today">Today’s sessions</string>
+    <string name="focus_free">Focus</string>
+    <string name="phase_focus">Focus</string>
+    <string name="phase_short">Short break</string>
+    <string name="phase_long">Long break</string>
+    <string name="fixed">Fixed</string>
+    <string name="flowtime">Flowtime</string>
+    <string name="flowtime_hint">Counts up until you finish. The break after it follows how long you worked.</string>
+    <string name="work_on">What will you work on?</string>
+    <string name="something_else">Something else</string>
+    <string name="focus_label">What are you working on? (optional)</string>
+    <string name="start_focus">Start focus</string>
+    <string name="pause">Pause</string>
+    <string name="paused">Paused</string>
+    <string name="paused_at">Paused at %1$s</string>
+    <string name="resume">Resume</string>
+    <string name="plus5">+5 m</string>
+    <string name="finish">Finish</string>
+    <string name="end_break">End break</string>
+    <string name="give_up">Drop</string>
+    <string name="focus_dropped">Session dropped. Its time was not counted.</string>
+    <string name="round_of">Session %1$d of %2$d</string>
+    <string name="focus_over">Focus session over</string>
+    <string name="break_over">Break over</string>
+    <string name="break_now">Take a %1$d-minute break.</string>
+
+    <string name="done_of">%1$d of %2$d done</string>
+    <string name="no_habits">No habits yet. Add them on the web, under Habits.</string>
+    <string name="not_today">Not planned today</string>
+    <string name="target">Goal: %1$s</string>
+    <string name="at_most">At most %1$s</string>
+    <string name="skip">Skip</string>
+    <string name="unskip">Undo skip</string>
+    <string name="skipped">Skipped today</string>
+
+    <string name="steps_done">%1$d of %2$d steps done</string>
+    <string name="the_day">The day</string>
+    <string name="focused">Focused</string>
+    <string name="loose_ends">Unfinished</string>
+    <string name="ritual">Ritual</string>
+    <string name="close_day">Shutdown complete</string>
+    <string name="day_closed">Shutdown complete</string>
+    <string name="reopen_day">Reopen the day</string>
+    <string name="close_anyway">Close the day</string>
+    <plurals name="steps_left"><item quantity="one">%1$d step is not done. Close the day anyway?</item><item quantity="other">%1$d steps are not done. Close the day anyway?</item></plurals>
+    <string name="ritual_inbox">Check e-mail and messages for anything that needs an answer before tomorrow</string>
+    <string name="ritual_capture">Move every task on today’s list into your task system or onto a day</string>
+    <string name="ritual_calendar">Look over the calendar for the next two weeks</string>
+    <string name="ritual_week">Update the weekly plan with what got done and revise the days left</string>
+    <string name="ritual_tomorrow">Sketch the first blocks of tomorrow</string>
+
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="undo">Undo</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="back">Back</string>
+
+    <string name="account">Account</string>
+    <string name="login_intro">Sign in to your planner. Accounts are made on the web.</string>
+    <string name="login_expired">Your session ended. Sign in again: what you changed on this phone is still here and will be sent.</string>
+    <string name="server_address">Server address</string>
+    <string name="http_warning">Without https, others on the network can read your password. Use this only at home.</string>
+    <string name="email">E-mail</string>
+    <string name="password">Password</string>
+    <string name="code">Code</string>
+    <string name="code_intro">Enter the code from your authenticator app, or a recovery code.</string>
+    <string name="sign_in">Sign in</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="error_address">No planner answers at this address.</string>
+    <string name="error_wrong">The e-mail or the password is wrong.</string>
+    <string name="error_code">This code is not right.</string>
+    <string name="error_many">Too many tries. Wait a few minutes.</string>
+    <string name="error_unverified">Confirm your e-mail address first.</string>
+    <string name="error_pending">The server’s owner has not approved this account yet.</string>
+    <string name="error_expired">That took too long. Sign in again.</string>
+    <string name="error_server">The server did not accept this. Try again later.</string>
+    <string name="error_connection">The connection was lost. Try again.</string>
+    <string name="syncing">Syncing…</string>
+    <string name="up_to_date">Everything is up to date.</string>
+    <string name="offline">The server cannot be reached. You can go on; changes are sent later.</string>
+    <string name="sync_refused">The server did not accept a change. It stays on this phone.</string>
+    <plurals name="pending"><item quantity="one">%1$d document waits to be sent.</item><item quantity="other">%1$d documents wait to be sent.</item></plurals>
+    <string name="sync_now">Sync now</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_ask">Sign out?</string>
+    <string name="sign_out_text">Your planner is removed from this phone. It stays on the server.</string>
+    <plurals name="sign_out_pending"><item quantity="one">%1$d document was not sent yet. Its changes will be lost.</item><item quantity="other">%1$d documents were not sent yet. Their changes will be lost.</item></plurals>
+    <string name="version">Version %1$s</string>
+    <string name="conflict">%1$s was changed on another device too. Which version stays?</string>
+    <string name="keep_mine">This phone’s</string>
+    <string name="take_theirs">The other one</string>
+
+    <string name="channel_timer">Running timer</string>
+    <string name="channel_ended">End of a session or break</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="due_at">Due at %1$s</string>
+    <string name="remind_morning">Plan your day</string>
+    <string name="remind_morning_text">Give the hours ahead a purpose.</string>
+    <string name="remind_evening">Time to shut down</string>
+    <string name="remind_evening_text">Go through the ritual and close the day.</string>
+
+    <string name="add_widget">Add today’s plan to the home screen</string>
+    <string name="widget_name">Today’s plan</string>
+    <string name="widget_about">The blocks ahead and the tasks of today</string>
+    <string name="widget_empty">Nothing left for today.</string>
+    <string name="widget_signed_out">Open the app to sign in.</string>
+    <string name="until">until %1$s</string>
+</resources>

@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unit_h">sa</string>
+    <string name="unit_m">dk</string>
+    <string name="tab_today">Bugün</string>
+    <string name="tab_tasks">Görevler</string>
+    <string name="tab_focus">Odak</string>
+    <string name="tab_habits">Alışkanlık</string>
+    <string name="tab_shutdown">Kapanış</string>
+
+    <string name="kind_deep">Derin odak</string>
+    <string name="kind_shallow">Küçük görevler</string>
+    <string name="kind_meeting">Randevu</string>
+    <string name="kind_overflow">Taşma</string>
+    <string name="kind_personal">Kişisel</string>
+
+    <string name="today">Bugün</string>
+    <string name="tomorrow">Yarın</string>
+    <string name="previous_day">Önceki gün</string>
+    <string name="next_day">Sonraki gün</string>
+    <string name="back_to_today">Bugüne dön</string>
+    <string name="deep_planned">%1$s derin odak</string>
+    <string name="plan">Plan</string>
+    <string name="tasks">Görevler</string>
+    <string name="tasks_n">Görevler (%1$d)</string>
+    <string name="blocks">Bloklar</string>
+    <string name="empty_plan">Henüz plan yok. Blok eklemek için bir saate dokun.</string>
+    <string name="plan_hint">Blok eklemek için bir saate dokun. Taşımak için bloğu basılı tut.</string>
+    <string name="untitled">Adsız</string>
+    <string name="new_block">Yeni blok</string>
+    <string name="edit_block">Bloğu düzenle</string>
+    <string name="what_for">Bu blok ne için?</string>
+    <string name="starts">Başlangıç</string>
+    <string name="ends">Bitiş</string>
+    <string name="overlaps">%1$s ile çakışıyor.</string>
+    <string name="note">Not</string>
+    <string name="less_of">%1$s: azalt</string>
+    <string name="more_of">%1$s: artır</string>
+    <string name="moved_to">%1$s → %2$s</string>
+    <string name="deleted">Silindi: %1$s</string>
+    <string name="add_task_day">Bu güne görev ekle</string>
+    <string name="no_tasks_day">Bu günde görev yok.</string>
+    <string name="from_lists">Listelerinden teslimi gelenler</string>
+    <string name="since">%1$s gününden beri</string>
+    <string name="more_for">%1$s için işlemler</string>
+    <string name="give_time">Zaman ayır</string>
+    <string name="give_time_today">Bugün zaman ayır</string>
+    <string name="to_tomorrow">Yarına taşı</string>
+    <string name="to_lists">Listelere taşı</string>
+    <string name="no_room">Bu günde boş zaman kalmadı.</string>
+
+    <string name="add">Ekle</string>
+    <string name="add_task">Görev ekle</string>
+    <string name="add_task_example">Rapor yarın 14:30 ~45dk</string>
+    <string name="inbox">Gelen kutusu</string>
+    <string name="all">Tümü</string>
+    <string name="next7">Önümüzdeki 7 gün</string>
+    <string name="waiting">Beklemede</string>
+    <string name="someday">Bir gün</string>
+    <string name="completed">Tamamlanan</string>
+    <string name="open_n">%1$d açık görev</string>
+    <string name="nothing_today">Bugüne düşen görev yok.</string>
+    <string name="nothing_here">Burada görev yok.</string>
+    <string name="added_to">%1$s → #%2$s</string>
+    <string name="unknown_list">#%1$s adında liste yok. Görev #%2$s listesine gidecek.</string>
+    <string name="important">Önemli</string>
+    <string name="completed_task">Tamamlandı: %1$s</string>
+    <string name="reopened">Yeniden açıldı: %1$s</string>
+    <string name="comes_back">%1$s, %2$s günü yeniden gelecek</string>
+    <string name="edit_task">Görevi düzenle</string>
+    <string name="task">Görev</string>
+    <string name="due">Teslim</string>
+    <string name="none">Yok</string>
+    <string name="pick_date">Tarih seç</string>
+    <string name="time">Saat</string>
+    <string name="add_time">Saat ekle</string>
+    <string name="remove_time">Saati kaldır</string>
+    <string name="estimate">Süre tahmini</string>
+    <string name="list">Liste</string>
+    <plurals name="every_days"><item quantity="one">her gün</item><item quantity="other">%1$d günde bir</item></plurals>
+    <plurals name="every_weeks"><item quantity="one">her hafta</item><item quantity="other">%1$d haftada bir</item></plurals>
+    <plurals name="every_months"><item quantity="one">her ay</item><item quantity="other">%1$d ayda bir</item></plurals>
+    <plurals name="every_years"><item quantity="one">her yıl</item><item quantity="other">%1$d yılda bir</item></plurals>
+
+    <string name="focused_today">Bugün %1$s · %2$d oturum</string>
+    <string name="no_focus_today">Bugün henüz odak oturumu yok</string>
+    <string name="sessions_today">Bugünkü oturumlar</string>
+    <string name="focus_free">Odak</string>
+    <string name="phase_focus">Odak</string>
+    <string name="phase_short">Kısa mola</string>
+    <string name="phase_long">Uzun mola</string>
+    <string name="fixed">Sabit</string>
+    <string name="flowtime">Flowtime</string>
+    <string name="flowtime_hint">Sen bitirene kadar yukarı sayar. Sonraki mola, çalıştığın süreye göre belirlenir.</string>
+    <string name="work_on">Neye çalışacaksın?</string>
+    <string name="something_else">Başka bir şey</string>
+    <string name="focus_label">Neye çalışıyorsun? (isteğe bağlı)</string>
+    <string name="start_focus">Odaklanmaya başla</string>
+    <string name="pause">Duraklat</string>
+    <string name="paused">Duraklatıldı</string>
+    <string name="paused_at">%1$s üzerinde duraklatıldı</string>
+    <string name="resume">Sürdür</string>
+    <string name="plus5">+5 dk</string>
+    <string name="finish">Bitir</string>
+    <string name="end_break">Molayı bitir</string>
+    <string name="give_up">Vazgeç</string>
+    <string name="focus_dropped">Oturum bırakıldı, süresi sayılmadı.</string>
+    <string name="round_of">Oturum %1$d/%2$d</string>
+    <string name="focus_over">Odak oturumu bitti</string>
+    <string name="break_over">Mola bitti</string>
+    <string name="break_now">%1$d dakika mola ver.</string>
+
+    <string name="done_of">%1$d/%2$d tamam</string>
+    <string name="no_habits">Henüz alışkanlık yok. Web\'de Alışkanlıklar sayfasından ekleyebilirsin.</string>
+    <string name="not_today">Bugün planlı değil</string>
+    <string name="target">Hedef: %1$s</string>
+    <string name="at_most">En fazla %1$s</string>
+    <string name="skip">Atla</string>
+    <string name="unskip">Atlamayı geri al</string>
+    <string name="skipped">Bugün atlandı</string>
+
+    <string name="steps_done">%1$d/%2$d adım tamam</string>
+    <string name="the_day">Günün özeti</string>
+    <string name="focused">Odak</string>
+    <string name="loose_ends">Yarım kalanlar</string>
+    <string name="ritual">Ritüel</string>
+    <string name="close_day">Kapanış tamamlandı</string>
+    <string name="day_closed">Kapanış tamamlandı</string>
+    <string name="reopen_day">Günü yeniden aç</string>
+    <string name="close_anyway">Günü kapat</string>
+    <plurals name="steps_left"><item quantity="one">%1$d adım tamamlanmadı. Gün yine de kapansın mı?</item><item quantity="other">%1$d adım tamamlanmadı. Gün yine de kapansın mı?</item></plurals>
+    <string name="ritual_inbox">E-postalara ve mesajlara bak: yarından önce yanıt gerektiren bir şey var mı?</string>
+    <string name="ritual_capture">Bugünkü listedeki her görevi görev sistemine ya da bir güne taşı</string>
+    <string name="ritual_calendar">Önümüzdeki iki haftanın takvimine göz at</string>
+    <string name="ritual_week">Haftalık planı bugün yapılanlarla güncelle, kalan günleri revize et</string>
+    <string name="ritual_tomorrow">Yarının ilk bloklarını çiz</string>
+
+    <string name="save">Kaydet</string>
+    <string name="delete">Sil</string>
+    <string name="undo">Geri al</string>
+    <string name="cancel">Vazgeç</string>
+    <string name="ok">Tamam</string>
+    <string name="back">Geri</string>
+
+    <string name="account">Hesap</string>
+    <string name="login_intro">Planlayıcına giriş yap. Hesaplar web\'de açılır.</string>
+    <string name="login_expired">Oturumun sona erdi, yeniden giriş yap. Bu telefonda yaptığın değişiklikler duruyor ve gönderilecek.</string>
+    <string name="server_address">Sunucu adresi</string>
+    <string name="http_warning">https olmadan ağdaki başkaları şifreni okuyabilir. Bunu yalnızca evde kullan.</string>
+    <string name="email">E-posta</string>
+    <string name="password">Şifre</string>
+    <string name="code">Kod</string>
+    <string name="code_intro">Doğrulama uygulamandaki kodu ya da bir kurtarma kodunu gir.</string>
+    <string name="sign_in">Giriş yap</string>
+    <string name="signing_in">Giriş yapılıyor…</string>
+    <string name="error_address">Bu adreste bir planlayıcı bulunamadı.</string>
+    <string name="error_wrong">E-posta ya da şifre yanlış.</string>
+    <string name="error_code">Bu kod doğru değil.</string>
+    <string name="error_many">Çok fazla deneme yapıldı. Birkaç dakika bekle.</string>
+    <string name="error_unverified">Önce e-posta adresini doğrula.</string>
+    <string name="error_pending">Sunucunun sahibi bu hesabı henüz onaylamadı.</string>
+    <string name="error_expired">Süre doldu. Yeniden giriş yap.</string>
+    <string name="error_server">Sunucu isteği kabul etmedi. Sonra yeniden dene.</string>
+    <string name="error_connection">Bağlantı koptu. Yeniden dene.</string>
+    <string name="syncing">Eşitleniyor…</string>
+    <string name="up_to_date">Her şey güncel.</string>
+    <string name="offline">Sunucuya ulaşılamıyor. Devam edebilirsin, değişiklikler sonra gönderilir.</string>
+    <string name="sync_refused">Sunucu bir değişikliği kabul etmedi. Değişiklik bu telefonda duruyor.</string>
+    <plurals name="pending"><item quantity="one">%1$d belge gönderilmeyi bekliyor.</item><item quantity="other">%1$d belge gönderilmeyi bekliyor.</item></plurals>
+    <string name="sync_now">Şimdi eşitle</string>
+    <string name="sign_out">Çıkış yap</string>
+    <string name="sign_out_ask">Çıkış yapılsın mı?</string>
+    <string name="sign_out_text">Planların bu telefondan silinir, sunucuda kalır.</string>
+    <plurals name="sign_out_pending"><item quantity="one">%1$d belge henüz gönderilmedi. İçindeki değişiklikler kaybolacak.</item><item quantity="other">%1$d belge henüz gönderilmedi. İçlerindeki değişiklikler kaybolacak.</item></plurals>
+    <string name="version">Sürüm %1$s</string>
+    <string name="conflict">%1$s başka bir cihazda da değişti. Hangisi kalsın?</string>
+    <string name="keep_mine">Bu telefondaki</string>
+    <string name="take_theirs">Diğeri</string>
+
+    <string name="channel_timer">Çalışan zamanlayıcı</string>
+    <string name="channel_ended">Oturum ve mola bitişi</string>
+    <string name="channel_reminders">Hatırlatmalar</string>
+    <string name="due_at">Teslim: %1$s</string>
+    <string name="remind_morning">Gününü planla</string>
+    <string name="remind_morning_text">Önündeki saatlere bir amaç ver.</string>
+    <string name="remind_evening">Günü kapatma vakti</string>
+    <string name="remind_evening_text">Ritüeli tamamla ve günü kapat.</string>
+
+    <string name="add_widget">Bugünün planını ana ekrana ekle</string>
+    <string name="widget_name">Bugünün planı</string>
+    <string name="widget_about">Sıradaki bloklar ve bugünün görevleri</string>
+    <string name="widget_empty">Bugün için bir şey kalmadı.</string>
+    <string name="widget_signed_out">Giriş yapmak için uygulamayı aç.</string>
+    <string name="until">bitiş %1$s</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add" android:icon="@drawable/ic_plus" android:shortcutShortLabel="@string/add_task">
+        <intent android:action="sc.app.OPEN.add" android:targetPackage="io.github.syaltha0.shutdowncomplete" android:targetClass="sc.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="focus" android:icon="@drawable/ic_mark" android:shortcutShortLabel="@string/tab_focus">
+        <intent android:action="sc.app.OPEN.focus" android:targetPackage="io.github.syaltha0.shutdowncomplete" android:targetClass="sc.app.MainActivity" />
+    </shortcut>
+</shortcuts>
