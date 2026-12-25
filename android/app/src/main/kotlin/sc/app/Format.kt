@@ -3,15 +3,15 @@ package sc.app
 import android.content.Context
 import android.text.format.DateFormat
 import sc.core.date
+import sc.core.str
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** A minute of the day on the clock; past midnight it is the next morning's hour. The account's choice wins over the phone's. */
-fun clock(context: Context, minute: Int): String {
-    val half = when (context.repo.state.value.settings["timeFormat"]?.toString()) { "\"12h\"" -> true; "\"24h\"" -> false; else -> !DateFormat.is24HourFormat(context) }
-    return LocalTime.of(Math.floorMod(minute / 60, 24), Math.floorMod(minute, 60)).format(DateTimeFormatter.ofPattern(if (half) "h:mm a" else "HH:mm", locale(context)))
-}
+fun clock(context: Context, minute: Int): String =
+    LocalTime.of(Math.floorMod(minute / 60, 24), Math.floorMod(minute, 60)).format(DateTimeFormatter.ofPattern(if (halfDay(context)) "h:mm a" else "HH:mm", locale(context)))
+fun halfDay(context: Context): Boolean = when (context.repo.state.value.settings.str("timeFormat")) { "12h" -> true; "24h" -> false; else -> !DateFormat.is24HourFormat(context) }
 
 fun locale(context: Context): Locale = context.resources.configuration.locales[0]
 
@@ -29,3 +29,9 @@ fun dateText(context: Context, date: String, skeleton: String): String =
     date.date().format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale(context), skeleton), locale(context)))
 
 fun amount(context: Context, v: Double): String = java.text.NumberFormat.getInstance(locale(context)).apply { maximumFractionDigits = 2 }.format(v)
+
+/** "21–27 December 2026" */
+fun rangeText(context: Context, from: String, to: String): String = if (from.take(7) == to.take(7)) "${from.takeLast(2).toInt()}–${dateText(context, to, "dMMMMy")}"
+    else "${dateText(context, from, if (from.take(4) == to.take(4)) "dMMMM" else "dMMMMy")} – ${dateText(context, to, "dMMMMy")}"
+
+fun money(context: Context, v: Double, currency: String): String = java.text.NumberFormat.getCurrencyInstance(locale(context)).apply { runCatching { this.currency = java.util.Currency.getInstance(currency) } }.format(v)

@@ -2,8 +2,6 @@
 <resources>
     <string name="unit_h">sa</string>
     <string name="unit_m">dk</string>
-    <string name="tab_today">Bugün</string>
-    <string name="tab_tasks">Görevler</string>
     <string name="tab_focus">Odak</string>
     <string name="tab_habits">Alışkanlık</string>
     <string name="tab_shutdown">Kapanış</string>
@@ -41,7 +39,6 @@
     <string name="add_task_day">Bu güne görev ekle</string>
     <string name="no_tasks_day">Bu günde görev yok.</string>
     <string name="from_lists">Listelerinden teslimi gelenler</string>
-    <string name="since">%1$s gününden beri</string>
     <string name="more_for">%1$s için işlemler</string>
     <string name="give_time">Zaman ayır</string>
     <string name="give_time_today">Bugün zaman ayır</string>
@@ -53,14 +50,8 @@
     <string name="add_task">Görev ekle</string>
     <string name="add_task_example">Rapor yarın 14:30 ~45dk</string>
     <string name="inbox">Gelen kutusu</string>
-    <string name="all">Tümü</string>
-    <string name="next7">Önümüzdeki 7 gün</string>
-    <string name="waiting">Beklemede</string>
     <string name="someday">Bir gün</string>
-    <string name="completed">Tamamlanan</string>
     <string name="open_n">%1$d açık görev</string>
-    <string name="nothing_today">Bugüne düşen görev yok.</string>
-    <string name="nothing_here">Burada görev yok.</string>
     <string name="added_to">%1$s → #%2$s</string>
     <string name="unknown_list">#%1$s adında liste yok. Görev #%2$s listesine gidecek.</string>
     <string name="important">Önemli</string>
@@ -72,9 +63,6 @@
     <string name="due">Teslim</string>
     <string name="none">Yok</string>
     <string name="pick_date">Tarih seç</string>
-    <string name="time">Saat</string>
-    <string name="add_time">Saat ekle</string>
-    <string name="remove_time">Saati kaldır</string>
     <string name="estimate">Süre tahmini</string>
     <string name="list">Liste</string>
     <plurals name="every_days"><item quantity="one">her gün</item><item quantity="other">%1$d günde bir</item></plurals>
@@ -93,7 +81,6 @@
     <string name="flowtime">Flowtime</string>
     <string name="flowtime_hint">Sen bitirene kadar yukarı sayar. Sonraki mola, çalıştığın süreye göre belirlenir.</string>
     <string name="work_on">Neye çalışacaksın?</string>
-    <string name="something_else">Başka bir şey</string>
     <string name="focus_label">Neye çalışıyorsun? (isteğe bağlı)</string>
     <string name="start_focus">Odaklanmaya başla</string>
     <string name="pause">Duraklat</string>
@@ -105,26 +92,17 @@
     <string name="end_break">Molayı bitir</string>
     <string name="give_up">Vazgeç</string>
     <string name="focus_dropped">Oturum bırakıldı, süresi sayılmadı.</string>
-    <string name="round_of">Oturum %1$d/%2$d</string>
     <string name="focus_over">Odak oturumu bitti</string>
     <string name="break_over">Mola bitti</string>
     <string name="break_now">%1$d dakika mola ver.</string>
 
     <string name="done_of">%1$d/%2$d tamam</string>
-    <string name="no_habits">Henüz alışkanlık yok. Web\'de Alışkanlıklar sayfasından ekleyebilirsin.</string>
-    <string name="not_today">Bugün planlı değil</string>
     <string name="target">Hedef: %1$s</string>
     <string name="at_most">En fazla %1$s</string>
-    <string name="skip">Atla</string>
-    <string name="unskip">Atlamayı geri al</string>
     <string name="skipped">Bugün atlandı</string>
 
-    <string name="steps_done">%1$d/%2$d adım tamam</string>
-    <string name="the_day">Günün özeti</string>
     <string name="focused">Odak</string>
-    <string name="loose_ends">Yarım kalanlar</string>
     <string name="ritual">Ritüel</string>
-    <string name="close_day">Kapanış tamamlandı</string>
     <string name="day_closed">Kapanış tamamlandı</string>
     <string name="reopen_day">Günü yeniden aç</string>
     <string name="close_anyway">Günü kapat</string>
@@ -142,7 +120,6 @@
     <string name="ok">Tamam</string>
     <string name="back">Geri</string>
 
-    <string name="account">Hesap</string>
     <string name="login_intro">Planlayıcına giriş yap. Hesaplar web\'de açılır.</string>
     <string name="login_expired">Oturumun sona erdi, yeniden giriş yap. Bu telefonda yaptığın değişiklikler duruyor ve gönderilecek.</string>
     <string name="server_address">Sunucu adresi</string>
@@ -192,4 +169,29 @@
     <string name="widget_empty">Bugün için bir şey kalmadı.</string>
     <string name="widget_signed_out">Giriş yapmak için uygulamayı aç.</string>
     <string name="until">bitiş %1$s</string>
+
+    <string name="good_morning">Günaydın</string>
+    <string name="good_afternoon">İyi günler</string>
+    <string name="good_evening">İyi akşamlar</string>
+    <string name="next_at">%1$s: %2$s</string>
+    <string name="plan_over">Günün planı bitti.</string>
+    <string name="quarter_name">%2$s Ç%1$s</string>
+    <string name="closed_n">%1$d gün kapatıldı</string>
+    <string name="days_kept">Planı bozulmayan günler</string>
+    <string name="remove_of">%1$s: kaldır</string>
+    <string name="view">Görünüm</string>
+    <string name="more_options">Diğer seçenekler</string>
+    <string name="edit_list">Listeyi düzenle</string>
+    <string name="edit_board">Panoyu düzenle</string>
+    <string name="no_days_off">Henüz izin günü yok.</string>
+    <string name="session_note">Bu oturumda ne yaptın?</string>
+    <string name="hold_to_move">Sıralamak için basılı tutup sürükle.</string>
+    <string name="share">Paylaş</string>
+    <string name="channel_bell">Zil</string>
+    <string name="notify_off">Bu uygulamanın bildirimleri kapalı. Açmak için dokun.</string>
+    <string name="remind_blocks_about">Bugünün her bloğu başlarken bir bildirim.</string>
+    <string name="two_step_here">Doğrulama uygulamanı aç; anahtarı kendisi alır. Sonra gösterdiği altı haneli kodu yaz.</string>
+    <string name="two_step_open">Doğrulama uygulamasını aç</string>
+    <string name="two_step_none">Bu telefonda doğrulama uygulaması yok. Anahtarı kullandığın uygulamaya yaz.</string>
+    <string name="server_state">Durum</string>
 </resources>

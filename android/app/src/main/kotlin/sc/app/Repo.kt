@@ -63,6 +63,8 @@ class Repo(private val context: Context) {
         JsonObject(d + doc("settings").orEmpty())
     })
 
+    fun words(id: Int, vararg args: Any): String = context.getString(id, *args)
+
     // ---- documents ----
 
     @Synchronized private fun set(key: String, e: Entry) {
@@ -98,6 +100,18 @@ class Repo(private val context: Context) {
         })
     }
 
+    /** Many documents at once: one write to the database, one new state for the screens. */
+    @Synchronized private fun receiveAll(list: List<Remote>) {
+        val docs = _state.value.docs
+        val (plain, rest) = list.partition { r -> docs[r.key].let { it == null || !it.dirty } }
+        val fresh = plain.filter { docs[it.key]?.version != it.version }.associate { it.key to Entry(it.value, it.version, it.fmt) }
+        if (fresh.isNotEmpty()) {
+            store.putAll(fresh)
+            _state.update { s -> s.copy(docs = s.docs + fresh).let { if ("settings" in fresh) it.withSettings() else it } }
+        }
+        rest.forEach(::receive)
+    }
+
     /** What was sent is saved; edits made while it was on its way stay to be sent. */
     @Synchronized private fun sent(key: String, value: Doc, saved: Remote) {
         val e = _state.value.docs[key] ?: return
@@ -126,7 +140,7 @@ class Repo(private val context: Context) {
     fun syncSoon() { if (token != null) scope.launch { sync() } }
 
     /** Sends what is waiting, then brings the recent and coming days. False when it should be tried again. */
-    suspend fun sync(): Boolean = push() && pull()
+    suspend fun sync(): Boolean = (push() && pull()).also { if (it) refreshMe() }
 
     private suspend fun push(): Boolean = guarded {
         var refused: Refused? = null
@@ -152,15 +166,80 @@ class Repo(private val context: Context) {
         val from = addDays(today, -BACK)
         val to = addDays(today, AHEAD)
         receive(api.get("inbox"))
-        api.range("day:$from", "day:$to").forEach(::receive)
-        prune(addDays(from, -7))
+        receiveAll(api.range("day:$from", "day:$to"))
+        receiveAll(api.range("week:${weekId(addDays(today, -14))}", "week:${weekId(addDays(today, 14))}"))
+        receiveAll(api.range("month:${monthOf(addDays(today, -31))}", "month:${monthOf(addDays(today, 31))}"))
+        for ((key, feature) in EXTRA) if (featureOn(_state.value.settings, feature)) receive(api.get(key))
+        prune(addDays(today, -KEEP))
     }
 
-    /** A day outside the usual range, when it is opened. */
-    fun fetchDay(date: String) {
-        val today = _state.value.today
-        if (token == null || date >= addDays(today, -BACK) && date <= addDays(today, AHEAD)) return
-        scope.launch { guarded { receive(api.get("day:$date")) } }
+    private val fetched = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** Documents outside the usual range, when a screen shows them; asked again after a minute. */
+    fun need(from: String, to: String = from) {
+        val now = System.currentTimeMillis()
+        if (token == null || now - (fetched["$from|$to"] ?: 0) < 60_000) return
+        fetched["$from|$to"] = now
+        scope.launch { if (!guarded { if (from == to) receive(api.get(from)) else receiveAll(api.range(from, to)) }) fetched.remove("$from|$to") }
+    }
+
+    /** Whatever is no document: the account, friends, calendars, the server. Throws Refused or IOException. */
+    suspend fun call(path: String, method: String = "GET", body: JsonObject? = null, query: Map<String, String> = emptyMap()): kotlinx.serialization.json.JsonElement = try {
+        api.signed(path, method, body, query)
+    } catch (x: Refused) {
+        if (x.status == 401 && x.code == "signed-out") { token = null; account.dropToken(); _state.update { it.copy(signedIn = false, expired = true) } }
+        throw x
+    }
+    suspend fun file(path: String, upload: ByteArray? = null): ByteArray = api.file(path, upload)
+    /** Forgets what is known of a document and brings it again: another account can have changed a shared one. */
+    suspend fun refresh(key: String) { guarded { receive(api.get(key)) } }
+
+    /** Tells the server how the timer stands; it shows that only to friends, and only when sharing is on. */
+    suspend fun presence(a: JsonObject) {
+        val body = if (a.isEmpty()) obj() else obj("state" to if (isPaused(a)) "paused" else a.str("phase"), "label" to a.str("label").orEmpty(), "endsAt" to (phaseEnd(a)?.let(::iso) ?: kotlinx.serialization.json.JsonNull), "roomId" to (a["roomId"] ?: kotlinx.serialization.json.JsonNull))
+        runCatching { api.signed("api/presence", "PUT", body) }
+    }
+
+    private val _announcement = MutableStateFlow<String?>(null)
+    /** A line from the server's owner, until it is put away on this phone. */
+    val announcement: StateFlow<String?> = _announcement.asStateFlow()
+    fun dismissAnnouncement() { _announcement.value?.let { Look.keep("announcement", it) }; _announcement.value = null }
+    /** Who is signed in as the server knows it: an owner, how many people wait for them, two-step on or off. */
+    private val _me = MutableStateFlow(obj())
+    val me: StateFlow<JsonObject> = _me.asStateFlow()
+    suspend fun refreshMe() {
+        val s = runCatching { api.signed("api/auth/state") as? JsonObject }.getOrNull() ?: return
+        _me.value = (s.child("user") ?: obj()).with("attention" to s.int("attention"), "mail" to s.bool("mail"), "policy" to s.str("policy"))
+        s.child("user")?.let { account.rename(it.str("name").orEmpty(), it.str("email").orEmpty()) }
+        val text = s.child("announcement")?.takeIf { a -> a.str("until")?.let { (millis(it) ?: Long.MAX_VALUE) > System.currentTimeMillis() } != false }?.str("text")
+        _announcement.value = text?.takeIf { it.isNotBlank() && it != Look.text("announcement") }
+    }
+
+    // ---- linked calendars ----
+
+    private val _events = MutableStateFlow<Map<String, List<JsonObject>>>(emptyMap())
+    /** The events of the linked calendars by planning day, for the days that were asked for. */
+    val events: StateFlow<Map<String, List<JsonObject>>> = _events.asStateFlow()
+    fun needEvents(from: String, to: String, again: Boolean = false) {
+        val s = _state.value.settings
+        val key = "events|$from|$to|${s.rows("calendars").joinToString { it.str("url").orEmpty() }}"
+        val now = System.currentTimeMillis()
+        if (token == null || s.rows("calendars").isEmpty() || !again && now - (fetched[key] ?: 0) < 5 * 60_000) return
+        fetched[key] = now
+        scope.launch {
+            val dayStart = s.int("dayStart") ?: 0
+            val days = runCatching { api.signed("api/calendar", query = mapOf("from" to from, "to" to if (dayStart > 0) addDays(to, 1) else to, "tz" to java.util.TimeZone.getDefault().id)) as JsonObject }
+                .getOrElse { fetched.remove(key); return@launch }.child("days") ?: return@launch
+            val out = HashMap<String, MutableList<JsonObject>>()
+            var d = from
+            while (d <= to) { out[d] = ArrayList(); d = addDays(d, 1) }
+            for (date in days.keys) for (e in days.rows(date)) {
+                if (e.flag("allDay") || dayStart == 0) { out[date]?.add(e); continue }
+                // the small hours belong to the planning day before
+                if (e.start < dayStart) out[addDays(date, -1)]?.add(e.with("start" to e.start + 1440, "end" to minOf(dayStart, e.end) + 1440))
+                if (e.end > dayStart) out[date]?.add(e.with("start" to maxOf(dayStart, e.start)))
+            }
+            _events.update { it + out }
+        }
     }
 
     @Synchronized private fun prune(before: String) {
@@ -232,6 +311,10 @@ class Repo(private val context: Context) {
         /** Days kept here: a month back, for habits counted by the month, and three weeks ahead. */
         const val BACK = 31
         const val AHEAD = 21
+        /** Days that were looked at stay this long, for the year's screens without a connection. */
+        const val KEEP = 400
+        /** Documents of single features, brought only while the feature is on. */
+        val EXTRA = mapOf("boards" to "boards", "courses" to "grades", "routines" to "routines", "bills" to "bills")
 
         fun defaults(context: Context): JsonObject = obj(
             "startHour" to 9, "endHour" to 17,

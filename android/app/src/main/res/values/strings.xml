@@ -3,8 +3,6 @@
     <string name="app_name" translatable="false">Shutdown Complete</string>
     <string name="unit_h">h</string>
     <string name="unit_m">m</string>
-    <string name="tab_today">Today</string>
-    <string name="tab_tasks">Tasks</string>
     <string name="tab_focus">Focus</string>
     <string name="tab_habits">Habits</string>
     <string name="tab_shutdown">Shutdown</string>
@@ -42,7 +40,6 @@
     <string name="add_task_day">Add a task to this day</string>
     <string name="no_tasks_day">No tasks on this day.</string>
     <string name="from_lists">Due from your lists</string>
-    <string name="since">since %1$s</string>
     <string name="more_for">Actions for %1$s</string>
     <string name="give_time">Give it time</string>
     <string name="give_time_today">Give it time today</string>
@@ -54,14 +51,8 @@
     <string name="add_task">Add a task</string>
     <string name="add_task_example">Report tomorrow 14:30 ~45m</string>
     <string name="inbox">Inbox</string>
-    <string name="all">All</string>
-    <string name="next7">Next 7 days</string>
-    <string name="waiting">Waiting</string>
     <string name="someday">Someday</string>
-    <string name="completed">Done</string>
     <string name="open_n">%1$d open</string>
-    <string name="nothing_today">Nothing is due today.</string>
-    <string name="nothing_here">No tasks here.</string>
     <string name="added_to">%1$s → #%2$s</string>
     <string name="unknown_list">There is no list named #%1$s. The task goes to #%2$s.</string>
     <string name="important">Important</string>
@@ -73,9 +64,6 @@
     <string name="due">Due</string>
     <string name="none">None</string>
     <string name="pick_date">Choose a date</string>
-    <string name="time">Time</string>
-    <string name="add_time">Add a time</string>
-    <string name="remove_time">Remove time</string>
     <string name="estimate">Estimate</string>
     <string name="list">List</string>
     <plurals name="every_days"><item quantity="one">every day</item><item quantity="other">every %1$d days</item></plurals>
@@ -94,7 +82,6 @@
     <string name="flowtime">Flowtime</string>
     <string name="flowtime_hint">Counts up until you finish. The break after it follows how long you worked.</string>
     <string name="work_on">What will you work on?</string>
-    <string name="something_else">Something else</string>
     <string name="focus_label">What are you working on? (optional)</string>
     <string name="start_focus">Start focus</string>
     <string name="pause">Pause</string>
@@ -106,26 +93,17 @@
     <string name="end_break">End break</string>
     <string name="give_up">Drop</string>
     <string name="focus_dropped">Session dropped. Its time was not counted.</string>
-    <string name="round_of">Session %1$d of %2$d</string>
     <string name="focus_over">Focus session over</string>
     <string name="break_over">Break over</string>
     <string name="break_now">Take a %1$d-minute break.</string>
 
     <string name="done_of">%1$d of %2$d done</string>
-    <string name="no_habits">No habits yet. Add them on the web, under Habits.</string>
-    <string name="not_today">Not planned today</string>
     <string name="target">Goal: %1$s</string>
     <string name="at_most">At most %1$s</string>
-    <string name="skip">Skip</string>
-    <string name="unskip">Undo skip</string>
     <string name="skipped">Skipped today</string>
 
-    <string name="steps_done">%1$d of %2$d steps done</string>
-    <string name="the_day">The day</string>
     <string name="focused">Focused</string>
-    <string name="loose_ends">Unfinished</string>
     <string name="ritual">Ritual</string>
-    <string name="close_day">Shutdown complete</string>
     <string name="day_closed">Shutdown complete</string>
     <string name="reopen_day">Reopen the day</string>
     <string name="close_anyway">Close the day</string>
@@ -143,7 +121,6 @@
     <string name="ok">OK</string>
     <string name="back">Back</string>
 
-    <string name="account">Account</string>
     <string name="login_intro">Sign in to your planner. Accounts are made on the web.</string>
     <string name="login_expired">Your session ended. Sign in again: what you changed on this phone is still here and will be sent.</string>
     <string name="server_address">Server address</string>
@@ -193,4 +170,29 @@
     <string name="widget_empty">Nothing left for today.</string>
     <string name="widget_signed_out">Open the app to sign in.</string>
     <string name="until">until %1$s</string>
+
+    <string name="good_morning">Good morning</string>
+    <string name="good_afternoon">Good afternoon</string>
+    <string name="good_evening">Good evening</string>
+    <string name="next_at">%1$s: %2$s</string>
+    <string name="plan_over">The plan of the day is over.</string>
+    <string name="quarter_name">Q%1$s %2$s</string>
+    <string name="closed_n">%1$d days closed</string>
+    <string name="days_kept">Days that kept their plan</string>
+    <string name="remove_of">Remove %1$s</string>
+    <string name="view">View</string>
+    <string name="more_options">More options</string>
+    <string name="edit_list">Edit list</string>
+    <string name="edit_board">Edit board</string>
+    <string name="no_days_off">No days off yet.</string>
+    <string name="session_note">What did you get done?</string>
+    <string name="hold_to_move">Hold and drag to reorder.</string>
+    <string name="share">Share</string>
+    <string name="channel_bell">Bell</string>
+    <string name="notify_off">Notifications are off for this app. Tap to allow them.</string>
+    <string name="remind_blocks_about">A notification as each of today’s blocks begins.</string>
+    <string name="two_step_here">Open your authenticator app; it takes the key by itself. Then type the six-digit code it shows.</string>
+    <string name="two_step_open">Open the authenticator app</string>
+    <string name="two_step_none">There is no authenticator app on this phone. Type the key into the one you use.</string>
+    <string name="server_state">Status</string>
 </resources>

@@ -22,6 +22,8 @@ android {
         versionName = "0.1.0"
         androidResources.localeFilters += listOf("en", "tr")
     }
+    // both languages come with every install: the app changes its language itself
+    bundle { language { enableSplit = false } }
     buildFeatures { buildConfig = true }
     if (signing.containsKey("storeFile")) signingConfigs.create("release") {
         storeFile = file(signing.getProperty("storeFile"))
@@ -48,6 +50,7 @@ android {
             "GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", // raised on purpose, not because lint saw a newer one
             "LocalContextGetResourceValueCall", // read at the moment of a tap, never kept
             "PluralsCandidate", // "2 of 5 done" does not change with the number
+            "StringFormatMatches", // the web's words take numbers and texts alike
             "DataExtractionRules", // backup is off altogether below Android 12
         )
     }

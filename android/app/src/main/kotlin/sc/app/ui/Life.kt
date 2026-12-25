@@ -1,0 +1,433 @@
+package sc.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.serialization.json.JsonObject
+import sc.app.*
+import sc.app.R
+import sc.core.*
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+// ---- bills ----
+
+private fun cycleName(id: String?) = when (id) { "weekly" -> R.string.w_bills_cycles_weekly; "quarterly" -> R.string.w_bills_cycles_quarterly; "yearly" -> R.string.w_bills_cycles_yearly; else -> R.string.w_bills_cycles_monthly }
+
+fun payBill(ui: Ui, context: android.content.Context, due: Due, paid: Boolean) {
+    val today = LocalDate.now().toString()
+    ui.repo.edit("bills") { setPaid(it, due.bill.id, due.date, paid, today) }
+    if (paid) ui.undo(context.getString(R.string.w_bills_paymentChanged, due.bill.str("name"), dateText(context, due.date, "dMMM"))) { ui.repo.edit("bills") { setPaid(it, due.bill.id, due.date, false, today) } }
+}
+
+@Composable fun Bills(ui: Ui) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { ui.repo.need("bills") }
+    val doc = ui.doc("bills")
+    val items = doc.rows("items")
+    // a bill falls due by the calendar, whenever the planning day begins
+    val today = LocalDate.now().toString()
+    val month = monthOf(today)
+    val currency = doc.str("currency") ?: "EUR"
+    fun m(v: Double) = money(context, v, currency)
+    fun sum(l: List<Due>) = l.sumOf { it.bill.num("amount") ?: 0.0 }
+    var view by rememberSaveable { mutableStateOf("month") }
+    var shown by rememberSaveable { mutableStateOf(month) }
+    var unpaid by rememberSaveable { mutableStateOf(false) }
+    var scope by rememberSaveable { mutableStateOf("all") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var editing by remember { mutableStateOf<JsonObject?>(null) }
+    var choosing by remember { mutableStateOf(false) }
+    val now = dueIn(items, "$month-01", monthDays(month).last())
+    val soon = dueIn(items, today, addDays(today, 29))
+    val cutoff = paymentCutoff(today)
+    val late = dueIn(items, cutoff, addDays(today, -1)).filter { it.overdue(today) }
+    val live = liveBills(items, today)
+    val next = soon.find { !it.paid(today) }
+    fun add() { editing = obj("id" to uid(), "name" to "", "cycle" to "monthly", "anchor" to today, "kind" to "bill", "paid" to emptyList<String>()) }
+    Screen(ui, stringResource(R.string.w_bills_title), next?.let { stringResource(R.string.w_bills_nextPayment, dateText(context, it.date, "dMMM"), it.bill.str("name").orEmpty(), m(it.bill.num("amount") ?: 0.0)) }, actions = {
+        Quiet(currency, { choosing = true })
+        Tool(Icons.Plus, stringResource(R.string.w_bills_addBill), ::add)
+    }) {
+        if (items.isEmpty()) return@Screen Card { Empty(stringResource(R.string.w_bills_empty), stringResource(R.string.w_bills_addFirst), ::add) }
+        Card {
+            Facts(m(sum(now.filter { !it.paid(today) })) to stringResource(R.string.w_bills_remaining), m(sum(now.filter { it.paid(today) })) to stringResource(R.string.w_bills_paidMonth), hue = true)
+            Spacer(Modifier.height(16.dp))
+            Facts(m(live.filter { it.str("kind") == "subscription" }.sumOf(::monthlyAmount)) to stringResource(R.string.w_bills_monthlySubscriptions), m(live.sumOf(::monthlyAmount) * 12) to stringResource(R.string.w_bills_yearly))
+        }
+        Card {
+            Segments(listOf("month" to stringResource(R.string.w_bills_monthView), "soon" to stringResource(R.string.w_bills_next30), "late" to stringResource(R.string.w_bills_late) + if (late.isEmpty()) "" else " (${late.size})"), view, { view = it })
+            if (view == "month") Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Tool(Icons.Left, stringResource(R.string.w_bills_previousMonth), { shown = addMonths(shown, -1) })
+                Text(dateText(context, "$shown-01", "LLLLy"), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
+                Tool(Icons.Right, stringResource(R.string.w_bills_nextMonth), { shown = addMonths(shown, 1) })
+            }
+            val list = when (view) { "late" -> late; "soon" -> soon; else -> dueIn(items, "$shown-01", monthDays(shown).last()) }
+            val paid = list.count { it.paid(today) }
+            if (list.isNotEmpty() && view != "late") {
+                Small(stringResource(R.string.w_bills_monthSummary, m(sum(list)), paid, list.size), Modifier.padding(top = 10.dp, bottom = 8.dp))
+                Bar(paid / list.size.toFloat())
+                SwitchRow(stringResource(R.string.w_bills_unpaidOnly), unpaid, { unpaid = it })
+            } else if (view == "late" && late.isNotEmpty()) Small(stringResource(R.string.w_bills_lateTotal, m(sum(late))), Modifier.padding(vertical = 10.dp), color = ink.negative)
+            val rows = if (unpaid && view != "late") list.filter { !it.paid(today) } else list
+            if (rows.isEmpty()) Muted(stringResource(if (view == "late") R.string.w_bills_noLate else if (list.isNotEmpty()) R.string.w_bills_allPaid else if (view == "soon") R.string.w_bills_noUpcoming else R.string.w_bills_noMonth), Modifier.padding(vertical = 14.dp))
+            rows.forEachIndexed { i, due ->
+                key(due.bill.id + due.date) {
+                    if (i > 0) Rule()
+                    val n = daysBetween(today, due.date)
+                    val whenText = dateText(context, due.date, "EEEdMMM") + if (due.paid(today)) "" else " · " + (if (n > 0) stringResource(R.string.w_bills_dueInDays, n) else if (n == 0) stringResource(R.string.today) else stringResource(R.string.w_cdAgo, -n))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { TickRow(due.bill.str("name").orEmpty(), due.paid(today), { if (!due.autopaid(today) && due.date >= cutoff) payBill(ui, context, due, !due.paid(today)) }, meta = if (due.autopaid(today)) "$whenText · ${stringResource(R.string.w_bills_autopaid)}" else whenText, late = due.overdue(today), onOpen = { editing = due.bill }) }
+                        Text(m(due.bill.num("amount") ?: 0.0), style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+            }
+        }
+        val managed = items.filter { b -> when (scope) { "archive" -> b.flag("archived"); "all" -> !b.flag("archived"); else -> !b.flag("archived") && b.str("kind") == scope } && (query.isBlank() || "${b.str("name")} ${b.str("note").orEmpty()}".contains(query.trim(), true)) }
+        Card(title = stringResource(R.string.w_bills_all), trailing = managed.size.toString()) {
+            ChipRow(Modifier.padding(bottom = 6.dp)) { listOf("all" to R.string.w_bills_scopes_all, "bill" to R.string.w_bills_scopes_bill, "subscription" to R.string.w_bills_scopes_subscription, "archive" to R.string.w_bills_scopes_archive).forEach { (id, n) -> Choice(stringResource(n), scope == id) { scope = id } } }
+            if (items.size > 6) Field(query, { query = it }, stringResource(R.string.w_bills_searchBills))
+            if (managed.isEmpty()) Muted(stringResource(R.string.w_bills_noMatches), Modifier.padding(vertical = 10.dp))
+            managed.forEach { b -> Line(b.str("name").orEmpty(), stringResource(cycleName(b.str("cycle"))) + if (b.flag("autopay")) " · " + stringResource(R.string.w_bills_autopay) else "", m(b.num("amount") ?: 0.0), onClick = { editing = b }) }
+        }
+    }
+    if (choosing) CurrencySheet(currency, { choosing = false }) { c -> ui.repo.edit("bills") { it.with("currency" to c) } }
+    editing?.let { BillSheet(ui, it, currency, items.any { b -> b.id == it.id }) { editing = null } }
+}
+
+@Composable private fun CurrencySheet(now: String, onClose: () -> Unit, onPick: (String) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val loc = locale(LocalContext.current)
+    val all = remember { (listOf(now, "TRY", "EUR", "USD", "GBP") + java.util.Currency.getAvailableCurrencies().map { it.currencyCode }.sorted()).distinct().mapNotNull { c -> runCatching { c to java.util.Currency.getInstance(c).getDisplayName(loc) }.getOrNull() } }
+    Sheet(onClose, stringResource(R.string.w_bills_currency)) {
+        Small(stringResource(R.string.w_bills_currencyHelp))
+        Field(query, { query = it }, stringResource(R.string.w_bills_searchCurrency))
+        Column { all.filter { (c, n) -> "$c $n".contains(query.trim(), true) }.take(30).forEach { (c, n) -> Line(n, trailing = c, onClick = { onPick(c); onClose() }, end = { if (c == now) Icon(Icons.Check, null) }) } }
+    }
+}
+
+@Composable private fun BillSheet(ui: Ui, first: JsonObject, currency: String, known: Boolean, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val today = LocalDate.now().toString()
+    var b by remember { mutableStateOf(first) }
+    val shownFirst = remember { if (known) billDates(first.with("archived" to null), today, addDays(today, 366)).firstOrNull() ?: first.str("anchor")!! else first.str("anchor")!! }
+    var next by remember { mutableStateOf(shownFirst) }
+    var amount by remember { mutableStateOf(first.num("amount")?.let { if (it % 1 == 0.0) it.toLong().toString() else it.toString() }.orEmpty()) }
+    var tried by remember { mutableStateOf(false) }
+    var sure by remember { mutableStateOf(false) }
+    val value = parseAmount(amount)
+    // changing an amount must not turn a short month's date into the day all others follow
+    val anchor = if (known && b.str("cycle") == first.str("cycle") && next == shownFirst) first.str("anchor")!! else next
+    Sheet(onClose, stringResource(if (known) R.string.w_bills_editBill else R.string.w_bills_addBill)) {
+        Segments(listOf("bill" to stringResource(R.string.w_bills_kinds_bill), "subscription" to stringResource(R.string.w_bills_kinds_subscription)), b.str("kind") ?: "bill", { b = b.with("kind" to it) })
+        Field(b.str("name").orEmpty(), { b = b.with("name" to it) }, stringResource(R.string.w_bills_name), error = tried && b.str("name").isNullOrBlank())
+        Field(amount, { amount = it }, stringResource(R.string.w_bills_amount, currency), type = KeyboardType.Decimal, error = tried && value == null)
+        if (tried && value == null) Small(stringResource(R.string.w_bills_invalidAmount), color = ink.negative)
+        Picker(stringResource(R.string.w_bills_cycle), CYCLES.map { it to stringResource(cycleName(it)) }, b.str("cycle") ?: "monthly", { b = b.with("cycle" to it) })
+        DateField(stringResource(R.string.w_bills_nextDue), next, { if (it != null) next = it }, clear = false)
+        SwitchRow(stringResource(R.string.w_bills_autopay), b.flag("autopay"), { b = b.with("autopay" to it) })
+        DateField(stringResource(R.string.w_bills_endsOn), b.str("endsOn"), { b = b.with("endsOn" to it) }, none = stringResource(R.string.w_bills_noEnd), start = next)
+        Field(b.str("note").orEmpty(), { b = b.with("note" to it.ifBlank { null }) }, stringResource(R.string.w_bills_note), lines = 2)
+        val dates = billPreview(b.with("anchor" to anchor, "archived" to null), today)
+        Small(stringResource(R.string.w_bills_preview) + ": " + if (dates.isEmpty()) stringResource(R.string.w_bills_noDates) else dates.joinToString(", ") { dateText(context, it, "dMMMy") })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (known) {
+                Quiet(stringResource(if (first.flag("archived")) R.string.w_bills_restore else R.string.w_bills_archive), { ui.repo.edit("bills") { d -> d.with("items" to d.rows("items").change(first.id) { it.with("archived" to !first.flag("archived")) }) }; onClose() })
+                Quiet(stringResource(R.string.w_bills_delete), { sure = true }, color = ink.negative)
+            }
+            Spacer(Modifier.weight(1f))
+            Primary(stringResource(R.string.save), {
+                tried = true
+                if (value != null && !b.str("name").isNullOrBlank()) {
+                    val x = b.with("name" to b.str("name")!!.trim(), "amount" to value, "anchor" to anchor)
+                    ui.repo.edit("bills") { d -> d.with("items" to if (known) d.rows("items").change(x.id) { x.with("paid" to it["paid"]) } else d.rows("items") + x) }
+                    onClose()
+                }
+            })
+        }
+    }
+    if (sure) Confirm(stringResource(R.string.w_bills_deleteQuestion), stringResource(R.string.w_bills_deleteMessage, first.str("name").orEmpty()), stringResource(R.string.w_bills_delete), true, { sure = false }) { ui.repo.edit("bills") { d -> d.with("items" to d.rows("items").filter { it.id != first.id }) }; onClose() }
+}
+
+// ---- routines ----
+
+@Composable fun Routines(ui: Ui, run: String?) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { ui.repo.need("routines") }
+    val doc = ui.doc("routines")
+    val all = doc.rows("routines")
+    var running by rememberSaveable { mutableStateOf(run) }
+    var editing by remember { mutableStateOf<JsonObject?>(null) }
+    val today = ui.today
+    val due = routinesOf(doc, today)
+    val now = minuteOf(LocalDateTime.now(), today)
+    fun late(r: JsonObject) = r.str("time")?.let(::minuteOfTime)?.let { it + 60 <= now } == true
+    fun blank() = obj("id" to uid(), "name" to "", "steps" to listOf(obj("id" to uid(), "text" to "")))
+    all.find { it.id == running && it.rows("steps").isNotEmpty() }?.let { r -> return RoutineRun(ui, r, { running = null }) { ui.repo.edit("routines") { completeRoutine(it, r.id, today) } } }
+    Screen(ui, stringResource(R.string.w_routines_title), if (due.isEmpty()) null else stringResource(R.string.w_routines_todayProgress, due.count { routineDone(doc, it.id, today) }, due.size), actions = { Tool(Icons.Plus, stringResource(R.string.w_routines_newRoutine), { editing = blank() }) }) {
+        if (all.isEmpty()) return@Screen Card {
+            Empty(stringResource(R.string.w_routines_empty), stringResource(R.string.w_routines_scratch)) { editing = blank() }
+            val starters = listOf(
+                R.string.w_routines_templates_0_name to listOf(R.string.w_routines_templates_0_steps_0_text to 2, R.string.w_routines_templates_0_steps_1_text to 5, R.string.w_routines_templates_0_steps_2_text to 3),
+                R.string.w_routines_templates_1_name to listOf(R.string.w_routines_templates_1_steps_0_text to 2, R.string.w_routines_templates_1_steps_1_text to 3, R.string.w_routines_templates_1_steps_2_text to null),
+                R.string.w_routines_templates_2_name to listOf(R.string.w_routines_templates_2_steps_0_text to 10, R.string.w_routines_templates_2_steps_1_text to 10, R.string.w_routines_templates_2_steps_2_text to 10),
+            )
+            starters.forEach { (n, steps) -> Line(stringResource(n), stringResource(R.string.w_routines_stepCount, steps.size), onClick = { editing = obj("id" to uid(), "name" to context.getString(n), "steps" to steps.map { (t, m) -> obj("id" to uid(), "text" to context.getString(t), "minutes" to m) }) }) }
+        }
+        if (due.isNotEmpty()) Card(title = stringResource(R.string.w_routines_todayTitle)) {
+            val next = due.find { !routineDone(doc, it.id, today) && !late(it) }?.id
+            due.forEachIndexed { i, r ->
+                if (i > 0) Rule()
+                val done = routineDone(doc, r.id, today)
+                val state = stringResource(if (done) R.string.w_routines_todayStates_done else if (r.id == next) R.string.w_routines_todayStates_next else if (late(r)) R.string.w_routines_todayStates_late else R.string.w_routines_todayStates_later)
+                Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Muted(r.str("time")?.let(::minuteOfTime)?.let { clock(context, it) } ?: "–", Modifier.width(66.dp))
+                    Column(Modifier.weight(1f)) { Text(r.str("name").orEmpty(), style = MaterialTheme.typography.titleSmall); Small("$state · ${stringResource(R.string.w_routines_totalMinutes, routineMinutes(r))}") }
+                    if (done) Icon(Icons.Check, null, tint = ink.hue) else Secondary(stringResource(R.string.w_routines_start), { running = r.id })
+                }
+            }
+        }
+        all.forEach { r ->
+            key(r.id) {
+                Card {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(r.str("name").orEmpty(), style = MaterialTheme.typography.titleMedium)
+                            val days = r.ints("days").sorted().joinToString(", ") { dateText(context, addDays("2024-01-01", it), "EEE") }
+                            Small(listOf(stringResource(R.string.w_routines_stepCount, r.rows("steps").size), stringResource(R.string.w_routines_totalMinutes, routineMinutes(r)), days, r.str("time")?.let(::minuteOfTime)?.let { clock(context, it) }.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "))
+                        }
+                        Menu(stringResource(R.string.more_for, r.str("name").orEmpty()), listOf(stringResource(R.string.w_routines_edit) to { editing = r }, stringResource(R.string.w_routines_addToToday) to {
+                            var overlaps = false
+                            ui.repo.editDay(today) { d -> addRoutineBlock(d, r, now, ui.settings).let { overlaps = it.second; it.first } }
+                            ui.say(if (overlaps) R.string.w_routines_addedOverlap else R.string.w_routines_addedToToday)
+                        }))
+                    }
+                    Text(r.rows("steps").joinToString("  →  ") { it.str("text").orEmpty() }, Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.bodyMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            (-6..0).map { addDays(today, it) }.forEach { d ->
+                                val done = routineDone(doc, r.id, d)
+                                val planned = r.ints("days").isEmpty() || weekdayOf(d) in r.ints("days")
+                                Column(Modifier.semantics(mergeDescendants = true) { contentDescription = dateText(context, d, "EEEEdMMMM") + if (done) " ✓" else "" }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(dateText(context, d, "EEEEE"), style = MaterialTheme.typography.labelSmall, color = ink.muted)
+                                    Box(Modifier.padding(top = 3.dp).size(14.dp).clip(CircleShape).background(if (done) ink.primary else Color.Transparent).border(1.5.dp, if (done) Color.Transparent else if (planned) ink.control else ink.rule, CircleShape))
+                                }
+                            }
+                        }
+                        if (routineDone(doc, r.id, today)) Small(stringResource(R.string.w_routines_doneToday)) else Primary(stringResource(R.string.w_routines_start), { running = r.id })
+                    }
+                }
+            }
+        }
+    }
+    editing?.let { first ->
+        val known = all.any { it.id == first.id }
+        var r by remember(first.id) { mutableStateOf(first) }
+        var sure by remember { mutableStateOf(false) }
+        val steps = r.rows("steps")
+        Sheet({ editing = null }, if (known) stringResource(R.string.w_routines_editRoutine, first.str("name").orEmpty()) else stringResource(R.string.w_routines_newRoutine)) {
+            Field(r.str("name").orEmpty(), { r = r.with("name" to it) }, stringResource(R.string.w_routines_name))
+            steps.forEachIndexed { i, st ->
+                key(st.id) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Field(st.str("text").orEmpty(), { v -> r = r.with("steps" to steps.change(st.id) { it.with("text" to v) }) }, stringResource(R.string.w_routines_stepText, i + 1), Modifier.weight(1f))
+                        Field(st.int("minutes")?.toString().orEmpty(), { v -> r = r.with("steps" to steps.change(st.id) { it.with("minutes" to v.toIntOrNull()?.takeIf { m -> m > 0 }) }) }, stringResource(R.string.unit_m), Modifier.width(76.dp), type = KeyboardType.Number)
+                        Menu(stringResource(R.string.more_for, st.str("text").orEmpty()), listOfNotNull(
+                            if (i > 0) stringResource(R.string.w_habitUp) to { r = r.with("steps" to steps.toMutableList().apply { add(i - 1, removeAt(i)) }) } else null,
+                            if (i < steps.lastIndex) stringResource(R.string.w_habitDown) to { r = r.with("steps" to steps.toMutableList().apply { add(i + 1, removeAt(i)) }) } else null,
+                            stringResource(R.string.delete) to { r = r.with("steps" to steps.filter { it.id != st.id }) },
+                        ))
+                    }
+                }
+            }
+            Secondary(stringResource(R.string.w_routines_addStep), { r = r.with("steps" to steps + obj("id" to uid(), "text" to "")) }, Modifier.fillMaxWidth())
+            Column { Small(stringResource(R.string.w_routines_suggestedDays), Modifier.padding(bottom = 6.dp)); DayChips(ui, r.ints("days")) { r = r.with("days" to it.ifEmpty { null }) } }
+            TimeField(stringResource(R.string.w_routines_suggestedTime), r.str("time")?.let(::minuteOfTime), { r = r.with("time" to it?.let(::timeOf)) }, clear = true)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (known) Quiet(stringResource(R.string.w_routines_deleteRoutine), { sure = true }, color = ink.negative)
+                Spacer(Modifier.weight(1f))
+                Primary(stringResource(R.string.save), {
+                    val x = r.with("name" to r.str("name")!!.trim())
+                    ui.repo.edit("routines") { d -> d.with("routines" to if (known) d.rows("routines").change(x.id) { x } else d.rows("routines") + x) }
+                    editing = null
+                }, enabled = !r.str("name").isNullOrBlank() && steps.isNotEmpty() && steps.all { !it.str("text").isNullOrBlank() })
+            }
+        }
+        if (sure) Confirm(stringResource(R.string.w_routines_deleteRoutine), stringResource(R.string.w_routines_deletePrompt, first.str("name").orEmpty()), stringResource(R.string.delete), true, { sure = false }) { ui.repo.edit("routines") { removeRoutine(it, first.id, today) }; editing = null }
+    }
+}
+
+/** One step at a time, large, with its minutes counting down. */
+@Composable private fun RoutineRun(ui: Ui, r: JsonObject, onClose: () -> Unit, onDone: () -> Unit) {
+    val steps = r.rows("steps")
+    var at by rememberSaveable { mutableIntStateOf(0) }
+    val began = rememberSaveable { System.currentTimeMillis() }
+    var since by rememberSaveable { mutableLongStateOf(began) }
+    var total by rememberSaveable { mutableIntStateOf(-1) }
+    val haptics = LocalHapticFeedback.current
+    val gone by produceState(0, since, total) { while (true) { value = ((System.currentTimeMillis() - since) / 1000).toInt(); delay(250) } }
+    val complete = total >= 0
+    androidx.activity.compose.BackHandler(onBack = onClose)
+    Screen(ui, r.str("name").orEmpty(), if (complete) null else stringResource(R.string.w_routines_progress, at + 1, steps.size), actions = { Tool(Icons.Close, stringResource(R.string.w_close), onClose) }) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) { steps.indices.forEach { Bar(if (complete || it < at) 1f else if (it == at) .5f else 0f, Modifier.weight(1f), ink.primary, 4.dp) } }
+        Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(28.dp)) {
+            val limit = (steps[at].int("minutes") ?: 0) * 60
+            if (complete) {
+                Ring(1f, 220.dp, 8.dp) { Icon(Icons.Check, null, Modifier.size(72.dp), tint = ink.hue) }
+                Text(stringResource(R.string.w_routines_complete), style = MaterialTheme.typography.headlineSmall)
+                Muted("${stringResource(R.string.w_routines_totalTime)}: ${clockOf(total)}")
+            } else {
+                Text(steps[at].str("text").orEmpty(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                Ring(if (limit > 0) (1 - gone / limit.toFloat()).coerceAtLeast(0f) else 0f, 220.dp, 8.dp) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(clockOf(if (limit > 0) maxOf(0, limit - gone) else gone), style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum")); Small(stringResource(if (limit > 0) R.string.w_routines_remaining else R.string.w_routines_elapsed)) }
+                }
+            }
+        }
+        if (complete) Primary(stringResource(R.string.w_close), onClose, Modifier.fillMaxWidth()) else {
+            fun next() {
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                if (at == steps.lastIndex) { total = ((System.currentTimeMillis() - began) / 1000).toInt(); onDone() } else { at++; since = System.currentTimeMillis() }
+            }
+            Primary(stringResource(if (at == steps.lastIndex) R.string.w_routines_finish else R.string.w_routines_next), ::next, Modifier.fillMaxWidth())
+            Row { if (at > 0) Quiet(stringResource(R.string.w_routines_back), { at--; since = System.currentTimeMillis() }); Spacer(Modifier.weight(1f)); Quiet(stringResource(R.string.w_routines_skip), ::next, color = ink.muted) }
+        }
+    }
+}
+
+// ---- values ----
+
+private val STARTERS = listOf(R.string.w_values_starters_0, R.string.w_values_starters_1, R.string.w_values_starters_2, R.string.w_values_starters_3)
+private val FRANKLIN = listOf(R.string.w_values_franklin_0, R.string.w_values_franklin_1, R.string.w_values_franklin_2, R.string.w_values_franklin_3, R.string.w_values_franklin_4, R.string.w_values_franklin_5, R.string.w_values_franklin_6,
+    R.string.w_values_franklin_7, R.string.w_values_franklin_8, R.string.w_values_franklin_9, R.string.w_values_franklin_10, R.string.w_values_franklin_11, R.string.w_values_franklin_12)
+
+@Composable fun Values(ui: Ui, week: String) {
+    val context = LocalContext.current
+    val values = ui.settings.rows("values")
+    val days = weekDays(week, ui.weekStart)
+    NeedDays(ui, days[0], days[6])
+    fun change(f: (List<JsonObject>) -> List<JsonObject>) = ui.repo.edit("settings") { it.with("values" to f(it.rows("values")).take(30)) }
+    fun add(names: List<String>) = change { l -> l + names.map { obj("id" to uid(), "name" to it) } }
+    fun to(n: Int) = ui.swap("values/${addWeeks(week, n)}")
+    var renaming by remember { mutableStateOf<JsonObject?>(null) }
+    val haptics = LocalHapticFeedback.current
+    Screen(ui, stringResource(R.string.w_values_title), rangeText(context, days[0], days[6]), actions = { Stepper2(stringResource(R.string.w_prevWeek), stringResource(R.string.w_nextWeek), { to(-1) }, { to(1) }) }, swipe = { to(-1) } to { to(1) }) {
+        if (values.isEmpty()) return@Screen Card {
+            Muted(stringResource(R.string.w_values_empty), Modifier.padding(bottom = 12.dp))
+            Primary(stringResource(R.string.w_values_useStarters), { add(STARTERS.map { context.getString(it) }) }, Modifier.fillMaxWidth())
+            Secondary(stringResource(R.string.w_values_useFranklin), { add(FRANKLIN.map { context.getString(it) }) }, Modifier.fillMaxWidth().padding(top = 8.dp))
+            Adder(stringResource(R.string.w_values_placeholder)) { add(listOf(it)) }
+        }
+        val focus = valueOfWeek(values, week, ui.weekStart)
+        if (values.size > 1 && focus != null) Card { Small(stringResource(R.string.w_values_weekFocus)); Text(focus.str("name").orEmpty(), style = MaterialTheme.typography.titleLarge) }
+        Card {
+            values.forEachIndexed { i, v ->
+                key(v.id) {
+                    if (i > 0) Rule()
+                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(v.str("name").orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = if (v.id == focus?.id && values.size > 1) ink.hue else ink.text)
+                        Menu(stringResource(R.string.more_for, v.str("name").orEmpty()), listOfNotNull(
+                            stringResource(R.string.w_values_rename) to { renaming = v },
+                            if (i > 0) stringResource(R.string.w_habitUp) to { change { l -> l.toMutableList().apply { add(i - 1, removeAt(i)) } } } else null,
+                            if (i < values.lastIndex) stringResource(R.string.w_habitDown) to { change { l -> l.toMutableList().apply { add(i + 1, removeAt(i)) } } } else null,
+                            stringResource(R.string.w_values_remove) to { change { l -> l.filter { it.id != v.id } }; ui.undo(context.getString(R.string.w_values_removed, v.str("name"))) { change { l -> l.toMutableList().apply { add(i.coerceAtMost(size), v) } } } },
+                        ))
+                    }
+                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                        days.forEach { d ->
+                            val on = v.id in ui.planner.doc("day:$d")?.strings("values").orEmpty()
+                            val open = d <= ui.today
+                            val words = "${v.str("name")}, ${dateText(context, d, "EEEEdMMMM")}"
+                            Column(Modifier.weight(1f).clip(MaterialTheme.shapes.small).toggleable(on, open, Role.Checkbox) { haptics.performHapticFeedback(HapticFeedbackType.ToggleOn); ui.repo.editDay(d) { toggleValue(it, v.id) } }.semantics { contentDescription = words }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(dateText(context, d, "EEEEE"), style = MaterialTheme.typography.labelSmall, color = if (d == ui.today) ink.hue else ink.muted)
+                                Box(Modifier.padding(top = 4.dp).size(22.dp).clip(CircleShape).background(if (on) ink.primary else Color.Transparent).border(1.5.dp, if (on) Color.Transparent else if (open) ink.control else ink.rule, CircleShape))
+                            }
+                        }
+                    }
+                }
+            }
+            if (values.size < 30) Adder(stringResource(R.string.w_values_placeholder)) { add(listOf(it)) }
+        }
+        Small(stringResource(R.string.w_values_about), Modifier.padding(horizontal = 4.dp))
+    }
+    renaming?.let { v ->
+        var name by remember(v.id) { mutableStateOf(v.str("name").orEmpty()) }
+        Sheet({ renaming = null }, stringResource(R.string.w_values_rename)) { Field(name, { name = it }, stringResource(R.string.w_values_name)); Primary(stringResource(R.string.save), { change { l -> l.change(v.id) { it.with("name" to name.trim()) } }; renaming = null }, Modifier.fillMaxWidth(), enabled = name.isNotBlank()) }
+    }
+}
+
+// ---- the time report ----
+
+@Composable fun TimeReport(ui: Ui) {
+    val context = LocalContext.current
+    val today = ui.today
+    val start = weekStart(ui.thisWeek, ui.weekStart)
+    var period by rememberSaveable { mutableStateOf("thisWeek") }
+    var from by rememberSaveable { mutableStateOf(start) }
+    var to by rememberSaveable { mutableStateOf(today) }
+    val (a, z) = when (period) {
+        "thisWeek" -> start to addDays(start, 6)
+        "lastWeek" -> addDays(start, -7) to addDays(start, -1)
+        "thisMonth" -> monthDays(monthOf(today)).let { it.first() to it.last() }
+        "lastMonth" -> monthDays(addMonths(monthOf(today), -1)).let { it.first() to it.last() }
+        else -> from to maxOf(from, to)
+    }
+    NeedDays(ui, a, z)
+    val now = rememberMinute(today)
+    val days = generateSequence(a) { addDays(it, 1) }.takeWhile { it <= z }.toList()
+    val r = remember(ui.planner.docs, a, z, now) { report(days.mapNotNull { d -> ui.planner.doc("day:$d")?.let { d to it } }, today, now) }
+    var project by rememberSaveable(a, z) { mutableStateOf<String?>(null) }
+    val none = stringResource(R.string.w_timeReport_noProject)
+    Screen(ui, stringResource(R.string.w_timeReport_title), rangeText(context, a, z), actions = {
+        if (r.rows.isNotEmpty()) Share(ui, stringResource(R.string.w_timeReport_export), "time-report-$a-$z.csv", "text/csv") {
+            csv(listOf(listOf(R.string.w_timeReport_csvColumns_0, R.string.w_timeReport_csvColumns_1, R.string.w_timeReport_csvColumns_2, R.string.w_timeReport_csvColumns_3, R.string.w_timeReport_csvColumns_4, R.string.w_timeReport_csvColumns_5, R.string.w_timeReport_csvColumns_6, R.string.w_timeReport_csvColumns_7, R.string.w_timeReport_csvColumns_8).map { context.getString(it) }) +
+                r.rows.map { x -> listOf(x.date, timeOf(x.block.start), timeOf(x.block.start + x.minutes), x.minutes, "%.2f".format(java.util.Locale.ROOT, x.minutes / 60.0), context.getString(kindName(x.block.str("kind"))), x.block.str("subject").orEmpty().ifBlank { none }, x.block.str("label"), x.focus) })
+        }
+    }) {
+        ChipRow(Modifier.padding(bottom = 12.dp)) { listOf("thisWeek" to R.string.w_timeReport_thisWeek, "lastWeek" to R.string.w_timeReport_lastWeek, "thisMonth" to R.string.w_timeReport_thisMonth, "lastMonth" to R.string.w_timeReport_lastMonth, "custom" to R.string.w_timeReport_custom).forEach { (id, n) -> Choice(stringResource(n), period == id) { period = id } } }
+        if (period == "custom") Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            DateField(stringResource(R.string.w_timeReport_from), from, { if (it != null) from = it }, Modifier.weight(1f), clear = false)
+            DateField(stringResource(R.string.w_timeReport_to), to, { if (it != null) to = it }, Modifier.weight(1f), clear = false)
+        }
+        if (r.total == 0 && r.focus == 0) return@Screen Card { Empty(stringResource(R.string.w_timeReport_empty), stringResource(R.string.today)) { ui.go("day/$today") } }
+        Card {
+            Facts(duration(context, r.total) to stringResource(R.string.w_timeReport_total), duration(context, r.focus) to stringResource(R.string.w_timeReport_focus), hue = true)
+            r.planned?.let { p ->
+                val d = r.total - p
+                Text((if (d > 0) "+" else if (d < 0) "−" else "") + duration(context, kotlin.math.abs(d)), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleLarge)
+                Small("${stringResource(R.string.w_timeReport_plan)} · ${stringResource(R.string.w_timeReport_planDetail, duration(context, p), duration(context, r.total))}")
+            }
+        }
+        if (days.size <= 31) Card(title = stringResource(R.string.w_timeReport_byDay)) {
+            Bars(days.mapIndexed { i, d -> if (days.size <= 7) dateText(context, d, "EEE") else if (i % 7 == 0) d.takeLast(2).toInt().toString() else "" }, listOf(days.map { (r.byDay[it] ?: 0) / 60f } to ink.primary), stringResource(R.string.unit_h)) { ui.go("day/${days[it]}") }
+        }
+        Card(title = stringResource(R.string.w_timeReport_byProject)) { r.byProject.forEach { (n, m) -> Meter(n.ifEmpty { none }, duration(context, m), m / r.byProject[0].second.toFloat(), if (project == n) ink.primary else ink.hue) { project = if (project == n) null else n } } }
+        Card(title = stringResource(R.string.w_timeReport_byKind)) { KINDS.forEach { k -> (r.byKind[k] ?: 0).takeIf { it > 0 }?.let { Meter(stringResource(kindName(k)), duration(context, it), it / r.total.toFloat(), ink.primary) } } }
+        Card(title = stringResource(R.string.w_timeReport_byLabel), action = project?.let { stringResource(R.string.w_timeReport_clearProject, it.ifEmpty { none }) to { project = null } }) {
+            val labels = r.rows.filter { project == null || it.block.str("subject").orEmpty().trim() == project }.groupBy { it.block.str("label").orEmpty().trim() }.mapValues { (_, l) -> l.sumOf { it.minutes } }.toList().sortedByDescending { it.second }
+            labels.take(10).forEach { (n, m) -> Meter(n.ifEmpty { stringResource(R.string.w_timeReport_noLabel) }, duration(context, m), m / labels[0].second.toFloat(), ink.primary) }
+            if (labels.size > 10) Line(stringResource(R.string.w_timeReport_other), trailing = duration(context, labels.drop(10).sumOf { it.second }))
+        }
+    }
+}

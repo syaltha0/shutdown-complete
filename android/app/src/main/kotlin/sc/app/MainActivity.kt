@@ -1,20 +1,40 @@
 package sc.app
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -22,18 +42,37 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.JsonObject
 import sc.app.ui.*
-import sc.core.featureOn
+import sc.core.*
 
 class MainActivity : ComponentActivity() {
     /** Where a notification, the widget, a shortcut or a share leads; taken once. */
     private var request by mutableStateOf<Pair<String, String>?>(null)
 
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Look.inLanguage(base))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) read(intent)
-        setContent { PlannerTheme { Root(repo, request) { request = null } } }
+        setContent {
+            val planner by repo.state.collectAsStateWithLifecycle()
+            val theme by Look.theme.collectAsStateWithLifecycle()
+            LaunchedEffect(theme) {
+                val style = when (theme) {
+                    "light" -> SystemBarStyle.light(0, 0)
+                    "dark" -> SystemBarStyle.dark(0)
+                    else -> SystemBarStyle.auto(0, android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b))
+                }
+                enableEdgeToEdge(style, style)
+            }
+            // the account's language wins once it is known, as on the web
+            val lang = planner.settings.str("lang")?.takeIf { planner.signedIn }
+            LaunchedEffect(lang) { if (lang != null && Look.setLanguage(this@MainActivity, lang)) recreate() }
+            val s = planner.settings
+            PlannerTheme(theme, s.str("accent"), s.str("textSize"), s.str("density") == "compact") { Root(repo, planner, request) { request = null } }
+        }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); read(intent) }
 
@@ -46,62 +85,146 @@ class MainActivity : ComponentActivity() {
     companion object { const val OPEN = "sc.app.OPEN." }
 }
 
-private enum class Tab(val id: String, val label: Int, val icon: ImageVector, val feature: String? = null) {
-    Today("today", R.string.tab_today, Icons.Day),
-    Tasks("tasks", R.string.tab_tasks, Icons.Tasks, "inbox"),
-    Focus("focus", R.string.tab_focus, Icons.Focus),
-    Habits("habits", R.string.tab_habits, Icons.Habits, "habits"),
-    Shutdown("shutdown", R.string.tab_shutdown, Icons.Power),
-}
-
-@Composable private fun Root(repo: Repo, request: Pair<String, String>?, onTaken: () -> Unit) {
-    val planner by repo.state.collectAsStateWithLifecycle()
+@Composable private fun Root(repo: Repo, planner: Planner, request: Pair<String, String>?, onTaken: () -> Unit) {
     if (!planner.signedIn) return Surface(Modifier.fillMaxSize(), color = ink.ground) { Login(repo, planner.expired) }
-
-    var tab by rememberSaveable { mutableStateOf(Tab.Today) }
-    var date by rememberSaveable { mutableStateOf<String?>(null) }
-    var account by rememberSaveable { mutableStateOf(false) }
+    val s = planner.settings
+    val nav = rememberSaveable(saver = Nav.Saver) { Nav(listOf(if (s.str("startScreen") == "day") "day" else "home")) }
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
+    var more by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val ui = Ui(repo, planner, snackbar, scope, stringResource(R.string.undo)) { account = true }
+    val ui = Ui(repo, planner, nav, snackbar, scope, stringResource(R.string.undo))
 
     LaunchedEffect(request) {
         val (where, text) = request ?: return@LaunchedEffect
-        if (where == "add") adding = text else Tab.entries.find { it.id == where }?.let { tab = it; date = null }
+        when (where) { "add" -> adding = text; "today" -> nav.tab("day"); "tasks" -> nav.tab("inbox"); else -> if (Place.of(where) != null) nav.tab(where) }
         onTaken()
     }
     // while the planner is on screen, what other devices change shows up by itself
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { repo.syncSoon(); delay(60_000) } } }
-    BackHandler(tab != Tab.Today || date != null) { if (tab == Tab.Today) date = null else tab = Tab.Today }
+    BackHandler(nav.stack.size > 1 || nav.route != "home") { nav.back() }
+
+    // a new account sets up its days first; an account that took the web's tour never sees this
+    if (planner.doc("settings") != null && !s.flag("setupDone") && !s.flag("tourDone")) return Surface(Modifier.fillMaxSize(), color = ink.ground) { Welcome(ui) }
 
     Scaffold(
         containerColor = ink.ground,
-        snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            if (tab == Tab.Today) FloatingActionButton({ adding = "" }, containerColor = ink.primary, contentColor = ink.onPrimary, shape = MaterialTheme.shapes.large) { Icon(Icons.Plus, stringResource(R.string.add_task)) }
-        },
-        bottomBar = {
-            NavigationBar(containerColor = ink.surface, tonalElevation = 0.dp) {
-                for (t in Tab.entries) if (t.feature == null || featureOn(planner.settings, t.feature)) NavigationBarItem(
-                    tab == t, { if (tab == t && t == Tab.Today) date = null; tab = t }, { Icon(t.icon, null) }, label = { Text(stringResource(t.label), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall) },
-                    colors = NavigationBarItemDefaults.colors(selectedIconColor = ink.text, selectedTextColor = ink.text, indicatorColor = ink.raised, unselectedIconColor = ink.muted, unselectedTextColor = ink.muted),
-                )
-            }
-        },
+        snackbarHost = { SnackbarHost(snackbar) { Snackbar(it, shape = MaterialTheme.shapes.small, containerColor = ink.primary, contentColor = ink.onPrimary, actionColor = ink.onPrimary) } },
+        bottomBar = { BottomBar(nav, s, { adding = "" }) { more = true } },
     ) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad)) {
-            ConflictCard(repo, planner)
-            when (tab) {
-                Tab.Today -> Today(ui, date ?: planner.today, { date = it.takeIf { d -> d != planner.today } }, { tab = Tab.Focus })
-                Tab.Tasks -> Tasks(ui)
-                Tab.Focus -> FocusScreen(ui)
-                Tab.Habits -> Habits(ui)
-                Tab.Shutdown -> Shutdown(ui)
+        Column(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad)) {
+            Notices(ui)
+            val states = rememberSaveableStateHolder()
+            AnimatedContent(nav.route, Modifier.weight(1f).fillMaxWidth(), transitionSpec = {
+                val way = nav.way
+                if (way == 0) fadeIn(tween(200, 60)) togetherWith fadeOut(tween(90))
+                else (fadeIn(tween(220, 40)) + slideInHorizontally(tween(260)) { it / 9 * way }) togetherWith (fadeOut(tween(110)) + slideOutHorizontally(tween(260)) { -it / 9 * way })
+            }, label = "screen") { route -> states.SaveableStateProvider(route) { Show(ui, route) } }
+        }
+    }
+    if (more) MoreSheet(ui, nav) { more = false }
+    adding?.let { text -> Sheet({ adding = null }, stringResource(R.string.add_task)) { QuickAdd(ui, initial = text, focus = true) { adding = null } } }
+}
+
+@Composable private fun Show(ui: Ui, route: String) {
+    val parts = route.split('/')
+    val arg = parts.getOrNull(1)
+    // a part that is turned off has no screen; its address leads to the overview
+    val place = Place.of(route)?.takeIf { it.shown(ui.settings) }
+    when (if (place == null) "home" else parts[0]) {
+        "day" -> Today(ui, arg ?: ui.today)
+        "week" -> Week(ui, arg ?: ui.thisWeek)
+        "plan" -> WeekPlan(ui, arg ?: ui.thisWeek)
+        "review" -> WeekReview(ui, arg ?: ui.thisWeek)
+        "month" -> Month(ui, arg ?: monthOf(ui.today))
+        "quarter" -> Quarter(ui, arg ?: quarterOf(ui.today))
+        "year" -> Year(ui, arg ?: ui.today.take(4))
+        "agenda" -> Agenda(ui, arg ?: ui.today)
+        "focus" -> FocusScreen(ui)
+        "inbox" -> Tasks(ui, arg)
+        "boards" -> Boards(ui)
+        "project" -> Project(ui, arg.orEmpty(), false, parts.getOrNull(2), parts.getOrNull(3))
+        "team" -> Project(ui, arg.orEmpty(), true, parts.getOrNull(2), parts.getOrNull(3))
+        "habits" -> Habits(ui)
+        "metrics" -> Metrics(ui)
+        "countdown" -> Countdowns(ui)
+        "grades" -> Grades(ui, arg)
+        "timeReport" -> TimeReport(ui)
+        "routines" -> Routines(ui, arg)
+        "bills" -> Bills(ui)
+        "values" -> Values(ui, arg ?: ui.thisWeek)
+        "shutdown" -> Shutdown(ui, arg ?: ui.today)
+        "templates" -> Templates(ui)
+        "search" -> Search(ui)
+        "settings", "personalize", "account", "server" -> Settings(ui, route)
+        else -> Overview(ui)
+    }
+}
+
+/** The overview, three places of the person's own choice, and the rest. Adding a task stands out: it is the one thing always at hand. */
+@Composable private fun BottomBar(nav: Nav, s: JsonObject, onAdd: () -> Unit, onMore: () -> Unit) {
+    val here = Place.of(nav.route)
+    val slots = Place.bar(s)
+    Surface(color = ink.surface) {
+        Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(64.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            BarItem(Place.Home.icon, stringResource(Place.Home.label), here == Place.Home) { nav.tab("home") }
+            for (id in slots) {
+                val p = Place.entries.find { it.id == id }
+                if (p != null) BarItem(p.icon, stringResource(p.label), here == p) { nav.tab(p.id) }
+                else Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    val haptics = LocalHapticFeedback.current
+                    FilledIconButton({ haptics.performHapticFeedback(HapticFeedbackType.ContextClick); onAdd() }, Modifier.size(width = 56.dp, height = 44.dp), shape = RoundedCornerShape(16.dp), colors = IconButtonDefaults.filledIconButtonColors(ink.primary, ink.onPrimary)) { Icon(Icons.Plus, stringResource(R.string.w_quickCapture_title)) }
+                }
+            }
+            BarItem(Icons.Menu, stringResource(R.string.w_nav_more), here != Place.Home && here?.id !in slots, onMore)
+        }
+    }
+}
+
+@Composable private fun RowScope.BarItem(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) = Column(
+    Modifier.weight(1f).fillMaxHeight().selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = ripple(bounded = false, radius = 36.dp), role = Role.Tab, onClick = onClick),
+    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+) {
+    val color by androidx.compose.animation.animateColorAsState(if (on) ink.text else ink.muted, label = "bar")
+    Icon(icon, null, Modifier.size(23.dp), tint = color)
+    Text(label, Modifier.padding(top = 3.dp, start = 2.dp, end = 2.dp), color = color, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+    Box(Modifier.padding(top = 3.dp).size(4.dp).clip(CircleShape).background(if (on) ink.hue else androidx.compose.ui.graphics.Color.Transparent))
+}
+
+@Composable private fun MoreSheet(ui: Ui, nav: Nav, onClose: () -> Unit) {
+    val slots = Place.bar(ui.settings)
+    val rest = Place.entries.filter { it != Place.Home && it.shown(ui.settings) && it.id !in slots }
+    Sheet(onClose, stringResource(R.string.w_nav_more)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            rest.chunked(3).forEach { row ->
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { p ->
+                        Surface({ onClose(); if (p.id != Place.of(nav.route)?.id) nav.go(p.id) }, Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.medium, color = ink.raised) {
+                            Column(Modifier.heightIn(min = 84.dp).padding(horizontal = 6.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                                Icon(p.icon, null, tint = ink.text)
+                                Text(stringResource(p.label), style = MaterialTheme.typography.labelMedium, color = ink.text, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }
-    if (account) AccountSheet(repo, planner) { account = false }
-    adding?.let { text -> Sheet({ adding = null }, stringResource(R.string.add_task)) { QuickAdd(ui, initial = text, focus = true) { adding = null } } }
+}
+
+/** What has to be said on every screen: a clash between devices, a changed time zone, the owner's announcement. */
+@Composable private fun Notices(ui: Ui) {
+    ConflictCard(ui.repo, ui.planner)
+    var note by remember { mutableStateOf(Look.zoneChange(ui.repo)) }
+    note?.let { (was, now) ->
+        if (ui.settings.bool("warnTimeZoneChange") != false) Card(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)) {
+            Text("$was → $now", style = MaterialTheme.typography.titleSmall)
+            Muted(stringResource(R.string.w_researchSettings_zoneExplanation))
+            Quiet(stringResource(R.string.ok), { Look.zoneSeen(ui.repo); note = null })
+        }
+    }
+    val said by ui.repo.announcement.collectAsStateWithLifecycle()
+    said?.let { text -> Card(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)) { Text(text); Quiet(stringResource(R.string.ok), { ui.repo.dismissAnnouncement() }) } }
 }

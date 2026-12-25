@@ -8,6 +8,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.edit
+import androidx.core.database.sqlite.transaction
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import sc.core.Doc
@@ -57,6 +58,10 @@ class Store(context: Context) : SQLiteOpenHelper(context, "planner.db", null, 1)
         })
     }
 
+    fun putAll(entries: Map<String, Entry>) {
+        writableDatabase.transaction { entries.forEach { (k, e) -> put(k, e) } }
+    }
+
     fun remove(keys: Collection<String>) = keys.forEach { writableDatabase.delete("docs", "key = ?", arrayOf(it)) }
     fun clear() { writableDatabase.delete("docs", null, null) }
 }
@@ -74,6 +79,7 @@ class Account(context: Context) {
     fun save(url: String, email: String, name: String, userId: String, token: String) = prefs.edit(commit = true) {
         putString("url", url).putString("email", email).putString("name", name).putString("user", userId).putString("token", seal(token))
     }
+    fun rename(name: String, email: String) { if (name != this.name || email != this.email) prefs.edit { putString("name", name).putString("email", email) } }
     /** The session ended; the address and e-mail stay for signing in again. */
     fun dropToken() = prefs.edit(commit = true) { remove("token") }
     fun forget() = prefs.edit(commit = true) { remove("token").remove("user").remove("name") }

@@ -21,16 +21,23 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import sc.core.activeFocus
+import sc.core.featureOn
+import sc.core.obj
 import java.util.concurrent.TimeUnit
 
 class App : Application() {
     val repo by lazy { Repo(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Look.inLanguage(base))
+
     @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
+        Look.open(this)
         Notify.channels(this)
         if (repo.state.value.signedIn) SyncWorker.regularly(this)
         // whatever changed a document (this screen, another device, a widget), the alarms and the widget follow
@@ -39,6 +46,10 @@ class App : Application() {
                 Alarms.refresh(this@App)
                 PlanWidget().updateAll(this@App)
             }
+        }
+        // friends who may see it learn that a session began, was paused or ended
+        scope.launch {
+            repo.state.map { s -> if (!s.signedIn || !featureOn(s.settings, "friends")) null else activeFocus(s.doc("day:${s.focusDay}")) ?: obj() }.distinctUntilChanged().debounce(800).collect { if (it != null) repo.presence(it) }
         }
     }
 }

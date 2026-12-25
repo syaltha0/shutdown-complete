@@ -30,6 +30,11 @@ object Focus {
 
     fun start(repo: Repo, blockId: String?, label: String, minutes: Int, countUp: Boolean) =
         repo.editDay(repo.state.value.today) { startFocus(it, blockId, label, minutes, countUp, now) }
+    fun startWith(repo: Repo, label: String, minutes: Int, startedAt: String = iso(now), countUp: Boolean = false, roomId: String? = null, task: JsonObject? = null, intent: String? = null, phase: String = "focus", blockId: String? = null) =
+        repo.editDay(repo.state.value.today) { startFocusWith(it, label, minutes, startedAt, countUp, roomId, task, intent, phase, blockId) }
+    fun restart(repo: Repo) = change(repo) { restartPhase(it, now) }
+    /** Ends the focus phase counting all of it, though it did not run to its end. */
+    fun finishFull(repo: Repo) { change(repo) { skipFocus(it, true, now) }; finish(repo, early = false) }
     fun toggle(repo: Repo) = change(repo) { d -> activeFocus(d)?.let { if (isPaused(it)) resumeFocus(d, now) else pauseFocus(d, now) } ?: d }
     fun extend(repo: Repo) = change(repo) { extendFocus(it, 5, now) }
     fun cancel(repo: Repo) = change(repo, ::cancelFocus)
@@ -56,7 +61,7 @@ object Alarms {
 
     private fun next(context: Context, from: LocalDateTime, to: LocalDateTime): List<Reminder> {
         val s = context.repo.state.value
-        return if (!s.signedIn) emptyList() else reminders(from, to, s.settings, if (featureOn(s.settings, "inbox")) s.inbox else null, s::day)
+        return if (!s.signedIn) emptyList() else reminders(from, to, s.settings, if (featureOn(s.settings, "inbox")) s.inbox else null, s::day, s::doc)
     }
 
     /** Sets the timer's end and the next reminder, and keeps the timer's notification true. */
@@ -88,13 +93,25 @@ object Alarms {
         val result = Focus.finish(context.repo, early = false, startedAt = a.str("startedAt"))
         // ended hours ago on a phone that was off: recorded, but nothing to ring about
         if (result != Finish.None && late < LATE_MIN * 60_000 && context.repo.state.value.settings.child("notify")?.bool("focus") != false) Notify.phaseEnded(context, result)
+        if (result == Finish.Logged) Ambient.stop(context)
         return result != Finish.None
     }
 
     fun fired(context: Context) {
         val now = LocalDateTime.now()
         val from = maxOf(said(context), now.minusMinutes(LATE_MIN))
-        next(context, from, now).forEach { Notify.reminder(context, it) }
+        for (r in next(context, from, now)) when (r.kind) {
+            Remind.AutoFocus -> context.repo.state.value.let { s -> activeBlocks(s.day(s.today)).find { it.id == r.title }?.takeIf { activeFocus(s.doc("day:${s.focusDay}")) == null }?.let { Focus.start(context.repo, it.id, it.str("label").orEmpty(), focusSettings(s.settings).int("focusMin") ?: 25, false) } }
+            Remind.Break -> context.repo.state.value.let { s ->
+                val a = activeFocus(s.doc("day:${s.focusDay}"))
+                if (a?.str("roomId") == null) {
+                    if (a != null) Focus.finish(context.repo, early = true)
+                    Focus.startWith(context.repo, r.title.ifEmpty { context.getString(R.string.phase_long) }, r.end ?: 15, phase = "long")
+                    Notify.reminder(context, r)
+                }
+            }
+            else -> Notify.reminder(context, r)
+        }
         prefs(context).edit(commit = true) { putLong("said", ms(now)) }
         refresh(context)
     }
@@ -117,8 +134,10 @@ class AlarmReceiver : BroadcastReceiver() {
 }
 
 object Notify {
-    private const val TIMER = "timer"
+    const val TIMER = "timer"
     private const val ENDED = "ended"
+    /** the end of a phase with the account's own bell: the channel itself stays silent */
+    private const val BELL = "bell"
     private const val REMINDERS = "reminders"
     private const val TIMER_ID = 1
     private const val ENDED_ID = 2
@@ -131,6 +150,7 @@ object Notify {
                 enableVibration(true)
                 setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
             },
+            channel(BELL, R.string.channel_bell, NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true); setSound(null, null) },
             channel(REMINDERS, R.string.channel_reminders, NotificationManager.IMPORTANCE_DEFAULT),
         ))
     }
@@ -176,12 +196,17 @@ object Notify {
         val a = context.repo.state.value.let { activeFocus(it.doc("day:${it.focusDay}")) }
         val over = result == Finish.BreakOver
         val text = if (a != null && !over) context.getString(R.string.break_now, a.int("plannedMin") ?: 0) else null
-        post(context, ENDED_ID, build(context, ENDED, context.getString(if (over) R.string.break_over else R.string.focus_over), text, "focus")
+        val f = focusSettings(context.repo.state.value.settings)
+        // "sound" off means quiet; a chosen bell is rung here, the usual one by the phone's own sound
+        val own = f.bool("sound") == false || f.str("bell") != null || f.num("volume") != null
+        if (allowed(context) && f.bool("sound") != false && own) Bell.ring(f)
+        if (allowed(context) && f.flag("voice")) Bell.say(context, context.getString(if (over) R.string.w_focusOptions_focusVoice else R.string.w_focusOptions_breakVoice))
+        post(context, ENDED_ID, build(context, if (own) BELL else ENDED, context.getString(if (over) R.string.break_over else R.string.focus_over), text, "focus")
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH).build())
     }
 
     fun reminder(context: Context, r: Reminder) {
-        val title = r.title.ifEmpty { context.getString(if (r.kind == Remind.Morning) R.string.remind_morning else if (r.kind == Remind.Evening) R.string.remind_evening else R.string.untitled) }
+        val title = r.title.ifEmpty { context.getString(if (r.kind == Remind.Morning) R.string.remind_morning else if (r.kind == Remind.Break) R.string.phase_long else if (r.kind == Remind.Evening) R.string.remind_evening else R.string.untitled) }
         val time = r.start?.let { clock(context, it) + (r.end?.let { e -> "–" + clock(context, e) }.orEmpty()) }
         val text = when (r.kind) {
             Remind.Block -> time
@@ -189,8 +214,12 @@ object Notify {
             Remind.Habit -> context.getString(R.string.tab_habits)
             Remind.Morning -> context.getString(R.string.remind_morning_text)
             Remind.Evening -> context.getString(R.string.remind_evening_text)
+            Remind.Routine -> context.getString(R.string.w_routines_pushTitle)
+            Remind.Bills -> context.getString(R.string.w_nav_bills)
+            Remind.Break -> r.end?.let { context.getString(R.string.break_now, it) }
+            Remind.AutoFocus -> null
         }
-        val screen = when (r.kind) { Remind.Habit -> "habits"; Remind.Evening -> "shutdown"; Remind.Task -> "tasks"; else -> "today" }
+        val screen = when (r.kind) { Remind.Habit -> "habits"; Remind.Evening -> "shutdown"; Remind.Task -> "inbox"; Remind.Routine -> "routines"; Remind.Bills -> "bills"; Remind.Break -> "focus"; else -> "today" }
         post(context, 3, build(context, REMINDERS, title, text, screen).setCategory(NotificationCompat.CATEGORY_REMINDER).build(), tag = r.id)
     }
 }

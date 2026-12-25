@@ -53,9 +53,21 @@ class Api(private val session: () -> Session?) {
         }
     }
 
-    private suspend fun signed(path: String, method: String = "GET", body: JsonObject? = null, query: Map<String, String> = emptyMap()): JsonElement {
+    suspend fun signed(path: String, method: String = "GET", body: JsonObject? = null, query: Map<String, String> = emptyMap()): JsonElement {
         val s = session() ?: throw Refused(401, "signed-out")
         return call(s.url, path, method, body, s.token, query).body
+    }
+
+    /** A file from the server, or with `upload` one sent to it; a whole backup can take a while. */
+    suspend fun file(path: String, upload: ByteArray? = null): ByteArray = withContext(Dispatchers.IO) {
+        val s = session() ?: throw Refused(401, "signed-out")
+        val request = Request.Builder().url(s.url.newBuilder().addPathSegments(path).build()).header("User-Agent", "ShutdownComplete-Android/${BuildConfig.VERSION_NAME}").header("Cookie", "$COOKIE=${s.token}")
+            .apply { if (upload != null) post(upload.toRequestBody("application/octet-stream".toMediaType())) }.build()
+        http.newBuilder().callTimeout(5, TimeUnit.MINUTES).readTimeout(5, TimeUnit.MINUTES).build().newCall(request).execute().use { res ->
+            val bytes = res.body.bytes()
+            if (!res.isSuccessful) throw Refused(res.code, runCatching { (Json.parseToJsonElement(bytes.decodeToString()) as JsonObject).str("error") }.getOrNull().orEmpty())
+            bytes
+        }
     }
 
     /** Finds the planner at an address as typed; https unless http is spelled out. */
