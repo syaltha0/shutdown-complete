@@ -32,7 +32,11 @@ try {
 
  assert.equal((await admin.call('/api/admin/test-email',{})).status,429);
  } else await page.keyboard.press('Escape');
- await page.locator('[aria-labelledby="status-backup"]').getByRole('button',{name:lang==='tr'?'Yeni yedek':'New backup',exact:true}).click();await page.getByRole('button',{name:lang==='tr'?'Şimdi yedek al':'Back up now',exact:true}).click();await page.locator('.status-backup-file').first().waitFor();assert.equal(await page.locator('[aria-labelledby="status-backup"] input[type="file"]').count(),1);assert.ok(await page.locator('.status-backup-file .set-menu button').first().isVisible());await page.waitForFunction(()=>!document.querySelector('.status-refresh')?.disabled);await page.screenshot({path:'reports/shots/server-status/'+lang+'-'+theme+'-'+width+'.png',fullPage:true});await ctx.close();
+ await page.locator('[aria-labelledby="status-backup"]').getByRole('button',{name:lang==='tr'?'Yeni yedek':'New backup',exact:true}).click();await page.getByRole('button',{name:lang==='tr'?'Şimdi yedek al':'Back up now',exact:true}).click();await page.locator('.status-backup-file').first().waitFor();assert.equal(await page.locator('[aria-labelledby="status-backup"] input[type="file"]').count(),1);assert.ok(await page.locator('.status-backup-file .set-menu button').first().isVisible());await page.waitForFunction(()=>!document.querySelector('.status-refresh')?.disabled);const event = page.locator('.log-item').first();
+ const [time, action, detail] = await event.evaluate(row => [...row.children].map(el => el.getBoundingClientRect().left));
+ assert.ok(action > time && action - time < 90, 'event follows its time');
+ assert.ok(width < 700 ? detail === action : detail > action, 'details align with the event on phones and follow it on desktop');
+ await page.screenshot({path:'reports/shots/server-status/'+lang+'-'+theme+'-'+width+'.png',fullPage:true});await ctx.close();
  }
  console.log('server-status: API authorization, privacy, warnings, backup and screenshots passed');
 }finally{await browser?.close();await server.stop();}
