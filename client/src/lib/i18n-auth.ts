@@ -361,6 +361,6 @@ const tr: typeof en = {
   tabPlanner: 'Planlayıcı', tabAccount: 'Hesap', tabServer: 'Sunucu',
 };
 
-const dicts = { en, tr };
-export const useA = () => dicts[getLang()];
+export const authWords = { en, tr };
+export const useA = () => authWords[getLang()];
 export const authError = (code: string | undefined) => { const A = useA(); return A.errors[code || 'other'] ?? A.errors.other; };
