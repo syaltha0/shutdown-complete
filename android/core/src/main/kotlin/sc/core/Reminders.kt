@@ -6,13 +6,17 @@ import java.time.LocalDateTime
 // What to remind of and when, by the rules of the server's push service (server/src/push.mjs). The phone knows them
 // ahead, so they come on time without a connection.
 
-enum class Remind { Block, Task, Habit, Morning, Evening }
+enum class Remind { Block, Task, Habit, Morning, Evening, Routine, Bills,
+    /** no news but something to do: a focus session on a deep block, a break at its hour */
+    AutoFocus, Break }
 
 /** `id` stays the same while the thing it is about does, so nothing is said twice. */
 data class Reminder(val at: LocalDateTime, val kind: Remind, val id: String, val title: String = "", val start: Int? = null, val end: Int? = null)
 
 private val TIME = Regex("([01][0-9]|2[0-3]):[0-5][0-9]")
 private fun minutes(t: String?): Int? = t?.takeIf { TIME.matches(it) }?.let { it.take(2).toInt() * 60 + it.drop(3).toInt() }
+
+private val ACTS = setOf(Remind.AutoFocus, Remind.Break)
 
 fun inQuietHours(settings: JsonObject, at: LocalDateTime): Boolean {
     val q = settings.child("quietHours") ?: return false
@@ -30,7 +34,7 @@ private fun workDays(settings: JsonObject): Set<Int> {
 }
 
 /** Reminders of one planning day, whatever their hour. */
-private fun remindersOf(date: String, settings: JsonObject, inbox: Doc?, get: (String) -> Doc): List<Reminder> {
+private fun remindersOf(date: String, settings: JsonObject, inbox: Doc?, get: (String) -> Doc, extra: (String) -> Doc?): List<Reminder> {
     val day = get(date)
     val zero = date.date().atStartOfDay()
     val dayStart = settings.int("dayStart") ?: 0
@@ -53,20 +57,24 @@ private fun remindersOf(date: String, settings: JsonObject, inbox: Doc?, get: (S
         val times = (listOfNotNull(h.str("remindAt")) + h.strings("reminders")).mapNotNull(::minutes).distinct()
         if (times.isNotEmpty() && habitDue(h, date) { get(it) }) times.forEach { out += Reminder(at(it), Remind.Habit, "habit:$date:${h.id}:$it", h.str("name").orEmpty()) }
     }
+    if (settings.child("reminders")?.flag("autoFocus") == true) for (b in activeBlocks(day)) if (b.str("kind") == "deep") out += Reminder(zero.plusMinutes((b.int("start") ?: continue).toLong()), Remind.AutoFocus, "auto:$date:${b.id}", b.id)
+    settings.child("focus")?.takeIf { it.flag("scheduled") }?.rows("breaks").orEmpty().take(5).forEach { b -> minutes(b.str("time"))?.let { out += Reminder(at(it), Remind.Break, "break:$date:${b.id}", b.str("label").orEmpty(), end = b.int("minutes") ?: 15) } }
+    if (featureOn(settings, "routines")) extra("routines")?.let { r -> for (x in routinesOf(r, date)) if (!routineDone(r, x.id, date)) minutes(x.str("time"))?.let { out += Reminder(at(it), Remind.Routine, "routine:$date:${x.id}", x.str("name").orEmpty()) } }
     val n = settings.child("notify")
     if (n != null && weekdayOf(date) in workDays(settings)) {
+        if (n.flag("morning") && featureOn(settings, "bills")) extra("bills")?.let { b -> dueIn(b.rows("items"), date, date).filter { !it.paid(date) && !it.bill.flag("autopay") }.let { l -> if (l.isNotEmpty()) out += Reminder(zero.plusMinutes(maxOf(dayStart, minutes(n.str("morningAt")) ?: 510).toLong()), Remind.Bills, "bills:$date", l.joinToString(", ") { it.bill.str("name").orEmpty() }) } }
         if (n.flag("morning")) out += Reminder(zero.plusMinutes(maxOf(dayStart, minutes(n.str("morningAt")) ?: 510).toLong()), Remind.Morning, "morning:$date")
         val end = settings.int("endHour")?.takeIf { settings.flag("setupDone") && !settings.flag("wholeDay") && it in 12..23 }?.times(60) ?: 1050
         if (n.flag("evening") && day.child("shutdown")?.flag("done") != true) out += Reminder(at(minutes(n.str("eveningAt")) ?: end), Remind.Evening, "evening:$date")
     }
     val quiet = settings.flag("quietAfterShutdown") && day.child("shutdown")?.flag("done") == true
-    return out.filter { !quiet && !inQuietHours(settings, it.at) }
+    return out.filter { it.kind in ACTS || !quiet && !inQuietHours(settings, it.at) }
 }
 
 /** Reminders after `from` up to and including `to`, the earliest first. */
-fun reminders(from: LocalDateTime, to: LocalDateTime, settings: JsonObject, inbox: Doc?, get: (String) -> Doc): List<Reminder> {
+fun reminders(from: LocalDateTime, to: LocalDateTime, settings: JsonObject, inbox: Doc?, get: (String) -> Doc, extra: (String) -> Doc? = { null }): List<Reminder> {
     // a reminder can stand up to a day before what it is about
     val first = from.toLocalDate().minusDays(1)
     return generateSequence(first) { it.plusDays(1) }.takeWhile { it <= to.toLocalDate().plusDays(1) }
-        .flatMap { remindersOf(it.toString(), settings, inbox, get) }.filter { it.at > from && it.at <= to }.sortedBy { it.at }.toList()
+        .flatMap { remindersOf(it.toString(), settings, inbox, get, extra) }.filter { it.at > from && it.at <= to }.sortedBy { it.at }.toList()
 }

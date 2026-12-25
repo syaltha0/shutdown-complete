@@ -1,0 +1,146 @@
+package sc.core
+
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlin.math.roundToInt
+
+// Week, month, quarter and year: how their items hang together (client/src/lib/links.ts, goalProgress.ts) and what is
+// carried from one to the next.
+
+/** The list a document keeps its items in. */
+fun itemsField(key: String): String = if (key.startsWith("day:")) "tasks" else if (key.startsWith("week:")) "items" else "goals"
+
+fun link(key: String, id: String): JsonObject = obj("key" to key, "id" to id)
+fun serves(item: JsonObject, key: String, id: String): Boolean = item.child("up")?.let { it.str("key") == key && it.id == id } == true
+
+/** The scale below, at its current part when that lies inside, else at its first. */
+fun belowKey(key: String, today: String, start: Int): String? {
+    val (kind, id) = key.split(':')
+    return when (kind) {
+        "quarter" -> quarterMonths(id).let { ms -> "month:" + (monthOf(today).takeIf { it in ms } ?: ms[0]) }
+        "month" -> monthWeeks(id, start).let { ws -> "week:" + (weekOf(today, start).takeIf { it in ws } ?: ws[0]) }
+        "week" -> weekDays(id, start).let { ds -> "day:" + (today.takeIf { it in ds } ?: ds[0]) }
+        else -> null
+    }
+}
+
+/** The documents one scale up whose items this one's can serve. */
+fun aboveKeys(key: String, start: Int): List<String> {
+    val (kind, id) = key.split(':')
+    return when (kind) {
+        "quarter" -> listOf("year:${id.take(4)}")
+        "month" -> listOf("quarter:${quarterOf("$id-01")}")
+        "week" -> weekDays(id, start).let { listOf("month:${monthOf(it[0])}", "month:${monthOf(it[6])}").distinct() }
+        "day" -> listOf("week:${weekOf(id, start)}")
+        else -> emptyList()
+    }
+}
+
+/** Adds to a document an item that serves `parent`, in the same words. */
+fun addServing(doc: Doc, key: String, parentKey: String, parent: JsonObject): Doc = itemsField(key).let { f ->
+    doc.with(f to doc.rows(f) + obj("id" to uid(), "text" to parent.str("text").orEmpty(), "done" to false, "up" to link(parentKey, parent.id)))
+}
+
+class GoalProgress(val done: Int, val total: Int, val week: Int, val weeks: Int) {
+    val donePct = (done * 100.0 / total).roundToInt()
+    val elapsedPct = (week * 100.0 / weeks).roundToInt()
+}
+
+/** How far a goal is, by what serves it in the documents below (`docs`: months first, then weeks, then days). */
+fun goalProgress(goalKey: String, goalId: String, weeks: List<String>, currentWeek: String, docs: List<Pair<String, Doc>>): GoalProgress? {
+    val parents = hashSetOf("$goalKey#$goalId")
+    val linked = ArrayList<JsonObject>()
+    for ((key, doc) in docs) for (item in doc.rows(itemsField(key))) {
+        val up = item.child("up") ?: continue
+        if ("${up.str("key")}#${up.id}" !in parents || !parents.add("$key#${item.id}")) continue
+        if (!item.flag("cancelled")) linked += item
+    }
+    if (linked.isEmpty()) return null
+    val at = weeks.indexOf(currentWeek)
+    val week = if (at >= 0) at + 1 else if (weeks.isNotEmpty() && currentWeek > weeks.last()) weeks.size else 0
+    return GoalProgress(linked.count { it.flag("done") }, linked.size, week, maxOf(1, weeks.size))
+}
+
+/** Goals of one period left open, offered once to the next. */
+fun carriable(doc: Doc?): List<JsonObject> = doc?.rows("goals").orEmpty().filter { !it.flag("done") && !it.str("text").isNullOrBlank() && doc?.child("carried")?.str(it.id) == null }
+
+/** A goal as it goes on in another month: what it serves stays known within one quarter, finished steps stay behind. */
+fun carriedGoal(g: JsonObject, sameQuarter: Boolean): JsonObject {
+    val steps = g.rows("steps").filter { !it.flag("done") }.map { it.with("id" to uid()) }
+    return obj("id" to uid(), "text" to g.str("text").orEmpty().trim(), "done" to false, "ifThen" to g.str("ifThen"), "up" to if (sameQuarter) g["up"] else null, "steps" to steps.ifEmpty { null })
+}
+
+fun markCarried(doc: Doc, went: Map<String, String?>): Doc = doc.with("carried" to (doc.child("carried") ?: obj()).patch(went))
+
+/** The goals a quarter's check-in adds to the next one. */
+fun checkinGoals(goals: List<JsonObject>, choices: Map<String, String>, steps: Map<String, String>): List<JsonObject> = goals.mapNotNull { g ->
+    val step = steps[g.id]?.trim().orEmpty()
+    when (choices[g.id]) {
+        "keep" -> obj("id" to uid(), "text" to g["text"], "done" to false, "steps" to if (step.isEmpty()) null else listOf(obj("id" to uid(), "text" to step, "done" to false)))
+        "change" -> obj("id" to uid(), "text" to step.ifEmpty { g.str("text").orEmpty() }, "done" to false)
+        else -> null
+    }
+}
+
+// ---- how days went ----
+
+/** Focused minutes of a day; the number written in the metric wins over what the timer measured. */
+fun dayFocus(day: Doc?, settings: JsonObject): Int {
+    val id = settings.child("focus")?.let { if (it["metricId"] is JsonNull) null else it.str("metricId") ?: "deep" } ?: if (settings.child("focus") == null) "deep" else null
+    return id?.let { day?.child("metrics")?.num(it) }?.let { maxOf(0, (it * 60).roundToInt()) } ?: focusMinutes(day)
+}
+fun closed(day: Doc?): Boolean = day?.child("shutdown")?.flag("done") == true
+
+/** Minutes the ranges cover; where they overlap, a minute counts once. */
+fun unionMinutes(spans: List<Pair<Int, Int>>, from: Int = Int.MIN_VALUE, to: Int = Int.MAX_VALUE): Int {
+    var total = 0
+    var edge = Int.MIN_VALUE
+    for ((s, e) in spans.map { maxOf(it.first, from) to minOf(it.second, to) }.filter { it.second > it.first }.sortedBy { it.first }) {
+        if (e <= edge) continue
+        total += e - maxOf(s, edge)
+        edge = e
+    }
+    return total
+}
+
+val JsonObject.start: Int get() = int("start") ?: 0
+val JsonObject.end: Int get() = int("end") ?: 0
+val JsonObject.span: Pair<Int, Int> get() = start to end
+
+/** The plan as it stood at the end: each version's blocks up to where it was redrawn, then the last version. */
+fun effectivePlan(day: Doc?): List<JsonObject> = day?.rows("columns").orEmpty().flatMap { c ->
+    val closed = c.int("closedAt") ?: return@flatMap c.rows("blocks")
+    c.rows("blocks").filter { it.start < closed }.map { it.with("end" to minOf(it.end, closed)) }
+}.sortedBy { it.start }
+fun minutesOfKind(day: Doc?, kind: String): Int = unionMinutes(effectivePlan(day).filter { it.str("kind") == kind }.map { it.span })
+
+fun heatLevel(minutes: Int): Int = if (minutes <= 0) 0 else if (minutes < 30) 1 else if (minutes < 60) 2 else if (minutes < 120) 3 else 4
+fun longestStreak(marks: List<Boolean>): Int { var best = 0; var run = 0; for (m in marks) { run = if (m) run + 1 else 0; best = maxOf(best, run) }; return best }
+
+/** What the 28 days before `anchor` usually held, per focused day and per week; null with too little to tell. */
+class Baseline(val perDay: Double, val perWeek: Double)
+fun baseline(anchor: String, get: (String) -> Doc?): Baseline? {
+    val minutes = (1..28).map { focusMinutes(get(addDays(anchor, -it))) }.filter { it > 0 }
+    return if (minutes.size < 5) null else Baseline(minutes.sum().toDouble() / minutes.size, minutes.sum() / 4.0)
+}
+fun overCapacity(planned: Int, usual: Double): Boolean = planned > usual * 1.4 && planned - usual >= 60
+
+/** How much of a day is left once the fixed time, the deep work and the tasks' estimates are taken out. */
+class DayCapacity(val available: Int, val fixed: Int, val planned: Int, val estimated: Int, val unestimated: Int) { val left = available - fixed - planned - estimated }
+fun dayCapacity(day: Doc, events: List<Pair<Int, Int>>, settings: JsonObject, from: Int?, adding: List<JsonObject>): DayCapacity {
+    fun fold(s: String?) = s.orEmpty().trim().lowercase()
+    val blocks = effectivePlan(day)
+    val r0 = (settings.int("startHour") ?: 9) * 60
+    val r1 = (settings.int("endHour") ?: 17) * 60
+    val lo = maxOf(r0, from ?: r0)
+    val (deep, other) = blocks.partition { it.str("kind") == "deep" }
+    val fixed = unionMinutes(events + other.map { it.span }, lo, r1)
+    val planned = unionMinutes(events + blocks.map { it.span }, lo, r1) - fixed
+    val onGrid = blocks.map { fold(it.str("label")) }.toSet()
+    val linked = blocks.mapNotNull { it.child("task")?.id }.toSet()
+    val own = day.rows("tasks").filter { !it.flag("done") && !it.str("text").isNullOrBlank() }
+    val more = adding.filter { a -> !a.flag("done") && !a.str("text").isNullOrBlank() && day.rows("tasks").none { fold(it.str("text")) == fold(a.str("text")) } }
+    val open = (own + more).filter { fold(it.str("text")) !in onGrid && it.id !in linked }
+    check(deep.size + other.size == blocks.size)
+    return DayCapacity(maxOf(0, r1 - lo), fixed, planned, open.sumOf { it.int("estimate") ?: 0 }, open.count { it.int("estimate") == null })
+}

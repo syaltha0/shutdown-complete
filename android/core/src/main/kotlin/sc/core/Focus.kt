@@ -57,6 +57,31 @@ fun startFocus(day: Doc, blockId: String?, label: String, minutes: Int, countUp:
     ))
 }
 
+/** A session begun somewhere else too: with friends (`roomId`, from the moment they all began), on a task, with a purpose. */
+fun startFocusWith(day: Doc, label: String, minutes: Int, startedAt: String, countUp: Boolean = false, roomId: String? = null, task: JsonObject? = null, intent: String? = null, phase: String = "focus", blockId: String? = null): Doc = setActive(day, obj(
+    "phase" to phase, "startedAt" to startedAt, "plannedMin" to if (countUp) FLOWTIME_MAX else minutes.coerceIn(1, MAX_PLANNED), "pausedLeft" to JsonNull, "blockId" to (blockId ?: JsonNull), "label" to label.take(200),
+    "roomId" to roomId, "task" to task, "intent" to intent?.trim()?.ifEmpty { null }, "countUp" to if (countUp) true else null,
+))
+
+/** Counts the rounds from here on again. */
+fun resetCycle(day: Doc): Doc = day.child("focus")?.let { f -> day.with("focus" to f.with("cycleFrom" to f.rows("sessions").count { it.str("source") != "manual" }, "skippedRounds" to 0)) } ?: day
+/** The running phase from its beginning; one shared with friends keeps its common end. */
+fun restartPhase(day: Doc, now: Long): Doc = activeFocus(day)?.takeIf { it.str("roomId") == null }?.let { setActive(day, it.with("startedAt" to iso(now), "pausedLeft" to JsonNull)) } ?: day
+/** Counts a focus phase as if it had run to its end, or not at all, and goes on to the break. */
+fun skipFocus(day: Doc, full: Boolean, now: Long): Doc {
+    val a = activeFocus(day) ?: return day
+    return setActive(day, if (full) a.with("startedAt" to iso(now - (planned(a) * 60_000).toLong()), "pausedLeft" to JsonNull) else a)
+}
+
+/** Ties a logged session to a block of the day afterwards, or to none. */
+fun linkSession(day: Doc, id: String, block: JsonObject?, freeLabel: String): Doc {
+    val f = day.child("focus") ?: return day
+    return day.with("focus" to f.with("sessions" to f.rows("sessions").change(id) { s ->
+        s.with("blockId" to (block?.id ?: JsonNull), "label" to if (block == null) freeLabel else block.str("label")?.ifEmpty { null } ?: s["label"], "kind" to (block?.get("kind") ?: JsonNull), "subject" to block?.get("subject"))
+    }))
+}
+fun changeSession(day: Doc, id: String, change: (JsonObject) -> JsonObject?): Doc = day.child("focus")?.let { f -> day.with("focus" to f.with("sessions" to f.rows("sessions").mapNotNull { if (it.id == id) change(it) else it })) } ?: day
+
 fun pauseFocus(day: Doc, now: Long): Doc {
     val a = activeFocus(day) ?: return day
     return if (isPaused(a)) day else setActive(day, a.with("pausedLeft" to secondsLeft(a, now)))

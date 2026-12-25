@@ -13,7 +13,16 @@ fun emptyDay(): Doc = obj(
 
 fun emptyFor(key: String): Doc = when {
     key.startsWith("day:") -> emptyDay()
+    key.startsWith("week:") -> obj("items" to emptyList<Any>(), "notes" to "")
+    key.startsWith("month:") -> obj("goals" to emptyList<Any>(), "notes" to "", "dates" to emptyList<Any>())
+    key.startsWith("quarter:") -> obj("goals" to emptyList<Any>(), "notes" to "")
+    key.startsWith("year:") -> obj("good" to "", "change" to "", "less" to "")
+    key.startsWith("team:") -> obj("name" to "", "boards" to emptyList<Any>(), "created" to "")
     key == "inbox" -> obj("items" to emptyList<Any>())
+    key == "boards" -> obj("projects" to emptyList<Any>())
+    key == "courses" -> obj("scale" to obj("kind" to "percent", "max" to 100), "courses" to emptyList<Any>())
+    key == "routines" -> obj("routines" to emptyList<Any>(), "log" to obj())
+    key == "bills" -> obj("currency" to if (java.util.Locale.getDefault().language == "tr") "TRY" else "EUR", "items" to emptyList<Any>())
     else -> obj()
 }
 
@@ -76,13 +85,93 @@ fun inView(t: JsonObject, view: String, items: List<JsonObject>, now: String): B
         "today" -> !isBlocked(t, items) && isActive(t) && (!waiting || review) && (review || due != null && due <= now || start != null && start <= now)
         "week" -> !isBlocked(t, items) && isActive(t) && due != null && daysBetween(now, due) <= 7
         "completed" -> t.flag("done")
-        else -> !t.flag("done") && listIdOf(t) == view
+        "blocked" -> isBlocked(t, items)
+        "important" -> isActive(t) && t.int("priority") == 1
+        // begun: started, partly done, or some of its steps ticked
+        "current" -> isActive(t) && (start != null && start <= now || (t.int("percent") ?: 0) > 0 || t.rows("steps").any { it.flag("done") })
+        else -> !t.flag("done") && if (view.startsWith("tag:")) view.drop(4) in t.strings("tags") else listIdOf(t) == view
     }
 }
 
 fun sortByDue(items: List<JsonObject>): List<JsonObject> = items.sortedWith(
     compareBy({ !it.flag("pinned") }, { it.str("due") ?: "9999" }, { it.str("dueTime") ?: "99:99" }, { it.str("created").orEmpty() }),
 )
+
+val SORTS = listOf("due", "priority", "start", "created", "title", "manual")
+/** A view's order; pinned tasks lead in every one, tasks without the field come last. */
+fun sortTasks(items: List<JsonObject>, by: String): List<JsonObject> {
+    val created = { t: JsonObject -> t.str("created").orEmpty() }
+    val order: Comparator<JsonObject> = when (by) {
+        "manual" -> compareBy({ it.int("sortOrder") == null }, { it.int("sortOrder") ?: 0 }, { if (it.int("sortOrder") != null) created(it) else "" })
+        "priority" -> compareBy({ it.int("priority") ?: 9 }, created)
+        "start" -> compareBy({ it.str("start") ?: "9999" }, created)
+        "created" -> compareByDescending(created)
+        "title" -> compareBy({ it.str("text").orEmpty().lowercase() }, created)
+        else -> compareBy({ it.str("due") ?: "9999" }, { it.str("dueTime") ?: "99:99" }, created)
+    }
+    return items.sortedWith(compareByDescending<JsonObject> { it.flag("pinned") }.then(order))
+}
+
+/** Where a task stands between important and urgent. */
+fun quadrantOf(t: JsonObject, today: String): Int {
+    val important = t.int("priority") in 1..4
+    val urgent = t.str("due")?.let { it <= addDays(today, 2) } == true
+    return if (important) (if (urgent) 0 else 1) else if (urgent) 2 else 3
+}
+
+/** True when `id` waiting for `other` would come round to itself. */
+fun wouldCycle(id: String, other: String, items: List<JsonObject>): Boolean {
+    val by = items.associateBy { it.id }
+    val seen = HashSet<String>()
+    val stack = ArrayDeque(listOf(other))
+    while (stack.isNotEmpty()) {
+        val x = stack.removeLast()
+        if (x == id) return true
+        if (seen.add(x)) stack += by[x]?.strings("after").orEmpty()
+    }
+    return false
+}
+
+private fun fold(s: String) = s.lowercase().replace('ı', 'i').let { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFD) }.replace(Regex("[\\u0300-\\u036f]"), "")
+/** Whether a task has every word, in its text, notes, tags or steps, and takes no longer than `limit` minutes (0: has no estimate). */
+fun taskMatches(t: JsonObject, query: String, limit: Int? = null): Boolean {
+    val takes = t.int("estimate") ?: 0
+    if (limit != null && (if (limit == 0) takes > 0 else takes == 0 || takes > limit)) return false
+    val words = fold(query).split(' ').filter { it.isNotBlank() }
+    if (words.isEmpty()) return true
+    val hay = fold((listOf(t.str("text"), t.str("notes")) + t.strings("tags") + t.rows("steps").map { it.str("text") }).filterNotNull().joinToString("\n"))
+    return words.all { it in hay }
+}
+/** A saved filter's own search. */
+fun filterMatches(t: JsonObject, f: JsonObject, today: String, weekStart: Int): Boolean {
+    if (if (f.str("status") == "completed") !t.flag("done") else !isOpen(t)) return false
+    if (!f.str("list").isNullOrEmpty() && listIdOf(t) != f.str("list")) return false
+    if (!f.str("tag").isNullOrEmpty() && f.str("tag") !in t.strings("tags")) return false
+    if (!f.str("priority").isNullOrEmpty() && t.int("priority")?.toString() != f.str("priority")) return false
+    if (!taskMatches(t, f.str("query").orEmpty(), if (f.str("estimate") == "none") 0 else f.int("estimate"))) return false
+    val due = t.str("due")
+    return when (f.str("date")) {
+        null, "" -> true
+        "none" -> due == null
+        "today" -> due == today
+        "week" -> due != null && weekOf(due, weekStart) == weekOf(today, weekStart)
+        "late" -> due != null && due < today
+        else -> due != null && (f.str("from").isNullOrEmpty() || due >= f.str("from")!!) && (f.str("to").isNullOrEmpty() || due <= f.str("to")!!)
+    }
+}
+
+/** How long tasks of a tag or list really took against their estimates, from the last 90 days; null with fewer than five. */
+class Calibration(val ratio: Double, val count: Int, val tag: String?)
+fun calibrate(t: JsonObject, inbox: List<JsonObject>, days: List<Pair<String, Doc>>, today: String): Calibration? {
+    val from = addDays(today, -89)
+    val seen = HashSet<String>()
+    val done = (inbox.map { null to it } + days.sortedByDescending { it.first }.flatMap { (d, x) -> x.rows("tasks").map { d to it } }).filter { (d, x) ->
+        val at = x.str("doneAt")?.take(10) ?: d
+        x.flag("done") && !x.flag("cancelled") && (x.int("estimate") ?: 0) > 0 && (x.int("spent") ?: 0) > 0 && at != null && at in from..today && seen.add(x.id)
+    }
+    fun of(l: List<Pair<String?, JsonObject>>, tag: String?): Calibration? = if (l.size < 5) null else l.map { it.second.int("spent")!! / it.second.num("estimate")!! }.sorted().let { r -> Calibration((r[(r.size - 1) / 2] + r[r.size / 2]) / 2, r.size, tag) }
+    return t.strings("tags").firstOrNull()?.let { g -> of(done.filter { g in it.second.strings("tags") }, g) } ?: of(done.filter { (d, x) -> (x.str("list") ?: if (d == null) "inbox" else null) == listIdOf(t) }, null)
+}
 
 /** Ticks or unticks a task; a repeating one of the lists comes back on its next date. */
 fun toggleTask(t: JsonObject, now: String, listed: Boolean): JsonObject = when {

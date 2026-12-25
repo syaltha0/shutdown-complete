@@ -9,7 +9,7 @@ class RemindersTest {
     private fun t(s: String) = LocalDateTime.parse(s)
     private val day = changeBlocks(emptyDay()) { listOf(newBlock(600, 660, "Write").with("id" to "b")) }
     private fun ids(settings: kotlinx.serialization.json.JsonObject, from: String, to: String, inbox: Doc? = null, docs: Map<String, Doc> = mapOf(wed to day)) =
-        reminders(t(from), t(to), settings, inbox) { docs[it] ?: emptyDay() }.map { "${it.at} ${it.kind} ${it.title}".trim() }
+        reminders(t(from), t(to), settings, inbox, { docs[it] ?: emptyDay() }).map { "${it.at} ${it.kind} ${it.title}".trim() }
 
     @Test fun blocksComeAheadOfTheirStart() {
         val on = obj("reminders" to obj("before" to 10))
