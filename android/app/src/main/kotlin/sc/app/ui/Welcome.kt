@@ -106,7 +106,7 @@ private val USES = listOf(
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (step > 0) Secondary(stringResource(R.string.back), { step-- })
-            Primary(stringResource(if (step == 2) R.string.w_welcome_finish else R.string.w_welcome_next), { if (step == 2) finish(false) else step++ }, Modifier.weight(1f), enabled = step > 0 || uses.isNotEmpty())
+            Primary(stringResource(if (step == 2) R.string.w_welcome_finish else R.string.w_welcome_next), { if (step == 2) finish(false) else step++ }, Modifier.weight(1f), enabled = step > 0 || again || uses.isNotEmpty())
         }
     }
 }
