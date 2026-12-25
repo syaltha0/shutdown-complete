@@ -84,6 +84,8 @@ try {
     await shot(row, 'settings-open');
     await row.locator('.repeat-end button').click();
     await limit(row).fill(end);
+    const [field, clear] = await Promise.all([limit(row).boundingBox(), row.locator('.repeat-end button').boundingBox()]);
+    assert(clear.y < field.y + field.height && clear.x >= field.x + field.width, 'the clear button stays beside the date');
     await shot(row, 'settings');
     assert.equal((await rules())[0].until, undefined, 'editing Settings is a draft');
     const edited = saved('settings');
@@ -106,6 +108,14 @@ try {
     await go('2027-01-25');
     assert((await retired).ok());
     assert.equal(await block.count(), 0, 'an untouched copy on a previously opened day respects the shorter schedule');
+    const ended = { ...(await rules())[0], since: '2026-11-02', until: '2026-12-21' };
+    const settings = (await api.get('settings')).value;
+    await api.put('settings', { ...settings, schedule: [ended, { ...ended, id: 'today', until: '2026-12-25' }] });
+    await p.goto(server.url + '/settings/day');
+    await schedule.locator('.set-toggle').click();
+    const marks = await schedule.locator('.repeat-item > span').allTextContents();
+    assert.deepEqual(marks.map(text => text.endsWith(tr ? 'Bitti' : 'Ended')), [true, false], 'only a repeat past its last day is marked');
+    await shot(schedule, 'ended');
     console.log('PASS', lang, 'end boundary, clear, settings draft, import and previously opened days');
     await ctx.close();
   }

@@ -347,11 +347,12 @@ dialog.focus-room {
   .be-repeat .day-chips button { flex-basis: calc(25% - 3px); }
 }
 .be-repeat .segmented { justify-self: start; margin-block: 4px; max-width: 100%; }
-.repeat-end { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.repeat-end { display: grid; grid-template-columns: minmax(0, auto) auto; justify-content: start; align-items: center; gap: 4px 8px; }
 .repeat-end > .btn:only-child { padding-inline: 12px; margin-inline-start: -13px; }
-.repeat-end label { display: flex; align-items: center; gap: 8px; }
-.repeat-end .input { width: 160px; }
-.repeat-end .kind-hint { flex-basis: 100%; }
+.repeat-end label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.repeat-end label span { white-space: nowrap; }
+.repeat-end .input { flex: 0 1 160px; width: 160px; min-width: 0; }
+.repeat-end .kind-hint { grid-column: 1 / -1; }
 .repeat-preview { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; scroll-margin-block: 8px; }
 .repeat-preview .kind-hint:not(:first-child) { flex-basis: 100%; }
 .repeat-dates { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-small); }

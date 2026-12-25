@@ -219,7 +219,7 @@ function WeeklySchedule() {
           return (
             <div className="set-item repeat-item" key={r.id}>
               <input className="input" aria-label={T.whatFor} value={r.label} placeholder={T.untitledBlock} onChange={(e) => setRep({ label: e.target.value })} />
-              <span className="muted num">{clock(r.start)}–{clock(r.end)} · {r.subject ? `${r.subject} · ` : ''}{T.kinds[r.kind].name}{(r.every ?? 1) > 1 ? ` · ${T.everyOtherWeek}` : ''}</span>
+              <span className="muted num">{clock(r.start)}–{clock(r.end)} · {r.subject ? `${r.subject} · ` : ''}{T.kinds[r.kind].name}{(r.every ?? 1) > 1 ? ` · ${T.everyOtherWeek}` : ''}{r.until && r.until < today() ? ` · ${T.repeatEnded}` : ''}</span>
               <DayChips days={r.days} onChange={(days) => (days.length ? setRep({ days }) : undefined)} label={T.repeatWeekly} />
               <button type="button" className="btn ghost icon" aria-label={T.scheduleRemove(r.label || T.untitledBlock)}
                 onClick={() => {
