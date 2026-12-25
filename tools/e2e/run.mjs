@@ -22,7 +22,7 @@ suite.push('habits-motion','habits-ux','habits-ux2','habits-chain','habits-phase
 suite.push('open-loops');
 suite.push('routines','values');
 suite.push('calibration','day-buffers','finish-forecast','work-ledger','goal-progress','task-deps','focus-hours','resume-note','week-move','flowtime','schedule-draft','schedule-draft-tasks','task-filters','tasks-matrix','focus-cls','static-compression','block-estimate','local-fonts','day-copy','year-design','calendar-preview','day-fit','fit-audit','focus-settings-fit','long-session','multi-tab-offline','merge-devices','session-expiry','screen-failed','first-day','undo-steps','month-carry','board-keys','block-room','print','page-transitions','home-roomy','pages-fit','pages-fit-2','shared-profile','short-fit','sync-details','task-templates','tasks-large','team-history','year-planning','month-fit','a11y-axe','client-review-fixes','task-list-export');
-suite.push('grades', 'task-time');
+suite.push('grades', 'task-time', 'block-repeat-preview');
 suite.push('bills', 'personalize');
 suite.push('home-layout', 'home-edit', 'home-card-options');
 suite.push('day-breaks', 'draft-split', 'day-open-tasks', 'quarter-weekdays', 'task-capture-details', 'task-capture-lists');

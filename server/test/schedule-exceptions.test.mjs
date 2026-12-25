@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 const result = await build({ entryPoints: ['client/src/lib/repeat.ts'], bundle: true, platform: 'node', format: 'esm', write: false });
 globalThis.document = { documentElement: {} };
-const { placeRepeats, isExcepted } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+const { placeRepeats, isExcepted, repeatPreview, repeatFromBlock } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+const nextRepeatDates = (...args) => repeatPreview(...args).dates;
 const r = { id: 'math', label: 'Math', note: '', kind: 'deep', start: 600, end: 660, days: [0,1,2,3,4,5,6], since: '2099-11-16' };
 const day = () => ({ columns: [{ from: 0, blocks: [] }] });
 const ex = { id: 'holiday', from: '2099-11-16', to: '2099-11-20', label: 'Holiday', applies: 'all' };
@@ -28,10 +29,63 @@ test('A/B week remains anchored through exceptions', () => {
  assert.equal(placeRepeats(day(),'2099-11-30',[ab]).columns[0].blocks.length,1);
 });
 
+test('repeat previews agree with placement across New Year and exclude the current block', () => {
+  const start = '2099-12-28';
+  const exceptions = [
+    { ...ex, from: '2100-01-11', to: '2100-01-15', applies: ['math'] },
+    { ...ex, from: '2100-02-01', to: '2100-02-28', applies: ['other'] },
+  ];
+  for (const every of [1, 2]) for (const days of [[0], [0, 2, 4], [5, 6]]) {
+    const rule = { ...r, since: start, days, every };
+    const actual = [];
+    for (let offset = 1; offset < 80 && actual.length < 3; offset++) {
+      const d = new Date(start + 'T12:00:00Z');
+      d.setUTCDate(d.getUTCDate() + offset);
+      const date = d.toISOString().slice(0, 10);
+      if (placeRepeats(day(), date, [rule], exceptions)) actual.push(date);
+    }
+    assert.deepEqual(nextRepeatDates(rule, start, exceptions), actual);
+  }
+});
+
+test('a new alternating rule skips a long break without shifting the cycle', () => {
+  const rule = repeatFromBlock(r, [0], '2027-01-04', 2);
+  assert.equal(rule.every, 2);
+  assert.deepEqual(nextRepeatDates(rule, '2027-01-04', [{ ...ex, from: '2027-01-18', to: '2027-01-31' }]),
+    ['2027-02-01', '2027-02-15', '2027-03-01']);
+  assert.deepEqual(nextRepeatDates({ ...rule, days: [] }, '2027-01-04', []), []);
+  assert.deepEqual(nextRepeatDates({ ...rule, days: [-1, 7], every: 999999 }, '2027-01-04', []), []);
+  assert.equal(repeatPreview(rule, '2027-01-04', [{ ...ex, from: '2027-01-11', to: '2027-01-17' }]).skipped, undefined);
+  assert.deepEqual(repeatPreview(rule, '2027-01-04', [{ ...ex, from: '2027-01-15', to: '2027-01-21' }]).skipped,
+    { date: '2027-01-18', label: 'Holiday' });
+  assert.deepEqual(nextRepeatDates(rule, '2027-01-04', [{ ...ex, from: '2027-01-05', to: '2029-01-01' }]),
+    ['2029-01-15', '2029-01-29', '2029-02-12']);
+});
+
 test('a deliberate single-day deletion remains deleted', () => {
  const second = {...r,id:'second'};
  const placed = placeRepeats({...day(),repeats:['second']},ex.from,[r,second]);
  const removed = placeRepeats(placed,ex.from,[r,second],[ex]);
  const restored = placeRepeats(removed,ex.from,[r,second]);
  assert.deepEqual(restored.columns[0].blocks.map(b=>b.repeatId),['math']);
+});
+
+test('every weekday combination agrees with actual placement around leap day and overlapping exceptions', () => {
+  const start = '2096-02-19';
+  const exceptions = [
+    { ...ex, from: '2096-02-28', to: '2096-03-03' },
+    { ...ex, from: '2096-03-02', to: '2096-03-09', applies: ['math'] },
+  ];
+  const days = Array.from({ length: 80 }, (_, i) => new Date(Date.UTC(2096, 1, 20 + i)).toISOString().slice(0, 10));
+  for (let mask = 1; mask < 128; mask++) {
+    for (const every of [1, 2]) {
+      const rule = { ...r, since: '2096-02-01', days: r.days.filter(i => mask & (1 << i)), every };
+      const actual = [];
+      for (const date of days) {
+        if (placeRepeats(day(), date, [rule], exceptions)) actual.push(date);
+        if (actual.length === 3) break;
+      }
+      assert.deepEqual(nextRepeatDates(rule, start, exceptions), actual, JSON.stringify({ mask, every }));
+    }
+  }
 });

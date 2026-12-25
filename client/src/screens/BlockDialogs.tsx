@@ -2,17 +2,17 @@ import { OverlayDialog } from '../components/OverlayDialog';
 import { ProseArea } from '../components/ProseArea';
 import { BlockTaskLink } from '../components/TaskBlockLink';
 import { FocusLog } from '../components/FocusLog';
-import { useEffect, useState, type RefObject } from 'react';
-import { addDays, clock, duration, shortDate } from '../lib/dates';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { addDays, clock, duration, fmtDay, shortDate } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import type { Drift } from '../lib/drift';
-import { activeColumn, KIND_IDS, type Block, type DayDoc } from '../lib/model';
+import { activeColumn, KIND_IDS, type Block, type DayDoc, type ScheduleException } from '../lib/model';
 import { canSplitBlock, defaultSplitAt, splitOptions } from '../lib/blockSplit';
 import { shiftTouchingBlocks } from '../lib/layout';
 import { kindSwatch, type ReviseMode } from './TimeGrid';
 import { Segmented } from '../components/Segmented';
 import { DayChips } from '../components/TemplatesDialog';
-import { weekdayNames } from '../lib/templates';
+import { repeatPreview } from '../lib/repeat';
 import { estimateFor, insights } from '../lib/insights';
 import { useRange } from '../lib/useDoc';
 
@@ -24,7 +24,8 @@ function times(min: number, max: number) {
 
 /** Edits one block of the active column. Every change applies at once; Done closes. */
 export function BlockEditor({
-  onSave, date, day, block, min, max, onChange, onDelete, onSplit, onInsertBreak, onClose, subjects = [], repeatDays = [], onRepeat, repeatEvery = 1, onRepeatEvery, drift, onDrift, noFreeSlot, triggerRef,
+  onSave, date, day, block, min, max, onChange, onDelete, onSplit, onInsertBreak, onClose, subjects = [],
+  repeatDays = [], onRepeat, repeatEvery = 1, onRepeatEvery, repeatSince = date, exceptions, drift, onDrift, noFreeSlot, triggerRef,
 }: {
   onSave?: () => void;
   noFreeSlot?: boolean;
@@ -46,14 +47,24 @@ export function BlockEditor({
   onRepeat?: (days: number[]) => void;
   /** every how many weeks the repeat comes (1 or 2) */
   repeatEvery?: number;
+  repeatSince?: string;
+  exceptions?: ScheduleException[];
   onRepeatEvery?: (n: number) => void;
-  /** how long blocks like this one really took, when they usually run long */
   /** the block's calendar event changed: what happened, and what to do about it (never written to the calendar) */
   drift?: Drift | null;
   onDrift?: (act: 'update' | 'keep' | 'remove') => void;
 }) {
   const T = useT();
   const kind = block ? T.kinds[block.kind] : null;
+  const repeatId = block?.repeatId;
+  const preview = useMemo(() => repeatDays.length ? repeatPreview({
+    id: repeatId ?? '', days: repeatDays, every: repeatEvery, since: repeatSince,
+  }, date, exceptions) : null, [date, exceptions, repeatDays, repeatEvery, repeatSince, repeatId]);
+  const previewRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = previewRef.current;
+    if (el?.parentElement?.contains(document.activeElement)) el.scrollIntoView({ block: 'nearest' });
+  }, [preview]);
   const canSplit = !!block && !!onSplit && canSplitBlock(block);
   const splitChoices = canSplit ? splitOptions(block) : [];
   const defaultAt = canSplit ? defaultSplitAt(block) : null;
@@ -144,7 +155,7 @@ export function BlockEditor({
           </div>
         </div>
         {onRepeat && (
-          <div className="field">
+          <div className="field be-repeat">
             <span className="label" id="be-repeat">{T.repeatWeekly}</span>
             <DayChips days={repeatDays} onChange={onRepeat} label={T.repeatWeekly} />
             {repeatDays.length > 0 && onRepeatEvery && (
@@ -153,7 +164,14 @@ export function BlockEditor({
                 <button type="button" aria-pressed={repeatEvery === 2} onClick={() => onRepeatEvery(2)}>{T.everyOtherWeek}</button>
               </Segmented>
             )}
-            <span className="kind-hint">{repeatDays.length ? T.repeatOn(listOf(repeatDays.map((d) => weekdayNames()[d]))) : T.repeatNone}</span>
+            {preview ? <div className="repeat-preview" ref={previewRef} role="status" aria-atomic="true">
+              {preview.dates.length > 0 && <span className="kind-hint">{T.repeatNext}</span>}
+              <div className="repeat-dates num">{preview.dates.map(d => <time dateTime={d} key={d}>
+                {fmtDay(d, { weekday: 'short', day: 'numeric', month: 'short', ...(d.slice(0, 4) !== date.slice(0, 4) ? { year: 'numeric' } : {}) })}
+              </time>)}</div>
+              {preview.skipped && <span className="kind-hint">{T.repeatSkipped(shortDate(preview.skipped.date), preview.skipped.label)}</span>}
+              {!onSave && <span className="kind-hint">{T.repeatChanges}</span>}
+            </div> : <span className="kind-hint">{T.repeatNone}</span>}
           </div>
         )}
         <div className="field">
@@ -165,8 +183,6 @@ export function BlockEditor({
     </OverlayDialog>
   );
 }
-
-const listOf = (xs: string[]) => new Intl.ListFormat(useT().locale, { type: 'conjunction' }).format(xs);
 
 /** What the calendar did to the event behind a block, with the two ways forward. */
 function DriftNote({ drift, onAct }: { drift: Drift; onAct: (act: 'update' | 'keep' | 'remove') => void }) {

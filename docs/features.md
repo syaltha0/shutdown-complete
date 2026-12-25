@@ -17,7 +17,8 @@
   together when possible and schedules dependent work after the last part. A task shows a warning if its final
   block would finish after a timed deadline. Expand the time bar to see the openings
   left around proposed blocks, calendar events and buffers. Apply the preview as a revision or cancel it.
-- **Weekly schedule** — make a block repeat on chosen weekdays (classes, training); every week's days get it.
+- **Weekly schedule** — choose weekdays and repeat a block every week or every other week. Before saving,
+  preview the next three dates and see which schedule exception skips a date. A break does not shift the cycle.
   Give blocks a **subject** and see the hours planned and focused per subject. Open tasks of earlier days are offered
   on today (or moved by themselves), showing how long each has waited. Optional **reminders** as a block begins.
 - **Week, Month, Quarter** — multi-scale planning. A weekly plan, monthly goals with dates to remember and a calendar,

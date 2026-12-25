@@ -92,6 +92,7 @@ export function Day({ date }: { date: string }) {
     return hour < planStart || hour + 60 > planEnd ? hour : null;
   });
   const [draftDays, setDraftDays] = useState<number[]>([]);
+  const [draftEvery, setDraftEvery] = useState(1);
   const [draft, setDraft] = useState<Block | null>(null);
   const [noGapId, setNoGapId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(new URLSearchParams(location.search).get('block'));
@@ -308,7 +309,7 @@ export function Day({ date }: { date: string }) {
   }
 
   function saveNewBlock(block: Block) {
-    const rule = draftDays.length ? repeatFromBlock(block, draftDays, date) : null;
+    const rule = draftDays.length ? repeatFromBlock(block, draftDays, date, draftEvery) : null;
     if (rule) updateSettings(s => ({ ...s, schedule: [...(s.schedule ?? []), rule] }));
     const saved = rule ? { ...block, repeatId: rule.id } : block;
     update(d => ({
@@ -344,6 +345,7 @@ export function Day({ date }: { date: string }) {
     addTrigger.current = opener ?? null;
     setNoGapId(noGap ? b.id : null);
     setDraftDays([]);
+    setDraftEvery(1);
     setDraft(b);
     setOpenId(b.id);
   }
@@ -654,8 +656,10 @@ export function Day({ date }: { date: string }) {
         noFreeSlot={!!openBlock && openBlock.id === noGapId}
         date={date} day={day} block={openBlock} min={floor} max={r1}
         subjects={settings.subjects} repeatDays={draft ? draftDays : repeatOf?.days ?? []} onRepeat={date >= t ? (draft ? setDraftDays : setRepeat) : undefined}
-        repeatEvery={repeatOf?.every ?? 1}
-        onRepeatEvery={repeatOf ? (n) => updateSettings((s) => ({ ...s, schedule: (s.schedule ?? []).map((r) => (r.id === repeatOf.id ? { ...r, every: n, since: date } : r)) })) : undefined}
+        repeatEvery={draft ? draftEvery : repeatOf?.every ?? 1} repeatSince={repeatOf?.since} exceptions={settings.exceptions}
+        onRepeatEvery={draft ? setDraftEvery : repeatOf ? (n) => updateSettings((s) => ({
+          ...s, schedule: (s.schedule ?? []).map(r => r.id === repeatOf.id && (r.every ?? 1) !== n ? { ...r, every: n, since: date } : r),
+        })) : undefined}
         onChange={(p) => draft ? setDraft({ ...draft, ...p }) : openBlock && patchBlock(openBlock.id, p)}
         onSave={draft ? () => saveNewBlock(draft) : undefined}
         drift={openDrift} onDrift={driftAct}

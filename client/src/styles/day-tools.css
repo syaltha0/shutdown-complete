@@ -341,6 +341,21 @@ dialog.focus-room {
 
 .block-editor-sheet .row2 > .field:only-child { grid-column: 1 / -1; }
 .block-editor-sheet .overlay-footer .right { display: flex; gap: 8px; margin-inline-start: auto; }
+.be-repeat .day-chips { container: repeat-days / inline-size; gap: 4px; }
+.be-repeat .day-chips button { flex: 1 0 44px; padding-inline: 3px; }
+@container repeat-days (width < 332px) {
+  .be-repeat .day-chips button { flex-basis: calc(25% - 3px); }
+}
+.be-repeat .segmented { justify-self: start; margin-block: 4px; max-width: 100%; }
+.repeat-preview { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; scroll-margin-block: 8px; }
+.repeat-preview .kind-hint:not(:first-child) { flex-basis: 100%; }
+.repeat-dates { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-small); }
+.repeat-dates time { white-space: nowrap; }
+.repeat-dates time + time { position: relative; }
+.repeat-dates time + time::before { content: ''; position: absolute; height: 1em; top: .2em; left: -8px; border-left: 1px solid var(--control); }
+@media (max-width: 600px) {
+  .be-repeat .segmented.sm button { height: 44px; }
+}
 @media (max-width: 600px) {
   dialog.block-editor-sheet form { padding: 16px 16px 0; }
   dialog.block-editor-sheet .foot { position: sticky; bottom: 0; margin-inline: -16px; padding: 12px 16px; background: var(--surface); border-top: 1px solid var(--border); }
