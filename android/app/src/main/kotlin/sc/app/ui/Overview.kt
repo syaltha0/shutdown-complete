@@ -434,7 +434,7 @@ private val KINDS_FOUND = listOf("day-note" to R.string.w_historySearch_kinds_da
     val searching = query.trim().length >= 2
     LaunchedEffect(query) { kotlinx.coroutines.delay(220); asked = if (searching) query.trim() else "" }
     val answer = if (asked.isEmpty()) null else rememberCall(ui, "api/search", mapOf("q" to asked)) as? JsonArray
-    val found = answer?.filterIsInstance<JsonObject>().orEmpty().filter { r -> r.str("kind").let { it !in setOf("grades", "routines", "bills") || ui.on(it!!) } }
+    val found = answer?.filterIsInstance<JsonObject>().orEmpty().distinctBy { Triple(it["key"], it["kind"], it["title"]) }.filter { r -> r.str("kind").let { it !in setOf("grades", "routines", "bills") || ui.on(it!!) } }
     fun dateOf(d: String): String = when { d.length == 10 -> dateText(context, d, "EEEEdMMMMy"); "-W" in d -> "${context.getString(R.string.w_weekN, weekNumber(d))}, ${d.take(4)}"; "-Q" in d -> quarterName(context, d); d.length == 7 -> dateText(context, "$d-01", "LLLLy"); else -> d }
     Screen(ui, stringResource(R.string.w_historySearch_title)) {
         SearchField(query, { query = it }, stringResource(R.string.w_historySearch_placeholder), focus = true)

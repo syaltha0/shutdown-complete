@@ -7,7 +7,6 @@ import android.content.Context
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -31,6 +30,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -271,34 +274,33 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
 
 /** The timer alone on the whole screen, which stays awake. */
 @Composable private fun Room(ui: Ui, day: Doc?, a: JsonObject?, onClose: () -> Unit) {
-    val activity = LocalActivity.current
-    DisposableEffect(Unit) {
-        val window = activity?.window
-        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val bars = window?.let { WindowInsetsControllerCompat(it, it.decorView) }
-        bars?.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); bars?.show(WindowInsetsCompat.Type.systemBars()) }
-    }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         BackHandler(onBack = onClose)
+        // the room is a window of its own: it hides the bars and keeps the screen on while it is open
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        DisposableEffect(window) {
+            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            window?.let { WindowInsetsControllerCompat(it, it.decorView) }?.hide(WindowInsetsCompat.Type.systemBars())
+            onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        }
         Surface(Modifier.fillMaxSize(), color = ink.ground) {
-            Box(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp)) {
-                Tool(Icons.Close, stringResource(R.string.w_roomLeave), onClose, modifier = Modifier.align(Alignment.TopEnd))
-                Column(Modifier.align(Alignment.Center).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
+                Tool(Icons.Close, stringResource(R.string.w_roomLeave), onClose, modifier = Modifier.align(Alignment.End))
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically)) {
                     if (a != null) {
-                        Clock(a, 300.dp)
-                        Text(a.str("label").orEmpty(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                        Clock(a, 280.dp)
+                        a.str("label")?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) }
                         Rounds(day, a, maxOf(1, focusSettings(ui.settings).int("longEvery") ?: 4))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (a.str("roomId") == null) Primary(stringResource(if (isPaused(a)) R.string.resume else R.string.pause), { Focus.toggle(ui.repo) })
                             if (a.str("phase") != "focus") Secondary(stringResource(R.string.end_break), { Focus.finish(ui.repo, early = true) })
                         }
                     } else {
-                        Ring(1f, 300.dp, 7.dp) { Text(clockOf((focusSettings(ui.settings).int("focusMin") ?: 25) * 60), style = Numerals) }
+                        Ring(1f, 280.dp, 7.dp) { Text(clockOf((focusSettings(ui.settings).int("focusMin") ?: 25) * 60), style = Numerals) }
                         Primary(stringResource(R.string.start_focus), { Focus.startWith(ui.repo, "", focusSettings(ui.settings).int("focusMin") ?: 25) })
                     }
                 }
-                Column(Modifier.align(Alignment.BottomCenter)) { Sounds() }
+                Sounds()
             }
         }
     }

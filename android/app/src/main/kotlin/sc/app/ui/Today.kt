@@ -578,7 +578,7 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
     val under = activeBlocks(day).find { it.start < at && it.end > at }
     var bookmark by remember(under?.id) { mutableStateOf(under?.str("resumeNote").orEmpty()) }
     Sheet(onClose, stringResource(R.string.w_reviseTitle)) {
-        Muted(stringResource(R.string.w_reviseBody) + stringResource(R.string.w_columnsLeft, MAX_COLUMNS - day.rows("columns").size - 1))
+        Muted(stringResource(R.string.w_reviseBody) + " " + stringResource(R.string.w_columnsLeft, MAX_COLUMNS - day.rows("columns").size - 1))
         TimeStepper(stringResource(R.string.w_redrawFromLabel), at, { at = it }, range = hours.floor + 15..hours.to - 15)
         if (under != null) Field(bookmark, { bookmark = it }, stringResource(R.string.w_resumeNoteLabel))
         Segments(listOf("cut" to stringResource(R.string.w_reviseModes_cut), "shift" to stringResource(R.string.w_reviseModes_shift), "none" to stringResource(R.string.w_reviseModes_none)), mode, { mode = it })
