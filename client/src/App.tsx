@@ -527,7 +527,7 @@ function Shell() {
       <nav className="tabbar" aria-label="Shutdown Complete">
         {link(home, 'tab-item')}
         {phoneMain.map(id => {
-          if (id === 'capture') return <button key={id} type="button" className="tab-item" aria-label={T.quickCapture.title}
+          if (id === 'capture') return <button key={id} type="button" className="tab-item tab-add" aria-label={T.quickCapture.title}
             onClick={() => { setMore(false); setCapture(true); }}><IconPlus /><span className="label">{T.quickCapture.add}</span></button>;
           const item = id === 'agenda' ? agenda : railItems.get(id);
           return item && link(item, 'tab-item');
@@ -537,7 +537,7 @@ function Shell() {
         </button>
       </nav>
       <OverlayDialog open={more} triggerRef={moreTrigger} className="more-sheet more-card" title={T.nav.more} onClose={() => setMore(false)}>
-        {phoneMore.map((x) => link(x, 'more-item'))}
+        <div className="more-list">{phoneMore.map((x) => link(x, 'more-item'))}</div>
       </OverlayDialog>
 
       <main ref={main} id="main" tabIndex={-1} className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
@@ -564,7 +564,6 @@ function CanvasNotices({ path, grouped }: { path: string; grouped: boolean }) {
     <AnnouncementBar />
     <OfflineQueue />
     <ConflictDraft path={path} />
-    <div className="phone-only phone-brand"><Mark />Shutdown Complete</div>
   </>;
   return grouped ? <div className="day-canvas-notices">{notices}</div> : notices;
 }

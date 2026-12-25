@@ -18,7 +18,7 @@ function apply() {
   const t = resolve(getThemePref());
   if (document.documentElement.dataset.theme === t) return;
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0b0b0b' : '#f8f8f8');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#161616' : matchMedia('(max-width: 860px)').matches ? '#f4f4f4' : '#f8f8f8');
   window.dispatchEvent(new Event('themechange'));
 }
 

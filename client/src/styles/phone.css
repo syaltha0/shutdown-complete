@@ -1,0 +1,85 @@
+/* The planner on a phone: white cards without outlines on a grey ground, round controls, one title over the page.
+   It comes after every screen's own rules and changes only how things look; what is where stays with the screens. */
+@media (max-width: 860px) {
+  :root {
+    --radius-card: 20px;
+    --radius-control: 12px;
+    --card-pad: 18px;
+    --card-pad-fit: 16px;
+    --control-height: 40px;
+  }
+  :root:not([data-theme="dark"]) { --ground: #f4f4f4; }
+  :root .canvas { padding: 16px 16px 24px; }
+
+  /* the title opens the page */
+  :root .title-row { gap: 12px; margin-bottom: 16px; min-height: 0; }
+  :root .day-screen .day-title { margin-bottom: 0; }
+  :root .title-row h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
+  :root .title-row > div:first-child { padding-inline: 4px; }
+
+  /* cards: the ground sets them apart, not a line */
+  :root :is(.panel, .settings-list, .kpis, .cd-card, .hv-habit, .wtile, .ws-panel, .pw-stats, .pw-cal, .set-panel, .kb-tile, .week-nudge) { border-color: transparent; border-radius: var(--radius-card); }
+  :root :is(.notice, .undo-note) { border-radius: 16px; }
+
+  /* buttons are round and filled; the quiet ones stay words */
+  :root .btn:not(.ghost, .danger) { border-color: transparent; }
+  :root .btn { border-radius: 999px; padding-inline: 16px; }
+  :root .btn:not(.primary, .ghost):not(:disabled, [aria-disabled="true"]) { background: var(--raised); }
+  :root .btn:is(.sm, .focus-config-anchor > *, .focus-room-btn) { padding-inline: 11px; }
+  :root .btn.icon { padding: 0; }
+  :root .title-row .btn:is(.primary, .hv-primary-add) { background: var(--primary); }
+  :root .title-actions .btn { padding-inline: 13px; }
+  :root :is(.title-actions .btn.icon, .hv-primary-add) { padding: 0; }
+  :root .title-actions { gap: 6px; }
+  :root :is(.title-row .stamp, .day-title h1 + .meta) { display: none; } /* the title says the date */
+  :root .title-row .btn:not(.primary, .ghost, .hv-primary-add):not(:disabled, [aria-disabled="true"]) { background: var(--surface); }
+  :root .btn:active:not(:disabled, [aria-disabled="true"]) { transform: scale(.97); }
+  :root .stepper .btn { border-radius: 0; }
+  :root .stepper .btn:first-child { border-radius: 999px 0 0 999px; }
+  :root .stepper .btn:last-child { border-radius: 0 999px 999px 0; }
+  :root .stepper .btn + .btn { margin-left: 0; }
+
+  /* fields are filled too; their edge comes with the focus */
+  :root :is(.input, select.input, textarea.input) { border-color: transparent; background-color: var(--raised); border-radius: var(--radius-control); }
+  :root :is(.input, select.input):not(textarea) { min-height: 44px; }
+  :root .input:focus-visible { border-color: var(--text); outline-offset: 0; }
+
+  /* straight on the ground the raised grey would sink: white there, as the cards are */
+  :root .canvas :is(.input, .segmented):not(.panel *, .settings *, dialog *, .cd-card *, .bills-schedule *) { background-color: var(--surface); }
+  :root .canvas .segmented:not(.panel *, .settings *, dialog *, .cd-card *, .bills-schedule *) .seg-thumb { background: var(--raised); box-shadow: none; }
+
+  /* one choice of a few: a pill that slides in a pill */
+  :root:root .segmented { border-radius: 999px; }
+  :root:root :is(.segmented button, .seg-thumb) { border-radius: 999px; }
+  :root:root .settings .segmented { padding: 3px; border: 0; background: var(--raised); }
+  :root:root .settings .segmented button { border: 0; border-radius: 999px; }
+  :root:root .settings .segmented button[aria-pressed="true"] { background: var(--surface); }
+  :root[data-theme="dark"]:root .settings .segmented button[aria-pressed="true"] { background: #4a4a4a; }
+  :root .seg-thumb { box-shadow: 0 1px 3px rgb(0 0 0 / 8%); } /* taste-skill-ignore: the thumb of a segmented control is lifted off its track */
+  :root[data-theme="dark"] .seg-thumb { background: #4a4a4a; }
+
+  :root .check { border-radius: 6px; width: 22px; height: 22px; }
+  :root .check:checked::after { width: 13px; height: 13px; -webkit-mask-size: 13px; mask-size: 13px; }
+
+  /* the bar at the bottom: adding stands out, the open page has a dot under its name */
+  :root .tabbar { height: calc(64px + env(safe-area-inset-bottom)); padding: 4px 10px env(safe-area-inset-bottom); align-items: center; border-top: 0; }
+  :root .tab-item { position: relative; flex: 1; min-width: 0; transition: color var(--t-hover) var(--ease-out), transform var(--t-press) var(--ease-out); }
+  :root .tab-item:active { transform: scale(.94); }
+  :root .tab-item svg { width: 22px; height: 22px; }
+  :root .tab-item[aria-current="page"]::after { content: ""; position: absolute; bottom: 1px; width: 4px; height: 4px; border-radius: 50%; background: var(--hue); }
+  :root .tab-add { flex: 0 0 56px; height: 44px; margin-inline: 6px; border-radius: 16px; background: var(--primary); color: var(--primary-ink); }
+  :root .tab-add .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  :root .kb-list { border-color: transparent; border-radius: var(--radius-card); }
+  :root .kb-card { border-color: transparent; border-radius: 14px; }
+
+  /* each habit is a card of its own */
+  :root:root .hv-layout-grid .hv-habit { margin-bottom: 12px; padding: 14px 16px; border-bottom: 0; border-radius: var(--radius-card); background: var(--surface); }
+
+  /* sheets from the bottom, their corners as round as the cards */
+  :root:root :is(.more-card, .quick-capture) { border: 0; border-radius: 24px 24px 0 0; }
+  :root .more-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 4px 0; }
+  :root .more-item { flex-direction: column; justify-content: center; gap: 8px; min-height: 84px; padding: 12px 6px; border-radius: 20px; background: var(--raised); font-size: 13px; line-height: 16px; text-align: center; }
+  :root .more-item:active { background: var(--active); }
+  :root .more-item[aria-current="page"] { background: var(--primary); color: var(--primary-ink); }
+}
