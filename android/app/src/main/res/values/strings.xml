@@ -196,6 +196,12 @@
     <string name="register_intro">An account of your own on this server.</string>
     <string name="invite_link">Invite link (if you have one)</string>
     <string name="no_mail">This server cannot send e-mail. Ask its owner to reset your password.</string>
-    <string name="login_intro">Sign in to your planner.</string>
+    <string name="connect_title">Connect to your planner</string>
+    <string name="connect_hint">Enter the address you use to open Shutdown Complete in your browser.</string>
+    <string name="connect_server">Connect</string>
+    <string name="checking_server">Checking address…</string>
+    <string name="switch_server">Change</string>
+    <string name="confirm_code_title">Two-step verification</string>
+    <string name="confirm_code">Verify</string>
     <string name="passkey_browser">Opens the browser; the key then works there and for this app.</string>
 </resources>

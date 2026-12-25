@@ -5,7 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecureTextField
@@ -50,8 +49,9 @@ import java.util.TimeZone
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var address by rememberSaveable { mutableStateOf(repo.account.url) }
-    var email by rememberSaveable { mutableStateOf(repo.account.email) }
-    val password = rememberTextFieldState()
+    var verified by remember { mutableStateOf<HttpUrl?>(null) }
+    var email by remember { mutableStateOf(repo.account.email) }
+    val password = remember { androidx.compose.foundation.text.input.TextFieldState() }
     val uri = LocalUriHandler.current
     val browserCode = code
     @Suppress("NAME_SHADOWING") var code by remember { mutableStateOf("") }
@@ -59,9 +59,9 @@ import java.util.TimeZone
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     // "in", "new" for an account to be made, "forgot" for a link to a new password
-    var mode by rememberSaveable { mutableStateOf("in") }
-    var invite by rememberSaveable { mutableStateOf("") }
-    var told by rememberSaveable { mutableStateOf<String?>(null) }
+    var mode by remember { mutableStateOf("in") }
+    var invite by remember { mutableStateOf("") }
+    var told by remember { mutableStateOf<String?>(null) }
 
     // back from the browser
     LaunchedEffect(browserCode) {
@@ -71,28 +71,39 @@ import java.util.TimeZone
         try { repo.browserSignedIn(browserCode) } catch (_: Refused) { error = context.getString(R.string.error_expired) } catch (_: java.io.IOException) { error = context.getString(R.string.error_connection) } finally { busy = false; onCode() }
     }
     fun browser() {
+        val server = verified ?: return
         busy = true
         error = null
-        scope.launch { try { uri.openUri(repo.browserSignIn(repo.find(address))) } catch (_: Exception) { error = context.getString(R.string.error_address) } finally { busy = false } }
+        scope.launch { try { uri.openUri(repo.browserSignIn(server)) } catch (_: Exception) { error = context.getString(R.string.error_address) } finally { busy = false } }
+    }
+
+    val ready = when {
+        verified == null -> address.isNotBlank()
+        second != null -> code.isNotBlank()
+        else -> email.isNotBlank() && (mode == "forgot" || password.text.isNotEmpty())
     }
 
     fun submit() {
-        if (busy) return
+        if (busy || !ready) return
         busy = true
         error = null
         scope.launch {
-            var found = second != null
+            val server = verified
+            val found = server != null
             try {
+                if (server == null) {
+                    verified = repo.find(address)
+                    return@launch
+                }
                 val step = second
                 if (step != null) repo.signIn(step.first, repo.login2fa(step.first, step.second, code))
                 else {
-                    val url = repo.find(address)
-                    found = true
+                    val url = server
                     val lang = locale(context).language
                     if (mode == "forgot") { told = context.getString(if (repo.forgot(url, email, lang)) R.string.w_auth_linkSent else R.string.no_mail); return@launch }
                     if (mode == "new") {
                         val (made, waits) = repo.register(url, email, password.text.toString(), invite.trim().substringAfter("invite=").substringBefore('&').ifEmpty { null }, lang)
-                        if (made != null) repo.signIn(url, made) else { told = if (waits == "verify") context.getString(R.string.w_auth_checkInboxBody, email.trim()) else context.getString(R.string.w_auth_pendingBody); mode = "in" }
+                        if (made != null) repo.signIn(url, made) else { password.edit { replace(0, length, "") }; invite = ""; told = if (waits == "verify") context.getString(R.string.w_auth_checkInboxBody, email.trim()) else context.getString(R.string.w_auth_pendingBody); mode = "in" }
                         return@launch
                     }
                     val (token, ticket) = repo.login(url, email, password.text.toString())
@@ -119,40 +130,106 @@ import java.util.TimeZone
         }
     }
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
-        Logo(Modifier.size(48.dp))
-        Text(stringResource(when (mode) { "new" -> R.string.w_auth_register; "forgot" -> R.string.w_auth_forgotTitle; else -> R.string.app_name }), style = MaterialTheme.typography.headlineMedium)
-        Muted(stringResource(if (expired) R.string.login_expired else when (mode) { "new" -> R.string.register_intro; "forgot" -> R.string.w_auth_forgotSub; else -> R.string.login_intro }))
-        told?.let { Card { Text(it) } }
-        if (second == null) {
-            Entry(address, { address = it }, stringResource(R.string.server_address), KeyboardType.Uri, placeholder = "plan.example.org")
-            if (address.trim().startsWith("http://")) Muted(stringResource(R.string.http_warning))
-            Entry(email, { email = it }, stringResource(R.string.email), KeyboardType.Email, ContentType.Username)
-            if (mode != "forgot") SecureTextField(password, Modifier.fillMaxWidth().semantics { contentType = ContentType.Password }, label = { Text(stringResource(R.string.password)) }, shape = MaterialTheme.shapes.small, colors = loginColors(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), onKeyboardAction = { submit() })
-            if (mode == "new") {
-                Small(stringResource(R.string.w_auth_policyNote_basic))
-                Entry(invite, { invite = it }, stringResource(R.string.invite_link), KeyboardType.Uri)
+    fun back() {
+        if (busy) return
+        error = null
+        told = null
+        when {
+            second != null -> { second = null; code = "" }
+            mode != "in" -> { mode = "in"; invite = ""; password.edit { replace(0, length, "") } }
+            else -> {
+                verified = null
+                password.edit { replace(0, length, "") }
+                email = ""
             }
-        } else {
-            Muted(stringResource(R.string.code_intro))
-            Entry(code, { code = it }, stringResource(R.string.code), KeyboardType.Text, ContentType.SmsOtpCode, last = true, onDone = ::submit)
         }
-        error?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, color = ink.negative) }
-        Primary(stringResource(when (mode) { "new" -> if (busy) R.string.w_auth_registering else R.string.w_auth_register; "forgot" -> R.string.w_auth_sendLink; else -> if (busy) R.string.signing_in else R.string.sign_in }), ::submit, Modifier.fillMaxWidth(),
-            enabled = !busy && if (second != null) code.isNotBlank() else address.isNotBlank() && email.isNotBlank() && (mode == "forgot" || password.text.isNotEmpty()))
-        if (second == null && mode == "in") Secondary(stringResource(R.string.w_signInWithPasskey), ::browser, Modifier.fillMaxWidth(), enabled = !busy && address.isNotBlank())
-        if (second != null) Quiet(stringResource(R.string.back), { second = null; code = "" })
-        else if (mode != "in") Quiet(stringResource(R.string.back), { mode = "in"; error = null; told = null })
-        else if (!expired) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Quiet(stringResource(R.string.w_auth_register), { mode = "new"; error = null; told = null })
-            Quiet(stringResource(R.string.w_auth_forgot), { mode = "forgot"; error = null; told = null }, color = ink.muted)
+    }
+    androidx.activity.compose.BackHandler(verified != null) { back() }
+    val server = verified
+    val checking = server == null
+    val challenge = second != null
+    val heading = when {
+        checking -> R.string.connect_title
+        challenge -> R.string.confirm_code_title
+        mode == "new" -> R.string.w_auth_register
+        mode == "forgot" -> R.string.w_auth_forgotTitle
+        else -> R.string.sign_in
+    }
+    val action = when {
+        checking -> if (busy) R.string.checking_server else R.string.connect_server
+        challenge -> R.string.confirm_code
+        mode == "new" -> if (busy) R.string.w_auth_registering else R.string.w_auth_register
+        mode == "forgot" -> R.string.w_auth_sendLink
+        else -> if (busy) R.string.signing_in else R.string.sign_in
+    }
+    val scroll = rememberScrollState()
+    LaunchedEffect(server, mode, challenge) { scroll.scrollTo(0) }
+    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 448.dp).fillMaxWidth().verticalScroll(scroll).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Logo(Modifier.size(36.dp))
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(4.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(heading), style = MaterialTheme.typography.headlineMedium)
+                when {
+                    checking -> Muted(stringResource(R.string.connect_hint))
+                    challenge -> Muted(stringResource(R.string.code_intro))
+                    mode == "new" -> Muted(stringResource(R.string.register_intro))
+                    mode == "forgot" -> Muted(stringResource(R.string.w_auth_forgotSub))
+                    expired -> Muted(stringResource(R.string.login_expired))
+                }
+            }
+            if (server != null) {
+                androidx.compose.material3.Surface(shape = MaterialTheme.shapes.large, color = ink.surface) {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+                            Small(stringResource(R.string.server_address))
+                            Text(server.toString().trimEnd('/'), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (!challenge && mode == "in") Quiet(stringResource(R.string.switch_server), ::back, enabled = !busy)
+                    }
+                }
+            }
+            told?.let { Card { Text(it) } }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                when {
+                    checking -> {
+                        Entry(address, { address = it; error = null }, stringResource(R.string.server_address), KeyboardType.Uri,
+                            placeholder = "plan.example.org", last = true, onDone = ::submit, enabled = !busy)
+                        if (address.trim().startsWith("http://", true)) Muted(stringResource(R.string.http_warning))
+                    }
+                    challenge -> Entry(code, { code = it }, stringResource(R.string.code), KeyboardType.Text, ContentType.SmsOtpCode, last = true, onDone = ::submit)
+                    else -> {
+                        Entry(email, { email = it }, stringResource(R.string.email), KeyboardType.Email, ContentType.Username,
+                            last = mode == "forgot", onDone = ::submit)
+                        if (mode != "forgot") SecureTextField(password, Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
+                            label = { Text(stringResource(R.string.password)) }, shape = MaterialTheme.shapes.medium, colors = loginColors(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), onKeyboardAction = { submit() })
+                        if (mode == "new") {
+                            Small(stringResource(R.string.w_auth_policyNote_basic))
+                            Entry(invite, { invite = it }, stringResource(R.string.invite_link), KeyboardType.Uri, last = true, onDone = ::submit)
+                        }
+                    }
+                }
+            }
+            error?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, color = ink.negative) }
+            Primary(stringResource(action), ::submit, Modifier.fillMaxWidth(), enabled = !busy && ready)
+            if (!checking && !challenge && mode == "in") {
+                Secondary(stringResource(R.string.w_signInWithPasskey), ::browser, Modifier.fillMaxWidth(), enabled = !busy)
+                if (!expired) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Quiet(stringResource(R.string.w_auth_register), { password.edit { replace(0, length, "") }; mode = "new"; error = null; told = null }, enabled = !busy)
+                    Quiet(stringResource(R.string.w_auth_forgot), { mode = "forgot"; error = null; told = null }, color = ink.muted, enabled = !busy)
+                }
+            } else if (!checking) Quiet(stringResource(R.string.back), ::back, enabled = !busy)
         }
     }
 }
 
-@Composable private fun Entry(value: String, onChange: (String) -> Unit, label: String, type: KeyboardType, content: ContentType? = null, placeholder: String? = null, last: Boolean = false, onDone: () -> Unit = {}) = TextField(
-    value, onChange, Modifier.fillMaxWidth().then(if (content != null) Modifier.semantics { contentType = content } else Modifier), label = { Text(label) }, placeholder = placeholder?.let { { Text(it) } }, singleLine = true, shape = MaterialTheme.shapes.small, colors = loginColors(),
+@Composable private fun Entry(value: String, onChange: (String) -> Unit, label: String, type: KeyboardType, content: ContentType? = null, placeholder: String? = null, last: Boolean = false, onDone: () -> Unit = {}, enabled: Boolean = true) = TextField(
+    value, onChange, Modifier.fillMaxWidth().then(if (content != null) Modifier.semantics { contentType = content } else Modifier), label = { Text(label) }, placeholder = placeholder?.let { { Text(it) } }, singleLine = true, enabled = enabled, shape = MaterialTheme.shapes.medium, colors = loginColors(),
     keyboardOptions = KeyboardOptions(keyboardType = type, autoCorrectEnabled = false, imeAction = if (last) ImeAction.Done else ImeAction.Next),
     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
 )

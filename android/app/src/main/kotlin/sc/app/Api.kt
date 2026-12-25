@@ -14,6 +14,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import sc.core.Doc
+import sc.core.bool
 import sc.core.child
 import sc.core.int
 import sc.core.obj
@@ -75,8 +76,11 @@ class Api(private val session: () -> Session?) {
     suspend fun find(typed: String): HttpUrl {
         val text = typed.trim().trimEnd('/')
         val base = (if ("://" in text) text else "https://$text").toHttpUrlOrNull() ?: throw IOException("Bad address")
+        if (base.username.isNotEmpty() || base.password.isNotEmpty() || base.query != null || base.fragment != null) throw IOException("Bad address")
         val reply = call(base, "api/auth/state")
-        if ((reply.body as? JsonObject)?.containsKey("signups") != true) throw IOException("Not a planner")
+        val state = reply.body as? JsonObject ?: throw IOException("Not a planner")
+        if (state.bool("signups") == null || state.bool("setup") == null || !reply.url.encodedPath.endsWith("/api/auth/state") ||
+            (base.isHttps && !reply.url.isHttps)) throw IOException("Not a planner")
         // where redirects ended: a POST must go straight there
         return reply.url.newBuilder().encodedPath(reply.url.encodedPath.removeSuffix("api/auth/state")).query(null).build()
     }

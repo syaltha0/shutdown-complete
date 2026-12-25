@@ -195,6 +195,12 @@
     <string name="register_intro">Bu sunucuda sana ait bir hesap.</string>
     <string name="invite_link">Davet bağlantısı (varsa)</string>
     <string name="no_mail">Bu sunucu e-posta gönderemiyor. Şifreni sıfırlamasını sunucunun sahibinden iste.</string>
-    <string name="login_intro">Planlayıcına giriş yap.</string>
+    <string name="connect_title">Planlayıcına bağlan</string>
+    <string name="connect_hint">Tarayıcıda Shutdown Complete’i açmak için kullandığın adresi yaz.</string>
+    <string name="connect_server">Bağlan</string>
+    <string name="checking_server">Adres kontrol ediliyor…</string>
+    <string name="switch_server">Değiştir</string>
+    <string name="confirm_code_title">İki adımlı doğrulama</string>
+    <string name="confirm_code">Doğrula</string>
     <string name="passkey_browser">Tarayıcı açılır; anahtar orada ve bu uygulamada çalışır.</string>
 </resources>
