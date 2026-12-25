@@ -302,6 +302,15 @@ export const IconTag = () => (
 export const IconStar = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M10 3.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" /></svg>
 );
+export const IconStarts = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M7 3v2.5M13 3v2.5M16.5 9V6A1.5 1.5 0 0 0 15 4.5H5A1.5 1.5 0 0 0 3.5 6v9A1.5 1.5 0 0 0 5 16.5h3M3.5 8.5h13M11 11v5.5M11 13.75h5.5M14.5 11.75l2 2-2 2" /></svg>
+);
+export const IconEnds = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M7 3v2.5M13 3v2.5M16.5 8.5V6A1.5 1.5 0 0 0 15 4.5H5A1.5 1.5 0 0 0 3.5 6v9A1.5 1.5 0 0 0 5 16.5h3M3.5 8.5h13M17 11v5.5M10.5 13.75h6M14.5 11.75l2 2-2 2" /></svg>
+);
+export const IconPin = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M7 3.5h6l-.8 4.5 2.8 2.8V12H5v-1.2L7.8 8zM10 12v4.5" /></svg>
+);
 export const IconProgress = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M3 14l4.5-4.5 3 3L17 6M12.5 6H17v4.5" /></svg>
 );

@@ -144,17 +144,43 @@
 
 /* a task's details */
 .tk-detail { position: sticky; top: 20px; display: grid; gap: 18px; max-height: calc(100svh - 40px); overflow: auto; animation: rise-in 260ms var(--ease-out) backwards; }
-.tk-d-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
-.tk-d-head > .check { margin-top: 7px; }
-.tk-d-title { min-height: 34px; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 18px; line-height: 26px; font-weight: 500; resize: none; field-sizing: content; }
+.tk-d-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.tk-d-title { align-content: center; min-height: 34px; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 18px; line-height: 26px; font-weight: 500; resize: none; field-sizing: content; }
 .tk-d-title:focus-visible { outline: 2px solid var(--focus, var(--text)); outline-offset: 2px; border-radius: 4px; }
 .tk-fields { display: grid; gap: 16px; }
 .tk-fields .field { gap: 6px; }
 .tk-fields .field > span, .tk-fields .field > label { font-size: 13px; font-weight: 500; }
 .tk-fields .field > span b { margin-left: 6px; color: var(--muted); font-weight: 400; }
-.tk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.tk-range { width: 100%; accent-color: var(--text); }
-.tk-repeat { display: grid; gap: 8px; }
+/* one line for each thing about the task: its icon and name, then the value, which looks like a field only when it is used */
+.tk-props { display: grid; gap: 2px; min-width: 0; }
+.tk-prop { display: grid; grid-template-columns: 118px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 38px; font-size: 14px; }
+.tk-prop-name { display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--muted); font-size: 13px; line-height: 17px; }
+.tk-prop-name > svg { flex: none; width: 17px; height: 17px; }
+.tk-prop-name > .tk-dot { width: 9px; height: 9px; margin: 0 4px; }
+.tk-prop.top { align-items: start; }
+.tk-prop.top .tk-prop-name { min-height: 38px; }
+.tk-prop.toggle { grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
+.tk-prop.sub .tk-prop-name { padding-left: 26px; }
+:root .tk-prop .input:not(:focus-visible, :open) { border-color: transparent; background-color: transparent; }
+:root .tk-prop .input:is(select, input):enabled:hover { background-color: var(--raised); }
+.tk-prop .input { width: 100%; min-height: 34px; padding-inline: 8px; }
+.tk-prop .input.unset:not(:focus) { color: var(--muted); }
+.tk-prop-two { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.tk-prop-two > input[type="date"] { flex: 1 1 128px; min-width: 0; }
+.tk-prop-two > select { flex: 0 1 92px; min-width: 0; }
+.tk-prop.p1 .tk-prop-name > svg, .tk-prop.p1 .tk-prios [aria-pressed="true"]:enabled { color: var(--prio-1); }
+.tk-prop.p5 .tk-prop-name > svg, .tk-prop.p5 .tk-prios [aria-pressed="true"]:enabled { color: var(--prio-5); }
+.tk-prop.p9 .tk-prop-name > svg, .tk-prop.p9 .tk-prios [aria-pressed="true"]:enabled { color: var(--prio-9); }
+.tk-prop:is(.p1, .p5, .p9) .tk-prop-name > svg { fill: currentColor; }
+.tk-prop .segmented { justify-self: start; }
+.tk-prop .segmented.sm button { padding-inline: 9px; }
+.tk-prop .tk-tags { min-height: 38px; }
+.tk-percent { flex: none; width: 38px; color: var(--muted); font-size: 13px; text-align: right; }
+.tk-props > div:not(.tk-repeat) > .tk-note { display: block; padding: 0 0 6px 134px; }
+.tk-range { width: 100%; min-width: 0; accent-color: var(--text); }
+/* how it repeats, under the line that says it does */
+.tk-repeat { display: grid; gap: 10px; margin: 2px 0 8px 26px; padding: 12px; border-radius: var(--radius-control); background: var(--raised); }
+:root .tk-repeat .input.input, :root .tk-prop.sub .input.input { border-color: var(--border); background-color: var(--surface); }
 .tk-rule { display: grid; gap: 8px; }
 .tk-every { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .tk-every .input[type="number"] { width: 72px; }
@@ -170,8 +196,10 @@
 .tk-tag { gap: 2px; padding-right: 2px; }
 .tk-tag button { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .tk-tag button svg { width: 11px; height: 11px; }
-.tk-notes { min-height: 96px; resize: vertical; line-height: 21px; padding-block: 8px; }
+.tk-notes { min-height: 76px; resize: vertical; line-height: 21px; padding-block: 8px; }
 .tk-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tk-focus { justify-self: start; }
+.tk-focus svg { width: 17px; height: 17px; }
 .tk-plan .input { width: 150px; }
 .tk-plan .input:invalid:not(:focus) { width: 40px; color: transparent; }
 .tk-d-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
@@ -286,7 +314,10 @@ label.btn { cursor: pointer; }
 .dav-linked table { font-variant-numeric: tabular-nums; }
 .dav-linked details th, .dav-linked details td { padding: 6px; font-size: 12px; }
 
-.tk-advanced summary { cursor:pointer; padding:12px 0; color:var(--muted); } .tk-advanced[open] summary { margin-bottom:12px; }
+.tk-advanced { margin-top: -10px; border-bottom: 1px solid var(--rule); }
+.tk-advanced summary { cursor: pointer; padding: 12px 0; color: var(--muted); font-size: 14px; }
+.tk-advanced summary:hover { color: var(--text); }
+.tk-advanced[open] { padding-bottom: 10px; }
 .tk-url-row { display: flex; gap: 6px; align-items: center; }
 .tk-url-row .input { flex: 1; min-width: 0; }
 .tk-url-open { flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); text-decoration: none; padding: 6px 8px; border-radius: var(--r-s); }
@@ -391,3 +422,6 @@ label.btn { cursor: pointer; }
 .tk-deps-opt { border: 0; background: transparent; color: var(--text); text-align: left; font: inherit; font-size: 13px; padding: 6px 8px; border-radius: var(--r-xs, 4px); cursor: pointer; }
 .tk-deps-opt:hover, .tk-deps-opt:focus-visible { background: var(--surface-2, var(--rule)); outline: none; }
 .tk-deps-empty { padding: 6px 8px; font-size: 12px; color: var(--muted); }
+/* the title stands in the panel's own header */
+.tk-detail-header .tk-d-head { flex: 1; min-width: 0; padding: 0; border: 0; }
+.tk-detail-header .tk-d-title { max-height: 132px; overflow-y: auto; }

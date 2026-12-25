@@ -2,10 +2,11 @@
 import { focusOverlay, OverlayDialog } from '../../components/OverlayDialog';
 import { ProseArea } from '../../components/ProseArea';
 import { PlannedBlocks } from '../../components/TaskBlockLink';
-import {  useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {  useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { TimeSelect } from '../../components/TimeSelect';
 import { Checklist } from '../../components/Checklist';
-import {  IconExternal, IconX } from '../../components/Icons';
+import { IconBell, IconBlocked, IconBranch, IconEnds, IconExternal, IconEye, IconFocus, IconHourglass, IconLink, IconMapPin, IconPin, IconProgress, IconRepeat, IconSomeday, IconStar, IconStarts, IconStopwatch, IconTag, IconX } from '../../components/Icons';
+import { Switch } from '../../components/SettingRow';
 import { Segmented } from '../../components/Segmented';
 import { EstimateOptions } from '../../components/TaskMeta';
 import { addDays, duration, longDate, shortDate, today } from '../../lib/dates';
@@ -22,6 +23,13 @@ import {  useDoc, useRange } from '../../lib/useDoc';
 import { calibrateEstimates, calibrationStart, estimateCalibration } from '../../lib/calibration';
 
 import {  REMINDS, safeUrl, planOn } from './shared';
+
+/** What a row of the panel is about: its icon and its name. */
+const Name = ({ icon, children, id }: { icon: ReactNode; children: ReactNode; id?: string }) => <span className="tk-prop-name" id={id}>{icon}{children}</span>;
+/** A row that is only on or off. */
+const Toggle = ({ icon, name, on, set }: { icon: ReactNode; name: string; on: boolean; set: (on: boolean) => void }) => (
+  <label className="tk-prop toggle"><Name icon={icon}>{name}</Name><Switch checked={on} onChange={(e) => set(e.target.checked)} /></label>
+);
 
 export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
   t: Item; lists: TaskList[]; tags: string[]; allItems?: Item[]; set: (p: Partial<Item>) => void; tick: () => void; remove: () => void; close: () => void;
@@ -100,72 +108,46 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
     setTag('');
   };
   const r = t.repeat;
-  const body = <>
+  const head = (
       <div className="tk-d-head">
         <input type="checkbox" {...tickOf(T, t)} checked={!!t.done} disabled={t.cancelled} aria-label={T.doneLabel(t.text)} onChange={tick} />
         <textarea className="tk-d-title" rows={1} value={t.text} aria-label={T.tkTaskLabel} maxLength={300}
           onChange={(e) => set({ text: e.target.value.replace(/\n/g, ' ') })} />
-
       </div>
-
+  );
+  const body = <>
+      {modal && head}
       <PlannedBlocks task={t} />
       <div className="tk-fields">
-        <label className="field"><span>{T.tkList}</span>
+        <div className="tk-props">
+        <label className="tk-prop"><Name icon={<i className={`tk-dot c-${lists.find((l) => l.id === listOf(t))?.color ?? 'none'}`} />}>{T.tkList}</Name>
           <select className="input" value={listOf(t)} onChange={(e) => set({ list: e.target.value === DEFAULT_LIST ? undefined : e.target.value })}>
             {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
         </label>
-        <div className="tk-two">
-          <label className="field"><span>{T.tkStart}</span>
-            <input type="date" className="input num" value={t.start ?? ''} max={t.due} onChange={(e) => set({ start: e.target.value || undefined })} />
-          </label>
-          <label className="field"><span>{T.tkDue}</span>
-            <input type="date" className="input num" value={t.due ?? ''} min={t.start} onChange={(e) => set({ due: e.target.value || undefined, ...(t.repeat?.monthDay ? { repeat: { ...t.repeat, monthDay: undefined } } : {}) })} />
-          </label>
-        </div>
-        <label className="field"><span>{T.tkNotes}</span>
-          <ProseArea className="input tk-notes" rows={4} placeholder={T.tkNotesPh} value={t.notes ?? ''} onChange={(e) => set({ notes: e.target.value || undefined })} />
+        <label className="tk-prop"><Name icon={<IconStarts />}>{T.tkStart}</Name>
+          <input type="date" className={`input num${t.start ? '' : ' unset'}`} value={t.start ?? ''} max={t.due} onChange={(e) => set({ start: e.target.value || undefined })} />
         </label>
-        <details className="tk-advanced"><summary>{T.uiux.advanced}</summary>
-        {/* the hour it is due and a reminder before it */}
-        {t.due && (
-          <div className="tk-two">
-            <label className="field"><span>{T.tkDueTime}</span>
-              <TimeSelect aria-label={T.tkDueTime} minuteStep={1} allowEmpty value={t.dueTime ?? ''} onChange={(value) => {
-                const remind = value ? t.remind ?? (t.dueTime ? undefined : settings.defaultTaskReminder ?? undefined) : undefined;
-                set({ dueTime: value || undefined, remind });
-              }} />
-            </label>
-            <label className="field"><span>{T.tkRemind}</span>
-              <select className="input" aria-label={T.tkRemind} value={t.remind ?? ''} disabled={!t.dueTime} onChange={(e) => set({ remind: e.target.value === '' ? undefined : Number(e.target.value) })}>
-                <option value="">{T.tkRemindNone}</option>
-                {REMINDS.map((m) => <option key={m} value={m}>{m === 0 ? T.tkRemindAt : T.tkRemindBefore(m >= 1440 ? T.tkDaysN(m / 1440) : duration(m))}</option>)}
-              </select>
-            </label>
-          </div>
-        )}
-        <div className="field">
-          <span id="tk-prio">{T.tkPriority}</span>
-          <Segmented role="group" aria-labelledby="tk-prio">
-            {([undefined, 9, 5, 1] as const).map((p) => (
-              <button key={p ?? 0} type="button" aria-pressed={t.priority === p} onClick={() => set({ priority: p })}>{T.tkPrios[p ?? 0]}</button>
-            ))}
-          </Segmented>
+        {/* the day it is due and, once it has one, the hour */}
+        <div className="tk-prop">
+          <label htmlFor={`${estimateId}-due`}><Name icon={<IconEnds />}>{T.tkDue}</Name></label>
+          <span className="tk-prop-two">
+            <input id={`${estimateId}-due`} type="date" className={`input num${t.due ? '' : ' unset'}`} value={t.due ?? ''} min={t.start} onChange={(e) => set({ due: e.target.value || undefined, ...(t.repeat?.monthDay ? { repeat: { ...t.repeat, monthDay: undefined } } : {}) })} />
+            {t.due && <TimeSelect aria-label={T.tkDueTime} minuteStep={1} allowEmpty empty={T.tkDueTime} className={t.dueTime ? '' : 'unset'} value={t.dueTime ?? ''} onChange={(value) => {
+              const remind = value ? t.remind ?? (t.dueTime ? undefined : settings.defaultTaskReminder ?? undefined) : undefined;
+              set({ dueTime: value || undefined, remind });
+            }} />}
+          </span>
         </div>
-        <label className="tk-check-row"><input type="checkbox" className="check" checked={!!t.pinned} onChange={(e) => set({ pinned: e.target.checked || undefined })} />{T.tkPin}</label>
-        {lists.length > 0 && <label className="tk-check-row">
-          <input type="checkbox" className="check" checked={!!t.cancelled}
-            onChange={(e) => set({ cancelled: e.target.checked || undefined, done: false, doneAt: undefined })} />
-          {T.tkCancelled}
+        {t.due && t.dueTime && <label className="tk-prop"><Name icon={<IconBell />}>{T.tkRemind}</Name>
+          <select className={`input${t.remind == null ? ' unset' : ''}`} aria-label={T.tkRemind} value={t.remind ?? ''} onChange={(e) => set({ remind: e.target.value === '' ? undefined : Number(e.target.value) })}>
+            <option value="">{T.tkRemindNone}</option>
+            {REMINDS.map((m) => <option key={m} value={m}>{m === 0 ? T.tkRemindAt : T.tkRemindBefore(m >= 1440 ? T.tkDaysN(m / 1440) : duration(m))}</option>)}
+          </select>
         </label>}
-        <label className="field"><span>{T.tkProgress} <b className="num">{t.percent ?? 0}%</b></span>
-          <input type="range" className="tk-range" min={0} max={100} step={5} value={t.percent ?? 0}
-            style={{ '--v': `${t.percent ?? 0}%` } as React.CSSProperties} onChange={(e) => set({ percent: Number(e.target.value) || undefined })} />
-        </label>
-
         {/* coming back: the usual rules in one list, or any "every N days / weeks / months / years" */}
-        <div className="field tk-repeat">
-          <label htmlFor="tk-rep">{T.tkRepeat}</label>
+        <div className="tk-prop">
+          <label htmlFor="tk-rep"><Name icon={<IconRepeat />}>{T.tkRepeat}</Name></label>
           <select id="tk-rep" className="input" value={custom ? 'custom' : preset} onChange={(e) => {
             const v = e.target.value;
             if (v === 'custom') { setCustom(true); if (!r) setRepeat({ every: 1, unit: 'week' }); return; }
@@ -176,7 +158,9 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
             {PRESETS.map((p) => <option key={p.id} value={p.id}>{T.tkRepeats[p.id as keyof typeof T.tkRepeats]}</option>)}
             <option value="custom">{T.tkRepeats.custom}</option>
           </select>
-          {r && (custom || r.unit === 'week') && (
+        </div>
+        {r && <div className="tk-repeat">
+          {(custom || r.unit === 'week') && (
             <div className="tk-rule">
               {custom && (
                 <span className="tk-every">
@@ -193,7 +177,6 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
               )}
             </div>
           )}
-          {r && (
             <>
               {/* when it ends: never, after a number of times, or after a day */}
               <div className="tk-ends">
@@ -218,21 +201,17 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
               <label className="tk-check-row"><input type="checkbox" className="check" checked={!!r.after} onChange={(e) => setRepeat({ ...r, after: e.target.checked || undefined })} />{T.tkAfter}</label>
               <p className="tk-note num">{recurWords(T, r)}{t.due ? ` · ${T.tkNextOn(longDate(t.due))}` : ''}{t.doneCount ? ` · ${T.tkDoneTimes(t.doneCount)}` : ''}</p>
             </>
-          )}
+        </div>}
+        <div className={`tk-prop${t.priority ? ` p${t.priority}` : ''}`}>
+          <Name icon={<IconStar />} id="tk-prio">{T.tkPriority}</Name>
+          <Segmented className="sm tk-prios" role="group" aria-labelledby="tk-prio">
+            {([undefined, 9, 5, 1] as const).map((p) => (
+              <button key={p ?? 0} type="button" aria-pressed={t.priority === p} onClick={() => set({ priority: p })}>{T.tkPrios[p ?? 0]}</button>
+            ))}
+          </Segmented>
         </div>
-
-        <div className="field">
-          <label className="field" htmlFor={estimateId}><span>{T.tkEstimate}{t.spent ? <b className="num">{T.tkFocusedFor(duration(t.spent))}</b> : null}</span>
-            <select id={estimateId} aria-describedby={estimateHint ? `${estimateId}-hint` : undefined} className="input num" value={t.estimate ?? ''} onChange={(e) => set({ estimate: e.target.value ? Number(e.target.value) : undefined })}>
-              <option value="">{T.estimateNone}</option>
-              <EstimateOptions value={t.estimate} />
-            </select>
-          </label>
-          {estimateHint && <small id={`${estimateId}-hint`} className="tk-note num">{estimateHint}</small>}
-        </div>
-
-        <div className="field">
-          <label htmlFor="tk-tag">{T.tkTags}</label>
+        <div className="tk-prop top">
+          <label htmlFor="tk-tag"><Name icon={<IconTag />}>{T.tkTags}</Name></label>
           <div className="tk-tags">
             {t.tags?.map((g) => (
               <span key={g} className="lbl lb-grey tk-tag">{g}
@@ -244,20 +223,38 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
             <datalist id="tk-tag-list">{tags.filter((g) => !t.tags?.includes(g)).map((g) => <option key={g} value={g} />)}</datalist>
           </div>
         </div>
+        </div>
+        <label className="field"><span>{T.tkNotes}</span>
+          <ProseArea className="input tk-notes" rows={3} placeholder={T.tkNotesPh} value={t.notes ?? ''} onChange={(e) => set({ notes: e.target.value || undefined })} />
+        </label>
 
         <div className="field">
-          <span id="tk-privacy">{T.tkPrivacy}</span>
-          <Segmented role="group" aria-labelledby="tk-privacy">
-            {(['PUBLIC', 'PRIVATE', 'CONFIDENTIAL'] as const).map((c) => (
-              <button key={c} type="button" aria-pressed={(t.privacy ?? 'PUBLIC') === c} onClick={() => set({ privacy: c === 'PUBLIC' ? undefined : c })}>{T.tkPrivacies[c]}</button>
-            ))}
-          </Segmented>
+          <span>{T.tkSubtasks}</span>
+          <Checklist label={T.tkSubtasks} items={t.steps ?? []} placeholder={T.tkSubPh} onChange={(steps) => set({ steps: steps.length ? steps : undefined })} />
         </div>
-        <label className="field"><span>{T.tkLocation}</span>
+
+        <details className="tk-advanced"><summary>{T.uiux.advanced}</summary>
+        <div className="tk-props">
+        <label className="tk-prop"><Name icon={<IconProgress />}>{T.tkProgress}</Name>
+          <span className="tk-prop-two"><input type="range" className="tk-range" min={0} max={100} step={5} value={t.percent ?? 0}
+            style={{ '--v': `${t.percent ?? 0}%` } as React.CSSProperties} onChange={(e) => set({ percent: Number(e.target.value) || undefined })} />
+          <span className="num tk-percent">{t.percent ?? 0}%</span></span>
+        </label>
+        <div>
+          <label className="tk-prop" htmlFor={estimateId}><Name icon={<IconStopwatch />}>{T.tkEstimate}</Name>
+            <select id={estimateId} aria-describedby={estimateHint ? `${estimateId}-hint` : undefined} className="input num" value={t.estimate ?? ''} onChange={(e) => set({ estimate: e.target.value ? Number(e.target.value) : undefined })}>
+              <option value="">{T.estimateNone}</option>
+              <EstimateOptions value={t.estimate} />
+            </select>
+          </label>
+          {!!t.spent && <small className="tk-note num">{T.tkFocusedFor(duration(t.spent))}</small>}
+          {estimateHint && <small id={`${estimateId}-hint`} className="tk-note num">{estimateHint}</small>}
+        </div>
+        <label className="tk-prop"><Name icon={<IconMapPin />}>{T.tkLocation}</Name>
           <input type="text" className="input" placeholder={T.tkLocationPh} value={t.location ?? ''} onChange={(e) => set({ location: e.target.value || undefined })} />
         </label>
-        <div className="field">
-          <label htmlFor="tk-url">{T.tkUrl}</label>
+        <div className="tk-prop">
+          <label htmlFor="tk-url"><Name icon={<IconLink />}>{T.tkUrl}</Name></label>
           <div className="tk-url-row">
             <input id="tk-url" type="url" className="input" placeholder={T.tkUrlPh} value={t.url ?? ''} onChange={(e) => set({ url: e.target.value || undefined })} />
             {safeUrl(t.url) && (
@@ -267,10 +264,9 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
             )}
           </div>
         </div>
-
         {lists.length > 0 && (
-          <div className="field">
-            <label htmlFor="tk-deps-search">{T.tkWaitsFor}</label>
+          <div className="tk-prop top">
+            <label htmlFor="tk-deps-search"><Name icon={<IconBranch />}>{T.tkWaitsFor}</Name></label>
             <div className="tk-deps">
               {selectedDeps.length > 0 && (
                 <div className="tk-deps-chips">
@@ -304,28 +300,32 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
             </div>
           </div>
         )}
-        {lists.length > 0 && <label className="field"><span><input type="checkbox" checked={!!t.someday} onChange={e => set({ someday: e.target.checked || undefined })} />{T.tkViews.someday}</span></label>}
-        <label className="field"><span><input type="checkbox" checked={!!t.waiting} onChange={e => set({ waiting: e.target.checked })} />{T.tkWaiting}</span></label>
-        {t.waiting && <><label className="field"><span>{T.tkWaitingNote}</span><input className="input" value={t.waitingNote ?? ''} onChange={e => set({ waitingNote: e.target.value })} /></label><label className="field"><span>{T.tkReview}</span><input className="input" type="date" value={t.review ?? ''} onChange={e => set({ review: e.target.value || undefined })} /></label></>}
+        <div className="tk-prop">
+          <Name icon={<IconEye />} id="tk-privacy">{T.tkPrivacy}</Name>
+          <Segmented className="sm" role="group" aria-labelledby="tk-privacy">
+            {(['PUBLIC', 'PRIVATE', 'CONFIDENTIAL'] as const).map((c) => (
+              <button key={c} type="button" aria-pressed={(t.privacy ?? 'PUBLIC') === c} onClick={() => set({ privacy: c === 'PUBLIC' ? undefined : c })}>{T.tkPrivacies[c]}</button>
+            ))}
+          </Segmented>
+        </div>
+        <Toggle icon={<IconPin />} name={T.tkPin} on={!!t.pinned} set={(on) => set({ pinned: on || undefined })} />
+        {lists.length > 0 && <Toggle icon={<IconSomeday />} name={T.tkViews.someday} on={!!t.someday} set={(on) => set({ someday: on || undefined })} />}
+        <Toggle icon={<IconHourglass />} name={T.tkWaiting} on={!!t.waiting} set={(on) => set({ waiting: on })} />
+        {t.waiting && <>
+          <label className="tk-prop sub"><span className="tk-prop-name">{T.tkWaitingNote}</span><input className="input" value={t.waitingNote ?? ''} onChange={e => set({ waitingNote: e.target.value })} /></label>
+          <label className="tk-prop sub"><span className="tk-prop-name">{T.tkReview}</span><input className={`input num${t.review ? '' : ' unset'}`} type="date" value={t.review ?? ''} onChange={e => set({ review: e.target.value || undefined })} /></label>
+        </>}
+        {lists.length > 0 && <Toggle icon={<IconBlocked />} name={T.tkCancelled} on={!!t.cancelled} set={(on) => set({ cancelled: on || undefined, done: false, doneAt: undefined })} />}
+        </div>
         </details>
 
-        <div className="field">
-          <span>{T.tkSubtasks}</span>
-          <Checklist label={T.tkSubtasks} items={t.steps ?? []} placeholder={T.tkSubPh} onChange={(steps) => set({ steps: steps.length ? steps : undefined })} />
-        </div>
-
         {isOpen(t) && (<>
-          <div className="field">
-            <span>{T.tkFocusTitle}</span>
-            <div className="tk-plan">
-              <button type="button" className="btn" onClick={() => { startFocus({ blockId: null, label: t.text, minutes: settingsFocus(settings).focusMin, task: { id: t.id, text: t.text } }).then(() => navigate('/focus')); }}>{T.tkFocusOn}</button>
-            </div>
-          </div>
+          <button type="button" className="btn tk-focus" onClick={() => { startFocus({ blockId: null, label: t.text, minutes: settingsFocus(settings).focusMin, task: { id: t.id, text: t.text } }).then(() => navigate('/focus')); }}><IconFocus />{T.tkFocusOn}</button>
           <div className="field">
             <span>{T.tkPlan}</span>
             <div className="tk-plan">
               <button type="button" className="btn" onClick={() => planOn(t, today(), T.tkPlanned(longDate(today())), T)}>{T.todayBtn}</button>
-              <button type="button" className="btn ghost" onClick={() => planOn(t, addDays(today(), 1), T.tkPlanned(longDate(addDays(today(), 1))), T)}>{T.tomorrow}</button>
+              <button type="button" className="btn" onClick={() => planOn(t, addDays(today(), 1), T.tkPlanned(longDate(addDays(today(), 1))), T)}>{T.tomorrow}</button>
               <input type="date" required className="input num" min={today()} value="" aria-label={T.toDayLabel(t.text)} onChange={(e) => { if (e.target.value) planOn(t, e.target.value, T.tkPlanned(longDate(e.target.value)), T); }} />
             </div>
             <p className="tk-note">{t.repeat ? T.tkPlanRepeat : T.tkPlanMoves}</p>
@@ -346,7 +346,7 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
       if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); close(); }
     }}>
     <div className="tk-detail-header overlay-header">
-      <h2>{T.tkTaskLabel}</h2>
+      {head}
       <button type="button" className="btn ghost icon overlay-close" aria-label={T.tkClose} onClick={close}><IconX /></button>
     </div>
     <div className="overlay-body">{body}</div>

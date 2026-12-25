@@ -78,7 +78,7 @@ export const tasks = {
   tkGroups: { late: 'Overdue', pinned: 'Pinned', none: 'No date' },
   tkPrios: { 0: 'None', 9: 'Low', 5: 'Medium', 1: 'High' } as Record<number, string>,
   tkProgress: 'Progress', tkRepeat: 'Repeat',
-  tkRepeats: { none: 'Does not repeat', daily: 'Every day', every2: 'Every 2 days', weekdays: 'Every weekday (Mon–Fri)', weekly: 'Every week', biweekly: 'Every 2 weeks', monthly: 'Every month', yearly: 'Every year', custom: 'Every N days, weeks or months…' },
+  tkRepeats: { none: 'Does not repeat', daily: 'Every day', every2: 'Every 2 days', weekdays: 'Every weekday (Mon–Fri)', weekly: 'Every week', biweekly: 'Every 2 weeks', monthly: 'Every month', yearly: 'Every year', custom: 'Custom…' },
   tkPin: 'Pin to the top of the list', tkPinned: 'Pinned',
   tkCancelled: 'Cancelled',
   tkPrivacy: 'Privacy', tkPrivacies: { PUBLIC: 'Public', PRIVATE: 'Private', CONFIDENTIAL: 'Confidential' } as Record<'PUBLIC' | 'PRIVATE' | 'CONFIDENTIAL', string>,

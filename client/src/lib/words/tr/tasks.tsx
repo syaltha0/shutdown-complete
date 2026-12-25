@@ -78,7 +78,7 @@ export const tasks: typeof EnglishArea = {
   tkGroups: { late: 'Gecikenler', pinned: 'Sabitlenenler', none: 'Tarihsiz' },
   tkPrios: { 0: 'Yok', 9: 'Düşük', 5: 'Orta', 1: 'Yüksek' },
   tkProgress: 'İlerleme', tkRepeat: 'Tekrar',
-  tkRepeats: { none: 'Tekrarlanmıyor', daily: 'Her gün', every2: '2 günde bir', weekdays: 'Hafta içi her gün (Pzt–Cum)', weekly: 'Her hafta', biweekly: '2 haftada bir', monthly: 'Her ay', yearly: 'Her yıl', custom: 'N günde, haftada ya da ayda bir…' },
+  tkRepeats: { none: 'Tekrarlanmıyor', daily: 'Her gün', every2: '2 günde bir', weekdays: 'Hafta içi her gün (Pzt–Cum)', weekly: 'Her hafta', biweekly: '2 haftada bir', monthly: 'Her ay', yearly: 'Her yıl', custom: 'Özel aralık…' },
   tkPin: 'Listenin başına sabitle', tkPinned: 'Sabitlendi',
   tkCancelled: 'İptal edildi',
   tkPrivacy: 'Gizlilik', tkPrivacies: { PUBLIC: 'Herkese açık', PRIVATE: 'Özel', CONFIDENTIAL: 'Gizli' } as Record<'PUBLIC' | 'PRIVATE' | 'CONFIDENTIAL', string>,

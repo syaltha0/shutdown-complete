@@ -1745,7 +1745,7 @@
     <string name="w_tkReopenDone">Tamamlananları yeniden aç</string>
     <string name="w_tkRepeat">Tekrar</string>
     <string name="w_tkRepeats_biweekly">2 haftada bir</string>
-    <string name="w_tkRepeats_custom">N günde, haftada ya da ayda bir…</string>
+    <string name="w_tkRepeats_custom">Özel aralık…</string>
     <string name="w_tkRepeats_daily">Her gün</string>
     <string name="w_tkRepeats_every2">2 günde bir</string>
     <string name="w_tkRepeats_monthly">Her ay</string>

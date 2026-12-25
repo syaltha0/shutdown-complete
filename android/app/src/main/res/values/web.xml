@@ -1745,7 +1745,7 @@
     <string name="w_tkReopenDone">Reopen completed</string>
     <string name="w_tkRepeat">Repeat</string>
     <string name="w_tkRepeats_biweekly">Every 2 weeks</string>
-    <string name="w_tkRepeats_custom">Every N days, weeks or months…</string>
+    <string name="w_tkRepeats_custom">Custom…</string>
     <string name="w_tkRepeats_daily">Every day</string>
     <string name="w_tkRepeats_every2">Every 2 days</string>
     <string name="w_tkRepeats_monthly">Every month</string>
