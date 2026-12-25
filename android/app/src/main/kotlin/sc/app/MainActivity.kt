@@ -20,7 +20,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -173,15 +172,18 @@ class MainActivity : ComponentActivity() {
 @Composable private fun BottomBar(nav: Nav, s: JsonObject, onAdd: () -> Unit, onMore: () -> Unit) {
     val here = Place.of(nav.route)
     val slots = Place.bar(s)
-    Surface(color = ink.surface) {
-        Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(64.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    val capsule = s.child("nav")?.flag("capsule") == true
+    val outer = if (capsule) Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp) else Modifier
+    Surface(modifier = outer, color = ink.surface, shape = if (capsule) CircleShape else androidx.compose.ui.graphics.RectangleShape,
+        shadowElevation = if (capsule) 3.dp else 0.dp) {
+        Row(Modifier.fillMaxWidth().then(if (capsule) Modifier else Modifier.navigationBarsPadding()).height(64.dp).padding(horizontal = if (capsule) 10.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
             BarItem(Place.Home.icon, stringResource(Place.Home.label), here == Place.Home) { nav.tab("home") }
             for (id in slots) {
                 val p = Place.entries.find { it.id == id }
                 if (p != null) BarItem(p.icon, stringResource(p.label), here == p) { nav.tab(p.id) }
                 else Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     val haptics = LocalHapticFeedback.current
-                    FilledIconButton({ haptics.performHapticFeedback(HapticFeedbackType.ContextClick); onAdd() }, Modifier.size(width = 56.dp, height = 44.dp), shape = RoundedCornerShape(16.dp), colors = IconButtonDefaults.filledIconButtonColors(ink.primary, ink.onPrimary)) { Icon(Icons.Plus, stringResource(R.string.w_quickCapture_title)) }
+                    FilledIconButton({ haptics.performHapticFeedback(HapticFeedbackType.ContextClick); onAdd() }, Modifier.size(48.dp), shape = CircleShape, colors = IconButtonDefaults.filledIconButtonColors(ink.primary, ink.onPrimary)) { Icon(Icons.Plus, stringResource(R.string.w_quickCapture_title), Modifier.size(26.dp)) }
                 }
             }
             BarItem(Icons.Menu, stringResource(R.string.w_nav_more), here != Place.Home && here?.id !in slots, onMore)

@@ -527,7 +527,7 @@ function Shell() {
         </div>
       </nav>
 
-      <nav className="tabbar" aria-label="Shutdown Complete">
+      <nav className={settings.nav?.capsule ? "tabbar capsule" : "tabbar"} aria-label="Shutdown Complete">
         {link(home, 'tab-item')}
         {phoneMain.map(id => {
           if (id === 'capture') return <button key={id} type="button" className="tab-item tab-add" aria-label={T.quickCapture.title}

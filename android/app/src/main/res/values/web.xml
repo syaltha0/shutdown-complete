@@ -1106,6 +1106,9 @@
     <string name="w_personalize_accents_teal">Teal</string>
     <string name="w_personalize_accents_violet">Violet</string>
     <string name="w_personalize_appearance">Appearance</string>
+    <string name="w_personalize_barCapsule">Capsule</string>
+    <string name="w_personalize_barFlat">Flat</string>
+    <string name="w_personalize_barStyle">Bottom bar</string>
     <string name="w_personalize_customizeHome">Customize the overview</string>
     <string name="w_personalize_dayWeek">Day &amp; week</string>
     <string name="w_personalize_densities_comfortable">Comfortable</string>

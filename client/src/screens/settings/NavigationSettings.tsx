@@ -84,6 +84,10 @@ export function NavigationSettings() {
       </ul>
     </SettingDisclosure>
     {phone && <SettingDisclosure id="s-phone-tabs" {...settingMetadata()['s-phone-tabs']}>
+      <Segmented role="group" aria-label={P.barStyle}>
+        {[false, true].map(capsule => <button type="button" key={String(capsule)} aria-pressed={!!settings.nav?.capsule === capsule}
+          onClick={() => update(s => ({ ...s, nav: { ...s.nav, capsule } }))}>{capsule ? P.barCapsule : P.barFlat}</button>)}
+      </Segmented>
       <div className="personalize-phone">
         {slots.map((id, index) => <label className="field" key={index}>
           <span>{P.phoneSlot(index + 1)}</span>

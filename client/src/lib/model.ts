@@ -424,6 +424,7 @@ export interface NavigationPreferences {
   order?: string[];
   hidden?: string[];
   phone?: string[];
+  capsule?: boolean;
   /** the desktop sidebar: icons only (default; its toggle or [ opens it), open with names, or opening over the page on hover */
   rail?: RailMode;
   /** earlier form of rail: 'open' */
@@ -465,7 +466,7 @@ export function railOrder(settings: Settings) {
 }
 
 export function phoneSlots(settings: Settings) {
-  const defaults = ['day', ...(settings.phoneQuickCapture === false ? ['week', 'focus'] : ['focus', 'capture'])];
+  const defaults = ['day', ...(settings.phoneQuickCapture === false ? ['week', 'focus'] : ['capture', 'focus'])];
   const known = [...RAIL_ITEMS.filter(id => id !== 'home'), 'agenda', 'capture'];
   const saved = Array.isArray(settings.nav?.phone) ? settings.nav.phone.slice(0, 3) : [];
   const slots = saved.map((id, index) => known.includes(id) && navItemEnabled(settings, id) && saved.indexOf(id) === index ? id : undefined);

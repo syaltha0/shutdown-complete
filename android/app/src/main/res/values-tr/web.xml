@@ -1106,6 +1106,9 @@
     <string name="w_personalize_accents_teal">Camgöbeği</string>
     <string name="w_personalize_accents_violet">Mor</string>
     <string name="w_personalize_appearance">Görünüm</string>
+    <string name="w_personalize_barCapsule">Kapsül</string>
+    <string name="w_personalize_barFlat">Düz</string>
+    <string name="w_personalize_barStyle">Alt menü</string>
     <string name="w_personalize_customizeHome">Genel bakışı düzenle</string>
     <string name="w_personalize_dayWeek">Gün ve hafta</string>
     <string name="w_personalize_densities_comfortable">Ferah</string>

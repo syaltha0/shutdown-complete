@@ -76,7 +76,7 @@ enum class Place(val id: String, val label: Int, val icon: ImageVector, val feat
             val saved = settings.child("nav")?.strings("phone").orEmpty().take(3)
             val slots = arrayOfNulls<String>(3)
             saved.forEachIndexed { i, id -> if (on(id) && saved.indexOf(id) == i) slots[i] = id }
-            val usual = listOf("day") + if (capture) listOf("focus", CAPTURE) else listOf("week", "focus")
+            val usual = listOf("day") + if (capture) listOf(CAPTURE, "focus") else listOf("week", "focus")
             for (i in slots.indices) if (slots[i] == null) slots[i] = (usual + entries.map { it.id }).first { it !in slots && on(it) }
             return slots.filterNotNull()
         }

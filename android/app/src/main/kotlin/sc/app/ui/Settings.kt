@@ -211,6 +211,11 @@ private val RITUAL_WORDS = listOf(R.string.ritual_inbox, R.string.ritual_capture
     Card(title = stringResource(R.string.w_personalize_phone)) {
         Small(stringResource(R.string.w_personalize_phoneAbout), Modifier.padding(bottom = 8.dp))
         val slots = Place.bar(s)
+        Few(stringResource(R.string.w_personalize_barStyle), null,
+            words("flat" to R.string.w_personalize_barFlat, "capsule" to R.string.w_personalize_barCapsule),
+            if (s.child("nav")?.flag("capsule") == true) "capsule" else "flat") { style ->
+            ui.repo.edit("settings") { it.with("nav" to (it.child("nav") ?: obj()).with("capsule" to (style == "capsule"))) }
+        }
         val choices = Place.entries.filter { it != Place.Home && it.shown(s) }.map { it.id to stringResource(it.label) } + if (s.bool("phoneQuickCapture") != false) listOf(Place.CAPTURE to stringResource(R.string.w_quickCapture_add)) else emptyList()
         slots.forEachIndexed { i, id ->
             Many(stringResource(R.string.w_personalize_phoneSlot, i + 1), null, choices, id) { to ->
