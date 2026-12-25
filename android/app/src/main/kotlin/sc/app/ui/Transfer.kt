@@ -131,7 +131,7 @@ fun billsCsv(context: Context, doc: JsonObject): String = csv(listOf(head(contex
         if (list.isEmpty()) return@Sheet Text(stringResource(R.string.w_schedImport_nothing), color = ink.negative)
         Muted(pluralStringResource(R.plurals.w_schedImport_found, list.size, list.size))
         val week = weekDays(ui.thisWeek, 1)
-        Column { list.forEachIndexed { i, s -> TickRow(s.title, i !in out, { out = if (i in out) out - i else out + i }, "${s.days.joinToString(", ") { dateText(context, week[it], "EEE") }} · ${clock(context, s.start)}–${clock(context, s.end)}") } }
+        Column { list.forEachIndexed { i, s -> TickRow(s.title, i !in out, { out = if (i in out) out - i else out + i }, "${s.days.joinToString(", ") { dateText(context, week[it], "EEE") }} · ${clock(context, s.start)}–${clock(context, s.end)}", picks = true) } }
         Picker(stringResource(R.string.w_schedImport_kindLabel), listOf("meeting", "deep", "shallow", "personal").map { it to stringResource(kindName(it)) }, kind, { kind = it })
         DateField(stringResource(R.string.w_repeatEnd), until, { until = it })
         val chosen = list.filterIndexed { i, _ -> i !in out }

@@ -666,23 +666,32 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
 }
 
 /** Every task that asks for the day, put into its free time in one go; seen before it is applied, as a new version. */
-@Composable private fun DraftSheet(ui: Ui, date: String, day: Doc, hours: Hours, now: Int, events: List<JsonObject>, onClose: () -> Unit) {
+/** A draft of any day from tasks chosen in the lists. */
+@Composable fun DraftPicked(ui: Ui, date: String, picked: List<JsonObject>, onClose: () -> Unit) {
+    LaunchedEffect(date) { ui.repo.need("day:$date"); ui.repo.needEvents(date, date) }
+    val events by ui.repo.events.collectAsStateWithLifecycle()
+    val day = ui.planner.day(date)
+    DraftSheet(ui, date, day, Hours(ui.settings, day), rememberMinute(date), events[date].orEmpty().filter { !it.flag("allDay") && !it.flag("declined") }, picked, onClose)
+}
+
+@Composable private fun DraftSheet(ui: Ui, date: String, day: Doc, hours: Hours, now: Int, events: List<JsonObject>, picked: List<JsonObject>? = null, onClose: () -> Unit) {
     val context = LocalContext.current
     val blocks = activeBlocks(day)
     val inbox = if (ui.on("inbox")) ui.planner.inbox.rows("items") else emptyList()
     val placed = blocks.mapNotNull { it.child("task")?.id }.toSet()
-    val tasks = (day.rows("tasks").filter(::isOpen).map { it to "day" } + inbox.filter { isOpen(it) && !it.flag("someday") && !it.flag("waiting") && it.str("due") != null && it.str("due")!! <= date }.map { it to "inbox" }).filter { (t, _) -> t.id !in placed && blocks.none { b -> b.str("label").orEmpty().trim().equals(t.str("text").orEmpty().trim(), true) } }
+    val tasks = (picked?.map { it to "inbox" } ?: (day.rows("tasks").filter(::isOpen).map { it to "day" } + inbox.filter { isOpen(it) && !it.flag("someday") && !it.flag("waiting") && it.str("due") != null && it.str("due")!! <= date }.map { it to "inbox" })).filter { (t, _) -> t.id !in placed && blocks.none { b -> b.str("label").orEmpty().trim().equals(t.str("text").orEmpty().trim(), true) } }
     var out by remember { mutableStateOf(setOf<String>()) }
     val guess = remember { mutableStateMapOf<String, Int>() }
     val from = maxOf(hours.floor, if (date == ui.today) (now + 14) / 15 * 15 else 0)
     val draft = draftSchedule(date, blocks.filter { it.end > from }, events.map { it.span }, tasks.filter { it.first.id !in out }.map { (t, l) -> guess[t.id]?.let { t.with("estimate" to it) }.let { (it ?: t) to l } }, day.rows("tasks") + inbox, from, minOf(hours.to, maxOf(from, if (ui.settings.flag("wholeDay")) hours.to else closingMinute(ui.settings))))
     Sheet(onClose, stringResource(R.string.w_draftTitle)) {
+        if (picked != null) Muted(dateText(context, date, "EEEEdMMMM"))
         if (tasks.isEmpty()) { Muted(stringResource(R.string.no_tasks_day)); return@Sheet }
         Column {
             Small(stringResource(R.string.w_draftTasksHeading))
             tasks.forEach { (t, _) ->
                 val why = draft.out.find { it.first.id == t.id }?.second
-                TickRow(t.str("text").orEmpty(), t.id !in out, { out = if (t.id in out) out - t.id else out + t.id }, meta = listOfNotNull((guess[t.id] ?: t.int("estimate"))?.let { duration(context, it) }, when (why) { "no-estimate" -> stringResource(R.string.w_draftReasonNoEstimate); "blocked" -> stringResource(R.string.w_draftReasonBlocked); "past-closing", "too-long" -> stringResource(R.string.w_draftReasonPastClosing); else -> null }).joinToString(" · "))
+                TickRow(t.str("text").orEmpty(), t.id !in out, { out = if (t.id in out) out - t.id else out + t.id }, picks = true, meta = listOfNotNull((guess[t.id] ?: t.int("estimate"))?.let { duration(context, it) }, when (why) { "no-estimate" -> stringResource(R.string.w_draftReasonNoEstimate); "blocked" -> stringResource(R.string.w_draftReasonBlocked); "past-closing", "too-long" -> stringResource(R.string.w_draftReasonPastClosing); else -> null }).joinToString(" · "))
                 if (why == "no-estimate" && t.id !in out) EstimateChips(null) { if (it != null) guess[t.id] = it }
             }
         }
@@ -805,7 +814,7 @@ fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
     val context = LocalContext.current
     Sheet(onClose, stringResource(R.string.w_fromInbox)) {
         if (tasks.size > 8) Field(query, { query = it }, stringResource(R.string.w_tkSearch))
-        Column { sortByDue(tasks).filter { it.str("text").orEmpty().contains(query.trim(), true) }.take(60).forEach { t -> key(t.id) { TickRow(t.str("text").orEmpty(), t.id in chosen, { chosen = if (t.id in chosen) chosen - t.id else chosen + t.id }, meta = t.str("due")?.let { dateText(context, it, "EEEdMMM") }) } } }
+        Column { sortByDue(tasks).filter { it.str("text").orEmpty().contains(query.trim(), true) }.take(60).forEach { t -> key(t.id) { TickRow(t.str("text").orEmpty(), t.id in chosen, { chosen = if (t.id in chosen) chosen - t.id else chosen + t.id }, picks = true, meta = t.str("due")?.let { dateText(context, it, "EEEdMMM") }) } } }
         Primary(stringResource(R.string.w_addToToday, chosen.size), { putOnDay(ui, tasks.filter { it.id in chosen }, date); onClose() }, Modifier.fillMaxWidth(), enabled = chosen.isNotEmpty())
     }
 }

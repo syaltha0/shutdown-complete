@@ -1636,6 +1636,7 @@
     <string name="w_tkDeleteDone">Tamamlananları sil</string>
     <string name="w_tkDeleteList">Listeyi görevleriyle sil</string>
     <string name="w_tkDoneN">%1$s görev tamamlandı olarak işaretlendi</string>
+    <string name="w_tkDraftIntoDay">Gün için taslak oluştur…</string>
     <string name="w_tkDueTime">Saat</string>
     <string name="w_tkEmptyTrash">Çöpü boşalt</string>
     <string name="w_tkEmpty_all">Açık görev yok. Yukarıya bir ödev, günlük iş veya sonra yapacağın bir görev yaz.</string>

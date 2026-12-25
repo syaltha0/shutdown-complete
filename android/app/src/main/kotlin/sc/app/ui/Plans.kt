@@ -142,7 +142,7 @@ import sc.core.*
     Card(onClick = { open = true }) { Line(pluralStringResource(R.plurals.w_monthCarry_offer, left.size, name, left.size), end = { }) }
     if (open) Sheet({ open = false }, stringResource(R.string.w_monthCarry_title, name)) {
         Muted(stringResource(R.string.w_monthCarry_help, name))
-        Column { left.forEach { g -> TickRow(g.str("text").orEmpty(), g.id !in dropped, { dropped = if (g.id in dropped) dropped - g.id else dropped + g.id }) } }
+        Column { left.forEach { g -> TickRow(g.str("text").orEmpty(), g.id !in dropped, { dropped = if (g.id in dropped) dropped - g.id else dropped + g.id }, picks = true) } }
         val n = left.size - dropped.size
         Primary(if (n > 0) pluralStringResource(R.plurals.w_monthCarry_confirm, n, n) else stringResource(R.string.w_monthCarry_leave), {
             val added = left.filter { it.id !in dropped }.map { carriedGoal(it, quarterOf("$from-01") == quarterOf("$id-01")) }
@@ -188,7 +188,7 @@ import sc.core.*
         }
         if (schedule.isNotEmpty()) {
             Segments(listOf(true to stringResource(R.string.w_scheduleExceptions_all), false to stringResource(R.string.w_scheduleExceptions_selected)), only == null, { only = if (it) null else emptySet() })
-            only?.let { chosen -> Column { schedule.forEach { r -> TickRow(r.str("label").orEmpty(), r.id in chosen, { only = if (r.id in chosen) chosen - r.id else chosen + r.id }) } } }
+            only?.let { chosen -> Column { schedule.forEach { r -> TickRow(r.str("label").orEmpty(), r.id in chosen, { only = if (r.id in chosen) chosen - r.id else chosen + r.id }, picks = true) } } }
         }
         Primary(stringResource(R.string.save), {
             ui.repo.edit("settings") { s -> s.with("exceptions" to s.rows("exceptions") + obj("id" to uid(), "from" to from, "to" to to, "label" to name.trim(), "applies" to (only?.toList() ?: "all"))) }
@@ -320,7 +320,7 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
     if (open) Sheet({ open = false }, stringResource(R.string.w_year_carryTitle)) {
         Muted(stringResource(R.string.w_year_carryHelp, year.toInt() - 1))
         Picker(stringResource(R.string.w_year_carryTarget), (1..4).map { "$year-Q$it" to quarterName(context, "$year-Q$it") }, to, { to = it })
-        Column { found.forEach { (q, g) -> TickRow(g.str("text").orEmpty(), g.id in picked, { picked = if (g.id in picked) picked - g.id else picked + g.id }, meta = stringResource(R.string.w_year_carryFrom, quarterName(context, q))) } }
+        Column { found.forEach { (q, g) -> TickRow(g.str("text").orEmpty(), g.id in picked, { picked = if (g.id in picked) picked - g.id else picked + g.id }, picks = true, meta = stringResource(R.string.w_year_carryFrom, quarterName(context, q))) } }
         Primary(pluralStringResource(R.plurals.w_year_carryConfirm, picked.size, picked.size), {
             val chosen = found.filter { it.second.id in picked }
             ui.repo.edit("quarter:$to") { d -> d.with("goals" to d.rows("goals") + chosen.map { (_, g) -> obj("id" to uid(), "text" to g.str("text").orEmpty().trim(), "done" to false) }) }

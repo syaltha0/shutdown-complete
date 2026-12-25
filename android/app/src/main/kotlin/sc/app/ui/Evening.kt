@@ -80,7 +80,7 @@ import java.time.LocalDate
             }
             if (ui.on("values") && s.rows("values").isNotEmpty()) {
                 Text(stringResource(if (date == today) R.string.w_values_today else R.string.w_values_thatDay), Modifier.padding(top = 14.dp), style = MaterialTheme.typography.titleSmall)
-                s.rows("values").forEach { v -> TickRow(v.str("name").orEmpty(), v.id in day.strings("values"), { ui.repo.editDay(date) { toggleValue(it, v.id) } }) }
+                s.rows("values").forEach { v -> TickRow(v.str("name").orEmpty(), v.id in day.strings("values"), { ui.repo.editDay(date) { toggleValue(it, v.id) } }, picks = true) }
             }
             if (!closed) Primary(stringResource(R.string.w_scheduleShutdown), { if (ticked < steps.size) sure = true else close(true) }, Modifier.fillMaxWidth().padding(top = 14.dp))
         }

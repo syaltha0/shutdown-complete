@@ -1636,6 +1636,7 @@
     <string name="w_tkDeleteDone">Delete completed</string>
     <string name="w_tkDeleteList">Delete the list and its tasks</string>
     <string name="w_tkDoneN">Marked %1$s done</string>
+    <string name="w_tkDraftIntoDay">Draft into a day…</string>
     <string name="w_tkDueTime">Time</string>
     <string name="w_tkEmptyTrash">Empty trash</string>
     <string name="w_tkEmpty_all">No open tasks. Write one above: homework, an errand, something for later.</string>

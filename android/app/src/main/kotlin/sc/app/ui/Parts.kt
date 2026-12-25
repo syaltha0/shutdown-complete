@@ -251,16 +251,16 @@ fun Modifier.swipe(back: () -> Unit, on: () -> Unit): Modifier = composed {
     }
 }
 
-/** A ticked line: the box toggles, the words open it when there is something to open. */
-@Composable fun TickRow(text: String, done: Boolean, onToggle: () -> Unit, meta: String? = null, late: Boolean = false, onOpen: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+/** A ticked line: the box toggles, the words open it when there is something to open. With `picks` the tick chooses and nothing is crossed out. */
+@Composable fun TickRow(text: String, done: Boolean, onToggle: () -> Unit, meta: String? = null, late: Boolean = false, onOpen: (() -> Unit)? = null, picks: Boolean = false, trailing: @Composable () -> Unit = {}) {
     val haptics = LocalHapticFeedback.current
     val toggle = { haptics.performHapticFeedback(if (done) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn); onToggle() }
     Row(Modifier.fillMaxWidth().heightIn(min = if (LocalCompact.current) 44.dp else 52.dp), verticalAlignment = Alignment.CenterVertically) {
         val label = text.ifEmpty { stringResource(R.string.untitled) }
-        val color by animateColorAsState(if (done) ink.muted else ink.text, label = "words")
+        val color by animateColorAsState(if (done && !picks) ink.muted else ink.text, label = "words")
         val words: @Composable (Modifier) -> Unit = { m ->
             Column(m.padding(vertical = 8.dp)) {
-                Text(label, color = color, textDecoration = if (done) TextDecoration.LineThrough else null, style = MaterialTheme.typography.bodyLarge)
+                Text(label, color = color, textDecoration = if (done && !picks) TextDecoration.LineThrough else null, style = MaterialTheme.typography.bodyLarge)
                 if (!meta.isNullOrEmpty()) Text(meta, color = if (late) ink.negative else ink.muted, style = MaterialTheme.typography.bodySmall)
             }
         }

@@ -106,7 +106,7 @@ private const val FOCUS = "__focus"
     val target = m.num("target")
     val unit = m.str("unit").orEmpty()
     val goal = target?.let { stringResource(R.string.w_target, "${amount(context, it)} $unit".trim()) }
-    if (m.str("kind") == "check") return TickRow(title, day?.child("metrics")?.bool(m.id) == true, { ui.repo.editDay(date) { d -> setMetric(d, m.id, d.child("metrics")?.bool(m.id) != true) } })
+    if (m.str("kind") == "check") return TickRow(title, day?.child("metrics")?.bool(m.id) == true, { ui.repo.editDay(date) { d -> setMetric(d, m.id, d.child("metrics")?.bool(m.id) != true) } }, picks = true)
     val value = day?.child("metrics")?.num(m.id)
     // half steps suit hours and one to five, whole ones everything else
     val step = if (unit.lowercase() in setOf("h", "sa") || (target ?: 0.0) in .01..3.0) .5 else if ((target ?: 0.0) >= 1000) 500.0 else 1.0

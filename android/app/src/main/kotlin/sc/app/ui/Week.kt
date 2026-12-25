@@ -255,7 +255,7 @@ import java.time.LocalDateTime
                     )
                     Spacer(Modifier.height(12.dp))
                     if (open.isEmpty()) Muted(stringResource(if (before.isEmpty()) R.string.w_weekPlan_nothingLastWeek else R.string.w_weekPlan_allDone))
-                    else { Small(stringResource(R.string.w_weekPlan_carryLabel)); open.forEach { i -> TickRow(i.str("text").orEmpty(), i.id !in left, { left = if (i.id in left) left - i.id else left + i.id }) } }
+                    else { Small(stringResource(R.string.w_weekPlan_carryLabel)); open.forEach { i -> TickRow(i.str("text").orEmpty(), i.id !in left, { left = if (i.id in left) left - i.id else left + i.id }, picks = true) } }
                 }
                 1 -> {
                     Muted(stringResource(R.string.w_weekPlan_lookUpBody), Modifier.padding(bottom = 10.dp))

@@ -446,6 +446,7 @@ private val PRESETS = listOf(
                 if (n > 0) ChipRow {
                     Choice(stringResource(R.string.w_tkMarkDone), false) { bulk(context.getString(R.string.w_tkDoneN, n)) { if (isOpen(it)) toggleTask(it, ui.today, true) else it } }
                     Choice(stringResource(R.string.w_tkPlanToday), false) { putOnDay(ui, chosen.filter(::isOpen), ui.today); onPicked(null); ui.say(context.getString(R.string.w_tkPlanned, dateText(context, ui.today, "EEEEdMMMM"))) }
+                    Choice(stringResource(R.string.w_tkDraftIntoDay), false) { sheet = "draftday" }
                     Choice(stringResource(R.string.due), false) { sheet = "due" }
                     Choice(stringResource(R.string.w_tkMoveTo), false) { sheet = "list" }
                     Choice(stringResource(R.string.w_tkStarAll), false) { val star = chosen.any { it.int("priority") != 1 }; bulk(context.getString(if (star) R.string.w_tkStarredN else R.string.w_tkUnstarredN, n)) { it.with("priority" to if (star) 1 else null) } }
@@ -456,7 +457,10 @@ private val PRESETS = listOf(
             }
         }
     }
+    var target by remember { mutableStateOf<String?>(null) }
+    target?.let { d -> DraftPicked(ui, d, chosen.filter(::isOpen)) { target = null; onPicked(null) } }
     when (sheet) {
+        "draftday" -> DateDialog(ui.today, { sheet = null }) { d -> target = maxOf(d, ui.today) }
         "due" -> Sheet({ sheet = null }, stringResource(R.string.due)) {
             fun to(d: String?) { sheet = null; bulk(context.getString(R.string.w_tkDatedN, n)) { it.with("due" to d, *(if (d == null) arrayOf("dueTime" to null, "remind" to null) else emptyArray())) } }
             Column { Line(stringResource(R.string.today), onClick = { to(ui.today) }, end = {}); Line(stringResource(R.string.tomorrow), onClick = { to(addDays(ui.today, 1)) }, end = {}); Line(stringResource(R.string.w_tkInAWeek), onClick = { to(addDays(ui.today, 7)) }, end = {}); Line(stringResource(R.string.w_tkNoDue), onClick = { to(null) }, end = {}); Line(stringResource(R.string.pick_date), onClick = { sheet = "date" }) }
