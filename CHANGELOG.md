@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- A native Android app (`android/`): the day's plan, task lists, focus timer,
+  habits and the shutdown, with offline editing, a home screen widget, exact
+  alarms and tasks added by sharing. Built from source for now.
 - Draft a day's schedule: long tasks can split around appointments, linked tasks
   wait for the one before, and the draft shows the time left and late finishes
   before anything is saved.

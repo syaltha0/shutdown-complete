@@ -34,7 +34,13 @@ SOFTWARE.
 
 The Jost typeface by indestructible type* (https://github.com/indestructible-type/Jost) ships with the app in
 `client/src/assets/fonts/` (latin and latin-ext subsets of weights 400, 500 and 700, as packaged by Fontsource
-5.3.1) under the SIL Open Font License 1.1. Copyright 2020 The Jost Project Authors.
+5.3.1) under the SIL Open Font License 1.1. Copyright 2020 The Jost Project Authors. The Android app carries the
+variable font from Google Fonts, `android/app/src/main/res/font/jost.ttf`, under the same license.
+
+## Android libraries
+
+The Android app is built with AndroidX, Jetpack Compose and Glance (The Android Open Source Project), Kotlin,
+kotlinx.coroutines and kotlinx.serialization (JetBrains), and OkHttp (Square), all under the Apache License 2.0.
 
 ## Lucide icons
 

@@ -41,3 +41,22 @@ jobs:
           name: e2e-logs
           path: reports/tmp-e2e/
           retention-days: 7
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - name: The shared rules still give the web client's answers
+        run: node tools/android-vectors.mjs && git diff --exit-code android/core/src/test/resources/vectors.json
+      - run: ./gradlew :core:test :app:lintDebug :app:assembleDebug
+        working-directory: android

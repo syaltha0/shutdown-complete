@@ -8,7 +8,7 @@ plugins {
 // Release builds are signed when keystore.properties (never committed) names a key; without it they stay unsigned.
 val signing = Properties().apply {
     val file = rootProject.file("keystore.properties")
-    if (file.exists()) file.inputStream().use(::load)
+    if (file.exists()) file.reader().use(::load)
 }
 
 android {
