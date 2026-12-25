@@ -67,6 +67,7 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
 
 @Composable private fun rememberTeams(ui: Ui): Pair<List<JsonObject>, () -> Unit> {
     var again by remember { mutableIntStateOf(0) }
+    if (ui.planner.local) return emptyList<JsonObject>() to {}
     LaunchedEffect(Unit) { while (true) { delay(20_000); again++ } }
     return (rememberCall(ui, "api/teams", again = again) as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty() to { again++ }
 }
@@ -111,10 +112,10 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
         Tool(Icons.Plus, stringResource(R.string.w_kbCreateProject), { making = false })
     }) {
         if (own.size + shared.size > 3) SearchField(query, { query = it }, stringResource(R.string.w_kbSearchProjects))
-        ChipRow(Modifier.padding(bottom = 12.dp)) { listOf("all" to R.string.w_kbShow_all, "personal" to R.string.w_kbShow_personal, "team" to R.string.w_kbShow_team).forEach { (k, n) -> Choice(stringResource(n), show == k) { show = k } }; Choice(stringResource(R.string.w_kbFavOnly), starred) { starred = !starred } }
+        ChipRow(Modifier.padding(bottom = 12.dp)) { if (!ui.planner.local) listOf("all" to R.string.w_kbShow_all, "personal" to R.string.w_kbShow_personal, "team" to R.string.w_kbShow_team).forEach { (k, n) -> Choice(stringResource(n), show == k) { show = k } }; Choice(stringResource(R.string.w_kbFavOnly), starred) { starred = !starred } }
         if (due.isNotEmpty()) Card(title = stringResource(R.string.w_kbSoon)) { due.take(6).forEach { (route, c, where) -> Line(c.str("title").orEmpty(), where, dateText(context, c.str("due")!!, "dMMM"), onClick = { ui.go(route) }, end = {}) } }
         if (show != "team") { order(own.filter(::match)).forEach { tile(it, false) }; Secondary("+  " + stringResource(R.string.w_kbCreateProject), { making = false }, Modifier.fillMaxWidth().padding(bottom = 18.dp)) }
-        if (show != "personal") {
+        if (!ui.planner.local && show != "personal") {
             Text(stringResource(R.string.w_kbTeam), Modifier.padding(start = 4.dp, bottom = 2.dp), style = MaterialTheme.typography.titleMedium)
             Small(stringResource(R.string.w_kbTeamAbout), Modifier.padding(start = 4.dp, bottom = 12.dp))
             order(shared.filter(::match)).forEach { tile(it, true) }

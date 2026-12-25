@@ -28,7 +28,7 @@ data class Entry(
 )
 
 /** The documents in SQLite, so an edit survives the app being closed before it is sent. */
-class Store(context: Context) : SQLiteOpenHelper(context, "planner.db", null, 1) {
+class Store(context: Context, name: String = "planner.db") : SQLiteOpenHelper(context, name, null, 1) {
     override fun onCreate(db: SQLiteDatabase) = db.execSQL(
         "CREATE TABLE docs (key TEXT PRIMARY KEY, value TEXT, version INTEGER NOT NULL, fmt INTEGER, dirty INTEGER NOT NULL, base TEXT, theirs TEXT, theirs_version INTEGER NOT NULL)",
     )
@@ -69,6 +69,9 @@ class Store(context: Context) : SQLiteOpenHelper(context, "planner.db", null, 1)
 /** Who is signed in where. The session token is sealed with a key that never leaves the phone's keystore. */
 class Account(context: Context) {
     private val prefs = context.getSharedPreferences("account", Context.MODE_PRIVATE)
+    var local: Boolean
+        get() = prefs.getBoolean("local", false)
+        set(value) = prefs.edit(commit = true) { putBoolean("local", value) }
     val url: String get() = prefs.getString("url", "").orEmpty()
     val email: String get() = prefs.getString("email", "").orEmpty()
     val name: String get() = prefs.getString("name", "").orEmpty()

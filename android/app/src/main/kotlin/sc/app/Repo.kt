@@ -28,6 +28,7 @@ enum class Link { Ok, Working, Offline, Refused }
 data class Planner(
     val docs: Map<String, Entry> = emptyMap(),
     val signedIn: Boolean = false,
+    val local: Boolean = false,
     /** the server ended the session: edits stay here until the person signs in again */
     val expired: Boolean = false,
     val link: Link = Link.Ok,
@@ -35,6 +36,11 @@ data class Planner(
     val settings: JsonObject = obj(),
 ) {
     val today: String get() = planningDay(LocalDateTime.now(), settings.int("dayStart") ?: 0)
+    val available: Boolean get() = local || signedIn
+    /** A local change has no sync baseline or outgoing version. */
+    fun edited(previous: Entry, from: Doc, next: Doc): Entry =
+        if (local) Entry(next) else previous.copy(value = next, dirty = true, base = if (previous.dirty) previous.base else from)
+
     val pending: Int get() = docs.values.count { it.dirty }
     val conflicts: List<String> get() = docs.filterValues { it.theirs != null }.keys.sorted()
     fun doc(key: String): Doc? = docs[key]?.value
@@ -52,13 +58,14 @@ data class Planner(
 class Repo(private val context: Context) {
     val account = Account(context)
     private val store = Store(context)
-    private var token: String? = account.readToken()
+    private val localStore = Store(context, "local-planner.db")
+    @Volatile private var token: String? = if (account.local) null else account.readToken()
     private val api = Api { token?.let { Api.Session(account.url.toHttpUrl(), it) } }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val exchange = Mutex()
     private var sending: Job? = null
 
-    private val _state = MutableStateFlow(Planner(docs = store.all(), signedIn = token != null, expired = token == null && account.userId.isNotEmpty()).withSettings())
+    private val _state = MutableStateFlow(if (account.local) localPlanner() else loginPlanner())
     val state: StateFlow<Planner> = _state.asStateFlow()
 
     private fun Planner.withSettings(): Planner = copy(settings = defaults(context).let { d ->
@@ -68,22 +75,64 @@ class Repo(private val context: Context) {
 
     fun words(id: Int, vararg args: Any): String = context.getString(id, *args)
 
+    private fun localPlanner(): Planner {
+        val docs = localStore.all()
+        val initial = if ("settings" in docs) docs else {
+            val settings = Entry(defaults(context))
+            localStore.put("settings", settings)
+            docs + ("settings" to settings)
+        }
+        return Planner(docs = initial, local = true).withSettings()
+    }
+
+    private fun loginPlanner() = Planner(docs = store.all(), signedIn = token != null,
+        expired = token == null && account.userId.isNotEmpty()).withSettings()
+
+    /** Only the login screen switches stores. No local document becomes an outgoing edit. */
+    suspend fun openLocal() = exchange.withLock {
+        if (token != null || state.value.local) return@withLock
+        val next = localPlanner()
+        SyncWorker.stop(context)
+        _me.value = obj()
+        _announcement.value = null
+        _events.value = emptyMap()
+        fetched.clear()
+        account.local = true
+        _state.value = next
+    }
+
+    @Synchronized fun leaveLocal() {
+        if (!state.value.local) return
+        account.local = false
+        _state.value = loginPlanner()
+    }
+
+    val displayName: String get() = if (state.value.local) state.value.settings.str("localName").orEmpty() else account.name
+
+    @Synchronized fun importLocal(docs: List<Doc>) {
+        check(state.value.local)
+        val changes = docs.associate { it.str("key")!! to Entry(it.child("value")!!) }
+        localStore.putAll(changes)
+        _state.update { it.copy(docs = it.docs + changes).withSettings() }
+    }
+
     // ---- documents ----
 
     @Synchronized private fun set(key: String, e: Entry) {
-        store.put(key, e)
+        if (state.value.local) localStore.put(key, e) else store.put(key, e)
         _state.update { s -> s.copy(docs = s.docs + (key to e)).let { if (key == "settings") it.withSettings() else it } }
     }
 
-    /** Changes a document here and sends it soon. Returns it as it is now. */
+    /** Persist immediately. Only a signed-in account queues a server update. */
     @Synchronized fun edit(key: String, change: (Doc) -> Doc): Doc {
         val s = _state.value
         val e = s.docs[key] ?: Entry(null)
         val from = e.value ?: emptyFor(key)
+        if (!s.available) return from
         val next = change(if (key.startsWith("day:")) placeRepeats(from, key.drop(4), s.settings, s.today) ?: from else from)
         if (same(from, next)) return from
-        set(key, e.copy(value = next, dirty = true, base = if (e.dirty) e.base else from))
-        send()
+        set(key, s.edited(e, from, next))
+        if (s.signedIn) send()
         return next
     }
     fun editDay(date: String, change: (Doc) -> Doc) = edit("day:$date", change)
@@ -143,7 +192,7 @@ class Repo(private val context: Context) {
     fun syncSoon() { if (token != null) scope.launch { sync() } }
 
     /** Sends what is waiting, then brings the recent and coming days. False when it should be tried again. */
-    suspend fun sync(): Boolean = (push() && pull()).also { if (it) refreshMe() }
+    suspend fun sync(): Boolean = if (state.value.local) true else (push() && pull()).also { if (it) refreshMe() }
 
     private suspend fun push(): Boolean = guarded {
         var refused: Refused? = null
@@ -187,9 +236,10 @@ class Repo(private val context: Context) {
 
     /** Whatever is no document: the account, friends, calendars, the server. Throws Refused or IOException. */
     suspend fun call(path: String, method: String = "GET", body: JsonObject? = null, query: Map<String, String> = emptyMap()): kotlinx.serialization.json.JsonElement = try {
+        if (state.value.local) throw java.io.IOException("Local planner")
         api.signed(path, method, body, query)
     } catch (x: Refused) {
-        if (x.status == 401 && x.code == "signed-out") { token = null; account.dropToken(); _state.update { it.copy(signedIn = false, expired = true) } }
+        if (!state.value.local && x.status == 401 && x.code == "signed-out") { token = null; account.dropToken(); _state.update { it.copy(signedIn = false, expired = true) } }
         throw x
     }
     suspend fun file(path: String, upload: ByteArray? = null): ByteArray = api.file(path, upload)
@@ -210,7 +260,9 @@ class Repo(private val context: Context) {
     private val _me = MutableStateFlow(obj())
     val me: StateFlow<JsonObject> = _me.asStateFlow()
     suspend fun refreshMe() {
+        if (token == null) return
         val s = runCatching { api.signed("api/auth/state") as? JsonObject }.getOrNull() ?: return
+        if (token == null) return
         _me.value = (s.child("user") ?: obj()).with("attention" to s.int("attention"), "mail" to s.bool("mail"), "policy" to s.str("policy"))
         s.child("user")?.let { account.rename(it.str("name").orEmpty(), it.str("email").orEmpty()) }
         val text = s.child("announcement")?.takeIf { a -> a.str("until")?.let { (millis(it) ?: Long.MAX_VALUE) > System.currentTimeMillis() } != false }?.str("text")
@@ -241,7 +293,7 @@ class Repo(private val context: Context) {
                 if (e.start < dayStart) out[addDays(date, -1)]?.add(e.with("start" to e.start + 1440, "end" to minOf(dayStart, e.end) + 1440))
                 if (e.end > dayStart) out[date]?.add(e.with("start" to maxOf(dayStart, e.start)))
             }
-            _events.update { it + out }
+            if (token != null) _events.update { it + out }
         }
     }
 
@@ -295,8 +347,10 @@ class Repo(private val context: Context) {
     suspend fun login2fa(url: HttpUrl, ticket: String, code: String) = api.login2fa(url, ticket, code)
 
     suspend fun signIn(url: HttpUrl, newToken: String) {
+        if (state.value.local) throw Refused(401, "signed-out")
         val user = api.user(url, newToken) ?: throw Refused(401, "wrong")
         exchange.withLock {
+            if (state.value.local) throw Refused(401, "signed-out")
             // unsent edits belong to the account they were made on
             if (account.userId.isNotEmpty() && (account.userId != user.id || account.url != url.toString())) wipe()
             account.save(url.toString(), user.str("email").orEmpty(), user.str("name").orEmpty(), user.id, newToken)
@@ -309,6 +363,7 @@ class Repo(private val context: Context) {
 
     /** Signs out and removes everything of the account from this phone. */
     suspend fun signOut() {
+        if (state.value.local) return leaveLocal()
         sending?.cancel()
         runCatching { api.logout() }
         exchange.withLock {

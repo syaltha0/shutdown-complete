@@ -96,6 +96,7 @@ import kotlin.math.ceil
 
 /** What the server answers to a question that is no document; null while it is asked and when it cannot be reached. */
 @Composable fun rememberCall(ui: Ui, path: String, query: Map<String, String> = emptyMap(), again: Int = 0): JsonElement? {
+    if (ui.planner.local) return null
     var answer by remember(path, query) { mutableStateOf<JsonElement?>(null) }
     LaunchedEffect(path, query, again) { try { answer = ui.repo.call(path, query = query) } catch (_: Refused) {} catch (_: IOException) {} }
     return answer

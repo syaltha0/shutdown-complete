@@ -337,7 +337,7 @@ import java.time.LocalDateTime
     val context = LocalContext.current
     val days = weekDays(id, ui.weekStart)
     val before = weekDays(addWeeks(id, -1), ui.weekStart)
-    val r = rememberCall(ui, "api/review/$id") as? JsonObject
+    val r = if (ui.planner.local) ui.planner.localReview(days) else rememberCall(ui, "api/review/$id") as? JsonObject
     NeedDays(ui, before[0], days[6])
     LaunchedEffect(id) { ui.repo.need("week:$id") }
     val get = { d: String -> ui.planner.doc("day:$d") }
@@ -381,7 +381,7 @@ import java.time.LocalDateTime
         if (notes.isNotEmpty()) Card(title = stringResource(R.string.w_review_focusNotes)) { notes.forEach { (d, n) -> Line(n.str("note").orEmpty(), "${dateText(context, d, "EEE")} · ${n.str("label").orEmpty()}") } }
         Card {
             Field(week.str("experiment").orEmpty(), { t -> ui.repo.edit("week:$id") { it.with("experiment" to t) } }, stringResource(R.string.w_experiment_label))
-            if (r?.flag("mail") == true) SwitchRow(stringResource(R.string.w_review_mailMe), ui.settings.flag("weeklyMail"), { ui.saveSettings("weeklyMail" to it) }) else if (r != null) Small(stringResource(R.string.w_review_noMail), Modifier.padding(top = 10.dp))
+            if (r?.flag("mail") == true) SwitchRow(stringResource(R.string.w_review_mailMe), ui.settings.flag("weeklyMail"), { ui.saveSettings("weeklyMail" to it) }) else if (r != null && !ui.planner.local) Small(stringResource(R.string.w_review_noMail), Modifier.padding(top = 10.dp))
         }
     }
 }

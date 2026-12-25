@@ -42,7 +42,7 @@ class App : Application() {
         if (repo.state.value.signedIn) SyncWorker.regularly(this)
         // whatever changed a document (this screen, another device, a widget), the alarms and the widget follow
         scope.launch {
-            repo.state.distinctUntilChanged { a, b -> a.docs === b.docs && a.signedIn == b.signedIn }.debounce(250).collect {
+            repo.state.distinctUntilChanged { a, b -> a.docs === b.docs && a.available == b.available }.debounce(250).collect {
                 Alarms.refresh(this@App)
                 PlanWidget().updateAll(this@App)
             }
@@ -60,6 +60,7 @@ val Context.repo: Repo get() = (applicationContext as App).repo
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val repo = applicationContext.repo
+        if (repo.state.value.local) return Result.success()
         val done = repo.sync()
         Alarms.refresh(applicationContext)
         // an edit made while this ran did not queue another run

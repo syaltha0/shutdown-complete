@@ -106,7 +106,7 @@ fun billsCsv(context: Context, doc: JsonObject): String = csv(listOf(head(contex
 /** Classes brought into the weekly schedule from a calendar file or a pasted timetable, each looked over first. */
 @Composable fun TimetableSheet(ui: Ui, onClose: () -> Unit) {
     val context = LocalContext.current
-    var pasted by remember { mutableStateOf(false) }
+    var pasted by remember { mutableStateOf(ui.planner.local) }
     var text by remember { mutableStateOf("") }
     var slots by remember { mutableStateOf<List<Slot>?>(null) }
     var out by remember { mutableStateOf(emptySet<Int>()) }
@@ -119,7 +119,7 @@ fun billsCsv(context: Context, doc: JsonObject): String = csv(listOf(head(contex
         }
     }
     Sheet(onClose, stringResource(R.string.w_schedImport_title)) {
-        Segments(listOf(false to stringResource(R.string.w_schedImport_fromFile), true to stringResource(R.string.w_schedImport_fromText)), pasted, { pasted = it; slots = null })
+        if (!ui.planner.local) Segments(listOf(false to stringResource(R.string.w_schedImport_fromFile), true to stringResource(R.string.w_schedImport_fromText)), pasted, { pasted = it; slots = null })
         if (pasted) {
             Field(text, { text = it; if (it.isBlank()) slots = null else show(readTimetable(it)) }, stringResource(R.string.w_schedImport_textLabel), lines = 5, placeholder = stringResource(R.string.w_schedImport_textPh))
             Small(stringResource(R.string.w_schedImport_textHint))

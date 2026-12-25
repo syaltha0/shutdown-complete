@@ -61,13 +61,13 @@ object Alarms {
 
     private fun next(context: Context, from: LocalDateTime, to: LocalDateTime): List<Reminder> {
         val s = context.repo.state.value
-        return if (!s.signedIn) emptyList() else reminders(from, to, s.settings, if (featureOn(s.settings, "inbox")) s.inbox else null, s::day, s::doc)
+        return if (!s.available) emptyList() else reminders(from, to, s.settings, if (featureOn(s.settings, "inbox")) s.inbox else null, s::day, s::doc)
     }
 
     /** Sets the timer's end and the next reminder, and keeps the timer's notification true. */
     @Synchronized fun refresh(context: Context) {
         val s = context.repo.state.value
-        val a = activeFocus(s.doc("day:${s.focusDay}"))?.takeIf { s.signedIn }
+        val a = activeFocus(s.doc("day:${s.focusDay}"))?.takeIf { s.available }
         val end = a?.let(::phaseEnd)
         if (a != null && end != null && end <= System.currentTimeMillis() && ended(context, a)) return refresh(context)
         set(context, FOCUS, end)

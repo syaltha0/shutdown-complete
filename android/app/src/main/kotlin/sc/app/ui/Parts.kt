@@ -82,7 +82,7 @@ class Ui(val repo: Repo, val planner: Planner, private val nav: Nav, private val
     val thisWeek: String get() = weekOf(today, weekStart)
     val deep: Boolean get() = nav.stack.size > 1
 
-    fun on(feature: String) = featureOn(settings, feature)
+    fun on(feature: String) = !(planner.local && feature == "friends") && featureOn(settings, feature)
     fun go(route: String) = nav.go(route)
     /** Another day, week… of the screen that is open: no step back to each of them. */
     fun swap(route: String) = nav.swap(route)
@@ -116,7 +116,7 @@ fun Modifier.swipe(back: () -> Unit, on: () -> Unit): Modifier = composed {
 @Composable fun Screen(ui: Ui, title: String, sub: String? = null, actions: @Composable RowScope.() -> Unit = {}, swipe: Pair<() -> Unit, () -> Unit>? = null, scroll: ScrollState? = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
     var pulling by remember { mutableStateOf(false) }
     LaunchedEffect(pulling, ui.planner.link) { if (pulling) { delay(700); if (ui.planner.link != Link.Working) pulling = false } }
-    PullToRefreshBox(pulling, { pulling = true; ui.repo.syncSoon() }, Modifier.fillMaxSize()) {
+    val body: @Composable BoxScope.() -> Unit = {
         Column(Modifier.fillMaxSize().then(if (swipe != null) Modifier.swipe(swipe.first, swipe.second) else Modifier).then(if (scroll != null) Modifier.verticalScroll(scroll) else Modifier).padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (ui.deep) Tool(Icons.Left, stringResource(R.string.back), ui::back, modifier = Modifier.offset(x = (-12).dp))
@@ -142,6 +142,8 @@ fun Modifier.swipe(back: () -> Unit, on: () -> Unit): Modifier = composed {
             }
         }
     }
+    if (ui.planner.local) Box(Modifier.fillMaxSize(), content = body)
+    else PullToRefreshBox(pulling, { pulling = true; ui.repo.syncSoon() }, Modifier.fillMaxSize(), content = body)
 }
 
 @Composable fun Tool(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, tint: Color = ink.text) =

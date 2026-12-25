@@ -204,4 +204,11 @@
     <string name="confirm_code_title">Two-step verification</string>
     <string name="confirm_code">Verify</string>
     <string name="passkey_browser">Opens the browser; the key then works there and for this app.</string>
+    <string name="local_start">Use on this device</string>
+    <string name="local_hint">No account, sync or automatic backup. Uninstalling the app deletes local plans.</string>
+    <string name="local_title">On this device</string>
+    <string name="local_detail">Your plans stay on this device. Switching to a server keeps them separate. Choose “Use on this device” to return.</string>
+    <string name="local_connect">Connect to a server</string>
+    <string name="local_switch_hint">Local plans are not uploaded. You can return to them from the sign-in screen.</string>
+    <string name="local_switch">Use a server</string>
 </resources>

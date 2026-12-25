@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(style, style)
             }
             // the account's language wins once it is known, as on the web
-            val lang = planner.settings.str("lang")?.takeIf { planner.signedIn }
+            val lang = planner.settings.str("lang")?.takeIf { planner.available }
             LaunchedEffect(lang) { if (lang != null && Look.setLanguage(this@MainActivity, lang)) recreate() }
             val s = planner.settings
             PlannerTheme(theme, s.str("accent"), s.str("textSize"), s.str("density") == "compact") { Root(repo, planner, request, code, { code = null }) { request = null } }
@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun Root(repo: Repo, planner: Planner, request: Pair<String, String>?, code: String?, onCode: () -> Unit, onTaken: () -> Unit) {
-    if (!planner.signedIn) return Surface(Modifier.fillMaxSize(), color = ink.ground) { Login(repo, planner.expired, code, onCode) }
+    if (!planner.available) return Surface(Modifier.fillMaxSize(), color = ink.ground) { Login(repo, planner.expired, code, onCode) }
     val s = planner.settings
     val nav = rememberSaveable(saver = Nav.Saver) { Nav(listOf(if (s.str("startScreen") == "day") "day" else "home")) }
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
     }
     // while the planner is on screen, what other devices change shows up by itself
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { repo.syncSoon(); delay(60_000) } } }
+    LaunchedEffect(owner, planner.local) { if (!planner.local) owner.repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { repo.syncSoon(); delay(60_000) } } }
     BackHandler(nav.stack.size > 1 || nav.route != "home") { nav.back() }
 
     // a new account sets up its days first; an account that took the web's tour never sees this

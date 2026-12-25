@@ -54,7 +54,7 @@ private val USES = listOf(
     val s = ui.settings
     val again = s.flag("setupAgain")
     var step by rememberSaveable { mutableIntStateOf(0) }
-    var name by rememberSaveable { mutableStateOf(ui.repo.account.name) }
+    var name by rememberSaveable { mutableStateOf(ui.repo.displayName) }
     var uses by rememberSaveable { mutableStateOf(s.child("profile")?.strings("uses").orEmpty()) }
     var start by rememberSaveable { mutableIntStateOf(s.int("startHour") ?: 9) }
     var end by rememberSaveable { mutableIntStateOf(s.int("endHour") ?: 17) }
@@ -64,9 +64,10 @@ private val USES = listOf(
 
     fun finish(skip: Boolean) {
         val called = name.trim()
-        if (!skip && called.isNotEmpty() && called != ui.repo.account.name) ui.attempt(context, { true }) { ui.repo.call("api/account", "PATCH", obj("name" to called)); ui.repo.refreshMe() }
+        if (!ui.planner.local && !skip && called.isNotEmpty() && called != ui.repo.displayName) ui.attempt(context, { true }) { ui.repo.call("api/account", "PATCH", obj("name" to called)); ui.repo.refreshMe() }
         ui.repo.edit("settings") { old ->
-            val base = old.with("setupDone" to true, "tourDone" to true, "setupAgain" to false, "setupAt" to if (again) old["setupAt"] else ui.today, "lang" to (old.str("lang") ?: locale(context).language))
+            val profile = if (ui.planner.local && !skip) old.with("localName" to called) else old
+            val base = profile.with("setupDone" to true, "tourDone" to true, "setupAgain" to false, "setupAt" to if (again) old["setupAt"] else ui.today, "lang" to (old.str("lang") ?: locale(context).language))
             if (skip) return@edit base
             var features: JsonObject = if (again) old.child("features") ?: obj() else obj().patch(FEATURE_IDS.associateWith { it in setOf("inbox", "habits", "metrics") })
             USES.filter { it.id in uses }.forEach { features = withPreset(features, it.preset) }

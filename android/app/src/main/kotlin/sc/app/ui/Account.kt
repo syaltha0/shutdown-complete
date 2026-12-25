@@ -217,7 +217,16 @@ import java.util.TimeZone
             }
             error?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, color = ink.negative) }
             Primary(stringResource(action), ::submit, Modifier.fillMaxWidth(), enabled = !busy && ready)
-            if (!checking && !challenge && mode == "in") {
+            if (checking) {
+                androidx.compose.material3.HorizontalDivider(color = ink.border)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Secondary(stringResource(R.string.local_start), {
+                        busy = true
+                        scope.launch { try { repo.openLocal() } finally { busy = false } }
+                    }, Modifier.fillMaxWidth(), enabled = !busy)
+                    Small(stringResource(R.string.local_hint))
+                }
+            } else if (!challenge && mode == "in") {
                 Secondary(stringResource(R.string.w_signInWithPasskey), ::browser, Modifier.fillMaxWidth(), enabled = !busy)
                 if (!expired) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Quiet(stringResource(R.string.w_auth_register), { password.edit { replace(0, length, "") }; mode = "new"; error = null; told = null }, enabled = !busy)

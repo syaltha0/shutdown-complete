@@ -65,7 +65,7 @@ private fun layoutOf(settings: JsonObject): List<JsonObject> = settings.child("h
     LaunchedEffect(today) { ui.repo.needEvents(today, addDays(today, 14)) }
     val cards = layoutOf(ui.settings).filter { !it.flag("hidden") }.mapNotNull { c -> HomeCard.entries.find { it.id == c.id && it.feature(ui.settings) }?.let { it to (c.child("options") ?: obj()) } }
     val hour = LocalDateTime.now().hour
-    val name = ui.repo.account.name.substringBefore(' ')
+    val name = ui.repo.displayName.substringBefore(' ')
     val greeting = stringResource(if (hour < 5 || hour >= 18) R.string.good_evening else if (hour < 12) R.string.good_morning else R.string.good_afternoon)
     Screen(ui, if (name.isEmpty()) greeting else "$greeting, $name", dateText(context, today, "EEEEdMMMM"), actions = {
         Tool(Icons.Search, stringResource(R.string.w_historySearch_title), { ui.go("search") })
@@ -436,7 +436,11 @@ private val KINDS_FOUND = listOf("day-note" to R.string.w_historySearch_kinds_da
     var asked by remember { mutableStateOf("") }
     val searching = query.trim().length >= 2
     LaunchedEffect(query) { kotlinx.coroutines.delay(220); asked = if (searching) query.trim() else "" }
-    val answer = if (asked.isEmpty()) null else rememberCall(ui, "api/search", mapOf("q" to asked)) as? JsonArray
+    val answer = if (asked.isEmpty()) null else if (ui.planner.local) {
+        produceState<JsonArray?>(null, asked, ui.planner.docs) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ui.planner.localSearch(asked) }
+        }.value
+    } else rememberCall(ui, "api/search", mapOf("q" to asked)) as? JsonArray
     val found = answer?.filterIsInstance<JsonObject>().orEmpty().distinctBy { Triple(it["key"], it["kind"], it["title"]) }.filter { r -> r.str("kind").let { it !in setOf("grades", "routines", "bills") || ui.on(it!!) } }
     fun dateOf(d: String): String = when { d.length == 10 -> dateText(context, d, "EEEEdMMMMy"); "-W" in d -> "${context.getString(R.string.w_weekN, weekNumber(d))}, ${d.take(4)}"; "-Q" in d -> quarterName(context, d); d.length == 7 -> dateText(context, "$d-01", "LLLLy"); else -> d }
     Screen(ui, stringResource(R.string.w_historySearch_title)) {

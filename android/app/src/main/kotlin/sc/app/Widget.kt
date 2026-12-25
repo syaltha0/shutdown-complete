@@ -76,7 +76,7 @@ class PlanWidget : GlanceAppWidget() {
                 Text(dateText(context, planner.today, "EEEEdMMMM"), GlanceModifier.defaultWeight(), TextStyle(Words, 15.sp, FontWeight.Medium), maxLines = 1)
                 Image(ImageProvider(R.drawable.ic_plus), context.getString(R.string.add_task), GlanceModifier.size(36.dp).background(Words).cornerRadius(12.dp).padding(7.dp).clickable(open(context, "add")), colorFilter = ColorFilter.tint(Surface))
             }
-            if (!planner.signedIn) { Text(context.getString(R.string.widget_signed_out), style = TextStyle(Faint, 14.sp)); return@Column }
+            if (!planner.available) { Text(context.getString(R.string.widget_signed_out), style = TextStyle(Faint, 14.sp)); return@Column }
             val day = planner.day(planner.today)
             val now = minuteOf(LocalDateTime.now(), planner.today)
             val blocks = activeBlocks(day).filter { (it.int("end") ?: 0) > now }

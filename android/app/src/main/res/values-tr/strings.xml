@@ -203,4 +203,11 @@
     <string name="confirm_code_title">İki adımlı doğrulama</string>
     <string name="confirm_code">Doğrula</string>
     <string name="passkey_browser">Tarayıcı açılır; anahtar orada ve bu uygulamada çalışır.</string>
+    <string name="local_start">Bu cihazda kullan</string>
+    <string name="local_hint">Hesap gerekmez. Eşitleme ve otomatik yedekleme yok. Uygulamayı kaldırırsan yerel planların silinir.</string>
+    <string name="local_title">Bu cihazda</string>
+    <string name="local_detail">Planların yalnızca bu cihazda saklanır. Sunucuya geçsen de burada kalır. Geri dönmek için giriş ekranında “Bu cihazda kullan”ı seç.</string>
+    <string name="local_connect">Sunucuya bağlan</string>
+    <string name="local_switch_hint">Yerel planların sunucuya yüklenmez. Giriş ekranından planlarına geri dönebilirsin.</string>
+    <string name="local_switch">Sunucuya geç</string>
 </resources>

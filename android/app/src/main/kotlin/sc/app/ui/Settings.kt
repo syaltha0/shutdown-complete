@@ -40,6 +40,7 @@ const val SOURCE = "https://github.com/syaltha0/shutdown-complete"
 
 /** The settings: one list that leads to a screen for each group. The address is "settings", then the group. */
 @Composable fun Settings(ui: Ui, route: String) {
+    if (ui.planner.local && route.substringAfterLast('/') in setOf("account", "server", "calendars", "apps")) return Hub(ui)
     when (route.substringAfter('/', if (route == "settings") "" else route)) {
         "appearance", "personalize" -> Screen(ui, stringResource(R.string.w_personalize_appearance)) { Appearance(ui) }
         "navigation" -> Screen(ui, stringResource(R.string.w_personalize_navigation)) { Navigation(ui) }
@@ -62,7 +63,15 @@ const val SOURCE = "https://github.com/syaltha0/shutdown-complete"
     val me by ui.repo.me.collectAsStateWithLifecycle()
     val account = ui.repo.account
     Screen(ui, stringResource(R.string.w_nav_settings)) {
-        Card(onClick = { ui.go("account") }) {
+        if (ui.planner.local) {
+            var switching by remember { mutableStateOf(false) }
+            Card(title = stringResource(R.string.local_title)) {
+                Muted(stringResource(R.string.local_detail))
+                Secondary(stringResource(R.string.local_connect), { switching = true }, Modifier.fillMaxWidth().padding(top = 12.dp))
+            }
+            if (switching) Confirm(stringResource(R.string.local_connect), stringResource(R.string.local_switch_hint),
+                stringResource(R.string.local_switch), false, { switching = false }) { ui.repo.leaveLocal() }
+        } else Card(onClick = { ui.go("account") }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val name = account.name.ifEmpty { account.email }
                 Box(Modifier.size(52.dp).clip(CircleShape).background(ink.primary), contentAlignment = Alignment.Center) { Text(name.take(1).uppercase(), color = ink.onPrimary, style = MaterialTheme.typography.titleLarge) }
@@ -70,7 +79,7 @@ const val SOURCE = "https://github.com/syaltha0/shutdown-complete"
                 Icon(Icons.Right, null, tint = ink.muted)
             }
         }
-        SyncCard(ui)
+        if (!ui.planner.local) SyncCard(ui)
         fun to(part: String) = { ui.go("settings/$part") }
         Card(title = stringResource(R.string.w_personalize_title)) {
             Line(stringResource(R.string.w_personalize_appearance), icon = Icons.Star, onClick = to("appearance"))
@@ -83,10 +92,10 @@ const val SOURCE = "https://github.com/syaltha0/shutdown-complete"
             Line(stringResource(R.string.w_notif_title), icon = Icons.Sound, onClick = to("notifications"))
             Line(stringResource(R.string.w_settingsSuggestions_tasks), icon = Icons.Tasks, onClick = to("tasks"))
             Line(stringResource(R.string.w_scheduleTitle), icon = Icons.Routines, onClick = to("schedule"))
-            Line(stringResource(R.string.w_plannerGroups_calendars), icon = Icons.Month, onClick = to("calendars"))
+            if (!ui.planner.local) Line(stringResource(R.string.w_plannerGroups_calendars), icon = Icons.Month, onClick = to("calendars"))
             Line(stringResource(R.string.w_plannerGroups_data), icon = Icons.Share, onClick = to("data"))
         }
-        Card {
+        if (!ui.planner.local) Card {
             Line(stringResource(R.string.w_settingGroups_apps), icon = Icons.Revise, onClick = to("apps"))
             if (me.flag("isAdmin")) Line(stringResource(R.string.w_auth_tabServer), icon = Icons.Metrics, trailing = me.int("attention")?.takeIf { it > 0 }?.toString(), onClick = { ui.go("server") })
         }
@@ -329,7 +338,7 @@ fun withPreset(features: JsonObject?, preset: String): JsonObject = (features ?:
         Card(title = stringResource(words.first)) {
             Small(stringResource(words.second))
             PRESETS[id]?.let { (name, all) -> if (all.any { !ui.on(it) }) Secondary(stringResource(name), { ui.saveSettings("features" to withPreset(ui.settings.child("features"), id)) }, Modifier.padding(top = 10.dp, bottom = 4.dp)) }
-            list.forEach { (f, n) -> SwitchRow(stringResource(n.first), ui.on(f), { on -> ui.saveSettings("features" to (ui.settings.child("features") ?: obj()).with(f to on)) }, stringResource(n.second)) }
+            list.filterNot { ui.planner.local && it.first == "friends" }.forEach { (f, n) -> SwitchRow(stringResource(n.first), ui.on(f), { on -> ui.saveSettings("features" to (ui.settings.child("features") ?: obj()).with(f to on)) }, stringResource(n.second)) }
         }
     }
 }
@@ -483,7 +492,7 @@ private val PREFERENCES = listOf("smartTaskSyntax", "newTaskPosition", "dateForm
     var focus by remember { mutableStateOf(false) }
     var resetting by remember { mutableStateOf(false) }
     var touring by remember { mutableStateOf(false) }
-    fun export(name: String, type: String, make: (List<JsonObject>, JsonObject) -> String) = ui.attempt(context) { val all = ui.repo.call("api/export").obj(); share(context, name, type, make(all.rows("docs"), all).toByteArray()) }
+    fun export(name: String, type: String, make: (List<JsonObject>, JsonObject) -> String) = ui.attempt(context) { val all = if (ui.planner.local) ui.planner.localExport() else ui.repo.call("api/export").obj(); share(context, name, type, make(all.rows("docs"), all).toByteArray()) }
     val open = rememberFile(arrayOf("application/json", "*/*")) { _, bytes ->
         val data = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(bytes.decodeToString()) as JsonObject }.getOrNull()
         val key = Regex("(day:\\d{4}-\\d{2}-\\d{2}|week:\\d{4}-W\\d{2}|month:\\d{4}-\\d{2}|quarter:\\d{4}-Q[1-4]|year:\\d{4}|[a-z]+)")
@@ -531,7 +540,7 @@ private val PREFERENCES = listOf("smartTaskSyntax", "newTaskPosition", "dateForm
             Text(stringResource(R.string.w_restoreCount, docs.size))
             Muted("${stringResource(R.string.w_restoreDates)}: " + if (days.isEmpty()) stringResource(R.string.w_restoreNoDays) else rangeText(context, days.first(), days.last()))
             Text(stringResource(R.string.w_restoreWarning), color = ink.negative)
-            Primary(stringResource(R.string.w_restoreConfirm), { restoring = null; ui.attempt(context) { ui.repo.call("api/import", "POST", data); ui.repo.syncSoon(); ui.say(context.getString(R.string.w_restoreCount, docs.size)) } }, Modifier.fillMaxWidth())
+            Primary(stringResource(R.string.w_restoreConfirm), { restoring = null; ui.attempt(context) { if (ui.planner.local) ui.repo.importLocal(docs) else { ui.repo.call("api/import", "POST", data); ui.repo.syncSoon() }; ui.say(context.getString(R.string.w_restoreCount, docs.size)) } }, Modifier.fillMaxWidth())
         }
     }
 }

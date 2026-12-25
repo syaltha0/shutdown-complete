@@ -1,11 +1,17 @@
 # Shutdown Complete for Android
 
-A native app (Kotlin, Jetpack Compose) for a planner you already run. It needs Android 8 or later. It does what the web
-client does on a phone: the overview and its cards, the day with its blocks, week, month, quarter and year, tasks,
+A native app (Kotlin, Jetpack Compose) that works on its own or with your own server. It needs Android 8 or later.
+With a server it covers the same screens as the mobile web client, including the overview and its cards, the day with its blocks, week, month, quarter and year, tasks,
 boards, focus with friends and sound, habits, metrics, countdowns and exams, grades, bills, routines, values, the time
 report, search and the shutdown, and every setting of the planner, the account and the server.
 
-- **Offline.** Every edit is kept on the phone first and sent when the server can be reached, also while the app is
+- **On this device.** Choose **Use on this device** on the first screen. No server, account, sync or automatic
+  backup is required. Your plans stay in a separate SQLite database on the phone. Uninstalling the app or clearing
+  its storage deletes them. You can export a JSON file from Settings → Data if you want a copy.
+  Connecting to a server from Settings leaves the local planner intact and uploads nothing from it.
+  To reopen it, sign out of the server and choose **Use on this device** again. Only the active planner drives
+  reminders and the widget. Shared boards, friends, calendar feeds and account management need a server.
+- **With a server.** Every edit is kept on the phone first and sent when the server can be reached, also while the app is
   closed. Edits from other devices are merged by the web client's rules; when two devices changed the same thing, you
   choose which stays.
 - **Focus timer.** The phase ends on time with the screen off, and a phase started on the web can be paused or ended
@@ -20,6 +26,7 @@ You need JDK 21 and the Android SDK (`ANDROID_HOME`, or `sdk.dir` in `local.prop
 
 ```
 ./gradlew :app:assembleDebug     # app/build/outputs/apk/debug
+./gradlew :app:testDebugUnitTest # server discovery and local planner behavior
 ./gradlew :core:test             # the planner's rules, against the web client's answers
 ```
 
