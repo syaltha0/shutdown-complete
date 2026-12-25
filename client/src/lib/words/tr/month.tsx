@@ -18,7 +18,7 @@ export const month: typeof EnglishArea = {
   addMonthGoal: 'Bu aya hedef ekle',
   datesToRemember: 'Akılda tutulacak tarihler',
   addDate: 'Ekle',
-  datePh: 'Sınav, teslim, seyahat, doğum günü',
+  datePh: 'Sınav, son başvuru, seyahat, doğum günü',
   noDates: 'Henüz tarih yok',
   dateLabel: 'Tarih', whatLabel: 'Ne',
   monthDatesLess: 'Daha az tarih göster',

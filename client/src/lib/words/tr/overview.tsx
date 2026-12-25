@@ -38,7 +38,7 @@ export const overview: typeof EnglishArea = {
     roundOpen: 'Doğrudan bugünün listesine eklenir.',
     addToday: 'Bugüne ekle', addTodayButton: 'Ekle',
     aheadAddShort: 'Tarih ekle',
-    aheadHint: 'Önümüzdeki iki haftanın sınavları, doğum günleri ve teslim tarihleri burada görünür.',
+    aheadHint: 'Önümüzdeki iki haftanın sınavları, doğum günleri ve bitiş tarihleri burada görünür.',
     openCapture: 'Görev yaz, Enter ile ekle',
     focusMinutes: (n: number) => `${n} dk`,
     focusSessions: (n: number) => `${n} oturum`,

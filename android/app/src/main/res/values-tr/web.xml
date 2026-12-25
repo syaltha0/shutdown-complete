@@ -184,7 +184,7 @@
     <string name="w_backup_upload">Dosyadan yedek getir</string>
     <string name="w_bento_ahead">Önümüzdeki 14 gün</string>
     <string name="w_bento_aheadDays">Önümüzdeki %1$s gün</string>
-    <string name="w_bento_aheadHint">Önümüzdeki iki haftanın sınavları, doğum günleri ve teslim tarihleri burada görünür.</string>
+    <string name="w_bento_aheadHint">Önümüzdeki iki haftanın sınavları, doğum günleri ve bitiş tarihleri burada görünür.</string>
     <string name="w_bento_aheadTomorrow">Yarın: ilk blok %1$s · %2$s blok</string>
     <string name="w_bento_allDone">Bugün için her şey tamam</string>
     <string name="w_bento_ended">Bugünün planı sona erdi</string>
@@ -329,10 +329,10 @@
     <string name="w_cdEditTitle">Geri sayımı değiştir</string>
     <string name="w_cdEveryYear">her yıl</string>
     <string name="w_cdFirst">Geri sayım başlat</string>
-    <string name="w_cdFirstBody">Sınav, teslim, tatil ya da doğum günü için tarih ekle. Kaç gün kaldığını her baktığında gör.</string>
+    <string name="w_cdFirstBody">Sınav, son başvuru, tatil ya da doğum günü için tarih ekle. Kaç gün kaldığını her baktığında gör.</string>
     <string name="w_cdHours">saat kaldı</string>
     <string name="w_cdKinds_birthday">Doğum günü</string>
-    <string name="w_cdKinds_due">Teslim</string>
+    <string name="w_cdKinds_due">Son gün</string>
     <string name="w_cdKinds_event">Etkinlik</string>
     <string name="w_cdKinds_exam">Sınav</string>
     <string name="w_cdKinds_trip">Tatil</string>
@@ -355,7 +355,7 @@
     <string name="w_dailyAverage">Günlük ortalama</string>
     <string name="w_dailyMetrics">Günlük metrikler</string>
     <string name="w_dateLabel">Tarih</string>
-    <string name="w_datePh">Sınav, teslim, seyahat, doğum günü</string>
+    <string name="w_datePh">Sınav, son başvuru, seyahat, doğum günü</string>
     <string name="w_datesToRemember">Akılda tutulacak tarihler</string>
     <string name="w_dav_apiScopeCapture">Yakala (görev ekle)</string>
     <string name="w_dav_apiScopeCaptureShort">yakala</string>
@@ -437,7 +437,7 @@
     <string name="w_deep">Derin</string>
     <string name="w_deepDone">Planlanan derin odak süresinin %%%1$s kadarı gerçekleşti (%2$s / %3$s).</string>
     <string name="w_defaultTaskReminder">Saatli görevler için varsayılan hatırlatma</string>
-    <string name="w_defaultTaskReminderAbout">Göreve teslim saati ekleyince hatırlatma kurulur. Hatırlatmayı her görev için değiştirebilirsin.</string>
+    <string name="w_defaultTaskReminderAbout">Göreve bitiş saati ekleyince hatırlatma kurulur. Hatırlatmayı her görev için değiştirebilirsin.</string>
     <string name="w_defaults_metrics_exercise_name">Spor</string>
     <string name="w_defaults_metrics_exercise_unit"></string>
     <string name="w_defaults_metrics_journal_name">Günlük yaz</string>
@@ -536,7 +536,7 @@
     <string name="w_featureNames_habits_0">Alışkanlıklar</string>
     <string name="w_featureNames_habits_1">Günlük alışkanlıklarını ay boyunca bir tabloda işaretle.</string>
     <string name="w_featureNames_inbox_0">Görevler</string>
-    <string name="w_featureNames_inbox_1">Yapılacak işlerin listeleri: teslim tarihleri, öncelikler, alt görevler, tekrarlanan görevler.</string>
+    <string name="w_featureNames_inbox_1">Yapılacak işlerin listeleri: bitiş tarihleri, öncelikler, alt görevler, tekrarlanan görevler.</string>
     <string name="w_featureNames_longTerm_0">Uzun vadeli planlar</string>
     <string name="w_featureNames_longTerm_1">Ay, çeyrek ve yıl.</string>
     <string name="w_featureNames_metrics_0">Metrikler</string>
@@ -883,7 +883,7 @@
     <string name="w_kbDeleteProject">Projeyi sil</string>
     <string name="w_kbDescription">Açıklama</string>
     <string name="w_kbDescriptionPh">Ne olduğu, bağlantılar, bitince neye benzeyeceği</string>
-    <string name="w_kbDueDate">Teslim tarihi</string>
+    <string name="w_kbDueDate">Bitiş tarihi</string>
     <string name="w_kbDuplicate">Kopyala</string>
     <string name="w_kbDuplicated">Aynı listeye kopyalandı.</string>
     <string name="w_kbEditProject">Projeyi düzenle</string>
@@ -936,7 +936,7 @@
     <string name="w_kbShow_all">Tümü</string>
     <string name="w_kbShow_personal">Kişisel</string>
     <string name="w_kbShow_team">Takım</string>
-    <string name="w_kbSoon">Yaklaşan teslimler</string>
+    <string name="w_kbSoon">Bitişi yaklaşanlar</string>
     <string name="w_kbSort">Sıra</string>
     <string name="w_kbSorts_created">En yeni</string>
     <string name="w_kbSorts_name">Ad</string>
@@ -1041,7 +1041,7 @@
     <string name="w_monthDatesMore">+%1$s daha</string>
     <string name="w_monthNotes">Ayın notları</string>
     <string name="w_monthNotesPh">Bu ay neyle ilgili, neyi korumalı, neyi bırakmalı</string>
-    <string name="w_morningTasks_about">Sabah bildirimine bugün teslimi olan görevlerin sayısını ekler.</string>
+    <string name="w_morningTasks_about">Sabah bildirimine bugün bitecek görevlerin sayısını ekler.</string>
     <string name="w_morningTasks_label">Bugün yapılacak görevleri ekle</string>
     <string name="w_mustDeliver">Bu haftanın amacı</string>
     <string name="w_mustDeliverMonth">Bu ayın amacı</string>
@@ -1141,7 +1141,7 @@
     <string name="w_personalize_pageViews_projectSort_0">Proje sırası</string>
     <string name="w_personalize_pageViews_projectSort_1">Panolar sayfasında projelerin hangi sırada görüneceğini seç.</string>
     <string name="w_personalize_pageViews_taskSortLabels_created">En yeni</string>
-    <string name="w_personalize_pageViews_taskSortLabels_due">Teslim</string>
+    <string name="w_personalize_pageViews_taskSortLabels_due">Bitiş</string>
     <string name="w_personalize_pageViews_taskSortLabels_manual">Kendi sıran</string>
     <string name="w_personalize_pageViews_taskSortLabels_priority">Öncelik</string>
     <string name="w_personalize_pageViews_taskSortLabels_start">Başlangıç</string>
@@ -1655,7 +1655,7 @@
     <string name="w_tkChooseDay">Belirli bir güne koy</string>
     <string name="w_tkColour">Renk</string>
     <string name="w_tkCreated">%1$s yazıldı</string>
-    <string name="w_tkDatedN">%1$s görevin teslim tarihi değişti</string>
+    <string name="w_tkDatedN">%1$s görevin bitiş tarihi değişti</string>
     <string name="w_tkDecisionApply">Kararları uygula</string>
     <string name="w_tkDeferred">Bu görev 3 kez ertelendi:</string>
     <string name="w_tkDeleteAll">Sil</string>
@@ -1672,12 +1672,12 @@
     <string name="w_tkEmpty_important">Burada görmek için bir görevi yıldızla.</string>
     <string name="w_tkEmpty_list">Bu liste boş. Yukarıya bir görev yaz.</string>
     <string name="w_tkEmpty_someday">Bir gün yapmak üzere ayrılmış görev yok.</string>
-    <string name="w_tkEmpty_today">Bugün başlayacak veya teslim edilecek görev yok.</string>
-    <string name="w_tkEmpty_week">Önümüzdeki 7 günde teslim edilecek bir şey yok.</string>
+    <string name="w_tkEmpty_today">Bugün başlayacak ya da bitecek görev yok.</string>
+    <string name="w_tkEmpty_week">Önümüzdeki 7 günde bitecek bir şey yok.</string>
     <string name="w_tkEndCount">Belirli sayıda sonra</string>
     <string name="w_tkEndNever">Hiç</string>
     <string name="w_tkEndUntil">Bir tarihte</string>
-    <string name="w_tkEnds">Bitiş</string>
+    <string name="w_tkEnds">Tekrarın sonu</string>
     <string name="w_tkEstimateList">%1$s listesindeki görevler tahminin %2$s katı sürdü (%3$s görev)</string>
     <string name="w_tkEstimateTag">%1$s etiketli görevler tahminin %2$s katı sürdü (%3$s görev)</string>
     <string name="w_tkEveryWord">Her</string>
@@ -1711,7 +1711,7 @@
     <string name="w_tkMovedN">%1$s görev %2$s listesine taşındı</string>
     <string name="w_tkNewList">Yeni liste</string>
     <string name="w_tkNoColour">Renk yok</string>
-    <string name="w_tkNoDue">Teslim tarihi yok</string>
+    <string name="w_tkNoDue">Bitiş tarihi yok</string>
     <string name="w_tkNoMatch">Aramaya uyan görev yok.</string>
     <string name="w_tkNotesPh">Ayrıntılar, bağlantılar, hatırlanacak her şey</string>
     <string name="w_tkPickAll">Tümünü seç</string>
@@ -1758,7 +1758,7 @@
     <string name="w_tkSmart">Ayrıntıları algıla</string>
     <string name="w_tkSortLabel">Sıralama</string>
     <string name="w_tkSorts_created">En yeni önce</string>
-    <string name="w_tkSorts_due">Teslim tarihine göre</string>
+    <string name="w_tkSorts_due">Bitiş tarihine göre</string>
     <string name="w_tkSorts_manual">Kendi sıram</string>
     <string name="w_tkSorts_priority">Önceliğe göre</string>
     <string name="w_tkSorts_start">Başlangıca göre</string>
@@ -1906,7 +1906,7 @@
     <string name="w_weekCalendar_openDay">Günü aç</string>
     <string name="w_weekN">%1$s. hafta</string>
     <string name="w_weekNotes">Haftanın notları</string>
-    <string name="w_weekNotesPh">Teslim tarihleri, beklenen şeyler, haftanın nasıl geçmesi gerektiği</string>
+    <string name="w_weekNotesPh">Bitmesi gerekenler, beklenen şeyler, haftanın nasıl geçmesi gerektiği</string>
     <string name="w_weekOfN">hafta %1$s/%2$s</string>
     <string name="w_weekPlan_allDone">Geçen hafta planlanan her şey bitti.</string>
     <string name="w_weekPlan_calendarWeek">Bu haftanın etkinlikleri</string>
@@ -2057,7 +2057,7 @@
     <plurals name="w_futureSummary"><item quantity="one">%1$s blok planlandı · %2$s derin odak</item><item quantity="other">%1$s blok planlandı · %2$s derin odak</item></plurals>
     <plurals name="w_homeCards_daysLeft"><item quantity="one">%1$s gün</item><item quantity="other">%1$s gün</item></plurals>
     <plurals name="w_kbBoardsN"><item quantity="one">%1$s pano</item><item quantity="other">%1$s pano</item></plurals>
-    <plurals name="w_kbProjectsLine"><item quantity="one">%1$s kişisel · %2$s takım projesi · bir hafta içinde %3$s kart teslim</item><item quantity="other">%1$s kişisel · %2$s takım projesi · bir hafta içinde %3$s kart teslim</item></plurals>
+    <plurals name="w_kbProjectsLine"><item quantity="one">%1$s kişisel · %2$s takım projesi · bir hafta içinde %3$s kart bitecek</item><item quantity="other">%1$s kişisel · %2$s takım projesi · bir hafta içinde %3$s kart bitecek</item></plurals>
     <plurals name="w_monthCarry_confirm"><item quantity="one">%1$s hedefi devral</item><item quantity="other">%1$s hedefi devral</item></plurals>
     <plurals name="w_monthCarry_done"><item quantity="one">%1$s hedef devralındı</item><item quantity="other">%1$s hedef devralındı</item></plurals>
     <plurals name="w_monthCarry_offer"><item quantity="one">%1$s ayından %2$s hedef</item><item quantity="other">%1$s ayından %2$s hedef</item></plurals>

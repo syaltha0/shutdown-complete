@@ -156,7 +156,7 @@ try {
   await trRules.waitFor();
   check('Matrix help opens by touch and explains both rules in Turkish',
     await trRules.getByText('Önceliği yüksek olan görevler önemlidir.').isVisible() &&
-    await trRules.getByText(/Teslim tarihi geçmiş veya iki gün içinde/).isVisible());
+    await trRules.getByText(/Bitiş tarihi geçmiş veya iki gün içinde/).isVisible());
 } finally {
   try { await browser?.close(); } finally { await srv.stop(); }
 }

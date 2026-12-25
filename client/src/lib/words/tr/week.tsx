@@ -14,7 +14,7 @@ export const week: typeof EnglishArea = {
   weeklyPlan: 'Haftalık plan',
   addToWeek: 'Bu haftanın planına ekle',
   weekNotes: 'Haftanın notları',
-  weekNotesPh: 'Teslim tarihleri, beklenen şeyler, haftanın nasıl geçmesi gerektiği',
+  weekNotesPh: 'Bitmesi gerekenler, beklenen şeyler, haftanın nasıl geçmesi gerektiği',
   theDays: 'Günler', dayCol: 'Gün', firstBlock: 'İlk blok', shutdownCol: 'Kapanış', doneShort: 'Tamam',
   seasonGoals: 'Bu çeyreğin hedefleri',
   quarterGoals: 'Çeyrek hedefleri',

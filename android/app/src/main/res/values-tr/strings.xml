@@ -38,7 +38,7 @@
     <string name="deleted">Silindi: %1$s</string>
     <string name="add_task_day">Bu güne görev ekle</string>
     <string name="no_tasks_day">Bu günde görev yok.</string>
-    <string name="from_lists">Listelerinden teslimi gelenler</string>
+    <string name="from_lists">Listelerinden bitiş günü gelenler</string>
     <string name="more_for">%1$s için işlemler</string>
     <string name="give_time">Zaman ayır</string>
     <string name="give_time_today">Bugün zaman ayır</string>
@@ -60,7 +60,7 @@
     <string name="comes_back">%1$s, %2$s günü yeniden gelecek</string>
     <string name="edit_task">Görevi düzenle</string>
     <string name="task">Görev</string>
-    <string name="due">Teslim</string>
+    <string name="due">Bitiş</string>
     <string name="none">Yok</string>
     <string name="pick_date">Tarih seç</string>
     <string name="estimate">Süre tahmini</string>
@@ -156,7 +156,7 @@
     <string name="channel_timer">Çalışan zamanlayıcı</string>
     <string name="channel_ended">Oturum ve mola bitişi</string>
     <string name="channel_reminders">Hatırlatmalar</string>
-    <string name="due_at">Teslim: %1$s</string>
+    <string name="due_at">Bitiş: %1$s</string>
     <string name="remind_morning">Gününü planla</string>
     <string name="remind_morning_text">Önündeki saatlere bir amaç ver.</string>
     <string name="remind_evening">Günü kapatma vakti</string>

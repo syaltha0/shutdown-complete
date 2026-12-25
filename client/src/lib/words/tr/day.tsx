@@ -200,7 +200,7 @@ export const day: typeof EnglishArea = {
   draftOpenTime: (time) => `${time} boş`,
   draftBusy: 'Ayrılmış',
   draftProposed: 'Önerilen',
-  draftLate: (due, delay) => `Teslim ${due} · ${delay ? `${delay} geç biter` : 'teslim tarihini geçer'}`,
+  draftLate: (due, delay) => `Bitiş ${due} · ${delay ? `${delay} geç biter` : 'bitiş tarihini geçer'}`,
   draftWhole: 'Tek blokta tut',
   draftPart: (index, count) => `Bölüm ${index}/${count}`,
   draftSummary: (placed, unplaced, finish, blocks) => {
@@ -227,7 +227,7 @@ export const day: typeof EnglishArea = {
   printPage: 'Yazdır ya da PDF olarak kaydet',
   printTitle: 'Bu günü yazdır ya da PDF olarak kaydet',
   dayMetricsLess: 'Daha az metrik göster', dayMetricsMore: (n: number) => `+${n} metrik daha`,
-  defaultTaskReminder: 'Saatli görevler için varsayılan hatırlatma', defaultTaskReminderAbout: 'Göreve teslim saati ekleyince hatırlatma kurulur. Hatırlatmayı her görev için değiştirebilirsin.',
+  defaultTaskReminder: 'Saatli görevler için varsayılan hatırlatma', defaultTaskReminderAbout: 'Göreve bitiş saati ekleyince hatırlatma kurulur. Hatırlatmayı her görev için değiştirebilirsin.',
   forecast: {
     fits: (time) => `${time} öncesine sığıyor`,
     overrun: (time, minutes) => `Bu hızla ${time} civarında, kapanıştan ${minutes} dk sonra bitirirsin`,
