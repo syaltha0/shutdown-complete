@@ -89,7 +89,7 @@ Everything else is listed in [docs/features.md](docs/features.md).
 | On your device | Support and requirements |
 | --- | --- |
 | Install as a PWA | Android: Chrome → Install app. iPhone: Safari → Share → Add to Home Screen. Use HTTPS. |
-| Android app | A native app for Android 8 and later is in [`android/`](android/README.md): the day, tasks, focus, habits and shutdown, with full offline editing, a widget and exact alarms. Build it from source. |
+| Android app | A native app for Android 8 and later is in [`android/`](android/README.md): every screen of the planner, with full offline editing, a widget and exact alarms. Build it from source. |
 | Offline | On the web, view the last loaded plan; pending changes are queued and retried when connected. This is not full offline editing. |
 | Push reminders | HTTPS, browser permission and VAPID keys are required. Keys are generated and stored by the server; set `VAPID_SUBJECT` to a contact URI and `APP_URL` to your public HTTPS address in `.env`. On iPhone, install on the Home Screen first. |
 
