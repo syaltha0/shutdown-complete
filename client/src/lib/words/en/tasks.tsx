@@ -75,6 +75,7 @@ export const tasks = {
   tkRename: 'Name', tkColour: 'Colour', tkNoColour: 'No colour', tkExportList: 'Download as CSV (TickTick format)', tkDeleteList: 'Delete the list and its tasks',
   tkListDeleted: (n: string) => `Deleted the list ${n}`,
   tkTaskLabel: 'Task', tkClose: 'Close', tkList: 'List', tkStart: 'Starts', tkDue: 'Due', tkPriority: 'Priority',
+  tkGroups: { late: 'Overdue', pinned: 'Pinned', none: 'No date' },
   tkPrios: { 0: 'None', 9: 'Low', 5: 'Medium', 1: 'High' } as Record<number, string>,
   tkProgress: 'Progress', tkRepeat: 'Repeat',
   tkRepeats: { none: 'Does not repeat', daily: 'Every day', every2: 'Every 2 days', weekdays: 'Every weekday (Mon–Fri)', weekly: 'Every week', biweekly: 'Every 2 weeks', monthly: 'Every month', yearly: 'Every year', custom: 'Every N days, weeks or months…' },

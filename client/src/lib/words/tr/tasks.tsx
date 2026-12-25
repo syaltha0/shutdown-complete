@@ -75,6 +75,7 @@ export const tasks: typeof EnglishArea = {
   tkRename: 'Ad', tkColour: 'Renk', tkNoColour: 'Renk yok', tkExportList: 'CSV olarak indir (TickTick biçimi)', tkDeleteList: 'Listeyi görevleriyle sil',
   tkListDeleted: (n) => `${n} listesi silindi`,
   tkTaskLabel: 'Görev', tkClose: 'Kapat', tkList: 'Liste', tkStart: 'Başlangıç', tkDue: 'Bitiş', tkPriority: 'Öncelik',
+  tkGroups: { late: 'Gecikenler', pinned: 'Sabitlenenler', none: 'Tarihsiz' },
   tkPrios: { 0: 'Yok', 9: 'Düşük', 5: 'Orta', 1: 'Yüksek' },
   tkProgress: 'İlerleme', tkRepeat: 'Tekrar',
   tkRepeats: { none: 'Tekrarlanmıyor', daily: 'Her gün', every2: '2 günde bir', weekdays: 'Hafta içi her gün (Pzt–Cum)', weekly: 'Her hafta', biweekly: '2 haftada bir', monthly: 'Her ay', yearly: 'Her yıl', custom: 'N günde, haftada ya da ayda bir…' },

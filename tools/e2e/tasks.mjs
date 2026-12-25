@@ -69,7 +69,7 @@ try {
   await wait(1100);
   let m = await task('Maths homework');
   check('details are saved: due, priority, tag, notes, progress, a subtask', m.due === D && m.priority === 1 && m.tags?.[0] === 'exam' && m.notes?.startsWith('Pages') && m.percent === 40 && m.steps?.[0]?.text === 'Question 1', JSON.stringify(m));
-  check('the row shows the due day, progress, subtasks, the tag and the star', await row('Maths homework').locator('.today', { hasText: 'due today' }).isVisible()
+  check('the row stands under its day and shows progress, subtasks, the tag and the star', /^Today, /.test(await row('Maths homework').evaluate((el) => { while (el && !el.classList.contains('tk-day')) el = el.previousElementSibling; return el?.textContent ?? ''; }))
     && await row('Maths homework').locator('.tk-pc').isVisible() && await row('Maths homework').getByText('0/1 subtasks').isVisible()
     && await row('Maths homework').locator('.lbl', { hasText: 'exam' }).isVisible() && await row('Maths homework').locator('.tk-star.on').isVisible());
   await shot(page, 'detail');

@@ -19,13 +19,15 @@ const LIST_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export const TINT_HEX = { blue: '#1D5FBF', green: '#2E7D32', amber: '#B45309', red: '#C4242A', grey: '#6B7280' };
 const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** The colour a client asks for, as the nearest of the lists' tints. */
+/** The colour a client asks for, as the lists' tint of its hue: a bright green is green, not the nearest grey. */
 export function nearestTint(hex) {
   const m = /^#?([0-9a-f]{6})/i.exec(hex || '');
   if (!m) return undefined;
-  const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const want = rgb(m[1]);
-  return Object.entries(TINT_HEX).map(([k, v]) => [k, rgb(v.slice(1)).reduce((n, x, i) => n + (x - want[i]) ** 2, 0)]).sort((a, b) => a[1] - b[1])[0][0];
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  const top = Math.max(r, g, b), span = top - Math.min(r, g, b);
+  if (!top || span / top < 0.25) return 'grey';
+  const hue = (60 * (top === r ? (g - b) / span : top === g ? (b - r) / span + 2 : (r - g) / span + 4) + 360) % 360;
+  return hue < 18 || hue >= 320 ? 'red' : hue < 70 ? 'amber' : hue < 170 ? 'green' : 'blue';
 }
 
 /** The properties a PROPFIND or REPORT asks for, as namespace + name (none: all we have). */

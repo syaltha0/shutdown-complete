@@ -4,6 +4,7 @@ import { uid, type Item } from '../lib/model';
 import { IconGrip, IconPlus, IconSteps, IconX } from './Icons';
 import { insertAt, offerUndo } from '../lib/undo';
 import { useListMotion } from '../lib/motion';
+import { tickOf } from '../lib/tasks';
 
 /**
  * The paper planner's checkbox rows: tick, edit in place, Enter adds the next one. A row can hold smaller steps
@@ -85,7 +86,7 @@ export function Checklist({
               onPointerDown={(e) => { if (e.button === 0) { e.preventDefault(); onGrab(it, e); } }}><IconGrip /></button>
           )}
           <input
-            type="checkbox" className="check" checked={it.done} disabled={readOnly}
+            type="checkbox" {...tickOf(T, { priority: it.priority })} checked={it.done} disabled={readOnly}
             aria-label={T.doneLabel(it.text || T.untitled)}
             onChange={(e) => set(it.id, { done: e.target.checked })}
           />

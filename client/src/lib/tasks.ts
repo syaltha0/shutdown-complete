@@ -130,8 +130,27 @@ export const PRESETS: { id: string; rule: Recur }[] = [
 export const presetOf = (r?: Recur) =>
   !r ? 'none' : PRESETS.find((p) => p.rule.every === r.every && p.rule.unit === r.unit && (p.rule.days ?? []).join() === (r.days ?? []).join())?.id ?? 'custom';
 
-/** The tick box of a task: a repeating one shows the repeat arrows, because ticking it brings the next date instead of ending it. */
-export const tickOf = (W: Words, t: Item) => t.repeat ? { className: 'check again', title: recurWords(W, t.repeat) } : { className: 'check' };
+/** The tick box of a task. Its colour is the priority; a repeating one shows the repeat arrows, because ticking it brings the next date instead of ending it. */
+export const tickOf = (W: Words, t: Pick<Item, 'priority' | 'repeat'>) => ({
+  className: `check${t.repeat ? ' again' : ''}${t.priority ? ` p${t.priority}` : ''}`,
+  title: [t.priority && `${W.tkPriority}: ${W.tkPrios[t.priority]}`, t.repeat && recurWords(W, t.repeat)].filter(Boolean).join(' · ') || undefined,
+});
+
+/** Headings for a list in order of due date: the first task of each day (or of the late, the pinned, the undated) and what stands above it. */
+export function dayHeadings(W: Words, tasks: Item[]): Map<string, string> {
+  const heads = new Map<string, string>(), now = today();
+  if (!tasks.some((t) => t.due)) return heads;
+  let last = '';
+  for (const t of tasks) {
+    const group = t.pinned ? 'pinned' : !t.due ? 'none' : t.due < now ? 'late' : t.due;
+    if (group === last) continue;
+    last = group;
+    const date: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', ...(t.due?.slice(0, 4) === now.slice(0, 4) ? {} : { year: 'numeric' }) };
+    heads.set(t.id, group === 'pinned' || group === 'none' || group === 'late' ? W.tkGroups[group]
+      : group === now ? `${W.tkViews.today}, ${fmtDay(group, date)}` : daysTo(group) === 1 ? `${W.tomorrow}, ${fmtDay(group, date)}` : fmtDay(group, { weekday: 'long', ...date }));
+  }
+  return heads;
+}
 
 /** A rule in words: "every 2 days", "every week on Mon, Thu", "every month, after it is done". */
 export function recurWords(W: Words, r: Recur): string {

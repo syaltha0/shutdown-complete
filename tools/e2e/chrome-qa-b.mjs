@@ -13,12 +13,12 @@ try {
  const page = await ctx.newPage();
  await page.goto(`${srv.url}/tasks`);
  await page.locator('#tk-new').waitFor();
- const colors = await page.locator('.tk-row.p1').evaluate(el => [getComputedStyle(el.querySelector('.check')).borderColor, getComputedStyle(el.querySelector('.tk-star')).color, getComputedStyle(el).getPropertyValue('--text').trim()]);
- assert.equal(colors[1], await page.locator('.tk-row.p1').evaluate(el => getComputedStyle(el).color));
- assert.equal(colors[0], await page.locator('.check').first().evaluate(el => { const copy=el.cloneNode(); const row=document.createElement('li'); row.className='tk-row'; row.append(copy); el.parentElement.parentElement.append(row); const color=getComputedStyle(copy).borderColor; row.remove(); return color; }));
+ const colors = await page.locator('.tk-row.p1').evaluate(el => { const probe = document.createElement('i'); probe.style.color = 'var(--prio-1)'; el.append(probe); const want = getComputedStyle(probe).color; probe.remove(); return [getComputedStyle(el.querySelector('.check')).borderColor, getComputedStyle(el.querySelector('.tk-star')).color, want]; });
+ assert.equal(colors[0], colors[2]);
+ assert.equal(colors[1], colors[2]);
  mkdirSync('reports/chrome-qa-b', {recursive:true});
  await page.screenshot({path:'reports/chrome-qa-b/priority.png'});
- console.log('PASS neutral checkbox and priority star');
+ console.log('PASS the checkbox and the star take the colour of the priority');
  await page.locator('#tk-new').fill('QA deneme yarın 9 #İş !1');
  await page.getByText('#İş listesi yok', {exact:false}).waitFor();
  await page.locator('#tk-add-help').getByRole('button', {name:'Oluştur', exact:true}).click();

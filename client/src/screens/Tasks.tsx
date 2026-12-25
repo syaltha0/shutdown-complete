@@ -6,9 +6,9 @@ import './TasksExtras.css';
 import { toDay } from './DayTaskLists';
 import { useWholeRows } from './useWholeRows';
 import { TasksRows } from './TasksRows';
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DocNotice, SaveStamp, ScreenLoading } from '../components/Common';
-import { IconBell, IconGrip, IconLink, IconMapPin, IconNotes, IconRepeat, IconSearch, IconTag, IconCaret } from '../components/Icons';
+import { IconBell, IconBlocked, IconDay, IconFilter, IconGrip, IconHourglass, IconLink, IconMapPin, IconNotes, IconOk, IconProgress, IconRepeat, IconSearch, IconSomeday, IconStar, IconTag, IconTasks, IconTrash, IconWeek, IconCaret } from '../components/Icons';
 import { Pop } from '../components/Pop';
 import { Segmented } from '../components/Segmented';
 import {  dueWords } from '../components/TaskMeta';
@@ -23,7 +23,7 @@ import { navigate } from '../lib/router';
 import { useSettings } from '../App';
 import { useListSuggestions } from '../components/useListSuggestions';
 import {
-  COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, taskDraftDetails, tickOf, type Sort, type TaskQuadrant,
+  COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, dayHeadings, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, taskDraftDetails, tickOf, type Sort, type TaskQuadrant,
 } from '../lib/tasks';
 import { assignSortOrder } from '../../../server/src/task-order.mjs';
 import { insertAt, offerUndo } from '../lib/undo';
@@ -43,6 +43,11 @@ import { TaskTemplatesDialog } from './tasks/TaskTemplates';
 import { ListsPart } from './tasks/TaskLists';
 import { Detail } from './tasks/TaskDetail';
 import { loadScreen } from '../lib/pwa';
+
+const VIEW_ICONS: Record<(typeof COLLECTIONS)[number], ReactNode> = {
+  all: <IconTasks />, today: <IconDay />, week: <IconWeek />, important: <IconStar />, current: <IconProgress />,
+  waiting: <IconHourglass />, blocked: <IconBlocked />, someday: <IconSomeday />, completed: <IconOk />,
+};
 
 const loadScheduleDraft = () => loadScreen(() => import('../components/ScheduleDraftDialog'));
 const ScheduleDraftDialog = lazy(() => loadScheduleDraft().then((m) => ({ default: m.ScheduleDraftDialog })));
@@ -515,14 +520,18 @@ function InboxTasks({ view: asked }: { view?: string }) {
     return result.status;
   };
 
+  // in order of due date the days stand as headings, so a row need not repeat its own
+  const heads = useMemo(() => sort === 'due' && !matrix && view !== 'completed' && view !== 'trash' ? dayHeadings(T, shown) : new Map<string, string>(), [T, shown, sort, matrix, view]);
+  const dayRow = (t: Item) => heads.has(t.id) ? <Fragment key={t.id}><li className="tk-day"><h3>{heads.get(t.id)}</h3></li>{row(t)}</Fragment> : row(t);
   const row = (t: Item) => {
     const list = lists.find((l) => l.id === listOf(t));
     const steps = t.steps?.length ? `${t.steps.filter((s) => s.done).length}/${t.steps.length}` : '';
     const active = isOpen(t);
     const blockers = active ? blockedBy(t, byId) : noTasks;
     const late = t.due && active && daysTo(t.due) < 0;
+    const headed = heads.size > 0 && active && !late && !t.pinned;
     return (
-      <li key={t.id} data-id={t.id} data-motion-row={t.id} className={`tk-row${t.id === openId ? ' on' : ''}${sel?.has(t.id) ? ' picked' : ''}${t.waiting ? ' waiting' : ''}${t.done ? ' done' : ''}${t.cancelled ? ' cancelled' : ''}${t.priority ? ` p${t.priority}` : ''}${drag?.t.id === t.id ? ' lifted' : ''}${drag?.over?.kind === 'row' && drag.over.id === t.id ? (drag.over.after ? ' drop-after' : ' drop-before') : ''}`}>
+      <li key={t.id} data-id={t.id} data-motion-row={t.id} className={`tk-row${t.id === openId ? ' on' : ''}${sel?.has(t.id) ? ' picked' : ''}${t.waiting ? ' waiting' : ''}${active && t.start && t.start > today() ? ' later' : ''}${t.done ? ' done' : ''}${t.cancelled ? ' cancelled' : ''}${t.priority ? ` p${t.priority}` : ''}${drag?.t.id === t.id ? ' lifted' : ''}${drag?.over?.kind === 'row' && drag.over.id === t.id ? (drag.over.after ? ' drop-after' : ' drop-before') : ''}`}>
         {matrix ? null : !active ? <span className="tk-grip" aria-hidden="true" />
           : <button type="button" className="tk-grip" aria-label={T.tkKeyboardMove(t.text)} title={T.tkDrag(t.text)}
               aria-keyshortcuts="ArrowUp ArrowDown"
@@ -553,7 +562,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
             {t.pinned && <span className="tk-pinned" role="img" aria-label={T.tkPinned}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3h6l-1 5 3 3v1h-4v5l-1 1-1-1v-5H5v-1l3-3z" /></svg></span>}
             {!isList && list && <span className="tk-in"><i className={`tk-dot c-${list.color ?? 'none'}`} />{list.name}</span>}
             {t.start && active && t.start > today() && <span>{T.tkStarts(shortDate(t.start))}</span>}
-            {t.due && <span className={late ? 'late' : !t.cancelled && t.due === today() ? 'today' : ''}>{dueWords(T, t.due)}{t.dueTime ? ` ${clockText(t.dueTime)}` : ''}</span>}
+            {t.due && headed && t.dueTime && <span>{clockText(t.dueTime)}</span>}
+            {t.due && !headed && <span className={late ? 'late' : !t.cancelled && t.due === today() ? 'today' : ''}>{dueWords(T, t.due)}{t.dueTime ? ` ${clockText(t.dueTime)}` : ''}</span>}
             {t.remind != null && t.dueTime && active && <span className="tk-has" aria-label={T.tkRemindSet}><IconBell /></span>}
             {t.repeat && <span className="tk-rep"><IconRepeat />{recurWords(T, t.repeat)}</span>}
             {steps && <span>{T.tkStepsN(steps)}</span>}
@@ -567,7 +577,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
             {t.tags?.map((g) => <span key={g} className="lbl lb-grey">{g}</span>)}
           </span>
         </button>
-        <button type="button" className={`btn ghost icon kb-star tk-star${t.priority ? ' on' : ''}`} aria-pressed={!!t.priority} aria-label={T.tkStar(t.text)}
+        <button type="button" className={`btn ghost icon kb-star tk-star${t.priority ? ' on' : ''}`} aria-pressed={!!t.priority} aria-label={T.tkStar(t.text)} title={t.priority ? `${T.tkPriority}: ${T.tkPrios[t.priority]}` : undefined}
           onClick={() => set(t.id, { priority: t.priority ? undefined : 1 })}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" /></svg>
         </button>
@@ -614,12 +624,12 @@ function InboxTasks({ view: asked }: { view?: string }) {
           <ul className="tk-views">
             {COLLECTIONS.map((v) => (
               <li key={v}><button type="button" className={target(v)} data-drop={DROPS.includes(v) ? v : undefined} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
-                <span>{T.tkViews[v]}</span><span className="num">{count(v) || ''}</span>
+                <span>{VIEW_ICONS[v]}{T.tkViews[v]}</span><span className="num">{count(v) || ''}</span>
               </button></li>
             ))}
           </ul>
-          <ul className="tk-views"><li><button type="button" aria-current={view === 'trash' ? 'page' : undefined} onClick={() => go('trash')}>{T.tkTrash}</button></li></ul><h3 className="tk-side-h">{T.tkFilters}</h3>
-          <ul className="tk-views">{savedFilters?.map((f, i) => <li key={f.id}><button type="button" aria-current={view === f.id ? 'page' : undefined} onClick={() => go(f.id)}><span>{f.name}</span><span className="num">{filterCounts?.[i] || ''}</span></button></li>)}</ul>
+          <ul className="tk-views"><li><button type="button" aria-current={view === 'trash' ? 'page' : undefined} onClick={() => go('trash')}><span><IconTrash />{T.tkTrash}</span></button></li></ul><h3 className="tk-side-h">{T.tkFilters}</h3>
+          <ul className="tk-views">{savedFilters?.map((f, i) => <li key={f.id}><button type="button" aria-current={view === f.id ? 'page' : undefined} onClick={() => go(f.id)}><span><IconFilter />{f.name}</span><span className="num">{filterCounts?.[i] || ''}</span></button></li>)}</ul>
 
           <div className="tk-filter-empty">{!doc?.filters?.length && <RoundAction title={T.tkFilterNew} hint={T.tkFilterEmptyHint} onClick={() => { setToolsOpen(false); setEditingFilter(newFilterDraft()); }} />}</div>
           <ListsPart lists={lists} view={view} count={count} go={go} doc={doc} update={update} target={target} />
@@ -760,7 +770,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
               })}
             </div>}
           </>) : <>
-          {shown.length > 0 && <TasksRows key={JSON.stringify([view, q])} items={shown} row={row} />}
+          {shown.length > 0 && <TasksRows key={JSON.stringify([view, q])} items={shown} row={dayRow} />}
           {view !== 'trash' && doc && shown.length === 0 && <div className="empty tk-empty">
             {searching ? T.tkNoMatch : T.tkEmpty[view as keyof typeof T.tkEmpty] ?? T.tkEmpty.list}
             {searching && <button type="button" className="btn ghost" onClick={() => { clearSearch(); searchInput.current?.focus(); }}>{T.historySearch.clear}</button>}

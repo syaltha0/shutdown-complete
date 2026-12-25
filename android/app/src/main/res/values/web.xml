@@ -1692,6 +1692,9 @@
     <string name="w_tkFilterStatus">Status</string>
     <string name="w_tkFilterWeek">This week</string>
     <string name="w_tkFocusedFor">%1$s focused</string>
+    <string name="w_tkGroups_late">Overdue</string>
+    <string name="w_tkGroups_none">No date</string>
+    <string name="w_tkGroups_pinned">Pinned</string>
     <string name="w_tkInAWeek">In a week</string>
     <string name="w_tkInbox">Inbox</string>
     <string name="w_tkLayout_list">List</string>

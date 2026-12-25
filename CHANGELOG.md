@@ -57,6 +57,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- A task's priority colours its tick box and star: red for high, amber for medium,
+  blue for low. Lists in order of due date stand under their days, tasks that have
+  not started yet are quieter, and the task views have icons.
 - A repeating task shows the repeat arrows in place of its tick box, so it reads as
   "comes back" before you tick it.
 - The opening screen shows the mark ticking itself off; its line of text comes

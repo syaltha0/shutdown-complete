@@ -299,6 +299,21 @@ export const IconPencil = () => (
 export const IconTag = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M3.5 4.5v5l7 7 6-6-7-7h-5z" /><circle cx="7" cy="7.5" r="1" /></svg>
 );
+export const IconStar = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M10 3.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" /></svg>
+);
+export const IconProgress = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M3 14l4.5-4.5 3 3L17 6M12.5 6H17v4.5" /></svg>
+);
+export const IconBlocked = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><circle cx="10" cy="10" r="7" /><path d="M5.1 5.1l9.8 9.8" /></svg>
+);
+export const IconSomeday = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M16.5 11.8A7 7 0 1 1 8.2 3.5a5.5 5.5 0 0 0 8.3 8.3z" /></svg>
+);
+export const IconFilter = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M3.5 5.5h13M6 10h8M8.5 14.5h3" /></svg>
+);
 export const IconStopwatch = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><circle cx="10" cy="11" r="6" /><path d="M8 2.5h4M10 2.5V5M10 11V8M15 5.5l1 -1" /></svg>
 );

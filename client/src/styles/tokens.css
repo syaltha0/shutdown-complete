@@ -25,6 +25,7 @@
   --positive: #2e7d32;
   --negative: #c4242a;
   --warning: #92400e;
+  --prio-1: var(--negative); --prio-5: #b86e00; --prio-9: var(--hue); /* task priorities, on the tick box and the star (user, 2026-12-25) */
   --pill-positive-bg: #dcfae5; --pill-positive-ink: #04250e;
   --pill-negative-bg: #ffedea; --pill-negative-ink: #831c1e;
   --pill-warning-bg: #fffbeb; --pill-warning-ink: #92400e;
@@ -92,6 +93,7 @@
   --positive: #3fc07a;
   --negative: #ef6b6b;
   --warning: #e5a93b;
+  --prio-5: #e5b93b;
   --pill-positive-bg: #172a1d; --pill-positive-ink: #5fd394;
   --pill-negative-bg: #2c1a1a; --pill-negative-ink: #ff8a8a;
   --pill-warning-bg: #2b2414; --pill-warning-ink: #e5a93b;

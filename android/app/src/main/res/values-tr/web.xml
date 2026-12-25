@@ -1692,6 +1692,9 @@
     <string name="w_tkFilterStatus">Durum</string>
     <string name="w_tkFilterWeek">Bu hafta</string>
     <string name="w_tkFocusedFor">%1$s odaklanıldı</string>
+    <string name="w_tkGroups_late">Gecikenler</string>
+    <string name="w_tkGroups_none">Tarihsiz</string>
+    <string name="w_tkGroups_pinned">Sabitlenenler</string>
     <string name="w_tkInAWeek">Bir hafta sonra</string>
     <string name="w_tkInbox">Gelen kutusu</string>
     <string name="w_tkLayout_list">Liste</string>

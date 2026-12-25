@@ -250,17 +250,16 @@ fun Modifier.swipe(back: () -> Unit, on: () -> Unit): Modifier = composed {
 }
 
 /** The square tick of the web client, drawn in with a small spring; the whole row around it is the target.
- *  A repeating task shows the repeat arrows until it is done for good: ticking it brings the next date. */
-@Composable fun Tick(on: Boolean, modifier: Modifier = Modifier, again: Boolean = false) {
+ *  A repeating task shows the repeat arrows until it is done for good: ticking it brings the next date. `line` is the colour of its priority. */
+@Composable fun Tick(on: Boolean, modifier: Modifier = Modifier, again: Boolean = false, line: Color = ink.control) {
     val full by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = .55f, stiffness = 700f), label = "tick")
     val shape = MaterialTheme.shapes.extraSmall
-    val line = ink.control
     val edge = if (!again || on) Modifier.clip(shape).border(1.6.dp, if (on) ink.primary else line, shape) else Modifier.drawBehind {
         val u = size.minDimension / 18f
         val arrows = Path().apply {
-            fun line(vararg p: Float) = p.toList().chunked(2).forEachIndexed { i, (x, y) -> if (i == 0) moveTo((x - 1f) * u, (y - 1f) * u) else lineTo((x - 1f) * u, (y - 1f) * u) }
-            line(3f, 9f, 3f, 5f, 17f, 5f); line(14f, 2f, 17f, 5f, 14f, 8f)
-            line(17f, 11f, 17f, 15f, 3f, 15f); line(6f, 12f, 3f, 15f, 6f, 18f)
+            fun arrow(vararg p: Float) = p.toList().chunked(2).forEachIndexed { i, (x, y) -> if (i == 0) moveTo((x - 1f) * u, (y - 1f) * u) else lineTo((x - 1f) * u, (y - 1f) * u) }
+            arrow(3f, 9f, 3f, 5f, 17f, 5f); arrow(14f, 2f, 17f, 5f, 14f, 8f)
+            arrow(17f, 11f, 17f, 15f, 3f, 15f); arrow(6f, 12f, 3f, 15f, 6f, 18f)
         }
         drawPath(arrows, line, style = Stroke(1.5f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
@@ -271,12 +270,12 @@ fun Modifier.swipe(back: () -> Unit, on: () -> Unit): Modifier = composed {
 }
 
 /** A ticked line: the box toggles, the words open it when there is something to open. With `picks` the tick chooses and nothing is crossed out. */
-@Composable fun TickRow(text: String, done: Boolean, onToggle: () -> Unit, meta: String? = null, late: Boolean = false, onOpen: (() -> Unit)? = null, picks: Boolean = false, again: Boolean = false, trailing: @Composable () -> Unit = {}) {
+@Composable fun TickRow(text: String, done: Boolean, onToggle: () -> Unit, meta: String? = null, late: Boolean = false, onOpen: (() -> Unit)? = null, picks: Boolean = false, again: Boolean = false, line: Color = ink.control, later: Boolean = false, trailing: @Composable () -> Unit = {}) {
     val haptics = LocalHapticFeedback.current
     val toggle = { haptics.performHapticFeedback(if (done) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn); onToggle() }
     Row(Modifier.fillMaxWidth().heightIn(min = if (LocalCompact.current) 44.dp else 52.dp), verticalAlignment = Alignment.CenterVertically) {
         val label = text.ifEmpty { stringResource(R.string.untitled) }
-        val color by animateColorAsState(if (done && !picks) ink.muted else ink.text, label = "words")
+        val color by animateColorAsState(if (done && !picks || later) ink.muted else ink.text, label = "words")
         val words: @Composable (Modifier) -> Unit = { m ->
             Column(m.padding(vertical = 8.dp)) {
                 Text(label, color = color, textDecoration = if (done && !picks) TextDecoration.LineThrough else null, style = MaterialTheme.typography.bodyLarge)
@@ -284,10 +283,10 @@ fun Modifier.swipe(back: () -> Unit, on: () -> Unit): Modifier = composed {
             }
         }
         if (onOpen == null) Row(Modifier.weight(1f).toggleable(done, role = Role.Checkbox) { toggle() }, verticalAlignment = Alignment.CenterVertically) {
-            Tick(done, Modifier.padding(end = 14.dp).size(24.dp), again)
+            Tick(done, Modifier.padding(end = 14.dp).size(24.dp), again, line)
             words(Modifier.weight(1f))
         } else {
-            Box(Modifier.size(48.dp).offset(x = (-12).dp).toggleable(done, role = Role.Checkbox) { toggle() }.semantics { contentDescription = label }, contentAlignment = Alignment.Center) { Tick(done, again = again) }
+            Box(Modifier.size(48.dp).offset(x = (-12).dp).toggleable(done, role = Role.Checkbox) { toggle() }.semantics { contentDescription = label }, contentAlignment = Alignment.Center) { Tick(done, again = again, line = line) }
             words(Modifier.weight(1f).offset(x = (-10).dp).clickable(onClick = onOpen))
         }
         trailing()

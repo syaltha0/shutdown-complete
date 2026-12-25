@@ -27,6 +27,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -122,7 +123,12 @@ private val SORT = mapOf("due" to R.string.w_tkSorts_due, "priority" to R.string
                 "someday" -> R.string.w_tkEmpty_someday; "completed" -> R.string.w_tkEmpty_completed; "all" -> R.string.w_tkEmpty_all; else -> R.string.w_tkEmpty_list
             }))
             if (sort == "manual" && picked == null && query.isBlank()) Sortable(shown, { ids -> ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items").map { t -> ids.indexOf(t.id).let { i -> if (i < 0) t else t.with("sortOrder" to (i + 1) * 1024) } }) } }) { row(it) }
-            else shown.forEachIndexed { i, t -> key(t.id) { if (i > 0) Rule(); row(t) } }
+            else shown.forEachIndexed { i, t -> key(t.id) {
+                val group = if (sort == "due" && view != "completed" && shown.any { it.str("due") != null }) dayGroup(t, today) else null
+                if (group != null && (i == 0 || dayGroup(shown[i - 1], today) != group)) Text(dayHeading(context, group, today), Modifier.padding(top = if (i == 0) 0.dp else 18.dp, bottom = 4.dp).semantics { heading() }, color = ink.muted, style = MaterialTheme.typography.labelMedium)
+                else if (i > 0) Rule()
+                row(t)
+            } }
         }
         if (done.isNotEmpty() && !matrix) {
             Quiet((if (doneShown) "▾ " else "▸ ") + stringResource(R.string.w_tkViews_completed) + "  ${done.size}", { doneShown = !doneShown; ui.saveView("tasks", "showCompleted" to doneShown) }, color = ink.muted)
@@ -268,6 +274,18 @@ fun tickListed(ui: Ui, context: Context, t: JsonObject) {
     ui.undo(message) { ui.repo.edit("inbox") { d -> changeTask(d, "items", t.id) { t } } }
 }
 
+/** The colour of a task's priority on its tick, as on the web. */
+@Composable fun priorityInk(t: JsonObject): Color = when (t.int("priority")) { 1 -> ink.negative; 5 -> if (ink.dark) Color(0xFFE5B93B) else Color(0xFFB86E00); 9 -> ink.hue; else -> ink.control }
+
+/** What stands over a task in order of due date: its day, or the late, the pinned, the undated. */
+private fun dayGroup(t: JsonObject, today: String): String = if (t.flag("pinned")) "pinned" else t.str("due")?.let { if (it < today) "late" else it } ?: "none"
+private fun dayHeading(context: Context, group: String, today: String): String = when (group) {
+    "pinned" -> context.getString(R.string.w_tkGroups_pinned); "late" -> context.getString(R.string.w_tkGroups_late); "none" -> context.getString(R.string.w_tkGroups_none)
+    today -> context.getString(R.string.today) + ", " + dateText(context, group, "dMMMM")
+    addDays(today, 1) -> context.getString(R.string.tomorrow) + ", " + dateText(context, group, "dMMMM")
+    else -> dateText(context, group, if (group.take(4) == today.take(4)) "EEEEdMMMM" else "EEEEdMMMMy")
+}
+
 /** A task of the lists: ticked in place, opened for the rest, or picked along with others. */
 @Composable fun ListedRow(ui: Ui, t: JsonObject, onDay: String? = null, picked: Boolean? = null, onPick: () -> Unit = {}) {
     val context = LocalContext.current
@@ -277,9 +295,9 @@ fun tickListed(ui: Ui, context: Context, t: JsonObject) {
         Tick(picked, Modifier.padding(end = 14.dp).size(24.dp))
         Column { Text(t.str("text").orEmpty(), color = if (t.flag("done")) ink.muted else ink.text); meta(context, ui, t, true)?.let { Small(it, color = if (late) ink.negative else ink.muted) } }
     }
-    TickRow((if (t.flag("pinned")) "⌃ " else "") + t.str("text").orEmpty(), t.flag("done"), { if (!t.flag("cancelled")) tickListed(ui, context, t) }, meta = meta(context, ui, t, true), late = late, onOpen = { open = true }, again = t.child("repeat") != null, trailing = {
+    TickRow((if (t.flag("pinned")) "⌃ " else "") + t.str("text").orEmpty(), t.flag("done"), { if (!t.flag("cancelled")) tickListed(ui, context, t) }, meta = meta(context, ui, t, true), late = late, onOpen = { open = true }, again = t.child("repeat") != null, line = priorityInk(t), later = isActive(t) && (t.str("start") ?: "") > ui.today, trailing = {
         if (onDay != null && isOpen(t)) Tool(Icons.Plus, stringResource(R.string.w_tkAddToDay, t.str("text").orEmpty()), { putOnDay(ui, listOf(t), onDay) }, tint = ink.muted)
-        else if (t.int("priority") == 1 && isOpen(t)) Icon(Icons.Star, stringResource(R.string.important), Modifier.size(18.dp), tint = ink.hue)
+        else if (t.int("priority") == 1 && isOpen(t)) Icon(Icons.Star, stringResource(R.string.important), Modifier.size(18.dp), tint = ink.negative)
     })
     if (open) TaskSheet(ui, t) { open = false }
 }
