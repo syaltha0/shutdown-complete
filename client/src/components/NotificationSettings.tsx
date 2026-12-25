@@ -9,7 +9,7 @@ import { isIOS, isStandalone } from '../lib/pwa';
 import type { NotifyChoices } from '../lib/model';
 import { SettingRow, Switch, SwitchRow } from './SettingRow';
 
-/** Settings → Notifications: whether this device gets them while the app is closed, then which ones, one row each. */
+/** Settings → Notifications: whether this device gets them while the app is closed; once it does, which ones, one row each. */
 export function NotificationSettings() {
   const T = useT(), N = T.notif, W = T.settingsUi;
   const { settings, update } = useSettings();
@@ -33,8 +33,8 @@ export function NotificationSettings() {
   const test = async () => { setError(null); try { await (await navigator.serviceWorker.ready).showNotification(N.test); setSent(true); window.setTimeout(() => setSent(false), 3000); } catch { setError('pushError'); } };
   const timed = (id: string, title: string, about: string, key: 'morning' | 'evening', at: string, atKey: 'morningAt' | 'eveningAt') => (
     <SettingRow id={id} title={title} about={about} inline>
-      <TimeSelect aria-label={`${title}: ${N.at}`} value={at} disabled={!on || !n[key]} onChange={(v) => set({ [atKey]: v || undefined })} />
-      <Switch aria-labelledby={id} checked={n[key]} disabled={!on} onChange={(e) => set({ [key]: e.target.checked })} />
+      {n[key] && <TimeSelect aria-label={`${title}: ${N.at}`} value={at} onChange={(v) => set({ [atKey]: v || undefined })} />}
+      <Switch aria-labelledby={id} checked={n[key]} onChange={(e) => set({ [key]: e.target.checked })} />
     </SettingRow>
   );
   return (
@@ -48,10 +48,12 @@ export function NotificationSettings() {
         {on && <><span role="status">{sent ? T.settingsSuggestions.sent : ''}</span><button type="button" className="btn" onClick={() => void test()}>{W.pushTest}</button></>}
         <Switch aria-labelledby="s-push" checked={on} disabled={!supported || blocked || enabled == null || busy} onChange={(e) => void toggle(e.target.checked)} />
       </SettingRow>
-      <SwitchRow id="s-notif-focus" {...settingMetadata()['s-notif-focus']} checked={n.focus} disabled={!on} onChange={(v) => set({ focus: v })} />
+      {on && <>
+      <SwitchRow id="s-notif-focus" {...settingMetadata()['s-notif-focus']} checked={n.focus} onChange={(v) => set({ focus: v })} />
       {timed('s-notif-morning', settingMetadata()['s-notif-morning'].title, settingMetadata()['s-notif-morning'].about, 'morning', n.morningAt, 'morningAt')}
-      <SwitchRow id="s-notif-morning-tasks" title={T.morningTasks.label} about={T.morningTasks.about} className="notif-child" checked={settings.notify?.morningTasks !== false} disabled={!on || !n.morning} onChange={v => set({ morningTasks: v })} />
+      {n.morning && <SwitchRow id="s-notif-morning-tasks" title={T.morningTasks.label} about={T.morningTasks.about} className="notif-child" checked={settings.notify?.morningTasks !== false} onChange={v => set({ morningTasks: v })} />}
       {timed('s-notif-evening', settingMetadata()['s-notif-evening'].title, settingMetadata()['s-notif-evening'].about, 'evening', n.eveningAt, 'eveningAt')}
+      </>}
     </section>
   );
 }

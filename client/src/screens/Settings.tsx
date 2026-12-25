@@ -150,7 +150,7 @@ function PlannerSettings() {
         </SettingsGroup>
 
         <SettingsGroup id="group-focus" title={T.plannerGroups.focus}>
-          <ActionRow id="s-focus-durations" {...settingMetadata()['s-focus-durations']} href="/focus#s-focus" />
+          <NotificationSettings />
           <SettingRow id="s-remind" {...settingMetadata()['s-remind']}>
             <select className="input" aria-labelledby="s-remind" value={reminder == null ? '' : String(reminder)} onChange={(e) => {
               const v = e.target.value === '' ? null : Number(e.target.value);
@@ -174,7 +174,6 @@ function PlannerSettings() {
           <SettingRow id="s-quiet-closed" {...settingMetadata()['s-quiet-closed']} inline>
             <Switch aria-labelledby="s-quiet-closed" checked={!!settings.quietAfterShutdown} onChange={e => update(s => ({ ...s, quietAfterShutdown: e.target.checked || undefined }))} />
           </SettingRow>
-          <NotificationSettings />
         </SettingsGroup>
 
         <SettingsGroup id="group-calendars" title={T.plannerGroups.calendars}>
@@ -395,10 +394,12 @@ function Calendars() {
           <input id="cal-url" className="input" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
             value={url} readOnly={!!state?.busy} onChange={(e) => { setUrl(e.target.value); setState(null); }} />
         </div>
-        <button type="button" className="btn" disabled={!url.trim() || !!state?.busy} onClick={() => void check(url.trim(), 'preview')}>
-          {state?.busy === 'preview' && !state.feedId ? T.calChecking : T.calPreview}
-        </button>
-        <button type="submit" className="btn primary" disabled={!url.trim() || !!state?.busy}>{state?.busy === 'add' ? T.calChecking : T.calAdd}</button>
+        <div className="row-actions">
+          <button type="submit" className="btn primary" disabled={!url.trim() || !!state?.busy}>{state?.busy === 'add' ? T.calChecking : T.calAdd}</button>
+          <button type="button" className="btn" disabled={!url.trim() || !!state?.busy} onClick={() => void check(url.trim(), 'preview')}>
+            {state?.busy === 'preview' && !state.feedId ? T.calChecking : T.calPreview}
+          </button>
+        </div>
       </form>
       {state?.check && !state.feedId && <FeedPreview result={state.check} />}
     </SettingDisclosure>

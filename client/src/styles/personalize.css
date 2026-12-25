@@ -1,10 +1,4 @@
 /* Personalize shares the settings frame, section index and rows. */
-.personalize-layout { grid-template-columns: 180px minmax(0, 960px); gap: 0 32px; }
-.personalize-layout .settings { min-width: 0; }
-.personalize-layout .settings-group { font-size: 1.3125rem; }
-.personalize-layout .set-row .about h3 { font-size: 1.0625rem; }
-.personalize-layout .set-row .about p, .personalize-layout .settings-index a { font-size: .9375rem; }
-.personalize-layout .settings-list .set-row { padding-inline: var(--card-pad); }
 .settings-list .settings-moved { min-height: 44px; padding-block: 6px; }
 .settings-moved .card-link { white-space: normal; width: fit-content; }
 .personalize-rail li {

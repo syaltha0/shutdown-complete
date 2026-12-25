@@ -3,6 +3,7 @@ import { useSettings } from '../../App';
 import { IconDown, IconGrip, IconUp } from '../../components/Icons';
 import { Segmented } from '../../components/Segmented';
 import { SettingDisclosure, SettingRow, Switch } from '../../components/SettingRow';
+import { usePhone } from '../../components/MiniTimerPrefs';
 import { useT } from '../../lib/i18n';
 import { fixedRailItem, navItemEnabled, phoneSlots, railMode, railOrder, RAIL_ITEMS } from '../../lib/model';
 import { settingMetadata } from '../../lib/settingMetadata';
@@ -10,6 +11,7 @@ import { settingMetadata } from '../../lib/settingMetadata';
 export function NavigationSettings() {
   const T = useT(), P = T.personalize;
   const { settings, update } = useSettings();
+  const phone = usePhone();
   const dragged = useRef<string | null>(null);
   const order = railOrder(settings);
   const rail = order.filter(id => navItemEnabled(settings, id));
@@ -81,7 +83,7 @@ export function NavigationSettings() {
         </li>)}
       </ul>
     </SettingDisclosure>
-    <SettingDisclosure id="s-phone-tabs" {...settingMetadata()['s-phone-tabs']}>
+    {phone && <SettingDisclosure id="s-phone-tabs" {...settingMetadata()['s-phone-tabs']}>
       <div className="personalize-phone">
         {slots.map((id, index) => <label className="field" key={index}>
           <span>{P.phoneSlot(index + 1)}</span>
@@ -90,6 +92,6 @@ export function NavigationSettings() {
           </select>
         </label>)}
       </div>
-    </SettingDisclosure>
+    </SettingDisclosure>}
   </>;
 }

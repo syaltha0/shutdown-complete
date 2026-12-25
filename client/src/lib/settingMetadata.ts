@@ -75,7 +75,6 @@ export function settingMetadata() {
     's-daystart-title': { title: T.dayStartsAt, about: T.dayStartAbout, path: '/settings/' + settingsGroupForSection('s-daystart-title') },
     's-carry': { title: T.carryTitle, about: W.carryAbout, path: '/personalize' },
     's-unified': { title: T.unifiedTasks, about: W.unifiedAbout, path: '/personalize' },
-    's-focus-durations': { title: T.settingsSuggestions.focus, about: T.settingsSuggestions.focusAbout, path: '/settings/' + settingsGroupForSection('s-focus-durations') },
     's-remind': { title: T.remindTitle, about: W.remindAbout, path: '/settings/' + settingsGroupForSection('s-remind') },
     's-quiet': { title: T.quietHours, about: T.settingDescriptions.quietHours, path: '/settings/' + settingsGroupForSection('s-quiet') },
     's-quiet-closed': { title: T.quietAfterShutdown, about: T.settingDescriptions.quietAfterShutdown, path: '/settings/' + settingsGroupForSection('s-quiet-closed') },

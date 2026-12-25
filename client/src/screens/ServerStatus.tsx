@@ -1,4 +1,4 @@
-import { ago, clockOf, shortDate, toISODate } from '../lib/dates';
+import { addDays, ago, clockOf, shortDate, toISODate } from '../lib/dates';
 import { useEffect, useRef, useState } from 'react';
 import { useAccount } from '../App';
 import { useT } from '../lib/i18n';
@@ -7,6 +7,7 @@ import type { ServerStatusData as Status } from '../lib/server-status';
 import { api, ApiError, type SecurityEvent, type BackupState } from '../lib/api';
 import { MenuButton, SettingRow } from '../components/SettingRow';
 import { IconAlert, IconDash, IconExternal, IconMore, IconOk, IconRefresh, IconRight } from '../components/Icons';
+import { Segmented } from '../components/Segmented';
 import { SettingsGroup } from '../components/SettingsGroup';
 
 type State = 'ok' | 'warn' | 'off';
@@ -82,7 +83,6 @@ export function ServerStatus() {
         const m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
         return d ? `${d} ${W.days} ${h % 24} ${W.hours}` : h ? `${h} ${W.hours} ${m % 60} ${W.minutes}` : `${m} ${W.minutes}`;
     };
-    const count = (v: number) => new Intl.NumberFormat(T.locale).format(v);
     const percent = (v: number) => new Intl.NumberFormat(T.locale, { style: 'percent' }).format(v);
     const repo = source.replace(/\/$/, ''), guide = `${repo}/blob/main/docs/self-hosting.md`;
     const guideLink = (hash: string) => <a className="status-link" href={guide + hash} target="_blank" rel="noopener noreferrer">{W.remedy}<IconExternal /></a>;
@@ -90,12 +90,10 @@ export function ServerStatus() {
     // optional second line; e-mail and notifications keep a live region there for their test results.
     const check = (key: string, state: State, label: string, value: string, link?: React.ReactNode, sub?: string) =>
         <li className="status-check" key={key} data-check={key}>
-          <Mark state={state} />
           <span className="status-check-label">{label}</span>
-          <span className="status-value"><span className="status-value-line"><span>{value}</span>{link}</span>
+          <span className="status-value"><span className="status-value-line">{state === 'warn' && <Mark state="warn" />}<span>{value}</span>{link}</span>
             {key === 'email' || key === 'push' ? <small role="status">{sub}</small> : sub && <small>{sub}</small>}</span>
         </li>;
-    const facts = (rows: [string, React.ReactNode][]) => <dl className="set-facts">{rows.map(([label, value]) => <div className="status-row" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
     const renderBackup = (b: BackupState['list'][number]) => <div className="set-item status-backup-file" key={b.name}>
            <span><b className="num">{date(b.at)}</b><small>{bytes(b.size)} · {T.backup.kinds[b.kind]}</small></span>
            <MenuButton key={busy ? "refreshing" : "ready"} icon={<IconMore />} label={S.backupActions(date(b.at))} title={S.backupActions(date(b.at))} disabled={busy} items={[
@@ -122,14 +120,14 @@ export function ServerStatus() {
       </SettingsGroup>
       <SettingsGroup id="server-backups" title={W.backup}>
         {loading || (data && <SettingRow id="status-backup" title={S.backupTitle}
-          about={<>{S.backupAbout} <a href={guide + '#backups-and-recovery'} target="_blank" rel="noopener noreferrer">{W.remedy}</a></>}
-          summary={<span className="num">{date(data.backup.last?.at)}</span>}
+          about={<>{S.backupAbout} <a href={guide + '#backups-and-recovery'} target="_blank" rel="noopener noreferrer">{W.remedy}</a>
+            {data.backup.last && <span className="status-backup-line num">{S.backupLine(date(data.backup.last.at), date(data.backup.next), data.backup.count, data.backup.keep)}</span>}</>}
           body={<>
-            {facts([[W.last, date(data.backup.last?.at)], [W.attempt, data.backup.attempt ? date(data.backup.attempt.at) + ' · ' + (data.backup.attempt.ok ? W.success : W.failed) : W.unknown], [W.size, bytes(data.backup.last?.size)], [W.count, data.backup.count], [W.keep, data.backup.keep], [W.next, date(data.backup.next)]])}
+            {data.backup.attempt && !data.backup.attempt.ok && <p className="err-line">{S.backupAttemptFailed(date(data.backup.attempt.at))}</p>}
             {restarting && <p className="set-note" role="status">{T.backup.restarting}</p>}
             {backupError && <p className="err-line" role="alert">{T.backup.errors[backupError] ?? T.backup.errors.failed}</p>}
-            {backups && (backups.list.length ? <div className="set-list status-backups">{backups.list.slice(0, 10).map(renderBackup)}
-              {backups.list.length > 10 && <details><summary>{W.allBackups(backups.list.length)}</summary>{backups.list.slice(10).map(renderBackup)}</details>}</div>
+            {backups && (backups.list.length ? <div className="set-list status-backups">{backups.list.slice(0, 3).map(renderBackup)}
+              {backups.list.length > 3 && <details><summary>{W.allBackups(backups.list.length)}</summary>{backups.list.slice(3).map(renderBackup)}</details>}</div>
               : <p className="set-note">{T.backup.none}</p>)}
           </>}>
           {!restarting && <>
@@ -147,8 +145,7 @@ export function ServerStatus() {
           <SettingRow id="status-health" className="status-head" inline
             title={<><Mark state={data.warnings.length ? 'warn' : 'ok'} />{data.warnings.length ? W.attentionCount(data.warnings.length) : W.allGood}</>}
             about={<span role="status">{busy ? W.checking : W.checkedAgo(ago(checkedAt, T.locale, W.justNow))}</span>}
-            body={<>
-              {!!data.warnings.length && <ul className="status-issues">{data.warnings.map(w => {
+            body={!!data.warnings.length && <ul className="status-issues">{data.warnings.map(w => {
                 const text = W.issues[w];
                 return <li className="status-issue" key={w} data-issue={w}>
                   <Mark state="warn" />
@@ -158,30 +155,27 @@ export function ServerStatus() {
                         {data.calendars.errors > 0 && <a className="status-link" href="/settings#s-cal">{W.calendarFeeds}<IconRight /></a>}</>
                     : remedies[w] && guideLink(remedies[w])}</span>
                 </li>;
-              })}</ul>}
-              {facts([
-                [W.version, <span className="status-value-line"><span className="num">{data.version}</span><span aria-hidden="true">·</span>{data.release
-                  ? data.release.update
-                    ? <a className="status-link" href={`${repo}/releases/tag/${encodeURIComponent(data.release.version)}`} target="_blank" rel="noopener noreferrer">{W.available(data.release.version.replace(/^v/, ''))}<IconExternal /></a>
-                    : <span className="status-quiet">{W.upToDate}</span>
-                  : <span className="status-quiet">{W.notChecked}</span>}</span>],
-                [W.uptime, <span className="num">{uptime(data.uptime + Math.max(0, Math.floor((now - checkedAt) / 1000)))}</span>],
-                [W.accounts, <span className="num">{count(data.accounts)}</span>],
-                [W.pending, data.pending > 0
-                  ? <a className="status-link" href="#server-signups"><span className="num">{count(data.pending)}</span> · {W.review}</a>
-                  : <span className="num">{count(0)}</span>],
-              ])}
-            </>}>
+              })}</ul>}>
             <button type="button" className="btn icon status-refresh" aria-label={W.refresh} title={W.refresh} aria-busy={busy} disabled={busy} onClick={() => void load()}><IconRefresh /></button>
           </SettingRow>
-          <SettingRow id="status-storage" title={W.storage} about={S.storageAbout}
-            body={<>
-              {data.storage.used != null && <div className="status-disk">
-                <div className="status-disk-line"><span>{W.disk}</span><span className="num">{W.diskUse(percent(data.storage.used), bytes(data.storage.free), bytes(data.storage.total))}</span></div>
-                <meter className="status-meter" min={0} max={1} high={0.9} optimum={0} value={data.storage.used} aria-label={W.disk} aria-valuetext={percent(data.storage.used)} />
-              </div>}
-              {facts([[W.dataFolder, <span className="num">{bytes(data.storage.data)}</span>], [W.databaseFiles, <span className="num">{bytes(data.storage.database)}</span>]])}
-            </>} />
+          <SettingRow id="status-accounts" title={W.accounts} about={W.pending + ': ' + data.pending} inline>
+            <span className="status-value-line"><span className="num">{data.accounts}</span>
+              {data.pending > 0 && <a className="status-link" href="#server-signups">{data.pending} · {W.review}</a>}
+            </span>
+          </SettingRow>
+          <SettingRow id="status-version" title={W.version} about={S.uptimeLine(uptime(data.uptime + Math.max(0, Math.floor((now - checkedAt) / 1000))))} inline>
+            <span className="status-value-line"><span className="num">{data.version}</span>{data.release
+              ? data.release.update
+                ? <a className="status-link" href={`${repo}/releases/tag/${encodeURIComponent(data.release.version)}`} target="_blank" rel="noopener noreferrer">{W.available(data.release.version.replace(/^v/, ''))}<IconExternal /></a>
+                : <span className="status-quiet">{W.upToDate}</span>
+              : <span className="status-quiet">{W.notChecked}</span>}</span>
+          </SettingRow>
+          <SettingRow id="status-storage" title={W.storage} about={S.storageUsed(bytes(data.storage.data), bytes(data.storage.database))}>
+            {data.storage.used != null && <div className="status-disk">
+              <span className="num">{W.diskUse(percent(data.storage.used), bytes(data.storage.free), bytes(data.storage.total))}</span>
+              <meter className="status-meter" min={0} max={1} high={0.9} optimum={0} value={data.storage.used} aria-label={W.disk} aria-valuetext={percent(data.storage.used)} />
+            </div>}
+          </SettingRow>
           <SettingRow id="status-connections" title={W.connections} about={S.connectionsAbout}
             body={<ul className="status-checks">
               {check('email', data.config.smtp ? 'ok' : 'off', W.email, data.config.smtp ? W.ready : W.notSet, !data.config.smtp && guideLink('#e-mail-optional'), results.email)}
@@ -217,7 +211,7 @@ function restoredAccountNames(event: SecurityEvent) {
 function SecurityLog() {
   const T = useT(), W = T.securityLog, S = T.settingsUi;
   const [items, setItems] = useState<SecurityEvent[]>([]), [group, setGroup] = useState('');
-  const [busy, setBusy] = useState(false), [error, setError] = useState(false), [more, setMore] = useState(false);
+  const [busy, setBusy] = useState(false), [error, setError] = useState(false), [more, setMore] = useState(false), [shown, setShown] = useState(8);
   async function load(before?: number, signal?: AbortSignal) {
     setBusy(true); setError(false);
     try {
@@ -227,23 +221,45 @@ function SecurityLog() {
     } catch { if (!signal?.aborted) setError(true); }
     finally { if (!signal?.aborted) setBusy(false); }
   }
-  useEffect(() => { const c = new AbortController(); setItems([]); void load(undefined, c.signal); return () => c.abort(); }, [group]);
+  useEffect(() => { const c = new AbortController(); setItems([]); setShown(8); void load(undefined, c.signal); return () => c.abort(); }, [group]);
+  // one line per event under its day: the time, what happened, and quietly who, from where
+  const days: { day: string; events: SecurityEvent[] }[] = [];
+  for (const e of items.slice(0, shown)) {
+    const day = toISODate(new Date(e.at));
+    if (days.at(-1)?.day === day) days.at(-1)!.events.push(e); else days.push({ day, events: [e] });
+  }
+  const dayName = (day: string) => {
+    const back = [0, 1].find(n => addDays(toISODate(new Date()), -n) === day);
+    if (back == null) return shortDate(day);
+    const word = new Intl.RelativeTimeFormat(T.locale, { numeric: 'auto' }).format(-back, 'day');
+    return word[0].toLocaleUpperCase(T.locale) + word.slice(1);
+  };
+  const who = (e: SecurityEvent) => {
+    const actor = e.actor_id ? e.actor_name || W.deleted : '', target = e.target_id ? e.target_name || W.deleted : '';
+    return actor && target && e.actor_id !== e.target_id ? `${actor} → ${target}` : actor || target;
+  };
   return (
     <SettingRow id="server-security-log" title={S.logTitle} about={S.logAbout}
       body={<>
         {error && <p className="err-line" role="alert">{W.error}</p>}
         {!busy && !items.length && !error && <p className="set-note">{W.empty}</p>}
-        {items.length > 0 && <div className="set-list">{items.map(e => <div className="set-item log-item" key={e.id}>
-          <span>
-            <b><time dateTime={e.at} className="num">{shortDate(toISODate(new Date(e.at)))} {clockOf(new Date(e.at))}</time> · {W.kinds[e.kind as keyof typeof W.kinds] || W.title}</b>
-            <small>{restoredAccountNames(e) || <>{e.actor_id && (e.actor_name || W.deleted)}{e.target_id && <> → {e.target_name || W.deleted}</>}{(e.actor_id || e.target_id) ? ' · ' : ''}<span className="num">{e.ip}</span>{e.ua && <> · {e.ua.replace(/^Browser(?= ? |$)/, T.browserName)}</>}</>}</small>
-          </span>
-        </div>)}</div>}
-        {more && <div className="row-actions"><button type="button" className="btn" disabled={busy} onClick={() => void load(items.at(-1)?.id)}>{W.more}</button></div>}
+        {days.map(({ day, events }) => <section className="log-day" key={day}>
+          <h4>{dayName(day)}</h4>
+          <ul>{events.map(e => <li className="log-item" key={e.id}>
+            <time dateTime={e.at} className="num">{clockOf(new Date(e.at))}</time>
+            <b>{W.kinds[e.kind as keyof typeof W.kinds] || W.title}</b>
+            <small>{restoredAccountNames(e) || [who(e), e.ua?.replace(/^Browser(?= ? |$)/, T.browserName), e.ip].filter(Boolean).join(' · ')}</small>
+          </li>)}</ul>
+        </section>)}
+        {(items.length > shown || more) && <div className="row-actions"><button type="button" className="btn" disabled={busy} onClick={() => {
+          if (items.length <= shown + 20 && more) void load(items.at(-1)?.id);
+          setShown(n => n + 20);
+        }}>{S.logMore}</button></div>}
       </>}>
-      <select className="input" aria-label={`${W.title}: ${S.logShow}`} value={group} onChange={(e) => setGroup(e.target.value)}>
-        {[['', W.all], ['login.', W.login], ['admin.', W.admin], ['settings.', W.settings]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
+      <Segmented role="group" aria-label={`${W.title}: ${S.logShow}`}>
+        {[['', W.all], ['login.', W.login], ['admin.', W.admin], ['settings.', W.settings]].map(([value, label]) =>
+          <button key={value} type="button" data-group={value} aria-pressed={group === value} onClick={() => setGroup(value)}>{label}</button>)}
+      </Segmented>
     </SettingRow>
   );
 }

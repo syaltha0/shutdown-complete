@@ -59,14 +59,14 @@ export function AccountSettings() {
       <SettingsGroup id="account-security" title={T.settingGroups.security}>
         <SettingDisclosure id="a-pw" {...settingMetadata()['a-pw']} action={W.change}>
           <form className="set-form" onSubmit={(e) => { e.preventDefault(); pwA.run(async () => { await api.changePassword(cur, next); setCur(''); setNext(''); }); }}>
-            <div className="set-fields set-password-fields">
+            <div className="set-fields">
               <div className="field"><label htmlFor="a-cur">{A.currentPassword}</label>
                 <input id="a-cur" className="input" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></div>
               <div className="field"><label htmlFor="a-new">{A.newPassword}</label>
                 <input id="a-new" className="input" type="password" autoComplete="new-password" value={next} aria-describedby="a-new-rules" onChange={(e) => setNext(e.target.value)} /></div>
+              <PasswordMeter id="a-new-rules" value={next} email={user.email} name={user.name} />
               <button className="btn primary" type="submit" disabled={pwA.busy || !cur || !passwordOk(next, user.email, user.name)}>{A.changePassword}</button>
             </div>
-            <PasswordMeter id="a-new-rules" value={next} email={user.email} name={user.name} />
             {pwA.error && <p className="err-line" role="alert">{authError(pwA.error)}</p>}
             {pwA.done && <p className="ok-line" role="status">{A.passwordChanged}</p>}
           </form>
@@ -119,7 +119,7 @@ function EmailChange() {
         });
         setCurrent('');
       }}>
-        <div className="set-fields set-password-fields">
+        <div className="set-fields">
           <div className="field">
             <label htmlFor="a-email-new">{E.newAddress}</label>
             <input id="a-email-new" className="input" type="email" autoComplete="email" maxLength={254} required
@@ -222,8 +222,8 @@ function TwoStep() {
         <div className="set-fields">
           <div className="field"><label htmlFor="a-code">{A.code}</label>
             <input id="a-code" className="input code-input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} /></div>
-          <button className="btn primary" type="submit" disabled={act.busy || code.trim().length < 6}>{A.confirmCode}</button>
-          <button type="button" className="btn" onClick={() => setSetup(null)}>{A.cancel}</button>
+          <div className="row-actions"><button className="btn primary" type="submit" disabled={act.busy || code.trim().length < 6}>{A.confirmCode}</button>
+            <button type="button" className="btn" onClick={() => setSetup(null)}>{A.cancel}</button></div>
         </div>
         {act.error && <p className="err-line" role="alert">{authError(act.error)}</p>}
       </div>
@@ -239,8 +239,8 @@ function TwoStep() {
       <div className="set-fields">
         <div className="field"><label htmlFor="a-2pw">{A.passwordToConfirm}</label>
           <input id="a-2pw" className="input" type="password" autoComplete="current-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} /></div>
-        <button className={`btn${mode === 'off' ? ' danger' : ' primary'}`} type="submit" disabled={act.busy || !pw}>{mode === 'off' ? A.turnOff : A.newCodes}</button>
-        <button type="button" className="btn" onClick={() => { setMode(null); setPw(''); act.setError(null); }}>{A.cancel}</button>
+        <div className="row-actions"><button className={`btn${mode === 'off' ? ' danger' : ' primary'}`} type="submit" disabled={act.busy || !pw}>{mode === 'off' ? A.turnOff : A.newCodes}</button>
+          <button type="button" className="btn" onClick={() => { setMode(null); setPw(''); act.setError(null); }}>{A.cancel}</button></div>
       </div>
       {act.error && <p className="err-line" role="alert">{act.error === 'wrong' ? T.emailChange.errors.wrong : authError(act.error)}</p>}
     </form>

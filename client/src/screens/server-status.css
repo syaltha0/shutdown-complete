@@ -26,16 +26,29 @@
 .status-issue-text small { font-size: 14px; line-height: 20px; color: var(--muted); }
 .status-issue-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; }
 
-.status-check { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 14px; line-height: 20px; }
-.status-check-label { color: var(--muted); }
+.status-check { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 14px; line-height: 20px; }
+.status-check-label { color: var(--text); }
+.status-check .status-value-line { color: var(--muted); }
+.status-check .status-mark svg { width: 16px; height: 16px; }
 .status-value { display: grid; justify-items: end; text-align: right; }
 .status-value small { font-size: 13px; line-height: 19px; color: var(--muted); }
 .status-value small:empty { display: none; }
 
-.status-disk { display: grid; gap: 10px; }
-.status-disk-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 14px; line-height: 20px; }
-.status-disk-line > span:first-child { color: var(--muted); }
+.status-disk { display: grid; gap: 8px; width: 300px; max-width: 100%; font-size: 14px; line-height: 20px; color: var(--muted); text-align: end; }
+.status-backup-line { display: block; margin-top: 2px; }
+.status-value-line { font-size: 15px; }
+
+/* the security log: a day, then one line per event */
+.log-day h4 { margin: 0; padding: 8px 0 6px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--muted); }
+.log-day ul { margin: 0; padding: 0; list-style: none; }
+.log-item { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 2px 16px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--rule); font-size: 15px; line-height: 22px; }
+.log-item time { color: var(--muted); font-size: 14px; }
+.log-item b { font-weight: 400; color: var(--text); }
+.log-item small { color: var(--muted); font-size: 14px; line-height: 20px; text-align: end; overflow-wrap: anywhere; }
 @media (max-width: 700px) {
+  .log-item { grid-template-columns: 48px minmax(0, 1fr); }
+  .log-item small { grid-column: 2; text-align: start; }
+  .status-disk { width: 100%; text-align: start; }
   .status-issue { grid-template-columns: 20px minmax(0, 1fr); }
   .status-issue-links { grid-column: 2; justify-content: flex-start; }
 }
@@ -45,10 +58,8 @@
 .status-meter::-webkit-meter-suboptimum-value { background: var(--muted); border-radius: 3px; }
 .status-meter::-moz-meter-bar { background: var(--muted); }
 .settings-list .status-backup-file { grid-template-columns: minmax(0, 1fr) auto; }
-.settings-list .status-backup-file .backup-sure { grid-column: 1 / -1; padding: 16px 20px; border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--ground); }
+.settings-list .status-backup-file .backup-sure { grid-column: 1 / -1; padding: 8px 0 12px; }
 .status-backups details summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; border-top: 1px solid var(--rule); font-size: 14px; }
-.set-facts .status-value-line { gap: 4px 6px; }
-.settings-list .status-head { background: var(--ground); }
 .status-head .about [role="status"] { font-variant-numeric: tabular-nums; }
 .status-loading { width: min(100%, 24ch); height: 20px; }
 

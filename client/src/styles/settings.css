@@ -31,7 +31,9 @@
   .settings-frame { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   .settings-frame > .title-row, .settings-tabs { flex: none; }
   .settings-layout { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
-  .settings-layout > .settings { position: relative; height: 100%; overflow-y: auto; overscroll-behavior-y: contain; }
+  /* the scrollbar runs in the page's own margin, clear of the cards' right edge */
+  .settings-layout > .settings { position: relative; height: 100%; padding-inline-end: 16px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: var(--control) transparent; }
+  @supports (scrollbar-gutter: stable) { .settings-layout > .settings { scrollbar-gutter: stable; } }
   .settings-layout > .settings:focus-visible { outline-offset: -2px; }
   .settings-layout > .settings-index { position: static; }
   .settings-layout .settings-group { scroll-margin-top: 24px; }
@@ -63,13 +65,9 @@
 .set-control > select.input { width: 220px; }
 .settings .input.time { width: 116px; padding-right: 8px; }
 .settings select.time { width: 108px; }
-.set-fields.set-password-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.set-fields.set-password-fields .field .input { width: 100%; }
-.set-password-fields > .btn { grid-column: 1 / -1; justify-self: end; }
-.set-facts .set-address { display: grid; grid-template-columns: minmax(0, 1fr); }
-.set-facts .set-address dd { display: grid; gap: 8px; min-width: 0; text-align: start; }
-.set-address code { display: block; width: 100%; overflow-x: auto; white-space: nowrap; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-control); }
-.set-address .btn { justify-self: end; }
+.set-facts .set-address { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; border-top: 0; }
+.set-facts .set-address dd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; min-width: 0; text-align: start; }
+.set-address code { display: flex; align-items: center; min-height: var(--set-control); overflow-x: auto; white-space: nowrap; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-card); }
 .settings .input.date { width: 172px; }
 .set-control .segmented { flex: none; }
 
@@ -195,13 +193,20 @@
 .settings-list .user-row .user-name .badge { margin-left: 0; }
 .user-actions { position: relative; }
 
-/* editors that open under a row */
-.set-editor { display: grid; gap: 16px; padding: 20px 24px; border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--ground); min-width: 0; }
-/* the editor's own box is the top edge: its first list row or fact needs no rule of its own */
-.set-editor > .set-subs:first-child > .set-sub:first-child, .set-editor > .set-list:first-child > .set-item:first-child,
-.set-editor > .set-facts:first-child > div:first-child, .set-editor > .set-facts:first-child:not(.one) > div:nth-child(2) { border-top: 0; }
-.set-editor:has(> .set-subs:only-child) { padding-block: 4px; }
-.set-form { display: grid; gap: 16px; min-width: 0; }
+/* editors that open under a row: part of the row itself, no box of their own. A form is one narrow column, its fields
+   stacked at one width and its button under them; lists keep the row's full width. */
+.set-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 8px 0 6px; min-width: 0; }
+.set-form { display: grid; gap: 20px; min-width: 0; }
+.set-body { --set-form: 480px; }
+.set-body :is(.set-form, .set-fields, .set-facts.one, .invite-link, .dav-fresh, .set-note) { width: 100%; max-width: var(--set-form); }
+.set-body .set-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.set-body .set-fields .field .input { width: 100%; }
+.set-body .set-fields > .btn { justify-self: start; }
+.set-body .set-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.set-body .set-form .row-actions, .set-editor .row-actions { justify-content: flex-start; }
+.set-body .ok-line:empty { display: none; }
+.set-editor .set-subs { width: 100%; }
+.set-editor .set-subs.narrow { max-width: var(--set-form); }
 .set-form h4, .set-preview h4 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 500; }
 .set-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; min-width: 0; }
 .settings .field { display: grid; gap: 6px; min-width: 0; }
@@ -249,9 +254,6 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
 .set-facts dd { display: flex; align-items: center; gap: 8px; margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .set-facts code { font-size: 13px; }
 .set-facts.one { grid-template-columns: minmax(0, 1fr); }
-.invite-form.set-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
-.invite-form > .field:nth-child(2) { grid-column: 2 / 4; }
-.invite-form .field .input { width: 100%; }
 
 /* status lines */
 .settings-save { position: absolute; color: var(--muted); font-size: 14px; line-height: 22px; }
@@ -259,7 +261,7 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
 .settings .notice { margin: 0; }
 .settings .badge, .settings .badge.on, .settings .badge.warn { background: var(--pill-neutral-bg); color: var(--pill-neutral-ink); }
 .settings .codes { max-width: 420px; }
-.settings .invite-link { animation: none; }
+.settings .invite-link { animation: none; padding: 0; border: 0; background: none; }
 .settings .qr-box .set-form { align-content: start; }
 
 /* ---------- narrower screens ---------- */
@@ -276,7 +278,6 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
 }
 @media (max-width: 700px) {
   .settings-frame > .title-row { flex-wrap: wrap; }
-  .set-fields.set-password-fields { grid-template-columns: minmax(0, 1fr); }
   .settings-tabs { margin-bottom: 16px; }
   .settings-group { margin-top: 28px; }
   .settings-list .set-row { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 16px; }
@@ -293,8 +294,6 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
   .set-fields .field { flex: 1 1 140px; }
   .set-fields .field .input { width: 100%; }
   .set-facts { grid-template-columns: minmax(0, 1fr); }
-  .invite-form.set-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .invite-form > .field:nth-child(-n+2), .invite-form > .btn { grid-column: 1 / -1; }
   .exception-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .exception-editor > .field.grow { grid-column: 1 / -1; }
   .exception-editor .input.date { width: 100%; }

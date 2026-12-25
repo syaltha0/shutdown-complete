@@ -101,6 +101,7 @@ try {
   assert(!hrefs.some(href => href.startsWith('/week/')));
   assert.equal(hrefs.at(-1), '/settings');
 
+  assert.equal(await row('s-phone-tabs').count(), 0);
   await page.setViewportSize(phone);
   await row('s-phone-tabs').locator('.set-toggle').click();
   const slots = row('s-phone-tabs').locator('select');
@@ -326,14 +327,14 @@ try {
         });
       } else {
         await page.locator(`.settings-index a[href="#personalize-${section}"]`).click();
-        if (section === 'navigation') await row('s-phone-tabs').locator('.set-toggle').click();
+        if (section === 'navigation' && viewport.width === phone.width) await row('s-phone-tabs').locator('.set-toggle').click();
         if (section === 'features') await row('s-features').locator('.set-toggle').click();
         const target = section === 'navigation' && viewport.width === phone.width ? row('s-phone-tabs') : page.locator(`#personalize-${section}`);
         await target.evaluate(element => element.scrollIntoView({ block: 'start', behavior: 'instant' }));
       }
       assert.equal(await overflow(), false, `${section} overflow at ${viewport.width}`);
       await page.screenshot({ path: join(report, `${section}-${theme}-${viewport.width}.png`) });
-      if (section === 'navigation') await row('s-phone-tabs').locator('.set-toggle').click();
+      if (section === 'navigation' && viewport.width === phone.width) await row('s-phone-tabs').locator('.set-toggle').click();
       if (section === 'pages') {
         assert.equal(await sortLabelsFit(), true, `task sort labels at ${viewport.width}`);
         for (const pageName of ['tasks', 'focus']) {

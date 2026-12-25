@@ -282,7 +282,7 @@ function Invites({ state, onChange }: { state: AdminState; onChange: (i: AdminSt
   </>;
   return (
     <SettingDisclosure id="s-invites" {...settingMetadata()['s-invites']} summary={W.invitesSummary(state.invites.filter(i => i.live).length)} action={W.newLink} list={list}>
-      <form className="set-fields invite-form" onSubmit={(e) => {
+      <form className="set-fields" onSubmit={(e) => {
         e.preventDefault();
         act.run(async () => {
           const r = await api.createInvite({ uses, days, note, email, lang });
@@ -298,7 +298,7 @@ function Invites({ state, onChange }: { state: AdminState; onChange: (i: AdminSt
           <label htmlFor="iv-note">{A.inviteNote}</label>
           <input id="iv-note" className="input" maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
-        <div className="field">
+        <div className="set-pair"><div className="field">
           <label htmlFor="iv-uses">{A.inviteUses}</label>
           <select id="iv-uses" className="input" value={uses} disabled={!!email} onChange={(e) => setUses(Number(e.target.value))}>
             <option value={1}>{A.usesOne}</option><option value={5}>{A.usesFive}</option><option value={0}>{A.usesAny}</option>
@@ -309,7 +309,7 @@ function Invites({ state, onChange }: { state: AdminState; onChange: (i: AdminSt
           <select id="iv-days" className="input" value={days} onChange={(e) => setDays(Number(e.target.value))}>
             <option value={1}>{A.days1}</option><option value={7}>{A.days7}</option><option value={30}>{A.days30}</option><option value={0}>{A.daysAny}</option>
           </select>
-        </div>
+        </div></div>
         <button type="submit" className="btn primary" disabled={act.busy}>{A.makeLink}</button>
       </form>
     </SettingDisclosure>

@@ -4,12 +4,15 @@ import { useA } from '../lib/i18n-auth';
 import { settingMetadata } from '../lib/settingMetadata';
 import { navigate } from '../lib/router';
 import { useAccount } from '../App';
+import { usePhone } from './MiniTimerPrefs';
+/** Rows about the bar at the bottom of a phone; they are not on the page on a wider screen. */
+const PHONE_ONLY = ['s-phone-tabs', 's-capture'];
 const foldSettings = (s: string) => s.toLocaleLowerCase('tr').replaceAll('ı', 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export function SettingsSearch() {
-  const T = useT(), A = useA(), { user } = useAccount();
+  const T = useT(), A = useA(), { user } = useAccount(), phone = usePhone();
   const [query, setQuery] = useState(''), [open, setOpen] = useState(false), [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null), root = useRef<HTMLDivElement>(null), trigger = useRef<HTMLButtonElement>(null);
-  const rows = Object.entries(settingMetadata()).filter(([, r]) => (user.isAdmin || r.path !== '/settings/server') && query.trim() && foldSettings(r.title + ' ' + r.about).includes(foldSettings(query.trim()))).slice(0, 8);
+  const rows = Object.entries(settingMetadata()).filter(([id, r]) => (phone || !PHONE_ONLY.includes(id)) && (user.isAdmin || r.path !== '/settings/server') && query.trim() && foldSettings(r.title + ' ' + r.about).includes(foldSettings(query.trim()))).slice(0, 8);
   const activeId = open && rows[active] ? 'setting-result-' + rows[active][0] : undefined;
   useEffect(() => {
     if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
@@ -24,7 +27,8 @@ export function SettingsSearch() {
     setOpen(false); setQuery(''); navigate(path + '#' + id);
     const reveal = () => {
       if (location.pathname !== path) return false;
-      const row = document.getElementById(id)?.closest<HTMLElement>('.set-row');
+      // the reminders' own rows appear once this device's notifications are on; until then the switch is the way to them
+      const row = (document.getElementById(id) ?? (id.startsWith('s-notif-') ? document.getElementById('s-push') : null))?.closest<HTMLElement>('.set-row');
       if (!row) return false;
       row.scrollIntoView({ block: 'center' }); document.getElementById(id)?.focus({ preventScroll: true });
       row.classList.add('settings-search-highlight'); window.setTimeout(() => row.classList.remove('settings-search-highlight'), 1500); return true;

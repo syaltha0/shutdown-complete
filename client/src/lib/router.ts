@@ -127,7 +127,6 @@ export function navigateSection(id: string, focusTarget?: (section: HTMLElement)
 /** Legacy row links and command targets resolve to the group that owns the row. */
 export function settingsGroupForSection(id: string) {
   if (id === 's-weekly-mail') return 'day';
-  if (id === 's-focus-durations') return 'focus';
   if (id === 's-reset-settings' || id === 's-getting-started') return 'data';
   if (/^s-(workload|block-length|week-start|work-days|review-day|hours|daystart|carry|unified|sched)/.test(id) || /^s-(start|end)$/.test(id)) return 'day';
   if (/^s-(remind|autofocus|quiet|notif)/.test(id)) return 'focus';
