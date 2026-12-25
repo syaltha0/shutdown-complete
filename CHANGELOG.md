@@ -57,6 +57,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- A repeating task shows the repeat arrows in place of its tick box, so it reads as
+  "comes back" before you tick it.
 - The opening screen shows the mark ticking itself off; its line of text comes
   only when opening takes a while.
 - A fresh look on phones: white cards on a grey ground, round and filled controls,

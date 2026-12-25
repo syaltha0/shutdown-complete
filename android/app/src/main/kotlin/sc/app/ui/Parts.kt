@@ -39,6 +39,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -245,17 +249,29 @@ fun Modifier.swipe(back: () -> Unit, on: () -> Unit): Modifier = composed {
     }
 }
 
-/** The square tick of the web client, drawn in with a small spring; the whole row around it is the target. */
-@Composable fun Tick(on: Boolean, modifier: Modifier = Modifier) {
+/** The square tick of the web client, drawn in with a small spring; the whole row around it is the target.
+ *  A repeating task shows the repeat arrows until it is done for good: ticking it brings the next date. */
+@Composable fun Tick(on: Boolean, modifier: Modifier = Modifier, again: Boolean = false) {
     val full by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = .55f, stiffness = 700f), label = "tick")
-    Box(modifier.size(24.dp).clip(MaterialTheme.shapes.extraSmall).border(1.6.dp, if (on) ink.primary else ink.control, MaterialTheme.shapes.extraSmall), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxSize().scale(full.coerceIn(0f, 1.1f)).clip(MaterialTheme.shapes.extraSmall).background(ink.primary))
+    val shape = MaterialTheme.shapes.extraSmall
+    val line = ink.control
+    val edge = if (!again || on) Modifier.clip(shape).border(1.6.dp, if (on) ink.primary else line, shape) else Modifier.drawBehind {
+        val u = size.minDimension / 18f
+        val arrows = Path().apply {
+            fun line(vararg p: Float) = p.toList().chunked(2).forEachIndexed { i, (x, y) -> if (i == 0) moveTo((x - 1f) * u, (y - 1f) * u) else lineTo((x - 1f) * u, (y - 1f) * u) }
+            line(3f, 9f, 3f, 5f, 17f, 5f); line(14f, 2f, 17f, 5f, 14f, 8f)
+            line(17f, 11f, 17f, 15f, 3f, 15f); line(6f, 12f, 3f, 15f, 6f, 18f)
+        }
+        drawPath(arrows, line, style = Stroke(1.5f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+    Box(modifier.size(24.dp).then(edge), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().scale(full.coerceIn(0f, 1.1f)).clip(shape).background(ink.primary))
         if (full > .2f) Icon(Icons.Check, null, Modifier.size(18.dp).scale(full), tint = ink.onPrimary)
     }
 }
 
 /** A ticked line: the box toggles, the words open it when there is something to open. With `picks` the tick chooses and nothing is crossed out. */
-@Composable fun TickRow(text: String, done: Boolean, onToggle: () -> Unit, meta: String? = null, late: Boolean = false, onOpen: (() -> Unit)? = null, picks: Boolean = false, trailing: @Composable () -> Unit = {}) {
+@Composable fun TickRow(text: String, done: Boolean, onToggle: () -> Unit, meta: String? = null, late: Boolean = false, onOpen: (() -> Unit)? = null, picks: Boolean = false, again: Boolean = false, trailing: @Composable () -> Unit = {}) {
     val haptics = LocalHapticFeedback.current
     val toggle = { haptics.performHapticFeedback(if (done) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn); onToggle() }
     Row(Modifier.fillMaxWidth().heightIn(min = if (LocalCompact.current) 44.dp else 52.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -268,10 +284,10 @@ fun Modifier.swipe(back: () -> Unit, on: () -> Unit): Modifier = composed {
             }
         }
         if (onOpen == null) Row(Modifier.weight(1f).toggleable(done, role = Role.Checkbox) { toggle() }, verticalAlignment = Alignment.CenterVertically) {
-            Tick(done, Modifier.padding(end = 14.dp).size(24.dp))
+            Tick(done, Modifier.padding(end = 14.dp).size(24.dp), again)
             words(Modifier.weight(1f))
         } else {
-            Box(Modifier.size(48.dp).offset(x = (-12).dp).toggleable(done, role = Role.Checkbox) { toggle() }.semantics { contentDescription = label }, contentAlignment = Alignment.Center) { Tick(done) }
+            Box(Modifier.size(48.dp).offset(x = (-12).dp).toggleable(done, role = Role.Checkbox) { toggle() }.semantics { contentDescription = label }, contentAlignment = Alignment.Center) { Tick(done, again = again) }
             words(Modifier.weight(1f).offset(x = (-10).dp).clickable(onClick = onOpen))
         }
         trailing()

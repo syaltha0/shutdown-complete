@@ -15,7 +15,7 @@ import { navigate } from '../../lib/router';
 import { useSettings } from '../../App';
 import { settingsFocus, startFocus } from '../../lib/focus';
 import {
-  DEFAULT_LIST, PRESETS, isOpen, listOf, listsOf, onRuleDay, presetOf, recurWords, wouldCycle,
+  DEFAULT_LIST, PRESETS, isOpen, listOf, listsOf, onRuleDay, presetOf, recurWords, tickOf, wouldCycle,
 } from '../../lib/tasks';
 import { DayChips } from '../../components/TemplatesDialog';
 import {  useDoc, useRange } from '../../lib/useDoc';
@@ -102,7 +102,7 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
   const r = t.repeat;
   const body = <>
       <div className="tk-d-head">
-        <input type="checkbox" className="check" checked={!!t.done} disabled={t.cancelled} aria-label={T.doneLabel(t.text)} onChange={tick} />
+        <input type="checkbox" {...tickOf(T, t)} checked={!!t.done} disabled={t.cancelled} aria-label={T.doneLabel(t.text)} onChange={tick} />
         <textarea className="tk-d-title" rows={1} value={t.text} aria-label={T.tkTaskLabel} maxLength={300}
           onChange={(e) => set({ text: e.target.value.replace(/\n/g, ' ') })} />
 

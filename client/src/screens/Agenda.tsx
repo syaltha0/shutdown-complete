@@ -9,7 +9,7 @@ import { IconLeft, IconRight } from '../components/Icons';
 import { useT } from '../lib/i18n';
 import { activeColumn, emptyDay, emptyInbox, featureOn, type DayDoc, type Item, type Kind, type MonthDoc, type InboxDoc } from '../lib/model';
 import { cardDone } from '../lib/links';
-import { rollOn } from '../lib/tasks';
+import { rollOn, tickOf } from '../lib/tasks';
 import { offerUndo } from '../lib/undo';
 import { plannedDays } from '../lib/repeat';
 import { onLinkClick } from '../lib/router';
@@ -106,7 +106,7 @@ function Day({ d, entries, tick }: { d: string; entries: Entry[]; tick: (s: Sour
   const tasks = entries.filter(e => e.task), schedule = entries.filter(e => !e.task);
   const now = new Date(), minute = now.getHours() * 60 + now.getMinutes();
   return <section className={`panel agenda-day${d === today() ? ' today' : ''}`}><h2><a href={`/day/${d}`} onClick={onLinkClick}>{longDate(d)}</a></h2>
-    {!!tasks.length && <div className="agenda-task-group"><h3>{T.tasks}</h3><ul>{tasks.map((e,i) => <li key={i} className={`agenda-task${e.done ? ' done' : ''}`}>{e.source ? <label className="agenda-tick"><input type="checkbox" className="check" checked={!!e.done} aria-label={T.doneLabel(e.text)} onChange={() => tick(e.source!)} /><span>{e.text}</span></label> : e.text}</li>)}</ul></div>}
+    {!!tasks.length && <div className="agenda-task-group"><h3>{T.tasks}</h3><ul>{tasks.map((e,i) => <li key={i} className={`agenda-task${e.done ? ' done' : ''}`}>{e.source ? <label className="agenda-tick"><input type="checkbox" {...tickOf(T, e.source.item)} checked={!!e.done} aria-label={T.doneLabel(e.text)} onChange={() => tick(e.source!)} /><span>{e.text}</span></label> : e.text}</li>)}</ul></div>}
     {!!schedule.length && <ul>{schedule.map((e,i) => <li key={i} className={`agenda-entry${e.time == null ? ' untimed' : ''}${e.end != null && (d < today() || (d === today() && e.end <= minute)) ? ' is-past' : ''}`}>
       {e.time != null && <span className="num">{clock(e.time)}</span>}<span>{e.text}</span>
       {e.end != null && e.time != null && <span className="agenda-block-meta"><span className="num">{duration(e.end-e.time)}</span>{e.kind && <span className="agenda-kind"><i aria-hidden="true" />{T.kinds[e.kind].name}</span>}</span>}

@@ -130,6 +130,9 @@ export const PRESETS: { id: string; rule: Recur }[] = [
 export const presetOf = (r?: Recur) =>
   !r ? 'none' : PRESETS.find((p) => p.rule.every === r.every && p.rule.unit === r.unit && (p.rule.days ?? []).join() === (r.days ?? []).join())?.id ?? 'custom';
 
+/** The tick box of a task: a repeating one shows the repeat arrows, because ticking it brings the next date instead of ending it. */
+export const tickOf = (W: Words, t: Item) => t.repeat ? { className: 'check again', title: recurWords(W, t.repeat) } : { className: 'check' };
+
 /** A rule in words: "every 2 days", "every week on Mon, Thu", "every month, after it is done". */
 export function recurWords(W: Words, r: Recur): string {
   const names = weekDays(weekOf(today())).map((d) => fmtDay(d, { weekday: 'short' }));

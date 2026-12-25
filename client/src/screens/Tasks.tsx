@@ -23,7 +23,7 @@ import { navigate } from '../lib/router';
 import { useSettings } from '../App';
 import { useListSuggestions } from '../components/useListSuggestions';
 import {
-  COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, taskDraftDetails, type Sort, type TaskQuadrant,
+  COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, taskDraftDetails, tickOf, type Sort, type TaskQuadrant,
 } from '../lib/tasks';
 import { assignSortOrder } from '../../../server/src/task-order.mjs';
 import { insertAt, offerUndo } from '../lib/undo';
@@ -541,7 +541,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
                   window.requestAnimationFrame(() => grip.focus());
                 }
               }}><IconGrip /></button>}
-        <input type="checkbox" className="check" checked={!!t.done} disabled={t.cancelled} aria-label={T.doneLabel(t.text)} onChange={(e) => tickRow(t, e.currentTarget)} />
+        <input type="checkbox" {...tickOf(T, t)} checked={!!t.done} disabled={t.cancelled} aria-label={T.doneLabel(t.text)} onChange={(e) => tickRow(t, e.currentTarget)} />
         <button type="button" className="tk-open" aria-expanded={sel ? undefined : t.id === openId} aria-pressed={sel ? sel.has(t.id) : undefined}
           onClick={(e) => {
             if (sel || e.ctrlKey || e.metaKey) { if (!sel) setOpenId(null); pick(t.id); return; }

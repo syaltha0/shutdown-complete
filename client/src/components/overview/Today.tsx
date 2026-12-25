@@ -7,7 +7,7 @@ import { emptyInbox, featureOn, type Item, type InboxDoc } from "../../lib/model
 import { onLinkClick } from "../../lib/router";
 import { useDoc } from "../../lib/useDoc";
 import { emptyRoutines, routineMinutes, routineRunHref, routinesDueToday, type Routine } from "../../lib/routines";
-import { inView, rollOn, listsOf, listOf } from "../../lib/tasks";
+import { inView, rollOn, listsOf, listOf, tickOf } from "../../lib/tasks";
 import { cardDone } from "../../lib/links";
 import { offerUndo } from "../../lib/undo";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -141,7 +141,7 @@ function TodayCard({ T, settings, t, day, update, tasks: dayTasks, B, now, plan,
       </ul>
     </section>}
     {!remaining ? <div className="b-done"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" strokeWidth="1" /><path d="m19 32 9 9 18-19" fill="none" stroke="currentColor" strokeWidth="2" /></svg><span>{B.allDone}</span></div> : <ul className="b-open-list" aria-label={B.today}>
-      {[...tasks].sort((a, b) => Number(b.id === day?.keyTaskId) - Number(a.id === day?.keyTaskId)).slice(0, fit).map(x => <li key={x.id} className={`b-open-row task${x.id === day?.keyTaskId ? " key-task-selected" : ""}`}><label><input type="checkbox" className="check" aria-label={T.doneLabel(x.text)} checked={false} onChange={() => {
+      {[...tasks].sort((a, b) => Number(b.id === day?.keyTaskId) - Number(a.id === day?.keyTaskId)).slice(0, fit).map(x => <li key={x.id} className={`b-open-row task${x.id === day?.keyTaskId ? " key-task-selected" : ""}`}><label><input type="checkbox" {...tickOf(T, x)} aria-label={T.doneLabel(x.text)} checked={false} onChange={() => {
         if (incoming.includes(x)) { completeListed(x, updateInbox, B.openCompleted(x.text)); return; }
         if (x.card) cardDone(x.card).catch(() => {});
         update(d => ({ ...d, tasks: d.tasks.map(y => y.id === x.id ? { ...y, done: true } : y) }));
@@ -185,6 +185,6 @@ export function ListedRows({ items, inbox, update, onGrab, onSchedule }: {
     <button type="button" className="btn ghost icon" style={{ minHeight: 44, minWidth: 44 }} aria-label={T.scheduleTask(item.text)} title={T.tkDragToDay(item.text)}
       onClick={e => { if (e.detail === 0) onSchedule(item); }}
       onPointerDown={e => { if (e.button === 0) { e.preventDefault(); onGrab(item, e); } }}><IconGrip /></button>
-    <label style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}><input type="checkbox" className="check" checked={false} aria-label={T.doneLabel(item.text)} onChange={() => completeListed(item, update, T.doneLabel(item.text))} /><span>{item.text}<ListedMeta item={item} inbox={inbox} /></span></label>
+    <label style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}><input type="checkbox" {...tickOf(T, item)} checked={false} aria-label={T.doneLabel(item.text)} onChange={() => completeListed(item, update, T.doneLabel(item.text))} /><span>{item.text}<ListedMeta item={item} inbox={inbox} /></span></label>
   </li>)}</ul>;
 }

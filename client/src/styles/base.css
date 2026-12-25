@@ -156,7 +156,12 @@ textarea.input { height: auto; padding: 8px 12px; line-height: 20px; resize: ver
 .check:checked::after { content: ""; width: 10px; height: 10px; background: var(--primary-ink); -webkit-mask: var(--tick) center / 10px no-repeat; mask: var(--tick) center / 10px no-repeat; }
 .check.lg { width: 22px; height: 22px; }
 .check.lg:checked::after { width: 13px; height: 13px; -webkit-mask-size: 13px; mask-size: 13px; }
+/* a repeating task: the repeat arrows stand in for the square until it is done for good, since ticking it brings the next date */
+:root .check.again:not(:checked) { border-color: transparent; background: none; }
+.check.again:not(:checked)::before { content: ""; width: 20px; height: 20px; margin: -2.5px; background: var(--line-strong); -webkit-mask: var(--again) center / 100% no-repeat; mask: var(--again) center / 100% no-repeat; print-color-adjust: exact; transition: background-color var(--t-hover) var(--ease-out); }
+.check.again:enabled:hover::before { background: var(--text); }
 .check:disabled { opacity: .55; cursor: not-allowed; }
+:root { --again: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5H17M14 2l3 3-3 3M17 11v2.5a1.5 1.5 0 0 1-1.5 1.5H3M6 12l-3 3 3 3'/%3E%3C/svg%3E"); }
 :root { --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2 4 7.6 8.6 2.4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 
 /* ---------- checklists (tasks, weekly plan, quarter goals) ---------- */

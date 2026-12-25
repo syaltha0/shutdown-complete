@@ -277,7 +277,7 @@ fun tickListed(ui: Ui, context: Context, t: JsonObject) {
         Tick(picked, Modifier.padding(end = 14.dp).size(24.dp))
         Column { Text(t.str("text").orEmpty(), color = if (t.flag("done")) ink.muted else ink.text); meta(context, ui, t, true)?.let { Small(it, color = if (late) ink.negative else ink.muted) } }
     }
-    TickRow((if (t.flag("pinned")) "⌃ " else "") + t.str("text").orEmpty(), t.flag("done"), { if (!t.flag("cancelled")) tickListed(ui, context, t) }, meta = meta(context, ui, t, true), late = late, onOpen = { open = true }, trailing = {
+    TickRow((if (t.flag("pinned")) "⌃ " else "") + t.str("text").orEmpty(), t.flag("done"), { if (!t.flag("cancelled")) tickListed(ui, context, t) }, meta = meta(context, ui, t, true), late = late, onOpen = { open = true }, again = t.child("repeat") != null, trailing = {
         if (onDay != null && isOpen(t)) Tool(Icons.Plus, stringResource(R.string.w_tkAddToDay, t.str("text").orEmpty()), { putOnDay(ui, listOf(t), onDay) }, tint = ink.muted)
         else if (t.int("priority") == 1 && isOpen(t)) Icon(Icons.Star, stringResource(R.string.important), Modifier.size(18.dp), tint = ink.hue)
     })
