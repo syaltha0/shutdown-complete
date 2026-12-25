@@ -29,7 +29,7 @@ export const metrics = {
   weekdayBest: (day: string, v: string) => `${day}s are your strongest: ${v} on average.`,
   weekdayAvgNote: 'average per day of the week',
   focusByHour: 'When you focus',
-  focusByHourNote: 'last 28 days · timer sessions',
+  focusByHourNote: 'last 28 days · timer sessions, in hours',
   focusPeakWindow: (from: string, to: string) => `Most of your focus falls between ${from} and ${to}.`,
   shareOfDays: (p: number) => `${p}% of days`,
   checkGridHead: (name: string) => `${name}, week by week`,

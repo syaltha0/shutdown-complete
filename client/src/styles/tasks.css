@@ -248,6 +248,7 @@ label.btn { cursor: pointer; }
 @media (max-width: 760px) {
   .wr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wr-stats > div:nth-child(3) { border-left: 0; }
+  .wr-stats b { font-size: 24px; white-space: nowrap; }
   .wr-stats > div:nth-child(n + 3) { border-top: 1px solid var(--rule); }
   .wr-bars { height: 160px; gap: 4px; }
 }

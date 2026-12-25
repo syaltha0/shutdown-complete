@@ -25,6 +25,7 @@ import { useAccount } from '../App';
 import { AccountSettings } from './AccountSettings';
 import { ServerSettings } from './settings/ServerSettings';
 import { useT } from '../lib/i18n';
+import { amount } from '../lib/numbers';
 import { featureOn, uid, type Repeat, workDaysOf, reviewDayOf } from '../lib/model';
 import { billsCsv, downloadText, gradesCsv } from '../lib/export';
 import { ScheduleImport } from './ScheduleImport';
@@ -94,7 +95,7 @@ function PlannerSettings() {
         </SettingsGroup>
 
         <SettingsGroup id="group-day" title={T.plannerGroups.day}>
-          <SettingRow id="s-workload" {...settingMetadata()['s-workload']} summary={settings.dailyWorkloadHours ? W.workloadPreview(Math.round(plannedHours * 10) / 10, settings.dailyWorkloadHours) : undefined}>
+          <SettingRow id="s-workload" {...settingMetadata()['s-workload']} summary={settings.dailyWorkloadHours ? W.workloadPreview(amount(Math.round(plannedHours * 10) / 10), amount(settings.dailyWorkloadHours)) : undefined}>
             <select className="input" aria-labelledby="s-workload" value={settings.dailyWorkloadHours ?? 0} onChange={e => { const value = Number(e.target.value); if (Number.isFinite(value) && value >= 0 && value <= 24) update(s => ({...s,dailyWorkloadHours:value})); }}>
               {[...new Set([0,4,5,6,7,8,9,10,12,settings.dailyWorkloadHours ?? 0])].sort((a,b) => a-b).map(n => <option key={n} value={n}>{n === 0 ? W.off : `${n} ${T.serverStatus.hours}`}</option>)}
             </select>

@@ -116,7 +116,8 @@ export const weekdayLong = (s: string) => fmtDay(s, { weekday: 'long' });
 export function rangeLabel(from: string, to: string): string {
   const a = parseISODate(from), b = parseISODate(to);
   const sameMonth = a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
-  const left = a.toLocaleDateString(T().locale, sameMonth ? { day: 'numeric' } : { day: 'numeric', month: 'long' });
+  const sameYear = a.getFullYear() === b.getFullYear();
+  const left = a.toLocaleDateString(T().locale, sameMonth ? { day: 'numeric' } : { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) });
   const right = b.toLocaleDateString(T().locale, { day: 'numeric', month: 'long', year: 'numeric' });
   return `${left}–${right}`;
 }

@@ -27,7 +27,7 @@ export const metrics: typeof EnglishArea = {
   weekdayBest: (day, v) => `En verimli günün ${day}: ortalama ${v}.`,
   weekdayAvgNote: 'haftanın her günü için ortalama',
   focusByHour: 'Ne zaman odaklanıyorsun',
-  focusByHourNote: 'son 28 gün · zamanlayıcı oturumları',
+  focusByHourNote: 'son 28 gün · zamanlayıcı oturumları, saat',
   focusPeakWindow: (from, to) => `En çok ${from} ile ${to} arasında odaklandın.`,
   shareOfDays: (p) => `günlerin %${p}’i`,
   checkGridHead: (name) => `${name}, hafta hafta`,

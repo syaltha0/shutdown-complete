@@ -325,12 +325,12 @@ function FocusByHour({ docs, today: t, nf1 }: { docs: Map<string, DayDoc>; today
       <p className="fh-peak">{T.focusPeakWindow(formatHour(data.peak.startHour), formatHour(data.peak.endHour))}</p>
       <ol className="fh-strip" aria-label={T.focusByHour}>
         {data.bars.map((b) => (
-          <li key={b.hour} title={`${formatHour(b.hour)}: ${nf1.format(b.minutes)} ${T.mUnit}`}>
+          <li key={b.hour} title={`${formatHour(b.hour)}: ${duration(Math.round(b.minutes))}`}>
             <span className="fh-track" aria-hidden="true">
               <i style={{ height: `${Math.max(4, (b.minutes / max) * 100)}%` }} />
             </span>
             <span className="fh-caption">
-              <span className="fh-val num">{nf1.format(b.minutes)}</span>
+              <span className="fh-val num">{nf1.format(b.minutes / 60)}</span>
               <span className="fh-hour num">{formatHour(b.hour)}</span>
             </span>
           </li>

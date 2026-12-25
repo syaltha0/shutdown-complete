@@ -11,6 +11,7 @@ import {
   addMonths, duration, fmtDay, longDate, monthDays, monthOf, monthTitle, displayMonthWeeks as monthWeeks, quarterOf, shortDate, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
 import { useT } from '../lib/i18n';
+import { amount } from '../lib/numbers';
 import { emptyMonth, featureOn, minutesOfKind, readLegacyView, setPageView, uid, type DayDoc, type MonthDoc } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { useSwipeNav } from '../lib/swipe';
@@ -287,7 +288,7 @@ export function Month({ id }: { id: string }) {
                         <span className="dn num" aria-hidden="true">{Number(d.slice(8))}</span>
                         <span className="sr-only">{longDate(d)}{remember.length > 0 && `, ${T.monthReminderCount(remember.length)}`}</span>
                         {remember.length > 0 && <span className="cal-reminder-dot" aria-hidden="true" />}
-                        {typeof deep === 'number' && <span className="dv num">{deep} {settings.metrics.find((m) => m.id === 'deep')?.unit ?? ''}</span>}
+                        {typeof deep === 'number' && <span className="dv num">{amount(deep, settings.metrics.find((m) => m.id === 'deep')?.unit)}</span>}
                       </span>
                       {doc?.shutdown.done && <span className="shut" title={T.legendShutdown} />}
                       <span className="cal-day-chips">

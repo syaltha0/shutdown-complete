@@ -17,7 +17,7 @@ export const settings: typeof EnglishArea = {
   settingsUi: {
     contextAction: (action: string, title: string) => `${title}: ${action}`,
     workloadError: '0 ile 24 arasında, yarım saatlik adımlarla bir değer gir.',
-    workloadPreview: (planned: number, limit: number) => `${planned} sa planlandı / ${limit} sa sınır`,
+    workloadPreview: (planned: string, limit: string) => `${planned} sa planlandı / ${limit} sa sınır`,
     taskPreviewNew: 'Yeni görev', taskPreviewExisting: 'Mevcut görev',
     edit: 'Düzenle', close: 'Kapat', add: 'Ekle', open: 'Aç', show: 'Göster', on: 'Açık', off: 'Kapalı', none: 'Yok', change: 'Değiştir', setUp: 'Kur',
     featuresAbout: 'Kullanmadığın özellikleri kapatarak menüden, kısayollardan ve genel bakıştan gizle. Verilerin korunur.',

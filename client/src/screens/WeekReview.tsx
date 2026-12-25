@@ -83,7 +83,8 @@ export function WeekReview({ id }: { id: string }) {
   } : null;
   const t = r?.totals;
   const peak = r ? Math.max(0, ...r.days.map((d) => Math.max(d.planned, d.focused))) : 0;
-  const max = Math.max(60, Math.ceil(peak / 60) * 60);
+  // an even number of hours: the middle line is a whole hour too
+  const max = Math.max(120, Math.ceil(peak / 120) * 120);
   const current = weekOf(today());
   const hours = (m: number) => duration(m);
   return (
