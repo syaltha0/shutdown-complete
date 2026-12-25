@@ -52,6 +52,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Days not opened yet show their repeating blocks in the agenda, the week and the
+  overview; the agenda also gathers free days in a row into one line.
+- Changing how often a block repeats no longer empties the weeks before that day.
 - Keep keyboard focus clear of the fixed phone navigation bar.
 - Give small inline links a full touch target on narrow screens.
 - Keep arrow-key navigation within the Values and Habits grids at their edges.

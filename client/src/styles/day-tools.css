@@ -197,6 +197,12 @@ dialog.focus-room {
 .agenda-block-meta { display: flex; gap: 16px; align-items: center; color: var(--muted); font-size: 12px; }
 .agenda-kind { display: inline-flex; align-items: center; gap: 6px; }
 .agenda-kind i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.agenda-run { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding-block: 8px; font-size: 14px; }
+.agenda-run ul { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.agenda-run a { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0 10px; border-radius: var(--radius-control); color: inherit; text-decoration: none; }
+.agenda-run a:hover { background: var(--ground); }
+@media (max-width: 600px) { .agenda-run ul { margin-inline: -10px; } }
+.agenda-run b { font-weight: 500; }
 .agenda-day.is-empty { display: flex; align-items: center; gap: 16px; padding-top: 8px; padding-bottom: 8px; min-height: 64px; }
 .agenda-day.is-empty h2 { margin: 0; font-size: 14px; flex: none; }
 .agenda-day.is-empty .b-round-action { margin-left: auto; width: auto; flex-direction: row-reverse; gap: 10px; }

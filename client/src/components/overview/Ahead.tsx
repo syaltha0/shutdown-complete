@@ -30,7 +30,7 @@ function AheadWithBills({ data }: { data: AheadData }) {
   return <AheadCalendar {...data} bills={value} />;
 }
 
-function AheadCalendar({ settings, t, B, monday, docs, T, bills, grades, options }: AheadData & { bills?: BillsDoc | null }) {
+function AheadCalendar({ settings, t, B, monday, upcoming, T, bills, grades, options }: AheadData & { bills?: BillsDoc | null }) {
   // the card's options: how far ahead (whole weeks) and which kinds of dates it shows
   const span = pick(options, 'days', AHEAD_DAYS, 14);
   const off = hidden(options);
@@ -39,7 +39,7 @@ function AheadCalendar({ settings, t, B, monday, docs, T, bills, grades, options
     <a className="b-act" href={href} onClick={onLinkClick}><span>{text}</span><b aria-hidden="true">›</b></a>
   );
   const blocks = (d: string) => {
-    const doc = docs?.get(`day:${d}`);
+    const doc = upcoming?.get(`day:${d}`);
     return doc?.columns.length ? [...activeColumn(doc).blocks].sort((a, b) => a.start - b.start) : [];
   };
   const tomorrow = blocks(addDays(t, 1));

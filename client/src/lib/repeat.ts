@@ -3,7 +3,7 @@
 // so a repeating block moved or deleted on one day stays that way. Past days are never touched.
 import { addDays, parseISODate, today, weekOf, weekStart } from './dates';
 import { sameDocumentValue } from './merge';
-import { uid, type Block, type DayDoc, type Repeat, type ScheduleException } from './model';
+import { emptyDay, uid, type Block, type DayDoc, type Repeat, type ScheduleException } from './model';
 
 /** Monday = 0 … Sunday = 6 */
 export const weekdayOf = (date: string) => (parseISODate(date).getDay() + 6) % 7;
@@ -89,6 +89,22 @@ function weekPhase(r: Pick<Repeat, 'every' | 'since'>, date: string) {
 
 /** Whether a repeat that comes every few weeks falls in the week of `date`. */
 export const onItsWeek = (rule: Pick<Repeat, 'every' | 'since'>, date: string) => weekPhase(rule, date) === 0;
+
+/**
+ * The days as they will look once opened: today and later get the repeating blocks they do not have yet. For screens
+ * that only read; nothing is saved, the day itself does that when it opens.
+ */
+export function plannedDays(docs: Map<string, DayDoc>, dates: string[], schedule: Repeat[] | undefined, exceptions?: ScheduleException[]): Map<string, DayDoc> {
+  let out = docs;
+  for (const date of dates) {
+    const key = `day:${date}`;
+    const placed = placeRepeats(docs.get(key) ?? emptyDay(), date, schedule, exceptions);
+    if (!placed) continue;
+    if (out === docs) out = new Map(docs);
+    out.set(key, placed);
+  }
+  return out;
+}
 
 /**
  * The rule at another frequency, still coming on `date`. The start moves by a week at most, only to put `date` in a

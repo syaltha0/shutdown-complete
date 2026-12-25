@@ -14,7 +14,7 @@ import { addDays } from "../../lib/dates";
 import type { HomeOptions } from "../../lib/homeLayout";
 import { shows } from "./options";
 import { RoomList } from "./RoomList";
-export function Hello({ T, settings, t, now, plan, B, day, docs, docOf, monday, options }: OverviewData & { options?: HomeOptions }) {
+export function Hello({ T, settings, t, now, plan, B, day, upcoming, docOf, monday, options }: OverviewData & { options?: HomeOptions }) {
   // the card's parts: the blocks up next (or the week's items), this week in figures, the day's summary line
   const showNext = shows(options, "next"), showWeek = shows(options, "week"), showSummary = shows(options, "summary");
   const { value: week } = useDoc<WeekDoc>(`week:${weekOf(t)}`, emptyWeek);
@@ -38,7 +38,7 @@ export function Hello({ T, settings, t, now, plan, B, day, docs, docOf, monday, 
   const summary = focusedMin > 0 ? T.helloSummary(tasksDone, duration(focusedMin)) : T.helloTasksDone(tasksDone);
   // beside the greeting: the blocks still to come today, or the first ones of tomorrow once today is through
   const later = plan.filter(b => b.start > now);
-  const tomorrowDoc = docs?.get(`day:${addDays(t, 1)}`);
+  const tomorrowDoc = upcoming?.get(`day:${addDays(t, 1)}`);
   const tomorrow = later.length || !tomorrowDoc ? [] : [...activeColumn(tomorrowDoc).blocks].sort((a, b) => a.start - b.start);
   const side = !showNext ? null : later.length ? { title: B.helloUpNext, items: later } : tomorrow.length ? { title: B.helloTomorrow, items: tomorrow } : null;
   const weekList = showNext ? weekItems : [];

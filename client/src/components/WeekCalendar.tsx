@@ -5,6 +5,7 @@ import { clock, shortDate, weekdayShort } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { executeCrossDayMove, layoutBlocks, moveBlockAcrossDays, undoCrossDayMove } from '../lib/layout';
 import { activeColumn, emptyDay, type Block, type DayDoc, type Settings } from '../lib/model';
+import { placeRepeats } from '../lib/repeat';
 import { onLinkClick } from '../lib/router';
 import { reducedMotion } from '../lib/theme';
 import { dropKey, saveKey, updateKey } from '../lib/useDoc';
@@ -155,7 +156,9 @@ export function WeekCalendar({
 
     const writeDay = async (date: string, nextBlocks: Block[]) => {
       try {
-        await updateKey<DayDoc>(`day:${date}`, emptyDay, (doc) => replaceActiveBlocks(doc, nextBlocks));
+        await updateKey<DayDoc>(`day:${date}`, emptyDay, (doc) =>
+          // a day not opened yet takes its repeating blocks here, or the moved one would come back when it opens
+          replaceActiveBlocks(placeRepeats(doc, date, settings.schedule, settings.exceptions) ?? doc, nextBlocks));
         await saveKey(`day:${date}`);
         return true;
       } catch {

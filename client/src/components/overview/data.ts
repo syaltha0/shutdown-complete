@@ -1,9 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useSettings } from "../../App";
 import { addDays, today, displayWeekOf, displayWeekStart } from "../../lib/dates";
 import { useT } from "../../lib/i18n";
 import { activeColumn, emptyDay, type DayDoc } from "../../lib/model";
-import { placeRepeats } from "../../lib/repeat";
+import { placeRepeats, plannedDays } from "../../lib/repeat";
 import { useDoc, useRange } from "../../lib/useDoc";
 import { useNow } from "../../screens/TimeGrid";
 export function useOverviewData() {
@@ -23,6 +23,9 @@ export function useOverviewData() {
     `day:${addDays(t, -90)}`,
     `day:${addDays(t, 14)}`,
   );
+  // tomorrow with its repeating blocks, opened yet or not
+  const upcoming = useMemo(() => docs && plannedDays(docs, [addDays(t, 1)], settings.schedule, settings.exceptions),
+    [docs, t, settings.schedule, settings.exceptions]);
   const plan = day
     ? [...activeColumn(day).blocks].sort((a, b) => a.start - b.start)
     : [];
@@ -46,6 +49,7 @@ export function useOverviewData() {
     day,
     update,
     docs,
+    upcoming,
     plan,
     tasks,
     docOf,

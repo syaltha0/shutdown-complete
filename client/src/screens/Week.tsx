@@ -1,7 +1,7 @@
 import { ProseArea } from '../components/ProseArea';
 import { CalendarView } from '../components/CalendarView';
 import { WeekCalendar } from '../components/WeekCalendar';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Segmented } from '../components/Segmented';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
@@ -13,6 +13,7 @@ import {
 import { dayFocus } from '../lib/focus';
 import { activeColumn, emptyWeek, featureOn, minutesOfKind, type DayDoc, type QuarterDoc, type WeekDoc } from '../lib/model';
 import { useT } from '../lib/i18n';
+import { plannedDays } from '../lib/repeat';
 import { onLinkClick } from '../lib/router';
 import { useSwipeNav } from '../lib/swipe';
 import { useDoc, useRange } from '../lib/useDoc';
@@ -30,7 +31,9 @@ export function Week({ id }: { id: string }) {
   const [editingExperiment, setEditingExperiment] = useState(false);
   const { value: prev, update: updatePrev } = useDoc<WeekDoc>(`week:${addWeeks(id, -1)}`, emptyWeek);
   const days = weekDays(id);
-  const { docs: dayDocs, error: daysError, retry: retryDays } = useRange<DayDoc>(`day:${days[0]}`, `day:${days[6]}`);
+  const { docs: savedDays, error: daysError, retry: retryDays } = useRange<DayDoc>(`day:${days[0]}`, `day:${days[6]}`);
+  const dayDocs = useMemo(() => savedDays && plannedDays(savedDays, weekDays(id), settings.schedule, settings.exceptions),
+    [savedDays, id, settings.schedule, settings.exceptions]);
   const q = quarterOf(days[3]);
   const { value: quarter } = useDoc<QuarterDoc>(`quarter:${q}`, () => ({ goals: [], notes: '' }));
   // the months it lies in (one or two): their goals are what its items can serve
