@@ -159,6 +159,8 @@ import java.time.LocalDateTime
                     all.forEach { (d, blocks) ->
                         Box(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 1.5.dp)) {
                             events[d].orEmpty().filter { !it.flag("allDay") && it.end > from && it.start < to }.forEach { e -> Box(Modifier.offset(y = minute * (maxOf(e.start, from) - from)).fillMaxWidth().height(minute * (minOf(e.end, to) - maxOf(e.start, from))).border(1.dp, ink.border, MaterialTheme.shapes.extraSmall)) }
+                            // now: a line behind the blocks, so that no name is struck through, and a dot over them
+                            if (d == ui.today && now in from..to) Box(Modifier.offset(y = minute * (now - from)).fillMaxWidth().height(2.dp).background(ink.hue))
                             blocks.forEach { b ->
                                 val name = "${b.str("label").orEmpty().ifEmpty { stringResource(R.string.untitled) }}, ${dateText(context, d, "EEEE")} ${clock(context, b.start)}"
                                 val deep = b.str("kind") == "deep"
@@ -167,7 +169,7 @@ import java.time.LocalDateTime
                                     if (b.end - b.start >= 45) Text(b.str("label").orEmpty(), Modifier.padding(horizontal = 3.dp, vertical = 2.dp), color = if (deep) ink.onPrimary else ink.text, style = MaterialTheme.typography.labelSmall.copy(fontSize = MaterialTheme.typography.labelSmall.fontSize * .8f, lineHeight = MaterialTheme.typography.labelSmall.lineHeight * .8f), maxLines = ((b.end - b.start) / 24).coerceIn(1, 4), overflow = TextOverflow.Ellipsis)
                                 }
                             }
-                            if (d == ui.today && now in from..to) Box(Modifier.offset(y = minute * (now - from)).fillMaxWidth().height(2.dp).background(ink.hue))
+                            if (d == ui.today && now in from..to) Box(Modifier.offset(x = (-3).dp, y = minute * (now - from) - 2.dp).size(6.dp).clip(CircleShape).background(ink.hue))
                         }
                     }
                 }

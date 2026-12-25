@@ -71,10 +71,10 @@ class PlanWidget : GlanceAppWidget() {
     @Composable private fun Content(planner: Planner) {
         val context = LocalContext.current
         val rows = when { LocalSize.current.height < 150.dp -> 2; LocalSize.current.height < 240.dp -> 4; else -> 7 }
-        Column(GlanceModifier.fillMaxSize().appWidgetBackground().background(Surface).cornerRadius(16.dp).padding(14.dp).clickable(open(context, "today"))) {
+        Column(GlanceModifier.fillMaxSize().appWidgetBackground().background(Surface).cornerRadius(24.dp).padding(16.dp).clickable(open(context, "today"))) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(dateText(context, planner.today, "EEEEdMMMM"), GlanceModifier.defaultWeight(), TextStyle(Words, 15.sp, FontWeight.Medium), maxLines = 1)
-                Image(ImageProvider(R.drawable.ic_plus), context.getString(R.string.add_task), GlanceModifier.size(36.dp).padding(6.dp).clickable(open(context, "add")), colorFilter = ColorFilter.tint(Words))
+                Image(ImageProvider(R.drawable.ic_plus), context.getString(R.string.add_task), GlanceModifier.size(36.dp).background(Words).cornerRadius(12.dp).padding(7.dp).clickable(open(context, "add")), colorFilter = ColorFilter.tint(Surface))
             }
             if (!planner.signedIn) { Text(context.getString(R.string.widget_signed_out), style = TextStyle(Faint, 14.sp)); return@Column }
             val day = planner.day(planner.today)
