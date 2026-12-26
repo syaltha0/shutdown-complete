@@ -81,6 +81,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A repeating task already among a day's tasks is no longer offered to it again.
+- Android: a repeating task put on a day stays tied to the one in the lists, and a
+  planner without a server ticks a to-do in all its plans.
 - An empty day with the whole day shown opens at the workday instead of midnight,
   and the tasks offered from the lists keep their names whole in a narrow column.
 - Weekly blocks of days not opened yet are reminded of, stand in the published

@@ -132,6 +132,8 @@ class Repo(private val context: Context) {
         val next = change(if (key.startsWith("day:")) placeRepeats(from, key.drop(4), s.settings, s.today) ?: from else from)
         if (same(from, next)) return from
         set(key, s.edited(e, from, next))
+        // the server lets other documents follow a tick; a planner kept on this phone does it itself
+        if (s.local) followTicks(key, from, next, s.docs.mapNotNull { (k, v) -> v.value?.let { k to it } }.toMap(), s.today).forEach { (k, v) -> set(k, Entry(v)) }
         if (s.signedIn) send()
         return next
     }

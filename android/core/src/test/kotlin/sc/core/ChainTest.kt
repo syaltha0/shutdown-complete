@@ -1,0 +1,58 @@
+package sc.core
+
+import org.junit.Assert.*
+import org.junit.Test
+
+/** The same rules as server/test/chain.test.mjs and planday.test.mjs. */
+class ChainTest {
+    private val today = "2026-12-23"
+    private val w = "week:2026-W52"
+    private val m = "month:2026-12"
+    private val d = "day:2026-12-23"
+    private fun todo(id: String, up: Pair<String, String>? = null) =
+        obj("id" to id, "text" to "Call", "done" to false, "up" to up?.let { link(it.first, it.second) }, "same" to (if (up != null) true else null))
+    private fun apply(docs: Map<String, Doc>, key: String, change: (Doc) -> Doc): Map<String, Doc> {
+        val next = change(docs.getValue(key))
+        return docs + (key to next) + followTicks(key, docs.getValue(key), next, docs, today)
+    }
+
+    @Test fun aTodoIsTickedInEveryPlanAtOnce() {
+        val start = mapOf(
+            m to obj("goals" to emptyList<Any>(), "todos" to listOf(todo("m1"), todo("m2"))),
+            w to obj("items" to emptyList<Any>(), "todos" to listOf(todo("w1", m to "m1"))),
+            d to emptyDay().with("tasks" to listOf(todo("d1", w to "w1"))),
+        )
+        fun state(x: Map<String, Doc>) = listOf(x.getValue(m).rows("todos")[0], x.getValue(w).rows("todos")[0], x.getValue(d).rows("tasks")[0]).map { it.flag("done") }
+        val ticked = apply(start, d) { changeTask(it, "tasks", "d1") { t -> toggleTask(t, today, false) } }
+        assertEquals(listOf(true, true, true), state(ticked))
+        assertFalse(ticked.getValue(m).rows("todos")[1].flag("done"))
+        assertEquals(listOf(false, false, false), state(apply(ticked, m) { changeTask(it, "todos", "m1") { t -> t.with("done" to false) } }))
+    }
+
+    @Test fun aGoalIsOnlyServed() {
+        val docs = mapOf(
+            m to obj("goals" to listOf(obj("id" to "g", "text" to "Read", "done" to false))),
+            w to obj("items" to listOf(obj("id" to "a", "text" to "One book", "done" to true, "up" to link(m, "g")))),
+        )
+        assertEquals(emptyMap<String, Doc>(), followTicks(w, obj(), docs.getValue(w), docs, today))
+    }
+
+    @Test fun aRepeatingTaskPlannedOnADayMovesOnAndComesBack() {
+        val task = obj("id" to "r", "text" to "Water", "done" to false, "due" to today, "repeat" to obj("every" to 1, "unit" to "day"), "doneCount" to 2, "lastDone" to "2026-12-22")
+        val copy = forDay(task)
+        assertEquals("r", copy.child("plannedRepeat")!!.id)
+        val start = mapOf("inbox" to obj("items" to listOf(task)), d to emptyDay().with("tasks" to listOf(copy)))
+        fun listed(x: Map<String, Doc>) = x.getValue("inbox").rows("items")[0]
+        fun tick(x: Map<String, Doc>) = apply(x, d) { changeTask(it, "tasks", copy.id) { t -> toggleTask(t, today, false) } }
+        val done = tick(start)
+        assertEquals("2026-12-24", listed(done).str("due"))
+        assertEquals(3, listed(done).int("doneCount"))
+        val back = tick(done)
+        assertEquals(today, listed(back).str("due"))
+        assertEquals(2, listed(back).int("doneCount"))
+        // another date chosen since then is kept
+        val changed = done + ("inbox" to changeTask(done.getValue("inbox"), "items", "r") { it.with("due" to "2027-03-01") })
+        assertEquals("2027-03-01", listed(tick(changed)).str("due"))
+        assertNull(forDay(obj("id" to "x", "text" to "Once", "done" to false)).child("plannedRepeat"))
+    }
+}

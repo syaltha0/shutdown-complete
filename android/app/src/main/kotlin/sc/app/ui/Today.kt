@@ -92,7 +92,7 @@ class Hours(settings: JsonObject, day: Doc) {
     val now = rememberMinute(date)
     val columns = day.rows("columns")
 
-    val listed = if (ui.on("inbox")) ui.planner.inbox.rows("items") else emptyList()
+    val listed = if (ui.on("inbox")) ui.planner.inbox.rows("items").filter { !plannedAmong(day.rows("tasks"), it) } else emptyList()
     val open = day.rows("tasks").count(::isActive) + listed.count { it.str("due") == date && isActive(it) }
     val running = blocks.find { date == today && now in it.start until it.end }
     val next = blocks.find { it.start > now }
@@ -823,8 +823,6 @@ fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
     }
 }
 
-/** What a day keeps of a task from the lists. */
-fun forDay(t: JsonObject): JsonObject = JsonObject(t.filterKeys { it in setOf("text", "privacy", "list", "waiting", "waitingNote", "review", "deferCount", "estimate", "priority", "tags", "notes", "steps", "url", "location", "someday") }).with("id" to uid(), "done" to false)
 /** Tasks of the lists put on a day: a one-off one moves there, a repeating one is copied and comes back on its date. */
 fun putOnDay(ui: Ui, tasks: List<JsonObject>, date: String): List<JsonObject> {
     val copies = tasks.map(::forDay)
