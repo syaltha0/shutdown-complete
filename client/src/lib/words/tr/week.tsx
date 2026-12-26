@@ -9,6 +9,10 @@ export const week: typeof EnglishArea = {
   weeklyPlanTitle: (n) => `Haftalık plan · ${n}. hafta`,
   plannedItemsDone: ' planlanan madde tamamlandı',
   shutdownOnDays: (a, b) => ` · kapanış: ${a}/${b} gün`,
+  planLists: {
+    priorities: 'Öncelikler', addPriority: 'Öncelik ekle', todos: 'Yapılacaklar', addTodo: 'Yapılacak ekle',
+    fromAbove: 'Üst plandan al', take: (x) => `${x}: buraya al`, more: (n) => `${n} tane daha`, less: 'Daha az göster',
+  },
   mustDeliver: 'Bu haftanın amacı',
   planMeta: 'Günlük bloklara temel olan plan',
   weeklyPlan: 'Haftalık plan',

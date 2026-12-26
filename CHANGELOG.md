@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Week, month and quarter each have priorities and a to-do list beside their
+  goals. Each list offers what the plan above still has open, down to the day; a
+  to-do taken along is one to-do, ticked everywhere at once.
 - Nextcloud calendars: the events of the calendars you choose show beside the
   plan, and time blocks sync both ways with a calendar of their own there.
 - A native Android app (`android/`) with every screen the planner has on a
@@ -57,6 +60,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Week, month and quarter scroll as pages; their cards no longer scroll on their
+  own. The month calendar shows calendar events and tasks due, and the separate
+  list of dates to remember is gone (dates already kept stay and can be removed).
 - A click anywhere in a date field opens its calendar.
 - A task's details are one line each, with an icon, its name and the value; the
   dates, the repeat, the priority and the tags come first.

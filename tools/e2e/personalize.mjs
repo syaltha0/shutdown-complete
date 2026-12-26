@@ -210,7 +210,6 @@ try {
     await page.locator(ready).first().waitFor({ state: 'attached' });
   };
   const taskTitles = () => page.locator('.tk-main .tk-row .tk-title').allTextContents();
-  const monthDates = () => page.locator('#month-dates .date-row').count();
   const dayPath = `/day/${date}`, weekPath = `/week/${weekOf(date)}`, monthPath = `/month/${month}`;
   const has = async (selector, expected = true) => assert.equal(await page.locator(selector).count() > 0, expected, selector);
 
@@ -218,9 +217,8 @@ try {
   await has('#metrics-h');
   await visit(weekPath, '#wk-notes');
   await has('#qg-h');
-  await visit(monthPath, '.month-dates-toggle');
+  await visit(monthPath, '#plan-goals');
   await has('#m-notes');
-  assert.equal(await monthDates(), 5);
   await visit('/tasks', '.tk-main .tk-row');
   assert.equal(await page.locator('#tk-h').innerText(), 'All');
   assert.deepEqual(await taskTitles(), ['Zebra task', 'Apple task']);
@@ -244,7 +242,7 @@ try {
   const switches = {
     's-view-day-notes': false, 's-view-day-metrics': false,
     's-view-week-notes': false, 's-view-week-goals': false,
-    's-view-month-notes': false, 's-view-month-dates': true,
+    's-view-month-notes': false,
     's-view-tasks-done': true, 's-view-focus-history': false,
   };
   await open('personalize-pages');
@@ -258,12 +256,11 @@ try {
   await visit(dayPath, '#tasks-h');
   await has('#notes-h', false);
   await has('#metrics-h', false);
-  await visit(weekPath, '#wp-h');
+  await visit(weekPath, '#plan-goals');
   await has('#wk-notes', false);
   await has('#qg-h', false);
-  await visit(monthPath, '.month-dates-toggle');
+  await visit(monthPath, '#plan-goals');
   await has('#m-notes', false);
-  assert.equal(await monthDates(), 6);
   await visit('/tasks', '.tk-main .tk-row');
   assert.equal(await page.locator('#tk-h').innerText(), 'Inbox');
   assert.deepEqual(await taskTitles(), ['Apple task', 'Zebra task', 'Finished task']);
@@ -288,15 +285,12 @@ try {
   await visit('/habits?view=month', '.hv-layout-grid.hv-view-month');
   await visit('/focus', '.focus-mode');
   await saveOnScreen(() => page.locator('.focus-mode').getByRole('button', { name: 'Fixed' }).click());
-  await visit(monthPath, '.month-dates-toggle');
-  await saveOnScreen(() => page.locator('.month-dates-toggle').click());
   await visit('/boards', '.kb-sort select');
   await saveOnScreen(() => page.locator('.kb-sort select').selectOption('created'));
   await open('personalize-pages');
   for (const [id, choice] of [['s-view-focus-mode', 'Fixed'], ['s-view-habits-layout', 'Grid'], ['s-view-habits-period', 'This week'], ['s-view-projects-sort', 'Newest']]) {
     assert.equal(await row(id).getByRole('button', { name: choice }).getAttribute('aria-pressed'), 'true');
   }
-  assert.equal(await row('s-view-month-dates').getByRole('switch').isChecked(), false);
   console.log('PASS existing screen controls update the corresponding preferences');
 
   await page.goto(server.url + '/settings');

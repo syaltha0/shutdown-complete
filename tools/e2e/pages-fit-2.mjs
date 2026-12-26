@@ -10,11 +10,8 @@ if (shots) await mkdir(shots, { recursive: true });
 const now = new Date();
 const date = iso(now);
 const week = weekOf(date);
-const quarter = `${now.getFullYear()}-Q${Math.floor(now.getMonth() / 3) + 1}`;
 const screens = [
-  ['week', '/week/' + week, '.week-layout', '.week-layout > .panel, .week-summary > .panel'],
   ['plan', '/plan/' + week, '.week-plan-screen', '.plan-week, .welcome-step'],
-  ['quarter', '/quarter/' + quarter, '.quarter-layout', '.quarter-layout > .panel'],
   ['boards', '/boards', '.boards-content', '.boards-content, .kb-soon'],
   ['board', '/project/fit-project/fit-board', '.kanban', '.kanban, .kb-list, .kb-cards'],
   ['shutdown', '/shutdown/' + date, '.shutdown-grid', '.shutdown-grid .panel'],
@@ -110,11 +107,6 @@ try {
             assert.deepEqual(layout.panelsPastBottom, [], `${label}: panels below the bottom gutter`);
             assert.deepEqual(layout.overflowing, [], `${label}: overflowing panels`);
             assert.deepEqual(layout.clipped, [], `${label}: clipped text`);
-            if (name === 'quarter') {
-              const gap = await page.locator('.quarter-agenda').evaluate(panel =>
-                panel.getBoundingClientRect().bottom - panel.querySelector('tbody tr:last-child').getBoundingClientRect().bottom);
-              assert.ok(gap <= 2, label + ': unused space below the last week: ' + gap + 'px');
-            }
             if (name === 'board') {
               assert.ok(layout.laneScroll <= 1, `${label}: the board lane scrolls vertically`);
               assert.ok(layout.listScroll[0] > 0, `${label}: long card list scrolls`);

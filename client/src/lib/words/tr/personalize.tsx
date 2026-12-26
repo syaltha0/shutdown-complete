@@ -19,7 +19,6 @@ export const personalize: typeof EnglishArea = {
       weekNotes: ['Hafta notları', 'Haftalık planda not alanını göster.'],
       weekGoals: ['Çeyrek hedefleri', 'Haftanı planlarken çeyrek hedeflerini de gör.'],
       monthNotes: ['Ay notları', 'Not kartını aylık takvimin yanında göster.'],
-      monthDates: ['Tarih listesini genişlet', 'Ay sayfasını açtığında tarih listesinin tamamını gör.'],
       tasksStart: ['Görevler açılış görünümü', 'Görevler kısayolundan hangi listenin açılacağını seç.'],
       tasksSort: ['Varsayılan görev sırası', 'Listelerde görevlerin hangi sırada görüneceğini seç.'],
       tasksDone: ['Tamamlanan görevleri göster', 'Bir görev listesi açtığında tamamlanan görevleri de gör.'],

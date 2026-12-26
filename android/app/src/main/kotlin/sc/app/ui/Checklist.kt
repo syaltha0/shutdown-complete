@@ -118,8 +118,8 @@ fun quarterName(context: Context, q: String): String = context.getString(R.strin
 @Composable fun PartOf(ui: Ui, key: String, item: JsonObject) {
     val up = item.child("up") ?: return
     val at = up.str("key").orEmpty()
-    val above = if (at.startsWith("year:")) ui.doc(at).str("intention") else ui.doc(at).rows(itemsField(at)).find { it.id == up.id }?.str("text")
-    if (!above.isNullOrBlank() && at.substringBefore(':') != key.substringBefore(':')) Chip(above, Icons.Up, { ui.go(at.replace(':', '/')) })
+    val above = if (at.startsWith("year:")) ui.doc(at).str("intention") else planRows(at, ui.doc(at)).find { it.id == up.id }?.str("text")
+    if (!above.isNullOrBlank() && at.substringBefore(':') != key.substringBefore(':')) Chip(if (above.trim() == item.str("text")?.trim()) whereOf(LocalContext.current, at) else above, Icons.Up, { ui.go(at.replace(':', '/')) })
 }
 
 @Composable fun PartOfField(ui: Ui, key: String, item: JsonObject, change: ((JsonObject) -> JsonObject) -> Unit) {
@@ -128,26 +128,69 @@ fun quarterName(context: Context, q: String): String = context.getString(R.strin
     LaunchedEffect(above) { above.forEach { ui.repo.need(it) } }
     val choices = above.flatMap { k ->
         if (k.startsWith("year:")) listOfNotNull(ui.doc(k).str("intention")?.takeIf { it.isNotBlank() }?.let { link(k, "intention") to it })
-        else ui.doc(k).rows(itemsField(k)).filter { !it.str("text").isNullOrBlank() }.map { link(k, it.id) to "${it.str("text")} · ${whereOf(context, k)}" }
+        else planRows(k, ui.doc(k)).filter { !it.str("text").isNullOrBlank() }.map { link(k, it.id) to "${it.str("text")} · ${whereOf(context, k)}" }
     }
     val level = stringResource(when (key.substringBefore(':')) { "day" -> R.string.w_levels_week; "week" -> R.string.w_levels_month; "month" -> R.string.w_levels_quarter; else -> R.string.w_levels_year })
     if (choices.isEmpty()) return Small(stringResource(R.string.w_linkNoChoices, level))
     val now = item.child("up")
-    Picker(stringResource(R.string.w_linkPartOf), listOf(null to stringResource(R.string.none)) + choices, choices.find { (l, _) -> same(l, now) }?.first, { l -> change { g -> g.with("up" to l) } })
+    Picker(stringResource(R.string.w_linkPartOf), listOf(null to stringResource(R.string.none)) + choices, choices.find { (l, _) -> same(l, now) }?.first, { l -> change { g -> g.with("up" to l, "same" to null) } })
 }
 
 /** What an item is broken down into, one scale down. */
-@Composable fun BrokenDown(ui: Ui, key: String, item: JsonObject, below: List<Pair<String, Doc>>) {
+@Composable fun BrokenDown(ui: Ui, key: String, item: JsonObject, below: List<Pair<String, Doc>>, list: String = "goals") {
     val context = LocalContext.current
-    val serving = below.flatMap { (k, d) -> d.rows(itemsField(k)).filter { serves(it, key, item.id) }.map { k to it } }
+    val serving = below.flatMap { (k, d) -> planRows(k, d).filter { serves(it, key, item.id) }.map { k to it } }
     val target = belowKey(key, ui.today, ui.weekStart) ?: return
     Column {
         if (serving.isNotEmpty()) Small(stringResource(R.string.w_linkDownTitle))
         serving.forEach { (k, x) -> Line((if (x.flag("done")) "✓ " else "") + x.str("text").orEmpty(), whereOf(context, k), onClick = { ui.go(k.replace(':', '/')) }) }
         Secondary(stringResource(R.string.w_linkAddTo, whereOf(context, target)), {
-            ui.repo.edit(target) { addServing(it, target, key, item) }
+            ui.repo.edit(target) { addServing(it, target, key, item, list) }
             ui.say(context.getString(R.string.moved_to, item.str("text"), whereOf(context, target)))
         })
+    }
+}
+
+/** What the plan above still has open and this one has not taken: one press brings it here. */
+@Composable fun FromAbove(ui: Ui, offers: List<Triple<String, JsonObject, String>>, onTake: (JsonObject) -> Unit) {
+    if (offers.isEmpty()) return
+    val context = LocalContext.current
+    var all by rememberSaveable { mutableStateOf(false) }
+    Small(stringResource(R.string.w_planLists_fromAbove), Modifier.padding(top = 12.dp))
+    (if (all) offers else offers.take(4)).forEach { (k, x, list) -> key(k + x.id) { Line(x.str("text").orEmpty(), whereOf(context, k), icon = Icons.Plus, onClick = { onTake(takenFrom(k, x, list)) }) } }
+    if (offers.size > 4) Quiet(if (all) stringResource(R.string.w_planLists_less) else stringResource(R.string.w_planLists_more, offers.size - 4), { all = !all }, color = ink.muted)
+}
+
+private fun openRows(ui: Ui, k: String, list: String) = ui.doc(k).rows(planField(k, list)).filter { !it.flag("done") && !it.flag("cancelled") && !it.str("text").isNullOrBlank() }
+
+/** What the plans above offer one of this plan's lists. */
+@Composable fun FromPlans(ui: Ui, key: String, list: String) {
+    val above = aboveKeys(key, ui.weekStart).filter { !it.startsWith("year:") }
+    LaunchedEffect(above) { above.forEach { ui.repo.need(it) } }
+    val here = planRows(key, ui.doc(key))
+    val field = planField(key, list)
+    FromAbove(ui, above.flatMap { k -> openRows(ui, k, list).filter { x -> here.none { serves(it, k, x.id) } }.map { Triple(k, it, list) } }) { x -> ui.repo.edit(key) { d -> d.with(field to d.rows(field) + x) } }
+}
+
+/** On a day: the open priorities and to-dos of its week. A to-do is on one day of the week only. */
+@Composable fun FromWeek(ui: Ui, date: String) {
+    if (date < ui.today) return
+    val k = "week:${weekOf(date, ui.weekStart)}"
+    LaunchedEffect(k) { ui.repo.need(k) }
+    val own = ui.planner.day(date).rows("tasks")
+    val week = weekDays(k.substringAfter(':'), ui.weekStart).flatMap { ui.planner.doc("day:$it")?.rows("tasks").orEmpty() }
+    FromAbove(ui, listOf("priorities", "todos").flatMap { list -> openRows(ui, k, list).filter { x -> (if (list == "todos") week + own else own).none { serves(it, k, x.id) } }.map { Triple(k, it, list) } }) { x -> ui.repo.editDay(date) { d -> d.with("tasks" to d.rows("tasks") + x) } }
+}
+
+/** The priorities and the to-dos of a week, a month or a quarter, beside its goals. */
+@Composable fun PlanCards(ui: Ui, key: String, below: List<Pair<String, Doc>>) {
+    for ((list, title, add) in listOf(Triple("priorities", R.string.w_planLists_priorities, R.string.w_planLists_addPriority), Triple("todos", R.string.w_planLists_todos, R.string.w_planLists_addTodo))) {
+        val items = ui.doc(key).rows(list)
+        Card(title = stringResource(title), trailing = if (items.isEmpty()) null else "${items.count { it.flag("done") }}/${items.size}") {
+            Checklist(ui, items, stringResource(add), { f -> ui.repo.edit(key) { it.with(list to f(it.rows(list))) } }, line = { PartOf(ui, key, it) },
+                extra = { it, change -> PartOfField(ui, key, it, change); BrokenDown(ui, key, it, below, list) })
+            FromPlans(ui, key, list)
+        }
     }
 }
 

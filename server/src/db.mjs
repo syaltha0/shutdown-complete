@@ -1,3 +1,4 @@
+import { chainTicks } from './chain.mjs';
 import { migrate, assertSchemaVersion } from './migrate-sql.mjs';
 import { documentMigrations, upgradeDocument } from './migrate-docs.mjs';
 import { validateDocument } from './doc-validate.mjs';
@@ -144,6 +145,7 @@ export function openDb(file) {
     // so it is decoded by the same parser as a single document and can have arbitrary JSON depth.
     docRangeBatch: db.prepare(`SELECT json_group_array(json_array(key, value, fmt, version, updated_at)) AS batch
       FROM (SELECT key, value, fmt, version, updated_at FROM user_docs WHERE user_id = ? AND key >= ? AND key <= ? ORDER BY key)`),
+    docMention: db.prepare('SELECT key FROM user_docs WHERE user_id = ? AND key >= ? AND key < ? AND instr(value, ?) > 0'),
     docAll: db.prepare('SELECT key, value, version, updated_at, fmt FROM user_docs WHERE user_id = ? ORDER BY key'),
     docInsert: db.prepare('INSERT INTO user_docs (user_id, key, value, version, updated_at, fmt) VALUES (?, ?, ?, 1, ?, ?)'),
     docUpdate: db.prepare('UPDATE user_docs SET value = ?, version = version + 1, updated_at = ?, fmt = ? WHERE user_id = ? AND key = ? AND version = ?'),
@@ -470,7 +472,7 @@ export function openDb(file) {
         return tx(() => {
         // Hold the write lock while checking authorization so it cannot change before commit.
         if (authorize && !authorize()) return { unauthorized: true };
-        const previous = key.startsWith('day:') ? row(q.docGet.get(u, key))?.value : null;
+        const previous = /^(day|week|month|quarter):/.test(key) ? row(q.docGet.get(u, key))?.value : null;
         const json = JSON.stringify(value);
         if (version === 0) {
           try { q.docInsert.run(u, key, json, now(), fmt); } catch { return { conflict: row(q.docGet.get(u, key)) }; }
@@ -498,6 +500,12 @@ export function openDb(file) {
             if (items.some((t, n) => t !== inbox.value.items[n])) q.docUpdate.run(JSON.stringify({ ...inbox.value, items }), now(), inbox.fmt, u, 'inbox', inbox.version);
           }
         }
+        // a to-do handed down the plans is one to-do: its other copies follow
+        const plans = new Map();
+        const plan = (k) => { if (!plans.has(k)) plans.set(k, row(q.docGet.get(u, k))); return plans.get(k)?.value; };
+        for (const [k, next] of chainTicks(key, previous, value, {
+          get: plan, find: (kind, id) => q.docMention.all(u, `${kind}:`, `${kind};`, id).map(({ key: k }) => [k, plan(k)]),
+        })) q.docUpdate.run(JSON.stringify(next), now(), plans.get(k).fmt, u, k, plans.get(k).version);
         return { doc: row(q.docGet.get(u, key)) };
         }, !!authorize);
       },

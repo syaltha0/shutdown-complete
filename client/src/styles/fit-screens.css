@@ -1,6 +1,6 @@
 /* The canvas accounts for notices above the screen and keeps its 32px footer gutter. */
 @media screen and (width > 860px) and (min-height: 600px) {
-  .canvas:has(> :is(.week-screen, .week-plan-screen, .quarter-screen, .shutdown-screen, .boards-screen, .kb-board, .home.overview.home-default, .tk, .focus-grid, .habits-v2)) {
+  .canvas:has(> :is(.week-plan-screen, .shutdown-screen, .boards-screen, .kb-board, .home.overview.home-default, .tk, .focus-grid, .habits-v2)) {
     display: flex;
     flex-direction: column;
     height: 100dvh;
@@ -20,7 +20,7 @@
   [data-partial-row] { opacity: 0; pointer-events: none; }
   [data-partial-row]:focus-within { opacity: 1; pointer-events: auto; }
 
-  .canvas > :is(.week-screen, .week-plan-screen, .quarter-screen, .shutdown-screen, .boards-screen, .kb-board) {
+  .canvas > :is(.week-plan-screen, .shutdown-screen, .boards-screen, .kb-board) {
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -28,11 +28,11 @@
     overflow-wrap: anywhere;
   }
 
-  :is(.week-screen, .week-plan-screen, .quarter-screen, .shutdown-screen, .boards-screen) > .title-row {
+  :is(.week-plan-screen, .shutdown-screen, .boards-screen) > .title-row {
     flex: none;
   }
 
-  .week-layout, .shutdown-screen .shutdown-grid {
+  .shutdown-screen .shutdown-grid {
     flex: 1;
     min-height: 0;
     grid-template-rows: minmax(0, 1fr);
@@ -40,29 +40,26 @@
     gap: 12px;
   }
 
-  :is(.week-layout, .shutdown-grid) > .span-7 { grid-column: 1 / span 7; grid-row: 1; }
-  :is(.week-layout, .shutdown-grid) > .span-5 { grid-column: 8 / -1; grid-row: 1; }
+  .shutdown-grid > .span-7 { grid-column: 1 / span 7; grid-row: 1; }
+  .shutdown-grid > .span-5 { grid-column: 8 / -1; grid-row: 1; }
 
-  .week-layout .week-summary, .shutdown-summary-panels {
+  .shutdown-summary-panels {
     display: flex;
     flex-direction: column;
     min-height: 0;
     gap: 12px;
   }
 
-  .week-layout .week-summary > .panel, .shutdown-summary-panels > .panel { flex: 1 1 auto; }
-  .week-layout .week-summary > :first-child { flex: 3 1 auto; }
-  :is(.week-layout, .shutdown-grid) > .panel,
-  :is(.week-summary, .shutdown-summary-panels) > .panel {
+  .shutdown-summary-panels > .panel { flex: 1 1 auto; }
+  .shutdown-grid > .panel,
+  .shutdown-summary-panels > .panel {
     min-height: 0;
     overflow: auto;
   }
 
-  /* Reserve room for the plan and summary below a long calendar. */
-  .week-screen .week-cal-scroll { max-height: calc(100dvh - 466px); scroll-padding-top: 48px; }
+  /* A long calendar leaves the plan below it in sight. */
+  .week-screen .week-cal-scroll { max-height: max(320px, calc(100dvh - 466px)); scroll-padding-top: 48px; }
   .week-cal-corner, .week-cal-dayhead { position: sticky; top: 0; z-index: 3; }
-
-  .week-screen > .week-experiment { flex: none; max-height: 18dvh; overflow: auto; }
 
   .week-layout .dayrow {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr) repeat(3, minmax(0, 0.7fr));
@@ -71,24 +68,9 @@
     padding-inline: 14px;
   }
   .week-layout .dayrow.head { min-height: 30px; }
-  .week-layout .dayrow .first, .shutdown-grid .carry span {
+  .shutdown-grid .carry span {
     overflow: visible;
     white-space: normal;
-  }
-
-  /* wide enough for three: the plan, the days and the season's goals side by side, so the days are all in view
-     instead of one row in a strip half as high */
-  @media (width >= 1200px) {
-    .week-layout:has(> .week-summary > :nth-child(2)) > .span-7 { grid-column: 1 / span 5; }
-    .week-layout:has(> .week-summary > :nth-child(2)) > .span-5 { grid-column: 6 / -1; }
-    .week-layout .week-summary:has(> :nth-child(2)) { flex-direction: row; }
-    .week-layout .week-summary:has(> :nth-child(2)) > .panel { flex: 3 1 0; min-width: 0; }
-    .week-layout .week-summary:has(> :nth-child(2)) > :first-child { flex: 5.4 1 0; }
-    .week-layout .week-days-panel > header { padding-block: 12px 8px; }
-    .week-layout .week-days-panel .daylist { margin-top: 0 !important; }
-    .week-layout .dayrow { column-gap: 6px; grid-template-columns: 82px minmax(0, 1fr) repeat(3, minmax(48px, max-content)); min-height: 27px; }
-    .week-layout .dayrow .d { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
-    .week-layout .dayrow :is(.first, .n) { font-size: 13px; line-height: 17px; }
   }
 
   .week-plan-screen > .plan-week {

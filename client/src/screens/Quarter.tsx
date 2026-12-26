@@ -4,7 +4,6 @@ import { OverlayDialog } from '../components/OverlayDialog';
 import { Segmented } from '../components/Segmented';
 import { dayFocus } from '../lib/focus';
 import { ProseArea } from '../components/ProseArea';
-import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconLeft, IconRight } from '../components/Icons';
 import {
@@ -15,8 +14,8 @@ import { computeGoalProgress, type GoalProgress } from '../lib/goalProgress';
 import { useT } from '../lib/i18n';
 import { onLinkClick } from '../lib/router';
 import { useDoc, useRange } from '../lib/useDoc';
-import { BrokenDown, PartOf } from '../components/Links';
-import { belowRange, servingOf, type Choice } from '../lib/links';
+import { PlanLists } from '../components/PlanLists';
+import { belowRange, type Choice } from '../lib/links';
 import { CarryForward, CheckinDialog, SeasonSelect } from './yearPlanning';
 import type { MonthDoc } from '../lib/model';
 import '../styles/quarter.css';
@@ -250,12 +249,9 @@ export function Quarter({ id }: { id: string }) {
   const weekDates = new Intl.DateTimeFormat(T.locale, { day: 'numeric', month: 'short' });
   const dayDistance = (date: string) => (Date.parse(date) - Date.parse(t)) / 86400000;
   const goals = q?.goals ?? [];
-  const namedGoals = goals.filter(g => g.text.trim());
-  const completed = namedGoals.filter(g => g.done).length;
   const qkey = `quarter:${id}`;
   const [mFrom, mTo] = belowRange(qkey)!;
   const { docs: monthDocs } = useRange<MonthDoc>(mFrom, mTo);
-  const servingFor = (g: { id: string }) => [...(monthDocs?.entries() ?? [])].flatMap(([k, d]) => servingOf(d.goals ?? [], qkey, g.id).map((item) => ({ key: k, item })));
   const progressFor = (g: Item): GoalProgress | null =>
     computeGoalProgress({ goalKey: qkey, goalId: g.id, weeks, currentWeek: cur, monthDocs, weekDocs, dayDocs });
   const [yy, qq] = id.split('-Q');
@@ -304,49 +300,28 @@ export function Quarter({ id }: { id: string }) {
       <DocNotice status={status} error={error} retry={retry} />
 
       <div className="grid quarter-layout">
-        <section className="panel span-6 fill" aria-labelledby="goals-h">
-          <header>
-            <h2 id="goals-h">{T.seasonFor}</h2>
-            {namedGoals.length ? <span className="meta num" aria-live="polite">{T.year.progress(completed, namedGoals.length)}</span>
-              : q && <span className="meta hide-phone">{T.goalsMeta}</span>}
-          </header>
-          {q ? <Checklist label={T.quarterGoals} items={goals} placeholder={T.addGoal} onChange={(goals) => update((x) => ({ ...x, goals }))} steps
-            line={(g, change) => {
-              const prog = progressFor(g);
-              return <>
-                <PartOf up={g.up} choices={yearChoices} onChange={(up) => change({ up })} level={T.levels.year} place="line" />
-                <BrokenDown parent={{ key: qkey, item: g }} serving={servingFor(g)} place="line" />
-                {prog && (
-                  <div className="goal-progress">
-                    <span className="goal-progress-text">{T.goalProgress(prog.done, prog.total, prog.weekIndex, prog.totalWeeks)}</span>
-                    <div className="goal-pace" role="img" aria-label={T.goalPaceLabel(prog.donePct, prog.elapsedPct)}>
-                      <i className="goal-pace-done" style={{ width: `${prog.donePct}%` }} />
-                      {prog.elapsedPct > 0 && <span className="goal-pace-elapsed" style={{ left: `${prog.elapsedPct}%` }} />}
-                    </div>
+        <PlanLists planKey={qkey} doc={q} below={monthDocs} choices={yearChoices}
+          setItems={(list, items) => update((x) => ({ ...x, [list]: items }))}
+          goals={{ title: T.seasonFor, label: T.quarterGoals, placeholder: T.addGoal, line: (g, change) => {
+            const prog = progressFor(g);
+            return <>
+              {prog && (
+                <div className="goal-progress">
+                  <span className="goal-progress-text">{T.goalProgress(prog.done, prog.total, prog.weekIndex, prog.totalWeeks)}</span>
+                  <div className="goal-pace" role="img" aria-label={T.goalPaceLabel(prog.donePct, prog.elapsedPct)}>
+                    <i className="goal-pace-done" style={{ width: `${prog.donePct}%` }} />
+                    {prog.elapsedPct > 0 && <span className="goal-pace-elapsed" style={{ left: `${prog.elapsedPct}%` }} />}
                   </div>
-                )}
-                <div className="goal-row-notes">
-                  <GoalIfThen value={g.ifThen} onSave={ifThen => change({ ifThen })} />
-                  <GoalCheckpoints goal={g} progress={prog} change={change} />
                 </div>
-              </>;
-            }}
-            tools={(g, change) => <>
-              <PartOf up={g.up} choices={yearChoices} onChange={(up) => change({ up })} level={T.levels.year} place="tool" />
-              <BrokenDown parent={{ key: qkey, item: g }} serving={servingFor(g)} place="tool" />
-            </>} />
-            : <div className="skeleton" style={{ height: 176 }} />}
-          {q && (
-            <div className="field grow" style={{ marginTop: 20 }}>
-              <label htmlFor="q-notes">{T.strategy}</label>
-              <ProseArea id="q-notes" className="input" rows={5} value={q.notes}
-                placeholder={T.strategyPh}
-                onChange={(e) => update((x) => ({ ...x, notes: e.target.value }))} />
-            </div>
-          )}
-        </section>
+              )}
+              <div className="goal-row-notes">
+                <GoalIfThen value={g.ifThen} onSave={ifThen => change({ ifThen })} />
+                <GoalCheckpoints goal={g} progress={prog} change={change} />
+              </div>
+            </>;
+          } }} />
 
-        <section className="panel flush span-6 quarter-agenda" aria-labelledby="weeks-h">
+        <section className="panel flush span-8 quarter-agenda" aria-labelledby="weeks-h">
           <header>
             <h2 id="weeks-h" ref={weeksHeading} tabIndex={-1}>{T.theWeeks}</h2>
             <span className="q-week-meta">
@@ -418,6 +393,14 @@ export function Quarter({ id }: { id: string }) {
               })}
             </tbody>
           </table>
+        </section>
+
+        <section className="panel span-4 quarter-notes" aria-labelledby="qn-h">
+          <div className="field">
+            <label id="qn-h" htmlFor="q-notes" style={{ fontSize: 16 }}>{T.strategy}</label>
+            {q ? <ProseArea id="q-notes" className="input" rows={8} value={q.notes} placeholder={T.strategyPh}
+              onChange={(e) => update((x) => ({ ...x, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 120 }} />}
+          </div>
         </section>
       </div>
       {summaryOpen && dayDocs && <QuarterSummary id={id} today={t} docs={dayDocs} onClose={() => setSummaryOpen(false)} />}

@@ -15,7 +15,7 @@ export const day: typeof EnglishArea = {
     restoreFailed: 'Taslağın geri yüklenemedi. Taslağı burada bulabilirsin.',
     copy: 'Metni kopyala', copied: 'Kopyalandı',
     server: 'Sunucu', mine: 'Benim', none: '—', hiddenDiff: 'Burada gösterilmeyen alanlarda da değişiklik var.',
-    words: { blocks: 'Bloklar', tasks: 'Görevler', notes: 'Notlar', goals: 'Hedefler', dates: 'Tarihler', items: 'Maddeler', lists: 'Listeler', workday: 'Çalışma günü', metrics: 'Metrikler', ritual: 'Kapanış adımları', schedule: 'Haftalık çizelge', templates: 'Gün şablonları', other: 'Metin' },
+    words: { blocks: 'Bloklar', tasks: 'Görevler', notes: 'Notlar', goals: 'Hedefler', priorities: 'Öncelikler', todos: 'Yapılacaklar', dates: 'Tarihler', items: 'Maddeler', lists: 'Listeler', workday: 'Çalışma günü', metrics: 'Metrikler', ritual: 'Kapanış adımları', schedule: 'Haftalık çizelge', templates: 'Gün şablonları', other: 'Metin' },
   },
   untitledBlock: 'Başlıksız blok',
   prevDay: 'Önceki gün', nextDay: 'Sonraki gün',

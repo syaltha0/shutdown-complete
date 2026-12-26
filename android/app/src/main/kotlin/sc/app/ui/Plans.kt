@@ -69,7 +69,8 @@ import sc.core.*
                 Row(Modifier.fillMaxWidth()) {
                     weekDays(w, ui.weekStart).forEach { d ->
                         val doc = ui.planner.doc("day:$d")
-                        val said = month.rows("dates").filter { it.str("date") == d }.map { it.str("text").orEmpty() }
+                        val said = month.rows("dates").filter { it.str("date") == d }.map { it.str("text").orEmpty() } +
+                            (if (ui.on("inbox")) ui.planner.inbox.rows("items").filter { it.str("due") == d && isActive(it) && it.child("repeat")?.str("unit") !in setOf("day", "week") }.map { it.str("text").orEmpty() } else emptyList())
                         val off2 = daysOff(ui.settings, d).isNotEmpty()
                         val done = habits.count { doc?.child("metrics")?.bool(it.id) == true }
                         val chosen = range?.let { d in it.first..it.second } == true
@@ -100,7 +101,9 @@ import sc.core.*
             Checklist(ui, goals, stringResource(R.string.w_addMonthGoal), { f -> ui.repo.edit(key) { it.with("goals" to f(it.rows("goals"))) } },
                 line = { g -> Column { PartOf(ui, key, g); goalProgress(key, g.id, weeks, ui.thisWeek, under)?.let { Pace(it) }; g.str("ifThen")?.let { Small(it, Modifier.padding(bottom = 8.dp)) } } },
                 extra = { g, change -> PartOfField(ui, key, g, change); BrokenDown(ui, key, g, below); GoalExtras(ui, g, goalProgress(key, g.id, weeks, ui.thisWeek, under), change) })
+            FromPlans(ui, key, "goals")
         }
+        PlanCards(ui, key, below)
         Dates(ui, id, month)
         if (ui.on("exams")) Exams(ui) { exam = it }
         if (ui.settings.child("views")?.child("month")?.bool("notes") != false) Card(title = stringResource(R.string.w_monthNotes)) { Notes(month.str("notes").orEmpty(), { t -> ui.repo.edit(key) { it.with("notes" to t) } }, stringResource(R.string.w_monthNotesPh)) }
@@ -110,23 +113,20 @@ import sc.core.*
     exam?.let { ExamSheet(ui, it) { exam = null } }
 }
 
+/** Dates kept with the month before the calendars took them over: still on it, and removable. */
 @Composable private fun Dates(ui: Ui, id: String, month: Doc) {
     val context = LocalContext.current
     val key = "month:$id"
-    val dates = month.rows("dates").sortedBy { it.str("date") }
-    var all by rememberSaveable { mutableStateOf(false) }
-    var date by rememberSaveable { mutableStateOf(if (id == monthOf(ui.today)) ui.today else "$id-01") }
+    val exams = ui.settings.rows("exams")
+    val dates = month.rows("dates").filter { d -> exams.none { it.str("date") == d.str("date") && it.str("name") == d.str("text") } }.sortedBy { it.str("date") }
+    if (dates.isEmpty()) return
     Card(title = stringResource(R.string.w_datesToRemember)) {
-        if (dates.isEmpty()) Muted(stringResource(R.string.w_noDates))
-        (if (all) dates else dates.take(5)).forEach { d ->
+        dates.forEach { d ->
             Line(d.str("text").orEmpty(), dateText(context, d.str("date") ?: ui.today, "EEEdMMM"), onClick = { ui.go("day/${d.str("date")}") }, end = { Tool(Icons.Close, stringResource(R.string.remove_of, d.str("text").orEmpty()), {
                 ui.repo.edit(key) { m -> m.with("dates" to m.rows("dates").filter { it.id != d.id }) }
                 ui.undo(context.getString(R.string.deleted, d.str("text"))) { ui.repo.edit(key) { m -> m.with("dates" to m.rows("dates") + d) } }
             }, tint = ink.muted) })
         }
-        if (dates.size > 5) Quiet(if (all) stringResource(R.string.w_monthDatesLess) else stringResource(R.string.w_monthDatesMore, dates.size - 5), { all = !all }, color = ink.muted)
-        DateField(stringResource(R.string.w_dateLabel), date, { if (it != null) date = it }, Modifier.padding(top = 8.dp), clear = false)
-        Adder(stringResource(R.string.w_datePh)) { text -> ui.repo.edit("month:${monthOf(date)}") { m -> m.with("dates" to m.rows("dates") + obj("id" to uid(), "date" to date, "text" to text)) } }
     }
 }
 
@@ -244,7 +244,9 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
             Checklist(ui, goals, stringResource(R.string.w_addGoal), { f -> ui.repo.edit(key) { it.with("goals" to f(it.rows("goals"))) } },
                 line = { g -> Column { PartOf(ui, key, g); goalProgress(key, g.id, weeks, ui.thisWeek, under)?.let { Pace(it) }; g.str("ifThen")?.let { Small(it, Modifier.padding(bottom = 8.dp)) } } },
                 extra = { g, change -> PartOfField(ui, key, g, change); BrokenDown(ui, key, g, below); GoalExtras(ui, g, goalProgress(key, g.id, weeks, ui.thisWeek, under), change) })
+            FromPlans(ui, key, "goals")
         }
+        PlanCards(ui, key, below)
         Card(title = stringResource(R.string.w_strategy)) { Notes(q.str("notes").orEmpty(), { t -> ui.repo.edit(key) { it.with("notes" to t) } }, stringResource(R.string.w_strategyPh)) }
         Card {
             Picker(stringResource(R.string.w_year_season), listOf<Pair<String?, String>>(null to stringResource(R.string.none)) + SEASONS.map { (k, n) -> k to stringResource(n) }, q.str("season"), { s -> ui.repo.edit(key) { it.with("season" to s) } })

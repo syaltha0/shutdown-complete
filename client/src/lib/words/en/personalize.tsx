@@ -18,7 +18,6 @@ export const personalize = {
       weekNotes: ['Week notes', 'Show the notes field in the weekly plan.'],
       weekGoals: ['Season goals', 'Keep the quarter’s goals in view as you plan the week.'],
       monthNotes: ['Month notes', 'Show the notes card next to the monthly calendar.'],
-      monthDates: ['Expand dates list', 'Show the full dates list when you open Month.'],
       tasksStart: ['Task starting view', 'Choose what opens from the Tasks shortcut.'],
       tasksSort: ['Default task sort', 'Choose how tasks are ordered when you open a list.'],
       tasksDone: ['Show completed tasks', 'Start with completed tasks expanded in individual lists.'],

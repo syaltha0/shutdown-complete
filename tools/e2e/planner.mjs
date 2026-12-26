@@ -734,7 +734,7 @@ try {
     check('breaking a goal down adds it to this week, tied to it', wItem?.up?.key === `month:${M}` && wItem.up.id === 'mg');
     const wrow = page.locator('.check-row', { hasText: 'Literature review' }).first();
     await wrow.waitFor({ timeout: 8000 });
-    check('the week item shows the goal it serves', await wrow.locator('.link-chip.up', { hasText: 'Literature review' }).isVisible());
+    check('the week item shows the goal it serves', await wrow.locator('.link-chip.up[title*="Literature review"]').isVisible());
     await wrow.hover();
     await wrow.locator('.row-tools button[aria-label="Break it down one scale below"]').click();
     await page.locator('.link-pop .link-add').click();

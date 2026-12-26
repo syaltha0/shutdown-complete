@@ -31,6 +31,6 @@ try {
   await offer.waitFor(); check(true, 'undo offers them again');
   await p.setViewportSize({ width: 360, height: 740 }); await offer.click();
   check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'it fits a phone');
-  await p.goto(server.url + '/month/2026-11'); await p.locator('#mg-h').waitFor();
+  await p.goto(server.url + '/month/2026-11'); await p.locator('#plan-goals').waitFor();
   check(await p.getByRole('button', { name: /ayından/ }).count() === 0, 'a month gone by asks nothing');
 } finally { await browser.close(); server.stop(); }

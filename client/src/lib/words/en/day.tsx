@@ -15,7 +15,7 @@ export const day = {
     restoreFailed: 'Your draft could not be restored. It is still available here.',
     copy: 'Copy text', copied: 'Copied',
     server: 'Server', mine: 'Mine', none: '—', hiddenDiff: 'The differences are in fields not shown here.',
-    words: { blocks: 'Blocks', tasks: 'Tasks', notes: 'Notes', goals: 'Goals', dates: 'Dates', items: 'Items', lists: 'Lists', workday: 'Workday', metrics: 'Metrics', ritual: 'Shutdown steps', schedule: 'Weekly schedule', templates: 'Day templates', other: 'Text' },
+    words: { blocks: 'Blocks', tasks: 'Tasks', notes: 'Notes', goals: 'Goals', priorities: 'Priorities', todos: 'To-do', dates: 'Dates', items: 'Items', lists: 'Lists', workday: 'Workday', metrics: 'Metrics', ritual: 'Shutdown steps', schedule: 'Weekly schedule', templates: 'Day templates', other: 'Text' },
   },
   untitledBlock: 'Untitled block',
   prevDay: 'Previous day', nextDay: 'Next day',

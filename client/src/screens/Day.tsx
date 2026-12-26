@@ -43,7 +43,8 @@ import { offerUndo } from '../lib/undo';
 import { TaskMeta } from '../components/TaskMeta';
 import { FromLists, InboxPicker, toDay } from './DayTaskLists';
 import { CardChip, PartOf, whereOf } from '../components/Links';
-import { choicesOf, syncCards } from '../lib/links';
+import { choicesOf, syncCards, planItems, syncChain } from '../lib/links';
+import { FromWeek } from '../components/PlanLists';
 
 import { PlanActions, FocusCurrentBlock, Finding, MetricsBox, DaySkeleton, PrintHeader, useShortcut, daysBetween, useCarry, Overload } from './day/DayParts';
 import { loadScreen } from '../lib/pwa';
@@ -123,7 +124,7 @@ export function Day({ date }: { date: string }) {
   const weekId = weekOf(date);
   const { value: weekDoc } = useDoc<WeekDoc>(`week:${weekId}`, emptyWeek);
   // the week's items a task can serve
-  const weekChoices = choicesOf(`week:${weekId}`, weekDoc?.items, whereOf(`week:${weekId}`, T));
+  const weekChoices = choicesOf(`week:${weekId}`, planItems(`week:${weekId}`, weekDoc), whereOf(`week:${weekId}`, T));
   const [weekNudgeOff, setWeekNudgeOff] = useState(() => { try { return localStorage.getItem(`sc-weekplan-${weekId}`) === 'later'; } catch { return false; } });
   const weekNudge = isToday && weekDoc && !weekDoc.plannedAt && !weekNudgeOff && weekdayIndex(date) <= 1;
   // the weekly schedule: its blocks are placed on a day (today or later) the first time it opens
@@ -543,23 +544,24 @@ export function Day({ date }: { date: string }) {
               {taskCount > 0 && <span className="day-progress" aria-hidden="true"><i style={{ width: `${doneCount / taskCount * 100}%` }} /></span>}
               <Overload day={day} date={date} events={calDay} floor={floor} isToday={isToday} past={date < t}
                 gridEnd={r1} occupied={busy} onAddBreak={addSuggestedBreak} />
-              <Checklist label={T.tasks} items={day.tasks} placeholder={T.captureTask} onChange={(tasks) => { syncCards(day.tasks, tasks); update((d) => ({ ...d, tasks })); }} onGrab={grabTask}
+              <Checklist label={T.tasks} items={day.tasks} placeholder={T.captureTask} onChange={(tasks) => { syncCards(day.tasks, tasks); update((d) => ({ ...d, tasks })); syncChain(`day:${date}`, day.tasks, tasks); }} onGrab={grabTask}
                 onSchedule={scheduleTask}
                 steps
                 meta={(it) => it.estimate ? <span className="day-estimate num">{duration(it.estimate)}</span> : null}
                 line={(it, change) => (it.due || it.card || it.up) && <>
                   {it.due && <TaskMeta item={it} onChange={change} />}
-                  <PartOf up={it.up} choices={weekChoices} onChange={(up) => change({ up })} level={T.levels.week} place="line" />
+                  <PartOf up={it.up} choices={weekChoices} onChange={(up) => change({ up, same: undefined })} level={T.levels.week} place="line" text={it.text} />
                   {it.card && <CardChip link={it.card} />}
                 </>}
                 tools={(it, change) => <>
                   <button type="button" className="btn ghost icon day-schedule-task" aria-label={T.scheduleTask(it.text || T.untitled)} title={T.scheduleTask(it.text || T.untitled)} onClick={(e) => void scheduleTask(it, e.currentTarget)}><IconCalendar /></button>
                   <button type="button" className="card-link key-task" title={T.keyTask} aria-label={`${T.keyTask}: ${it.text}`} aria-pressed={day.keyTaskId === it.id} onClick={() => update(d => ({ ...d, keyTaskId: d.keyTaskId === it.id ? undefined : it.id }))}>1</button>
                   {!it.due && <TaskMeta item={it} onChange={change} />}
-                  <PartOf up={it.up} choices={weekChoices} onChange={(up) => change({ up })} level={T.levels.week} place="tool" />
+                  <PartOf up={it.up} choices={weekChoices} onChange={(up) => change({ up, same: undefined })} level={T.levels.week} place="tool" />
                 </>}
                 age={(it) => (it.since && it.since < date ? T.waitingDays(daysBetween(it.since, date)) : null)}
               />
+              {featureOn(settings, 'longTerm') && <FromWeek date={date} week={weekDoc} tasks={day.tasks} onTake={(x) => update((d) => ({ ...d, tasks: [...d.tasks, x] }))} />}
               {unified && <ListedRows items={incoming} inbox={inbox ?? emptyInbox()} update={updateInbox} onGrab={(item, e) => grabTask(item, e, item)}
                 onSchedule={(item) => void placeTask(item, suggestedSlot(item), item)} />}
               {!unified && featureOn(settings, 'inbox') && date >= t && <FromLists date={date} onGrab={(item, from, e) => grabTask(item, e, from)}

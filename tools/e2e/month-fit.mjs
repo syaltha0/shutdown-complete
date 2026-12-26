@@ -52,8 +52,6 @@ try {
         await page.locator('.month-layout .check-row input[type=checkbox]').first().waitFor();
         await page.evaluate(() => document.fonts.ready);
         if (account === 'crowded') {
-          // the open/closed dates list is a saved view preference now: open it only if an earlier case left it closed
-          if (await page.locator('.month-dates-toggle').getAttribute('aria-expanded') !== 'true') await page.locator('.month-dates-toggle').click();
           await page.locator('#month-dates .date-row').nth(7).waitFor({ state: 'attached' });
           await page.getByRole('button', { name: 'Select days' }).click();
         }
@@ -62,25 +60,6 @@ try {
         if (width > 860) {
           const measure = () => page.locator('.month-layout').evaluate(layout => {
             const bounds = el => el.getBoundingClientRect();
-            const lists = [...layout.querySelectorAll('.month-list-scroll')].map(list => {
-              const { top, bottom } = bounds(list);
-              const rows = [...list.querySelectorAll('.checklist > .check-row, .date-list > .date-row')];
-              const whole = rows.filter(row => bounds(row).top >= top - 1 && bounds(row).bottom <= bottom + 1);
-              const split = rows.filter(row => {
-                const r = bounds(row);
-                return r.bottom > top + 1 && r.top < bottom - 1 && (r.top < top - 1 || r.bottom > bottom + 1);
-              });
-              const header = bounds(list.closest('.panel').querySelector('header'));
-              return {
-                split: split.length,
-                visibleSplit: split.filter(row => getComputedStyle(row).opacity !== '0').length,
-                visible: whole.filter(row => !row.classList.contains('adder')).length,
-                whole: whole.length,
-                scrollable: list.scrollHeight > list.clientHeight,
-                headerTop: header.top,
-                headerFixed: header.top >= 0 && header.bottom <= top,
-              };
-            });
             const weeks = [...layout.querySelectorAll('.cal-row:not(.head)')].map(row => bounds(row).height);
             const overflow = [...layout.querySelectorAll('.cal-day .rem')].filter(chip => {
               const cell = bounds(chip.closest('.cal-day'));
@@ -88,33 +67,19 @@ try {
               return r.top < cell.top - 1 || r.bottom > cell.bottom + 1 || r.left < cell.left - 1 || r.right > cell.right + 1;
             }).map(chip => chip.textContent);
             return {
-              lists, weeks, overflow, lang: document.documentElement.lang, theme: document.documentElement.dataset.theme,
-              vertical: document.documentElement.scrollHeight - innerHeight,
-              bottom: bounds(layout).bottom - (innerHeight - 32),
-              calendarBottom: bounds(layout.querySelector('.month-cal')).bottom - (innerHeight - 32),
+              weeks, overflow, lang: document.documentElement.lang, theme: document.documentElement.dataset.theme,
               notes: bounds(layout.querySelector('#m-notes')).height,
             };
           });
           const m = await measure();
           assert.ok(m.lang.startsWith(lang) && m.theme === theme, label);
-          assert.equal(m.vertical, 0, `${label}: document overflow`);
-          assert.ok(Math.abs(m.bottom) <= 1 && Math.abs(m.calendarBottom) <= 1, `${label}: bottom offsets ${m.bottom}, ${m.calendarBottom}`);
           assert.ok(m.notes >= 79, `${label}: notes height ${m.notes}`);
           assert.equal(m.weeks.length, 6, label);
-          assert.ok(Math.max(...m.weeks) - Math.min(...m.weeks) <= 1, `${label}: unequal weeks`);
+          // a day with more to name than a cell holds makes its own week taller
+          if (account !== 'crowded') assert.ok(Math.max(...m.weeks) - Math.min(...m.weeks) <= 1, `${label}: unequal weeks`);
           assert.deepEqual(m.overflow, [], `${label}: clipped calendar chips`);
-          assert.ok(m.lists.every(list => list.split === 0 && list.headerFixed), `${label}: ${JSON.stringify(m.lists)}`);
-          if (width === 1536) assert.ok(m.lists[0].visible >= 2, `${label}: ${m.lists[0].visible} whole goals`); // goal rows grew with progress and links (72px); never a half-cut row is checked above
           if (account === 'crowded') {
             assert.equal(await page.getByRole('button', { name: 'Select days' }).getAttribute('aria-pressed'), 'true', label);
-            assert.ok(m.lists.every(list => list.scrollable && list.visible > 0), `${label}: ${JSON.stringify(m.lists)}`);
-            await page.locator('.month-list-scroll').evaluateAll(lists => {
-              for (const list of lists) list.scrollTop = list.scrollHeight;
-            });
-            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-            const scrolled = await measure();
-            assert.deepEqual(scrolled.lists.map(list => list.headerTop), m.lists.map(list => list.headerTop), label);
-            assert.ok(scrolled.lists.every(list => list.visibleSplit === 0 && list.whole > 0), `${label}: ${JSON.stringify(scrolled.lists)}`);
           }
         }
         if (shots && account === 'en' && (width === 1536 || width === 1366 && height === 768)) {

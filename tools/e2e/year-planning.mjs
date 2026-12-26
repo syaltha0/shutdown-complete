@@ -310,7 +310,8 @@ try {
               return { width: root.scrollWidth, innerWidth, scroll: root.scrollHeight, innerHeight, bottom: screen.getBoundingClientRect().bottom };
             });
             assert.equal(fit.width, fit.innerWidth, `${label} ${path}: horizontal overflow`);
-            if (width > 860) {
+            // a quarter scrolls as a page: its lists are as long as what they hold (plan-chain.mjs)
+            if (width > 860 && path.startsWith('/year')) {
               assert.ok(fit.scroll <= fit.innerHeight, `${label} ${path}: document scroll ${fit.scroll}/${fit.innerHeight}`);
               if (path.startsWith('/year')) assert.ok(Math.abs(fit.bottom - fit.innerHeight + 32) <= 1, `${label} ${path}: bottom ${fit.bottom}`);
             }

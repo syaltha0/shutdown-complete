@@ -28,7 +28,7 @@ export function search(db, user, query, limit = 50) {
     const items = (list, kind, url = href) => { for (const x of list ?? []) { add(kind, x.text, [x.notes, x.waitingNote, x.review].filter(Boolean).join(' '), url, dated ? id : x.due || x.created?.slice(0, 10)); items(x.steps, kind, url); } };
     if (dated) {
       if (v.notes) add(scale === 'day' ? 'day-note' : 'note', '', v.notes);
-      items(v.tasks, 'task'); items(v.items, 'goal'); items(v.goals, 'goal');
+      items(v.tasks, 'task'); items(v.items, 'goal'); items(v.goals, 'goal'); items(v.priorities, 'goal'); items(v.todos, 'goal');
       for (const c of v.columns ?? []) for (const b of c.blocks ?? []) add('block', b.label, b.note);
       for (const d of v.dates ?? []) add('goal', d.text, '', href, d.date);
       if (v.experiment) add('note', '', v.experiment);

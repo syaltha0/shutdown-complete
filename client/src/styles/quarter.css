@@ -47,27 +47,6 @@
 }
 
 .quarter-layout { align-items: start; }
-@media screen and (width > 860px) and (min-height: 600px) {
-  .quarter-screen > .quarter-layout {
-    flex: 1;
-    min-height: 0;
-    grid-template-rows: minmax(0, 1fr);
-    align-items: stretch;
-  }
-
-  .quarter-layout > .panel {
-    min-height: 0;
-    overflow: auto;
-  }
-
-  .quarter-agenda { display: flex; flex-direction: column; }
-  .quarter-agenda > * { flex-shrink: 0; }
-  .quarter-weeks { flex-grow: 1; }
-
-  .quarter-weeks th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
-  .quarter-weeks th, .quarter-weeks td { white-space: normal; }
-}
-
 /* the quarter's review date sits in the title meta row as a quiet chip */
 .quarter-review input { height: 24px; padding: 0 2px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-small); cursor: pointer; }
 

@@ -788,6 +788,7 @@ fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
             ui.repo.editDay(date) { d -> d.with("tasks" to d.rows("tasks") + obj("id" to uid(), "text" to (parsed.str("text") ?: line), "done" to false, "estimate" to parsed.int("estimate"), "priority" to parsed.int("priority"), "tags" to parsed["tags"])) }
             text = ""
         }
+        if (ui.on("longTerm")) FromWeek(ui, date)
     }
     if (due.isNotEmpty()) Card(title = stringResource(R.string.from_lists)) { sortByDue(due).forEachIndexed { i, t -> key(t.id) { if (i > 0) Rule(); ListedRow(ui, t, onDay = date) } } }
     if (ui.on("inbox") && listed.any(::isOpen)) Secondary(stringResource(R.string.w_fromInbox), { picking = true }, Modifier.fillMaxWidth())

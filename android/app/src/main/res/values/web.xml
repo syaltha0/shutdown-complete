@@ -354,8 +354,6 @@
     <string name="w_cycleReset">Reset cycle</string>
     <string name="w_dailyAverage">Daily average</string>
     <string name="w_dailyMetrics">Daily metrics</string>
-    <string name="w_dateLabel">Date</string>
-    <string name="w_datePh">Exam, deadline, trip, birthday</string>
     <string name="w_datesToRemember">Dates to remember</string>
     <string name="w_dav_apiScopeCapture">Capture (add tasks)</string>
     <string name="w_dav_apiScopeCaptureShort">capture</string>
@@ -1000,7 +998,7 @@
     <string name="w_ledger_title">What actually happened</string>
     <string name="w_ledger_weekReasons">Why plans changed</string>
     <string name="w_leftInWeek">Left in this week’s plan</string>
-    <string name="w_legendDate">Date to remember</string>
+    <string name="w_legendDate">Event, task or date</string>
     <string name="w_legendHabits">Habits done</string>
     <string name="w_legendShutdown">Shutdown complete</string>
     <string name="w_lengthLabel">Length</string>
@@ -1037,8 +1035,6 @@
     <string name="w_monthCarry_leave">Leave them all</string>
     <string name="w_monthCarry_leftBehind">Goals left behind</string>
     <string name="w_monthCarry_title">Left open in %1$s</string>
-    <string name="w_monthDatesLess">Show fewer dates</string>
-    <string name="w_monthDatesMore">+%1$s more</string>
     <string name="w_monthNotes">Notes for the month</string>
     <string name="w_monthNotesPh">What the month is about, what to protect, what to drop</string>
     <string name="w_morningTasks_about">Add the number of tasks due today to the morning notification.</string>
@@ -1070,7 +1066,6 @@
     <string name="w_nextQuarter">Next quarter</string>
     <string name="w_nextWeek">Next week</string>
     <string name="w_noBlocksYet">No blocks yet. Give every hour of the day a plan.</string>
-    <string name="w_noDates">No dates yet</string>
     <string name="w_noGoalsFor">No goals set for %1$s yet</string>
     <string name="w_noMetricsAddBelow">No metrics. Add the first one below.</string>
     <string name="w_noSessionsHint">Each focus round you finish is listed here with its time and length.</string>
@@ -1134,8 +1129,6 @@
     <string name="w_personalize_pageViews_habitLayout_1">See your habits as cards or in a compact list.</string>
     <string name="w_personalize_pageViews_habitPeriod_0">Habit history period</string>
     <string name="w_personalize_pageViews_habitPeriod_1">Open Habits on the current week or the full month.</string>
-    <string name="w_personalize_pageViews_monthDates_0">Expand dates list</string>
-    <string name="w_personalize_pageViews_monthDates_1">Show the full dates list when you open Month.</string>
     <string name="w_personalize_pageViews_monthNotes_0">Month notes</string>
     <string name="w_personalize_pageViews_monthNotes_1">Show the notes card next to the monthly calendar.</string>
     <string name="w_personalize_pageViews_projectSort_0">Project order</string>
@@ -1169,6 +1162,13 @@
     <string name="w_personalize_title">Personalize</string>
     <string name="w_plan">Plan</string>
     <string name="w_planDay">Plan %1$s</string>
+    <string name="w_planLists_addPriority">Add a priority</string>
+    <string name="w_planLists_addTodo">Add a to-do</string>
+    <string name="w_planLists_fromAbove">From the plan above</string>
+    <string name="w_planLists_less">Show less</string>
+    <string name="w_planLists_more">%1$s more</string>
+    <string name="w_planLists_priorities">Priorities</string>
+    <string name="w_planLists_todos">To-do</string>
     <string name="w_planNext">Up next in your plan</string>
     <string name="w_planReal">Plan and reality</string>
     <string name="w_planRealEmpty">After a few weeks of planning and redrawing, this shows how your plans hold up.</string>

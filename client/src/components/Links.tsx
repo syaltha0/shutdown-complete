@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { monthName, shortDate, weekNumber, weekdayShort } from '../lib/dates';
 import { useT } from '../lib/i18n';
-import { addBelow, belowKey, linkOf, sameLink, type Choice } from '../lib/links';
+import { addBelow, belowKey, linkOf, sameLink, type Choice, type PlanList } from '../lib/links';
 import { emptyBoards, type BoardsDoc, type CardLink, type Item, type ItemLink } from '../lib/model';
 import { navigate, onLinkClick } from '../lib/router';
 import { useTeams } from '../lib/teams';
@@ -29,8 +29,8 @@ const hrefOf = (key: string) => { const [kind, id] = key.split(':'); return `/${
  * What an item is part of: once tied, a chip with the plan above (click to change); untied, a quiet button on the
  * row (`place` 'tool') that opens the same choice. `level` names the scale above ("a season goal", "a month goal").
  */
-export function PartOf({ up, choices, onChange, level, place }: {
-  up?: ItemLink; choices: Choice[]; onChange: (l: ItemLink | undefined) => void; level: string; place: 'line' | 'tool';
+export function PartOf({ up, choices, onChange, level, place, text }: {
+  up?: ItemLink; choices: Choice[]; onChange: (l: ItemLink | undefined) => void; level: string; place: 'line' | 'tool'; /** the item's own words: a link to the same words says where they come from instead */ text?: string;
 }) {
   const T = useT();
   const [open, setOpen] = useState(false);
@@ -41,7 +41,7 @@ export function PartOf({ up, choices, onChange, level, place }: {
     <span className="kb-pop-wrap link-wrap">
       {cur ? (
         <button type="button" className={`link-chip up${cur.done ? ' done' : ''}`} aria-expanded={open} title={`${T.linkPartOf}: ${cur.text} · ${cur.where}`} onClick={() => setOpen(!open)}>
-          <IconUp /><span>{cur.text}</span>
+          <IconUp /><span>{text != null && cur.text.trim() === text.trim() ? cur.where : cur.text}</span>
         </button>
       ) : (
         <button type="button" className="btn ghost icon row-tool" aria-expanded={open} aria-label={T.linkTie(level)} title={T.linkTie(level)} onClick={() => setOpen(!open)}><IconUp /></button>
@@ -71,8 +71,8 @@ export function PartOf({ up, choices, onChange, level, place }: {
  * What an item is broken down into one scale down: once it has some, a chip with how many are done (click for the
  * list, each one opening its page, and a way to add another); with none, a quiet button on the row to add the first.
  */
-export function BrokenDown({ parent, serving, place }: {
-  parent: { key: string; item: Item }; serving: { key: string; item: Item }[]; place: 'line' | 'tool';
+export function BrokenDown({ parent, serving, place, list }: {
+  parent: { key: string; item: Item }; serving: { key: string; item: Item }[]; place: 'line' | 'tool'; list?: PlanList;
 }) {
   const T = useT();
   const [open, setOpen] = useState(false);
@@ -81,7 +81,7 @@ export function BrokenDown({ parent, serving, place }: {
   if (place === 'line' && !serving.length) return null;
   if (place === 'tool' && serving.length) return null;
   const done = serving.filter((x) => x.item.done).length;
-  const add = async () => { const k = await addBelow(parent); setOpen(false); if (k) navigate(hrefOf(k)); };
+  const add = async () => { const k = await addBelow(parent, list); setOpen(false); if (k) navigate(hrefOf(k)); };
   return (
     <span className="kb-pop-wrap link-wrap">
       {serving.length ? (

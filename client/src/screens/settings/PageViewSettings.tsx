@@ -39,7 +39,6 @@ export function PageViewSettings() {
     ] },
     { id: 'month', title: T.nav.month, options: [
       toggle('s-view-month-notes', views?.month?.notes !== false, notes => change('month', { notes })),
-      toggle('s-view-month-dates', views?.month?.datesExpanded ?? (readLegacyView('sc-month-dates-expanded') === 'true'), datesExpanded => change('month', { datesExpanded })),
     ] },
     { id: 'tasks', title: T.nav.inbox, options: [
       choose('s-view-tasks-start', views?.tasks?.collection ?? 'all', ['all', 'inbox', 'today'] as const, key => key === 'inbox' ? T.tkInbox : T.tkViews[key], collection => change('tasks', { collection })),

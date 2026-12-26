@@ -299,7 +299,6 @@ private val RITUAL_WORDS = listOf(R.string.ritual_inbox, R.string.ritual_capture
     }
     if (ui.on("longTerm")) Card(title = stringResource(R.string.w_nav_month)) {
         toggle("month", "notes", R.string.w_personalize_pageViews_monthNotes_0, R.string.w_personalize_pageViews_monthNotes_1)
-        toggle("month", "datesExpanded", R.string.w_personalize_pageViews_monthDates_0, R.string.w_personalize_pageViews_monthDates_1, false)
     }
     if (ui.on("inbox")) Card(title = stringResource(R.string.w_nav_inbox)) {
         Few(stringResource(R.string.w_personalize_pageViews_tasksStart_0), stringResource(R.string.w_personalize_pageViews_tasksStart_1), words("all" to R.string.w_tkViews_all, "inbox" to R.string.w_tkInbox, "today" to R.string.w_tkViews_today), v.child("tasks")?.str("collection") ?: "all") { ui.saveView("tasks", "collection" to it) }

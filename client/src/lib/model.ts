@@ -77,6 +77,8 @@ export interface Item {
   remind?: number;
   /** what it serves one scale up: a month goal serves a quarter goal, a week's item a month goal, a day's task a week's item */
   up?: ItemLink;
+  /** the same to-do as `up`, taken one scale closer: ticking either ticks both (server/src/chain.mjs) */
+  same?: true;
   /** optional one-line implementation intention ("If..., then...") for a goal */
   ifThen?: string;
   checkpoints?: { date: string; text: string; progress?: { done: number; total: number } }[];
@@ -270,7 +272,10 @@ export interface DayDoc {
   repeats?: string[];
 }
 
-export interface MonthDoc {
+/** What every plan above the day holds beside its goals (a week's goals are its `items`). */
+export interface PlanDoc { priorities?: Item[]; todos?: Item[] }
+
+export interface MonthDoc extends PlanDoc {
   goals: Item[];
   notes: string;
   dates: { id: string; date: string; text: string }[];
@@ -278,7 +283,7 @@ export interface MonthDoc {
   carried?: Record<string, string>;
 }
 
-export interface WeekDoc {
+export interface WeekDoc extends PlanDoc {
   items: Item[];
   notes: string;
   experiment?: string;
@@ -287,7 +292,7 @@ export interface WeekDoc {
   plannedAt?: string;
 }
 
-export interface QuarterDoc {
+export interface QuarterDoc extends PlanDoc {
   goals: Item[];
   notes: string;
   /** how much room the season is expected to have (a plain label: no score, no target) */
@@ -481,7 +486,7 @@ export function phoneSlots(settings: Settings) {
 export interface PageViews {
   day?: { notes?: boolean; metrics?: boolean };
   week?: { notes?: boolean; seasonGoals?: boolean };
-  month?: { notes?: boolean; datesExpanded?: boolean };
+  month?: { notes?: boolean };
   tasks?: { collection?: Collection | 'inbox'; sort?: Sort; showCompleted?: boolean };
   focus?: { mode?: FocusMode; history?: boolean };
   habits?: { layout?: 'grid' | 'list'; period?: 'recent' | 'month' | 'chain'; chain?: string; chainStyle?: 'calendar' | 'months' | 'links' };

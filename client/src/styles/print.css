@@ -14,7 +14,7 @@
     .title-actions, .stepper, .btn, .segmented, .week-cal-actions, .month-tools, .check-row.adder, .row-tools, .remove, .grip,
     .goal-ifthen-toggle, .goal-row-notes details:not([open]), .hv-toolbar, .hv-map-tools, .hv-more, .set-menu, .b-act, .b-open-go,
     .home-edit-actions, .add-row, .add-date, .ritual-foot, .open-loop-actions, .handoff-actions, .tk-tools, .tk-head, .tk-add, .tk-views,
-    .capacity-note, .hide-print, .week-nudge, input[type="search"], select
+    .capacity-note, .from-above, .hide-print, .week-nudge, input[type="search"], select
   ):not(.week-cal-block, .hcell) { display: none !important; }
   .card-link { color: inherit; font-weight: 400; }
   .card-link::after, .card-link svg { display: none !important; }
@@ -23,7 +23,7 @@
 
   /* the wide arrangement; paper counts as a narrow window and would stack everything */
   .canvas:not(.canvas-day) .grid { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; gap: 4mm !important; height: auto !important; }
-  .canvas:not(.canvas-day) .span-4 { grid-column: span 4 !important; }
+  .canvas:not(.canvas-day) :is(.span-4, .plan-list) { grid-column: span 4 !important; }
   .canvas:not(.canvas-day) .span-5 { grid-column: span 5 !important; }
   .canvas:not(.canvas-day) .span-6 { grid-column: span 6 !important; }
   .canvas:not(.canvas-day) .span-7 { grid-column: span 7 !important; }
@@ -39,6 +39,11 @@
   :is(.week-screen, .month-screen, .quarter-screen, .shutdown-screen) { display: block !important; height: auto !important; }
   /* the week: its plan and its purpose; the table of past figures stays on screen */
   .week-layout .week-days-panel { display: none !important; }
+  .canvas:has(:is(.week-screen, .quarter-screen)) { zoom: .62 !important; }
+  .canvas:not(.canvas-day) .week-layout .week-summary { display: grid !important; grid-column: 1 / -1 !important; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .month-layout .cal-row:not(.head) { min-height: 15mm !important; }
+  .quarter-notes textarea { height: 40mm !important; }
+  .plan-list .check-row { min-height: 0; padding-block: 1mm; }
   .week-layout #wk-notes { height: 18mm !important; min-height: 0 !important; }
   .week-layout .panel { padding: 3mm 4mm; }
   .week-layout .check-row { min-height: 0; padding-block: 1mm; }

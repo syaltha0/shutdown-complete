@@ -9,6 +9,13 @@ import kotlin.math.roundToInt
 
 /** The list a document keeps its items in. */
 fun itemsField(key: String): String = if (key.startsWith("day:")) "tasks" else if (key.startsWith("week:")) "items" else "goals"
+/** The field a plan keeps one of its lists in: goals, priorities or todos (a day has one list for all). */
+fun planField(key: String, list: String): String = if (list == "goals" || key.startsWith("day:")) itemsField(key) else list
+/** Every item of a document, whichever of its lists holds it. */
+fun planRows(key: String, doc: Doc): List<JsonObject> = listOf("goals", "priorities", "todos").map { planField(key, it) }.distinct().flatMap { doc.rows(it) }
+/** An item for the scale below made from one above: a to-do stays the same to-do (`same`), a goal or a priority is only served. */
+fun takenFrom(key: String, item: JsonObject, list: String): JsonObject =
+    obj("id" to uid(), "text" to item.str("text").orEmpty(), "done" to false, "up" to link(key, item.id), "same" to (if (list == "todos") true else null), "estimate" to item.int("estimate"))
 
 fun link(key: String, id: String): JsonObject = obj("key" to key, "id" to id)
 fun serves(item: JsonObject, key: String, id: String): Boolean = item.child("up")?.let { it.str("key") == key && it.id == id } == true
@@ -37,8 +44,8 @@ fun aboveKeys(key: String, start: Int): List<String> {
 }
 
 /** Adds to a document an item that serves `parent`, in the same words. */
-fun addServing(doc: Doc, key: String, parentKey: String, parent: JsonObject): Doc = itemsField(key).let { f ->
-    doc.with(f to doc.rows(f) + obj("id" to uid(), "text" to parent.str("text").orEmpty(), "done" to false, "up" to link(parentKey, parent.id)))
+fun addServing(doc: Doc, key: String, parentKey: String, parent: JsonObject, list: String = "goals"): Doc = planField(key, list).let { f ->
+    doc.with(f to doc.rows(f) + takenFrom(parentKey, parent, list))
 }
 
 class GoalProgress(val done: Int, val total: Int, val week: Int, val weeks: Int) {
@@ -50,7 +57,7 @@ class GoalProgress(val done: Int, val total: Int, val week: Int, val weeks: Int)
 fun goalProgress(goalKey: String, goalId: String, weeks: List<String>, currentWeek: String, docs: List<Pair<String, Doc>>): GoalProgress? {
     val parents = hashSetOf("$goalKey#$goalId")
     val linked = ArrayList<JsonObject>()
-    for ((key, doc) in docs) for (item in doc.rows(itemsField(key))) {
+    for ((key, doc) in docs) for (item in planRows(key, doc)) {
         val up = item.child("up") ?: continue
         if ("${up.str("key")}#${up.id}" !in parents || !parents.add("$key#${item.id}")) continue
         if (!item.flag("cancelled")) linked += item

@@ -10,6 +10,10 @@ export const week = {
   weeklyPlanTitle: (n: number) => `Weekly plan · Week ${n}`,
   plannedItemsDone: ' planned items done',
   shutdownOnDays: (a: number, b: number) => ` · shutdown on ${a} of ${b} days`,
+  planLists: {
+    priorities: 'Priorities', addPriority: 'Add a priority', todos: 'To-do', addTodo: 'Add a to-do',
+    fromAbove: 'From the plan above', take: (x: string) => `${x}: take here`, more: (n: number) => `${n} more`, less: 'Show less',
+  },
   mustDeliver: 'What this week is for',
   planMeta: 'The plan the days are blocked from',
   weeklyPlan: 'Weekly plan',

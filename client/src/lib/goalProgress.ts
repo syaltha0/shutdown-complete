@@ -19,8 +19,8 @@ interface GoalProgressInput {
   goalId: string;
   weeks: string[];
   currentWeek: string;
-  monthDocs?: Map<string, { goals?: LinkableItem[] }> | null;
-  weekDocs?: Map<string, { items?: LinkableItem[] }> | null;
+  monthDocs?: Map<string, { goals?: LinkableItem[]; priorities?: LinkableItem[]; todos?: LinkableItem[] }> | null;
+  weekDocs?: Map<string, { items?: LinkableItem[]; priorities?: LinkableItem[]; todos?: LinkableItem[] }> | null;
   dayDocs?: Map<string, { tasks?: LinkableItem[] }> | null;
 }
 
@@ -37,12 +37,11 @@ export function computeGoalProgress(input: GoalProgressInput): GoalProgress | nu
 
   const collect = (
     docs: Map<string, Record<string, LinkableItem[] | undefined>> | undefined,
-    field: string,
+    ...fields: string[]
   ) => {
     if (!docs) return;
     for (const [docKey, doc] of docs.entries()) {
-      const list = doc?.[field];
-      if (!list) continue;
+      const list = fields.flatMap((field) => doc?.[field] ?? []);
       for (const item of list) {
         if (!item.up) continue;
         const parentRef = `${item.up.key}#${item.up.id}`;
@@ -56,8 +55,8 @@ export function computeGoalProgress(input: GoalProgressInput): GoalProgress | nu
     }
   };
 
-  collect(monthDocs as Map<string, Record<string, LinkableItem[] | undefined>> | undefined, 'goals');
-  collect(weekDocs as Map<string, Record<string, LinkableItem[] | undefined>> | undefined, 'items');
+  collect(monthDocs as Map<string, Record<string, LinkableItem[] | undefined>> | undefined, 'goals', 'priorities', 'todos');
+  collect(weekDocs as Map<string, Record<string, LinkableItem[] | undefined>> | undefined, 'items', 'priorities', 'todos');
   collect(dayDocs as Map<string, Record<string, LinkableItem[] | undefined>> | undefined, 'tasks');
 
   if (linked.length === 0) return null;

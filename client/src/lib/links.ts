@@ -7,7 +7,7 @@ import { monthDays, monthOf, displayMonthWeeks as monthWeeks, quarterMonths, qua
 import {
   emptyBoards, emptyDay, emptyTeam, type Board, type BoardsDoc, type CardLink, type DayDoc, type Item, type ItemLink, type ProjectData, type TeamDoc,
 } from './model';
-import { updateKey } from './useDoc';
+import { refreshKey, saveKey, updateKey } from './useDoc';
 
 /** The items of `items` that serve the item `id` of the document `key`. */
 export const servingOf = (items: Item[], key: string, id: string) => items.filter((x) => x.up?.key === key && x.up.id === id);
@@ -28,16 +28,25 @@ export function belowKey(key: string): string | null {
   if (kind === 'week') { const ds = weekDays(id); return `day:${ds.includes(t) ? t : ds[0]}`; }
   return null;
 }
-/** The list a document keeps its items in. */
-const itemsField = (key: string) => (key.startsWith('day:') ? 'tasks' : key.startsWith('week:') ? 'items' : 'goals');
+/** The three lists of a plan: what it is for, what comes first, and what is to be done. */
+export type PlanList = 'goals' | 'priorities' | 'todos';
+export const PLAN_LISTS: PlanList[] = ['goals', 'priorities', 'todos'];
+/** The field a document keeps a list in (a week's goals are its `items`; a day has one list for all). */
+export const fieldOf = (key: string, list: PlanList) => (key.startsWith('day:') ? 'tasks' : list === 'goals' && key.startsWith('week:') ? 'items' : list);
+/** One list of a plan, or all of them together. */
+export const planItems = (key: string, doc: object | null | undefined, list?: PlanList): Item[] =>
+  [...new Set((list ? [list] : PLAN_LISTS).map((l) => fieldOf(key, l)))].flatMap((f) => (doc as Record<string, Item[] | undefined> | null | undefined)?.[f] ?? []);
+/** An item for the scale below made from one above: a to-do stays the same to-do, a goal or a priority is only served. */
+export const takenFrom = (key: string, item: Item, list: PlanList): Item =>
+  ({ id: Math.random().toString(36).slice(2, 10), text: item.text, done: false, up: { key, id: item.id }, ...(list === 'todos' ? { same: true as const } : {}), ...(item.estimate ? { estimate: item.estimate } : {}) });
 
 /** Adds an item to the scale below that serves `parent` (the same words, to be made smaller there). */
-export async function addBelow(parent: { key: string; item: Item }) {
+export async function addBelow(parent: { key: string; item: Item }, list: PlanList = 'goals') {
   const key = belowKey(parent.key);
   if (!key) return null;
-  const field = itemsField(key);
+  const field = fieldOf(key, list);
   const empty = key.startsWith('day:') ? emptyDay() : key.startsWith('week:') ? { items: [], notes: '' } : { goals: [], notes: '', dates: [] };
-  const item: Item = { id: Math.random().toString(36).slice(2, 10), text: parent.item.text, done: false, up: { key: parent.key, id: parent.item.id } };
+  const item = takenFrom(parent.key, parent.item, list);
   await updateKey<Record<string, unknown>>(key, () => empty as unknown as Record<string, unknown>, (d) => ({ ...d, [field]: [...((d[field] as Item[]) ?? []), item] }));
   return key;
 }
@@ -57,6 +66,17 @@ export function aboveKeys(key: string): string[] {
   if (kind === 'week') { const ds = weekDays(id); return [...new Set([`month:${monthOf(ds[0])}`, `month:${monthOf(ds[6])}`])]; }
   if (kind === 'day') return [`week:${weekOf(id)}`];
   return [];
+}
+
+/** A tick on a plan may have ticked the same to-do elsewhere (on the server): once it is saved, the plans around it are read again. */
+export function syncChain(key: string, before: Item[], after: Item[]) {
+  const was = new Map(before.map((x) => [x.id, !!x.done]));
+  if (!after.some((x) => was.has(x.id) && was.get(x.id) !== !!x.done)) return;
+  const near = new Set<string>();
+  for (let up = [key]; up.length;) { up = up.flatMap(aboveKeys); up.forEach((k) => near.add(k)); }
+  for (let down = belowKey(key); down; down = belowKey(down)) near.add(down);
+  // the tick is in the store only after this change has run
+  window.setTimeout(() => { void saveKey(key).then(() => near.forEach((k) => refreshKey(k, 0))).catch(() => {}); }, 0);
 }
 
 // ---------------- board cards and the tasks made from them ----------------

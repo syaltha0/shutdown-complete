@@ -65,7 +65,9 @@ import java.time.LocalDateTime
                     PartOfField(ui, key, it, change)
                     BrokenDown(ui, key, it, days.map { d -> "day:$d" to ui.doc("day:$d") })
                 })
+            FromPlans(ui, key, "goals")
         }
+        PlanCards(ui, key, days.map { d -> "day:$d" to ui.doc("day:$d") })
         if (ui.settings.child("views")?.child("week")?.bool("notes") != false) Card(title = stringResource(R.string.w_weekNotes)) { Notes(week.str("notes").orEmpty(), { t -> ui.repo.edit(key) { it.with("notes" to t) } }, stringResource(R.string.w_weekNotesPh)) }
         Card(title = stringResource(R.string.w_theDays), action = if (ui.on("metrics")) stringResource(R.string.w_nav_metrics) to { ui.go("metrics") } else null) {
             days.forEachIndexed { i, d ->

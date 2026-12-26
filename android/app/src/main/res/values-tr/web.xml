@@ -354,8 +354,6 @@
     <string name="w_cycleReset">Döngüyü sıfırla</string>
     <string name="w_dailyAverage">Günlük ortalama</string>
     <string name="w_dailyMetrics">Günlük metrikler</string>
-    <string name="w_dateLabel">Tarih</string>
-    <string name="w_datePh">Sınav, son başvuru, seyahat, doğum günü</string>
     <string name="w_datesToRemember">Akılda tutulacak tarihler</string>
     <string name="w_dav_apiScopeCapture">Yakala (görev ekle)</string>
     <string name="w_dav_apiScopeCaptureShort">yakala</string>
@@ -1000,7 +998,7 @@
     <string name="w_ledger_title">Gerçekte ne oldu</string>
     <string name="w_ledger_weekReasons">Planlar neden değişti</string>
     <string name="w_leftInWeek">Haftalık planda kalanlar</string>
-    <string name="w_legendDate">Hatırlanacak tarih</string>
+    <string name="w_legendDate">Etkinlik, görev ya da tarih</string>
     <string name="w_legendHabits">Yapılan alışkanlıklar</string>
     <string name="w_legendShutdown">Kapanış tamam</string>
     <string name="w_lengthLabel">Süre</string>
@@ -1037,8 +1035,6 @@
     <string name="w_monthCarry_leave">Hepsini bırak</string>
     <string name="w_monthCarry_leftBehind">Hedefler geride bırakıldı</string>
     <string name="w_monthCarry_title">%1$s ayında yarım kalanlar</string>
-    <string name="w_monthDatesLess">Daha az tarih göster</string>
-    <string name="w_monthDatesMore">+%1$s daha</string>
     <string name="w_monthNotes">Ayın notları</string>
     <string name="w_monthNotesPh">Bu ay neyle ilgili, neyi korumalı, neyi bırakmalı</string>
     <string name="w_morningTasks_about">Sabah bildirimine bugün bitecek görevlerin sayısını ekler.</string>
@@ -1070,7 +1066,6 @@
     <string name="w_nextQuarter">Sonraki çeyrek</string>
     <string name="w_nextWeek">Sonraki hafta</string>
     <string name="w_noBlocksYet">Henüz blok yok. Günün her saati için bir blok planla.</string>
-    <string name="w_noDates">Henüz tarih yok</string>
     <string name="w_noGoalsFor">%1$s için henüz hedef yok</string>
     <string name="w_noMetricsAddBelow">Metrik yok. İlkini aşağıdan ekle.</string>
     <string name="w_noSessionsHint">Tamamladığın her odak oturumunun saatini ve süresini burada görebilirsin.</string>
@@ -1134,8 +1129,6 @@
     <string name="w_personalize_pageViews_habitLayout_1">Alışkanlıklarını kartlar hâlinde ya da liste olarak gör.</string>
     <string name="w_personalize_pageViews_habitPeriod_0">Alışkanlık geçmişi aralığı</string>
     <string name="w_personalize_pageViews_habitPeriod_1">Alışkanlıklar sayfasını hafta ya da ay görünümünde aç.</string>
-    <string name="w_personalize_pageViews_monthDates_0">Tarih listesini genişlet</string>
-    <string name="w_personalize_pageViews_monthDates_1">Ay sayfasını açtığında tarih listesinin tamamını gör.</string>
     <string name="w_personalize_pageViews_monthNotes_0">Ay notları</string>
     <string name="w_personalize_pageViews_monthNotes_1">Not kartını aylık takvimin yanında göster.</string>
     <string name="w_personalize_pageViews_projectSort_0">Proje sırası</string>
@@ -1169,6 +1162,13 @@
     <string name="w_personalize_title">Kişiselleştir</string>
     <string name="w_plan">Plan</string>
     <string name="w_planDay">%1$s gününü planla</string>
+    <string name="w_planLists_addPriority">Öncelik ekle</string>
+    <string name="w_planLists_addTodo">Yapılacak ekle</string>
+    <string name="w_planLists_fromAbove">Üst plandan al</string>
+    <string name="w_planLists_less">Daha az göster</string>
+    <string name="w_planLists_more">%1$s tane daha</string>
+    <string name="w_planLists_priorities">Öncelikler</string>
+    <string name="w_planLists_todos">Yapılacaklar</string>
     <string name="w_planNext">Planında sıradakiler</string>
     <string name="w_planReal">Plan ve gerçek</string>
     <string name="w_planRealEmpty">Birkaç hafta plan yapıp planlarını revize ettiğinde burada plana ne kadar uyduğunu görebilirsin.</string>

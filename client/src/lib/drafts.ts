@@ -140,7 +140,7 @@ export const liveKeys = () => [...live];
 // ---- reading a document the way a person would -------------------------------------------------------------------
 
 interface DraftWords {
-  blocks: string; tasks: string; notes: string; goals: string; dates: string; items: string; lists: string;
+  blocks: string; tasks: string; notes: string; goals: string; priorities: string; todos: string; dates: string; items: string; lists: string;
   workday: string; metrics: string; ritual: string; schedule: string; templates: string; other: string;
 }
 export interface Section { title: string; lines: string[]; prose?: boolean }
@@ -162,11 +162,12 @@ export function describe(key: string, value: unknown, w: DraftWords): Section[] 
     const blocks = cols.flatMap((c, n) => (c.blocks ?? []).map((b) => `${cols.length > 1 ? `${n + 1} · ` : ''}${span(b.start, b.end)}  ${text(b.label)}`));
     return [{ title: w.blocks, lines: blocks }, { title: w.tasks, lines: items(d.tasks) }, notes(w.notes, d.notes)];
   }
-  if (kind === 'week') return [{ title: w.items, lines: items(v.items) }, notes(w.notes, v.notes)];
-  if (kind === 'quarter') return [{ title: w.goals, lines: items(v.goals) }, notes(w.notes, v.notes)];
+  const lists = [{ title: w.priorities, lines: items(v.priorities) }, { title: w.todos, lines: items(v.todos) }];
+  if (kind === 'week') return [{ title: w.items, lines: items(v.items) }, ...lists, notes(w.notes, v.notes)];
+  if (kind === 'quarter') return [{ title: w.goals, lines: items(v.goals) }, ...lists, notes(w.notes, v.notes)];
   if (kind === 'month') {
     const dates = Array.isArray(v.dates) ? (v.dates as { date: string; text: string }[]).map((x) => `${x.date}  ${text(x.text)}`) : [];
-    return [{ title: w.goals, lines: items(v.goals) }, { title: w.dates, lines: dates }, notes(w.notes, v.notes)];
+    return [{ title: w.goals, lines: items(v.goals) }, ...lists, { title: w.dates, lines: dates }, notes(w.notes, v.notes)];
   }
   if (key === 'inbox') {
     const lists = Array.isArray(v.lists) ? (v.lists as { name: string }[]).map((l) => text(l.name)) : [];

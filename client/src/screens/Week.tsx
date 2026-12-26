@@ -4,7 +4,6 @@ import { WeekCalendar } from '../components/WeekCalendar';
 import { useMemo, useState } from 'react';
 import { Segmented } from '../components/Segmented';
 import { useSettings } from '../App';
-import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconPrint, IconLeft, IconRight } from '../components/Icons';
 import {
@@ -17,10 +16,9 @@ import { plannedDays } from '../lib/repeat';
 import { onLinkClick } from '../lib/router';
 import { useSwipeNav } from '../lib/swipe';
 import { useDoc, useRange } from '../lib/useDoc';
-import { BrokenDown, PartOf, whereOf } from '../components/Links';
+import { PlanLists } from '../components/PlanLists';
 import { CapacityNote } from '../components/CapacityNote';
-import { aboveKeys, choicesOf, servingOf } from '../lib/links';
-import { emptyMonth, type MonthDoc } from '../lib/model';
+import { fieldOf } from '../lib/links';
 
 export function Week({ id }: { id: string }) {
   const T = useT();
@@ -36,13 +34,7 @@ export function Week({ id }: { id: string }) {
     [savedDays, id, settings.schedule, settings.exceptions]);
   const q = quarterOf(days[3]);
   const { value: quarter } = useDoc<QuarterDoc>(`quarter:${q}`, () => ({ goals: [], notes: '' }));
-  // the months it lies in (one or two): their goals are what its items can serve
   const wkey = `week:${id}`;
-  const [mA, mB = mA] = aboveKeys(wkey);
-  const { value: monthA } = useDoc<MonthDoc>(mA, emptyMonth);
-  const { value: monthB } = useDoc<MonthDoc>(mB, emptyMonth);
-  const monthChoices = [...choicesOf(mA, monthA?.goals, whereOf(mA, T)), ...(mB !== mA ? choicesOf(mB, monthB?.goals, whereOf(mB, T)) : [])];
-  const servingFor = (it: { id: string }) => days.flatMap((d) => servingOf(dayDocs?.get(`day:${d}`)?.tasks ?? [], wkey, it.id).map((item) => ({ key: `day:${d}`, item })));
   const t = today();
   const thisWeek = weekOf(t);
 
@@ -104,35 +96,11 @@ export function Week({ id }: { id: string }) {
       <WeekCalendar days={days} dayDocs={dayDocs} todayDate={t} settings={settings} />
 
       <div className="grid week-layout">
-        <section className="panel span-7 fill" aria-labelledby="wp-h">
-          <header>
-            <h2 id="wp-h">{T.mustDeliver}</h2>
-            <span className="meta hide-phone">{T.planMeta}</span>
-          </header>
-          {week ? (
-            <Checklist label={T.weeklyPlan} items={items} placeholder={T.addToWeek} steps
-              onChange={(items) => update((w) => ({ ...w, items }))}
-              line={(it, change) => <>
-                <PartOf up={it.up} choices={monthChoices} onChange={(up) => change({ up })} level={T.levels.month} place="line" />
-                <BrokenDown parent={{ key: wkey, item: it }} serving={servingFor(it)} place="line" />
-              </>}
-              tools={(it, change) => <>
-                <PartOf up={it.up} choices={monthChoices} onChange={(up) => change({ up })} level={T.levels.month} place="tool" />
-                <BrokenDown parent={{ key: wkey, item: it }} serving={servingFor(it)} place="tool" />
-              </>} />
-          ) : <div className="skeleton" style={{ height: 176 }} />}
-          {week && settings.views?.week?.notes !== false && (
-            <div className="field grow" style={{ marginTop: 20 }}>
-              <label htmlFor="wk-notes">{T.weekNotes}</label>
-              <ProseArea id="wk-notes" className="input" rows={3} value={week.notes}
-                placeholder={T.weekNotesPh}
-                onChange={(e) => update((w) => ({ ...w, notes: e.target.value }))} />
-            </div>
-          )}
-        </section>
+        <PlanLists planKey={wkey} doc={week} below={dayDocs}
+          setItems={(list, items) => update((w) => ({ ...w, [fieldOf(wkey, list)]: items }))}
+          goals={{ title: T.mustDeliver, label: T.weeklyPlan, placeholder: T.addToWeek }} />
 
-        <div className="stack span-5 week-summary">
-          <section className="panel flush week-days-panel" aria-labelledby="days-h">
+        <section className="panel flush span-7 week-days-panel" aria-labelledby="days-h">
             <header><h2 id="days-h">{T.theDays}</h2><a className="card-link" style={{ fontWeight: 400 }} href="/metrics" onClick={onLinkClick}>{T.nav.metrics}</a></header>
             <div className="daylist" style={{ marginTop: 8 }}>
               <div className="dayrow head" aria-hidden="true">
@@ -160,6 +128,15 @@ export function Week({ id }: { id: string }) {
               })}
             </div>
           </section>
+
+        <div className="stack span-5 week-summary">
+          {settings.views?.week?.notes !== false && <section className="panel" aria-labelledby="wn-h">
+            <div className="field">
+              <label id="wn-h" htmlFor="wk-notes" style={{ fontSize: 16 }}>{T.weekNotes}</label>
+              {week ? <ProseArea id="wk-notes" className="input" rows={4} value={week.notes} placeholder={T.weekNotesPh}
+                onChange={(e) => update((w) => ({ ...w, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
+            </div>
+          </section>}
 
           {settings.views?.week?.seasonGoals !== false && <section className="panel" aria-labelledby="qg-h">
             <header>

@@ -18,7 +18,6 @@ export function pageViewMetadata(P: ReturnType<typeof useT>['personalize']['page
     's-view-week-notes': row(P.weekNotes),
     's-view-week-goals': row(P.weekGoals),
     's-view-month-notes': row(P.monthNotes),
-    's-view-month-dates': row(P.monthDates),
     's-view-tasks-start': row(P.tasksStart),
     's-view-tasks-sort': row(P.tasksSort),
     's-view-tasks-done': row(P.tasksDone),
