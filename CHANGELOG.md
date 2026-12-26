@@ -57,6 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- A click anywhere in a date field opens its calendar.
 - A task's details are one line each, with an icon, its name and the value; the
   dates, the repeat, the priority and the tags come first.
 - A task's priority colours its tick box and star: red for high, amber for medium,
