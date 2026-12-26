@@ -7,6 +7,7 @@ import { eventSpan, parseFeed, zonedToUtc, zoneParts } from './calendar.mjs';
 import { icsEscape as esc, icsFold as fold } from './vtodo.mjs';
 import { privateTaskIds } from './publication.mjs';
 import { dayStartOf } from './planday.mjs';
+import { blankDay, plannedDay, withPlannedDays } from './repeat.mjs';
 
 export const PLAN_SLUG = 'sc-time-blocks';
 const PAST = 7, AHEAD = 60, DAY = 86_400_000, SUFFIX = '@shutdown-complete';
@@ -82,7 +83,6 @@ function blocksOf(day) {
     return end > b.start ? [{ b: { ...b, end }, closed: true }] : [];
   }));
 }
-const emptyDay = () => ({ columns: [{ from: null, closedAt: null, blocks: [] }], tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} } });
 
 /**
  * One pass. `plan` ({ href, items }) is changed as each step is done on both sides, so an interrupted pass goes on where
@@ -90,7 +90,10 @@ const emptyDay = () => ({ columns: [{ from: null, closedAt: null, blocks: [] }],
  */
 export async function syncPlan({ db, userId, plan, tz, now = Date.now(), events, call, count, onTitle = () => {} }) {
   const settings = db.docs.get(userId, 'settings')?.value, dayStart = dayStartOf(settings);
-  const today = isoOf(zoneParts(now, tz)), from = shift(today, -PAST), to = shift(today, AHEAD);
+  const wall = zoneParts(now, tz), today = isoOf(wall), from = shift(today, -PAST), to = shift(today, AHEAD);
+  // the day being planned (the small hours may belong to the day before); from it on the weekly schedule fills days nobody opened yet
+  const open = wall.h * 60 + wall.mi < dayStart ? shift(today, -1) : today;
+  const dayOf = (date) => plannedDay(db.docs.get(userId, `day:${date}`)?.value, date, settings, open);
   const inWindow = (d) => d >= from && d <= to;
   // what has slipped into the past is settled: it stays on both sides and is not looked at again
   for (const [uid, s] of Object.entries(plan.items)) if (s.date < from) delete plan.items[uid];
@@ -100,7 +103,7 @@ export async function syncPlan({ db, userId, plan, tz, now = Date.now(), events,
   for (const x of there) { const e = eventBlock(x.ics, tz, dayStart); if (e) remote.set(e.uid, { ...x, ...e }); }
 
   // the documents are read after the listing arrived, so nothing changed here meanwhile is missed
-  const inbox = db.docs.get(userId, 'inbox'), days = db.docs.range(userId, `day:${from}`, `day:${to}`);
+  const inbox = db.docs.get(userId, 'inbox'), days = withPlannedDays(db.docs.range(userId, `day:${from}`, `day:${to}`), settings, open, to);
   const hidden = privateTaskIds([...(inbox ? [inbox] : []), ...days]);
   const uidOf = new Map([...[...remote.keys()].map((uid) => [blockIdOf(uid), uid]), ...Object.entries(plan.items).map(([uid, s]) => [s.id, uid])]);
   const here = new Map(), ids = new Set();
@@ -113,13 +116,13 @@ export async function syncPlan({ db, userId, plan, tz, now = Date.now(), events,
   }
 
   const editDay = (date, change) => {
-    const doc = db.docs.get(userId, `day:${date}`), day = doc?.value ?? emptyDay(), last = day.columns.length - 1;
+    const doc = db.docs.get(userId, `day:${date}`), day = dayOf(date) ?? blankDay(), last = day.columns.length - 1;
     const columns = day.columns.map((c, i) => (i === last ? { ...c, blocks: change(c.blocks ?? []) } : c));
     if (db.docs.put(userId, `day:${date}`, { ...day, columns }, doc?.version ?? 0).conflict) throw Object.assign(new Error('busy'), { code: 'busy' });
   };
   /** A block edited here since it was read must not be overwritten by what came from there: the next pass compares it. */
   const same = (L) => {
-    const now = blocksOf(db.docs.get(userId, `day:${L.date}`)?.value).find((x) => !x.closed && x.b.id === L.b.id);
+    const now = blocksOf(dayOf(L.date)).find((x) => !x.closed && x.b.id === L.b.id);
     if (!now || localHash(L.date, now.b, L.hidden, tz) !== L.hash) throw Object.assign(new Error('busy'), { code: 'busy' });
   };
   const send = async (uid, L, R) => {

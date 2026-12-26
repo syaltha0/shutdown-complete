@@ -79,6 +79,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Weekly blocks of days not opened yet are reminded of, stand in the published
+  calendar feed and reach a linked Nextcloud calendar.
 - With the whole day shown, the week's hours open at its first block or event
   instead of at midnight, where they looked empty.
 - The week and the overview's upcoming dates show the events of the linked

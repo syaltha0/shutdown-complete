@@ -1,3 +1,4 @@
+import { plannedDay } from './repeat.mjs';
 import { billsToPay } from './bill-recur.mjs';
 import { habitDue, reminderTimes } from './habit-rules.mjs';
 import { inQuietHours } from './quiet.mjs';
@@ -176,11 +177,13 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
   }
 
   const dayDoc = (user, date) => db.docs.get(user, `day:${date}`)?.value;
+  /** Today with the blocks of the weekly schedule, which the day itself gets only when it is opened. */
+  const blocksOf = (user, settings, date) => plannedDay(dayDoc(user, date), date, settings, date)?.columns?.at(-1)?.blocks ?? [];
 
   async function blocks(sub, settings, local, at) {
     const before = settings?.reminders?.before;
     if (!Number.isFinite(before) || before < 0 || before > 1440) return;
-    for (const b of dayDoc(sub.user_id, local.date)?.columns?.at(-1)?.blocks ?? []) {
+    for (const b of blocksOf(sub.user_id, settings, local.date)) {
       if (!Number.isFinite(b.start) || local.minute < b.start - before || local.minute >= b.start + 5) continue;
       await deliver(sub, `${local.date}:${b.id}:${b.start}`, { type: 'block' }, 300, at);
     }
@@ -205,7 +208,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
     const due = (t, morning = false) => { const minute = minutes(t); const d = local.minute - (morning ? Math.max(ds, minute) : onPlanningScale(minute, ds)); return d >= 0 && d < DAILY_WINDOW; };
     const day = dayDoc(sub.user_id, local.date);
     if (n.morning && local.minute < 1440 && due(n.morningAt, true)) {
-      const count = (day?.columns?.at(-1)?.blocks ?? []).length;
+      const count = blocksOf(sub.user_id, settings, local.date).length;
       const tasks = settings.notify?.morningTasks === false ? [] : [...(db.docs.get(sub.user_id, 'inbox')?.value?.items ?? []), ...(day?.tasks ?? [])];
       const dueTasks = new Set(tasks.filter(t => !t.done && t.due === local.date).map(t => t.id)).size;
       // bills due today that still need paying by hand, when the Bills part is on (it is off unless turned on)

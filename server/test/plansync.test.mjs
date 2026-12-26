@@ -177,3 +177,31 @@ test('an event in the small hours belongs to the planning day before', () => {
   const e = eventBlock(ics, TZ, 180);
   assert.deepEqual([e.date, e.start, e.end], ['2026-03-01', 1500, 1560]);
 });
+
+test('the weekly schedule reaches the calendar before its days are opened, and opening one changes nothing there', async (t) => {
+  const f = await fixture(t), all = [0, 1, 2, 3, 4, 5, 6];
+  const rule = { id: 'gym', label: 'Gym', note: '', kind: 'personal', start: 1080, end: 1140, days: all, since: iso(1), until: iso(3) };
+  const settings = (schedule) => f.db.docs.put(f.id, 'settings', { schedule }, f.db.docs.get(f.id, 'settings')?.version ?? 0);
+  settings([rule]);
+  await f.connect();
+  const path = (n) => `${P}gym-${iso(n)}.ics`;
+  assert.deepEqual([...f.files.keys()].sort(), [path(1), path(2), path(3)].sort());
+  assert.equal(f.get(iso(1)), undefined, 'syncing does not make the days');
+  // one is moved there: that day now exists, with the block where it was put
+  f.edit(path(2), (ics) => ics.replace(/DTSTART.*/, `DTSTART:${utc(iso(2), 5)}`).replace(/DTEND.*/, `DTEND:${utc(iso(2), 6)}`));
+  // another is deleted there: it does not come back
+  f.files.delete(path(3));
+  await f.sync();
+  assert.deepEqual(f.blocks(iso(2)).map((b) => [b.id, b.start]), [[`gym-${iso(2)}`, 480]]);
+  assert.deepEqual([f.blocks(iso(3)), f.get(iso(3)).repeats], [[], ['gym']]);
+  f.requests.length = 0;
+  await f.sync();
+  assert.ok(!f.requests.some((r) => /^(PUT|DELETE)/.test(r)), f.requests.join());
+  // a rule changed here moves the days still unopened, and one taken away empties them
+  settings([{ ...rule, start: 1020, end: 1080 }]);
+  await f.sync();
+  assert.match(f.files.get(path(1)).ics, new RegExp(`DTSTART:${utc(iso(1), 14)}`));
+  settings([]);
+  await f.sync();
+  assert.deepEqual([...f.files.keys()], [path(2)]);
+});

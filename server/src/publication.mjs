@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 import { zonedToUtc } from './calendar.mjs';
 import { icsEscape as esc, icsFold as fold } from './vtodo.mjs';
 import { occurrences } from './bill-recur.mjs';
+import { withPlannedDays } from './repeat.mjs';
 const date = (d) => d.replaceAll('-', '');
 const shift = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const clock = (d, min, zone) => {
@@ -35,6 +36,7 @@ export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy =
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
   const part = (k) => parts.find((p) => p.type === k).value;
   const today = `${part('year')}-${part('month')}-${part('day')}`, from = shift(today, -7), to = shift(today, 30);
+  docs = withPlannedDays(docs, docs.find((x) => x.key === 'settings')?.value, today, to);
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Shutdown Complete//Planner//EN', 'CALSCALE:GREGORIAN', `X-WR-TIMEZONE:${zone}`];
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const event = (uid, title, fields) => lines.push('BEGIN:VEVENT', `UID:${esc(uid)}`, `DTSTAMP:${stamp}`, `SUMMARY:${esc(title)}`, ...fields, 'END:VEVENT');
