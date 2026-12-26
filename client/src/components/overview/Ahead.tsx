@@ -5,6 +5,7 @@ import { assessmentsBetween, emptyGrades, examsRepresentedByAssessments, gradeCo
 import { activeColumn, emptyMonth, featureOn, type MonthDoc } from "../../lib/model";
 import { onLinkClick } from "../../lib/router";
 import { useDoc } from "../../lib/useDoc";
+import { eventUid, useCalendar } from "../../lib/calendar";
 import { nextCountdownDate } from "../../lib/countdown";
 import { RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
@@ -50,6 +51,8 @@ function AheadCalendar({ settings, t, B, monday, upcoming, T, bills, grades, opt
     emptyMonth,
   );
   const through = addDays(t, span);
+  // whole-day events of the calendars (holidays, exam weeks): each once, on its first day
+  const linked = useCalendar(t, through, shows("dates"));
   const format = bills && new Intl.NumberFormat(T.locale, { style: "currency", currency: bills.currency }).format;
   const exams = featureOn(settings, "exams") && shows("exams") ? settings.exams ?? [] : [];
   const assessments = shows("grades") ? assessmentsBetween(grades ?? null, t, through) : [];
@@ -73,6 +76,9 @@ function AheadCalendar({ settings, t, B, monday, upcoming, T, bills, grades, opt
       ...x,
       href: longTerm ? `/month/${monthOf(x.date)}` : `/day/${x.date}`,
     })),
+    ...Object.entries(shows("dates") ? linked?.days ?? {} : {}).sort(([a], [b]) => a.localeCompare(b))
+      .flatMap(([date, list]) => list.filter((e) => e.allDay && !e.declined).map((e) => ({ id: `v${e.cal}:${eventUid(e)}`, date, text: e.title, href: `/day/${date}` })))
+      .filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i && !alreadyRepresented(x.date, x.text)),
     ...(featureOn(settings, "countdown") && shows("countdown")
       ? (settings.countdowns ?? [])
       : []

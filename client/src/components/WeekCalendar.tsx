@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
+import { eventUid, useCalendar } from '../lib/calendar';
 import { dragBlock } from '../lib/blockDrag';
 import { clock, shortDate, weekdayShort } from '../lib/dates';
 import { useT } from '../lib/i18n';
@@ -123,6 +124,15 @@ export function WeekCalendar({
     const doc = dayDocs?.get(`day:${d}`);
     return doc ? activeColumn(doc).blocks : [];
   };
+
+  // the calendars' events, but for those that already have a block of their own; what the hours do not show stands above them
+  const calendar = useCalendar(days[0], days[6]);
+  const eventsFor = (d: string) => {
+    const made = new Set(blocksFor(d).flatMap((b) => (b.source ? [`${b.source.calendar}|${b.source.uid}`] : [])));
+    return (calendar?.days[d] ?? []).filter((e) => !e.declined && !made.has(`${e.cal}|${eventUid(e)}`));
+  };
+  const inHours = (e: { start: number; end: number; allDay: boolean }) => !e.allDay && e.end > r0 && e.start < r1;
+  const above = days.map((d) => eventsFor(d).filter((e) => !inHours(e)));
 
   function dayAtX(clientX: number, fallback: string): string {
     for (const d of days) {
@@ -388,6 +398,18 @@ export function WeekCalendar({
             );
           })}
 
+          {above.some((list) => list.length > 0) && <>
+            <div className="week-cal-corner week-cal-allday" aria-hidden="true">{T.allDay}</div>
+            {days.map((d, i) => (
+              <div key={`all-${d}`} className={`week-cal-allday${d < todayDate ? ' is-past' : ''}`} data-all-day={d}>
+                {above[i].map((e, n) => {
+                  const words = e.allDay ? e.title : `${clock(e.start)} ${e.title}`;
+                  return <a key={n} href={`/day/${d}`} onClick={onLinkClick} title={words}>{words}</a>;
+                })}
+              </div>
+            ))}
+          </>}
+
           <div className="week-cal-axis" style={{ height: bodyHeight }} aria-hidden="true">
             {hours.map((m) => (
               <div key={m} className="week-cal-hour num" style={{ top: (m - r0) * pixelsPerMinute }}>
@@ -414,6 +436,7 @@ export function WeekCalendar({
                 }}
                 data-week-day={d}
                 data-future={isFuture ? 'true' : 'false'}
+                data-events={eventsFor(d).some((e) => inHours(e) && blocks.some((b) => b.start < e.end && b.end > e.start)) || undefined}
                 className={`week-cal-col${isToday ? ' is-today' : ''}${isPast ? ' is-past' : ''}${isTarget ? ' is-drop' : ''}${targetRefused ? ' is-refused' : ''}`}
                 style={{ height: bodyHeight }}
               >
@@ -434,6 +457,19 @@ export function WeekCalendar({
                     <span className="bt num">{clock(drag.start)}–{clock(drag.end)}</span>
                   </div>
                 )}
+
+                {eventsFor(d).filter(inHours).map((e, n) => {
+                  const start = Math.max(e.start, r0), end = Math.min(e.end, r1);
+                  const beside = blocks.some((b) => b.start < end && b.end > start);
+                  const time = `${clock(e.start)}–${clock(e.end)}`;
+                  const height = Math.max(minimumBlockHeight, (end - start) * pixelsPerMinute - 3);
+                  return (
+                    <a key={`e${n}`} href={`/day/${d}`} onClick={onLinkClick} className={`cal-event week-cal-event${beside ? ' beside' : ''}${height < 42 ? ' short' : ''}`}
+                      style={{ top: (start - r0) * pixelsPerMinute + 2, height }} title={`${e.title} · ${time}`} aria-label={`${e.title} ${time}, ${weekdayShort(d)}`}>
+                      <span className="ct">{e.title}</span>{' '}{height >= 42 && <span className="cw num">{time}</span>}
+                    </a>
+                  );
+                })}
 
                 {blocks.map((b) => {
                   const top = (b.start - r0) * pixelsPerMinute + 2;
@@ -456,8 +492,8 @@ export function WeekCalendar({
                       style={{
                         top,
                         height,
-                        left: `calc(${leftPct}% + 4px)`,
-                        width: `calc(${widthPct}% - 8px)`,
+                        left: `calc(${leftPct}% * var(--week-block-space, 1) + 4px)`,
+                        width: `calc(${widthPct}% * var(--week-block-space, 1) - 8px)`,
                       }}
                       aria-label={`${b.label || T.untitled}, ${clock(b.start)}–${clock(b.end)}, ${weekdayShort(d)}`} // visible text first (WCAG 2.5.3)
                       onPointerDown={(e) => onBlockPointerDown(e, d, b)}
