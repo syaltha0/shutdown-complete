@@ -234,6 +234,9 @@ try {
   await jumpTo(61_000);
   await Promise.all(tabs.map(t => t.clock.runFor(1100)));
   await until('background phase saved', async () => (await api.get(day)).value.focus.sessions.length === 1);
+  // the notice may follow the saved session by a moment on a slow machine; a second one would come within the next ticks
+  await until('the phase is announced', async () => await notices() > 0);
+  await Promise.all(tabs.map(t => t.clock.runFor(3000)));
   check('two hidden tabs announce a phase only once after a clock jump', await notices() === 1);
   await local.close();
 

@@ -200,7 +200,7 @@ try {
   await row('s-overview-reset').getByRole('button').click();
   await page.getByRole('dialog').locator('button').last().click();
   await saveSettings(page);
-  assert.equal('home' in (await api.get('settings')).value, false);
+  assert.equal('home' in await savedWhen(value => !('home' in value)), false);
   assert.equal(await row('s-overview-reset').count(), 0);
   console.log('PASS moved preferences, start screen and overview actions');
 

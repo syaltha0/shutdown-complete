@@ -34,6 +34,7 @@ function inspectSurface(surface) {
       palette.fillStyle = getComputedStyle(el).getPropertyValue('--phase-color').trim();
       if (palette.fillStyle === hex) return;
     }
+    if (property === 'backgroundColor' && el.matches('.tk-tint')) return; // the colours a task list can be given
     if (el.closest('.focus-room .room-ring') && el.matches('.ring-fill')) return; // the focus phase colours (user rule)
     colours.add(`${describe(el)} ${property}=${value}`);
   };
