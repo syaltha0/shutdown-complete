@@ -195,6 +195,8 @@ try {
   await api.put(key, { ...base, focus: { sessions: [], active: null } });
   await p.goto(`${s.url}/focus?go=focus`);
   await until('focus started by the button', async () => (await api.get(key)).value.focus.active?.phase === 'focus');
+  await p.goto('about:blank');                                 // the open page may still be saving the phase it started
+  await wait(500);
   await api.put(key, { ...base, focus: { sessions: [], active: null } });
   await p.goto(`${s.url}/focus?go=break`);                     // a stale button with nothing running starts nothing
   await wait(1500);

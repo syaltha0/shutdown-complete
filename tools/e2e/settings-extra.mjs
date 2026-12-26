@@ -106,6 +106,17 @@ try {
   let text = await p.locator('main, .canvas').first().innerText();
   ok(/09:00/.test(text) && !/9:00 AM/.test(text), '24-hour: the day shows 09:00');
   await saveSettings(p);await p.goto(srv.url + '/settings/focus');
+  // The reminder times show once this device allows notifications; headless Chrome has no push service, so stub one.
+  await ctx.grantPermissions(['notifications'], { origin: srv.url });
+  const device = fakeSubscription();
+  await p.addInitScript(({ endpoint, keys }) => {
+    const make = () => ({ endpoint, toJSON: () => ({ endpoint, keys, expirationTime: null }), unsubscribe: async () => true });
+    PushManager.prototype.getSubscription = async () => localStorage.getItem('stub-sub') ? make() : null;
+    PushManager.prototype.subscribe = async () => { localStorage.setItem('stub-sub', '1'); return make(); };
+  }, { endpoint: device.endpoint, keys: device.keys });
+  await p.reload();
+  await p.locator('input[aria-labelledby=s-push]:enabled').click();
+  await p.locator('input[aria-labelledby=s-notif-morning]').check();
   const morning = p.locator('#s-notif-morning').locator('xpath=ancestor::section[1]').locator('select');
   await morning.first().waitFor({ state: 'attached' });
   equal(await morning.first().locator('option[value="09:00"]').textContent(), '09:00', '24-hour: a time select option reads 09:00');

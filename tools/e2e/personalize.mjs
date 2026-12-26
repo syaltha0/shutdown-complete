@@ -23,6 +23,16 @@ try {
     await page.goto(server.url + '/personalize' + (hash ? '#' + hash : ''));
     await page.getByRole('heading', { level: 1, name: 'Personalize' }).waitFor();
   };
+  // The save bar closes before its request is done, so read until the change has arrived.
+  const savedWhen = async ready => {
+    let value;
+    for (let i = 0; i < 50; i++) {
+      value = (await api.get('settings')).value;
+      if (ready(value)) break;
+      await page.waitForTimeout(100);
+    }
+    return value;
+  };
   const row = id => page.locator(`section[aria-labelledby="${id}"]`);
   const press = (id, name) => row(id).getByRole('button', { name, exact: true }).click();
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
@@ -165,7 +175,7 @@ try {
   await settled(56);
   await press('s-rail-mode', 'Collapsed');
   await saveSettings(page);
-  assert.equal((await api.get('settings')).value.nav.rail, 'icons');
+  assert.equal((await savedWhen(value => value.nav?.rail === 'icons')).nav.rail, 'icons');
   await page.setViewportSize(phone);
   console.log('PASS sidebar modes');
 
@@ -174,7 +184,7 @@ try {
   await page.locator('#s-end').selectOption('whole');
   await row('s-capture').getByRole('switch').uncheck();
   await saveSettings(page);
-  const saved = (await api.get('settings')).value;
+  const saved = await savedWhen(value => value.phoneQuickCapture === false);
   assert.equal(saved.phoneQuickCapture, false);
   assert.equal(saved.defaultBlockMinutes, 45);
   assert.equal(saved.wholeDay, true);
@@ -211,7 +221,10 @@ try {
   };
   const taskTitles = () => page.locator('.tk-main .tk-row .tk-title').allTextContents();
   const dayPath = `/day/${date}`, weekPath = `/week/${weekOf(date)}`, monthPath = `/month/${month}`;
-  const has = async (selector, expected = true) => assert.equal(await page.locator(selector).count() > 0, expected, selector);
+  const has = async (selector, expected = true) => {
+    if (expected) await page.locator(selector).first().waitFor({ state: 'attached' }); // the heading can come before the document
+    else assert.equal(await page.locator(selector).count(), 0, selector);
+  };
 
   await visit(dayPath, '#notes-h');
   await has('#metrics-h');

@@ -26,6 +26,9 @@ try {
   for (const [width, height] of [[1440, 900], [390, 844]]) for (const colorScheme of ['light', 'dark']) {
     const context = await browser.newContext({ viewport: { width, height }, colorScheme, reducedMotion: 'reduce', bypassCSP: true });
     await context.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: server.url }]);
+    // Late in the day the grid opens scrolled down, and axe misreads the names of blocks clipped above it.
+    const morning = new Date(); morning.setHours(9, 0, 0, 0);
+    await context.clock.install({ time: morning });
     const page = await context.newPage();
     for (const route of routes) {
       await page.goto(server.url + route, { waitUntil: 'networkidle' });

@@ -63,7 +63,7 @@ try {
  await go('/month/'+next.slice(0,7));await page.getByRole('button',{name:'Select days',exact:true}).click();await page.locator(`a.cal-day[href="/day/${next}"]`).click();await page.locator('#ex-label').fill('E2E holiday');
  await page.locator('#s-exceptions').getByRole('button',{name:'Mark as day off'}).click();await saved();
  await go('/day/'+next);await page.locator('.day-screen').waitFor();check('exception suppresses timetable on day',await page.getByText('E2E lesson',{exact:true}).count()===0);
- await page.getByRole('button',{name:'Holiday / day off',exact:true}).click();await page.getByRole('button',{name:'Remove day off',exact:true}).click();await saved();
+ await page.getByRole('button',{name:'Day options',exact:true}).click();await page.getByText('Remove day off',{exact:true}).click();await saved();
  await go('/day/'+next);await page.getByText('E2E lesson',{exact:true}).first().waitFor();check('deleting exception restores timetable',true);
  await settings();
  const schedule = card('s-sched');

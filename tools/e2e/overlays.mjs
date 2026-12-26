@@ -222,7 +222,7 @@ try {
      await row.locator('.row-tools .link-wrap > button').first().click();
    }, '.link-pop'],
    ['child-plan', '/week/' + weekOf(date), async page => {
-     const row = page.locator('[aria-labelledby="wp-h"] .check-row').first();
+     const row = page.locator('.plan-goals .check-row').first();
      await row.hover();
      await row.locator('.row-tools .link-wrap > button').last().click();
    }, '.link-pop'],

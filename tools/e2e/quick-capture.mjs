@@ -48,9 +48,13 @@ try {
     assert(await bar.locator(':scope > *').evaluateAll(es => es.every(e => { const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; })));
     await page.setViewportSize({ width: 1440, height: 900 });
     assert.equal(await bar.isVisible(), false);
+    assert.equal(await preference.count(), 0); // a wide window has no bottom bar, so it does not offer the choice
     const count = await page.locator('.rail a').count();
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 740 });
     await preference.check();
     await saveSettings(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator('.rail').waitFor();
     assert.equal(await page.locator('.rail a').count(), count);
     assert.equal(await page.locator('.rail button:not(.rail-keys):not(.rail-toggle)').count(), 0); // the menu's own open/close button is expected
     console.log(`PASS quick capture ${lang} ${theme} ${width}; desktop rail unchanged`);
