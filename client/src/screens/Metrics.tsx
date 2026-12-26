@@ -156,7 +156,7 @@ export function Metrics() {
             {docs ? (
               isCheck ? <CheckGrid weeks={weeks} val={val} today={t} cur={cur} /> : (
                 <Chart label={T.perWorkday(m.name)} deps={[docs, m.id, span, T.locale, weeks.length]} draw={(el, C) => {
-                  const fitted = matchMedia('(width > 860px) and (min-height: 600px)').matches;
+                  const fitted = matchMedia('(width > 860px) and (min-height: 940px)').matches;
                   const step = Math.max(1, Math.ceil((weeks.length * 66) / Math.max(1, el.clientWidth)));
                   return C.bars(el, {
                     labels: workdays.map((d) => shortDate(d)),

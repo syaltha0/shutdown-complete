@@ -73,7 +73,8 @@ try {
           assert.ok(layout.lang.startsWith(lang), `${label}: resolved language ${layout.lang}`);
           assert.equal(layout.theme, theme, label);
           assert.ok(layout.width <= 1, `${label}: horizontal document overflow ${layout.width}px`);
-          if (width > 860) {
+          // the review and the metrics fit one window only where it is tall enough to show their cards whole
+          if (width > 860 && (height >= 940 || !['review', 'metrics'].includes(name))) {
             assert.equal(layout.height, 0, `${label}: vertical document overflow ${layout.height}px`);
             assert.ok(Math.abs(layout.bottom) <= 1, `${label}: content bottom offset ${layout.bottom}px`);
             assert.ok(layout.panelBottom <= 1, `${label}: panel bottom offset ${layout.panelBottom}px`);

@@ -14,7 +14,6 @@ const screens = [
   ['plan', '/plan/' + week, '.week-plan-screen', '.plan-week, .welcome-step'],
   ['boards', '/boards', '.boards-content', '.boards-content, .kb-soon'],
   ['board', '/project/fit-project/fit-board', '.kanban', '.kanban, .kb-list, .kb-cards'],
-  ['shutdown', '/shutdown/' + date, '.shutdown-grid', '.shutdown-grid .panel'],
 ];
 const cases = [
   [1920, 1080, 'en', 'light'], [1440, 900, 'en', 'light'],

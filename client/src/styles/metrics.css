@@ -100,7 +100,19 @@
 
 .metric-breakdown { display: contents; }
 
-@media screen and (width > 860px) and (min-height: 600px) {
+@media screen and (width >= 1200px) {
+  .metrics-screen > .metrics { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .metrics-screen .metric-kpis { grid-column: 1 / -1; }
+  .metrics-screen :is(.metric-chart, .metric-weeks) { align-self: stretch; min-width: 0; }
+  /* the chart and its weeks side by side, then the smaller cards */
+  .metrics-screen .metric-chart { order: 1; }
+  .metrics-screen .metric-weeks { order: 2; }
+  .metric-weeks .metric-table-scroll { overflow-x: auto; }
+  .metrics-screen .metric-breakdown, .metrics-screen .metric-breakdown > * { order: 3; }
+}
+
+/* one window where it is tall enough to show the cards whole; a shorter one scrolls the page, not the cards */
+@media screen and (width > 860px) and (min-height: 940px) {
   .metrics-screen { display: flex; flex-direction: column; height: calc(100dvh - 52px); }
   .metrics-screen > .metric-title { flex: none; margin-bottom: 12px; }
   .metric-title .today-entry { margin-top: 4px; min-height: 0; padding-block: 4px; }

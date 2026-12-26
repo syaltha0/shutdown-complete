@@ -41,7 +41,8 @@
   .wr-time > header a { min-height: 44px; }
 }
 
-@media screen and (width > 860px) and (min-height: 600px) {
+/* as on the metrics screen: a window too short for the cards scrolls the page */
+@media screen and (width > 860px) and (min-height: 940px) {
   .review-screen {
     display: flex;
     flex-direction: column;

@@ -60,6 +60,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Shutdown scrolls as a page, and so do Metrics and the week in review in a window
+  too short to show their cards whole.
 - Week, month and quarter scroll as pages; their cards no longer scroll on their
   own. The month calendar shows calendar events and tasks due, and the separate
   list of dates to remember is gone (dates already kept stay and can be removed).
@@ -79,6 +81,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- An empty day with the whole day shown opens at the workday instead of midnight,
+  and the tasks offered from the lists keep their names whole in a narrow column.
 - Weekly blocks of days not opened yet are reminded of, stand in the published
   calendar feed and reach a linked Nextcloud calendar.
 - With the whole day shown, the week's hours open at its first block or event

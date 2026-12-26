@@ -188,7 +188,7 @@ export function Day({ date }: { date: string }) {
   const r1 = Math.max(planEnd, extraHour == null ? -Infinity : extraHour + 60);
   // a whole day is taller than the screen: it opens at now (today), the first block, or the usual start of the day
   const focusAt = settings.wholeDay ? (isToday ? nowMinutes() : blocks.length ? Math.min(...blocks.map((b) => b.start)) : settings.startHour * 60) : null;
-  const fitFocusAt = fitDay ? (isToday ? nowMinutes() : blocks.length ? Math.min(...blocks.map((b) => b.start)) : r0) : null;
+  const fitFocusAt = fitDay ? (isToday ? nowMinutes() : blocks.length ? Math.min(...blocks.map((b) => b.start)) : Math.min(r1, Math.max(r0, settings.startHour * 60 + 120))) : null; // an empty day opens on the workday, not at midnight
   const floor = Math.max(r0, col.from ?? r0);
   const openBlock = draft ?? col.blocks.find((b) => b.id === openId) ?? null;
   const linked = [...(settings.calendars ?? []).map((c) => c.id), ...(watch?.cloud ?? [])];

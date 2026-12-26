@@ -223,6 +223,15 @@
 
 /* the Day's "from your lists": tasks to drag onto the hours or add to the day */
 .from-lists { display: grid; gap: 4px; margin-top: 12px; padding: 10px 12px 8px; border-radius: 8px; background: var(--ground); }
+.from-lists { container: from-lists / inline-size; }
+/* in a narrow column a task keeps its name whole: what is known of it goes under the name */
+@container from-lists (max-width: 460px) {
+  .from-lists li { grid-template-columns: 14px minmax(0, 1fr) auto; row-gap: 0; padding-block: 6px; }
+  .from-lists .text { overflow: visible; line-height: 19px; white-space: normal; overflow-wrap: anywhere; }
+  .from-lists .task-meta { grid-area: 2 / 2; flex-wrap: wrap; row-gap: 0; line-height: 17px; }
+  .from-lists li > .btn.icon { grid-area: 1 / 3 / span 2; }
+  .from-lists .tk-grip { grid-row: 1 / span 2; }
+}
 .from-lists-h { font-size: 12px; font-weight: 500; }
 .from-lists-h .muted { font-weight: 400; }
 .from-lists ul { display: grid; margin: 0; padding: 0; list-style: none; }
