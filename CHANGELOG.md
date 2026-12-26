@@ -72,6 +72,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Focus together comes in with the other cards on the Focus screen instead of
+  appearing after them.
 - Unticking a repeating task on a day brings it back in the task lists too; it
   used to stay done there.
 - Days not opened yet show their repeating blocks in the agenda, the week and the

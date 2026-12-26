@@ -17,7 +17,11 @@ export function useWholeRows(ref: RefObject<HTMLElement | null>, rowSelector: st
       const scrolls = getComputedStyle(viewport).overflowY === 'auto' &&
         viewport.scrollHeight > viewport.clientHeight;
       for (const row of rows) {
-        const bounds = row.getBoundingClientRect();
+        const box = row.getBoundingClientRect();
+        // a card still rising into place is judged by where it lands, or it would stay hidden until it got there
+        const style = row.getAnimations().length ? getComputedStyle(row) : null;
+        const rise = style ? new DOMMatrix(style.transform).m42 + (parseFloat(style.translate.split(' ')[1]) || 0) : 0;
+        const bounds = { top: box.top - rise, bottom: box.bottom - rise, height: box.height };
         const atEdge = (bounds.top < start - 1 && bounds.bottom > start + 1) ||
           (bounds.top < end - 1 && bounds.bottom > end + 1);
         row.toggleAttribute('data-partial-row', scrolls && atEdge && bounds.height <= viewport.clientHeight);
