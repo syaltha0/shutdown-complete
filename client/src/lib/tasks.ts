@@ -85,6 +85,10 @@ export function inView(t: Item, view: string, items: TaskLookup = [], now = toda
   }
 }
 
+/** Whether this date of a repeating task is among a day's tasks already: the lists do not offer it there a second time. */
+export const plannedAmong = (tasks: Item[] | undefined, t: Item) =>
+  !!t.repeat && !!tasks?.some((x) => x.plannedRepeat?.id === t.id && x.plannedRepeat.due === t.due && x.plannedRepeat.start === t.start);
+
 /** The order of a view; tasks without the field sorted by come last, then by when they were written down. */
 export function sortTasks(items: Item[], by: Sort): Item[] {
   // pinned tasks lead the list in every sort, keeping their own order among themselves

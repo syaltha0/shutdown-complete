@@ -7,7 +7,7 @@ import { emptyInbox, featureOn, type Item, type InboxDoc } from "../../lib/model
 import { onLinkClick } from "../../lib/router";
 import { useDoc } from "../../lib/useDoc";
 import { emptyRoutines, routineMinutes, routineRunHref, routinesDueToday, type Routine } from "../../lib/routines";
-import { inView, rollOn, listsOf, listOf, tickOf } from "../../lib/tasks";
+import { inView, rollOn, listsOf, listOf, plannedAmong, tickOf } from "../../lib/tasks";
 import { cardDone } from "../../lib/links";
 import { offerUndo } from "../../lib/undo";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -81,7 +81,7 @@ function TodayCard({ T, settings, t, day, update, tasks: dayTasks, B, now, plan,
   const scoreRows = off.includes('grades') ? undefined : gradeRows, scoreCount = off.includes('grades') ? 0 : gradeCount;
   const { value: inbox, update: updateInbox } = useDoc<InboxDoc>("inbox", emptyInbox);
   const unified = !!settings.unifiedTasks && featureOn(settings, "inbox");
-  const incoming = unified ? (inbox?.items ?? []).filter(x => inView(x, 'today')) : [];
+  const incoming = unified ? (inbox?.items ?? []).filter(x => inView(x, 'today') && !plannedAmong(day?.tasks, x)) : [];
   const tasks = [...dayTasks, ...incoming];
   const [adding, setAdding] = useState(false);
   const metrics = off.includes("metrics") ? [] : settings.metrics.filter(m => m.kind === "number" && featureOn(settings, "metrics") && day?.metrics[m.id] == null);

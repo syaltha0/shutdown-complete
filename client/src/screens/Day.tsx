@@ -2,7 +2,7 @@ import { flushSync } from 'react-dom';
 import { ProseArea } from '../components/ProseArea';
 import { ReviewPrompt } from '../components/ReviewPrompt';
 import { ListedRows } from '../components/overview/Today';
-import { inView } from '../lib/tasks';
+import { inView, plannedAmong } from '../lib/tasks';
 import { confirmAction } from '../components/ConfirmDialog';
 import { busyCalendarIntervals, freeIntervals, type Interval, shiftTouchingBlocks, suggestBlockStart } from '../lib/layout';
 import { splitBlock } from '../lib/blockSplit';
@@ -63,7 +63,7 @@ export function Day({ date }: { date: string }) {
   const settings = daySettings(defaults, day);
   const { value: inbox, update: updateInbox } = useDoc<InboxDoc>('inbox', emptyInbox);
   const unified = !!settings.unifiedTasks && featureOn(settings, 'inbox') && date === today();
-  const incoming = unified ? (inbox?.items ?? []).filter(x => inView(x, 'today')) : [];
+  const incoming = unified ? (inbox?.items ?? []).filter(x => inView(x, 'today') && !plannedAmong(day?.tasks, x)) : [];
   const [fitDay, setFitDay] = useState(() => window.matchMedia(FIT_DAY).matches);
   useEffect(() => {
     const media = window.matchMedia(FIT_DAY);
@@ -564,10 +564,10 @@ export function Day({ date }: { date: string }) {
               {featureOn(settings, 'longTerm') && <FromWeek date={date} week={weekDoc} tasks={day.tasks} onTake={(x) => update((d) => ({ ...d, tasks: [...d.tasks, x] }))} />}
               {unified && <ListedRows items={incoming} inbox={inbox ?? emptyInbox()} update={updateInbox} onGrab={(item, e) => grabTask(item, e, item)}
                 onSchedule={(item) => void placeTask(item, suggestedSlot(item), item)} />}
-              {!unified && featureOn(settings, 'inbox') && date >= t && <FromLists date={date} onGrab={(item, from, e) => grabTask(item, e, from)}
+              {!unified && featureOn(settings, 'inbox') && date >= t && <FromLists date={date} tasks={day.tasks} onGrab={(item, from, e) => grabTask(item, e, from)}
                 onSchedule={(item, from) => void placeTask(item, suggestedSlot(item), from)} />}
               {featureOn(settings, 'inbox') && <button type="button" className="card-link quiet inbox-pull" onClick={() => setPickInbox(true)}>{T.fromInbox}</button>}
-              <InboxPicker open={pickInbox} onClose={() => setPickInbox(false)}
+              <InboxPicker open={pickInbox} tasks={day.tasks} onClose={() => setPickInbox(false)}
                 onTake={(items) => update((d) => ({ ...d, tasks: [...d.tasks, ...items] }))} />
             </section>
             {settings.views?.day?.notes !== false && <section className="day-notes" aria-labelledby="notes-h">

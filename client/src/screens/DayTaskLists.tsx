@@ -7,7 +7,7 @@ import { useT } from '../lib/i18n';
 import { emptyDay, emptyInbox, uid, type DayDoc, type InboxDoc, type Item } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { decideMoves, postponed } from '../lib/taskDeferral';
-import { daysTo, isActive, isOpen, listOf, listsOf, sortTasks } from '../lib/tasks';
+import { daysTo, isActive, isOpen, listOf, listsOf, plannedAmong, sortTasks } from '../lib/tasks';
 import { trashTasks } from '../lib/taskTrash';
 import { updateKey, useDoc } from '../lib/useDoc';
 
@@ -38,14 +38,16 @@ const takeOut = (b: InboxDoc, ids: string[]): InboxDoc => ({
  * On a day: the tasks of the lists that ask for it (due or started by then, or starred), each with a grip to drag onto
  * the hours (a block of its estimate; the task joins the day's tasks) and a + to add it to the day's tasks.
  */
-export function FromLists({ date, onGrab, onSchedule }: {
+export function FromLists({ date, tasks, onGrab, onSchedule }: {
   date: string;
+  /** the day's own tasks */
+  tasks: Item[];
   onGrab: (task: Item, from: Item, e: React.PointerEvent) => void;
   onSchedule: (task: Item, from: Item) => void;
 }) {
   const T = useT();
   const { value: doc } = useDoc<InboxDoc>('inbox', emptyInbox);
-  const all = sortTasks((doc?.items ?? []).filter((t) => isActive(t) && ((t.due && t.due <= date) || (t.start && t.start <= date) || t.priority === 1)), 'due');
+  const all = sortTasks((doc?.items ?? []).filter((t) => isActive(t) && !plannedAmong(tasks, t) && ((t.due && t.due <= date) || (t.start && t.start <= date) || t.priority === 1)), 'due');
   if (!all.length) return null;
   const shown = all.slice(0, 6);
   return (
@@ -74,13 +76,13 @@ export function FromLists({ date, onGrab, onSchedule }: {
 }
 
 /** On a day: pick open tasks from the lists to add to its tasks (a one-off moves, a repeating one is copied and rolls on). */
-export function InboxPicker({ open, onClose, onTake }: { open: boolean; onClose: () => void; onTake: (items: Item[]) => void }) {
+export function InboxPicker({ open, tasks, onClose, onTake }: { open: boolean; tasks: Item[]; onClose: () => void; onTake: (items: Item[]) => void }) {
   const T = useT();
   const { value: doc, update } = useDoc<InboxDoc>('inbox', emptyInbox);
   const [chosen, setChosen] = useState<string[]>([]);
   useEffect(() => { if (open) setChosen([]); }, [open]);
   const lists = listsOf(doc ?? emptyInbox(), T);
-  const items = sortTasks((doc?.items ?? []).filter(isOpen), 'due');
+  const items = sortTasks((doc?.items ?? []).filter((t) => isOpen(t) && !plannedAmong(tasks, t)), 'due');
   const take = items.filter((x) => chosen.includes(x.id));
   return (
     <OverlayDialog open={open} className="sheet" labelledBy="ip-title" title={T.fromInbox} onClose={onClose}
