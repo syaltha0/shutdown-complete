@@ -60,6 +60,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Task lists can be violet, their colours are easier to tell apart, and a list
+  follows the colour its calendar is given in a linked Nextcloud.
 - Shutdown scrolls as a page, and so do Metrics and the week in review in a window
   too short to show their cards whole.
 - Week, month and quarter scroll as pages; their cards no longer scroll on their
@@ -81,6 +83,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The colours of a task list can be chosen in its menu again.
 - A repeating task already among a day's tasks is no longer offered to it again.
 - Android: a repeating task put on a day stays tied to the one in the lists, and a
   planner without a server ticks a to-do in all its plans.

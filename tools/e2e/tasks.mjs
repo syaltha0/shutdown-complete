@@ -51,6 +51,8 @@ try {
   const school = (await tasks()).lists?.[0];
   check('a task written in a list belongs to it', school?.name === 'School' && (await task('Maths homework'))?.list === school.id);
   await page.locator('.tk-lists li', { hasText: 'School' }).locator('.tk-list-menu').click();
+  const dots = await page.locator('.kb-pop .tk-tint').evaluateAll((els) => els.map((el) => [Math.round(el.getBoundingClientRect().width), getComputedStyle(el).backgroundColor]));
+  check('the colours to choose from are round dots, each its own', dots.every(([w]) => w < 48) && new Set(dots.map(([, c]) => c)).size === dots.length, JSON.stringify(dots));
   await page.locator('.kb-pop .tk-tint.c-green').click();
   await wait(900);
   check('a list takes a colour', (await tasks()).lists[0].color === 'green' && await page.locator('.tk-lists li', { hasText: 'School' }).locator('.tk-dot.c-green').isVisible());
@@ -252,6 +254,7 @@ try {
   check('a task dropped on a tag gets it', (await task('Old inbox item')).tags?.includes('exam'));
 
   // ---------- from the lists onto the day's hours ----------
+  await page.clock.setFixedTime(new Date(`${D}T11:00:00`)); // the hours open where the clock is
   await page.goto(`${srv.url}/day/${D}`);
   const fl = page.locator('.from-lists');
   await fl.waitFor({ timeout: 6000 });

@@ -17,7 +17,7 @@ const vevent = (uid, lines) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT'
 async function fixture(t) {
   const db = openDb(':memory:');
   const id = db.users.create({ email: 'plan@example.test', name: 'Plan', password: 'unused', isAdmin: true }).id;
-  const cals = new Map([['/home/tasks/', 'VTODO'], ['/home/personal/', 'VEVENT']]), files = new Map(), requests = [];
+  const cals = new Map([['/home/tasks/', 'VTODO'], ['/home/personal/', 'VEVENT']]), files = new Map(), colors = new Map(), requests = [];
   const bin = new Set(); // deleted calendars keep their address there for a while
   let n = 0, hook = null, unready = null;
   const server = createServer(async (req, res) => {
@@ -27,7 +27,7 @@ async function fixture(t) {
     if (hook) { const h = hook; if (h(req.method, path)) hook = null; }
     if (req.method === 'PROPFIND') {
       if (path !== '/home/') return reply(207, '<d:multistatus><d:response><d:href>/</d:href><d:propstat><d:prop><c:calendar-home-set><d:href>/home/</d:href></c:calendar-home-set></d:prop></d:propstat></d:response></d:multistatus>');
-      return reply(207, `<d:multistatus>${[...cals].map(([p, comp]) => `<d:response><d:href>${p}</d:href><d:propstat><d:prop><d:resourcetype><c:calendar/></d:resourcetype><d:displayname>${p.split('/')[2]}</d:displayname><c:supported-calendar-component-set><c:comp name="${comp}"/></c:supported-calendar-component-set></d:prop></d:propstat></d:response>`).join('')}</d:multistatus>`);
+      return reply(207, `<d:multistatus>${[...cals].map(([p, comp]) => `<d:response><d:href>${p}</d:href><d:propstat><d:prop><d:resourcetype><c:calendar/></d:resourcetype><d:displayname>${p.split('/')[2]}</d:displayname>${colors.has(p) ? `<ic:calendar-color>${colors.get(p)}</ic:calendar-color>` : ''}<c:supported-calendar-component-set><c:comp name="${comp}"/></c:supported-calendar-component-set></d:prop></d:propstat></d:response>`).join('')}</d:multistatus>`);
     }
     if (req.method === 'MKCALENDAR') { if (cals.has(path) || bin.has(path)) return reply(405); cals.set(path, /name="(\w+)"/.exec(body)[1]); return reply(201); }
     if (req.method === 'REPORT') {
@@ -55,7 +55,7 @@ async function fixture(t) {
   const edit = (path, fn) => files.set(path, { ics: fn(files.get(path).ics), etag: `"${++n}"` });
   const sync = async () => { assert.deepEqual(await syncer.sync(id), { ok: true }); };
   const connect = async () => { const r = await syncer.connect(id, { url, username: 'u', password: 'p', timezone: TZ }, true); assert.ok(r.ok, JSON.stringify(r)); await sync(); };
-  return { bin, db, id, syncer, files, cals, requests, put, get, blocks, edit, sync, connect, told: () => told, hook: (h) => { hook = h; }, hide: (p) => { unready = p; }, touch: (path, ics) => files.set(path, { ics, etag: `"${++n}"` }) };
+  return { bin, colors, db, id, syncer, files, cals, requests, put, get, blocks, edit, sync, connect, told: () => told, hook: (h) => { hook = h; }, hide: (p) => { unready = p; }, touch: (path, ics) => files.set(path, { ics, etag: `"${++n}"` }) };
 }
 const P = '/home/sc-time-blocks/';
 
@@ -204,4 +204,25 @@ test('the weekly schedule reaches the calendar before its days are opened, and o
   settings([]);
   await f.sync();
   assert.deepEqual([...f.files.keys()], [path(2)]);
+});
+
+test('a list follows the colour of its calendar, but keeps one chosen here until the calendar changes', async (t) => {
+  const f = await fixture(t), L = '/home/tasks/';
+  const color = () => f.db.docs.get(f.id, 'inbox').value.lists.find((l) => l.id === 'tasks').color;
+  const choose = (c) => { const cur = f.db.docs.get(f.id, 'inbox'); f.db.docs.put(f.id, 'inbox', { ...cur.value, lists: cur.value.lists.map((l) => (l.id === 'tasks' ? { ...l, color: c } : l)) }, cur.version); };
+  const forget = () => { const l = f.db.davLinks.get(f.id), { tints, ...state } = l.state; f.db.davLinks.saveState(f.id, state, null); };
+  f.colors.set(L, '#7c31cc');
+  await f.connect();
+  assert.equal(color(), 'violet');
+  choose('red'); await f.sync();
+  assert.equal(color(), 'red');
+  f.colors.set(L, '#31CC7CFF'); await f.sync();
+  assert.equal(color(), 'green');
+  // lists linked before this was known: only a grey one, which a violet or a bright green used to become, is caught up
+  choose('grey'); forget(); await f.sync();
+  assert.equal(color(), 'green');
+  choose('blue'); forget(); await f.sync();
+  assert.equal(color(), 'blue');
+  choose('grey'); await f.sync();
+  assert.equal(color(), 'grey', 'grey chosen on purpose stays');
 });

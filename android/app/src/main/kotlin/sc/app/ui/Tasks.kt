@@ -49,6 +49,14 @@ private val VIEWS = listOf("today" to R.string.w_tkViews_today, "all" to R.strin
 private val SORT = mapOf("due" to R.string.w_tkSorts_due, "priority" to R.string.w_tkSorts_priority, "start" to R.string.w_tkSorts_start, "created" to R.string.w_tkSorts_created, "title" to R.string.w_tkSorts_title, "manual" to R.string.w_tkSorts_manual)
 
 /** The dot of a list's colour: greys and the one hue, told apart by weight as on the web. */
+/** A task list's dot, in the web's colours (client/src/styles/tokens.css). */
+@Composable fun listColor(c: String?): Color = when (c) {
+    "blue" -> ink.hue; "red" -> ink.negative; "grey" -> ink.control
+    "violet" -> if (ink.dark) Color(0xFFA68CF2) else Color(0xFF6A48C4)
+    "green" -> if (ink.dark) Color(0xFF5FC38A) else Color(0xFF2E8B4F)
+    "amber" -> if (ink.dark) Color(0xFFE5B93B) else Color(0xFFD08A00)
+    else -> Color.Transparent
+}
 @Composable fun labelColor(c: String?): Color = when (c) { "blue" -> ink.hue; "green" -> ink.primary; "grey" -> ink.control; "amber" -> ink.muted; "red" -> ink.negative; else -> Color.Transparent }
 
 @Composable fun Tasks(ui: Ui, start: String?) {
@@ -495,7 +503,7 @@ private val PRESETS = listOf(
     var color by remember { mutableStateOf(list?.str("color")) }
     Sheet(onClose, stringResource(if (list == null) R.string.w_tkNewList else R.string.edit_list)) {
         Field(name, { name = it }, stringResource(R.string.w_tkListPh))
-        Column { Small(stringResource(R.string.w_tkColour), Modifier.padding(bottom = 6.dp)); ColorDots(color) { color = it } }
+        Column { Small(stringResource(R.string.w_tkColour), Modifier.padding(bottom = 6.dp)); ListDots(color) { color = it } }
         if (list != null) {
             val all = ui.planner.inbox.rows("lists")
             val at = all.indexOfFirst { it.id == list.id }
@@ -524,6 +532,12 @@ private val PRESETS = listOf(
     (listOf<String?>(null) + listOf("grey", "blue", "green", "amber", "red")).forEach { c ->
         val name = stringResource(when (c) { "grey" -> R.string.w_kbColors_grey; "blue" -> R.string.w_kbColors_blue; "green" -> R.string.w_kbColors_green; "amber" -> R.string.w_kbColors_amber; "red" -> R.string.w_kbColors_red; else -> R.string.w_tkNoColour })
         Box(Modifier.size(44.dp).clip(CircleShape).background(if (color == c) ink.raised else Color.Transparent).clickable(role = Role.RadioButton, onClickLabel = name) { onPick(c) }, contentAlignment = Alignment.Center) { Box(Modifier.size(22.dp).clip(CircleShape).background(if (c == null) ink.rule else labelColor(c))) }
+    }
+}
+@Composable private fun ListDots(color: String?, onPick: (String?) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    (listOf<String?>(null) + listOf("blue", "violet", "green", "amber", "red", "grey")).forEach { c ->
+        val name = stringResource(when (c) { "violet" -> R.string.w_tkTints_violet; "grey" -> R.string.w_tkTints_grey; "blue" -> R.string.w_tkTints_blue; "green" -> R.string.w_tkTints_green; "amber" -> R.string.w_tkTints_amber; "red" -> R.string.w_tkTints_red; else -> R.string.w_tkNoColour })
+        Box(Modifier.size(44.dp).clip(CircleShape).background(if (color == c) ink.raised else Color.Transparent).clickable(role = Role.RadioButton, onClickLabel = name) { onPick(c) }, contentAlignment = Alignment.Center) { Box(Modifier.size(22.dp).clip(CircleShape).background(if (c == null) ink.rule else listColor(c))) }
     }
 }
 

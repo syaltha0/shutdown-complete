@@ -16,7 +16,7 @@ import { planningDay, dayStartOf } from './planday.mjs';
 const NS = 'xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:cs="http://calendarserver.org/ns/" xmlns:ic="http://apple.com/ns/ical/"';
 const PREFIX = { 'DAV:': 'd', 'urn:ietf:params:xml:ns:caldav': 'c', 'http://calendarserver.org/ns/': 'cs', 'http://apple.com/ns/ical/': 'ic' };
 const LIST_ID = /^[A-Za-z0-9_-]{1,64}$/;
-export const TINT_HEX = { blue: '#1D5FBF', green: '#2E7D32', amber: '#B45309', red: '#C4242A', grey: '#6B7280' };
+export const TINT_HEX = { blue: '#1D5FBF', green: '#2E7D32', amber: '#B45309', red: '#C4242A', violet: '#6A48C4', grey: '#6B7280' };
 const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** The colour a client asks for, as the lists' tint of its hue: a bright green is green, not the nearest grey. */
@@ -27,7 +27,7 @@ export function nearestTint(hex) {
   const top = Math.max(r, g, b), span = top - Math.min(r, g, b);
   if (!top || span / top < 0.25) return 'grey';
   const hue = (60 * (top === r ? (g - b) / span : top === g ? (b - r) / span + 2 : (r - g) / span + 4) + 360) % 360;
-  return hue < 18 || hue >= 320 ? 'red' : hue < 70 ? 'amber' : hue < 170 ? 'green' : 'blue';
+  return hue < 18 || hue >= 320 ? 'red' : hue < 70 ? 'amber' : hue < 170 ? 'green' : hue < 245 ? 'blue' : 'violet';
 }
 
 /** The properties a PROPFIND or REPORT asks for, as namespace + name (none: all we have). */

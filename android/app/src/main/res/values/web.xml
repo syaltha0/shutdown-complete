@@ -1787,6 +1787,12 @@
     <string name="w_tkTimeFilter_missing">No estimate</string>
     <string name="w_tkTimeFilter_total">Estimates total %1$s</string>
     <string name="w_tkTimes">, %1$s times</string>
+    <string name="w_tkTints_amber">Amber</string>
+    <string name="w_tkTints_blue">Blue</string>
+    <string name="w_tkTints_green">Green</string>
+    <string name="w_tkTints_grey">Grey</string>
+    <string name="w_tkTints_red">Red</string>
+    <string name="w_tkTints_violet">Violet</string>
     <string name="w_tkTools">View and settings</string>
     <string name="w_tkTrash">Trash</string>
     <string name="w_tkTrashEmpty">The trash is empty.</string>

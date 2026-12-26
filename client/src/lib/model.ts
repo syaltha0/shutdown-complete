@@ -140,7 +140,7 @@ export interface Recur {
   until?: string;
 }
 /** A list of tasks of one's own, with a colour of the labels' tints. */
-export interface TaskList { id: string; name: string; color?: LabelColor }
+export interface TaskList { id: string; name: string; color?: ListColor }
 
 /** An item of another document: its key (quarter:2026-Q4, month:2026-10, week:2026-W43) and its id. */
 export interface ItemLink { key: string; id: string }
@@ -149,6 +149,8 @@ export interface CardLink { project: string; board: string; card: string }
 
 /** Kanban boards: lists of cards, each card a piece of work with labels, a due date, a checklist. */
 export type LabelColor = 'grey' | 'blue' | 'green' | 'amber' | 'red';
+/** A task list's dot; the calendars it is synced with come in more colours than the boards' labels. */
+export type ListColor = LabelColor | 'violet';
 export interface Card {
   id: string;
   title: string;

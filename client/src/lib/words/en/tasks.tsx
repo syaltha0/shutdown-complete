@@ -72,7 +72,7 @@ export const tasks = {
   tkStarts: (d: string) => `starts ${d}`, tkStepsN: (x: string) => `${x} subtasks`,
   tkStar: (t: string) => `Important: ${t}`,
   tkNewList: 'New list', tkListPh: 'Name of the list', tkListMenu: (n: string) => `${n}: rename, colour, delete`,
-  tkRename: 'Name', tkColour: 'Colour', tkNoColour: 'No colour', tkExportList: 'Download as CSV (TickTick format)', tkDeleteList: 'Delete the list and its tasks',
+  tkRename: 'Name', tkColour: 'Colour', tkTints: { blue: 'Blue', violet: 'Violet', green: 'Green', amber: 'Amber', red: 'Red', grey: 'Grey' }, tkNoColour: 'No colour', tkExportList: 'Download as CSV (TickTick format)', tkDeleteList: 'Delete the list and its tasks',
   tkListDeleted: (n: string) => `Deleted the list ${n}`,
   tkTaskLabel: 'Task', tkClose: 'Close', tkList: 'List', tkStart: 'Starts', tkDue: 'Due', tkPriority: 'Priority',
   tkGroups: { late: 'Overdue', pinned: 'Pinned', none: 'No date' },

@@ -1787,6 +1787,12 @@
     <string name="w_tkTimeFilter_missing">Süresi belirsiz</string>
     <string name="w_tkTimeFilter_total">Tahmini toplam %1$s</string>
     <string name="w_tkTimes">, %1$s kez</string>
+    <string name="w_tkTints_amber">Sarı</string>
+    <string name="w_tkTints_blue">Mavi</string>
+    <string name="w_tkTints_green">Yeşil</string>
+    <string name="w_tkTints_grey">Gri</string>
+    <string name="w_tkTints_red">Kırmızı</string>
+    <string name="w_tkTints_violet">Mor</string>
     <string name="w_tkTools">Görünüm ve ayarlar</string>
     <string name="w_tkTrash">Çöp kutusu</string>
     <string name="w_tkTrashEmpty">Çöp kutusu boş.</string>

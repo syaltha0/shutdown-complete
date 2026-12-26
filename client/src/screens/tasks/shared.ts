@@ -1,11 +1,11 @@
 // Constants and small helpers shared by the task screen and its parts.
 import { toDay } from '../DayTaskLists';
-import {  emptyDay, emptyInbox, uid, type DayDoc, type InboxDoc, type Item, type LabelColor, type TaskTemplateItem } from '../../lib/model';
+import {  emptyDay, emptyInbox, uid, type DayDoc, type InboxDoc, type Item, type ListColor, type TaskTemplateItem } from '../../lib/model';
 import {  offerUndo } from '../../lib/undo';
 import { updateKey } from '../../lib/useDoc';
 
 
-export const TINTS: LabelColor[] = ['blue', 'green', 'amber', 'red', 'grey'];
+export const TINTS: ListColor[] = ['blue', 'violet', 'green', 'amber', 'red', 'grey'];
 export const noTasks: Item[] = [];
 /** reminders, in minutes before the due time */
 export const REMINDS = [0, 5, 15, 30, 60, 120, 1440];

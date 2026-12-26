@@ -72,7 +72,7 @@ export const tasks: typeof EnglishArea = {
   tkStarts: (d) => `${d} başlıyor`, tkStepsN: (x) => `${x} alt görev`,
   tkStar: (t) => `Önemli: ${t}`,
   tkNewList: 'Yeni liste', tkListPh: 'Listenin adı', tkListMenu: (n) => `${n}: yeniden adlandır, rengini değiştir, sil`,
-  tkRename: 'Ad', tkColour: 'Renk', tkNoColour: 'Renk yok', tkExportList: 'CSV olarak indir (TickTick biçimi)', tkDeleteList: 'Listeyi görevleriyle sil',
+  tkRename: 'Ad', tkColour: 'Renk', tkTints: { blue: 'Mavi', violet: 'Mor', green: 'Yeşil', amber: 'Sarı', red: 'Kırmızı', grey: 'Gri' }, tkNoColour: 'Renk yok', tkExportList: 'CSV olarak indir (TickTick biçimi)', tkDeleteList: 'Listeyi görevleriyle sil',
   tkListDeleted: (n) => `${n} listesi silindi`,
   tkTaskLabel: 'Görev', tkClose: 'Kapat', tkList: 'Liste', tkStart: 'Başlangıç', tkDue: 'Bitiş', tkPriority: 'Öncelik',
   tkGroups: { late: 'Gecikenler', pinned: 'Sabitlenenler', none: 'Tarihsiz' },

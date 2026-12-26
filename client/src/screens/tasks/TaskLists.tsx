@@ -48,7 +48,7 @@ export function ListsPart({ lists, view, count, go, doc, update, target }: {
               <span className="label">{T.tkColour}</span>
               <div className="tk-tints">
                 {[undefined, ...TINTS].map((c) => (
-                  <button key={c ?? 'none'} type="button" className={`tk-tint c-${c ?? 'none'}`} aria-pressed={l.color === c} aria-label={c ? T.kbColors[c] : T.tkNoColour} onClick={() => setList(l.id, { color: c })} />
+                  <button key={c ?? 'none'} type="button" className={`tk-tint c-${c ?? 'none'}`} aria-pressed={l.color === c} aria-label={c ? T.tkTints[c] : T.tkNoColour} onClick={() => setList(l.id, { color: c })} />
                 ))}
               </div>
               <button type="button" className="btn ghost" onClick={() => {

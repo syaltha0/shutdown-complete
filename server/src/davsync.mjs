@@ -243,6 +243,17 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
         doc = { ...doc, lists: [...(doc.lists ?? []), { id, name: r.name.slice(0, 60), ...(r.color ? { color: r.color } : {}) }] };
         state.cals[id] = r.href;
       }
+      // a list takes the colour its calendar is given there; one chosen here since then stays until the calendar's changes.
+      // Lists taken before their colours were known were left grey or without one: those are caught up once.
+      const tints = { ...state.tints };
+      for (const r of remote) {
+        const id = Object.keys(state.cals).find((k) => state.cals[k] === r.href), list = id && doc.lists?.find((l) => l.id === id);
+        if (!list || !r.color) continue;
+        const first = !tints[id];
+        if (list.color !== r.color && (first ? !list.color || list.color === 'grey' : tints[id] !== r.color)) doc = { ...doc, lists: doc.lists.map((l) => (l.id === id ? { ...l, color: r.color } : l)) };
+        tints[id] = r.color;
+      }
+      state.tints = tints;
       for (const l of lists()) {
         if (state.cals[l.id]) continue;
         const href = await makeCalendar(link, home, `sc-${l.id}`, l.name, 'VTODO', l.color);
