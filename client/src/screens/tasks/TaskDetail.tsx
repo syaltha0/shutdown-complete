@@ -85,8 +85,9 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
     const detail = ref.current;
     if (!detail || modal) return;
     const trigger = document.activeElement;
+    // from the lists beside it: the panel itself is still sliding in when it is first measured
     const measure = () => detail.style.setProperty('--task-detail-height',
-      `${Math.max(0, innerHeight - detail.getBoundingClientRect().top - 32)}px`);
+      `${Math.max(0, innerHeight - Math.max(20, detail.parentElement!.getBoundingClientRect().top) - 32)}px`);
     measure();
     focusOverlay(detail);
     window.addEventListener('resize', measure);

@@ -8,7 +8,7 @@ import { useWholeRows } from './useWholeRows';
 import { TasksRows } from './TasksRows';
 import { lazy, Suspense, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DocNotice, SaveStamp, ScreenLoading } from '../components/Common';
-import { IconBell, IconBlocked, IconDay, IconFilter, IconGrip, IconHourglass, IconLink, IconMapPin, IconNotes, IconOk, IconProgress, IconRepeat, IconSearch, IconSomeday, IconStar, IconTag, IconTasks, IconTrash, IconWeek, IconCaret } from '../components/Icons';
+import { IconBell, IconBlocked, IconDay, IconFilter, IconGrip, IconHourglass, IconLink, IconMapPin, IconOk, IconProgress, IconSearch, IconSomeday, IconStar, IconStarts, IconTag, IconTasks, IconTrash, IconWeek, IconCaret } from '../components/Icons';
 import { Pop } from '../components/Pop';
 import { Segmented } from '../components/Segmented';
 import {  dueWords } from '../components/TaskMeta';
@@ -152,7 +152,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const destination = lists.find(list => list.id === captureList)?.name ?? T.tkInbox;
   const taskRows = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLElement>(null);
-  useWholeRows(taskRows, '.tk-row');
+  useWholeRows(taskRows, '.tk-row, .tk-day');
   useWholeRows(sidebar, '.tk-views li');
   const addInput = useRef<HTMLInputElement>(null);
   const suggestions = useListSuggestions(addInput, draft, setDraft, lists, smartAdd);
@@ -520,7 +520,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
     return result.status;
   };
 
-  // in order of due date the days stand as headings, so a row need not repeat its own
+  // in order of due date the days stand as headings
   const heads = useMemo(() => sort === 'due' && !matrix && view !== 'completed' && view !== 'trash' ? dayHeadings(T, shown) : new Map<string, string>(), [T, shown, sort, matrix, view]);
   const dayRow = (t: Item) => heads.has(t.id) ? <Fragment key={t.id}><li className="tk-day"><h3>{heads.get(t.id)}</h3></li>{row(t)}</Fragment> : row(t);
   const row = (t: Item) => {
@@ -529,7 +529,6 @@ function InboxTasks({ view: asked }: { view?: string }) {
     const active = isOpen(t);
     const blockers = active ? blockedBy(t, byId) : noTasks;
     const late = t.due && active && daysTo(t.due) < 0;
-    const headed = heads.size > 0 && active && !late && !t.pinned;
     return (
       <li key={t.id} data-id={t.id} data-motion-row={t.id} className={`tk-row${t.id === openId ? ' on' : ''}${sel?.has(t.id) ? ' picked' : ''}${t.waiting ? ' waiting' : ''}${active && t.start && t.start > today() ? ' later' : ''}${t.done ? ' done' : ''}${t.cancelled ? ' cancelled' : ''}${t.priority ? ` p${t.priority}` : ''}${drag?.t.id === t.id ? ' lifted' : ''}${drag?.over?.kind === 'row' && drag.over.id === t.id ? (drag.over.after ? ' drop-after' : ' drop-before') : ''}`}>
         {matrix ? null : !active ? <span className="tk-grip" aria-hidden="true" />
@@ -556,22 +555,19 @@ function InboxTasks({ view: asked }: { view?: string }) {
             if (sel || e.ctrlKey || e.metaKey) { if (!sel) setOpenId(null); pick(t.id); return; }
             setOpenId(t.id === openId ? null : t.id);
           }}>
-          <span className="tk-title">{t.text}</span>
+          <span className="tk-words"><span className="tk-title">{t.text}</span><span className="tk-sub">{!isList && list && <span className="tk-in"><i className={`tk-dot c-${list.color ?? 'none'}`} />{list.name}</span>}{t.notes?.trim() && <span className="tk-excerpt">{t.notes.trim().split('\n')[0]}</span>}</span></span>
           <span className="tk-line num">
             {t.cancelled && <span>{T.tkCancelled}</span>}
             {t.pinned && <span className="tk-pinned" role="img" aria-label={T.tkPinned}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3h6l-1 5 3 3v1h-4v5l-1 1-1-1v-5H5v-1l3-3z" /></svg></span>}
-            {!isList && list && <span className="tk-in"><i className={`tk-dot c-${list.color ?? 'none'}`} />{list.name}</span>}
-            {t.start && active && t.start > today() && <span>{T.tkStarts(shortDate(t.start))}</span>}
-            {t.due && headed && t.dueTime && <span>{clockText(t.dueTime)}</span>}
-            {t.due && !headed && <span className={late ? 'late' : !t.cancelled && t.due === today() ? 'today' : ''}>{dueWords(T, t.due)}{t.dueTime ? ` ${clockText(t.dueTime)}` : ''}</span>}
+            {t.start && active && <span className="tk-has" title={t.start > today() ? undefined : T.tkStart}><IconStarts />{t.start > today() ? T.tkStarts(shortDate(t.start)) : shortDate(t.start)}</span>}
+            {t.due && <span className={`tk-due${late ? ' late' : !t.cancelled && t.due === today() ? ' today' : ''}`}>{dueWords(T, t.due)}{t.dueTime ? ` ${clockText(t.dueTime)}` : ''}</span>}
             {t.remind != null && t.dueTime && active && <span className="tk-has" aria-label={T.tkRemindSet}><IconBell /></span>}
-            {t.repeat && <span className="tk-rep"><IconRepeat />{recurWords(T, t.repeat)}</span>}
+            {t.repeat && <span className="tk-rep">{recurWords(T, t.repeat)}</span>}
             {steps && <span>{T.tkStepsN(steps)}</span>}
             {(t.percent ?? 0) > 0 && active && <span className="tk-pc"><i><b style={{ width: `${t.percent}%` }} /></i>{t.percent}%</span>}
             {(t.spent || t.estimate) && <span className={t.spent && t.estimate && t.spent > t.estimate ? 'over' : ''}>{t.spent ? T.tkSpent(duration(t.spent), t.estimate ? duration(t.estimate) : '') : duration(t.estimate!)}</span>}
             {t.waiting && <span>{T.tkWaiting}{t.waitingNote ? ` · ${t.waitingNote}` : ''}{t.review ? ` · ${T.tkReview}: ${shortDate(t.review)}` : ''}</span>}
             {blockers.length > 0 && <span className="tk-blocked-by">{T.tkWaitsForRow(blockers.map((b) => b.text).join(', '))}</span>}
-            {t.notes && <span className="tk-has" aria-label={T.tkNotes}><IconNotes /></span>}
             {t.location && <span className="tk-has" aria-label={T.tkLocation} title={t.location}><IconMapPin /></span>}
             {safeUrl(t.url) && <span className="tk-has" aria-label={T.tkUrl} title={safeUrl(t.url)}><IconLink /></span>}
             {t.tags?.map((g) => <span key={g} className="lbl lb-grey">{g}</span>)}

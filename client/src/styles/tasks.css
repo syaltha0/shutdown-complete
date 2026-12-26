@@ -120,7 +120,7 @@
 .tk-row.later :is(.check, .tk-star) { opacity: .5; }
 .tk-row.later:is(:hover, .on) :is(.check, .tk-star), .tk-row.later :is(.check, .tk-star):focus-visible { opacity: 1; }
 /* the day over its tasks */
-.tk-day { margin-inline: calc(-1 * var(--card-pad)); padding: 20px var(--card-pad) 6px; border-bottom: 1px solid var(--rule); }
+.tk-day { padding: 20px 2px 8px; }
 .tk-day:first-child { padding-top: 6px; }
 .tk-day h3 { margin: 0; color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 500; }
 .tk-star:not(.on) { opacity: 0; transition: opacity var(--t-hover) ease; }
@@ -153,7 +153,7 @@
 .tk-fields .field > span b { margin-left: 6px; color: var(--muted); font-weight: 400; }
 /* one line for each thing about the task: its icon and name, then the value, which looks like a field only when it is used */
 .tk-props { display: grid; gap: 2px; min-width: 0; }
-.tk-prop { display: grid; grid-template-columns: 118px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 38px; font-size: 14px; }
+.tk-prop { display: grid; grid-template-columns: 106px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 38px; font-size: 14px; }
 .tk-prop-name { display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--muted); font-size: 13px; line-height: 17px; }
 .tk-prop-name > svg { flex: none; width: 17px; height: 17px; }
 .tk-prop-name > .tk-dot { width: 9px; height: 9px; margin: 0 4px; }
@@ -166,8 +166,8 @@
 .tk-prop .input { width: 100%; min-height: 34px; padding-inline: 8px; }
 .tk-prop .input.unset:not(:focus) { color: var(--muted); }
 .tk-prop-two { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.tk-prop-two > input[type="date"] { flex: 1 1 128px; min-width: 0; }
-.tk-prop-two > select { flex: 0 1 92px; min-width: 0; }
+.tk-prop-two > input[type="date"] { flex: 1 0 142px; min-width: 0; }
+.tk-prop-two > select { flex: 0 1 84px; min-width: 0; }
 .tk-prop.p1 .tk-prop-name > svg, .tk-prop.p1 .tk-prios [aria-pressed="true"]:enabled { color: var(--prio-1); }
 .tk-prop.p5 .tk-prop-name > svg, .tk-prop.p5 .tk-prios [aria-pressed="true"]:enabled { color: var(--prio-5); }
 .tk-prop.p9 .tk-prop-name > svg, .tk-prop.p9 .tk-prios [aria-pressed="true"]:enabled { color: var(--prio-9); }
@@ -176,7 +176,7 @@
 .tk-prop .segmented.sm button { padding-inline: 9px; }
 .tk-prop .tk-tags { min-height: 38px; }
 .tk-percent { flex: none; width: 38px; color: var(--muted); font-size: 13px; text-align: right; }
-.tk-props > div:not(.tk-repeat) > .tk-note { display: block; padding: 0 0 6px 134px; }
+.tk-props > div:not(.tk-repeat) > .tk-note { display: block; padding: 0 0 6px 122px; }
 .tk-range { width: 100%; min-width: 0; accent-color: var(--text); }
 /* how it repeats, under the line that says it does */
 .tk-repeat { display: grid; gap: 10px; margin: 2px 0 8px 26px; padding: 12px; border-radius: var(--radius-control); background: var(--raised); }
@@ -326,7 +326,30 @@ label.btn { cursor: pointer; }
 
 /* Keep a task and its priority within the reading column. */
 .tk-main { width: 100%; min-width: 0; }
-.tk-row[data-id] { grid-template-columns: 14px auto minmax(0, 60ch) auto; justify-content: start; }
+/* each day's tasks (or the whole list) are one card of rows: the words on the left, what else is known on the right */
+.tk-rows { container: tk-rows / inline-size; }
+.tk-row[data-id] { grid-template-columns: 14px auto minmax(0, 1fr) auto; margin-inline: 0; padding-inline: 12px 6px; border: 1px solid var(--border); border-top-width: 0; background: color-mix(in srgb, var(--raised) 32%, var(--surface)); }
+.tk-row[data-id]:first-child, .tk-day + .tk-row[data-id] { border-top-width: 1px; border-radius: var(--radius-card) var(--radius-card) 0 0; }
+.tk-row[data-id]:last-child, .tk-row[data-id]:has(+ .tk-day) { border-radius: 0 0 var(--radius-card) var(--radius-card); }
+.tk-row[data-id]:first-child:last-child, .tk-day + .tk-row[data-id]:is(:last-child, :has(+ .tk-day)) { border-radius: var(--radius-card); }
+.tk-row[data-id]:is(:hover, .on) { background: var(--raised); }
+.tk-row[data-id].picked { background: color-mix(in srgb, var(--hue) 9%, var(--surface)); }
+.tk-row[data-id] .tk-open { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; color: var(--muted); font-size: 12px; line-height: 18px; }
+/* narrow: the title, the start of the notes, then its list and the rest run on together */
+.tk-words, .tk-sub, .tk-row[data-id] .tk-line { display: contents; }
+.tk-row[data-id] .tk-title { order: -2; flex: 1 0 100%; color: var(--text); }
+.tk-row[data-id]:is(.later, .done, .cancelled) .tk-title { color: var(--muted); }
+.tk-excerpt { order: -1; flex: 1 0 100%; max-width: 100%; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+@container tk-rows (min-width: 600px) {
+  .tk-list:not(.tk-quadrant *) .tk-open { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(62%); gap: 16px; }
+  .tk-list:not(.tk-quadrant *) .tk-words { display: grid; gap: 2px; min-width: 0; }
+  .tk-list:not(.tk-quadrant *) .tk-sub { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .tk-sub:empty { display: none !important; }
+  .tk-list:not(.tk-quadrant *) .tk-in { flex: none; }
+  .tk-list:not(.tk-quadrant *) .tk-excerpt { order: 0; flex: 1 1 0; min-width: 0; font-size: 12px; }
+  .tk-list:not(.tk-quadrant *) .tk-line { display: flex; justify-content: flex-end; column-gap: 14px; }
+  .tk-list:not(.tk-quadrant *) .tk-due { order: 1; min-width: 86px; text-align: right; }
+}
 .tk-layout-controls { display: inline-flex; align-items: center; gap: 4px; }
 .tk-layout-controls .tk-matrix-help { width: 32px; min-height: 32px; padding: 0; }
 .tk-matrix-rules { display: grid; gap: 4px; margin: 0; padding-inline-start: 18px; }
@@ -337,7 +360,7 @@ label.btn { cursor: pointer; }
 .tk-quadrant > header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-block: 8px; border-bottom: 1px solid var(--rule); }
 .tk-quadrant h3 { margin: 0; font-size: 14px; font-weight: 500; }
 .tk-quadrant > .empty { min-height: 0; margin: 0; padding: 12px 0; border: 0; place-items: start; text-align: left; }
-.tk-quadrant .tk-row[data-id] { grid-template-columns: auto minmax(0, 1fr) auto; }
+.tk-quadrant .tk-row[data-id] { grid-template-columns: auto minmax(0, 1fr) auto; margin-inline: calc(-1 * var(--card-pad)); padding-inline: var(--card-pad); border-width: 0 0 1px; border-color: var(--rule); border-radius: 0; background: none; }
 .tk-quadrant .tk-row:last-child { border-bottom: 0; }
 .tk-quadrant .tk-row.picked { background: var(--raised); }
 .tk-quadrant .tk-line :is(.late, .today, .over) { color: var(--text); }
