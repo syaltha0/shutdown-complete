@@ -79,6 +79,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- With the whole day shown, the week's hours open at its first block or event
+  instead of at midnight, where they looked empty.
 - The week and the overview's upcoming dates show the events of the linked
   calendars; only the day, the month and the agenda did.
 - Focus together comes in with the other cards on the Focus screen instead of

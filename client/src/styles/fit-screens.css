@@ -60,6 +60,7 @@
   /* A long calendar leaves the plan below it in sight. */
   .week-screen .week-cal-scroll { max-height: max(320px, calc(100dvh - 466px)); scroll-padding-top: 48px; }
   .week-cal-corner, .week-cal-dayhead { position: sticky; top: 0; z-index: 3; }
+  .week-cal-allday { position: sticky; top: var(--week-head, 46px); z-index: 3; }
 
   .week-layout .dayrow {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr) repeat(3, minmax(0, 0.7fr));

@@ -134,6 +134,28 @@ export function WeekCalendar({
   const inHours = (e: { start: number; end: number; allDay: boolean }) => !e.allDay && e.end > r0 && e.start < r1;
   const above = days.map((d) => eventsFor(d).filter((e) => !inHours(e)));
 
+  // the hours open where the week begins: at its first block or event, else at the workday (once a week, then left alone)
+  const opened = useRef('');
+  const first = Math.min(...days.flatMap((d) => [...blocksFor(d), ...eventsFor(d).filter(inHours)].map((x) => x.start)));
+  const openAt = Math.max(r0, (Number.isFinite(first) ? first : settings.startHour * 60) - 30);
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    if (!scroll || !dayDocs || opened.current === weekKey) return;
+    opened.current = weekKey;
+    scroll.scrollTop = (openAt - r0) * pixelsPerMinute;
+  }, [weekKey, dayDocs, openAt, r0, pixelsPerMinute]);
+  // what stands above the hours stays there, under the names of the days
+  const headRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const head = headRef.current, scroll = scrollRef.current;
+    if (!head || !scroll) return;
+    const measure = () => scroll.style.setProperty('--week-head', `${head.getBoundingClientRect().height}px`);
+    const observer = new ResizeObserver(measure);
+    observer.observe(head);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+
   function dayAtX(clientX: number, fallback: string): string {
     for (const d of days) {
       const el = colRefs.current.get(d);
@@ -378,7 +400,7 @@ export function WeekCalendar({
 
       <div className="week-cal-scroll" ref={scrollRef}>
         <div className="week-cal-grid">
-          <div className="week-cal-corner" aria-hidden="true" />
+          <div className="week-cal-corner" aria-hidden="true" ref={headRef} />
           {days.map((d) => {
             const isToday = d === todayDate;
             const isPast = d < todayDate;
