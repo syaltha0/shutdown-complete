@@ -478,13 +478,24 @@ export function openDb(file) {
           return { conflict: row(q.docGet.get(u, key)) };
         }
         if (key.startsWith('day:')) {
-          const completed = (value.tasks ?? []).filter((t) => t.done && t.plannedRepeat && !(previous?.tasks ?? []).find((x) => x.id === t.id)?.done);
-          if (completed.length) {
-            const inbox = row(q.docGet.get(u, 'inbox'));
-            if (inbox?.value) {
-              const next = { ...inbox.value, items: inbox.value.items.map((t) => completed.some((c) => { const p = c.plannedRepeat; return t.repeat && p.id === t.id && p.due === t.due && p.start === t.start && p.doneCount === (t.doneCount ?? 0); }) ? { ...t, ...rollOn(t, planningDay(new Date(), dayStartOf(row(q.docGet.get(u, 'settings'))?.value))) } : t) };
-              q.docUpdate.run(JSON.stringify(next), now(), inbox.fmt, u, 'inbox', inbox.version);
-            }
+          // a repeating task planned on a day is one with its task in the lists: ticked here it moves on there, and
+          // unticked it comes back, unless it has been done again or given another date since
+          const was = new Map((previous?.tasks ?? []).map((t) => [t.id, !!t.done]));
+          const planned = (value.tasks ?? []).filter((t) => t.plannedRepeat && !!t.done !== (was.get(t.id) ?? false));
+          const inbox = planned.length ? row(q.docGet.get(u, 'inbox')) : null;
+          if (inbox?.value) {
+            const items = inbox.value.items.map((t) => {
+              const copy = t.repeat && planned.find((x) => x.plannedRepeat.id === t.id);
+              if (!copy) return t;
+              const p = copy.plannedRepeat, count = t.doneCount ?? 0;
+              if (copy.done) return p.due === t.due && p.start === t.start && p.doneCount === count
+                ? { ...t, ...rollOn(t, planningDay(new Date(), dayStartOf(row(q.docGet.get(u, 'settings'))?.value))) } : t;
+              const before = { ...t, due: p.due, start: p.start, doneCount: p.doneCount || undefined, lastDone: undefined, done: false, doneAt: undefined };
+              if (count !== p.doneCount + 1 || !t.lastDone) return t;
+              const moved = { ...before, ...rollOn(before, t.lastDone) };
+              return moved.due === t.due && moved.start === t.start && !!moved.done === !!t.done ? before : t;
+            });
+            if (items.some((t, n) => t !== inbox.value.items[n])) q.docUpdate.run(JSON.stringify({ ...inbox.value, items }), now(), inbox.fmt, u, 'inbox', inbox.version);
           }
         }
         return { doc: row(q.docGet.get(u, key)) };

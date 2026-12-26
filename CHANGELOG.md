@@ -72,6 +72,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Unticking a repeating task on a day brings it back in the task lists too; it
+  used to stay done there.
 - Days not opened yet show their repeating blocks in the agenda, the week and the
   overview; the agenda also gathers free days in a row into one line.
 - Changing how often a block repeats no longer empties the weeks before that day.

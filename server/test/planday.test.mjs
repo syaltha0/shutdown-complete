@@ -126,3 +126,35 @@ test('planned repeating task completion advances from the account planning date'
   assert.equal(next.due, '2026-11-14');
   assert.equal(next.lastDone, '2026-11-13');
 });
+
+test('unticking a planned repeating task brings the one in the lists back', () => {
+  const db = openDb(':memory:');
+  const u = db.users.create({ email: 'untick@example.test', name: 'A', password: 'test' });
+  const day = 'day:2026-11-13', task = { id: 'r', text: 'Daily', done: false, start: '2026-11-13', due: '2026-11-13', repeat: { unit: 'day', every: 1 }, doneCount: 1, lastDone: '2026-11-12' };
+  const listed = () => db.docs.get(u.id, 'inbox').value.items[0];
+  const edit = (change) => { const cur = db.docs.get(u.id, 'inbox'); db.docs.put(u.id, 'inbox', { items: [{ ...listed(), ...change }] }, cur.version); };
+  const tick = (done) => {
+    const doc = { ...blocks([]), tasks: [{ id: 'p', text: 'Daily', done, plannedRepeat: { id: 'r', start: task.start, due: task.due, doneCount: 1 } }] };
+    assert.ok(db.docs.put(u.id, day, doc, db.docs.get(u.id, day)?.version ?? 0).doc);
+  };
+  db.docs.put(u.id, 'inbox', { items: [task] }, 0);
+  tick(false);
+  for (let i = 0; i < 2; i++) {
+    tick(true);
+    assert.equal(listed().doneCount, 2);
+    assert.notEqual(listed().due, task.due);
+    tick(false);
+    assert.deepEqual([listed().start, listed().due, listed().doneCount, listed().done], [task.start, task.due, 1, false]);
+  }
+  // another date chosen since then is kept
+  tick(true); edit({ due: '2027-03-01' }); tick(false);
+  assert.equal(listed().due, '2027-03-01');
+  // and so is the next time it was done
+  edit({ start: task.start, due: task.due, doneCount: 1 }); tick(true); edit({ due: '2027-03-02', doneCount: 3 }); tick(false);
+  assert.equal(listed().doneCount, 3);
+  // the last time of a series opens again
+  edit({ start: task.start, due: task.due, doneCount: 1, repeat: { unit: 'day', every: 1, count: 2 } }); tick(true);
+  assert.equal(listed().done, true);
+  tick(false);
+  assert.deepEqual([listed().done, listed().due, listed().doneAt], [false, task.due, undefined]);
+});
