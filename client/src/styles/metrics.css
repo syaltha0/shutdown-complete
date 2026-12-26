@@ -4,12 +4,12 @@
 .metric-select { display: none; width: auto; min-width: 0; max-width: 100%; height: 32px; }
 @media (max-width: 860px) {
   .metric-seg { display: none; }
-  .metric-select { display: block; flex: 1 1 160px; }
+  .metric-select { display: inline-flex; flex: 1 1 160px; }
   .metric-controls { display: flex; flex-wrap: wrap; }
   .metric-controls > .segmented:last-child { flex: 0 0 auto; }
 }
 .metric-seg.many { display: none; }
-.metric-seg.many ~ .metric-select { display: block; }
+.metric-seg.many ~ .metric-select { display: inline-flex; }
 
 /* Keep the four figures the same size and use the data colour on the lead figure. */
 .metric-kpis .kpi.lead .kpi-value, .metric-kpis .kpi-value { font-size: 24px; line-height: 30px; font-weight: 400; font-variant-numeric: tabular-nums; }

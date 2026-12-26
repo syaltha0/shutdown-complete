@@ -91,8 +91,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and the tasks offered from the lists keep their names whole in a narrow column.
 - Weekly blocks of days not opened yet are reminded of, stand in the published
   calendar feed and reach a linked Nextcloud calendar.
-- With the whole day shown, the week's hours open at its first block or event
-  instead of at midnight, where they looked empty.
+- With the whole day shown, the week keeps to the hours it uses, with all 24 a
+  click away; it used to open at midnight and look empty.
+- The box for adding a task to today from the overview looks like the others.
 - The week and the overview's upcoming dates show the events of the linked
   calendars; only the day, the month and the agenda did.
 - Focus together comes in with the other cards on the Focus screen instead of

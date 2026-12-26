@@ -61,7 +61,7 @@ export const week: typeof EnglishArea = {
   },
   weekCalendar: {
     title: 'Haftalık program',
-    showToday: 'Bugünü göster',
+    showToday: 'Bugünü göster', allHours: '24 saati göster', usedHours: 'Dolu saatleri göster',
     hint: 'Gelecekteki bir bloğu başka bir güne sürükle ya da açıp taşı.',
     moveTo: 'Şuraya taşı…',
     openDay: 'Günü aç',

@@ -61,8 +61,12 @@ export function WeekCalendar({
   const minimumBlockHeight = phone ? 24 : 18;
   // All columns share one time axis. Keep every date’s planning window visible.
   const whole = days.some(date => dayDocs?.get(`day:${date}`)?.wholeDay ?? settings.wholeDay);
-  const r0 = whole ? 0 : settings.startHour * 60;
-  const r1 = whole ? 24 * 60 : settings.endHour * 60;
+  const calendar = useCalendar(days[0], days[6]);
+  // with the whole day shown, the week keeps to the hours it uses (and the workday) until all of them are asked for
+  const [allHours, setAllHours] = useState(false);
+  const used = whole && !allHours ? days.flatMap((d) => [...(dayDocs?.get(`day:${d}`)?.columns.at(-1)?.blocks ?? []), ...(calendar?.days[d] ?? []).filter((e) => !e.allDay && !e.declined)]) : [];
+  const r0 = !whole ? settings.startHour * 60 : allHours ? 0 : Math.floor(Math.min(settings.startHour * 60, ...used.map((x) => x.start)) / 60) * 60;
+  const r1 = !whole ? settings.endHour * 60 : allHours ? 24 * 60 : Math.min(24 * 60, Math.ceil(Math.max(settings.endHour * 60, ...used.map((x) => x.end)) / 60) * 60);
   const hours = Array.from({ length: Math.max(1, Math.floor((r1 - r0) / 60)) }, (_, i) => r0 + i * 60);
   const bodyHeight = (r1 - r0) * pixelsPerMinute;
 
@@ -126,7 +130,6 @@ export function WeekCalendar({
   };
 
   // the calendars' events, but for those that already have a block of their own; what the hours do not show stands above them
-  const calendar = useCalendar(days[0], days[6]);
   const eventsFor = (d: string) => {
     const made = new Set(blocksFor(d).flatMap((b) => (b.source ? [`${b.source.calendar}|${b.source.uid}`] : [])));
     return (calendar?.days[d] ?? []).filter((e) => !e.declined && !made.has(`${e.cal}|${eventUid(e)}`));
@@ -384,6 +387,7 @@ export function WeekCalendar({
           <span className="meta hide-phone">{T.weekCalendar.hint}</span>
         </div>
         <div className="week-cal-actions">
+          {whole && <button type="button" className="card-link" aria-pressed={allHours} onClick={() => { opened.current = ''; setAllHours(!allHours); }}>{allHours ? T.weekCalendar.usedHours : T.weekCalendar.allHours}</button>}
           {containsToday && todayOffscreen && <button type="button" className="btn ghost" onClick={showToday}>{T.weekCalendar.showToday}</button>}
           {notice && (
             <span className={`week-cal-notice${notice.tone === 'error' ? ' is-error' : ''}`} role="status" data-testid="week-cal-notice">

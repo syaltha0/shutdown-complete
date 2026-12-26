@@ -63,6 +63,7 @@ export const week = {
   },
   weekCalendar: {
     title: 'Week schedule',
+    allHours: 'Show 24 hours', usedHours: 'Show used hours',
     showToday: 'Show today',
     hint: 'Drag a future block to another day or open it to move.',
     moveTo: 'Move to…',

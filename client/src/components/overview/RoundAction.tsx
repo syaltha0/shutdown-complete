@@ -32,6 +32,6 @@ export function AddTodayDialog({ onAdd, onClose }: { onAdd: (text: string) => vo
       onClose();
     } }}
     footer={<button type="submit" className="btn primary" disabled={!text.trim()}>{B.addTodayButton}</button>}>
-      <input data-overlay-focus aria-label={B.addToday} placeholder={B.openCapture} value={text} onChange={e => setText(e.target.value)} />
+      <input className="input" data-overlay-focus aria-label={B.addToday} placeholder={B.openCapture} value={text} onChange={e => setText(e.target.value)} />
   </OverlayDialog>;
 }
