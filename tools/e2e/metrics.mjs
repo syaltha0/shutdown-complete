@@ -121,6 +121,18 @@ try {
   const dark = await open({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
   await shot(dark.page, '5-dark-1440');
   await dark.ctx.close();
+
+  // of something to avoid the target is a limit: one drink of two at most is on target, three are not, and more is worse
+  const settings = await doc('settings');
+  await api.put('settings', { ...settings, metrics: [...settings.metrics, { id: 'coffee', name: 'Coffee', kind: 'number', unit: 'cups', target: 2, direction: 'avoid' }] });
+  const weekAgo = new Date(now); weekAgo.setDate(weekAgo.getDate() - 7);
+  for (const [date, cups] of [[D, 3], [iso(weekAgo), 1]]) { const day = await doc(`day:${date}`); await api.put(`day:${date}`, { ...day, metrics: { ...day.metrics, coffee: cups } }); }
+  const limit = await open({ viewport: { width: 1440, height: 900 } });
+  await limit.page.locator('.metric-seg').getByRole('button', { name: 'Coffee', exact: true }).click();
+  const target = limit.page.locator('.kpi').nth(2).locator('.kpi-value');
+  check('a day over the limit is not on target', (await target.textContent()) === '0/1', await target.textContent());
+  check('more of it than last week is marked', await limit.page.locator('.kpi.lead .vs.down').count() === 1, await limit.page.locator('.kpi.lead .delta').textContent());
+  await limit.ctx.close();
 } finally {
   await browser.close();
   srv.stop();
