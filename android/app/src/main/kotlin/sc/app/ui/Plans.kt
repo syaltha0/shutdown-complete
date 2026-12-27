@@ -52,7 +52,7 @@ import sc.core.*
     fun go(n: Int) = ui.swap("month/${addMonths(id, n)}")
     val now = monthOf(ui.today)
 
-    Screen(ui, dateText(context, "$id-01", "LLLLy").replaceFirstChar { it.titlecase(locale(context)) }, pluralStringResource(R.plurals.w_monthFinding, days.count { closed(it) }, goals.count { it.flag("done") }, goals.size, days.count { closed(it) }, duration(context, deep)), actions = {
+    Screen(ui, dateText(context, "$id-01", "LLLLy").replaceFirstChar { it.titlecase(locale(context)) }, pluralStringResource(R.plurals.w_monthFinding, days.count { closed(it) }, goals.count { it.flag("done") }, goals.size, days.count { closed(it) }, duration(context, deep)).let { if (goals.isEmpty()) it.substringAfter(" · ") else it }, actions = {
         ViewMenu(ui, "month", if (id == now) ui.today else "$id-01")
         Stepper2(stringResource(R.string.w_prevMonth), stringResource(R.string.w_nextMonth), { go(-1) }, { go(1) })
     }, swipe = { go(-1) } to { go(1) }) {

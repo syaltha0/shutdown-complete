@@ -89,7 +89,7 @@ private val SORT = mapOf("due" to R.string.w_tkSorts_due, "priority" to R.string
     LaunchedEffect(Unit) { val old = iso(System.currentTimeMillis() - 30L * 86_400_000); if (doc.rows("trash").any { it.str("deletedAt").orEmpty() < old }) ui.repo.edit("inbox") { b -> b.with("trash" to b.rows("trash").filter { it.str("deletedAt").orEmpty() >= old }) } }
     val waiting = items.filter { isActive(it) && it.str("list") == null && it.str("due") == null && it.str("start") == null && !it.flag("waiting") && it.child("repeat") == null }
 
-    Screen(ui, name, stringResource(R.string.open_n, items.count(::isActive)), actions = {
+    Screen(ui, name, if (view == "completed" || view == "trash") null else stringResource(R.string.open_n, items.count { inside(it) && isOpen(it) }), actions = {
         Tool(Icons.Search, stringResource(R.string.w_tkSearch), { searching = !searching; if (!searching) { query = ""; limit = null } })
         Menu(stringResource(R.string.w_tkTools), listOfNotNull(
             stringResource(if (matrix) R.string.w_tkLayout_list else R.string.w_tkLayout_matrix) to { matrix = !matrix; Look.keep("tasks", if (matrix) "matrix" else "list") },
@@ -121,7 +121,7 @@ private val SORT = mapOf("due" to R.string.w_tkSorts_due, "priority" to R.string
         if (picked == null) QuickAdd(ui, list = list?.id, view = view)
         if (view == "inbox" && waiting.size > 1 && picked == null) Quiet(stringResource(R.string.w_triage_start, waiting.size), { sheet = "triage" })
         Spacer(Modifier.height(12.dp))
-        val row: @Composable (JsonObject) -> Unit = { t -> ListedRow(ui, t, picked = picked?.let { t.id in it }, onPick = { picked = picked.orEmpty().let { if (t.id in it) it - t.id else it + t.id } }) }
+        val row: @Composable (JsonObject) -> Unit = { t -> ListedRow(ui, t, named = list == null, picked = picked?.let { t.id in it }, onPick = { picked = picked.orEmpty().let { if (t.id in it) it - t.id else it + t.id } }) }
         if (matrix && view != "completed") listOf(R.string.w_tkMatrix_doNow, R.string.w_tkMatrix_schedule, R.string.w_tkMatrix_quickWins, R.string.w_tkMatrix_later).forEachIndexed { q, n ->
             val l = shown.filter { quadrantOf(it, today) == q }
             Card(title = stringResource(n), trailing = l.size.toString()) { if (l.isEmpty()) Muted(stringResource(R.string.w_tkMatrix_empty)); l.forEachIndexed { i, t -> key(t.id) { if (i > 0) Rule(); row(t) } } }
@@ -252,7 +252,7 @@ private fun restore(b: Doc, ids: Set<String>): Doc = b.with("items" to b.rows("i
 }
 
 /** Due, length, repeat and tags in one line. */
-@Composable private fun meta(context: Context, ui: Ui, t: JsonObject, listed: Boolean): String? = listOfNotNull(
+@Composable private fun meta(context: Context, ui: Ui, t: JsonObject, listed: Boolean, named: Boolean = listed): String? = listOfNotNull(
     if (t.flag("cancelled")) stringResource(R.string.w_tkCancelled) else null,
     t.str("due")?.let { d -> dateText(context, d, if (d.take(4) == ui.today.take(4)) "EEEdMMM" else "dMMMy") + (t.str("dueTime")?.let(::minuteOfTime)?.let { " " + clock(context, it) } ?: "") },
     if (t.str("due") == null) t.str("start")?.let { stringResource(R.string.w_tkStarts, dateText(context, it, "dMMM")) } else null,
@@ -260,7 +260,7 @@ private fun restore(b: Doc, ids: Set<String>): Doc = b.with("items" to b.rows("i
     t.child("repeat")?.let { r -> repeatWords(context, r) },
     if (t.int("priority") == 1) stringResource(R.string.important) else null,
     if (t.flag("waiting")) stringResource(R.string.w_tkWaiting) + (t.str("waitingNote")?.ifBlank { null }?.let { ": $it" } ?: "") else null,
-    if (listed) t.str("list")?.let { id -> ui.planner.inbox.rows("lists").find { it.id == id }?.str("name") }?.let { "#$it" } else null,
+    if (named) t.str("list")?.let { id -> ui.planner.inbox.rows("lists").find { it.id == id }?.str("name") }?.let { "#$it" } else null,
     t.strings("tags").joinToString(" ") { "@$it" }.ifEmpty { null },
     t.rows("steps").takeIf { it.isNotEmpty() }?.let { s -> "${s.count { it.flag("done") }}/${s.size}" },
     t.int("percent")?.takeIf { it > 0 }?.let { percent(context, it) },
@@ -295,15 +295,15 @@ private fun dayHeading(context: Context, group: String, today: String): String =
 }
 
 /** A task of the lists: ticked in place, opened for the rest, or picked along with others. */
-@Composable fun ListedRow(ui: Ui, t: JsonObject, onDay: String? = null, picked: Boolean? = null, onPick: () -> Unit = {}) {
+@Composable fun ListedRow(ui: Ui, t: JsonObject, onDay: String? = null, named: Boolean = true, picked: Boolean? = null, onPick: () -> Unit = {}) {
     val context = LocalContext.current
     var open by rememberSaveable(t.id) { mutableStateOf(false) }
     val late = isActive(t) && (t.str("due") ?: "9") < ui.today
     if (picked != null) return Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(if (picked) ink.raised else Color.Transparent).clickable(role = Role.Checkbox, onClick = onPick).padding(vertical = 10.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Tick(picked, Modifier.padding(end = 14.dp).size(24.dp))
-        Column { Text(t.str("text").orEmpty(), color = if (t.flag("done")) ink.muted else ink.text); meta(context, ui, t, true)?.let { Small(it, color = if (late) ink.negative else ink.muted) } }
+        Column { Text(t.str("text").orEmpty(), color = if (t.flag("done")) ink.muted else ink.text); meta(context, ui, t, true, named)?.let { Small(it, color = if (late) ink.negative else ink.muted) } }
     }
-    TickRow((if (t.flag("pinned")) "⌃ " else "") + t.str("text").orEmpty(), t.flag("done"), { if (!t.flag("cancelled")) tickListed(ui, context, t) }, meta = meta(context, ui, t, true), late = late, onOpen = { open = true }, again = t.child("repeat") != null, line = priorityInk(t), later = isActive(t) && (t.str("start") ?: "") > ui.today, trailing = {
+    TickRow((if (t.flag("pinned")) "⌃ " else "") + t.str("text").orEmpty(), t.flag("done"), { if (!t.flag("cancelled")) tickListed(ui, context, t) }, meta = meta(context, ui, t, true, named), late = late, onOpen = { open = true }, again = t.child("repeat") != null, line = priorityInk(t), later = isActive(t) && (t.str("start") ?: "") > ui.today, trailing = {
         if (onDay != null && isOpen(t)) Tool(Icons.Plus, stringResource(R.string.w_tkAddToDay, t.str("text").orEmpty()), { putOnDay(ui, listOf(t), onDay) }, tint = ink.muted)
         else if (t.int("priority") == 1 && isOpen(t)) Icon(Icons.Star, stringResource(R.string.important), Modifier.size(18.dp), tint = ink.negative)
     })
@@ -364,7 +364,7 @@ private val PRESETS = listOf(
             }
         }
         if (lists.size > 1) Column { Small(stringResource(R.string.list), Modifier.padding(bottom = 4.dp)); ChipRow { lists.forEach { l -> Choice(l.str("name").orEmpty(), listIdOf(t) == l.id) { set("list" to l.id.takeIf { it != "inbox" }) } } } }
-        Segments(listOf(null to stringResource(R.string.w_tkPrios_0), 9 to stringResource(R.string.w_tkPrios_9), 5 to stringResource(R.string.w_tkPrios_5), 1 to stringResource(R.string.w_tkPrios_1)), t.int("priority"), { set("priority" to it) })
+        Column { Small(stringResource(R.string.w_tkPriority), Modifier.padding(bottom = 4.dp)); Segments(listOf(null to stringResource(R.string.w_tkPrios_0), 9 to stringResource(R.string.w_tkPrios_9), 5 to stringResource(R.string.w_tkPrios_5), 1 to stringResource(R.string.w_tkPrios_1)), t.int("priority"), { set("priority" to it) }) }
         StepsEditor(t.rows("steps")) { set("steps" to it.ifEmpty { null }) }
         Notes(t.str("notes").orEmpty(), { set("notes" to it.ifBlank { null }) }, stringResource(R.string.w_tkNotesPh), stringResource(R.string.note), 3)
 

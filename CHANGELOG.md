@@ -94,6 +94,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Search boxes for habits, boards, blocks, bills and shortcuts find Turkish names
   typed with English letters, and the task API finds a list written in Turkish
   capitals instead of making a second one.
+- Android: the head of a task list counts that list's tasks, not all of them.
 - Android: a planner kept on the phone finds bills, priorities, to-dos and task
   notes in its search.
 - A repeating task with an hour made in Nextcloud Tasks or Tasks.org keeps its
