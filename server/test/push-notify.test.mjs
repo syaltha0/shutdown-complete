@@ -246,3 +246,10 @@ test('a routine with a suggested time reminds on its days until it is done, only
   done.put(done.user.id, 'routines', { ...routines, log: { '2026-11-12': ['r'] } });
   await done.svc.tick(new Date('2026-11-12T05:30:00Z')); assert.equal(done.log.length, 0);
 });
+
+test('the morning counts a task once, whether or not a day has its copy, and none that was cancelled', async () => {
+  const s = setup({ settings: { notify: { morning: true } } }), due = '2026-11-12';
+  s.put(s.user.id, 'inbox', { items: [{ id: 'r', text: 'Water', done: false, due, repeat: { every: 1, unit: 'day' } }, { id: 'x', text: 'Dropped', done: false, cancelled: true, due }] });
+  s.put(s.user.id, `day:${due}`, day(null, { tasks: [{ id: 'copy', text: 'Water', done: false, due, plannedRepeat: { id: 'r', due, doneCount: 0 } }, { id: 'y', text: 'Call', done: false, due }] }));
+  await s.svc.tick(new Date('2026-11-12T05:30:00Z')); assert.deepEqual(s.log.map((x) => x.payload), [{ type: 'morning', tasks: 2 }]);
+});

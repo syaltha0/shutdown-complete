@@ -70,6 +70,12 @@ class ChainTest {
         assertNull(checkinGoals(listOf(goal), mapOf("g" to "keep"), emptyMap(), "2027-Q1").single().child("up"))
     }
 
+    @Test fun searchFindsTurkishNames() {
+        assertTrue(holds("İngilizce çalış", "ing"))
+        assertTrue(holds("Işık", "isik"))
+        assertFalse(holds("Matematik", "ing"))
+    }
+
     @Test fun aDayHasOneCopyOfAPlansItem() {
         val today = listOf(todo("d3", w to "p"))
         assertTrue(alreadyOn(today, todo("d2", w to "p")))

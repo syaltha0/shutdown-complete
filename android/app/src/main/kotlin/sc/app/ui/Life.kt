@@ -106,7 +106,7 @@ fun payBill(ui: Ui, context: android.content.Context, due: Due, paid: Boolean) {
                 }
             }
         }
-        val managed = items.filter { b -> when (scope) { "archive" -> b.flag("archived"); "all" -> !b.flag("archived"); else -> !b.flag("archived") && b.str("kind") == scope } && (query.isBlank() || "${b.str("name")} ${b.str("note").orEmpty()}".contains(query.trim(), true)) }
+        val managed = items.filter { b -> when (scope) { "archive" -> b.flag("archived"); "all" -> !b.flag("archived"); else -> !b.flag("archived") && b.str("kind") == scope } && (query.isBlank() || holds("${b.str("name")} ${b.str("note").orEmpty()}", query)) }
         Card(title = stringResource(R.string.w_bills_all), trailing = managed.size.toString()) {
             ChipRow(Modifier.padding(bottom = 6.dp)) { listOf("all" to R.string.w_bills_scopes_all, "bill" to R.string.w_bills_scopes_bill, "subscription" to R.string.w_bills_scopes_subscription, "archive" to R.string.w_bills_scopes_archive).forEach { (id, n) -> Choice(stringResource(n), scope == id) { scope = id } } }
             if (items.size > 6) Field(query, { query = it }, stringResource(R.string.w_bills_searchBills))
@@ -125,7 +125,7 @@ fun payBill(ui: Ui, context: android.content.Context, due: Due, paid: Boolean) {
     Sheet(onClose, stringResource(R.string.w_bills_currency)) {
         Small(stringResource(R.string.w_bills_currencyHelp))
         Field(query, { query = it }, stringResource(R.string.w_bills_searchCurrency))
-        Column { all.filter { (c, n) -> "$c $n".contains(query.trim(), true) }.take(30).forEach { (c, n) -> Line(n, trailing = c, onClick = { onPick(c); onClose() }, end = { if (c == now) Icon(Icons.Check, null) }) } }
+        Column { all.filter { (c, n) -> holds("$c $n", query) }.take(30).forEach { (c, n) -> Line(n, trailing = c, onClick = { onPick(c); onClose() }, end = { if (c == now) Icon(Icons.Check, null) }) } }
     }
 }
 

@@ -48,7 +48,7 @@ private fun remindersOf(date: String, settings: JsonObject, inbox: Doc?, get: (S
             out += Reminder(zero.plusMinutes((start - before).toLong()), Remind.Block, "$date:${b.id}:$start", b.str("label").orEmpty(), start, b.int("end"))
         }
     }
-    for (t in day.rows("tasks") + inbox?.rows("items").orEmpty()) {
+    for (t in day.rows("tasks") + inbox?.rows("items").orEmpty().filter { !plannedAmong(day.rows("tasks"), it) }) {
         val due = minutes(t.str("dueTime")) ?: continue
         val before = t.int("remind") ?: continue
         if (t.str("due") == date && isActive(t)) out += Reminder(zero.plusMinutes((due - before).toLong()), Remind.Task, "task:${t.id}:$date:$due:$before", t.str("text").orEmpty(), due)

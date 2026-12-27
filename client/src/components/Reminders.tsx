@@ -1,3 +1,4 @@
+import { isOpen, plannedAmong } from '../lib/tasks';
 import { useEffect, useRef } from 'react';
 import { useSettings } from '../App';
 import { clock, clockText, duration, nowMinutes, today } from '../lib/dates';
@@ -39,7 +40,7 @@ export function BlockReminders() {
 
   // a task's own reminder: on its due day, the chosen minutes before its due time (or at it)
   useEffect(() => {
-    const items = [...(inbox?.items ?? []), ...(day?.tasks ?? [])].filter((x) => !x.done && x.due && x.dueTime && x.remind != null);
+    const items = [...(inbox?.items ?? []).filter((x) => !plannedAmong(day?.tasks, x)), ...(day?.tasks ?? [])].filter((x) => isOpen(x) && x.due && x.dueTime && x.remind != null);
     if (!items.length) return;
     const tick = () => {
       const now = Date.now();

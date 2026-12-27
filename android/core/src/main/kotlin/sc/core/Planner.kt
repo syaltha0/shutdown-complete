@@ -133,6 +133,8 @@ fun wouldCycle(id: String, other: String, items: List<JsonObject>): Boolean {
 }
 
 private fun fold(s: String) = s.lowercase().replace('ı', 'i').let { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFD) }.replace(Regex("[\\u0300-\\u036f]"), "")
+/** Whether a text holds what was typed, whichever keyboard typed it: "ing" finds "İngilizce". */
+fun holds(text: String?, query: String): Boolean = fold(query.trim()) in fold(text.orEmpty())
 /** Whether a task has every word, in its text, notes, tags or steps, and takes no longer than `limit` minutes (0: has no estimate). */
 fun taskMatches(t: JsonObject, query: String, limit: Int? = null): Boolean {
     val takes = t.int("estimate") ?: 0

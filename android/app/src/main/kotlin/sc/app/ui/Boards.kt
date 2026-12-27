@@ -85,7 +85,7 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
     val favorites = doc.strings("favorites")
     val sort = ui.settings.child("views")?.child("projects")?.str("sort") ?: "recent"
     fun order(l: List<JsonObject>) = when (sort) { "name" -> l.sortedBy { it.str("name").orEmpty().lowercase() }; "created" -> l.sortedByDescending { it.str("created").orEmpty() }; else -> l.sortedByDescending { Look.text("opened.${it.id}").toLongOrNull() ?: 0 } }
-    fun match(p: JsonObject) = (query.isBlank() || (listOf(p.str("name")) + p.rows("boards").map { it.str("name") }).any { it.orEmpty().contains(query.trim(), true) }) && (!starred || p.id in favorites)
+    fun match(p: JsonObject) = (query.isBlank() || (listOf(p.str("name")) + p.rows("boards").map { it.str("name") }).any { holds(it, query) }) && (!starred || p.id in favorites)
     val shared = teams.map { t -> (t.child("value") ?: obj()).with("id" to t.id, "members" to t["members"], "role" to t["role"]) }
     val soon = addDays(ui.today, 7)
     val due = (own.map { "project" to it } + shared.map { "team" to it }).flatMap { (k, p) -> p.rows("boards").flatMap { b -> b.rows("lists").dropLast(1).flatMap { it.rows("cards") }.filter { it.str("due") != null && it.str("due")!! <= soon }.map { Triple("$k/${p.id}/${b.id}/${it.id}", it, "${p.str("name")} · ${b.str("name")}") } } }.sortedBy { it.second.str("due") }
@@ -161,7 +161,7 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
         changeBoard { x -> x.with("lists" to x.rows("lists").map { l -> val rest = l.rows("cards").filter { it.id != c.id }; l.with("cards" to if (l.id == list) rest.toMutableList().apply { add(at.coerceIn(0, size), c) } else rest) }) }
     }
     val filtering = labels.isNotEmpty() || query.isNotBlank()
-    fun visible(c: JsonObject) = (labels.isEmpty() || c.strings("labels").any { it in labels }) && (query.isBlank() || "${c.str("title")} ${c.str("description").orEmpty()}".contains(query.trim(), true))
+    fun visible(c: JsonObject) = (labels.isEmpty() || c.strings("labels").any { it in labels }) && (query.isBlank() || holds("${c.str("title")} ${c.str("description").orEmpty()}", query))
 
     Screen(ui, project.str("name").orEmpty().ifEmpty { stringResource(R.string.w_kbUntitled) }, b?.let { stringResource(R.string.w_kbProgress, it.closedCards(), it.cards().size) }, scroll = null, actions = {
         if (b != null) Tool(Icons.Search, stringResource(R.string.w_kbFilterLabel), { sheet = "filter" }, tint = if (filtering) ink.hue else ink.text)

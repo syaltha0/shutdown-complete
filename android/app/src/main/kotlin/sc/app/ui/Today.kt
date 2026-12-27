@@ -818,7 +818,7 @@ fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
     val context = LocalContext.current
     Sheet(onClose, stringResource(R.string.w_fromInbox)) {
         if (tasks.size > 8) Field(query, { query = it }, stringResource(R.string.w_tkSearch))
-        Column { sortByDue(tasks).filter { it.str("text").orEmpty().contains(query.trim(), true) }.take(60).forEach { t -> key(t.id) { TickRow(t.str("text").orEmpty(), t.id in chosen, { chosen = if (t.id in chosen) chosen - t.id else chosen + t.id }, picks = true, meta = t.str("due")?.let { dateText(context, it, "EEEdMMM") }) } } }
+        Column { sortByDue(tasks).filter { holds(it.str("text"), query) }.take(60).forEach { t -> key(t.id) { TickRow(t.str("text").orEmpty(), t.id in chosen, { chosen = if (t.id in chosen) chosen - t.id else chosen + t.id }, picks = true, meta = t.str("due")?.let { dateText(context, it, "EEEdMMM") }) } } }
         Primary(stringResource(R.string.w_addToToday, chosen.size), { putOnDay(ui, tasks.filter { it.id in chosen }, date); onClose() }, Modifier.fillMaxWidth(), enabled = chosen.isNotEmpty())
     }
 }

@@ -83,6 +83,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A repeating task put on a day reminds once, and the morning notice counts it once
+  and leaves cancelled tasks out.
 - A goal kept at a quarter's check-in goes on with its if-then plan, its open steps
   and the year's intention it serves.
 - A task put on a day keeps its notes, tags, priority, link, place and the steps
@@ -105,7 +107,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   low priority stand before those without any.
 - The agenda shows a day's tasks that are due on another day, a repeating task put
   on a day once, and how long events last.
-- Search boxes for habits, boards, blocks, bills and shortcuts find Turkish names
+- On the web and on Android, search boxes for habits, boards, blocks, bills and shortcuts find Turkish names
   typed with English letters, and the task API finds a list written in Turkish
   capitals instead of making a second one.
 - Android: the head of a task list counts that list's tasks, not all of them.

@@ -210,7 +210,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
     if (n.morning && local.minute < 1440 && due(n.morningAt, true)) {
       const count = blocksOf(sub.user_id, settings, local.date).length;
       const tasks = settings.notify?.morningTasks === false ? [] : [...(db.docs.get(sub.user_id, 'inbox')?.value?.items ?? []), ...(day?.tasks ?? [])];
-      const dueTasks = new Set(tasks.filter(t => !t.done && t.due === local.date).map(t => t.id)).size;
+      const dueTasks = new Set(tasks.filter(t => !t.done && !t.cancelled && t.due === local.date).map(t => t.plannedRepeat?.id ?? t.id)).size;
       // bills due today that still need paying by hand, when the Bills part is on (it is off unless turned on)
       const bills = settings.features?.bills === true ? billsToPay(db.docs.get(sub.user_id, 'bills')?.value?.items, local.date) : 0;
       await deliver(sub, `morning:${local.date}`, { type: 'morning', ...(count > 0 ? { n: Math.min(count, 99) } : {}), ...(dueTasks > 0 ? { tasks: dueTasks } : {}), ...(bills > 0 ? { bills: Math.min(bills, 99) } : {}) }, 1800, at);
