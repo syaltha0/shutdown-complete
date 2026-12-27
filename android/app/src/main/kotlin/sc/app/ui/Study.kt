@@ -45,7 +45,9 @@ fun newExam(ui: Ui, name: String = "", date: String = addDays(ui.today, 14)): Js
             Line(e.str("name").orEmpty(), "${dateText(context, e.str("date")!!, "EEEdMMM")} · ${pluralStringResource(R.plurals.w_examLeft, daysBetween(ui.today, e.str("date")!!), daysBetween(ui.today, e.str("date")!!))}", onClick = { onOpen(e) }, end = {
                 Tool(Icons.Close, stringResource(R.string.w_examRemove, e.str("name").orEmpty()), {
                     ui.repo.edit("settings") { s -> s.with("exams" to s.rows("exams").filter { it.id != e.id }) }
-                    ui.undo(context.getString(R.string.deleted, e.str("name"))) { ui.repo.edit("settings") { s -> s.with("exams" to s.rows("exams") + e) } }
+                    fun mark(on: Boolean) = ui.repo.edit("month:${monthOf(e.str("date")!!)}") { markExam(it, e.str("name").orEmpty(), e.str("date")!!, on) }
+                    mark(false)
+                    ui.undo(context.getString(R.string.deleted, e.str("name"))) { ui.repo.edit("settings") { s -> s.with("exams" to s.rows("exams") + e) }; mark(true) }
                 }, tint = ink.muted)
             })
         }
@@ -61,7 +63,9 @@ fun newExam(ui: Ui, name: String = "", date: String = addDays(ui.today, 14)): Js
     val list = topics.lines().map { it.trim() }.filter { it.isNotEmpty() }
     val valid = !e.str("name").isNullOrBlank() && date > ui.today
     val now = minuteOf(LocalDateTime.now(), ui.today)
-    NeedDays(ui, ui.today, date)
+    // an exam brought forward leaves sittings after its new date, which go too; what was studied before today counts as done
+    val last = exam.str("date")?.takeIf { known && it > date } ?: date
+    NeedDays(ui, if (known) addDays(ui.today, -60) else ui.today, last)
     fun clean(d: String, day: Doc) = changeBlocks(day) { l -> l.filter { !(it.str("examId") == e.id && sittingAhead(d, it, ui.today, now)) } }
     val review = stringResource(R.string.w_examReviewLabel)
     val again = stringResource(R.string.w_examAgain)
@@ -74,12 +78,17 @@ fun newExam(ui: Ui, name: String = "", date: String = addDays(ui.today, 14)): Js
         val p = plan ?: return
         val x = e.with("name" to e.str("name")!!.trim(), "subject" to e.str("subject").orEmpty().trim().ifEmpty { e.str("name")!!.trim() }, "topics" to list)
         val by = p.sittings.groupBy { it.date }
-        for (d in (0 until daysBetween(ui.today, date)).map { addDays(ui.today, it) }) {
+        for (d in (0 until daysBetween(ui.today, last)).map { addDays(ui.today, it) }) {
             val add = by[d].orEmpty().map { sittingBlock(x, it) }
             if (add.isNotEmpty() || ui.planner.doc("day:$d")?.rows("columns").orEmpty().any { c -> c.rows("blocks").any { it.str("examId") == x.id } }) ui.repo.editDay(d) { day -> changeBlocks(clean(d, day)) { it + add } }
         }
         ui.repo.edit("settings") { s -> s.with("exams" to s.rows("exams").filter { it.id != x.id } + x) }
-        if (!known) ui.repo.edit("month:${monthOf(date)}") { m -> m.with("dates" to m.rows("dates") + obj("id" to uid(), "date" to date, "text" to x["name"])) }
+        val was = exam.str("name").orEmpty() to exam.str("date").orEmpty()
+        val goes = x.str("name").orEmpty() to date
+        if (!known || was != goes) {
+            if (known) ui.repo.edit("month:${monthOf(was.second)}") { markExam(it, was.first, was.second, false) }
+            ui.repo.edit("month:${monthOf(date)}") { markExam(it, goes.first, goes.second, true) }
+        }
         ui.say(context.resources.getQuantityString(R.plurals.w_examDone, p.sittings.size, p.sittings.size))
         onClose()
     }

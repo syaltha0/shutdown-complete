@@ -2,10 +2,10 @@ import { OverlayDialog } from '../components/OverlayDialog';
 import { useEffect, useMemo, useState } from 'react';
 import { useSettings } from '../App';
 import { addDays, clock, duration, fmtDay, getTimeFormat, nowMinutes, today } from '../lib/dates';
-import { ahead, planExam, sittingBlock, topicsLeft, type Exam } from '../lib/exam';
+import { ahead, markExam, planExam, sittingBlock, topicsLeft, type Exam } from '../lib/exam';
 import { emptyGrades, gradeCourseHref, gradeTotals, linkedAssessments } from '../lib/grades';
 import { useT } from '../lib/i18n';
-import { emptyDay, emptyMonth, featureOn, uid, type DayDoc, type MonthDoc } from '../lib/model';
+import { emptyDay, featureOn, uid, type DayDoc } from '../lib/model';
 import { placeRepeats } from '../lib/repeat';
 import { onLinkClick } from '../lib/router';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
@@ -51,7 +51,9 @@ export function ExamPlanner({ open, exam, onClose, start }: { open: boolean; exa
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const valid = !!e.name.trim() && e.date > today();
-  const { docs } = useRange<DayDoc>(`day:${today()}`, `day:${valid ? e.date : today()}`);
+  // an exam brought forward leaves sittings after its new date, which go too; what was studied before today counts as done
+  const last = exam && exam.date > e.date ? exam.date : e.date;
+  const { docs } = useRange<DayDoc>(`day:${exam ? addDays(today(), -180) : today()}`, `day:${valid ? last : today()}`);
   const topics = topicsText.split('\n').map((x) => x.trim()).filter(Boolean);
   const plan = useMemo(() => {
     if (!valid || !docs) return null;
@@ -67,7 +69,7 @@ export function ExamPlanner({ open, exam, onClose, start }: { open: boolean; exa
     const byDate = new Map<string, typeof plan.sittings>();
     for (const s of plan.sittings) byDate.set(s.date, [...(byDate.get(s.date) ?? []), s]);
     // every day up to the exam: this exam's sittings still ahead go, the new ones come in
-    for (let d = today(); d < x.date; d = addDays(d, 1)) {
+    for (let d = today(); d < last; d = addDays(d, 1)) {
       const add = (byDate.get(d) ?? []).map((s) => sittingBlock(x, s));
       const touched = docs?.get(`day:${d}`)?.columns.some((c) => c.blocks.some((b) => b.examId === x.id));
       if (!add.length && !touched) continue;
@@ -81,7 +83,7 @@ export function ExamPlanner({ open, exam, onClose, start }: { open: boolean; exa
     }
     // the exam itself: in the list of exams, and among the month's dates to remember
     update((s) => ({ ...s, exams: [...(s.exams ?? []).filter((y) => y.id !== x.id), x] }));
-    if (!exam) await updateKey<MonthDoc>(`month:${x.date.slice(0, 7)}`, emptyMonth, (m) => ({ ...m, dates: [...(m.dates ?? []), { id: uid(), date: x.date, text: x.name }] }));
+    await markExam(exam, x);
     setSaved(plan.sittings.length);
   }
 

@@ -2,7 +2,8 @@
 // the day's blocks (and its weekly schedule), within the hours chosen; the last days before the exam are for review.
 // Spreading again keeps what is already behind you and plans the rest from now.
 import { addDays, nowMinutes, today } from './dates';
-import { activeColumn, emptyDay, uid, type Block, type DayDoc, type Repeat } from './model';
+import { activeColumn, emptyDay, emptyMonth, uid, type Block, type DayDoc, type MonthDoc, type Repeat } from './model';
+import { updateKey } from './useDoc';
 import { placeRepeats, weekdayOf } from './repeat';
 
 export interface Exam {
@@ -73,10 +74,15 @@ export const ahead = (date: string, b: Block) => date > today() || (date === tod
 
 /** Topics studied in sittings that are behind now; spreading again plans only the others. */
 export function topicsLeft(exam: Exam, docs: Map<string, DayDoc>): string[] {
-  const done = new Set<string>();
-  for (const [k, d] of docs) {
-    const date = k.slice(4);
-    for (const b of activeColumn(d).blocks) if (b.examId === exam.id && !ahead(date, b)) b.label.split(', ').forEach((x) => done.add(x.replace(/ \(.*\)$/, '')));
-  }
-  return exam.topics.filter((x) => !done.has(x));
+  const behind = [...docs].flatMap(([k, d]) => activeColumn(d).blocks.filter((b) => b.examId === exam.id && !ahead(k.slice(4), b)).map((b) => `, ${b.label}, `));
+  // a sitting names one topic, a topic "(again)", or several with commas between; a topic may have either in its own words
+  return exam.topics.filter((x) => !behind.some((label) => label.includes(`, ${x}, `) || label.includes(`, ${x} (`)));
+}
+
+/** The exam among its month's dates to remember: put there, moved along with it, or taken away (`to` null). */
+export async function markExam(from: Pick<Exam, 'name' | 'date'> | null, to: Pick<Exam, 'name' | 'date'> | null) {
+  if (from && to && from.name === to.name && from.date === to.date) return;
+  const is = (x: Pick<Exam, 'name' | 'date'>) => (d: { date: string; text: string }) => d.date === x.date && d.text === x.name;
+  if (from) await updateKey<MonthDoc>(`month:${from.date.slice(0, 7)}`, emptyMonth, (m) => ({ ...m, dates: (m.dates ?? []).filter((d) => !is(from)(d)) }));
+  if (to) await updateKey<MonthDoc>(`month:${to.date.slice(0, 7)}`, emptyMonth, (m) => ((m.dates ?? []).some(is(to)) ? m : { ...m, dates: [...(m.dates ?? []), { id: uid(), date: to.date, text: to.name }] }));
 }

@@ -24,6 +24,7 @@ import { computeGoalProgress, type GoalProgress } from '../lib/goalProgress';
 import { GoalCheckpoints, GoalIfThen } from './Quarter';
 import { MonthCarry } from './MonthCarry';
 import { insertAt, offerUndo } from '../lib/undo';
+import { markExam } from '../lib/exam';
 import { ExamPlanner } from './ExamPlanner';
 import type { Exam } from '../lib/exam';
 import { parseISODate } from '../lib/dates';
@@ -192,7 +193,8 @@ export function Month({ id }: { id: string }) {
                         <button type="button" className="btn ghost icon" aria-label={T.examRemove(x.name)}
                           onClick={() => {
                             updateSettings((s) => ({ ...s, exams: (s.exams ?? []).filter((y) => y.id !== x.id) }));
-                            offerUndo(T.deleted(x.name), () => updateSettings((s) => ({ ...s, exams: [...(s.exams ?? []), x] })));
+                            void markExam(x, null);
+                            offerUndo(T.deleted(x.name), () => { updateSettings((s) => ({ ...s, exams: [...(s.exams ?? []), x] })); void markExam(null, x); });
                           }}><IconX /></button>
                       </span>
                     </div>

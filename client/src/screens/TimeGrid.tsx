@@ -476,9 +476,11 @@ export function revise(cols: Column[], at: number, mode: ReviseMode, end: number
   let moved = 0;
   if (mode === 'cut') carried = open.map((b) => ({ ...b, id: uid(), start: Math.max(b.start, at) })).filter((b) => b.end - b.start >= SNAP);
   if (mode === 'shift') {
-    const fixed = open.filter((b) => b.kind === 'meeting').map((b) => ({ ...b, id: uid(), start: Math.max(b.start, at) })).filter((b) => b.end - b.start >= SNAP);
+    // an appointment, also one drawn from a calendar, keeps its hour
+    const stays = (b: Block) => b.kind === 'meeting' || !!b.source;
+    const fixed = open.filter(stays).map((b) => ({ ...b, id: uid(), start: Math.max(b.start, at) })).filter((b) => b.end - b.start >= SNAP);
     let cursor = at;
-    for (const b of open.filter((x) => x.kind !== 'meeting')) {
+    for (const b of open.filter((x) => !stays(x))) {
       // the block the day broke in starts again from here with its whole length: the interruption took its time
       const len = b.end - b.start;
       let s = Math.max(cursor, b.start);

@@ -83,6 +83,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Spreading the study for an exam again leaves out what was studied on earlier days
+  (it knew only of today), clears sittings after an exam brought forward, and moves
+  the exam in the month; removing an exam takes it out of the month too.
+- Pushing the rest of a day later leaves blocks made from calendar events at their hour.
 - A repeating task put on a day reminds once, and the morning notice counts it once
   and leaves cancelled tasks out.
 - A goal kept at a quarter's check-in goes on with its if-then plan, its open steps

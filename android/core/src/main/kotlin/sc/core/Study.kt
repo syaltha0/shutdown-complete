@@ -47,8 +47,14 @@ fun sittingBlock(e: JsonObject, x: Sitting): JsonObject = newBlock(x.start, x.en
 /** Whether a sitting can still move when the plan is spread again. */
 fun sittingAhead(date: String, b: JsonObject, today: String, now: Int) = date > today || date == today && b.start >= now
 fun topicsLeft(e: JsonObject, today: String, now: Int, days: List<Pair<String, Doc>>): List<String> {
-    val done = days.flatMap { (d, day) -> activeBlocks(day).filter { it.str("examId") == e.id && !sittingAhead(d, it, today, now) }.flatMap { it.str("label").orEmpty().split(", ") } }.map { it.replace(Regex(" [(].*[)]$"), "") }.toSet()
-    return e.strings("topics").filter { it !in done }
+    val behind = days.flatMap { (d, day) -> activeBlocks(day).filter { it.str("examId") == e.id && !sittingAhead(d, it, today, now) }.map { ", ${it.str("label").orEmpty()}, " } }
+    // a sitting names one topic, a topic "(again)", or several with commas between; a topic may have either in its own words
+    return e.strings("topics").filter { x -> behind.none { ", $x, " in it || ", $x (" in it } }
+}
+/** A month's dates to remember with an exam put among them, or taken away. */
+fun markExam(month: Doc, name: String, date: String, on: Boolean): Doc {
+    val others = month.rows("dates").filter { it.str("date") != date || it.str("text") != name }
+    return month.with("dates" to if (on) others + obj("id" to uid(), "date" to date, "text" to name) else others)
 }
 
 // ---- the time report ----

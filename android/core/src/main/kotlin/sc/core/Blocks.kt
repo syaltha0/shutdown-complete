@@ -24,9 +24,11 @@ fun revise(day: Doc, at: Int, mode: String, end: Int, resumeNote: String? = null
     val carried = when (mode) {
         "cut" -> open.mapNotNull(::kept)
         "shift" -> {
-            val fixed = open.filter { it.str("kind") == "meeting" }.mapNotNull(::kept)
+            // an appointment, also one drawn from a calendar, keeps its hour
+            fun stays(b: JsonObject) = b.str("kind") == "meeting" || b.child("source") != null
+            val fixed = open.filter(::stays).mapNotNull(::kept)
             var cursor = at
-            val later = open.filter { it.str("kind") != "meeting" }.mapNotNull { b ->
+            val later = open.filter { !stays(it) }.mapNotNull { b ->
                 val length = b.end - b.start
                 var s = maxOf(cursor, b.start)
                 for (f in fixed) if (s < f.end && s + length > f.start) s = f.end

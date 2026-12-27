@@ -76,6 +76,18 @@ class ChainTest {
         assertFalse(holds("Matematik", "ing"))
     }
 
+    @Test fun studyLeavesOutTheTopicsBehindIt() {
+        val exam = obj("id" to "x", "topics" to listOf("Limits (part 1)", "Series, sums", "Integrals"))
+        fun day(label: String) = emptyDay().with("columns" to listOf(obj("from" to null, "closedAt" to null, "blocks" to listOf(newBlock(600, 660, label).with("examId" to "x")))))
+        val days = listOf("2027-01-11" to day("Limits (part 1) (again)"), "2027-01-12" to day("Series, sums"), "2027-01-20" to day("Integrals"))
+        assertEquals(listOf("Integrals"), topicsLeft(exam, "2027-01-13", 540, days))
+    }
+
+    @Test fun aCalendarsAppointmentKeepsItsHourWhenTheRestIsPushed() {
+        val day = emptyDay().with("columns" to listOf(obj("from" to null, "closedAt" to null, "blocks" to listOf(newBlock(540, 600, "Write"), newBlock(600, 660, "Dentist").with("source" to obj("uid" to "u")), newBlock(660, 720, "Mail")))))
+        assertEquals(listOf("Dentist" to 600, "Write" to 660, "Mail" to 720), activeBlocks(revise(day, 555, "shift", 1080).day).map { it.str("label") to it.start })
+    }
+
     @Test fun aDayHasOneCopyOfAPlansItem() {
         val today = listOf(todo("d3", w to "p"))
         assertTrue(alreadyOn(today, todo("d2", w to "p")))
