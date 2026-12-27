@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -28,6 +29,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -66,10 +70,13 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
     // a quieter break: the room opens by itself when one begins, and closes with it
     LaunchedEffect(active?.str("phase")) { if (f.flag("fullscreenBreak")) { if (active != null && active.str("phase") != "focus") room = true else if (active == null) room = false } }
     Screen(ui, stringResource(R.string.tab_focus), if (total > 0) stringResource(R.string.focused_today, duration(context, total), sessions.size) else stringResource(R.string.no_focus_today), actions = {
-        Tool(Icons.Home, stringResource(R.string.w_roomOpen), { room = true })
+        Tool(Icons.Expand, stringResource(R.string.w_roomOpen), { room = true })
         Tool(Icons.Settings, stringResource(R.string.w_focusSettings), { config = true })
     }) {
-        Card { if (active != null) Running(ui, day!!, active) else Setup(ui) }
+        // the timer stands on the page itself, with nothing around it; what it is about and the day follow in cards
+        Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) { if (active != null) Running(ui, day!!, active) else Setup(ui) }
+        if (active != null && active.str("phase") != "focus") AfterSession(ui, day!!, active)
+        TodayFocus(ui, today, total)
         Sounds()
         SessionsCard(ui, ui.today, today, true)
         NextBlocks(ui, today)
@@ -80,10 +87,87 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
     if (config) FocusConfig(ui) { config = false }
 }
 
+/** The day against its goal: what was focused, what the plan still holds. */
+@Composable private fun TodayFocus(ui: Ui, day: Doc, total: Int) {
+    val context = LocalContext.current
+    val now = rememberMinute(ui.today)
+    val metric = ui.settings.rows("metrics").find { it.id == (focusSettings(ui.settings).str("metricId") ?: "deep") }
+    val goal = metric?.num("target")?.let { (it * 60).toInt() }?.takeIf { it > 0 }
+    val blocks = activeBlocks(day).filter { it.str("kind") != "personal" }
+    val left = blocks.filter { it.end > now }
+    Card(title = stringResource(R.string.today)) {
+        if (goal != null) Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Ring(total / goal.toFloat(), 58.dp, 5.dp)
+            Column(Modifier.padding(start = 16.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) { Text(duration(context, total), style = MaterialTheme.typography.headlineSmall); Muted(" / " + duration(context, goal), Modifier.padding(bottom = 3.dp)) }
+                Small(if (total >= goal) metric.str("name").orEmpty() else metric.str("name").orEmpty() + " · " + stringResource(R.string.w_bento_left, duration(context, goal - total)))
+            }
+        }
+        Facts(duration(context, minutesOfKind(day, "deep")) to stringResource(R.string.w_fwDeepPlanned), left.size.toString() to stringResource(R.string.w_fwBlocksLeft), duration(context, maxOf(0, Hours(ui.settings, day).to - now)) to stringResource(R.string.w_fwDayLeft))
+    }
+}
+
+/** One of the timer's controls: a mark in a circle with its word under it. */
+@Composable private fun Act(icon: androidx.compose.ui.graphics.vector.ImageVector?, label: String, enabled: Boolean = true, mark: String? = null, onClick: () -> Unit) = Column(
+    Modifier.width(62.dp).clip(MaterialTheme.shapes.medium).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}.alpha(if (enabled) 1f else .38f).padding(vertical = 4.dp),
+    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+) {
+    Box(Modifier.size(46.dp).clip(CircleShape).background(ink.raised), contentAlignment = Alignment.Center) {
+        if (icon != null) Icon(icon, null, Modifier.size(21.dp), tint = ink.text) else Text(mark.orEmpty(), style = MaterialTheme.typography.titleSmall)
+    }
+    Text(label, color = ink.muted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+}
+/** The one that matters most, in the colour of the phase. */
+@Composable private fun MainAct(running: Boolean, label: String, color: Color, enabled: Boolean, onClick: () -> Unit) = Box(
+    Modifier.size(78.dp).alpha(if (enabled) 1f else .38f).clip(CircleShape).background(color).clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick).semantics { contentDescription = label },
+    contentAlignment = Alignment.Center,
+) { Icon(if (running) Icons.Pause else Icons.Play, null, Modifier.size(32.dp), tint = if (ink.dark) Color(0xFF101010) else Color.White) }
+
+/** Reset, five more minutes, pause, skip and stop: the same on the screen and in the room. */
+@Composable private fun Controls(ui: Ui, a: JsonObject) {
+    val context = LocalContext.current
+    val focus = a.str("phase") == "focus"
+    val shared = a.str("roomId") != null
+    val locked = focusSettings(ui.settings).flag("strict") && focus
+    val color by animateColorAsState(phaseColor(a.str("phase")), label = "act")
+    var skipping by remember { mutableStateOf(false) }
+    var back by remember { mutableStateOf(false) }
+    val now = rememberNow(a)
+    fun ran() = ((a.num("plannedMin") ?: 0.0) * 60 - secondsLeft(a, System.currentTimeMillis())).toInt()
+    Row(Modifier.fillMaxWidth().widthIn(max = 420.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Act(Icons.Restart, stringResource(R.string.w_focusReset), !shared && !locked) { Focus.restart(ui.repo); if (ran() > 60) ui.undo(context.getString(R.string.w_focusReset)) { Focus.restore(ui.repo, a) } }
+        Act(null, stringResource(R.string.unit_m), !isCountUp(a) && !shared && (a.int("plannedMin") ?: 0) < 240, "+5") { Focus.extend(ui.repo) }
+        MainAct(!isPaused(a), stringResource(if (isPaused(a)) R.string.resume else R.string.pause), color, !shared && !locked) { Focus.toggle(ui.repo) }
+        // a phase that ran a while asks how much of it to count; a break or a short start just ends
+        Act(Icons.Skip, stringResource(if (isCountUp(a)) R.string.finish else R.string.w_skip), !locked) { if (focus && !isCountUp(a) && ran() > 60) skipping = true else Focus.finish(ui.repo, early = true) }
+        Act(Icons.Stop, stringResource(R.string.w_stop), !locked) {
+            val date = ui.planner.focusDay
+            Focus.cancel(ui.repo)
+            ui.undo(context.getString(R.string.focus_dropped)) { ui.repo.editDay(date) { d -> if (activeFocus(d) == null) d.with("focus" to (d.child("focus") ?: obj()).with("active" to a)) else d } }
+        }
+    }
+    val most = earlierBy(ui.planner.doc("day:${ui.planner.focusDay}"), now)
+    if (locked) Small(stringResource(R.string.w_focusGroups_strict), Modifier.padding(top = 12.dp))
+    else if (most >= 5) Quiet(stringResource(R.string.w_earlier_open), { back = true }, Modifier.padding(top = 6.dp), color = ink.muted)
+    if (back) Sheet({ back = false }, stringResource(R.string.w_earlier_title)) {
+        Muted(stringResource(R.string.w_earlier_hint))
+        Choices { listOf(5, 10, 15, 20, 30, 45, 60, 90).filter { it <= most }.forEach { m -> Choice(duration(context, m), false) { back = false; Focus.earlier(ui.repo, m); ui.undo(context.getString(R.string.w_earlier_done, duration(context, m))) { Focus.restore(ui.repo, a) } } } }
+    }
+    if (skipping) {
+        val minutes = ran() / 60
+        Sheet({ skipping = false }, stringResource(R.string.w_skipTitle)) {
+            Muted(stringResource(R.string.w_skipRan, minutes, a.int("plannedMin") ?: 0))
+            Primary(stringResource(R.string.w_skipElapsed, maxOf(1, minutes)), { skipping = false; Focus.finish(ui.repo, early = true) }, Modifier.fillMaxWidth())
+            Secondary(stringResource(R.string.w_skipFull, a.int("plannedMin") ?: 0), { skipping = false; Focus.finishFull(ui.repo) }, Modifier.fillMaxWidth())
+            Quiet(stringResource(R.string.w_skipCancel), { skipping = false }, Modifier.align(Alignment.CenterHorizontally))
+        }
+    }
+}
+
 /** The phase under way, to the second. */
 @Composable private fun rememberNow(key: Any?): Long { val now by produceState(System.currentTimeMillis(), key) { while (true) { value = System.currentTimeMillis(); delay(1000 - System.currentTimeMillis() % 1000) } }; return now }
 
-@Composable private fun Clock(a: JsonObject, size: androidx.compose.ui.unit.Dp = 256.dp) {
+@Composable private fun Clock(a: JsonObject, size: androidx.compose.ui.unit.Dp = 288.dp) {
     val context = LocalContext.current
     val left = secondsLeft(a, rememberNow(a))
     val total = maxOf(1, (a.num("plannedMin")?.times(60))?.toInt() ?: 60)
@@ -91,14 +175,18 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
     val color by animateColorAsState(phaseColor(a.str("phase")), label = "phase")
     // the alarm ends the phase too; with the screen open it ends on the second
     LaunchedEffect(left, a) { if (left == 0 && !isPaused(a)) Alarms.refresh(context) }
-    Ring(if (up) (total - left) % 3600 / 3600f else left / total.toFloat(), size, 7.dp, Modifier.alpha(if (isPaused(a)) .5f else 1f), color) {
+    Face(if (up) (total - left) % 3600 / 3600f else left / total.toFloat(), size, color, Notify.phaseName(context, a), clockOf(if (up) total - left else left),
+        if (isPaused(a)) stringResource(R.string.paused) else if (up) "" else phaseEnd(a)?.let { stringResource(R.string.w_miniEnds, timeText(context, it)) }.orEmpty(), isPaused(a))
+}
+/** The timer's face, running or waiting: a thin ring, the phase, the time and one line under it. */
+@Composable private fun Face(fraction: Float, size: androidx.compose.ui.unit.Dp, color: Color, phase: String, time: String, under: String, dim: Boolean = false) =
+    Ring(fraction, size, 5.dp, Modifier.alpha(if (dim) .55f else 1f), color, ink.border) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(Notify.phaseName(context, a), color = color, style = MaterialTheme.typography.labelLarge)
-            Text(clockOf(if (up) total - left else left), style = Numerals)
-            Small(if (isPaused(a)) stringResource(R.string.paused) else if (up) "" else phaseEnd(a)?.let { stringResource(R.string.w_miniEnds, timeText(context, it)) }.orEmpty())
+            Text(phase, color = color, style = MaterialTheme.typography.labelLarge)
+            Text(time, Modifier.padding(vertical = 2.dp), style = Numerals)
+            Small(under)
         }
     }
-}
 
 /** Rounds of the cycle: done, the one under way, those to come. */
 @Composable private fun Rounds(day: Doc?, a: JsonObject?, every: Int) {
@@ -108,54 +196,36 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
     }
 }
 
+/** Which round this is, in marks and in words. */
+@Composable private fun Cycle(ui: Ui, day: Doc?, a: JsonObject?) {
+    val every = maxOf(1, focusSettings(ui.settings).int("longEvery") ?: 4)
+    val done = cycleDone(day?.child("focus")).let { n -> if (n > 0 && n % every == 0 && a != null && a.str("phase") != "focus") every else n % every }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Rounds(day, a, every)
+        Small(stringResource(R.string.w_sessionN, if (a?.str("phase") == "focus") done + 1 else done, every))
+        if (a == null && done > 0) Text(stringResource(R.string.w_cycleReset), Modifier.clip(CircleShape).clickable(role = Role.Button) { ui.repo.editDay(ui.planner.focusDay, ::resetCycle) }.padding(horizontal = 8.dp, vertical = 6.dp), color = ink.muted, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
 @Composable private fun ColumnScope.Running(ui: Ui, day: Doc, a: JsonObject) {
-    val context = LocalContext.current
-    val focus = a.str("phase") == "focus"
-    val f = focusSettings(ui.settings)
-    val shared = a.str("roomId") != null
-    val locked = f.flag("strict") && focus
-    var skipping by remember { mutableStateOf(false) }
-    val every = maxOf(1, f.int("longEvery") ?: 4)
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Clock(a)
+    Clock(a)
+    Column(Modifier.padding(top = 20.dp, bottom = 26.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!a.flag("countUp")) Cycle(ui, day, a)
         val label = a.str("label").orEmpty()
-        if (label.isNotEmpty()) Text(label, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        if (label.isNotEmpty()) Text(label, Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         a.str("intent")?.let { Muted(it) }
-        if (!a.flag("countUp")) Rounds(day, a, every)
     }
-    Primary(stringResource(if (isPaused(a)) R.string.resume else R.string.pause), { Focus.toggle(ui.repo) }, Modifier.fillMaxWidth().padding(top = 10.dp), enabled = !shared && !locked)
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!isCountUp(a) && !shared) Secondary(stringResource(R.string.plus5), { Focus.extend(ui.repo) }, Modifier.weight(1f))
-        Secondary(stringResource(if (focus) R.string.finish else R.string.end_break), {
-            // a phase that ran a while asks how much of it to count; a break or a short start just ends
-            if (focus && !isCountUp(a) && (a.num("plannedMin") ?: 0.0) * 60 - secondsLeft(a, System.currentTimeMillis()) > 60) skipping = true else Focus.finish(ui.repo, early = true)
-        }, Modifier.weight(1f), enabled = !locked)
-        Menu(stringResource(R.string.w_dayActions), listOfNotNull(
-            if (!shared && !locked) stringResource(R.string.w_focusReset) to { Focus.restart(ui.repo); Unit } else null,
-            stringResource(R.string.w_cycleReset) to { ui.repo.editDay(ui.planner.focusDay, ::resetCycle); Unit },
-            if (focus && !locked) stringResource(R.string.give_up) to {
-                val date = ui.planner.focusDay
-                Focus.cancel(ui.repo)
-                ui.undo(context.getString(R.string.focus_dropped)) { ui.repo.editDay(date) { d -> if (activeFocus(d) == null) d.with("focus" to (d.child("focus") ?: obj()).with("active" to a)) else d } }
-            } else null,
-        ))
-    }
-    if (locked) Small(stringResource(R.string.w_focusGroups_strict), Modifier.padding(top = 8.dp))
-    if (!focus) a.str("sessionId")?.let { id ->
-        // the break is the moment to say how the session went
-        val s = day.child("focus")?.rows("sessions")?.find { it.id == id } ?: return@let
-        Spacer(Modifier.height(12.dp))
+    Controls(ui, a)
+}
+
+/** The break is the moment to say how the session went, or to go straight on. */
+@Composable private fun AfterSession(ui: Ui, day: Doc, a: JsonObject) {
+    val id = a.str("sessionId") ?: return
+    val s = day.child("focus")?.rows("sessions")?.find { it.id == id } ?: return
+    val f = focusSettings(ui.settings)
+    Card {
         key(id) { Notes(s.str("note").orEmpty(), { t -> ui.repo.editDay(ui.planner.focusDay) { d -> changeSession(d, id) { it.with("note" to t.trim().ifEmpty { null }) } } }, stringResource(R.string.session_note), lines = 2) }
         Secondary(stringResource(R.string.start_focus), { Focus.finish(ui.repo, early = true); Focus.startWith(ui.repo, a.str("label").orEmpty(), f.int("focusMin") ?: 25, task = a.child("task"), blockId = a.str("blockId")) }, Modifier.fillMaxWidth().padding(top = 10.dp))
-    }
-    if (skipping) {
-        val ran = ((a.num("plannedMin") ?: 0.0) - secondsLeft(a, System.currentTimeMillis()) / 60.0).toInt()
-        Sheet({ skipping = false }, stringResource(R.string.w_skipTitle)) {
-            Muted(stringResource(R.string.w_skipRan, ran, a.int("plannedMin") ?: 0))
-            Primary(stringResource(R.string.w_skipElapsed, maxOf(1, ran)), { skipping = false; Focus.finish(ui.repo, early = true) }, Modifier.fillMaxWidth())
-            Secondary(stringResource(R.string.w_skipFull, a.int("plannedMin") ?: 0), { skipping = false; Focus.finishFull(ui.repo) }, Modifier.fillMaxWidth())
-            Quiet(stringResource(R.string.w_skipCancel), { skipping = false }, Modifier.align(Alignment.CenterHorizontally))
-        }
     }
 }
 
@@ -172,6 +242,7 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
     val block = blocks.find { it.id == picked }
     var label by rememberSaveable { mutableStateOf("") }
     var intent by rememberSaveable { mutableStateOf("") }
+    var choosing by remember { mutableStateOf(false) }
     fun start() {
         val ref = block?.child("task")
         val task = if (ref == null) null else if (ref.str("list") == "inbox") obj("id" to ref.id, "text" to block["label"]) else ui.planner.day(ui.today).rows("tasks").find { it.id == ref.id }?.let { obj("id" to it.id, "text" to it["text"], "day" to true) }
@@ -179,22 +250,41 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
     }
     // the timer runs either way; without the permission it just cannot say so
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { start() }
+    val untitled = stringResource(R.string.untitled)
 
-    Segments(listOf(false to stringResource(R.string.fixed), true to stringResource(R.string.flowtime)), flow, { ui.saveView("focus", "mode" to if (it) "flowtime" else "fixed") })
-    Column(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Ring(if (flow) 0f else 1f, 256.dp, 7.dp) { Text(if (flow) "00:00" else clockOf(minutes * 60), style = Numerals) }
-        if (!flow) Rounds(ui.planner.doc("day:${ui.today}"), null, maxOf(1, f.int("longEvery") ?: 4))
+    Segments(listOf(false to stringResource(R.string.fixed), true to stringResource(R.string.flowtime)), flow, { ui.saveView("focus", "mode" to if (it) "flowtime" else "fixed") }, Modifier.width(232.dp).padding(bottom = 20.dp))
+    Face(if (flow) 0f else 1f, 288.dp, ink.hue, stringResource(R.string.phase_focus), if (flow) "00:00" else clockOf(minutes * 60), if (flow) "" else stringResource(R.string.w_miniEnds, timeText(context, System.currentTimeMillis() + minutes * 60_000L)))
+    if (flow) Muted(stringResource(R.string.flowtime_hint), Modifier.padding(top = 18.dp, start = 16.dp, end = 16.dp))
+    else {
+        Box(Modifier.padding(top = 18.dp)) { Cycle(ui, ui.planner.doc("day:${ui.today}"), null) }
+        // five minutes more or less; the usual lengths are a tap away in the settings
+        Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Tool(Icons.Minus, stringResource(R.string.focus_less), { minutes = maxOf(5, (minutes - 1) / 5 * 5) }, enabled = minutes > 5, tint = ink.muted)
+            Text(duration(context, minutes), Modifier.widthIn(min = 88.dp), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Tool(Icons.Plus, stringResource(R.string.focus_more), { minutes = minOf(240, minutes / 5 * 5 + 5) }, enabled = minutes < 240, tint = ink.muted)
+        }
     }
-    if (!flow) ChipRow { listOf(15, 25, 45, 50, 60, 90, usual).distinct().sorted().forEach { m -> Choice(duration(context, m), minutes == m, { minutes = m }) } }
-    else Muted(stringResource(R.string.flowtime_hint))
-    if (blocks.isNotEmpty()) {
-        Small(stringResource(R.string.work_on), Modifier.padding(top = 14.dp, bottom = 4.dp))
-        ChipRow { blocks.take(8).forEach { b -> Choice((if (now in b.start until b.end) "● " else "") + b.str("label").orEmpty().ifEmpty { stringResource(R.string.untitled) }, block?.id == b.id, { picked = if (picked == b.id) null else b.id }) } }
+    // what it is for: a block of the day, or words of one's own
+    val current = blocks.find { now in it.start until it.end }
+    Surface({ choosing = true }, Modifier.padding(top = 10.dp).widthIn(max = 340.dp), shape = CircleShape, color = ink.surface) {
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val name = block?.str("label")?.ifEmpty { untitled } ?: label.trim()
+            Box(Modifier.size(8.dp).clip(CircleShape).background(if (name.isEmpty()) ink.control else ink.hue))
+            Text(name.ifEmpty { stringResource(R.string.work_on) }, Modifier.weight(1f, false), color = if (name.isEmpty()) ink.muted else ink.text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Icon(Icons.Down, null, Modifier.size(18.dp), tint = ink.muted)
+        }
     }
-    if (block == null) Field(label, { label = it }, stringResource(R.string.focus_label), Modifier.padding(top = 10.dp))
-    if (block != null || label.isNotBlank()) Field(intent, { intent = it }, stringResource(R.string.w_intentLabel), Modifier.padding(top = 8.dp))
+    if (picked == null && label.isBlank() && current != null) Quiet("+ " + current.str("label").orEmpty().ifEmpty { untitled }, { picked = current.id }, color = ink.muted)
     block?.str("resumeNote")?.let { Small(it, Modifier.padding(top = 8.dp)) }
-    Primary(stringResource(R.string.start_focus), { if (Build.VERSION.SDK_INT >= 33 && !Notify.allowed(context)) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else start() }, Modifier.fillMaxWidth().padding(top = 16.dp))
+    Surface({ if (Build.VERSION.SDK_INT >= 33 && !Notify.allowed(context)) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else start() }, Modifier.padding(top = 18.dp).height(58.dp), shape = CircleShape, color = ink.hue, contentColor = if (ink.dark) Color(0xFF101010) else Color.White) {
+        Row(Modifier.padding(horizontal = 30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Icon(Icons.Play, null, Modifier.size(20.dp)); Text(stringResource(R.string.start_focus), style = MaterialTheme.typography.titleMedium) }
+    }
+    if (choosing) Sheet({ choosing = false }, stringResource(R.string.work_on)) {
+        blocks.forEach { b -> Line(b.str("label").orEmpty().ifEmpty { untitled }, "${clock(context, b.start)}–${clock(context, b.end)}" + if (now in b.start until b.end) " · ●" else "", onClick = { picked = if (picked == b.id) null else b.id; label = "" }, end = { if (picked == b.id) Icon(Icons.Check, null, tint = ink.hue) }) }
+        if (picked == null) Field(label, { label = it }, stringResource(R.string.focus_label))
+        if (picked != null || label.isNotBlank()) Field(intent, { intent = it }, stringResource(R.string.w_intentLabel))
+        Primary(stringResource(R.string.ok), { choosing = false }, Modifier.fillMaxWidth())
+    }
 }
 
 /** Rain, waves, a fire, brown noise. */
@@ -293,16 +383,14 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
                 }
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically)) {
                     if (a != null) {
-                        Clock(a, 280.dp)
+                        Clock(a, 300.dp)
                         a.str("label")?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) }
-                        Rounds(day, a, maxOf(1, focusSettings(ui.settings).int("longEvery") ?: 4))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (a.str("roomId") == null) Primary(stringResource(if (isPaused(a)) R.string.resume else R.string.pause), { Focus.toggle(ui.repo) })
-                            if (a.str("phase") != "focus") Secondary(stringResource(R.string.end_break), { Focus.finish(ui.repo, early = true) })
-                        }
+                        Cycle(ui, day, a)
+                        Controls(ui, a)
                     } else {
-                        Ring(1f, 280.dp, 7.dp) { Text(clockOf((focusSettings(ui.settings).int("focusMin") ?: 25) * 60), style = Numerals) }
-                        Primary(stringResource(R.string.start_focus), { Focus.startWith(ui.repo, "", focusSettings(ui.settings).int("focusMin") ?: 25) })
+                        val usual = focusSettings(ui.settings).int("focusMin") ?: 25
+                        Face(1f, 300.dp, ink.hue, stringResource(R.string.phase_focus), clockOf(usual * 60), "")
+                        MainAct(false, stringResource(R.string.start_focus), ink.hue, true) { Focus.startWith(ui.repo, "", usual) }
                     }
                 }
                 if (tasks) RoomTasks(ui, a) else Sounds()

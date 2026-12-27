@@ -117,7 +117,10 @@ class MainActivity : ComponentActivity() {
         snackbarHost = { SnackbarHost(snackbar) { Snackbar(it, shape = MaterialTheme.shapes.small, containerColor = ink.primary, contentColor = ink.onPrimary, actionColor = ink.onPrimary) } },
         bottomBar = { BottomBar(nav, s, { adding = "" }) { more = true } },
     ) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad)) {
+        // a capsule floats: nothing is kept free behind it, the screen runs on to the edge
+        val floats = s.child("nav")?.flag("capsule") == true
+        val room = if (floats) PaddingValues(top = pad.calculateTopPadding()) else pad
+        androidx.compose.runtime.CompositionLocalProvider(LocalBarSpace provides if (floats) pad.calculateBottomPadding() else 0.dp) { Column(Modifier.fillMaxSize().padding(room).consumeWindowInsets(pad)) {
             Notices(ui)
             val states = rememberSaveableStateHolder()
             AnimatedContent(nav.route, Modifier.weight(1f).fillMaxWidth(), transitionSpec = {
@@ -125,7 +128,7 @@ class MainActivity : ComponentActivity() {
                 if (way == 0) fadeIn(tween(200, 60)) togetherWith fadeOut(tween(90))
                 else (fadeIn(tween(220, 40)) + slideInHorizontally(tween(260)) { it / 9 * way }) togetherWith (fadeOut(tween(110)) + slideOutHorizontally(tween(260)) { -it / 9 * way })
             }, label = "screen") { route -> states.SaveableStateProvider(route) { Show(ui, route) } }
-        }
+        } }
     }
     if (more) MoreSheet(ui, nav) { more = false }
     // once, after a first setup

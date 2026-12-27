@@ -8,6 +8,7 @@ import { useSettings } from '../App';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { FocusPhaseLabel, RingLive, TimeLeft, useTick, useWatch } from '../components/FocusTimer';
 import { SkipChoice, useSkip } from '../components/SkipChoice';
+import { StartedEarlier } from '../components/StartedEarlier';
 import { BlockChip, BlockSheet } from '../components/BlockPicker';
 import { addDays, clock, duration, nowMinutes, shortDate, today } from '../lib/dates';
 import { Chart, themeColor } from '../components/Chart';
@@ -350,6 +351,7 @@ export function Focus() {
               <div className="focus-rounds" title={T.focusRoundsHint} aria-hidden="true">{Array.from({ length: f.longEvery }, (_, i) => <i key={i} className={i < roundsDone ? 'done' : a?.phase === 'focus' && i === roundsDone ? 'current' : ''} />)}</div>
               <span className="muted num">{T.sessionN(a?.phase === 'focus' ? cycleNo : roundsDone, f.longEvery)}</span>
               {!a && roundsDone >= 1 && <button type="button" className="btn ghost sm focus-cycle-reset" onClick={() => resetCycle(key)}>{T.cycleReset}</button>}
+              {a && <StartedEarlier a={a} sessions={holder?.focus?.sessions ?? []} focusKey={key} locked={!!f.strict} />}
             </div>
             {status === 'loading' && !a
               ? <div className="focus-picker-placeholder skeleton" aria-hidden="true" />

@@ -461,6 +461,10 @@
     <string name="w_draftReasonPastClosing">Past closing time</string>
     <string name="w_draftTasksHeading">Tasks to place</string>
     <string name="w_draftTitle">Draft schedule</string>
+    <string name="w_earlier_done">Started %1$s earlier</string>
+    <string name="w_earlier_hint">For a timer you forgot to start: the time gone by is counted, and the session is logged from then.</string>
+    <string name="w_earlier_open">I started earlier</string>
+    <string name="w_earlier_title">Started how long ago?</string>
     <string name="w_editMetrics">Edit metrics</string>
     <string name="w_editSteps">Edit the steps</string>
     <string name="w_editTemplates">Edit templates</string>
@@ -613,6 +617,9 @@
     <string name="w_friendsNone">Add a friend who has an account on this server, and you can see when each other is focusing, or start a session together.</string>
     <string name="w_friendsOptions">Options</string>
     <string name="w_fromInbox">Add from your tasks</string>
+    <string name="w_fwBlocksLeft">Blocks left</string>
+    <string name="w_fwDayLeft">Day left</string>
+    <string name="w_fwDeepPlanned">Deep planned</string>
     <string name="w_fwGoalLeft">%1$s to go</string>
     <string name="w_goalCheckpoints_add">Add checkpoint</string>
     <string name="w_goalCheckpoints_label">Checkpoints (%1$s)</string>
@@ -1456,6 +1463,7 @@
     <string name="w_serverStatus_upToDate">Up to date</string>
     <string name="w_serverStatus_uptime">Uptime</string>
     <string name="w_serverStatus_version">Version</string>
+    <string name="w_sessionN">Session %1$s/%2$s</string>
     <string name="w_sessionsWord">sessions</string>
     <string name="w_settingDescriptions_appointmentBuffer">Keep a quiet margin before and after calendar appointments when suggesting free slots.</string>
     <string name="w_settingDescriptions_blockLength">Choose the initial duration of a new time block.</string>
@@ -1563,6 +1571,7 @@
     <string name="w_shutdownTitle">Shutdown, %1$s</string>
     <string name="w_shutdownsCol">Shutdowns</string>
     <string name="w_signInWithPasskey">Sign in with a passkey</string>
+    <string name="w_skip">Skip</string>
     <string name="w_skipCancel">Keep going</string>
     <string name="w_skipElapsed">Count the time so far (%1$s min)</string>
     <string name="w_skipFull">Count the whole session (%1$s min)</string>

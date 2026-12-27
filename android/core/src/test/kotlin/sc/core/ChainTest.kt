@@ -88,6 +88,15 @@ class ChainTest {
         assertEquals(listOf("Dentist" to 600, "Write" to 660, "Mail" to 720), activeBlocks(revise(day, 555, "shift", 1080).day).map { it.str("label") to it.start })
     }
 
+    @Test fun aTimerStartedLateMovesBackButNotIntoTheSessionBefore() {
+        val now = millis("2027-01-13T10:00:00.000Z")!!
+        fun day(vararg ended: String) = emptyDay().with("focus" to obj("active" to obj("phase" to "focus", "startedAt" to iso(now - 60_000), "plannedMin" to 25, "pausedLeft" to null), "sessions" to ended.map { obj("id" to it, "end" to it, "minutes" to 5) }))
+        assertEquals(23, earlierBy(day(), now))
+        assertEquals(11 * 60, secondsLeft(activeFocus(beganEarlier(day(), 13, now))!!, now))
+        assertEquals(6, earlierBy(day("2027-01-13T09:53:00.000Z"), now))
+        assertEquals(iso(now - 7 * 60_000), activeFocus(beganEarlier(day("2027-01-13T09:53:00.000Z"), 30, now))!!.str("startedAt"))
+    }
+
     @Test fun aDayHasOneCopyOfAPlansItem() {
         val today = listOf(todo("d3", w to "p"))
         assertTrue(alreadyOn(today, todo("d2", w to "p")))

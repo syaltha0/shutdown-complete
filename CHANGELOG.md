@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- "I started earlier" on a running focus timer, for one you forgot to start: the
+  time gone by is counted and the session is logged from then, never into the one
+  before it.
+- Android: the Focus screen is laid out anew, with reset, five more minutes, pause,
+  skip and stop in one row, the day against its goal, and the same controls in the
+  focus room. The capsule bar floats over the page instead of a strip of its own.
 - Week, month and quarter each have priorities and a to-do list beside their
   goals. Each list offers what the plan above still has open, down to the day; a
   to-do taken along is one to-do, ticked everywhere at once.

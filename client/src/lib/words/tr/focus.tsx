@@ -61,6 +61,10 @@ export const focus: typeof EnglishArea = {
   backToPlan: 'Plana dön.',
   blockPick: 'Blok', lengthLabel: 'Süre',
   intentLabel: 'Niyet', 
+  earlier: {
+    open: 'Daha erken başladım', title: 'Ne kadar önce başladın?', hint: 'Zamanlayıcıyı başlatmayı unuttuysan geçen süre de sayılır, oturum o andan kaydedilir.',
+    done: (d) => `Başlangıç ${d} geri alındı`,
+  },
   plusFive: '+5 dk',
   miniStartNext: 'Sonraki odağı başlat', miniBlockNext: (label, time) => `Sıradaki blok: ${label} · ${time}`, miniBlockNow: (label, time) => `Şu anki blok: ${label} · bitiş ${time}`, miniShrink: 'Küçült', miniExpand: 'Açık tut', miniAria: (what, min, paused) => `${what}, ${min} dk kaldı${paused ? ', duraklatıldı' : ''}`, miniGoFocus: 'Oda\u011fa git', miniPaused: 'Duraklat\u0131ld\u0131', miniEnds: (time) => `Bitiş ${time}`, miniNext: (phase, min) => `S\u0131radaki: ${phase} \u00b7 ${min} dk`,
   sessionN: (n, of) => `Oturum ${n}/${of}`, cycleReset: 'Döngüyü sıfırla',

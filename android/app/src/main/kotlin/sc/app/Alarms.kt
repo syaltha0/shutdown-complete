@@ -37,6 +37,9 @@ object Focus {
     fun finishFull(repo: Repo) { change(repo) { skipFocus(it, true, now) }; finish(repo, early = false) }
     fun toggle(repo: Repo) = change(repo) { d -> activeFocus(d)?.let { if (isPaused(it)) resumeFocus(d, now) else pauseFocus(d, now) } ?: d }
     fun extend(repo: Repo) = change(repo) { extendFocus(it, 5, now) }
+    fun earlier(repo: Repo, minutes: Int) = change(repo) { beganEarlier(it, minutes, now) }
+    /** The phase as it was, after a change that is taken back; one that has gone on since is left alone. */
+    fun restore(repo: Repo, a: JsonObject) = change(repo) { d -> if (activeFocus(d)?.str("phase") == a.str("phase")) d.with("focus" to d.child("focus")!!.with("active" to a)) else d }
     fun cancel(repo: Repo) = change(repo, ::cancelFocus)
 
     /** Ends the phase and writes its minutes where they belong. */

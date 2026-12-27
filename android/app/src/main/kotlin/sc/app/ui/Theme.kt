@@ -104,6 +104,12 @@ object Icons {
     private fun line(name: String, d: String, box: Float = 24f, weight: Float = 1.6f) = ImageVector.Builder(name, 24.dp, 24.dp, box, box)
         .addPath(addPathNodes(d), stroke = SolidColor(Color.Black), strokeLineWidth = weight * box / 24, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round).build()
 
+    val Play = line("play", "M8.5 5.8l10 6.2-10 6.2z", weight = 2f)
+    val Pause = line("pause", "M9 6.5v11M15 6.5v11", weight = 2.6f)
+    val Restart = line("restart", "M5.2 12a6.8 6.8 0 1 0 2.1-4.9M5 4.6v3.6h3.6")
+    val Skip = line("skip", "M6.5 6.2l8.5 5.8-8.5 5.8zM17.8 6.5v11")
+    val Stop = line("stop", "M7 7h10v10H7z")
+    val Expand = line("expand", "M9 5H5v4M15 5h4v4M9 19H5v-4M15 19h4v-4")
     val Plus = line("plus", "M12 5.5v13M5.5 12h13")
     val Minus = line("minus", "M6 12h12")
     val Left = line("left", "M14.5 6l-6 6 6 6")

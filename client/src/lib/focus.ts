@@ -131,6 +131,27 @@ export function extendFocus(min = 5, key = dayKey()) {
   });
 }
 
+/**
+ * How many minutes further back a running focus phase can be said to have begun: the clock keeps a minute to run, and
+ * the time does not reach into the session before it.
+ */
+export function earlierBy(a: FocusActive, sessions: readonly FocusSession[] = [], now = Date.now()): number {
+  if (a.phase !== 'focus' || a.roomId) return 0;
+  const began = now - secondsElapsed(a, now) * 1000;
+  const before = Math.max(0, ...sessions.filter((s) => s.source !== 'manual').map((s) => Date.parse(s.end)).filter(Number.isFinite));
+  return Math.max(0, Math.min(Math.floor((secondsLeft(a, now) - 60) / 60), before ? Math.floor((began - before) / 60_000) : MAX_PLANNED));
+}
+/** The running focus phase began `min` minutes before it was started (or, negative, that is taken back). */
+export function beganEarlier(min: number, key = dayKey(), phase: FocusPhase = 'focus') {
+  return updateKey<DayDoc>(key, emptyDay, (d) => {
+    const a = d.focus?.active;
+    if (!a || a.phase !== phase || a.roomId) return d;
+    const by = min > 0 ? Math.min(min, earlierBy(a, d.focus!.sessions)) : Math.max(min, -Math.floor(secondsElapsed(a) / 60));
+    if (!by) return d;
+    return { ...d, focus: { ...d.focus!, active: a.pausedLeft != null ? { ...a, pausedLeft: a.pausedLeft - by * 60 } : { ...a, startedAt: new Date(Date.parse(a.startedAt) - by * 60_000).toISOString() } } };
+  });
+}
+
 /** A skipped focus phase that ran no longer than this is dropped without asking and without counting. */
 const SKIP_FREE_SEC = 60;
 /** What a skipped focus phase counts for: the time run so far, the whole planned session, or nothing. */

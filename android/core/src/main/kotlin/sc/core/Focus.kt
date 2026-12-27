@@ -102,6 +102,23 @@ fun extendFocus(day: Doc, min: Int, now: Long): Doc {
     return setActive(day, if (isPaused(a)) more.with("pausedLeft" to secondsLeft(a, now) + add * 60) else more)
 }
 
+/** How many minutes further back a running focus phase can be said to have begun: a minute stays to run, and it does not reach into the session before. */
+fun earlierBy(day: Doc?, now: Long): Int {
+    val a = activeFocus(day) ?: return 0
+    if (a.str("phase") != "focus" || a.str("roomId") != null) return 0
+    val left = secondsLeft(a, now)
+    val began = now - ((planned(a) * 60 - left) * 1000).toLong()
+    val before = day!!.child("focus")!!.rows("sessions").filter { it.str("source") != "manual" }.mapNotNull { millis(it.str("end")) }.maxOrNull()
+    return minOf((left - 60) / 60, if (before == null) MAX_PLANNED else Math.floorDiv(began - before, 60_000L).toInt()).coerceAtLeast(0)
+}
+/** The running focus phase began `min` minutes before it was started. */
+fun beganEarlier(day: Doc, min: Int, now: Long): Doc {
+    val a = activeFocus(day) ?: return day
+    val by = minOf(min, earlierBy(day, now))
+    if (by <= 0) return day
+    return setActive(day, if (isPaused(a)) a.with("pausedLeft" to secondsLeft(a, now) - by * 60) else a.with("startedAt" to iso((millis(a.str("startedAt")) ?: now) - by * 60_000L)))
+}
+
 fun cancelFocus(day: Doc): Doc = if (day.child("focus") == null) day else setActive(day, null)
 
 /** Rounds of the cycle now under way; time added by hand at the end of the day is no round. */

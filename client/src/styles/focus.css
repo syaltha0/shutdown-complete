@@ -519,6 +519,14 @@ button.bp-chip:hover { background: var(--raised); }
 
 /* Reset cycle sits beside the round count and keeps that row's height (the card does not grow when it appears) */
 .focus-cycle-summary { min-height: 20px; }
+/* the time picked for a timer started late */
+.focus-earlier { position: relative; display: inline-flex; }
+.focus-earlier .focus-cycle-reset { position: relative; }
+.focus-earlier .focus-cycle-reset::after { content: ""; position: absolute; inset: -12px -6px; }
+.focus-earlier-pop { width: 280px; }
+.focus-earlier-pop p { margin: 0 0 12px; font-size: 13px; line-height: 19px; }
+.focus-earlier-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.focus-earlier-steps .btn { min-height: 44px; padding-inline: 6px; }
 .focus-cycle-reset { height: 20px; min-height: 0; padding: 0 8px; font-size: 12px; font-weight: 400; color: var(--muted); border-radius: 999px; }
 .focus-cycle-reset:hover { color: var(--text); }
 .focus-cycle-reset:focus-visible { border-radius: 999px; }

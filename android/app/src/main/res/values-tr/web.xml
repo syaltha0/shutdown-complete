@@ -461,6 +461,10 @@
     <string name="w_draftReasonPastClosing">Kapanıştan sonra</string>
     <string name="w_draftTasksHeading">Yerleştirilecek görevler</string>
     <string name="w_draftTitle">Program taslağı</string>
+    <string name="w_earlier_done">Başlangıç %1$s geri alındı</string>
+    <string name="w_earlier_hint">Zamanlayıcıyı başlatmayı unuttuysan geçen süre de sayılır, oturum o andan kaydedilir.</string>
+    <string name="w_earlier_open">Daha erken başladım</string>
+    <string name="w_earlier_title">Ne kadar önce başladın?</string>
     <string name="w_editMetrics">Metrikleri düzenle</string>
     <string name="w_editSteps">Adımları düzenle</string>
     <string name="w_editTemplates">Şablonları düzenle</string>
@@ -613,6 +617,9 @@
     <string name="w_friendsNone">Bu sunucuda hesabı olan bir arkadaşını ekle. Birbirinizin odak oturumlarını görebilir ve birlikte oturum başlatabilirsiniz.</string>
     <string name="w_friendsOptions">Seçenekler</string>
     <string name="w_fromInbox">Görevlerinden ekle</string>
+    <string name="w_fwBlocksLeft">Kalan blok</string>
+    <string name="w_fwDayLeft">Gün bitimine</string>
+    <string name="w_fwDeepPlanned">Planlı derin</string>
     <string name="w_fwGoalLeft">%1$s kaldı</string>
     <string name="w_goalCheckpoints_add">Ara not ekle</string>
     <string name="w_goalCheckpoints_label">Ara notlar (%1$s)</string>
@@ -1456,6 +1463,7 @@
     <string name="w_serverStatus_upToDate">Güncel</string>
     <string name="w_serverStatus_uptime">Çalışma süresi</string>
     <string name="w_serverStatus_version">Sürüm</string>
+    <string name="w_sessionN">Oturum %1$s/%2$s</string>
     <string name="w_sessionsWord">oturumda bir</string>
     <string name="w_settingDescriptions_appointmentBuffer">Boş aralık önerirken takvim randevularından önce ve sonra hazırlık payı bırak.</string>
     <string name="w_settingDescriptions_blockLength">Yeni zaman bloklarının başlangıç süresini seç.</string>
@@ -1563,6 +1571,7 @@
     <string name="w_shutdownTitle">Kapanış, %1$s</string>
     <string name="w_shutdownsCol">Kapanışlar</string>
     <string name="w_signInWithPasskey">Geçiş anahtarıyla giriş yap</string>
+    <string name="w_skip">Atla</string>
     <string name="w_skipCancel">Vazgeç</string>
     <string name="w_skipElapsed">Geçen süreyi kaydet (%1$s dk)</string>
     <string name="w_skipFull">Oturumun tamamını kaydet (%1$s dk)</string>

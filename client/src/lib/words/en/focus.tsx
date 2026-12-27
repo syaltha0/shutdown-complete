@@ -62,6 +62,10 @@ export const focus = {
   backToPlan: 'Back to the plan.',
   blockPick: 'Block', lengthLabel: 'Length',
   intentLabel: 'Intent', 
+  earlier: {
+    open: 'I started earlier', title: 'Started how long ago?', hint: 'For a timer you forgot to start: the time gone by is counted, and the session is logged from then.',
+    done: (d: string) => `Started ${d} earlier`,
+  },
   plusFive: '+5 min',
   miniGoFocus: 'Go to focus', miniStartNext: 'Start next focus', miniBlockNext: (label: string, time: string) => `Next block: ${label} · ${time}`, miniBlockNow: (label: string, time: string) => `Current block: ${label} · until ${time}`, miniShrink: 'Minimize', miniExpand: 'Keep expanded', miniAria: (what: string, min: number, paused: boolean) => `${what}, ${min} min left${paused ? ', paused' : ''}`, miniPaused: 'Paused', miniEnds: (time: string) => `Ends at ${time}`, miniNext: (phase: string, min: number) => `Next: ${phase} \u00b7 ${min} min`,
   sessionN: (n: number, of: number) => `Session ${n}/${of}`, cycleReset: 'Reset cycle',

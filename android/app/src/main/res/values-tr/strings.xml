@@ -74,6 +74,8 @@
     <string name="no_focus_today">Bugün henüz odak oturumu yok</string>
     <string name="sessions_today">Bugünkü oturumlar</string>
     <string name="focus_free">Odak</string>
+    <string name="focus_less">Beş dakika azalt</string>
+    <string name="focus_more">Beş dakika artır</string>
     <string name="phase_focus">Odak</string>
     <string name="phase_short">Kısa mola</string>
     <string name="phase_long">Uzun mola</string>

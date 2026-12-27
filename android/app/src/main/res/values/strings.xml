@@ -75,6 +75,8 @@
     <string name="no_focus_today">No focus session yet today</string>
     <string name="sessions_today">Today’s sessions</string>
     <string name="focus_free">Focus</string>
+    <string name="focus_less">Five minutes less</string>
+    <string name="focus_more">Five minutes more</string>
     <string name="phase_focus">Focus</string>
     <string name="phase_short">Short break</string>
     <string name="phase_long">Long break</string>
