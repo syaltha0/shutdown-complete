@@ -449,6 +449,26 @@ export function regainRepeats(doc, tz) {
   return any ? { ...doc, items } : doc;
 }
 
+// Beside a task that came from another app stands the object as it came (davRaw) and what was read from it (davBase), so
+// that nothing the planner has no word for is lost. They are more than half of a list and only this server reads them:
+// the planner's pages and apps are sent the tasks without, and what they save gets them back by the task's id.
+const each = (doc, change) => {
+  const task = ({ steps, ...t }) => ({ ...change(t), ...(steps ? { steps: steps.map((s) => (s && typeof s === 'object' ? task(s) : s)) } : {}) });
+  const known = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  return { ...doc, ...(Array.isArray(doc.items) ? { items: doc.items.map((t) => (known(t) ? task(t) : t)) } : {}),
+    ...(Array.isArray(doc.trash) ? { trash: doc.trash.map((x) => (known(x?.item) ? { ...x, item: task(x.item) } : x)) } : {}) };
+};
+/** The task lists as they are sent out. */
+export const withoutOrigin = (doc) => (doc && typeof doc === 'object' ? each(doc, ({ davRaw, davBase, ...t }) => t) : doc);
+/** The task lists as they are kept: what `stored` holds of each task's origin put back. */
+export function withOrigin(doc, stored) {
+  if (!doc || typeof doc !== 'object') return doc;
+  const from = new Map();
+  if (stored) each(stored, (t) => { if (t.davRaw && !from.has(t.id)) from.set(t.id, { davRaw: t.davRaw, davBase: t.davBase }); return t; });
+  // an app from before still sends them along: what is kept here counts
+  return each(doc, ({ davRaw, davBase, ...t }) => ({ ...t, ...(from.get(t.id) ?? (davRaw ? { davRaw, davBase } : {})) }));
+}
+
 /** A calendar object taken out of a list (a subtask from its task). */
 export function removeUid(doc, uid) {
   const at = findUid(doc, uid);

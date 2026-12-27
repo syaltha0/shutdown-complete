@@ -60,6 +60,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Task lists synced with other apps are sent to the browser and the phone without the
+  form they have there, less than half the size, and may grow eight times as large
+  before the planner refuses to save them.
 - A task list renamed here is renamed in a linked Nextcloud too, and the other way
   round; a name with `&` arrives there whole.
 - Task lists can be violet, their colours are easier to tell apart, and a list

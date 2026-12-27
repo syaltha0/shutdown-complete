@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseTodo, regainRepeats, upsert, taskIcs, stepIcs } from '../src/vtodo.mjs';
+import { parseTodo, regainRepeats, upsert, taskIcs, stepIcs, withOrigin, withoutOrigin } from '../src/vtodo.mjs';
 
 // Real Tasks.org export (calendar envelope added): https://github.com/tasks/tasks/issues/2158
 const fixture = readFileSync(new URL('./fixtures/tasks-org.ics', import.meta.url), 'utf8');
@@ -83,4 +83,21 @@ test('a task that lost its repeat to the zone beside it gets it back, with nothi
   assert.equal(regainRepeats(doc), doc, 'once');
   const own = { items: [{ ...t, repeat: undefined }] };
   assert.equal(regainRepeats(own), own, 'a repeat taken away here stays away');
+});
+
+test('what came with a task from another app stays on the server and goes back with it', () => {
+  const take = (doc, name, raw) => upsert(doc, 'inbox', name, raw, '2026-11-13').doc;
+  let doc = take({ items: [] }, 'opaque.ics', wrap('X-OTHER:keep\nDUE;VALUE=DATE:20261130'));
+  doc = take(doc, 'step.ics', wrap('RELATED-TO;RELTYPE=PARENT:opaque\nX-STEP:keep').replace('UID:opaque', 'UID:step'));
+  doc = { ...doc, trash: [{ item: { ...doc.items[0], id: 'gone' }, deletedAt: '2026-11-12T00:00:00Z' }] };
+  const page = withoutOrigin(doc);
+  assert(!/davRaw|davBase/.test(JSON.stringify(page)));
+  assert.deepEqual(withOrigin(page, doc), doc, 'saved as it was, nothing changes');
+  const edited = { ...page, items: [{ ...page.items[0], text: 'Renamed' }, { id: 'new', text: 'New', done: false }, page.trash[0].item], trash: [] };
+  const kept = withOrigin(edited, doc);
+  assert.match(taskIcs(kept.items[0]), /SUMMARY:Renamed/); assert.match(taskIcs(kept.items[0]), /X-OTHER:keep/);
+  assert.match(stepIcs(kept.items[0].steps[0], kept.items[0]), /X-STEP:keep/);
+  assert.equal(kept.items[1].davRaw, undefined);
+  assert.equal(kept.items[2].davRaw, doc.trash[0].item.davRaw, 'brought back from the trash');
+  assert.deepEqual(withOrigin({ ...doc, items: [{ ...doc.items[0], davRaw: 'old' }] }, doc).items[0], doc.items[0], 'an app from before may still send it');
 });

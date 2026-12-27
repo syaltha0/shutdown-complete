@@ -66,6 +66,7 @@ const MB = 1024 * 1024;
 const bodyLimitFor = (path) => {
   if (path === '/api/admin/backups/upload') return 0;
   if (path === '/api/import') return 16 * MB;
+  if (path === '/api/doc/inbox') return 6 * MB;
   if (path === '/api/schedule/ics') return 6 * MB;
   if (path.startsWith('/dav/')) return 1 * MB;
   if (path.startsWith('/api/')) return 1 * MB;

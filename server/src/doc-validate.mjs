@@ -1,6 +1,8 @@
 import { completeEmptyDay, DocumentFormatError, upgradeDocument } from './migrate-docs.mjs';
 
 const MAX_DOCUMENT_CHARS = 512 * 1024;
+// the task lists hold every task ever done, and here also the objects tasks came in from other apps as (vtodo.mjs)
+const MAX_INBOX_CHARS = 4 * 1024 * 1024;
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const string = (value) => typeof value === 'string';
 const number = Number.isFinite;
@@ -109,7 +111,7 @@ export function validateDocument(key, value, fmt) {
     if (type === 'day') upgraded.value = completeEmptyDay(upgraded.value);
     const json = JSON.stringify(upgraded.value);
     // counted in UTF-16 units as before, so documents with non-ASCII text keep the same allowance
-    if (json !== undefined && json.length > MAX_DOCUMENT_CHARS) {
+    if (json !== undefined && json.length > (type === 'inbox' ? MAX_INBOX_CHARS : MAX_DOCUMENT_CHARS)) {
       throw new DocumentValidationError('Document too large', 413);
     }
     if (!validators[type](upgraded.value)) throw new DocumentValidationError(`Invalid document shape: ${key}`);

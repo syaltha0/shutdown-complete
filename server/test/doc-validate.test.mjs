@@ -148,7 +148,8 @@ test('mixed imports roll back updates, inserts and optimistic versions', () => {
   for (const [rejected, status] of [
     [{ key: 'inbox', value: { items: {} } }, 400],
     [{ key: 'inbox', value: { items: [] }, fmt: 2 }, 400],
-    [{ key: 'inbox', value: { items: [], extra: 'é'.repeat(530_000) } }, 413],
+    [{ key: 'inbox', value: { items: [], extra: 'é'.repeat(4_200_000) } }, 413],
+    [{ key: 'month:2026-11', value: { goals: [], notes: 'é'.repeat(530_000) } }, 413],
   ]) {
     assert.throws(() => db.docs.importAll(user, [
       { key: 'settings', value: { ritual: [], extra: true } }, { key: dayKey, value: day }, rejected,

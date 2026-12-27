@@ -20,6 +20,7 @@ import { socialRoutes } from './social.mjs';
 import { teamRoutes } from './teams.mjs';
 import { davRoutes } from './caldav.mjs';
 import { davSync } from './davsync.mjs';
+import { withOrigin, withoutOrigin } from './vtodo.mjs';
 import { applyPendingRestore, backups } from './backup.mjs';
 import { review, WEEK, weeklyMails } from './weekly.mjs';
 import { appOrigin as APP_URL, mailEnabled, sendMail } from './mail.mjs';
@@ -421,12 +422,15 @@ app.get('/api/search', (c) => {
   return c.json(search(db, uid(c), q, c.req.query('limit')));
 });
 
+/** A document as the pages and apps get it: the task lists without what only the sync with other apps reads. */
+const sent = (doc) => (doc?.key === 'inbox' ? { ...doc, value: withoutOrigin(doc.value) } : doc);
+
 app.get('/api/doc/:key', (c) => {
   const key = c.req.param('key');
   const team = TEAM_KEY.exec(key);
   if (team) return db.teams.role(team[1], uid(c)) ? c.json(db.teams.doc(team[1])) : fail(c, 'not-a-member', 404);
   if (!KEY.test(key)) return fail(c, 'Unknown key');
-  return c.json(db.docs.get(uid(c), key) ?? { key, value: null, version: 0, updatedAt: null });
+  return c.json(sent(db.docs.get(uid(c), key)) ?? { key, value: null, version: 0, updatedAt: null });
 });
 
 app.put('/api/doc/:key', async (c) => {
@@ -448,18 +452,19 @@ app.put('/api/doc/:key', async (c) => {
     if (res.conflict) return c.json({ error: 'Changed by someone else', current: res.conflict }, 409);
     return c.json(res.doc);
   }
+  if (key === 'inbox') value = withOrigin(value, db.docs.get(uid(c), key)?.value); // the version makes sure it is the one written over
   const res = db.docs.put(uid(c), key, value, b.version, fmt);
-  if (res.conflict) return c.json({ error: 'Changed on another device', current: res.conflict }, 409);
+  if (res.conflict) return c.json({ error: 'Changed on another device', current: sent(res.conflict) }, 409);
   if (key === 'inbox') syncer.schedule(uid(c)); else if (key === 'settings' || key.startsWith('day:')) syncer.schedule(uid(c), 'days');
   // a focus timer or the notification choices changed: send what is due and plan the push for the new end time
   if (key === 'settings' || key.startsWith('day:')) void push.refresh(uid(c)).catch(() => {});
-  return c.json(res.doc);
+  return c.json(sent(res.doc));
 });
 
 app.get('/api/docs', (c) => {
   const from = c.req.query('from') || '', to = c.req.query('to') || '';
   if (!from || !to || from.split(':')[0] !== to.split(':')[0]) return fail(c, 'Expected from and to of one kind');
-  return c.json(db.docs.rangeForResponse(uid(c), from, to));
+  return c.json(db.docs.rangeForResponse(uid(c), from, to).map(sent));
 });
 
 app.get('/api/export', (c) => {
