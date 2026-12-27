@@ -49,7 +49,7 @@ export function Agenda({ date }: {date: string}) {
     if (t.repeat && s.src === 'inbox') {
       const p = rollOn(t);
       void patchTask(s, p);
-      offerUndo(T.tkNext(t.text, p.due ?? p.start ?? ''), () => { void patchTask(s, { repeat: t.repeat, due: t.due, start: t.start, percent: t.percent, steps: t.steps, doneCount: t.doneCount, lastDone: t.lastDone, done: false, doneAt: undefined }); });
+      offerUndo(T.tkNext(t.text, p.due ?? p.start ?? ''), () => { void patchTask(s, { repeat: t.repeat, due: t.due, start: t.start, percent: t.percent, steps: t.steps, doneCount: t.doneCount, lastDone: t.lastDone, deferCount: t.deferCount, done: false, doneAt: undefined }); });
       return;
     }
     void patchTask(s, { done: true, doneAt: today() });

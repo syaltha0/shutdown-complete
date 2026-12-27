@@ -1,3 +1,4 @@
+import { typing } from '../lib/typing';
 import { foldSearch } from '../../../server/src/search-text.mjs';
 import { OverlayDialog } from './OverlayDialog';
 import { IconX } from './Icons';
@@ -17,7 +18,6 @@ import { prefersMotion } from '../lib/motion';
 export const SHORTCUT = 'sc:shortcut';
 export type ShortcutAction = 'new-block' | 'revise';
 
-const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 
 export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
   const T = useT(), K = T.keys;

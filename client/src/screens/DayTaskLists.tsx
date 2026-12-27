@@ -21,7 +21,7 @@ const forDay = (t: Item): Item => ({ id: uid(), text: t.text, done: false, ...(t
 export async function toDay(items: Item[], date: string, T?: import('../lib/words/en').Words) {
   items = items.filter(isOpen);
   if (!items.length) return [];
-  if(T){const candidates=items.filter(t=>postponed(t,t.due,date));if(candidates.length){const r=await decideMoves(candidates,T);if(!r)return [];await updateKey<InboxDoc>('inbox',emptyInbox,b=>({...trashTasks(b,r.deleted.map(t=>t.id)),items:b.items.map(t=>r.back.find(x=>x.id===t.id)??t)}));items=[...items.filter(t=>!candidates.includes(t)),...r.moving];}}
+  if(T){const candidates=items.filter(t=>postponed(t, { due: date }));if(candidates.length){const r=await decideMoves(candidates,T);if(!r)return [];await updateKey<InboxDoc>('inbox',emptyInbox,b=>({...trashTasks(b,r.deleted.map(t=>t.id)),items:b.items.map(t=>r.back.find(x=>x.id===t.id)??t)}));items=[...items.filter(t=>!candidates.includes(t)),...r.moving];}}
 
   const copies = items.map(forDay);
   await updateKey<DayDoc>(`day:${date}`, emptyDay, (d) => ({ ...d, tasks: [...d.tasks, ...copies] }));

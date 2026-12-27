@@ -174,7 +174,7 @@ function ListedMeta({ item, inbox }: { item: Item; inbox: InboxDoc }) {
   const T = useT();
   const list = listsOf(inbox, T).find(x => x.id === listOf(item));
   const late = item.due && item.due < today() ? Math.round((parseISODate(today()).getTime() - parseISODate(item.due).getTime()) / 86400000) : 0;
-  return <small className="muted"> ? {list?.name}{late > 0 && <> ? {T.unifiedOverdue(late)}</>}</small>;
+  return <small className="muted"> · {list?.name}{late > 0 && <> · {T.unifiedOverdue(late)}</>}</small>;
 }
 export function ListedRows({ items, inbox, update, onGrab, onSchedule }: {
   items: Item[]; inbox: InboxDoc; update: (fn: (doc: InboxDoc) => InboxDoc) => void;

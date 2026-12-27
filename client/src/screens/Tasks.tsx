@@ -1,3 +1,4 @@
+import { typing } from '../lib/typing';
 import {  OverlayDialog } from '../components/OverlayDialog';
 import { RoundAction } from '../components/overview/RoundAction';
 import { confirmAction } from '../components/ConfirmDialog';
@@ -165,7 +166,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target;
-      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || (el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)))) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || typing(el)) return;
       if (document.querySelector('dialog[open], .more-sheet, .tour, .kb-pop')) return;
       if (e.key === 'n' && addInput.current) { e.preventDefault(); addInput.current.focus(); }
       else if (e.key === '/') { e.preventDefault(); searchInput.current?.focus(); }
@@ -177,7 +178,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
 
   const set = async (id: string, p: Partial<Item>) => {
     const t = items.find(x => x.id === id);
-    if (t && postponed(t, t.due, p.due)) {
+    if (t && postponed(t, p)) {
       const result = await decideMoves([{...t,...p}], T); if (!result) return;
       update(b => ({...trashTasks(b, result.deleted.map(x=>x.id)),items:b.items.flatMap(x=>x.id===id?[...result.moving,...result.back]:[x])})); return;
     }
@@ -243,7 +244,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
       set(t.id, p);
       // the last time of a rule that ends: done for good
       offerUndo(p.done ? T.tkSeriesDone(t.text) : T.tkNext(t.text, shortDate(p.due ?? p.start!)),
-        () => set(t.id, { repeat: t.repeat, due: t.due, start: t.start, percent: t.percent, steps: t.steps, doneCount: t.doneCount, lastDone: t.lastDone, done: false, doneAt: undefined }));
+        () => set(t.id, { repeat: t.repeat, due: t.due, start: t.start, percent: t.percent, steps: t.steps, doneCount: t.doneCount, lastDone: t.lastDone, deferCount: t.deferCount, done: false, doneAt: undefined }));
       return;
     }
     animateTick(t, { done: true });
@@ -452,7 +453,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   /** One change to every picked task (null = deleted), undone together. */
   const bulk = async (change: (t: Item) => Partial<Item> | null, message: string) => {
     const before = picked;
-    const dated = before.filter(t=>postponed(t,t.due,change(t)?.due));
+    const dated = before.filter(t=>postponed(t, change(t)));
     if(dated.length){const r=await decideMoves(dated.map(t=>({...t,...change(t)})),T);if(!r)return;const changed=[...r.moving,...r.back];update(b=>({...trashTasks(b,r.deleted.map(t=>t.id)),items:b.items.flatMap(t=>dated.some(x=>x.id===t.id)?changed.filter(x=>x.id===t.id):before.some(x=>x.id===t.id)?[{...t,...change(t)}]:[t])}));setSel(new Set());return;}
     const ids = new Set(before.map((t) => t.id));
     update((b) => ({ ...trashTasks(b, before.filter((t) => change(t) === null).map((t) => t.id)), items: b.items.flatMap((x) => { if (!ids.has(x.id)) return [x]; const p = change(x); return p ? [{ ...x, ...p }] : []; }) }));
@@ -897,7 +898,7 @@ function DayTaskDetail({ date }: { date: string }) {
   const id = new URLSearchParams(location.search).get('task');
   const task = day?.tasks.find(t => t.id === id);
   const set = async (p: Partial<Item>) => {
-    if(task && postponed(task,task.due,p.due)){
+    if(task && postponed(task, p)){
       const r=await decideMoves([{...task,...p}],T);if(!r)return;
       if(r.back.length||r.deleted.length)await updateKey<InboxDoc>('inbox',emptyInbox,b=>({...b,items:[...b.items,...r.back],trash:[...(b.trash??[]),...r.deleted.map(item=>({item,deletedAt:new Date().toISOString()}))]}));
       update(d=>({...d,tasks:d.tasks.flatMap(t=>t.id===id?r.moving:[t])}));return;

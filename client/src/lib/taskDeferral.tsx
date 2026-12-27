@@ -4,7 +4,8 @@ import { OverlayDialog } from '../components/OverlayDialog';
 import { uid, type Item } from './model';
 import type { Words } from './words/en';
 
-export const postponed = (_t: Item, from?: string, to?: string) => !!from && !!to && to > from;
+/** Whether a change puts a task off. A repeating task moves its date on when it is done (`lastDone`): that is no postponing. */
+export const postponed = (t: Item, change?: Partial<Item> | null) => !!t.due && !!change?.due && change.due > t.due && !change.lastDone;
 export const deferred = (t: Item): Item => ({ ...t, deferCount: (t.deferCount ?? 0) + 1 });
 
 type Moves = { moving: Item[]; back: Item[]; deleted: Item[] };

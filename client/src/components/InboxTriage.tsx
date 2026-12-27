@@ -1,3 +1,4 @@
+import { typing } from '../lib/typing';
 import { ProseArea } from './ProseArea';
 import { useEffect, useRef, useState } from 'react';
 import { addDays, shortDate, today } from '../lib/dates';
@@ -83,7 +84,7 @@ export function InboxTriage({ ids, items, lists, update, onPlan, onRemove, onClo
       else onClose();
       return;
     }
-    if (el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
+    if (typing(el)) return;
     if (finished || !t) return;
     const k = e.key.toLowerCase();
     if (step === 'list') { const n = Number(k); if (n >= 1 && n <= lists.length) { e.preventDefault(); move(lists[n - 1]); } return; }

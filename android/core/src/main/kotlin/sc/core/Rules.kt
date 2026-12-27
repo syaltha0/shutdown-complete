@@ -72,6 +72,7 @@ fun rollOn(t: JsonObject, now: String): Map<String, Any?> {
     return buildMap {
         put("repeat", r)
         put("percent", null)
+        put("deferCount", null)
         put("doneCount", count)
         put("lastDone", now)
         put("steps", (t["steps"] as? JsonArray)?.let { t.rows("steps").map { s -> s.with("done" to false) } })
