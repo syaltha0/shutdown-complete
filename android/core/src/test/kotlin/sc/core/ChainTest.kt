@@ -56,6 +56,12 @@ class ChainTest {
         assertNull(forDay(obj("id" to "x", "text" to "Once", "done" to false)).child("plannedRepeat"))
     }
 
+    @Test fun aTaskPutOnADayKeepsWhatIsWrittenOnIt() {
+        val task = obj("id" to "t", "text" to "Bank", "done" to false, "notes" to "Room 12", "tags" to listOf("a"), "priority" to 5, "spent" to 20, "someday" to true, "steps" to listOf(obj("id" to "s", "text" to "S", "done" to true)))
+        val copy = forDay(task)
+        assertEquals(listOf("Room 12", 5, 20, true, false), listOf(copy.str("notes"), copy.int("priority"), copy.int("spent"), copy.rows("steps").single().flag("done"), copy.flag("someday")))
+    }
+
     @Test fun aDayHasOneCopyOfAPlansItem() {
         val today = listOf(todo("d3", w to "p"))
         assertTrue(alreadyOn(today, todo("d2", w to "p")))

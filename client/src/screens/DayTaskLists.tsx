@@ -11,8 +11,14 @@ import { daysTo, isActive, isOpen, listOf, listsOf, plannedAmong, sortTasks } fr
 import { trashTasks } from '../lib/taskTrash';
 import { updateKey, useDoc } from '../lib/useDoc';
 
-/** What a day's task list gets of a task: the task without what only the lists need. */
-const forDay = (t: Item): Item => ({ id: uid(), text: t.text, done: false, ...(t.privacy && t.privacy !== 'PUBLIC' ? { privacy: t.privacy } : {}), list: t.list, waiting: t.waiting, waitingNote: t.waitingNote, review: t.review, deferCount: t.deferCount, due: t.due, dueTime: t.dueTime, remind: t.remind, estimate: t.estimate, steps: t.steps?.map((s) => ({ ...s, done: false })), card: t.card, plannedRepeat: t.repeat ? { id: t.id, due: t.due, start: t.start, doneCount: t.doneCount ?? 0 } : undefined });
+/** What only the lists need: their order and shelf, the rule it comes back by, and its form in the apps they sync with. */
+const LISTS_ONLY = new Set(['id', 'pinned', 'sortOrder', 'someday', 'after', 'cancelled', 'repeat', 'doneCount', 'lastDone', 'doneAt', 'href', 'davRaw', 'davBase']);
+/** What a day gets of a task: all that is written on it, as a one-off leaves the lists. A repeating one stays there and the copy remembers which date it is. */
+const forDay = (t: Item): Item => {
+  const own = Object.fromEntries(Object.entries(t).filter(([k, v]) => v !== undefined && !LISTS_ONLY.has(k) && !(t.repeat && (k === 'spent' || k === 'percent')))) as unknown as Item;
+  return { ...own, id: uid(), done: false, ...(t.steps ? { steps: t.steps.map((s) => ({ id: s.id, text: s.text, done: !t.repeat && s.done })) } : {}),
+    ...(t.repeat ? { plannedRepeat: { id: t.id, due: t.due, start: t.start, doneCount: t.doneCount ?? 0 } } : {}) };
+};
 
 /**
  * Tasks put on a day: a one-off task moves there (it leaves the lists); a repeating one is copied and comes back on

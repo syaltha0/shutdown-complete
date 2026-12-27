@@ -83,6 +83,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A task put on a day keeps its notes, tags, priority, link, place and the steps
+  already done; they were lost, as the task leaves the lists.
 - Ctrl+Z and the single-key shortcuts work right after ticking something; the tick
   box had taken the keyboard.
 - The tasks of the lists on the overview's Today card show their list after a dot

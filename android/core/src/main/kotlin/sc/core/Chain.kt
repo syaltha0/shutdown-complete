@@ -68,11 +68,11 @@ fun plannedAmong(tasks: List<JsonObject>, t: JsonObject): Boolean = t.child("rep
 
 private val DAY_FIELDS = setOf(
     "text", "privacy", "list", "waiting", "waitingNote", "review", "deferCount", "due", "dueTime", "remind", "estimate", "priority",
-    "tags", "notes", "steps", "url", "location", "someday", "card",
+    "tags", "notes", "steps", "url", "location", "card", "start", "created",
 )
 /** What a day keeps of a task from the lists; a repeating one remembers which of its dates this is. */
-fun forDay(t: JsonObject): JsonObject = JsonObject(t.filterKeys { it in DAY_FIELDS }).with(
+fun forDay(t: JsonObject): JsonObject = JsonObject(t.filterKeys { it in DAY_FIELDS || t.child("repeat") == null && it in setOf("spent", "percent") }).with(
     "id" to uid(), "done" to false,
-    "steps" to t.rows("steps").map { it.with("done" to false) }.ifEmpty { null },
+    "steps" to t.rows("steps").map { if (t.child("repeat") == null) it else it.with("done" to false) }.ifEmpty { null },
     "plannedRepeat" to if (t.child("repeat") == null) null else obj("id" to t.id, "due" to t.str("due"), "start" to t.str("start"), "doneCount" to (t.int("doneCount") ?: 0)),
 )
