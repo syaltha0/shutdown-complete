@@ -174,7 +174,7 @@ class Hours(settings: JsonObject, day: Doc) {
     daysOff(s, date).forEach { e -> Muted("${stringResource(R.string.w_dayOff_title)}${e.str("label")?.ifEmpty { null }?.let { ": $it" }.orEmpty()}", Modifier.padding(start = 4.dp, bottom = 12.dp)) }
     if (date == today) {
         val week = ui.thisWeek
-        val review = (s.int("reviewDay") ?: Math.floorMod(ui.weekStart + 6, 7)) == today.date().dayOfWeek.value % 7
+        val review = reviewDue(s, ui.weekStart, today)
         if (review) Once("review-$today") { close -> Text(stringResource(R.string.w_review_prompt)); Row(Modifier.padding(top = 10.dp)) { Primary(stringResource(R.string.w_review_open), { ui.go("review/$week") }); Quiet(stringResource(R.string.w_weekPlan_later), close, color = ink.muted) } }
         if (weekdayOf(today) <= 1 && ui.planner.doc("week:$week")?.str("plannedAt") == null) Once("weekplan-$week") { close -> Text(stringResource(R.string.w_weekPlan_nudge)); Row(Modifier.padding(top = 10.dp)) { Primary(stringResource(R.string.w_weekPlan_start), { ui.go("plan/$week") }); Quiet(stringResource(R.string.w_weekPlan_later), close, color = ink.muted) } }
         Carry(ui, today)

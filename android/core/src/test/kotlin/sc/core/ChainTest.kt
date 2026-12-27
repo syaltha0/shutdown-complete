@@ -130,4 +130,13 @@ class ChainTest {
         assertEquals(listOf("chapter two", "chapter two", null), blocks.map { findResumeNote(noted, it) })
         assertNull(findResumeNote(setResumeNote(noted, "a", " "), blocks[1]))
     }
+
+    @Test fun aNewPlannerIsNotAskedToReviewItsWeek() {
+        val sunday = "2026-12-27"
+        assertTrue(reviewDue(obj(), 1, sunday))
+        assertFalse(reviewDue(obj(), 1, "2026-12-26"))
+        assertFalse(reviewDue(obj("setupAt" to "2026-12-25"), 1, sunday))
+        assertTrue(reviewDue(obj("setupAt" to "2026-12-24"), 1, sunday))
+        assertTrue(reviewDue(obj("reviewDay" to 5), 1, "2026-12-25"))
+    }
 }

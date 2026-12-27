@@ -72,7 +72,7 @@ private fun layoutOf(settings: JsonObject): List<JsonObject> = settings.child("h
         Menu(stringResource(R.string.w_dayActions), listOf(stringResource(R.string.w_homeEdit_customize) to { editing = true }, stringResource(R.string.w_nav_settings) to { ui.go("settings") }), tint = ink.text)
     }) {
         if (ui.planner.pending > 0 && ui.planner.link == Link.Offline) Small(pluralStringResource(R.plurals.w_serverDown, ui.planner.pending, ui.planner.pending), Modifier.padding(start = 4.dp, bottom = 10.dp))
-        val reviewDay = (ui.settings.int("reviewDay") ?: Math.floorMod(ui.weekStart + 6, 7)) == today.date().dayOfWeek.value % 7
+        val reviewDay = reviewDue(ui.settings, ui.weekStart, today)
         if (reviewDay) Once("review-$today") { close -> Text(stringResource(R.string.w_review_prompt)); Row(Modifier.padding(top = 10.dp)) { Primary(stringResource(R.string.w_review_open), { ui.go("review/${ui.thisWeek}") }); Quiet(stringResource(R.string.w_weekPlan_later), close, color = ink.muted) } }
         if (cards.isEmpty()) Card { Empty(stringResource(R.string.w_homeEdit_empty), stringResource(R.string.w_homeEdit_customize)) { editing = true } }
         // small cards that follow each other share a row

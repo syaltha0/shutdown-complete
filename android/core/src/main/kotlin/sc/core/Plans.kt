@@ -164,3 +164,7 @@ fun dayCapacity(day: Doc, events: List<Pair<Int, Int>>, settings: JsonObject, fr
     check(deep.size + other.size == blocks.size)
     return DayCapacity(maxOf(0, r1 - lo), fixed, planned, open.sumOf { it.int("estimate") ?: 0 }, open.count { it.int("estimate") == null })
 }
+
+/** The day the week is looked back at; who has only just set the planner up has no week behind them yet. */
+fun reviewDue(settings: JsonObject, weekStart: Int, today: String): Boolean =
+    (settings.int("reviewDay") ?: Math.floorMod(weekStart + 6, 7)) == today.date().dayOfWeek.value % 7 && settings.str("setupAt").let { it == null || today >= addDays(it, 3) }
