@@ -4,12 +4,12 @@ import { CalendarView } from '../components/CalendarView';
 import { DocNotice } from '../components/Common';
 import { RoundAction } from '../components/overview/RoundAction';
 import { eventUid, useCalendar } from '../lib/calendar';
-import { addDays, clock, duration, longDate, monthOf, rangeLabel, today, weekdayShort } from '../lib/dates';
+import { addDays, clock, duration, longDate, monthOf, nowMinutes, rangeLabel, today, weekdayShort } from '../lib/dates';
 import { IconLeft, IconRight } from '../components/Icons';
 import { useT } from '../lib/i18n';
 import { activeColumn, emptyDay, emptyInbox, featureOn, type DayDoc, type Item, type Kind, type MonthDoc, type InboxDoc } from '../lib/model';
 import { cardDone } from '../lib/links';
-import { rollOn, tickOf } from '../lib/tasks';
+import { plannedAmong, rollOn, tickOf } from '../lib/tasks';
 import { offerUndo } from '../lib/undo';
 import { plannedDays } from '../lib/repeat';
 import { onLinkClick } from '../lib/router';
@@ -64,9 +64,9 @@ export function Agenda({ date }: {date: string}) {
     const planned = new Set(blocks.flatMap(b => b.source?.date === d ? [`${b.source.calendar}|${b.source.uid}`] : []));
     const entries: Entry[] = [
       ...blocks.map(b => ({text: b.label || T.untitledBlock, time: b.start, end: b.end, kind: b.kind})),
-      ...(calendar?.days[d] ?? []).filter(e => !planned.has(`${e.cal}|${eventUid(e)}`)).map(e => ({text: e.title, time: e.allDay ? undefined : e.start})),
-      ...(day?.tasks ?? []).filter(t => !t.due || t.due === d).map(t => ({text: t.text, done: t.done, task: true, source: {src: 'day' as const, date: d, item: t}})),
-      ...(featureOn(settings, 'inbox') ? inbox?.items ?? [] : []).filter(t => t.due === d).map(t => ({text: t.text, done: t.done, task: true, source: {src: 'inbox' as const, date: d, item: t}})),
+      ...(calendar?.days[d] ?? []).filter(e => !e.declined && !planned.has(`${e.cal}|${eventUid(e)}`)).map(e => ({text: e.title, ...(e.allDay ? {} : {time: e.start, end: e.end})})),
+      ...(day?.tasks ?? []).filter(t => !t.cancelled).map(t => ({text: t.text, done: t.done, task: true, source: {src: 'day' as const, date: d, item: t}})),
+      ...(featureOn(settings, 'inbox') ? inbox?.items ?? [] : []).filter(t => t.due === d && !t.cancelled && !plannedAmong(day?.tasks, t)).map(t => ({text: t.text, done: t.done, task: true, source: {src: 'inbox' as const, date: d, item: t}})),
       ...(months.docs?.get(`month:${monthOf(d)}`)?.dates ?? []).filter(t => t.date === d).map(t => ({text: t.text})),
       ...(featureOn(settings, 'exams') ? settings.exams ?? [] : []).filter(e => e.date === d).map(e => ({text: e.name})),
       ...(featureOn(settings, 'countdown') ? settings.countdowns ?? [] : []).filter(e => e.date === d || (e.yearly && e.date.slice(5) === d.slice(5))).map(e => ({text: e.name, time: e.time ?? undefined})),
@@ -104,7 +104,7 @@ export function Agenda({ date }: {date: string}) {
 function Day({ d, entries, tick }: { d: string; entries: Entry[]; tick: (s: Source) => void }) {
   const T = useT();
   const tasks = entries.filter(e => e.task), schedule = entries.filter(e => !e.task);
-  const now = new Date(), minute = now.getHours() * 60 + now.getMinutes();
+  const minute = nowMinutes();
   return <section className={`panel agenda-day${d === today() ? ' today' : ''}`}><h2><a href={`/day/${d}`} onClick={onLinkClick}>{longDate(d)}</a></h2>
     {!!tasks.length && <div className="agenda-task-group"><h3>{T.tasks}</h3><ul>{tasks.map((e,i) => <li key={i} className={`agenda-task${e.done ? ' done' : ''}`}>{e.source ? <label className="agenda-tick"><input type="checkbox" {...tickOf(T, e.source.item)} checked={!!e.done} aria-label={T.doneLabel(e.text)} onChange={() => tick(e.source!)} /><span>{e.text}</span></label> : e.text}</li>)}</ul></div>}
     {!!schedule.length && <ul>{schedule.map((e,i) => <li key={i} className={`agenda-entry${e.time == null ? ' untimed' : ''}${e.end != null && (d < today() || (d === today() && e.end <= minute)) ? ' is-past' : ''}`}>

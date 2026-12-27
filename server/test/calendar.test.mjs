@@ -189,3 +189,13 @@ test('a zone only the feed describes is read from there, also with a colon in it
   const kept = calendar('Turkiye', [...part('DAYLIGHT', '+0200', '+0300', '20160327T030000'), ...part('STANDARD', '+0300', '+0200', '20151108T040000'), ...part('STANDARD', '+0300', '+0300', '20160907T000000')]);
   assert.deepEqual(at(kept), [['2027-06-14', 6]]);
 });
+test('an invitation the person declined is left out, for one date or all of them', () => {
+  const event = (lines) => ['BEGIN:VEVENT', 'UID:x', 'DTEND:20270614T100000Z', ...lines, 'END:VEVENT'];
+  const said = (who, answer) => `ATTENDEE;CN="Doe: J";PARTSTAT=${answer}:mailto:${who}`;
+  const series = event(['DTSTART:20270614T090000Z', 'RRULE:FREQ=DAILY;COUNT=3', said('Me@example.test', 'ACCEPTED'), said('other@example.test', 'DECLINED')]);
+  const once = event(['RECURRENCE-ID:20270615T090000Z', 'DTSTART:20270615T090000Z', said('Me@example.test', 'DECLINED')]);
+  const days = (events, mine) => Object.keys(eventsBetween(parseFeed(['BEGIN:VCALENDAR', ...events, 'END:VCALENDAR'].join('\r\n')), '2027-06-14', '2027-06-16', 'UTC', undefined, mine));
+  assert.deepEqual(days([...series, ...once], ['me@example.test']).sort(), ['2027-06-14', '2027-06-16']);
+  assert.equal(days([...series, ...once], ['someone@example.test']).length, 3);
+  assert.deepEqual(days(series, ['other@example.test']), []);
+});

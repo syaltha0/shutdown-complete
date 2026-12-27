@@ -346,8 +346,9 @@ app.get('/api/calendar', async (c) => {
   const settings = db.docs.get(uid(c), 'settings')?.value || {};
   const cals = (Array.isArray(settings.calendars) ? settings.calendars : []).filter((x) => x && x.url).slice(0, 10);
   const days = {}, errors = [], cloud = [];
+  const mine = [c.get('me').user.email, db.davLinks.get(uid(c))?.username ?? ''].map((x) => x.toLowerCase());
   const add = (feed, cal) => {
-    for (const [date, list] of Object.entries(eventsBetween(feed, from, to, validZone(tz) ? tz : 'UTC'))) for (const e of list) (days[date] ||= []).push({ ...e, ...cal });
+    for (const [date, list] of Object.entries(eventsBetween(feed, from, to, validZone(tz) ? tz : 'UTC', undefined, mine))) for (const e of list) (days[date] ||= []).push({ ...e, ...cal });
   };
   await Promise.all([...cals.map(async (cal) => {
     try { add(await loadFeed(cal.url), { cal: cal.id }); } catch (e) { errors.push({ id: cal.id, error: e.code || 'unreachable' }); }

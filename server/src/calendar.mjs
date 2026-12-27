@@ -198,6 +198,8 @@ export function parseFeed(text) {
       if (params.RANGE) ev.recurrenceRange = params.RANGE.trim().toUpperCase();
     }
     else if (name === 'STATUS') ev.cancelled = value.trim().toUpperCase() === 'CANCELLED';
+    // who said no: an invitation the person declined is no plan of theirs
+    else if (name === 'ATTENDEE') { if (params.PARTSTAT?.toUpperCase() === 'DECLINED') (ev.declined ||= []).push(value.trim().replace(/^mailto:/i, '').toLowerCase()); }
     else if (name === 'TRANSP') ev.free = value.trim().toUpperCase() === 'TRANSPARENT';
   }
   return events;
@@ -292,9 +294,11 @@ function eventLengthMs(ev, viewerTz) {
 
 /**
  * The events between two dates (inclusive), in the viewer's zone, split by day:
- * { 'YYYY-MM-DD': [{ title, start, end, allDay }] } with start/end in minutes of that day.
+ * { 'YYYY-MM-DD': [{ title, start, end, allDay }] } with start/end in minutes of that day. What one of `mine` (the
+ * person's own addresses) declined is left out.
  */
-export function eventsBetween(feed, from, to, viewerTz, onInstance) {
+export function eventsBetween(feed, from, to, viewerTz, onInstance, mine = []) {
+  const declined = (ev) => !!ev.declined?.some((who) => mine.includes(who));
   const out = {};
   const put = (date, e) => { (out[date] ||= []).push(e); };
   const fromMs = Date.parse(`${from}T00:00:00Z`) - DAY, toMs = Date.parse(`${to}T23:59:59Z`) + DAY;
@@ -365,7 +369,7 @@ export function eventsBetween(feed, from, to, viewerTz, onInstance) {
     if (ev.recurrenceRange && ev.recurrenceRange !== 'THISANDFUTURE') continue;
     // THISANDFUTURE overrides are applied via their master series (unless orphaned)
     if (ev.recurrenceRange === 'THISANDFUTURE' && ev.uid && masterUids.has(ev.uid)) continue;
-    if (ev.cancelled || ev.free || !ev.start) continue;
+    if (ev.cancelled || ev.free || !ev.start || (ev.recurrenceId && declined(ev))) continue;
 
     const masterTz = ev.start.allDay ? null : ev.start.tz || viewerTz;
     const baseLengthMs = eventLengthMs(ev, viewerTz);
@@ -391,9 +395,9 @@ export function eventsBetween(feed, from, to, viewerTz, onInstance) {
         for (const f of futures) if (f.recWall <= t) activeFuture = f;
       }
       if (activeFuture) {
-        if (activeFuture.ev.cancelled || activeFuture.ev.free) continue;
+        if (activeFuture.ev.cancelled || activeFuture.ev.free || declined(activeFuture.ev)) continue;
         emitInstance(activeFuture.ev, t + activeFuture.deltaWall, activeFuture.lengthMs, ev);
-      } else {
+      } else if (!declined(ev)) {
         emitInstance(ev, t, baseLengthMs, null);
       }
     }
