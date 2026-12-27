@@ -198,6 +198,19 @@ test('Scoped task API (/api/v1/tasks)', { timeout: 30_000 }, async (t) => {
   assert.equal(milk.done, false);
   assert.equal(inboxDoc.body.value.lists.find((l) => l.id === milk.list)?.name, 'Errands');
   assert.equal(milk.created, new Date(milk.created).toISOString());
+  // a list is found by its name in Turkish capitals too
+  const lists = [];
+  for (const list of ['İş', 'iş']) {
+    const res = await fetch(`${server.url}/api/v1/tasks`, { method: 'POST', headers: { authorization: `Bearer ${captureToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ text: `Turkish ${list}`, list }) });
+    assert.equal(res.status, 201);
+    const { id } = await res.json();
+    const inbox = (await server.api.call('/api/doc/inbox')).body.value;
+    lists.push(inbox.items.find((t) => t.id === id).list);
+    // leave the account as it was
+    const cur = (await server.api.call('/api/doc/inbox')).body;
+    await server.api.call('/api/doc/inbox', { value: { ...cur.value, items: cur.value.items.filter((t) => t.id !== id) }, version: cur.version }, 'PUT');
+  }
+  assert.equal(lists[0], lists[1]);
   assert.equal(Object.hasOwn(milk, 'createdAt'), false);
   const older = { id: 'older', text: 'Older task', created: '2000-01-01T00:00:00.000Z' };
   assert.deepEqual(sortTasks([older, milk], 'created').map((item) => item.id), [milk.id, older.id]);

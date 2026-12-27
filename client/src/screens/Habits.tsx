@@ -1,3 +1,4 @@
+import { foldSearch } from '../../../server/src/search-text.mjs';
 import { amount as numText } from '../lib/numbers';
 import { containOverlayTab } from '../components/OverlayDialog';
 import { MenuButton } from '../components/SettingRow';
@@ -144,10 +145,10 @@ export function Habits({ id }: { id: string }) {
   const recent = displayWeekDays(displayWeekOf(t));
   const todayProgress = docs ? habitsToday(habits, t, get) : null;
   const todayRate = todayProgress?.list.length ? todayProgress.done / todayProgress.list.length * 100 : 0;
-  const dueNow = docs ? habits.filter(h => habitDue(h,t,get)) : [], search = query.trim().toLowerCase();
+  const dueNow = docs ? habits.filter(h => habitDue(h,t,get)) : [], search = foldSearch(query.trim());
   const inSlot = (h: MetricDef) => slotFilter === 'all' || h.slot === slotFilter;
   const slotCount = (slot: 'all' | Slot) => habits.filter(h => slot === 'all' || h.slot === slot).length;
-  const shown = habits.filter(h => inSlot(h) && (filter === 'all' || !docs || habitDue(h,t,get) || held.has(h.id)) && (!search || h.name.toLowerCase().includes(search)));
+  const shown = habits.filter(h => inSlot(h) && (filter === 'all' || !docs || habitDue(h,t,get) || held.has(h.id)) && (!search || foldSearch(h.name).includes(search)));
   const sections = habits.some(h => h.slot) ? [...SLOTS, undefined as Slot | undefined].map(slot => ({slot, items: shown.filter(h => h.slot === slot)})).filter(x => x.items.length) : [{slot: undefined as Slot | undefined, items: shown}];
   const miniWeeks = Array.from({length:12},(_,i) => shift(recent[0],(i-11)*7));
   const nextHabit = dueNow[0];

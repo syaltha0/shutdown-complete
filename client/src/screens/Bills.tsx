@@ -1,3 +1,4 @@
+import { foldSearch } from '../../../server/src/search-text.mjs';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { confirmAction } from '../components/ConfirmDialog';
 import { IconArchive, IconCaret, IconOk, IconSearch, IconX, IconLeft, IconPencil, IconPlus, IconRight, IconTrash, IconUnarchive } from '../components/Icons';
@@ -22,7 +23,6 @@ const cycles = ['weekly', 'monthly', 'quarterly', 'yearly'] as const;
 const kinds = ['bill', 'subscription'] as const;
 type BillFields = Omit<Bill, 'id' | 'paid' | 'archived'>;
 
-const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
 const scopes = ['all', 'bill', 'subscription', 'archive'] as const;
 
 function CurrencyPicker({ currency, select, close }: {
@@ -37,8 +37,8 @@ function CurrencyPicker({ currency, select, close }: {
     return [...new Set([currency, 'TRY', 'EUR', 'USD', 'GBP', ...currencies])]
       .map(code => ({ code, name: display.of(code) ?? code }));
   }, [currency, locale]);
-  const term = normalize(query.trim());
-  const matches = names.filter(({ code, name }) => normalize(code + ' ' + name).includes(term));
+  const term = foldSearch(query.trim());
+  const matches = names.filter(({ code, name }) => foldSearch(code + ' ' + name).includes(term));
   return <OverlayDialog title={w.currency} onClose={close} className="currency-picker">
     <div className="currency-query">
       <IconSearch />
@@ -229,11 +229,11 @@ export function Bills() {
   const format = useMemo(() => new Intl.NumberFormat(t.locale, { style: 'currency', currency }).format, [t.locale, currency]);
   const cutoff = paymentCutoff(today);
   const items = value?.items ?? [];
-  const term = normalize(query.trim());
+  const term = foldSearch(query.trim());
   const managed = items.filter(bill => {
     if (scope === 'archive' && !bill.archived) return false;
     if ((scope === 'bill' || scope === 'subscription') && (bill.archived || bill.kind !== scope)) return false;
-    return !term || normalize(bill.name + ' ' + (bill.note ?? '')).includes(term);
+    return !term || foldSearch(bill.name + ' ' + (bill.note ?? '')).includes(term);
   });
   const rows = useRef<HTMLDivElement>(null);
   const animateRows = useListMotion(rows, value ? items.map(bill => bill.id) : undefined);

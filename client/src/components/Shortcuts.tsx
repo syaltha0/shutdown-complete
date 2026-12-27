@@ -1,3 +1,4 @@
+import { foldSearch } from '../../../server/src/search-text.mjs';
 import { OverlayDialog } from './OverlayDialog';
 import { IconX } from './Icons';
 import { useEffect, useRef, useState } from 'react';
@@ -94,9 +95,9 @@ export function Shortcuts({ paletteOpen = false }: { paletteOpen?: boolean }) {
     [K.focus, [row(K.space, K.focusSpace), row('S', K.focusSkip), row('R', K.focusReset), [[['+'], ['=']], K.focusExtend], [[['Alt', 'P']], K.pauseFocus], row('Esc', K.leaveRoom)]],
     [K.general, [[[[mod, 'K']], T.historySearch.placeholder], [[[mod, 'Z']], K.undo], row('?', K.help), row('Esc', K.dismiss)]],
   ];
-  const needle = query.trim().toLocaleLowerCase();
+  const needle = foldSearch(query.trim());
   const filtered = groups.map(([title, rows]): [string, Row[]] => [title, rows.filter(([keys, label]) =>
-    (title + ' ' + label + ' ' + keys.map(chord => chord.join(' + ')).join(' ')).toLocaleLowerCase().includes(needle))]).filter(([, rows]) => rows.length);
+    foldSearch(title + ' ' + label + ' ' + keys.map(chord => chord.join(' + ')).join(' ')).includes(needle))]).filter(([, rows]) => rows.length);
   return (
     <>
       <OverlayDialog open={help} variant="utility" className="sheet keys-sheet" labelledBy="keys-h"

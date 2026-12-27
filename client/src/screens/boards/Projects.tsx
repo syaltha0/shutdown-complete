@@ -1,3 +1,4 @@
+import { foldSearch } from '../../../../server/src/search-text.mjs';
 import { OverlayDialog } from '../../components/OverlayDialog';
 import { ProseArea } from '../../components/ProseArea';
 // The boards page: projects (personal and team), board templates, cards due soon.
@@ -53,9 +54,9 @@ export function Boards() {
     ...projects.map((p) => ({ kind: 'personal' as const, id: p.id, href: `/project/${p.id}`, data: p })),
     ...(teams ?? []).map((t) => ({ kind: 'team' as const, id: t.id, href: `/team/${t.id}`, data: t.value, team: t })),
   ];
-  const q = query.trim().toLocaleLowerCase();
-  const match = (x: Tile) => (!q || x.data.name.toLocaleLowerCase().includes(q) || (x.data.description ?? '').toLocaleLowerCase().includes(q)
-    || x.data.boards.some((b) => b.name.toLocaleLowerCase().includes(q))) && (!favOnly || favs.includes(x.id));
+  const q = foldSearch(query.trim());
+  const match = (x: Tile) => (!q || foldSearch(x.data.name).includes(q) || foldSearch(x.data.description).includes(q)
+    || x.data.boards.some((b) => foldSearch(b.name).includes(q))) && (!favOnly || favs.includes(x.id));
   const order = (a: Tile, b: Tile) => (favs.includes(b.id) ? 1 : 0) - (favs.includes(a.id) ? 1 : 0)
     || (sort === 'name' ? a.data.name.localeCompare(b.data.name)
       : sort === 'created' ? (b.data.created ?? '').localeCompare(a.data.created ?? '')

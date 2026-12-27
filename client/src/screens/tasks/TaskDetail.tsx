@@ -1,4 +1,5 @@
 // One task in full: dates, repeat, reminder, priority, tags, notes, links, subtasks and actions.
+import { foldSearch } from '../../../../server/src/search-text.mjs';
 import { focusOverlay, OverlayDialog } from '../../components/OverlayDialog';
 import { ProseArea } from '../../components/ProseArea';
 import { PlannedBlocks } from '../../components/TaskBlockLink';
@@ -56,10 +57,10 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
   const [depOpen, setDepOpen] = useState(false);
   const depPool = allItems ?? inbox?.items ?? [];
   const selectedDeps = (t.after ?? []).map((id) => depPool.find((x) => x.id === id)).filter((x): x is Item => !!x);
-  const depQuery = depQ.trim().toLocaleLowerCase();
+  const depQuery = foldSearch(depQ.trim());
   const depCandidates = depPool.filter((cand) =>
     isOpen(cand) && cand.id !== t.id && !(t.after ?? []).includes(cand.id) && !wouldCycle(t.id, cand.id, depPool)
-    && (!depQuery || cand.text.toLocaleLowerCase().includes(depQuery))
+    && (!depQuery || foldSearch(cand.text).includes(depQuery))
   );
   const addDep = (id: string) => {
     if (wouldCycle(t.id, id, depPool) || t.after?.includes(id)) return;

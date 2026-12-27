@@ -1,4 +1,5 @@
 // One board: its lists and cards, dragged, filtered and edited in place.
+import { foldSearch } from '../../../../server/src/search-text.mjs';
 import { useRef, useState, type ReactNode } from 'react';
 import { DocNotice, SaveStamp } from '../../components/Common';
 import { IconCopy, IconDue, IconMore, IconNotes, IconPencil, IconPlus, IconSearch, IconStopwatch, IconTasks, IconTrash, IconX, IconDay } from '../../components/Icons';
@@ -48,9 +49,9 @@ export function BoardView({ board, setBoard, onDelete, card, status, error, retr
   const lane = useRef<HTMLDivElement>(null);
   useTick(board.lists.some((l) => l.cards.some((c) => c.stopwatch?.startedAt)));
 
-  const q = query.trim().toLocaleLowerCase();
+  const q = foldSearch(query.trim());
   const visible = (c: Card) => (!filter.length || filter.some((l) => c.labels.includes(l)))
-    && (!q || c.title.toLocaleLowerCase().includes(q) || c.description.toLocaleLowerCase().includes(q));
+    && (!q || foldSearch(c.title).includes(q) || foldSearch(c.description).includes(q));
   const filtering = filter.length > 0 || !!q;
   const setList = (listId: string, fn: (l: Board['lists'][number]) => Board['lists'][number]) => setBoard((b) => ({ ...b, lists: b.lists.map((l) => (l.id === listId ? fn(l) : l)) }));
   const setCard = (cardId: string, p: Partial<Card>) => setBoard((b) => ({ ...b, lists: b.lists.map((l) => ({ ...l, cards: l.cards.map((x) => (x.id === cardId ? { ...x, ...p } : x)) })) }));

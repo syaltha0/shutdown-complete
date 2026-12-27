@@ -1,3 +1,4 @@
+import { foldSearch } from '../../../server/src/search-text.mjs';
 import { containOverlayTab } from './OverlayDialog';
 import { useBlockTask } from './TaskBlockLink';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -79,9 +80,9 @@ export function BlockSheet({ blocks, value, nowMin, focusedMin, onChoose, onClos
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const q = query.trim().toLocaleLowerCase(T.locale);
+  const q = foldSearch(query.trim());
   const groups = useMemo(() => {
-    const match = (b: Block) => !q || (b.label || T.untitledBlock).toLocaleLowerCase(T.locale).includes(q);
+    const match = (b: Block) => !q || foldSearch(b.label || T.untitledBlock).includes(q);
     const byStart = (x: Block, y: Block) => x.start - y.start || x.end - y.end;
     const entry = (b: Block, past: boolean): Entry => ({ key: b.id, id: b.id, block: b, past });
     const now = blocks.filter((b) => match(b) && b.start <= nowMin && nowMin < b.end).sort(byStart).map((b) => entry(b, false));

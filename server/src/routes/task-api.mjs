@@ -11,6 +11,9 @@ const validIsoDate = (s) => {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 };
 
+/** One name written in capitals or not, in Turkish (İş, iş) or in English (Ideas, ideas), as quick add reads it. */
+const sameName = (a, b) => a.toLocaleLowerCase('tr') === b.toLocaleLowerCase('tr') || a.toLowerCase() === b.toLowerCase();
+
 /** @param {import('hono').Hono} app */
 export function taskApiRoutes(app, { db, fail, limited, syncer }) {
   function taskApiAccount(hash) {
@@ -79,7 +82,7 @@ export function taskApiRoutes(app, { db, fail, limited, syncer }) {
       let listId;
       if (listName && listName.toLowerCase() !== 'inbox') {
         if (!Array.isArray(doc.lists)) doc.lists = [];
-        const existing = doc.lists.find((l) => l.id === listName || l.name.toLowerCase() === listName.toLowerCase());
+        const existing = doc.lists.find((l) => l.id === listName || sameName(l.name, listName));
         if (existing) listId = existing.id;
         else { listId = randomUUID(); doc.lists.push({ id: listId, name: listName }); }
       }
@@ -118,7 +121,7 @@ export function taskApiRoutes(app, { db, fail, limited, syncer }) {
       const resolvedList = t.list ? (listNameById.get(t.list) ?? t.list) : null;
       if (listFilter) {
         const lf = listFilter.toLowerCase();
-        const matchesList = lf === 'inbox' ? !t.list : (t.list === listFilter || (resolvedList && resolvedList.toLowerCase() === lf));
+        const matchesList = lf === 'inbox' ? !t.list : (t.list === listFilter || (resolvedList && sameName(resolvedList, listFilter)));
         if (!matchesList) continue;
       }
       if (dueFilter && t.due !== dueFilter) continue;
