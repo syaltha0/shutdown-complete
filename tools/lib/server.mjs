@@ -7,6 +7,8 @@ import { join, resolve } from 'node:path';
 import { createServer } from 'node:net';
 
 const ROOT = resolve(import.meta.dirname, '../..');
+// E2E_DIST: another build to serve, so that a check can run beside a full run that still needs this one
+const DIST = resolve(ROOT, process.env.E2E_DIST || 'client/dist');
 
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
 
@@ -15,13 +17,13 @@ const freePort = () => new Promise((res) => { const s = createServer(); s.listen
  * `dataDir`: start on the data of an earlier one (a restart); that folder is then left for its first owner to delete.
  */
 export async function startServer({ env = {}, dataDir } = {}) {
-  if (!existsSync(join(ROOT, 'client/dist/index.html'))) throw new Error('Build the client first: npm run build');
+  if (!existsSync(join(DIST, 'index.html'))) throw new Error('Build the client first: npm run build');
   const dir = dataDir ?? mkdtempSync(join(tmpdir(), 'shutdown-complete-tool-'));
   const port = await freePort();
   const url = `http://localhost:${port}`;
   const proc = spawn(process.execPath, ['server/src/index.mjs'], {
     cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dir, STATIC_DIR: join(ROOT, 'client/dist'), NODE_ENV: 'development', SMTP_URL: '', APP_URL: '', ...(typeof env === 'function' ? env(url) : env) },
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dir, STATIC_DIR: DIST, NODE_ENV: 'development', SMTP_URL: '', APP_URL: '', ...(typeof env === 'function' ? env(url) : env) },
   });
   let log = '';
   proc.stdout.on('data', (d) => { log += d; });

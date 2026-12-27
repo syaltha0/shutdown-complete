@@ -83,6 +83,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The week shows blocks outside the workday, and those after midnight when the day
+  starts late; they were drawn beyond the edge of the table.
 - The colours of a task list can be chosen in its menu again.
 - A repeating task already among a day's tasks is no longer offered to it again.
 - Android: a repeating task put on a day stays tied to the one in the lists, and a

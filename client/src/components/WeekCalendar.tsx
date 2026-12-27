@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { eventUid, useCalendar } from '../lib/calendar';
 import { dragBlock } from '../lib/blockDrag';
-import { clock, shortDate, weekdayShort } from '../lib/dates';
+import { clock, gridHours, shortDate, weekdayShort } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { executeCrossDayMove, layoutBlocks, moveBlockAcrossDays, undoCrossDayMove } from '../lib/layout';
 import { activeColumn, emptyDay, type Block, type DayDoc, type Settings } from '../lib/model';
@@ -64,9 +64,12 @@ export function WeekCalendar({
   const calendar = useCalendar(days[0], days[6]);
   // with the whole day shown, the week keeps to the hours it uses (and the workday) until all of them are asked for
   const [allHours, setAllHours] = useState(false);
-  const used = whole && !allHours ? days.flatMap((d) => [...(dayDocs?.get(`day:${d}`)?.columns.at(-1)?.blocks ?? []), ...(calendar?.days[d] ?? []).filter((e) => !e.allDay && !e.declined)]) : [];
-  const r0 = !whole ? settings.startHour * 60 : allHours ? 0 : Math.floor(Math.min(settings.startHour * 60, ...used.map((x) => x.start)) / 60) * 60;
-  const r1 = !whole ? settings.endHour * 60 : allHours ? 24 * 60 : Math.min(24 * 60, Math.ceil(Math.max(settings.endHour * 60, ...used.map((x) => x.end)) / 60) * 60);
+  // the hours reach every block, also one outside the workday or (in a day that starts late) after midnight
+  const [h0, h1] = gridHours({ ...settings, wholeDay: true });
+  const used = days.flatMap((d) => [...(dayDocs?.get(`day:${d}`)?.columns.at(-1)?.blocks ?? []), ...(whole ? (calendar?.days[d] ?? []).filter((e) => !e.allDay && !e.declined) : [])]);
+  const all = whole && allHours;
+  const r0 = all ? h0 * 60 : Math.floor(Math.min(settings.startHour * 60, ...used.map((x) => x.start)) / 60) * 60;
+  const r1 = all ? h1 * 60 : Math.min(h1 * 60, Math.ceil(Math.max(settings.endHour * 60, ...used.map((x) => x.end)) / 60) * 60);
   const hours = Array.from({ length: Math.max(1, Math.floor((r1 - r0) / 60)) }, (_, i) => r0 + i * 60);
   const bodyHeight = (r1 - r0) * pixelsPerMinute;
 
@@ -277,8 +280,9 @@ export function WeekCalendar({
         originalEnd,
         movedStart,
         movedEnd,
-        dayStart: r0,
-        dayEnd: r1,
+        // the hours may have closed up behind the block when it moved
+        dayStart: Math.min(r0, originalStart),
+        dayEnd: Math.max(r1, originalEnd),
         readDay,
         writeDay,
       });
