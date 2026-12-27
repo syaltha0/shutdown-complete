@@ -89,8 +89,8 @@ fun mergeTasks(inbox: JsonObject, f: TaskFile): JsonObject {
     return inbox.with("lists" to lists, "items" to items)
 }
 
-/** A class of a timetable: what, on which weekdays (Monday = 0), from and to in minutes. */
-data class Slot(val title: String, val days: List<Int>, val start: Int, val end: Int)
+/** A class of a timetable: what, on which weekdays (Monday = 0), from and to in minutes; a calendar file also knows its room and its first and last day. */
+data class Slot(val title: String, val days: List<Int>, val start: Int, val end: Int, val note: String = "", val since: String? = null, val until: String? = null)
 
 // weekday names as people write them, English and Turkish, long and short
 private val DAYS = listOf("mon(day)?|mo|pzt|pazartesi|pts", "tue(s(day)?)?|tu|sal[ıi]?", "wed(nesday)?|we|[çc]ar([şs]amba)?|[çc]r[şs]", "thu(r(s(day)?)?)?|th|per([şs]embe)?|pr[şs]", "fri(day)?|fr|cum(a)?", "sat(urday)?|sa|cmt|cts|cumartesi", "sun(day)?|su|paz(ar)?|pzr")

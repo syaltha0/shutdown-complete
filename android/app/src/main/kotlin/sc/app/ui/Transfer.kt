@@ -112,10 +112,12 @@ fun billsCsv(context: Context, doc: JsonObject): String = csv(listOf(head(contex
     var out by remember { mutableStateOf(emptySet<Int>()) }
     var kind by remember { mutableStateOf("meeting") }
     var until by remember { mutableStateOf<String?>(null) }
-    fun show(l: List<Slot>) { slots = l; out = emptySet() }
+    // the last day offered for all of them: the latest, when each class has one
+    fun last(l: List<Slot>) = if (l.all { it.until != null }) l.maxOfOrNull { it.until!! } else null
+    fun show(l: List<Slot>) { slots = l; out = emptySet(); until = last(l) }
     val open = rememberFile(arrayOf("text/calendar", "text/*", "application/octet-stream")) { _, bytes ->
         ui.attempt(context, { ui.say(if (it.code == "not-a-calendar") R.string.w_schedImport_notCalendar else R.string.w_schedImport_failed); true }) {
-            show(ui.repo.call("api/schedule/ics", "POST", obj("ics" to bytes.decodeToString(), "tz" to TimeZone.getDefault().id)).obj().rows("slots").map { Slot(it.str("title").orEmpty(), it.ints("days"), it.start, it.end) })
+            show(ui.repo.call("api/schedule/ics", "POST", obj("ics" to bytes.decodeToString(), "tz" to TimeZone.getDefault().id)).obj().rows("slots").map { Slot(it.str("title").orEmpty(), it.ints("days"), it.start, it.end, it.str("note").orEmpty(), it.str("since"), it.str("until")) })
         }
     }
     Sheet(onClose, stringResource(R.string.w_schedImport_title)) {
@@ -131,13 +133,15 @@ fun billsCsv(context: Context, doc: JsonObject): String = csv(listOf(head(contex
         if (list.isEmpty()) return@Sheet Text(stringResource(R.string.w_schedImport_nothing), color = ink.negative)
         Muted(pluralStringResource(R.plurals.w_schedImport_found, list.size, list.size))
         val week = weekDays(ui.thisWeek, 1)
-        Column { list.forEachIndexed { i, s -> TickRow(s.title, i !in out, { out = if (i in out) out - i else out + i }, "${s.days.joinToString(", ") { dateText(context, week[it], "EEE") }} · ${clock(context, s.start)}–${clock(context, s.end)}", picks = true) } }
+        Column { list.forEachIndexed { i, s -> TickRow(s.title, i !in out, { out = if (i in out) out - i else out + i }, "${s.days.joinToString(", ") { dateText(context, week[it], "EEE") }} · ${clock(context, s.start)}–${clock(context, s.end)}" + if (s.note.isEmpty()) "" else " · ${s.note}", picks = true) } }
         Picker(stringResource(R.string.w_schedImport_kindLabel), listOf("meeting", "deep", "shallow", "personal").map { it to stringResource(kindName(it)) }, kind, { kind = it })
         DateField(stringResource(R.string.w_repeatEnd), until, { until = it })
         val chosen = list.filterIndexed { i, _ -> i !in out }
         Primary(stringResource(R.string.w_schedImport_add, chosen.size), {
             onClose()
-            val add = chosen.map { obj("id" to uid(), "label" to it.title, "note" to "", "kind" to kind, "subject" to it.title, "start" to it.start, "end" to it.end, "days" to it.days, "since" to ui.today, "until" to until) }
+            // left as offered, each class ends when it does; a day chosen here counts for all
+            val own = until == last(list)
+            val add = chosen.map { obj("id" to uid(), "label" to it.title, "note" to it.note, "kind" to kind, "subject" to it.title, "start" to it.start, "end" to it.end, "days" to it.days, "since" to (it.since ?: ui.today), "until" to if (own) it.until else until) }
             ui.repo.edit("settings") { it.with("schedule" to it.rows("schedule") + add) }
             ui.undo(context.getString(R.string.w_schedImport_added, add.size)) { ui.repo.edit("settings") { s -> s.with("schedule" to s.rows("schedule").filter { x -> add.none { it.id == x.id } }) } }
         }, Modifier.fillMaxWidth(), enabled = chosen.isNotEmpty())

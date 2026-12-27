@@ -378,7 +378,8 @@ app.post('/api/calendar/check', async (c) => {
 });
 
 // A timetable from a calendar file, for the weekly schedule: the classes of the first two weeks that have any (within
-// half a year), each with its weekdays and hours in the viewer's time zone. Nothing is kept.
+// half a year), each with its weekdays and hours in the viewer's time zone, its room, its first day and, for one that
+// ends within that half year, its last. Nothing is kept.
 app.post('/api/schedule/ics', async (c) => {
     if (limited(`schedics:${uid(c)}`, 30, 15 * 60_000)) return fail(c, 'too-many', 429);
     const b = await body(c);
@@ -387,20 +388,26 @@ app.post('/api/schedule/ics', async (c) => {
     const tz = validZone(b.tz) ? b.tz : 'UTC';
     const day = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
     const from = new Date().toISOString().slice(0, 10);
-    const all = eventsBetween(parseFeed(text), from, day(from, 183), tz);
+    const to = day(from, 183);
+    const all = eventsBetween(parseFeed(text), from, to, tz);
     const first = Object.keys(all).sort()[0];
-    const slots = [];
+    const slots = [], last = new Map();
+    const key = (title, e) => `${title.toLowerCase()}|${e.start}|${e.end}`;
     if (first) {
-      for (const [date, list] of Object.entries(all)) {
+      for (const [date, list] of Object.entries(all).sort(([x], [y]) => x.localeCompare(y))) {
+        for (const e of list) if (!e.allDay && e.title) last.set(key(e.title.slice(0, 120), e), date);
         if (date >= day(first, 14)) continue;
         const weekday = (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
-        for (const e of list) if (!e.allDay && e.title) slots.push({ title: e.title.slice(0, 120), day: weekday, start: e.start, end: e.end });
+        for (const e of list) if (!e.allDay && e.title) slots.push({ title: e.title.slice(0, 120), day: weekday, start: e.start, end: e.end, date, place: (e.location ?? '').trim().slice(0, 200) });
       }
     }
+    // a file of only a week or two is a sample of the timetable: it says nothing of when a class ends
+    const ends = (d) => d >= day(first, 14) && d < day(to, -21);
     const seen = new Map();
     for (const s of slots) {
-      const k = `${s.title.toLowerCase()}|${s.start}|${s.end}`;
-      const cur = seen.get(k) ?? { title: s.title, days: [], start: s.start, end: s.end };
+      const k = key(s.title, s);
+      const cur = seen.get(k) ?? { title: s.title, days: [], start: s.start, end: s.end, note: s.place, since: s.date, ...(ends(last.get(k)) ? { until: last.get(k) } : {}) };
+      if (s.place && !cur.note.split(', ').includes(s.place)) cur.note = cur.note ? `${cur.note}, ${s.place}` : s.place;
       if (!cur.days.includes(s.day)) cur.days.push(s.day);
       seen.set(k, cur);
     }

@@ -319,7 +319,7 @@ export const api = {
   backupNow: () => post<BackupState>('/api/admin/backups'),
   backupUpload: (file: Blob) => request<BackupState & { name: string }>('/api/admin/backups/upload', { method: 'POST', body: file, headers: { 'content-type': 'application/octet-stream' } }),
   backupRestore: (name: string, password: string) => post<{ ok: true; restarting: boolean }>(`/api/admin/backups/${encodeURIComponent(name)}/restore`, { password }),
-  scheduleFromIcs: (ics: string, tz: string) => post<{ slots: { title: string; days: number[]; start: number; end: number }[] }>('/api/schedule/ics', { ics, tz }),
+  scheduleFromIcs: (ics: string, tz: string) => post<{ slots: { title: string; days: number[]; start: number; end: number; note?: string; since?: string; until?: string }[] }>('/api/schedule/ics', { ics, tz }),
   // task apps over CalDAV, and the link to a Nextcloud
   appPasswords: () => request<DavInfo>('/api/account/app-passwords'),
   appPasswordsRevoke: () => request<DavInfo>('/api/account/app-passwords', { method: 'DELETE' }),

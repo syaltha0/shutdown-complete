@@ -158,7 +158,7 @@ try {
   check('a table copied from a spreadsheet too', (await dlg.locator('.sched-slots li').count()) === 3);
   await dlg.getByRole('button', { name: 'Calendar file' }).click();
   const mon = (() => { const x = new Date(`${D}T12:00:00`); x.setDate(x.getDate() + ((8 - x.getDay()) % 7 || 7)); return iso(x).replace(/-/g, ''); })();
-  const cal = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:c1', 'SUMMARY:Chemistry', `DTSTART:${mon}T090000`, `DTEND:${mon}T103000`, 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE', 'END:VEVENT',
+  const cal = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:c1', 'SUMMARY:Chemistry', `DTSTART:${mon}T090000`, `DTEND:${mon}T103000`, `RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=${addD(D, 45).replace(/-/g, '')}T235959Z`, 'LOCATION:B-204', 'END:VEVENT',
     'BEGIN:VEVENT', 'UID:c2', 'SUMMARY:History', `DTSTART:${mon}T140000`, `DTEND:${mon}T150000`, 'RRULE:FREQ=WEEKLY', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   await dlg.locator('input[type=file]').setInputFiles({ name: 'school.ics', mimeType: 'text/calendar', buffer: Buffer.from(cal) });
   await dlg.locator('.sched-slots li').first().waitFor({ timeout: 5000 });
@@ -170,6 +170,8 @@ try {
   await wait(1200);
   const sched = (await api.get('settings')).value.schedule ?? [];
   check('the chosen class joins the weekly schedule', sched.length === before + 1 && sched.some((r) => r.label === 'Chemistry' && r.days.join() === '0,2' && r.start === 540 && r.end === 630));
+  const chemistry = sched.find((r) => r.label === 'Chemistry');
+  check('with its room and the day it ends', chemistry?.note === 'B-204' && chemistry.until > addD(D, 37) && chemistry.until <= addD(D, 46) && [0, 2].includes((new Date(`${chemistry.until}T12:00:00`).getDay() + 6) % 7), JSON.stringify(chemistry));
 
   // ---------- 9: the week in review ----------
   const week = weekOf(D);

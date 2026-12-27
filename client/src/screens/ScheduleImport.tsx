@@ -9,8 +9,10 @@ import { useT } from '../lib/i18n';
 import { uid, type Kind, type Repeat } from '../lib/model';
 import { weekdayNames } from '../lib/templates';
 
-/** A class of a timetable: what, on which weekdays (Monday = 0), from and to (minutes). */
-interface Slot { title: string; days: number[]; start: number; end: number }
+/** A class of a timetable: what, on which weekdays (Monday = 0), from and to (minutes); a calendar file also knows its room and its first and last day. */
+interface Slot { title: string; days: number[]; start: number; end: number; note?: string; since?: string; until?: string }
+/** The last day offered for all of them: the latest, when each class has one. */
+const lastDay = (slots: Slot[]) => (slots.every((s) => s.until) ? slots.map((s) => s.until!).sort().at(-1) : undefined);
 
 // weekday names as people write them, English and Turkish, long and short
 const DAY_WORDS: [RegExp, number][] = [
@@ -79,7 +81,7 @@ export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClos
   useEffect(() => {
     if (open) { setSlots(null); setText(''); setError(null); setOff(new Set()); setUntil(undefined); }
   }, [open]);
-  const show = (s: Slot[]) => { setSlots(s); setOff(new Set()); setError(s.length ? null : W.nothing); };
+  const show = (s: Slot[]) => { setSlots(s); setUntil(lastDay(s)); setOff(new Set()); setError(s.length ? null : W.nothing); };
   const changeMode = (next: typeof mode) => {
     if (next === mode) return;
     setMode(next);
@@ -95,7 +97,9 @@ export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClos
     <OverlayDialog open={open} className="sheet sched-import" title={W.title} labelledBy="si-title" onClose={onClose}
       form={{ onSubmit: e => {
         e.preventDefault();
-        onAdd(chosen.map((s) => ({ id: uid(), label: s.title, note: '', kind, subject: s.title, start: s.start, end: s.end, days: s.days, since: today(), ...(until ? { until } : {}) })));
+        // a last day left as offered means each class ends when it does; one chosen here counts for all
+        const own = until === lastDay(slots ?? []);
+        onAdd(chosen.map((s) => { const end = own ? s.until : until; return { id: uid(), label: s.title, note: s.note ?? '', kind, subject: s.title, start: s.start, end: s.end, days: s.days, since: s.since ?? today(), ...(end ? { until: end } : {}) }; }));
         onClose();
       } }} footer={<>
         <button type="button" className="btn ghost" onClick={onClose}>{T.cancel}</button>
@@ -126,7 +130,7 @@ export function ScheduleImport({ open, onClose, onAdd }: { open: boolean; onClos
                   <label>
                     <input type="checkbox" className="check" checked={!off.has(i)} onChange={() => setOff((o) => { const n = new Set(o); if (n.has(i)) n.delete(i); else n.add(i); return n; })} />
                     <span className="text">{s.title}</span>
-                    <span className="task-meta num">{s.days.map((d) => names[d]).join(', ')} · {clock(s.start)}–{clock(s.end)}</span>
+                    <span className="task-meta num">{s.days.map((d) => names[d]).join(', ')} · {clock(s.start)}–{clock(s.end)}{s.note ? ` · ${s.note}` : ''}</span>
                   </label>
                 </li>
               ))}
