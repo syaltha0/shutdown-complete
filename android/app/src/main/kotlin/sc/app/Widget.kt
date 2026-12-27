@@ -46,6 +46,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import kotlinx.serialization.json.JsonObject
+import sc.app.ui.timeText
 import sc.core.*
 import java.time.LocalDateTime
 
@@ -70,20 +71,28 @@ class PlanWidget : GlanceAppWidget() {
 
     @Composable private fun Content(planner: Planner) {
         val context = LocalContext.current
-        val rows = when { LocalSize.current.height < 150.dp -> 2; LocalSize.current.height < 240.dp -> 4; else -> 7 }
+        // a running timer takes the first line; the tasks and blocks share the rest
+        val timer = if (planner.available) activeFocus(planner.doc("day:${planner.focusDay}")) else null
+        val rows = when { LocalSize.current.height < 150.dp -> 2; LocalSize.current.height < 240.dp -> 4; else -> 7 } - if (timer != null) 1 else 0
         Column(GlanceModifier.fillMaxSize().appWidgetBackground().background(Surface).cornerRadius(24.dp).padding(16.dp).clickable(open(context, "today"))) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(dateText(context, planner.today, "EEEEdMMMM"), GlanceModifier.defaultWeight(), TextStyle(Words, 15.sp, FontWeight.Medium), maxLines = 1)
                 Image(ImageProvider(R.drawable.ic_plus), context.getString(R.string.add_task), GlanceModifier.size(36.dp).background(Words).cornerRadius(12.dp).padding(7.dp).clickable(open(context, "add")), colorFilter = ColorFilter.tint(Surface))
             }
             if (!planner.available) { Text(context.getString(R.string.widget_signed_out), style = TextStyle(Faint, 14.sp)); return@Column }
+            if (timer != null) Row(GlanceModifier.fillMaxWidth().height(28.dp).clickable(open(context, "focus")), verticalAlignment = Alignment.CenterVertically) {
+                val end = phaseEnd(timer)
+                Text(if (end == null) context.getString(R.string.paused) else if (isCountUp(timer)) Notify.phaseName(context, timer) else context.getString(R.string.until, timeText(context, end)), style = TextStyle(Hue, 13.sp, FontWeight.Medium), maxLines = 1)
+                Spacer(GlanceModifier.width(10.dp))
+                Text(timer.str("label").orEmpty().ifEmpty { Notify.phaseName(context, timer) }, style = TextStyle(Words, 14.sp, FontWeight.Medium), maxLines = 1)
+            }
             val day = planner.day(planner.today)
             val now = minuteOf(LocalDateTime.now(), planner.today)
             val blocks = activeBlocks(day).filter { (it.int("end") ?: 0) > now }
             val tasks = day.rows("tasks").filter(::isActive).map { it to "day" } + planner.inbox.rows("items").filter { featureOn(planner.settings, "inbox") && inView(it, "today", planner.inbox.rows("items"), planner.today) }.map { it to "inbox" }
             val shownBlocks = blocks.take(if (tasks.isEmpty()) rows else maxOf(1, rows / 2))
             shownBlocks.forEach { BlockLine(context, it, now) }
-            tasks.take(rows - shownBlocks.size).forEach { (t, list) ->
+            tasks.take(maxOf(0, rows - shownBlocks.size)).forEach { (t, list) ->
                 CheckBox(false, actionRunCallback<TickAction>(actionParametersOf(TickAction.ID to t.id, TickAction.LIST to list, TickAction.DATE to planner.today)), GlanceModifier.fillMaxWidth().height(32.dp), t.str("text").orEmpty().ifEmpty { context.getString(R.string.untitled) }, TextStyle(Words, 14.sp), maxLines = 1)
             }
             if (blocks.isEmpty() && tasks.isEmpty()) Text(context.getString(if (day.child("shutdown")?.flag("done") == true) R.string.day_closed else R.string.widget_empty), GlanceModifier.padding(top = 6.dp), TextStyle(Faint, 14.sp))
@@ -107,7 +116,11 @@ class TickAction : ActionCallback {
         val date = parameters[DATE] ?: return
         val listed = parameters[LIST] == "inbox"
         // only ticks: a second tap on a widget that has not redrawn yet must not untick it
-        context.repo.edit(if (listed) "inbox" else "day:$date") { d -> changeTask(d, if (listed) "items" else "tasks", id) { if (it.flag("done")) it else toggleTask(it, date, listed) } }
+        val repo = context.repo
+        val card = if (listed) null else repo.state.value.day(date).rows("tasks").find { it.id == id && !it.flag("done") }?.child("card")
+        repo.edit(if (listed) "inbox" else "day:$date") { d -> changeTask(d, if (listed) "items" else "tasks", id) { if (it.flag("done")) it else toggleTask(it, date, listed) } }
+        // a task made from a board's card takes the card to the last list, as it does in the app
+        if (card != null) sc.app.ui.cardDone(repo, card)
         PlanWidget().update(context, glanceId)
     }
 

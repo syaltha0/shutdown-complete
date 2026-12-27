@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   long task and says when one ends after it is due, the calendar jumps to a date,
   and a test notification can be sent. Board templates are made and changed there too.
   The timer and the focus room have a layout for a phone lying on its side.
+  The home screen widget shows the running timer, and ticking a task there that was
+  made from a board's card moves the card too.
 - A timetable file brings each class's room and first day along, and the last day of
   term when the file knows it.
 - Week, month and quarter each have priorities and a to-do list beside their

@@ -48,14 +48,14 @@ private fun JsonObject.cards(): List<JsonObject> = rows("lists").flatMap { it.ro
 private fun JsonObject.closedCards(): Int = rows("lists").lastOrNull()?.rows("cards")?.size ?: 0
 
 /** A task made from a card was ticked: the card goes to its board's last list. */
-fun cardDone(ui: Ui, link: JsonObject) {
+fun cardDone(repo: Repo, link: JsonObject) {
     val project = link.str("project").orEmpty()
     fun move(p: JsonObject) = p.with("boards" to p.rows("boards").change(link.str("board").orEmpty()) { b ->
         val lists = b.rows("lists")
         val card = b.cards().find { it.id == link.str("card") }
         if (card == null || lists.last().rows("cards").any { it.id == card.id }) b else b.with("lists" to lists.mapIndexed { i, l -> l.with("cards" to l.rows("cards").filter { it.id != card.id } + if (i == lists.lastIndex) listOf(card) else emptyList()) })
     })
-    if (project.startsWith("t:")) ui.repo.edit("team:${project.drop(2)}", ::move) else ui.repo.edit("boards") { d -> d.with("projects" to d.rows("projects").change(project.drop(2), ::move)) }
+    if (project.startsWith("t:")) repo.edit("team:${project.drop(2)}", ::move) else repo.edit("boards") { d -> d.with("projects" to d.rows("projects").change(project.drop(2), ::move)) }
 }
 /** A card that came into (or out of) the last list: the task made from it is ticked (or unticked), wherever it was carried since. */
 private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {

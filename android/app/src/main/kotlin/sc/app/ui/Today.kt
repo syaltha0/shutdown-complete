@@ -754,7 +754,7 @@ fun taskBlock(t: JsonObject, list: String, date: String, start: Int, end: Int): 
 /** Ticks a day's task; the board card it came from goes to its last list. */
 fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
     ui.repo.editDay(date) { d -> changeTask(d, "tasks", t.id) { toggleTask(it, ui.today, false) } }
-    if (!t.flag("done")) t.child("card")?.let { cardDone(ui, it) }
+    if (!t.flag("done")) t.child("card")?.let { cardDone(ui.repo, it) }
 }
 
 @Composable private fun DayTasks(ui: Ui, date: String, day: Doc, listed: List<JsonObject>) {
