@@ -92,10 +92,11 @@ fun carriable(doc: Doc?): List<JsonObject> = doc?.rows("goals").orEmpty().filter
 fun markCarried(doc: Doc, went: Map<String, String?>): Doc = doc.with("carried" to (doc.child("carried") ?: obj()).patch(went))
 
 /** The goals a quarter's check-in adds to the next one. */
-fun checkinGoals(goals: List<JsonObject>, choices: Map<String, String>, steps: Map<String, String>): List<JsonObject> = goals.mapNotNull { g ->
+fun checkinGoals(goals: List<JsonObject>, choices: Map<String, String>, steps: Map<String, String>, next: String): List<JsonObject> = goals.mapNotNull { g ->
     val step = steps[g.id]?.trim().orEmpty()
     when (choices[g.id]) {
-        "keep" -> obj("id" to uid(), "text" to g["text"], "done" to false, "steps" to if (step.isEmpty()) null else listOf(obj("id" to uid(), "text" to step, "done" to false)))
+        // kept, it goes on with its if-then plan and open steps; the checkpoints were for the quarter that ends
+        "keep" -> carriedInto(g, listOf("year:${next.take(4)}")).let { k -> k.with("checkpoints" to null, "steps" to if (step.isEmpty()) k["steps"] else k.rows("steps") + obj("id" to uid(), "text" to step, "done" to false)) }
         "change" -> obj("id" to uid(), "text" to step.ifEmpty { g.str("text").orEmpty() }, "done" to false)
         else -> null
     }

@@ -83,6 +83,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A goal kept at a quarter's check-in goes on with its if-then plan, its open steps
+  and the year's intention it serves.
 - A task put on a day keeps its notes, tags, priority, link, place and the steps
   already done; they were lost, as the task leaves the lists.
 - Ctrl+Z and the single-key shortcuts work right after ticking something; the tick

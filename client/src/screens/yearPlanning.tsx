@@ -1,6 +1,7 @@
 // The long-horizon planning pieces shared by the Year and Quarter screens: the year intention editor, the quarter-end
 // check-in, carrying unfinished goals into a new year, and the season marker. Nothing here runs by itself: every
 // dialog changes data only when the person confirms it.
+import { carriedInto } from '../lib/links';
 import { useRef, useState } from 'react';
 import './yearPlanning.css';
 import { OverlayDialog } from '../components/OverlayDialog';
@@ -53,8 +54,12 @@ export function CheckinDialog({ quarter, goals, onClose }: { quarter: string; go
   const [steps, setSteps] = useState<Record<string, string>>({});
   const made = (): Item[] => rows.flatMap(goal => {
     const choice = choices[goal.id], step = steps[goal.id]?.trim();
-    if (choice === 'keep') return [{ id: uid(), text: goal.text, done: false,
-      ...(step ? { steps: [{ id: uid(), text: step, done: false }] } : {}) }];
+    if (choice === 'keep') {
+      // kept, it goes on with its if-then plan and open steps; the checkpoints were for the quarter that ends
+      const { checkpoints: _, ...kept } = carriedInto(`quarter:${next}`, goal);
+      return [{ ...kept, ...(goal.up?.key === `year:${next.slice(0, 4)}` ? { up: goal.up } : {}),
+        ...(step ? { steps: [...(kept.steps ?? []), { id: uid(), text: step, done: false }] } : {}) }];
+    }
     if (choice === 'change') return [{ id: uid(), text: step || goal.text, done: false }];
     return [];
   });

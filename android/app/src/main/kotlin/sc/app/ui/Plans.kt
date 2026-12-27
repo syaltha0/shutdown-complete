@@ -301,7 +301,7 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
         val n = choices.values.count { it != "drop" }
         Small(pluralStringResource(R.plurals.w_year_checkinCount, n, n, quarterName(context, next)))
         Primary(stringResource(R.string.w_year_confirm), {
-            val added = checkinGoals(goals, choices, steps)
+            val added = checkinGoals(goals, choices, steps, next)
             if (added.isNotEmpty()) ui.repo.edit("quarter:$next") { it.with("goals" to it.rows("goals") + added) }
             ui.repo.edit("quarter:$id") { it.with("checkin" to obj("at" to ui.today, "choices" to JsonObject(choices.mapValues { (_, v) -> json(v) }), "added" to added.size)) }
             onClose()

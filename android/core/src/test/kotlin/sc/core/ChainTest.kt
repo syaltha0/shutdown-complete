@@ -62,6 +62,14 @@ class ChainTest {
         assertEquals(listOf("Room 12", 5, 20, true, false), listOf(copy.str("notes"), copy.int("priority"), copy.int("spent"), copy.rows("steps").single().flag("done"), copy.flag("someday")))
     }
 
+    @Test fun aGoalKeptAtTheCheckInGoesOnWhole() {
+        val goal = todo("g", "year:2026" to "intention").with("ifThen" to "If Monday, then write", "checkpoints" to listOf(obj("date" to "2026-08-01")), "steps" to listOf(obj("id" to "o", "text" to "Open", "done" to false)))
+        val kept = checkinGoals(listOf(goal), mapOf("g" to "keep"), mapOf("g" to "Next"), "2026-Q4").single()
+        assertEquals(listOf("If Monday, then write", listOf("Open", "Next"), "year:2026"), listOf(kept.str("ifThen"), kept.rows("steps").map { it.str("text") }, kept.child("up")?.str("key")))
+        assertNull(kept["checkpoints"])
+        assertNull(checkinGoals(listOf(goal), mapOf("g" to "keep"), emptyMap(), "2027-Q1").single().child("up"))
+    }
+
     @Test fun aDayHasOneCopyOfAPlansItem() {
         val today = listOf(todo("d3", w to "p"))
         assertTrue(alreadyOn(today, todo("d2", w to "p")))
