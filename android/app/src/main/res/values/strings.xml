@@ -91,10 +91,8 @@
     <string name="paused">Paused</string>
     <string name="paused_at">Paused at %1$s</string>
     <string name="resume">Resume</string>
-    <string name="plus5">+5 m</string>
     <string name="finish">Finish</string>
     <string name="end_break">End break</string>
-    <string name="give_up">Drop</string>
     <string name="focus_dropped">Session dropped. Its time was not counted.</string>
     <string name="focus_over">Focus session over</string>
     <string name="break_over">Break over</string>

@@ -90,10 +90,8 @@
     <string name="paused">Duraklatıldı</string>
     <string name="paused_at">%1$s üzerinde duraklatıldı</string>
     <string name="resume">Sürdür</string>
-    <string name="plus5">+5 dk</string>
     <string name="finish">Bitir</string>
     <string name="end_break">Molayı bitir</string>
-    <string name="give_up">Vazgeç</string>
     <string name="focus_dropped">Oturum bırakıldı, süresi sayılmadı.</string>
     <string name="focus_over">Odak oturumu bitti</string>
     <string name="break_over">Mola bitti</string>
