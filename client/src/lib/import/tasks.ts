@@ -46,9 +46,10 @@ export function parseImport(text: string, source: Source, name: string, complete
     const rawDate = get(source === 'todoist' ? 'DATE' : 'Due Date');
     const parsedDate = date(rawDate);
     const p = get(source === 'todoist' ? 'PRIORITY' : 'Priority');
-    const priority = source === 'todoist' ? p === '1' || p === '' ? 1 : p === '2' ? 5 : 9 : p === '5' ? 1 : p === '3' ? 5 : 9;
+    // Todoist's 4 and TickTick's 0 are what a task has when no priority was given
+    const priority = (source === 'todoist' ? { 1: 1, 2: 5, 3: 9 } : { 5: 1, 3: 5, 1: 9 } as Record<string, number>)[p as '1'] as Item['priority'];
     const notes = [get(source === 'todoist' ? 'DESCRIPTION' : 'Content'), get('Repeat'), !parsedDate.due ? rawDate : '', get('DEADLINE')].filter(Boolean).join('\n');
-    const item: Parsed['tasks'][number] = { id: String(i), text: title, done, ...parsedDate, priority, notes, tags: [section, ...get('Tags').split(',')].filter(Boolean), listName: get(source === 'todoist' ? 'PROJECT' : 'List Name') || name.replace(/\.csv$/i, '') };
+    const item: Parsed['tasks'][number] = { id: String(i), text: title, done, ...parsedDate, ...(priority ? { priority } : {}), notes, tags: [section, ...get('Tags').split(',')].filter(Boolean), listName: get(source === 'todoist' ? 'PROJECT' : 'List Name') || name.replace(/\.csv$/i, '') };
     if (source === 'todoist' && Number(get('INDENT')) > 1 && parent) { (parent.steps ??= []).push(item); }
     else { tasks.push(item); parent = item; }
   }

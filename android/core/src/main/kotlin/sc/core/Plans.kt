@@ -13,6 +13,21 @@ fun itemsField(key: String): String = if (key.startsWith("day:")) "tasks" else i
 fun planField(key: String, list: String): String = if (list == "goals" || key.startsWith("day:")) itemsField(key) else list
 /** Every item of a document, whichever of its lists holds it. */
 fun planRows(key: String, doc: Doc): List<JsonObject> = listOf("goals", "priorities", "todos").map { planField(key, it) }.distinct().flatMap { doc.rows(it) }
+/** What a plan left open: its rows by list, without the ones done, dropped or empty. */
+fun leftOpen(key: String, doc: Doc?): List<Pair<String, JsonObject>> = if (doc == null) emptyList() else listOf("goals", "priorities", "todos").flatMap { list ->
+    doc.rows(planField(key, list)).filter { !it.flag("done") && !it.flag("cancelled") && !it.str("text").isNullOrBlank() }.map { list to it }
+}
+/** An unfinished item as it goes on in the next plan: with its open steps, and tied to what it serves while that is still a plan above (`above`). */
+fun carriedInto(item: JsonObject, above: List<String>): JsonObject {
+    val stays = item.child("up")?.str("key") in above
+    return item.with("id" to uid(), "text" to item.str("text").orEmpty().trim(), "done" to false,
+        "steps" to item.rows("steps").filter { !it.flag("done") }.map { it.with("id" to uid()) }.ifEmpty { null },
+        "up" to if (stays) item["up"] else null, "same" to if (stays && item.flag("same")) true else null)
+}
+/** A plan with items added to its lists. */
+fun withItems(key: String, doc: Doc, items: List<Pair<String, JsonObject>>): Doc =
+    items.groupBy({ planField(key, it.first) }, { it.second }).entries.fold(doc) { d, (field, add) -> d.with(field to d.rows(field) + add) }
+
 /** An item for the scale below made from one above: a to-do stays the same to-do (`same`), a goal or a priority is only served. */
 fun takenFrom(key: String, item: JsonObject, list: String): JsonObject =
     obj("id" to uid(), "text" to item.str("text").orEmpty(), "done" to false, "up" to link(key, item.id), "same" to (if (list == "todos") true else null), "estimate" to item.int("estimate"))
@@ -68,14 +83,8 @@ fun goalProgress(goalKey: String, goalId: String, weeks: List<String>, currentWe
     return GoalProgress(linked.count { it.flag("done") }, linked.size, week, maxOf(1, weeks.size))
 }
 
-/** Goals of one period left open, offered once to the next. */
+/** Goals of a quarter left open, offered once to the next year. */
 fun carriable(doc: Doc?): List<JsonObject> = doc?.rows("goals").orEmpty().filter { !it.flag("done") && !it.str("text").isNullOrBlank() && doc?.child("carried")?.str(it.id) == null }
-
-/** A goal as it goes on in another month: what it serves stays known within one quarter, finished steps stay behind. */
-fun carriedGoal(g: JsonObject, sameQuarter: Boolean): JsonObject {
-    val steps = g.rows("steps").filter { !it.flag("done") }.map { it.with("id" to uid()) }
-    return obj("id" to uid(), "text" to g.str("text").orEmpty().trim(), "done" to false, "ifThen" to g.str("ifThen"), "up" to if (sameQuarter) g["up"] else null, "steps" to steps.ifEmpty { null })
-}
 
 fun markCarried(doc: Doc, went: Map<String, String?>): Doc = doc.with("carried" to (doc.child("carried") ?: obj()).patch(went))
 

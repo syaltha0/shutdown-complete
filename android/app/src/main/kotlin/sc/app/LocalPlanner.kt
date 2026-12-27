@@ -24,7 +24,7 @@ fun Planner.localSearch(query: String): JsonArray {
         }
         when (key) {
             "inbox" -> {
-                doc.rows("items").forEach { add("inbox", it.str("text"), it.str("note"), "tasks") }
+                doc.rows("items").forEach { add("inbox", it.str("text"), it.str("notes"), "tasks") }
                 doc.rows("lists").forEach { add("list", it.str("name"), href = "tasks/${it.id}") }
             }
             "settings" -> for (kind in listOf("countdown", "exam")) doc.rows(kind + "s").forEach {
@@ -42,12 +42,12 @@ fun Planner.localSearch(query: String): JsonArray {
                 add("routines", r.str("name"))
                 r.rows("steps").forEach { add("routines", it.str("text")) }
             }
-            "bills" -> doc.rows("bills").forEach { add("bills", it.str("name")) }
+            "bills" -> doc.rows("items").forEach { add("bills", it.str("name")) }
             else -> if (date.isNotEmpty()) {
                 add(if (key.startsWith("day:")) "day-note" else "note", null, doc.str("notes"))
                 for (field in listOf("experiment", "good", "change")) add("note", null, doc.str(field))
-                for (field in listOf("tasks", "items", "goals", "dates")) doc.rows(field).forEach {
-                    add(if (field == "tasks") "task" else "goal", it.str("text"), it.str("note"))
+                for (field in listOf("tasks", "items", "goals", "priorities", "todos", "dates")) doc.rows(field).forEach {
+                    add(if (field == "tasks") "task" else "goal", it.str("text"), it.str("notes"))
                 }
                 doc.rows("columns").flatMap { it.rows("blocks") }.forEach { add("block", it.str("label"), it.str("note")) }
             }

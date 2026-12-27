@@ -1033,7 +1033,7 @@
     <string name="w_minutesLeft">%1$s kaldı</string>
     <string name="w_monthCarry_help">Bu ay hâlâ önemli olanları seç. Seçmediklerin %1$s ayında kalır.</string>
     <string name="w_monthCarry_leave">Hepsini bırak</string>
-    <string name="w_monthCarry_leftBehind">Hedefler geride bırakıldı</string>
+    <string name="w_monthCarry_leftBehind">Maddeler geride bırakıldı</string>
     <string name="w_monthCarry_title">%1$s ayında yarım kalanlar</string>
     <string name="w_monthNotes">Ayın notları</string>
     <string name="w_monthNotesPh">Bu ay neyle ilgili, neyi korumalı, neyi bırakmalı</string>
@@ -2067,9 +2067,9 @@
     <plurals name="w_homeCards_daysLeft"><item quantity="one">%1$s gün</item><item quantity="other">%1$s gün</item></plurals>
     <plurals name="w_kbBoardsN"><item quantity="one">%1$s pano</item><item quantity="other">%1$s pano</item></plurals>
     <plurals name="w_kbProjectsLine"><item quantity="one">%1$s kişisel · %2$s takım projesi · bir hafta içinde %3$s kart bitecek</item><item quantity="other">%1$s kişisel · %2$s takım projesi · bir hafta içinde %3$s kart bitecek</item></plurals>
-    <plurals name="w_monthCarry_confirm"><item quantity="one">%1$s hedefi devral</item><item quantity="other">%1$s hedefi devral</item></plurals>
-    <plurals name="w_monthCarry_done"><item quantity="one">%1$s hedef devralındı</item><item quantity="other">%1$s hedef devralındı</item></plurals>
-    <plurals name="w_monthCarry_offer"><item quantity="one">%1$s ayından %2$s hedef</item><item quantity="other">%1$s ayından %2$s hedef</item></plurals>
+    <plurals name="w_monthCarry_confirm"><item quantity="one">%1$s maddeyi devral</item><item quantity="other">%1$s maddeyi devral</item></plurals>
+    <plurals name="w_monthCarry_done"><item quantity="one">%1$s madde devralındı</item><item quantity="other">%1$s madde devralındı</item></plurals>
+    <plurals name="w_monthCarry_offer"><item quantity="one">%1$s ayından %2$s madde</item><item quantity="other">%1$s ayından %2$s madde</item></plurals>
     <plurals name="w_monthFinding"><item quantity="one">%1$s/%2$s hedef tamam · %3$s kapanış · %4$s derin odak</item><item quantity="other">%1$s/%2$s hedef tamam · %3$s kapanış · %4$s derin odak</item></plurals>
     <plurals name="w_quarterStarts"><item quantity="one">%1$s gün sonra başlıyor</item><item quantity="other">%1$s gün sonra başlıyor</item></plurals>
     <plurals name="w_quarterTime"><item quantity="one">%1$s gün kaldı</item><item quantity="other">%1$s gün kaldı</item></plurals>

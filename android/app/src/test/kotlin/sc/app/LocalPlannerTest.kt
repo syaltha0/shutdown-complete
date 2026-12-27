@@ -10,7 +10,8 @@ class LocalPlannerTest {
     private val day = emptyDay().with("notes" to "İstanbul meeting", "metrics" to obj("walk" to true),
         "focus" to obj("sessions" to listOf(obj("label" to "Read", "minutes" to 25), obj("label" to "Read", "minutes" to 10))))
     private val planner = Planner(local = true, settings = settings, docs = mapOf(
-        "settings" to Entry(settings), "day:$date" to Entry(day), "inbox" to Entry(obj("items" to listOf(obj("text" to "Buy paper"))))))
+        "settings" to Entry(settings), "day:$date" to Entry(day), "inbox" to Entry(obj("items" to listOf(obj("text" to "Buy paper", "notes" to "Recycled")))),
+        "bills" to Entry(obj("items" to listOf(obj("name" to "Rent")))), "week:2026-W52" to Entry(obj("items" to emptyList<Any>(), "todos" to listOf(obj("text" to "Call the bank"))))))
 
     @Test fun availableWithoutASessionOrOutgoingChanges() {
         assertTrue(planner.available)
@@ -34,6 +35,7 @@ class LocalPlannerTest {
     @Test fun searchUsesContentOnly() {
         assertEquals("day/$date", planner.localSearch("istanbul meet").single().let { (it as Doc).str("href") })
         assertEquals("inbox", planner.localSearch("paper").single().let { (it as Doc).str("kind") })
+        assertEquals(listOf("inbox", "bills", "goal"), listOf("recycled", "rent", "the bank").map { (planner.localSearch(it).single() as Doc).str("kind") })
         assertTrue(planner.localSearch("Private").isEmpty())
         assertTrue(planner.localSearch("missing").isEmpty())
     }

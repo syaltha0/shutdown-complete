@@ -83,6 +83,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- What a week or a month left open among its priorities and to-dos is offered to
+  the next one, as its goals were; a week's items keep their estimate, their open
+  steps and what they serve. Planning the week writes and spreads all three lists,
+  and the shutdown, the review and the Markdown export count them too.
+- A task imported without a priority has none, instead of a low one, and tasks of
+  low priority stand before those without any.
+- The agenda shows a day's tasks that are due on another day, a repeating task put
+  on a day once, and how long events last.
+- Search boxes for habits, boards, blocks, bills and shortcuts find Turkish names
+  typed with English letters, and the task API finds a list written in Turkish
+  capitals instead of making a second one.
+- Android: a planner kept on the phone finds bills, priorities, to-dos and task
+  notes in its search.
 - A repeating task with an hour made in Nextcloud Tasks or Tasks.org keeps its
   repeat here: the rules of the time zone beside it were read as the task's own, so
   it showed without a repeat and ended for good when ticked there. Tasks taken in
@@ -91,6 +104,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   "the first Monday", "the last working day", "every weekday" and Friday the 13th;
   they showed on days they do not have. An event's alarm no longer replaces its
   name, notes or length.
+- An invitation declined with the account's e-mail address no longer stands beside
+  the plan.
+- Events in Outlook's own time zones, such as "(UTC+01:00) Berlin", are shown, at
+  the right hour; they were left out or kept the hour of the other place.
 - The week shows blocks outside the workday, and those after midnight when the day
   starts late; they were drawn beyond the edge of the table.
 - The colours of a task list can be chosen in its menu again.

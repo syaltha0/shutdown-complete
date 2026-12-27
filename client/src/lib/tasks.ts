@@ -107,7 +107,7 @@ export function sortTasks(items: Item[], by: Sort): Item[] {
     switch (by) {
       case 'due': return `${t.due ?? '9999'} ${t.dueTime ?? '99:99'}`;
       case 'start': return t.start ?? '9999';
-      case 'priority': return String(t.priority ?? 9);
+      case 'priority': return String(t.priority ?? 99); // low is 9, and still comes before none
       case 'created': return t.created ? String(9e12 - Date.parse(t.created)).padStart(14, '0') : '9';
       case 'title': return t.text.toLocaleLowerCase();
     }

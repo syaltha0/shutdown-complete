@@ -40,12 +40,13 @@ import java.time.LocalDateTime
     val days = weekDays(id, ui.weekStart)
     val week = ui.doc(key)
     val items = week.rows("items")
+    val planned = planRows(key, week)
     val thisWeek = ui.thisWeek
     LaunchedEffect(id) { ui.repo.need(key); ui.repo.need("week:${addWeeks(id, -1)}"); aboveKeys(key, ui.weekStart).forEach { ui.repo.need(it) }; ui.repo.need("quarter:${quarterOf(days[3])}") }
     NeedDays(ui, days[0], days[6], events = true)
-    val done = items.count { it.flag("done") }
+    val done = planned.count { it.flag("done") }
     val closed = days.count { closed(ui.planner.doc("day:$it")) }
-    val sub = listOfNotNull(rangeText(context, days[0], days[6]), if (items.isNotEmpty()) stringResource(R.string.done_of, done, items.size) else null, if (id <= thisWeek && closed > 0) pluralStringResource(R.plurals.closed_n, closed, closed) else null).joinToString(" · ")
+    val sub = listOfNotNull(rangeText(context, days[0], days[6]), if (planned.isNotEmpty()) stringResource(R.string.done_of, done, planned.size) else null, if (id <= thisWeek && closed > 0) pluralStringResource(R.plurals.closed_n, closed, closed) else null).joinToString(" · ")
     fun to(n: Int) = ui.swap("week/${addWeeks(id, n)}")
     Screen(ui, stringResource(R.string.w_weekN, weekNumber(id)), sub, actions = {
         ViewMenu(ui, "week", if (ui.today in days) ui.today else days[0])
@@ -231,19 +232,21 @@ import java.time.LocalDateTime
     val events by ui.repo.events.collectAsStateWithLifecycle()
     var step by rememberSaveable { mutableIntStateOf(0) }
     val week = ui.doc(key)
-    val before = ui.doc("week:$last").rows("items")
-    val open = before.filter { !it.flag("done") && !it.str("text").isNullOrBlank() }
+    val before = planRows("week:$last", ui.doc("week:$last"))
+    val open = leftOpen("week:$last", ui.doc("week:$last"))
     var left by rememberSaveable { mutableStateOf(listOf<String>()) }
-    var plan by remember { mutableStateOf<List<JsonObject>?>(null) }
+    var plan by remember { mutableStateOf<Doc?>(null) }
     val assign = remember { mutableStateMapOf<String, List<Int>>() }
     val titles = listOf(R.string.w_weekPlan_lookBack, R.string.w_weekPlan_lookUp, R.string.w_weekPlan_write, R.string.w_weekPlan_spread)
-    val items = plan ?: week.rows("items")
+    val draft = plan ?: week
+    val items = listOf("goals", "priorities", "todos").flatMap { list -> draft.rows(planField(key, list)).map { list to it } }
+    fun change(list: String, f: (List<JsonObject>) -> List<JsonObject>) { val field = planField(key, list); plan = draft.with(field to f(draft.rows(field))) }
 
     fun save() {
-        ui.repo.edit(key) { it.with("items" to items, "plannedAt" to iso(System.currentTimeMillis())) }
-        for (it in items) for (d in assign[it.id].orEmpty()) ui.repo.editDay(days.first { x -> weekdayOf(x) == d }) { doc ->
-            if (doc.rows("tasks").any { t -> t.str("text").orEmpty().trim().equals(it.str("text").orEmpty().trim(), true) }) doc
-            else doc.with("tasks" to doc.rows("tasks") + obj("id" to uid(), "text" to it["text"], "done" to false, "estimate" to it["estimate"], "up" to link(key, it.id)))
+        ui.repo.edit(key) { it.with("items" to draft.rows("items"), "priorities" to draft.rows("priorities"), "todos" to draft.rows("todos"), "plannedAt" to iso(System.currentTimeMillis())) }
+        for ((list, it) in items) for (d in assign[it.id].orEmpty()) ui.repo.editDay(days.first { x -> weekdayOf(x) == d }) { doc ->
+            if (doc.rows("tasks").any { t -> serves(t, key, it.id) || t.str("text").orEmpty().trim().equals(it.str("text").orEmpty().trim(), true) }) doc
+            else doc.with("tasks" to doc.rows("tasks") + takenFrom(key, it, list))
         }
         ui.back()
     }
@@ -261,7 +264,7 @@ import java.time.LocalDateTime
                     )
                     Spacer(Modifier.height(12.dp))
                     if (open.isEmpty()) Muted(stringResource(if (before.isEmpty()) R.string.w_weekPlan_nothingLastWeek else R.string.w_weekPlan_allDone))
-                    else { Small(stringResource(R.string.w_weekPlan_carryLabel)); open.forEach { i -> TickRow(i.str("text").orEmpty(), i.id !in left, { left = if (i.id in left) left - i.id else left + i.id }, picks = true) } }
+                    else { Small(stringResource(R.string.w_weekPlan_carryLabel)); open.forEach { (_, i) -> TickRow(i.str("text").orEmpty(), i.id !in left, { left = if (i.id in left) left - i.id else left + i.id }, picks = true) } }
                 }
                 1 -> {
                     Muted(stringResource(R.string.w_weekPlan_lookUpBody), Modifier.padding(bottom = 10.dp))
@@ -280,17 +283,20 @@ import java.time.LocalDateTime
                 }
                 2 -> {
                     Muted(stringResource(R.string.w_weekPlan_writeBody), Modifier.padding(bottom = 6.dp))
-                    Checklist(ui, items, stringResource(R.string.w_addToWeek), { f -> plan = f(items) })
+                    for ((list, title, add) in listOf(Triple("goals", R.string.w_mustDeliver, R.string.w_addToWeek), Triple("priorities", R.string.w_planLists_priorities, R.string.w_planLists_addPriority), Triple("todos", R.string.w_planLists_todos, R.string.w_planLists_addTodo))) {
+                        Text(stringResource(title), Modifier.padding(top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
+                        Checklist(ui, draft.rows(planField(key, list)), stringResource(add), { f -> change(list, f) })
+                    }
                 }
                 else -> {
                     Muted(stringResource(R.string.w_weekPlan_spreadBody), Modifier.padding(bottom = 10.dp))
                     if (items.isEmpty()) Muted(stringResource(R.string.w_weekPlan_emptyPlan))
-                    items.filter { !it.flag("done") }.forEachIndexed { i, it ->
+                    items.filter { (_, it) -> !it.flag("done") }.forEachIndexed { i, (list, it) ->
                         if (i > 0) Rule()
                         Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(it.str("text").orEmpty(), style = MaterialTheme.typography.titleSmall)
                             DayChips(ui, assign[it.id].orEmpty()) { d -> assign[it.id] = d }
-                            EstimateChips(it.int("estimate")) { m -> plan = items.change(it.id) { x -> x.with("estimate" to m) } }
+                            EstimateChips(it.int("estimate")) { m -> change(list) { l -> l.change(it.id) { x -> x.with("estimate" to m) } } }
                         }
                     }
                 }
@@ -299,7 +305,7 @@ import java.time.LocalDateTime
         if (step == 3 && items.isNotEmpty()) Card(title = stringResource(R.string.w_weekPlan_capacityTitle)) {
             val now = minuteOf(LocalDateTime.now(), ui.today)
             days.forEach { d ->
-                val c = if (d < ui.today) null else dayCapacity(ui.planner.day(d), events[d].orEmpty().filter { !it.flag("allDay") }.map { it.span }, ui.settings, if (d == ui.today) now else null, items.filter { weekdayOf(d) in assign[it.id].orEmpty() })
+                val c = if (d < ui.today) null else dayCapacity(ui.planner.day(d), events[d].orEmpty().filter { !it.flag("allDay") }.map { it.span }, ui.settings, if (d == ui.today) now else null, items.map { it.second }.filter { weekdayOf(d) in assign[it.id].orEmpty() })
                 Row(Modifier.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(dateText(context, d, "EEE"), Modifier.width(48.dp), style = MaterialTheme.typography.titleSmall)
                     if (c == null) Muted(stringResource(R.string.w_weekPlan_capacityPast)) else {
@@ -318,9 +324,12 @@ import java.time.LocalDateTime
             Spacer(Modifier.weight(1f))
             if (step == 3) Primary(stringResource(R.string.w_weekPlan_save), ::save) else Primary(stringResource(R.string.w_welcome_next), {
                 // the plan starts from what the week holds and what comes along, once each
-                if (step == 1 && plan == null) week.rows("items").let { have ->
+                if (step == 1 && plan == null) planRows(key, week).let { have ->
                     val seen = have.map { it.str("text").orEmpty().trim().lowercase() }.toSet()
-                    plan = have + open.filter { it.id !in left && it.str("text").orEmpty().trim().lowercase() !in seen }.map { obj("id" to uid(), "text" to it["text"], "done" to false) }
+                    val above = aboveKeys(key, ui.weekStart)
+                    plan = withItems(key, week, open.filter { (_, it) -> it.id !in left && it.str("text").orEmpty().trim().lowercase() !in seen }.map { (list, it) -> list to carriedInto(it, above) }
+                        // a to-do of the month taken into this week already is there under its own words
+                        .filter { (_, it) -> !it.flag("same") || have.none { x -> x.flag("same") && x["up"] == it["up"] } })
                 }
                 step++
             })
@@ -350,7 +359,7 @@ import java.time.LocalDateTime
     fun tasks(ds: List<String>) = ds.flatMap { get(it)?.rows("tasks").orEmpty() }
     val totals = r?.child("totals")
     val week = ui.doc("week:$id")
-    val plan = week.rows("items")
+    val plan = planRows("week:$id", week).filter { !it.str("text").isNullOrBlank() && !it.flag("cancelled") }
     fun to(n: Int) { if (n < 0 || id < ui.thisWeek) ui.swap("review/${addWeeks(id, n)}") }
     @Composable fun delta(now: Int, was: Int, text: (Int) -> String) = if (was == 0 || now == was) "" else (if (now > was) "+" else "−") + text(kotlin.math.abs(now - was))
     Screen(ui, stringResource(R.string.w_review_title, weekNumber(id)), rangeText(context, days[0], days[6]), actions = {
@@ -394,7 +403,7 @@ private fun reviewText(context: android.content.Context, ui: Ui, id: String, day
     val w = { i: Int -> context.getString(i) }
     appendLine("# ${context.getString(R.string.w_review_title, weekNumber(id))}\n\n${rangeText(context, days[0], days[6])}\n")
     appendLine("- ${w(R.string.w_review_focused)}: ${duration(context, focused)} (${context.getString(R.string.w_review_ofDeep, duration(context, deep))})\n- ${w(R.string.w_review_shutdowns)}: $closed/7")
-    ui.doc("week:$id").rows("items").takeIf { it.isNotEmpty() }?.let { l -> appendLine("\n## ${w(R.string.w_review_weekPlan)}\n"); l.forEach { appendLine("- [${if (it.flag("done")) "x" else " "}] ${it.str("text")}") } }
+    planRows("week:$id", ui.doc("week:$id")).takeIf { it.isNotEmpty() }?.let { l -> appendLine("\n## ${w(R.string.w_review_weekPlan)}\n"); l.forEach { appendLine("- [${if (it.flag("done")) "x" else " "}] ${it.str("text")}") } }
     appendLine("\n## ${w(R.string.w_review_byDay)}\n")
     days.forEach { d -> appendLine("- ${dateText(context, d, "EEEEdMMMM")}: ${duration(context, dayFocus(ui.planner.doc("day:$d"), ui.settings))}") }
     r?.rows("focusOn")?.takeIf { it.isNotEmpty() }?.let { l -> appendLine("\n## ${w(R.string.w_review_where)}\n"); l.forEach { appendLine("- ${it.str("name")}: ${duration(context, it.int("minutes") ?: 0)}") } }
@@ -448,9 +457,9 @@ private fun agendaOf(ui: Ui, d: String, events: List<JsonObject>): AgendaDay {
         ui.doc("month:${monthOf(d)}").rows("dates").filter { it.str("date") == d }.map { it.str("text").orEmpty() } +
             (if (ui.on("exams")) ui.settings.rows("exams").filter { it.str("date") == d }.map { it.str("name").orEmpty() } else emptyList()) +
             (if (ui.on("countdown")) ui.settings.rows("countdowns").filter { it.str("date") == d || it.flag("yearly") && it.str("date")?.drop(5) == d.drop(5) }.map { it.str("name").orEmpty() } else emptyList()),
-        day.rows("tasks").filter { it.str("due") == null || it.str("due") == d },
-        if (ui.on("inbox")) ui.planner.inbox.rows("items").filter { it.str("due") == d } else emptyList(),
-        (blocks.map { Triple(it.start, it.end, it.str("label").orEmpty()) } + events.filter { "${it.str("cal")}|${eventId(it)}" !in planned }.map { Triple(if (it.flag("allDay")) -1 else it.start, it.end, it.str("title").orEmpty()) }).sortedBy { it.first },
+        day.rows("tasks").filter { !it.flag("cancelled") },
+        if (ui.on("inbox")) ui.planner.inbox.rows("items").filter { it.str("due") == d && !it.flag("cancelled") && !plannedAmong(day.rows("tasks"), it) } else emptyList(),
+        (blocks.map { Triple(it.start, it.end, it.str("label").orEmpty()) } + events.filter { !it.flag("declined") && "${it.str("cal")}|${eventId(it)}" !in planned }.map { Triple(if (it.flag("allDay")) -1 else it.start, it.end, it.str("title").orEmpty()) }).sortedBy { it.first },
     )
 }
 

@@ -1033,7 +1033,7 @@
     <string name="w_minutesLeft">%1$s left</string>
     <string name="w_monthCarry_help">Choose what still matters this month. What you leave out stays in %1$s.</string>
     <string name="w_monthCarry_leave">Leave them all</string>
-    <string name="w_monthCarry_leftBehind">Goals left behind</string>
+    <string name="w_monthCarry_leftBehind">Items left behind</string>
     <string name="w_monthCarry_title">Left open in %1$s</string>
     <string name="w_monthNotes">Notes for the month</string>
     <string name="w_monthNotesPh">What the month is about, what to protect, what to drop</string>
@@ -2067,9 +2067,9 @@
     <plurals name="w_homeCards_daysLeft"><item quantity="one">%1$s day</item><item quantity="other">%1$s days</item></plurals>
     <plurals name="w_kbBoardsN"><item quantity="one">%1$s board</item><item quantity="other">%1$s boards</item></plurals>
     <plurals name="w_kbProjectsLine"><item quantity="one">%1$s personal · %2$s team project · %3$s cards due within a week</item><item quantity="other">%1$s personal · %2$s team projects · %3$s cards due within a week</item></plurals>
-    <plurals name="w_monthCarry_confirm"><item quantity="one">Carry over %1$s goal</item><item quantity="other">Carry over %1$s goals</item></plurals>
-    <plurals name="w_monthCarry_done"><item quantity="one">%1$s goal carried over</item><item quantity="other">%1$s goals carried over</item></plurals>
-    <plurals name="w_monthCarry_offer"><item quantity="one">%2$s goal from %1$s</item><item quantity="other">%2$s goals from %1$s</item></plurals>
+    <plurals name="w_monthCarry_confirm"><item quantity="one">Carry over %1$s item</item><item quantity="other">Carry over %1$s items</item></plurals>
+    <plurals name="w_monthCarry_done"><item quantity="one">%1$s item carried over</item><item quantity="other">%1$s items carried over</item></plurals>
+    <plurals name="w_monthCarry_offer"><item quantity="one">%2$s item left from %1$s</item><item quantity="other">%2$s items left from %1$s</item></plurals>
     <plurals name="w_monthFinding"><item quantity="one">%1$s of %2$s goals done · %3$s shutdown · %4$s of deep focus</item><item quantity="other">%1$s of %2$s goals done · %3$s shutdowns · %4$s of deep focus</item></plurals>
     <plurals name="w_quarterStarts"><item quantity="one">Starts in %1$s day</item><item quantity="other">Starts in %1$s days</item></plurals>
     <plurals name="w_quarterTime"><item quantity="one">%1$s day left</item><item quantity="other">%1$s days left</item></plurals>

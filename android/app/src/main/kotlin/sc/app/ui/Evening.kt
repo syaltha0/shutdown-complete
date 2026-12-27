@@ -87,9 +87,9 @@ import java.time.LocalDate
         if (steps.none { it.id == "tomorrow" }) Card(title = stringResource(R.string.w_firstBlocks, dateText(context, tomorrow, "EEEE"))) { Tomorrow(ui, tomorrow) }
         Ledger(ui, date, day)
         SessionsCard(ui, date, day)
-        val week = ui.doc("week:${weekOf(date, ui.weekStart)}").rows("items")
+        val week = "week:${weekOf(date, ui.weekStart)}".let { planRows(it, ui.doc(it)) }
         Card(title = stringResource(R.string.w_leftInWeek), onClick = { ui.go("week/${weekOf(date, ui.weekStart)}") }) {
-            val left = week.filter { !it.flag("done") }
+            val left = week.filter { !it.flag("done") && !it.flag("cancelled") }
             if (left.isEmpty()) Muted(stringResource(if (week.isEmpty()) R.string.w_noWeeklyPlan else R.string.w_weekAllDone))
             left.take(5).forEach { Text("· " + it.str("text").orEmpty(), Modifier.padding(vertical = 3.dp)) }
             if (left.size > 5) Small(stringResource(R.string.w_andMore, left.size - 5))

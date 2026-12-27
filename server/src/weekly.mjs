@@ -1,5 +1,6 @@
 // A week in review: what was planned and what got done, figured from the account's documents. The planner shows it
 // (/review/<week>), and with e-mail set up it is sent on the account's review day (Sunday unless chosen) in the evening to those who ask for it.
+import { LISTS } from './chain.mjs';
 import { planningDay, planningNow, dayStartOf } from './planday.mjs';
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -55,11 +56,12 @@ function figures(db, userId, week) {
     if (['interrupted', 'ranLong', 'energy', 'changed'].includes(s.reason)) reasons[s.reason] = (reasons[s.reason] ?? 0) + 1;
   }
   const habits = (settings.metrics ?? []).filter((m) => m.kind === 'check').map((m) => ({ name: m.name, days: dates.filter((x) => docs[x]?.metrics?.[m.id] === true).length }));
+  const planned = LISTS.week.flatMap((list) => weekDoc?.[list] ?? []).filter((x) => x.text?.trim() && !x.cancelled);
   const sum = (k) => days.reduce((n, d) => n + d[k], 0);
   return {
     week, from: dates[0], to: dates[6], days,
     totals: { planned: sum('planned'), deep: sum('deep'), focused: sum('focused'), sessions: sum('sessions'), shutdowns: sum('shutdown'), tasksDone: sum('tasksDone'), tasksAll: sum('tasksAll'), listDone, revisions: sum('revisions') },
-    plan: { done: (weekDoc?.items ?? []).filter((x) => x.done && x.text?.trim()).length, total: (weekDoc?.items ?? []).filter((x) => x.text?.trim()).length },
+    plan: { done: planned.filter((x) => x.done).length, total: planned.length },
     habits, focusOn: [...where].map(([name, minutes]) => ({ name, minutes })).sort((a, b) => b.minutes - a.minutes).slice(0, 5), reasons,
   };
 }

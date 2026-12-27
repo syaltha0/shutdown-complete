@@ -13,6 +13,7 @@ import { useSettings } from '../App';
 import { DocNotice, LoadFailed, SaveStamp } from '../components/Common';
 import { addDays, clock, displayWeekDays, fmtDay, longDate, today, toISODate, weekdayLong, displayWeekOf as weekOf } from '../lib/dates';
 import { dueIn, emptyBillsDoc, isOverdue, isPaid, paymentCutoff, type BillDue, type BillsDoc } from '../lib/bills';
+import { leftOpen, planItems } from '../lib/links';
 import { useT } from '../lib/i18n';
 import { activeColumn, closeShutdown, effectivePlan, emptyDay, emptyWeek, featureOn, minutesOfKind, type Block, type DayDoc, type Item, type Settings, type WeekDoc } from '../lib/model';
 import { onLinkClick } from '../lib/router';
@@ -69,7 +70,7 @@ export function Shutdown({ date }: { date: string }) {
   const openTasks = [...dayOpenTasks].sort((a, b) => reviewRank(b) - reviewRank(a)
     || Number(b.id === day?.keyTaskId) - Number(a.id === day?.keyTaskId));
   const laterThisWeek = displayWeekDays(weekOf(date)).filter(d => d > date);
-  const openWeek = week?.items.filter((i) => !i.done) ?? [];
+  const openWeek = leftOpen(`week:${weekOf(date)}`, week).map((x) => x.item);
   const nextBlocks = next ? activeColumn(next).blocks : [];
 
   const setStep = (id: string, v: boolean) => update((d) => ({ ...d, shutdown: { ...d.shutdown, steps: { ...d.shutdown.steps, [id]: v } } }));
@@ -298,7 +299,7 @@ export function Shutdown({ date }: { date: string }) {
               <div>{openWeek.slice(0, 5).map((i) => <div className="carry" key={i.id}><span>{i.text}</span></div>)}
                 {openWeek.length > 5 && <div className="list-foot">{T.andMore(openWeek.length - 5)}</div>}
               </div>
-            ) : <div className="empty">{week.items.length ? T.weekAllDone : T.noWeeklyPlan}</div>}
+            ) : <div className="empty">{planItems(`week:${weekOf(date)}`, week).length ? T.weekAllDone : T.noWeeklyPlan}</div>}
           </section>
         </div>
       </div>

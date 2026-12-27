@@ -8,7 +8,8 @@ import { addWeeks, clock, duration, monthOf, nowMinutes, quarterOf, rangeLabel, 
 import { useCalendar } from '../lib/calendar';
 import { dayCapacity, type DayCapacity } from '../lib/dayCapacity';
 import { useT } from '../lib/i18n';
-import { emptyDay, emptyMonth, emptyQuarter, emptyWeek, uid, type DayDoc, type Item, type MonthDoc, type QuarterDoc, type WeekDoc } from '../lib/model';
+import { carriedInto, fieldOf, leftOpen, planItems, PLAN_LISTS, sameLink, takenFrom, type PlanList } from '../lib/links';
+import { emptyDay, emptyMonth, emptyQuarter, emptyWeek, type DayDoc, type Item, type MonthDoc, type QuarterDoc, type WeekDoc } from '../lib/model';
 import { navigate, onLinkClick } from '../lib/router';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
 import { DayChips } from '../components/TemplatesDialog';
@@ -19,7 +20,7 @@ import { DayChips } from '../components/TemplatesDialog';
  */
 export function WeekPlan({ id }: { id: string }) {
   const T = useT(), P = T.weekPlan;
-  const days = weekDays(id), prevId = addWeeks(id, -1), prevDays = weekDays(prevId);
+  const key = `week:${id}`, days = weekDays(id), prevId = addWeeks(id, -1), prevDays = weekDays(prevId);
   const { value: week, update: updateExperiment } = useDoc<WeekDoc>(`week:${id}`, emptyWeek);
   const { value: prev, update: updatePrev } = useDoc<WeekDoc>(`week:${prevId}`, emptyWeek);
   const { docs: prevDocs } = useRange<DayDoc>(`day:${prevDays[0]}`, `day:${prevDays[6]}`);
@@ -32,30 +33,34 @@ export function WeekPlan({ id }: { id: string }) {
   const [editingExperiment, setEditingExperiment] = useState(false);
   const [step, setStep] = useState(0);
   const [carry, setCarry] = useState<Set<string> | null>(null);
-  const [items, setItems] = useState<Item[] | null>(null);
+  const [lists, setLists] = useState<Record<PlanList, Item[]> | null>(null);
   const [assign, setAssign] = useState<Record<string, number[]>>({});
   const [saving, setSaving] = useState(false);
 
-  const unfinished = useMemo(() => (prev?.items ?? []).filter((i) => !i.done && i.text.trim()), [prev]);
-  useEffect(() => { if (prev && !carry) setCarry(new Set(unfinished.map((i) => i.id))); }, [prev, carry, unfinished]);
+  const unfinished = useMemo(() => leftOpen(`week:${prevId}`, prev), [prev, prevId]);
+  useEffect(() => { if (prev && !carry) setCarry(new Set(unfinished.map(({ item }) => item.id))); }, [prev, carry, unfinished]);
 
   // the plan starts from what the week already holds, plus what is carried over (once each)
   const startPlan = () => {
-    if (items) return;
-    const have = week?.items ?? [];
-    const seen = new Set(have.map((i) => i.text.trim().toLowerCase()));
-    const carried = unfinished.filter((i) => carry?.has(i.id) && !seen.has(i.text.trim().toLowerCase())).map((i) => ({ id: uid(), text: i.text, done: false }));
-    setItems([...have, ...carried]);
+    if (lists) return;
+    const held = planItems(key, week), seen = new Set(held.map((i) => i.text.trim().toLowerCase()));
+    const came = unfinished.filter(({ item }) => carry?.has(item.id) && !seen.has(item.text.trim().toLowerCase()))
+      .map(({ list, item }) => ({ list, item: carriedInto(key, item) }))
+      // a to-do of the month taken into this week already is there under its own words
+      .filter(({ item }) => !item.same || !held.some((x) => x.same && sameLink(x.up, item.up)));
+    const listed = (list: PlanList) => [...planItems(key, week, list), ...came.filter((x) => x.list === list).map((x) => x.item)];
+    setLists({ goals: listed('goals'), priorities: listed('priorities'), todos: listed('todos') });
   };
-  const plan = items ?? week?.items ?? [];
+  const plan = lists ?? { goals: planItems(key, week, 'goals'), priorities: planItems(key, week, 'priorities'), todos: planItems(key, week, 'todos') };
+  const rows = PLAN_LISTS.flatMap((list) => plan[list].filter((i) => i.text.trim()).map((item) => ({ list, item })));
 
   async function save() {
     setSaving(true);
-    await updateKey<WeekDoc>(`week:${id}`, emptyWeek, (w) => ({ ...w, items: plan, plannedAt: new Date().toISOString() }));
-    for (const it of plan) {
-      for (const d of assign[it.id] ?? []) {
-        await updateKey<DayDoc>(`day:${days[d]}`, emptyDay, (doc) => (doc.tasks.some((x) => x.text.trim().toLowerCase() === it.text.trim().toLowerCase())
-          ? doc : { ...doc, tasks: [...doc.tasks, { id: uid(), text: it.text, done: false, estimate: it.estimate, up: { key: `week:${id}`, id: it.id } }] }));
+    await updateKey<WeekDoc>(key, emptyWeek, (w) => ({ ...w, ...Object.fromEntries(PLAN_LISTS.map((list) => [fieldOf(key, list), plan[list]])), plannedAt: new Date().toISOString() }));
+    for (const { list, item } of rows) {
+      for (const d of assign[item.id] ?? []) {
+        await updateKey<DayDoc>(`day:${days[d]}`, emptyDay, (doc) => (doc.tasks.some((x) => sameLink(x.up, { key, id: item.id }) || x.text.trim().toLowerCase() === item.text.trim().toLowerCase())
+          ? doc : { ...doc, tasks: [...doc.tasks, takenFrom(key, item, list)] }));
       }
     }
     navigate(`/week/${id}`);
@@ -65,12 +70,13 @@ export function WeekPlan({ id }: { id: string }) {
   const t0 = today();
   const caps: (DayCapacity | null)[] = dayDocs && step === 3 ? days.map((d, i) => (d < t0 ? null : dayCapacity({
     date: d, doc: dayDocs.get(`day:${d}`), events: cal?.days[d], settings, from: d === t0 ? nowMinutes() : undefined,
-    adding: plan.filter((it) => (assign[it.id] ?? []).includes(i)),
+    adding: rows.map((r) => r.item).filter((it) => (assign[it.id] ?? []).includes(i)),
   }))) : [];
   const capSum = (f: (c: DayCapacity) => number) => caps.reduce((n, c) => n + (c ? f(c) : 0), 0);
 
   // last week in numbers
-  const prevDone = (prev?.items ?? []).filter((i) => i.done).length, prevAll = (prev?.items ?? []).length;
+  const prevItems = planItems(`week:${prevId}`, prev).filter((i) => i.text.trim() && !i.cancelled);
+  const prevDone = prevItems.filter((i) => i.done).length, prevAll = prevItems.length;
   const shutdowns = prevDays.filter((d) => prevDocs?.get(`day:${d}`)?.shutdown.done).length;
   const deepHours = prevDays.reduce((s, d) => { const v = prevDocs?.get(`day:${d}`)?.metrics.deep; return s + (typeof v === 'number' ? v : 0); }, 0);
   const datesThisWeek = [...(monthA?.dates ?? []), ...(monthB && monthOf(days[6]) !== monthOf(days[0]) ? monthB.dates : [])]
@@ -128,11 +134,11 @@ export function WeekPlan({ id }: { id: string }) {
               {unfinished.length === 0 ? <p className="muted">{prevAll ? P.allDone : P.nothingLastWeek}</p> : (
                 <div className="pw-carry">
                   <span className="label">{P.carryLabel}</span>
-                  {unfinished.map((i) => (
+                  {unfinished.map(({ list, item: i }) => (
                     <label key={i.id} className="check-line">
                       <input type="checkbox" className="check" checked={!!carry?.has(i.id)}
                         onChange={(e) => setCarry((c) => { const n = new Set(c); if (e.target.checked) n.add(i.id); else n.delete(i.id); return n; })} />
-                      <span>{i.text}</span>
+                      <span>{i.text}{list !== 'goals' && <>{' '}<small className="muted">{T.planLists[list]}</small></>}</span>
                     </label>
                   ))}
                 </div>
@@ -185,14 +191,20 @@ export function WeekPlan({ id }: { id: string }) {
           {step === 2 && (
             <>
               <p className="welcome-body">{P.writeBody}</p>
-              <Checklist label={T.weeklyPlan} items={plan} placeholder={T.addToWeek} onChange={setItems} />
+              {PLAN_LISTS.map((list) => (
+                <div key={list}>
+                  <span className="label">{list === 'goals' ? T.mustDeliver : T.planLists[list]}</span>
+                  <Checklist label={list === 'goals' ? T.weeklyPlan : T.planLists[list]} items={plan[list]} onChange={(next) => setLists({ ...plan, [list]: next })}
+                    placeholder={list === 'goals' ? T.addToWeek : list === 'priorities' ? T.planLists.addPriority : T.planLists.addTodo} />
+                </div>
+              ))}
             </>
           )}
 
           {step === 3 && (
             <>
               <p className="welcome-body">{P.spreadBody}</p>
-              {plan.length > 0 && caps.length > 0 && (
+              {rows.length > 0 && caps.length > 0 && (
                 <div className="pw-cap" role="group" aria-label={P.capacityTitle} data-testid="week-capacity">
                   <p className="muted">{T.workBudget(String(settings.startHour).padStart(2, '0') + ':00', String(settings.endHour).padStart(2, '0') + ':00')}</p>
                   <p className="pw-cap-week num" data-cap="week">
@@ -225,12 +237,12 @@ export function WeekPlan({ id }: { id: string }) {
                   </div>
                 </div>
               )}
-              {plan.length === 0 ? <p className="muted">{P.emptyPlan}</p> : (
+              {rows.length === 0 ? <p className="muted">{P.emptyPlan}</p> : (
                 <div className="pw-spread">
-                  {plan.map((it) => (
+                  {rows.map(({ list, item: it }) => (
                     <div key={it.id} className="pw-spread-row">
                       <span className={it.done ? 'done' : ''}>{it.text}</span>
-                      <TaskMeta item={it} onChange={(p) => setItems(plan.map((x) => (x.id === it.id ? { ...x, ...p } : x)))} />
+                      <TaskMeta item={it} onChange={(p) => setLists({ ...plan, [list]: plan[list].map((x) => (x.id === it.id ? { ...x, ...p } : x)) })} />
                       <DayChips days={assign[it.id] ?? []} label={P.daysFor(it.text)} onChange={(d) => setAssign((a) => ({ ...a, [it.id]: d }))} />
                     </div>
                   ))}

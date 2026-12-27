@@ -40,7 +40,9 @@ export function exportText(docs: ExportDoc[], format: 'markdown' | 'blocks' | 'm
     } else if (/^(week|month|quarter):/.test(key) || key === 'inbox') {
       const d = value as MonthDoc & WeekDoc & InboxDoc;
       out.push(`## ${key}`, '');
-      for (const t of d.goals ?? d.items ?? []) out.push(`- [${t.done ? 'x' : ' '}] ${md(t.text)}`);
+      const rows = (items: Item[] = []) => { for (const t of items) out.push(`- [${t.done ? 'x' : ' '}] ${md(t.text)}`); };
+      rows(d.goals ?? d.items);
+      for (const list of ['priorities', 'todos'] as const) if (d[list]?.length) { out.push('', `### ${T.planLists[list]}`, ''); rows(d[list]); }
       if (d.notes) out.push(d.notes);
       out.push('');
     }

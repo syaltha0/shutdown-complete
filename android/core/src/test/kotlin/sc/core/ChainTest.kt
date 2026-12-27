@@ -55,4 +55,22 @@ class ChainTest {
         assertEquals("2027-03-01", listed(tick(changed)).str("due"))
         assertNull(forDay(obj("id" to "x", "text" to "Once", "done" to false)).child("plannedRepeat"))
     }
+
+    @Test fun whatIsLeftOpenGoesOnInItsOwnList() {
+        val next = "week:2027-W01"
+        val doc = obj("items" to listOf(todo("g").with("estimate" to 90), todo("x").with("done" to true)),
+            "todos" to listOf(todo("t", m to "m1").with("steps" to listOf(obj("id" to "a", "text" to "A", "done" to true), obj("id" to "b", "text" to "B", "done" to false))), todo("z").with("cancelled" to true)))
+        val left = leftOpen(w, doc)
+        assertEquals(listOf("goals" to "g", "todos" to "t"), left.map { it.first to it.second.id })
+        val plan = withItems(next, obj("items" to emptyList<Any>()), left.map { (list, it) -> list to carriedInto(it, listOf(m)) })
+        assertEquals(90, plan.rows("items").single().int("estimate"))
+        val t = plan.rows("todos").single()
+        assertEquals(link(m, "m1"), t.child("up"))
+        assertTrue(t.flag("same"))
+        assertEquals(listOf("B"), t.rows("steps").map { it.str("text") })
+        assertNotEquals("t", t.id)
+        val away = carriedInto(left[1].second, listOf("month:2027-01"))
+        assertNull(away.child("up"))
+        assertFalse(away.flag("same"))
+    }
 }

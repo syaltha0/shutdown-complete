@@ -103,7 +103,7 @@ fun sortTasks(items: List<JsonObject>, by: String): List<JsonObject> {
     val created = { t: JsonObject -> t.str("created").orEmpty() }
     val order: Comparator<JsonObject> = when (by) {
         "manual" -> compareBy({ it.int("sortOrder") == null }, { it.int("sortOrder") ?: 0 }, { if (it.int("sortOrder") != null) created(it) else "" })
-        "priority" -> compareBy({ it.int("priority") ?: 9 }, created)
+        "priority" -> compareBy({ it.int("priority") ?: 99 }, created) // low is 9, and still comes before none
         "start" -> compareBy({ it.str("start") ?: "9999" }, created)
         "created" -> compareByDescending(created)
         "title" -> compareBy({ it.str("text").orEmpty().lowercase() }, created)

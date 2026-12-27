@@ -11,6 +11,7 @@ import { useDoc } from "../../lib/useDoc";
 import { emptyWeek, type WeekDoc } from "../../lib/model";
 import { displayWeekOf as weekOf } from "../../lib/dates";
 import { addDays } from "../../lib/dates";
+import { leftOpen } from "../../lib/links";
 import type { HomeOptions } from "../../lib/homeLayout";
 import { shows } from "./options";
 import { RoomList } from "./RoomList";
@@ -18,7 +19,7 @@ export function Hello({ T, settings, t, now, plan, B, day, upcoming, docOf, mond
   // the card's parts: the blocks up next (or the week's items), this week in figures, the day's summary line
   const showNext = shows(options, "next"), showWeek = shows(options, "week"), showSummary = shows(options, "summary");
   const { value: week } = useDoc<WeekDoc>(`week:${weekOf(t)}`, emptyWeek);
-  const weekItems = week?.items.filter(x => !x.done && x.text.trim()).slice(0, 2) ?? [];
+  const weekItems = leftOpen(`week:${weekOf(t)}`, week).slice(0, 2).map(x => x.item);
   const template = settings.templates?.find(x => x.days.includes(weekdayOf(t)));
   const scheduled = settings.schedule?.filter(x => occursOn(x, t) && !isExcepted(settings.exceptions, t, x.id)).length ?? 0;
   const { user } = useAccount();

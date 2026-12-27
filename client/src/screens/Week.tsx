@@ -18,7 +18,7 @@ import { useSwipeNav } from '../lib/swipe';
 import { useDoc, useRange } from '../lib/useDoc';
 import { PlanLists } from '../components/PlanLists';
 import { CapacityNote } from '../components/CapacityNote';
-import { fieldOf } from '../lib/links';
+import { fieldOf, planItems } from '../lib/links';
 
 export function Week({ id }: { id: string }) {
   const T = useT();
@@ -38,7 +38,7 @@ export function Week({ id }: { id: string }) {
   const t = today();
   const thisWeek = weekOf(t);
 
-  const items = week?.items ?? [];
+  const items = planItems(wkey, week);
   const done = items.filter((i) => i.done).length;
   const shutdowns = days.filter((d) => dayDocs?.get(`day:${d}`)?.shutdown.done).length;
 

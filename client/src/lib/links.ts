@@ -5,7 +5,7 @@
 import { api } from './api';
 import { monthDays, monthOf, displayMonthWeeks as monthWeeks, quarterMonths, quarterOf, today, displayWeekDays as weekDays, displayWeekOf as weekOf } from './dates';
 import {
-  emptyBoards, emptyDay, emptyTeam, type Board, type BoardsDoc, type CardLink, type DayDoc, type Item, type ItemLink, type ProjectData, type TeamDoc,
+  emptyBoards, emptyDay, emptyTeam, uid, type Board, type BoardsDoc, type CardLink, type DayDoc, type Item, type ItemLink, type ProjectData, type TeamDoc,
 } from './model';
 import { refreshKey, saveKey, updateKey } from './useDoc';
 
@@ -39,6 +39,16 @@ export const planItems = (key: string, doc: object | null | undefined, list?: Pl
 /** An item for the scale below made from one above: a to-do stays the same to-do, a goal or a priority is only served. */
 export const takenFrom = (key: string, item: Item, list: PlanList): Item =>
   ({ id: Math.random().toString(36).slice(2, 10), text: item.text, done: false, up: { key, id: item.id }, ...(list === 'todos' ? { same: true as const } : {}), ...(item.estimate ? { estimate: item.estimate } : {}) });
+
+/** What a plan left open: its rows by list, without the ones done, dropped or empty. */
+export const leftOpen = (key: string, doc: object | null | undefined): { list: PlanList; item: Item }[] =>
+  PLAN_LISTS.flatMap((list) => planItems(key, doc, list).filter((x) => !x.done && !x.cancelled && x.text.trim()).map((item) => ({ list, item })));
+/** An unfinished item as it goes on in the next plan: with its open steps, and tied to what it serves while that is still the plan above. */
+export function carriedInto(key: string, { id: _, done: _done, steps, up, same, ...item }: Item): Item {
+  const open = steps?.filter((s) => !s.done).map((s) => ({ ...s, id: uid() }));
+  return { ...item, id: uid(), text: item.text.trim(), done: false, ...(open?.length ? { steps: open } : {}),
+    ...(up && aboveKeys(key).includes(up.key) ? { up, ...(same ? { same } : {}) } : {}) };
+}
 
 /** Adds an item to the scale below that serves `parent` (the same words, to be made smaller there). */
 export async function addBelow(parent: { key: string; item: Item }, list: PlanList = 'goals') {

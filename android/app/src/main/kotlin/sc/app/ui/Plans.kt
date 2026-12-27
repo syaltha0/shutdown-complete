@@ -130,11 +130,12 @@ import sc.core.*
     }
 }
 
-/** Goals last month left open, offered once. */
+/** What last month left open in its three lists, offered once. */
 @Composable private fun CarryMonth(ui: Ui, id: String) {
     val context = LocalContext.current
     val from = addMonths(id, -1)
-    val left = carriable(ui.planner.doc("month:$from"))
+    val before = ui.planner.doc("month:$from")
+    val left = leftOpen("month:$from", before).filter { (_, it) -> before?.child("carried")?.str(it.id) == null }
     if (left.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     var dropped by remember { mutableStateOf(setOf<String>()) }
@@ -142,17 +143,17 @@ import sc.core.*
     Card(onClick = { open = true }) { Line(pluralStringResource(R.plurals.w_monthCarry_offer, left.size, name, left.size), end = { }) }
     if (open) Sheet({ open = false }, stringResource(R.string.w_monthCarry_title, name)) {
         Muted(stringResource(R.string.w_monthCarry_help, name))
-        Column { left.forEach { g -> TickRow(g.str("text").orEmpty(), g.id !in dropped, { dropped = if (g.id in dropped) dropped - g.id else dropped + g.id }, picks = true) } }
+        Column { left.forEach { (_, g) -> TickRow(g.str("text").orEmpty(), g.id !in dropped, { dropped = if (g.id in dropped) dropped - g.id else dropped + g.id }, picks = true) } }
         val n = left.size - dropped.size
         Primary(if (n > 0) pluralStringResource(R.plurals.w_monthCarry_confirm, n, n) else stringResource(R.string.w_monthCarry_leave), {
-            val added = left.filter { it.id !in dropped }.map { carriedGoal(it, quarterOf("$from-01") == quarterOf("$id-01")) }
-            val ids = added.map { it.id }.toSet()
-            if (added.isNotEmpty()) ui.repo.edit("month:$id") { it.with("goals" to it.rows("goals") + added) }
-            ui.repo.edit("month:$from") { markCarried(it, left.associate { g -> g.id to if (g.id in dropped) "left" else id }) }
+            val added = left.filter { (_, it) -> it.id !in dropped }.map { (list, it) -> list to carriedInto(it, aboveKeys("month:$id", ui.weekStart)) }
+            val ids = added.map { it.second.id }.toSet()
+            if (added.isNotEmpty()) ui.repo.edit("month:$id") { withItems("month:$id", it, added) }
+            ui.repo.edit("month:$from") { markCarried(it, left.associate { (_, g) -> g.id to if (g.id in dropped) "left" else id }) }
             open = false
             ui.undo(if (n > 0) context.resources.getQuantityString(R.plurals.w_monthCarry_done, n, n) else context.getString(R.string.w_monthCarry_leftBehind)) {
-                ui.repo.edit("month:$id") { m -> m.with("goals" to m.rows("goals").filter { it.id !in ids }) }
-                ui.repo.edit("month:$from") { markCarried(it, left.associate { g -> g.id to null }) }
+                ui.repo.edit("month:$id") { m -> listOf("goals", "priorities", "todos").filter { m.rows(it).isNotEmpty() }.fold(m) { d, list -> d.with(list to d.rows(list).filter { it.id !in ids }) } }
+                ui.repo.edit("month:$from") { markCarried(it, left.associate { (_, g) -> g.id to null }) }
             }
         }, Modifier.fillMaxWidth())
     }

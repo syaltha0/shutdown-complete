@@ -66,7 +66,7 @@ fun readTasks(text: String, source: String, file: String, completed: Boolean): T
         val (due, time) = dated(raw)
         val p = get(if (todoist) "PRIORITY" else "Priority")
         val item = obj("id" to "$identity:$i", "text" to title, "done" to done, "due" to due, "dueTime" to time,
-            "priority" to if (todoist) (when (p) { "1", "" -> 1; "2" -> 5; else -> 9 }) else (when (p) { "5" -> 1; "3" -> 5; else -> 9 }),
+            "priority" to (if (todoist) mapOf("1" to 1, "2" to 5, "3" to 9) else mapOf("5" to 1, "3" to 5, "1" to 9))[p],
             "notes" to listOf(get(if (todoist) "DESCRIPTION" else "Content"), get("Repeat"), if (due == null) raw else "", get("DEADLINE")).filter { it.isNotEmpty() }.joinToString("\n"),
             "tags" to (listOf(section) + get("Tags").split(',').map { it.trim() }).filter { it.isNotEmpty() })
         val top = parent

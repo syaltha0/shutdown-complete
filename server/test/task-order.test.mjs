@@ -128,3 +128,8 @@ test('filtered reorder against full list order never collides with hidden siblin
   assert.equal(new Set(resolvedRanks).size, colliding.length);
 });
 
+
+test('a low priority comes before none', () => {
+  const items = [{ id: 'none', created: '1' }, { id: 'low', priority: 9, created: '2' }, { id: 'high', priority: 1, created: '3' }];
+  assert.deepEqual(sortTasks(items, 'priority').map((x) => x.id), ['high', 'low', 'none']);
+});
