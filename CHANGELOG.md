@@ -83,6 +83,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Repeating events of linked calendars fall on the right days for rules such as
+  "the first Monday", "the last working day", "every weekday" and Friday the 13th;
+  they showed on days they do not have. An event's alarm no longer replaces its
+  name, notes or length.
 - The week shows blocks outside the workday, and those after midnight when the day
   starts late; they were drawn beyond the edge of the table.
 - The colours of a task list can be chosen in its menu again.

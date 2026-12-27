@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseFeed, eventsBetween, feedProblem } from '../src/calendar.mjs';
@@ -162,3 +163,15 @@ test('unsupported RECURRENCE-ID RANGE surfaces as incomplete data', () => {
   assert.equal(days.incomplete, true);
 });
 
+
+test('repeating events fall on the days RFC 5545 gives them', () => {
+  // [start, rule, first day asked for, last day, the days], worked out with python-dateutil
+  const cases = JSON.parse(readFileSync(new URL('./fixtures/rrules.json', import.meta.url), 'utf8'));
+  for (const [start, rule, from, to, days] of cases) {
+    assert.deepEqual(Object.keys(eventsBetween(feed(['UID:x', `DTSTART:${start}`, `RRULE:${rule}`]), from, to, 'UTC')).sort(), days, `${start} ${rule}`);
+  }
+});
+test('an alarm inside an event leaves the event its own name, notes and length', () => {
+  const [ev] = feed(['UID:x', 'SUMMARY:Talk', 'DESCRIPTION:Bring C:\\\\notes\\, please', 'DTSTART:20270104T090000', 'DURATION:PT1H', 'BEGIN:VALARM', 'SUMMARY:Alarm', 'DESCRIPTION:Reminder', 'DURATION:PT5M', 'END:VALARM']);
+  assert.deepEqual([ev.title, ev.description, ev.duration], ['Talk', 'Bring C:\\notes, please', 'PT1H']);
+});

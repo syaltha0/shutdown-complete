@@ -53,7 +53,7 @@ async function fetchFeed(raw) {
 }
 
 // ---------------- reading the feed ----------------
-const unescape = (v) => v.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+const unescape = (v) => v.replace(/\\([nN,;\\])/g, (_, c) => (c === 'n' || c === 'N' ? ' ' : c)).trim();
 
 /** The lines of a feed, unfolded, as { name, params, value }. */
 function* lines(text) {
@@ -130,11 +130,14 @@ function when(value, params) {
 /** The events of a feed: { uid, title, start, end, rrule, exdates, recurrenceId, cancelled } */
 export function parseFeed(text) {
   const events = [];
-  let ev = null;
+  let ev = null, inner = 0; // inside an event's alarm, whose words and length are not the event's
   for (const { name, params, value } of lines(text)) {
-    if (name === 'BEGIN' && value.toUpperCase() === 'VEVENT') { if (events.length >= MAX_EVENTS) break; ev = { exdates: [] }; continue; }
+    if (name === 'BEGIN' && value.toUpperCase() === 'VEVENT') { if (events.length >= MAX_EVENTS) break; ev = { exdates: [] }; inner = 0; continue; }
     if (name === 'END' && value.toUpperCase() === 'VEVENT') { if (ev && (ev.start || (ev.cancelled && ev.recurrenceId))) events.push(ev); ev = null; continue; }
     if (!ev) continue;
+    if (name === 'BEGIN') inner++;
+    else if (name === 'END') inner = Math.max(0, inner - 1);
+    if (inner) continue;
     if (name === 'UID') ev.uid = value.trim();
     else if (name === 'LOCATION') ev.location = unescape(value);
     else if (name === 'DESCRIPTION') ev.description = unescape(value);
@@ -175,46 +178,52 @@ function occurrences(ev, fromWall, toWall) {
   const count = r.COUNT ? +r.COUNT : Infinity;
   let until = Infinity;
   if (r.UNTIL) { const u = when(r.UNTIL, {}); if (u) until = u.tz === 'UTC' && ev.start.tz && ev.start.tz !== 'UTC' ? wallMs(partsIn(wallMs(u.wall), ev.start.tz)) : wallMs(u.wall) + (u.allDay ? DAY - 1 : 0); }
-  const byDay = r.BYDAY ? r.BYDAY.split(',').map((x) => { const m = /^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(x); return m ? { n: m[1] ? +m[1] : 0, dow: DOW.indexOf(m[2]) } : null; }).filter(Boolean) : null;
-  const byMonthDay = r.BYMONTHDAY ? r.BYMONTHDAY.split(',').map(Number) : null;
+  const numbers = (v) => (v ? v.split(',').map(Number).filter((n) => Number.isInteger(n) && n !== 0) : null);
+  const byDay = r.BYDAY ? r.BYDAY.split(',').map((x) => { const m = /^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(x.trim()); return m ? { n: m[1] ? +m[1] : 0, dow: DOW.indexOf(m[2]) } : null; }).filter(Boolean) : null;
+  const byMonth = numbers(r.BYMONTH), byMonthDay = numbers(r.BYMONTHDAY), byYearDay = numbers(r.BYYEARDAY), bySetPos = numbers(r.BYSETPOS);
+  const start = new Date(first), hms = first % DAY, day0 = first - hms;
+  const y0 = start.getUTCFullYear(), m0 = start.getUTCMonth(), dow0 = start.getUTCDay();
+  const weekFrom = day0 - ((dow0 - Math.max(0, r.WKST ? DOW.indexOf(r.WKST) : 1) + 7) % 7) * DAY;
+  // the parts of the rule that only keep days (a day of the month counted from its end when negative)
+  const keeps = (t) => {
+    const d = new Date(t), date = d.getUTCDate(), dim = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    return (!byMonth || byMonth.includes(d.getUTCMonth() + 1)) && (!byMonthDay || byMonthDay.includes(date) || byMonthDay.includes(date - dim - 1));
+  };
+  const span = (from, to) => Array.from({ length: Math.round((to - from) / DAY) }, (_, i) => from + i * DAY);
+  /** The days of a month or a year on the rule's weekdays: all of them, or the first, the last and so on of each. */
+  const weekdaysOf = (days) => days.filter((t, i) => byDay.some((b) => new Date(t).getUTCDay() === b.dow
+    && (!b.n || (b.n > 0 ? Math.floor(i / 7) + 1 === b.n : Math.floor((days.length - 1 - i) / 7) + 1 === -b.n))));
+  /** Where the `step`th day, week, month or year begins, and the days the rule names in it. */
+  const period = (step) => {
+    if (freq === 'DAILY') { const t = day0 + step * DAY; return [t, keeps(t) && (!byDay || byDay.some((b) => b.dow === new Date(t).getUTCDay())) ? [t] : []]; }
+    if (freq === 'WEEKLY') { const from = weekFrom + step * 7 * DAY; return [from, span(from, from + 7 * DAY).filter((t) => { const w = new Date(t).getUTCDay(); return keeps(t) && (byDay ? byDay.some((b) => b.dow === w) : w === dow0); })]; }
+    if (freq === 'MONTHLY') {
+      const from = Date.UTC(y0, m0 + step, 1), days = span(from, Date.UTC(y0, m0 + step + 1, 1));
+      return [from, byDay ? weekdaysOf(days).filter(keeps) : days.filter((t) => keeps(t) && (byMonthDay || new Date(t).getUTCDate() === start.getUTCDate()))];
+    }
+    const from = Date.UTC(y0 + step, 0, 1), days = span(from, Date.UTC(y0 + step + 1, 0, 1));
+    if (byYearDay) return [from, days.filter((t, i) => byYearDay.includes(i + 1) || byYearDay.includes(i - days.length))];
+    if (byDay) return [from, (byMonth ? byMonth.flatMap((m) => weekdaysOf(days.filter((t) => new Date(t).getUTCMonth() === m - 1))) : weekdaysOf(days)).filter(keeps)];
+    return [from, days.filter((t) => keeps(t) && (byMonth || byMonthDay || new Date(t).getUTCMonth() === m0) && (byMonthDay || new Date(t).getUTCDate() === start.getUTCDate()))];
+  };
+  if (!['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(freq)) return [first];
   const out = [];
   let n = 0;
-  const take = (t) => { if (t < first || t > until || n >= count) return false; n++; if (t <= toWall) out.push(t); return true; };
-  const start = new Date(first);
-  const hms = first % DAY;
   // without COUNT nothing depends on the occurrences before the window, so start near it (steps are days, weeks, months, years)
-  const unit = { DAILY: DAY, WEEKLY: 7 * DAY, MONTHLY: 31 * DAY, YEARLY: 366 * DAY }[freq] ?? DAY;
+  const unit = { DAILY: DAY, WEEKLY: 7 * DAY, MONTHLY: 31 * DAY, YEARLY: 366 * DAY }[freq];
   const skip = r.COUNT ? 0 : Math.max(0, Math.floor((fromWall - first) / (unit * interval)) - 2) * interval;
   for (let step = skip, guard = 0; guard < 5000; step += interval, guard++) {
-    let cands = [];
-    if (freq === 'DAILY') cands = [first + step * DAY];
-    else if (freq === 'WEEKLY') {
-      const weekStart = first - ((start.getUTCDay() + 6) % 7) * DAY + step * 7 * DAY; // Monday of that week
-      cands = (byDay ? byDay.map((b) => (b.dow + 6) % 7) : [(start.getUTCDay() + 6) % 7]).sort((a, b) => a - b).map((k) => weekStart + k * DAY);
-    } else if (freq === 'MONTHLY' || freq === 'YEARLY') {
-      const y0 = start.getUTCFullYear(), m0 = start.getUTCMonth();
-      const months = freq === 'MONTHLY' ? [m0 + step] : (r.BYMONTH ? r.BYMONTH.split(',').map((x) => +x - 1 + (step) * 12 - 0) : [m0 + step * 12]);
-      for (const mm of months) {
-        const y = y0 + Math.floor(mm / 12), mo = ((mm % 12) + 12) % 12;
-        const dim = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
-        const base = Date.UTC(y, mo, 1) + hms;
-        if (byDay) {
-          for (const b of byDay) {
-            const days = [];
-            for (let d = 1; d <= dim; d++) if (new Date(Date.UTC(y, mo, d)).getUTCDay() === b.dow) days.push(d);
-            const pick = b.n === 0 ? days : [b.n > 0 ? days[b.n - 1] : days[days.length + b.n]].filter(Boolean);
-            for (const d of pick) cands.push(base + (d - 1) * DAY);
-          }
-        } else {
-          for (const md of byMonthDay || [start.getUTCDate()]) { const d = md < 0 ? dim + md + 1 : md; if (d >= 1 && d <= dim) cands.push(base + (d - 1) * DAY); }
-        }
-      }
-      cands.sort((a, b) => a - b);
-    } else return [first];
-    let any = false;
-    for (const c of cands) if (c >= first) { any = true; if (!take(c) && (c > until || n >= count)) return out; }
-    if (cands.length && Math.min(...cands) > toWall) break;
-    if (!any && step > 3660) break;
+    const [from, named] = period(step);
+    if (from > toWall || from > until) break;
+    let days = named.sort((a, b) => a - b);
+    if (bySetPos) days = days.filter((_, i) => bySetPos.includes(i + 1) || bySetPos.includes(i - days.length));
+    for (const day of days) {
+      const t = day + hms;
+      if (t < first) continue;
+      if (t > until || n >= count) return out.filter((x) => x >= fromWall - 2 * DAY);
+      n++;
+      if (t <= toWall) out.push(t);
+    }
   }
   return out.filter((t) => t >= fromWall - 2 * DAY);
 }
