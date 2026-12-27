@@ -17,8 +17,9 @@ const vevent = (uid, lines) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT'
 async function fixture(t) {
   const db = openDb(':memory:');
   const id = db.users.create({ email: 'plan@example.test', name: 'Plan', password: 'unused', isAdmin: true }).id;
-  const cals = new Map([['/home/tasks/', 'VTODO'], ['/home/personal/', 'VEVENT']]), files = new Map(), colors = new Map(), requests = [];
+  const cals = new Map([['/home/tasks/', 'VTODO'], ['/home/personal/', 'VEVENT']]), files = new Map(), colors = new Map(), names = new Map(), requests = [];
   const bin = new Set(); // deleted calendars keep their address there for a while
+  const locked = new Set(), plain = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   let n = 0, hook = null, unready = null;
   const server = createServer(async (req, res) => {
     let body = ''; for await (const chunk of req) body += chunk;
@@ -27,9 +28,13 @@ async function fixture(t) {
     if (hook) { const h = hook; if (h(req.method, path)) hook = null; }
     if (req.method === 'PROPFIND') {
       if (path !== '/home/') return reply(207, '<d:multistatus><d:response><d:href>/</d:href><d:propstat><d:prop><c:calendar-home-set><d:href>/home/</d:href></c:calendar-home-set></d:prop></d:propstat></d:response></d:multistatus>');
-      return reply(207, `<d:multistatus>${[...cals].map(([p, comp]) => `<d:response><d:href>${p}</d:href><d:propstat><d:prop><d:resourcetype><c:calendar/></d:resourcetype><d:displayname>${p.split('/')[2]}</d:displayname>${colors.has(p) ? `<ic:calendar-color>${colors.get(p)}</ic:calendar-color>` : ''}<c:supported-calendar-component-set><c:comp name="${comp}"/></c:supported-calendar-component-set></d:prop></d:propstat></d:response>`).join('')}</d:multistatus>`);
+      return reply(207, `<d:multistatus>${[...cals].map(([p, comp]) => `<d:response><d:href>${p}</d:href><d:propstat><d:prop><d:resourcetype><c:calendar/></d:resourcetype><d:displayname>${xml(names.get(p) ?? p.split('/')[2])}</d:displayname>${colors.has(p) ? `<ic:calendar-color>${colors.get(p)}</ic:calendar-color>` : ''}<c:supported-calendar-component-set><c:comp name="${comp}"/></c:supported-calendar-component-set></d:prop></d:propstat></d:response>`).join('')}</d:multistatus>`);
     }
-    if (req.method === 'MKCALENDAR') { if (cals.has(path) || bin.has(path)) return reply(405); cals.set(path, /name="(\w+)"/.exec(body)[1]); return reply(201); }
+    if (req.method === 'MKCALENDAR') { if (cals.has(path) || bin.has(path)) return reply(405); cals.set(path, /name="(\w+)"/.exec(body)[1]); names.set(path, plain(/displayname>([^<]*)</.exec(body)[1])); return reply(201); }
+    if (req.method === 'PROPPATCH') {
+      const ok = !locked.has(path); if (ok) names.set(path, plain(/displayname>([^<]*)</.exec(body)[1]));
+      return reply(207, `<d:multistatus><d:response><d:href>${path}</d:href><d:propstat><d:prop><d:displayname/></d:prop><d:status>HTTP/1.1 ${ok ? '200 OK' : '403 Forbidden'}</d:status></d:propstat></d:response></d:multistatus>`);
+    }
     if (req.method === 'REPORT') {
       const range = /start="(\w+)" end="(\w+)"/.exec(body);
       const hit = ([p, f]) => p.startsWith(path) && (!range || ((s) => !s || (s >= range[1].slice(0, 8) && s <= range[2].slice(0, 8)))(/DTSTART[^:]*:(\d{8})/.exec(f.ics)?.[1]));
@@ -55,7 +60,7 @@ async function fixture(t) {
   const edit = (path, fn) => files.set(path, { ics: fn(files.get(path).ics), etag: `"${++n}"` });
   const sync = async () => { assert.deepEqual(await syncer.sync(id), { ok: true }); };
   const connect = async () => { const r = await syncer.connect(id, { url, username: 'u', password: 'p', timezone: TZ }, true); assert.ok(r.ok, JSON.stringify(r)); await sync(); };
-  return { bin, colors, db, id, syncer, files, cals, requests, put, get, blocks, edit, sync, connect, told: () => told, hook: (h) => { hook = h; }, hide: (p) => { unready = p; }, touch: (path, ics) => files.set(path, { ics, etag: `"${++n}"` }) };
+  return { bin, colors, names, locked, db, id, syncer, files, cals, requests, put, get, blocks, edit, sync, connect, told: () => told, hook: (h) => { hook = h; }, hide: (p) => { unready = p; }, touch: (path, ics) => files.set(path, { ics, etag: `"${++n}"` }) };
 }
 const P = '/home/sc-time-blocks/';
 
@@ -225,4 +230,21 @@ test('a list follows the colour of its calendar, but keeps one chosen here until
   assert.equal(color(), 'blue');
   choose('grey'); await f.sync();
   assert.equal(color(), 'grey', 'grey chosen on purpose stays');
+});
+
+test('a list and its calendar take each other\'s new name; linking renames nothing', async (t) => {
+  const f = await fixture(t), P = '/home/tasks/';
+  const inbox = () => f.db.docs.get(f.id, 'inbox'), name = () => inbox().value.lists.find((l) => l.id === 'tasks').name;
+  const call = (to) => { const d = inbox(); assert.ok(f.db.docs.put(f.id, 'inbox', { ...d.value, lists: d.value.lists.map((l) => (l.id === 'tasks' ? { ...l, name: to } : l)) }, d.version).doc); };
+  f.names.set(P, 'Errands');
+  await f.connect(); assert.equal(name(), 'Errands');
+  // linked before names were kept, with another name here: both stay as they are
+  call('Chores'); const l = f.db.davLinks.get(f.id), { names, ...state } = l.state; f.db.davLinks.saveState(f.id, state, null);
+  await f.sync(); assert.deepEqual([name(), f.names.get(P)], ['Chores', 'Errands']);
+  call('Home & garden'); await f.sync(); assert.equal(f.names.get(P), 'Home & garden');
+  f.names.set(P, 'House'); await f.sync(); assert.equal(name(), 'House');
+  f.names.set(P, 'There'); call('Here'); await f.sync(); assert.deepEqual([name(), f.names.get(P)], ['Here', 'Here'], 'both changed: this one');
+  f.locked.add(P); call('Mine'); await f.sync(); f.requests.length = 0; await f.sync();
+  assert.deepEqual([name(), f.names.get(P)], ['Mine', 'Here']);
+  assert.ok(!f.requests.some((r) => r.startsWith('PROPPATCH')), 'a name that may not be changed there is not tried again and again');
 });

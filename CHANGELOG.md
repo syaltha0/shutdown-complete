@@ -60,6 +60,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- A task list renamed here is renamed in a linked Nextcloud too, and the other way
+  round; a name with `&` arrives there whole.
 - Task lists can be violet, their colours are easier to tell apart, and a list
   follows the colour its calendar is given in a linked Nextcloud.
 - Shutdown scrolls as a page, and so do Metrics and the week in review in a window

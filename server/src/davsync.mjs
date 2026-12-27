@@ -48,6 +48,7 @@ function listing(r, what) {
 /** One address however it is escaped. */
 const plainPath = (href) => { const { pathname } = new URL(href); try { return decodeURIComponent(pathname); } catch { return pathname; } };
 const isPlan = (href) => slug(href).replace(/-\d$/, '') === PLAN_SLUG;
+const escapeXml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const slug = (s) => String(s).replace(/\/+$/, '').split('/').pop().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || 'list';
 
 export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) {
@@ -115,11 +116,17 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
   async function makeCalendar(link, home, name, title, component, color) {
     for (let n = 1; n < 10; n++) {
       const href = `${home.replace(/\/?$/, '/')}${name}${n > 1 ? `-${n}` : ''}/`;
-      const made = await call(link, 'MKCALENDAR', href, `<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:ic="http://apple.com/ns/ical/"><d:set><d:prop><d:displayname>${String(title).replace(/[<&]/g, '')}</d:displayname><c:supported-calendar-component-set><c:comp name="${component}"/></c:supported-calendar-component-set>${color ? `<ic:calendar-color>${TINT_HEX[color]}</ic:calendar-color>` : ''}</d:prop></d:set></c:mkcalendar>`);
+      const made = await call(link, 'MKCALENDAR', href, `<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:ic="http://apple.com/ns/ical/"><d:set><d:prop><d:displayname>${escapeXml(title)}</d:displayname><c:supported-calendar-component-set><c:comp name="${component}"/></c:supported-calendar-component-set>${color ? `<ic:calendar-color>${TINT_HEX[color]}</ic:calendar-color>` : ''}</d:prop></d:set></c:mkcalendar>`);
       if (made.status < 300) return href;
       if (made.status !== 405) break;
     }
     throw Object.assign(new Error('mkcalendar'), { code: 'mkcalendar' });
+  }
+
+  /** Gives a calendar there another name; false when it may not be (a calendar shared by someone else). */
+  async function rename(link, href, name) {
+    const r = await call(link, 'PROPPATCH', href, `<?xml version="1.0"?><d:propertyupdate xmlns:d="DAV:"><d:set><d:prop><d:displayname>${escapeXml(name)}</d:displayname></d:prop></d:set></d:propertyupdate>`);
+    return r.status < 300 && !/HTTP\/1\.\d [45]\d\d/.test(r.text);
   }
 
   /** A calendar's tasks: uid -> {href, etag, ics, parent}, and the addresses it listed without a readable task. */
@@ -254,6 +261,21 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
         tints[id] = r.color;
       }
       state.tints = tints;
+      // names go both ways, each side compared with what it was called at the last sync; when both changed, this one wins.
+      // The first time only what they are called is noted, so linking renames nothing.
+      const names = {};
+      for (const [id, href] of Object.entries(state.cals)) {
+        const r = remote.find((x) => x.href === href), list = doc.lists?.find((l) => l.id === id), was = state.names?.[id];
+        if (!r || !list) continue;
+        names[id] = { here: list.name, there: r.name };
+        if (!was) continue;
+        if (list.name !== was.here && list.name !== r.name) { if (await rename(link, href, list.name)) names[id].there = list.name; }
+        else if (r.name !== was.there && r.name !== list.name) {
+          names[id].here = r.name.slice(0, 60);
+          doc = { ...doc, lists: doc.lists.map((l) => (l.id === id ? { ...l, name: names[id].here } : l)) };
+        }
+      }
+      state.names = names;
       for (const l of lists()) {
         if (state.cals[l.id]) continue;
         const href = await makeCalendar(link, home, `sc-${l.id}`, l.name, 'VTODO', l.color);
