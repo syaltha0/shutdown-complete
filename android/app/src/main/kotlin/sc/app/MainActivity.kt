@@ -116,9 +116,16 @@ class MainActivity : ComponentActivity() {
         containerColor = ink.ground,
         snackbarHost = { SnackbarHost(snackbar) { Snackbar(it, shape = MaterialTheme.shapes.small, containerColor = ink.primary, contentColor = ink.onPrimary, actionColor = ink.onPrimary) } },
         bottomBar = {
-            Column {
-                if (Place.of(nav.route) != Place.Focus && ui.on("focus")) MiniTimer(ui, Modifier.padding(horizontal = 12.dp).padding(top = 6.dp, bottom = if (s.child("nav")?.flag("capsule") == true) 0.dp else 8.dp))
-                BottomBar(nav, s, { adding = "" }) { more = true }
+            val capsule = s.child("nav")?.flag("capsule") == true
+            val timed = Place.of(nav.route) != Place.Focus && ui.on("focus") && activeFocus(planner.doc("day:${planner.focusDay}")) != null
+            @Composable fun bar() = BottomBar(nav, s, { adding = "" }) { more = true }
+            // on its side a phone has no height to spare: the timer stands beside the bar
+            if (timed && isFlat) Surface(color = if (capsule) androidx.compose.ui.graphics.Color.Transparent else ink.surface) { Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { bar() }
+                MiniTimer(ui, Modifier.navigationBarsPadding().padding(end = 12.dp).width(270.dp))
+            } } else Column {
+                if (timed) MiniTimer(ui, Modifier.padding(horizontal = 12.dp).padding(top = 6.dp, bottom = if (capsule) 0.dp else 8.dp))
+                bar()
             }
         },
     ) { pad ->

@@ -247,7 +247,7 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
 }
 
 @Composable private fun ColumnScope.Running(ui: Ui, day: Doc, a: JsonObject, onStopped: (String, String) -> Unit) {
-    Clock(a)
+    @Composable fun ColumnScope.rest() {
     Column(Modifier.padding(top = 20.dp, bottom = 26.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (!a.flag("countUp")) Cycle(ui, day, a)
         val label = a.str("label").orEmpty()
@@ -256,6 +256,16 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
         if (a.str("phase") == "focus") findResumeNote(day, activeBlocks(day).find { it.id == a.str("blockId") })?.let { Small(it) }
     }
     Controls(ui, a, onStopped)
+    }
+    Beside({ Clock(a, it) }) { rest() }
+}
+
+/** The timer's face above what belongs to it, or beside it on a phone lying on its side. */
+@Composable private fun ColumnScope.Beside(face: @Composable (androidx.compose.ui.unit.Dp) -> Unit, rest: @Composable ColumnScope.() -> Unit) {
+    if (isFlat) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        face(196.dp)
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, content = rest)
+    } else { face(288.dp); rest() }
 }
 
 /** The break is the moment to say how the session went, or to go straight on. */
@@ -292,11 +302,14 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { start() }
     val untitled = stringResource(R.string.untitled)
 
-    Segments(listOf(false to stringResource(R.string.fixed), true to stringResource(R.string.flowtime)), flow, { ui.saveView("focus", "mode" to if (it) "flowtime" else "fixed") }, Modifier.width(232.dp).padding(bottom = 20.dp))
-    Face(if (flow) 0f else 1f, 288.dp, ink.hue, stringResource(R.string.phase_focus), if (flow) "00:00" else clockOf(minutes * 60), if (flow) "" else stringResource(R.string.w_miniEnds, timeText(context, System.currentTimeMillis() + minutes * 60_000L)))
+    @Composable fun modes() = Segments(listOf(false to stringResource(R.string.fixed), true to stringResource(R.string.flowtime)), flow, { ui.saveView("focus", "mode" to if (it) "flowtime" else "fixed") }, Modifier.width(232.dp).padding(bottom = if (isFlat) 0.dp else 20.dp))
+    if (!isFlat) modes()
+    @Composable fun face(size: androidx.compose.ui.unit.Dp) = Face(if (flow) 0f else 1f, size, ink.hue, stringResource(R.string.phase_focus), if (flow) "00:00" else clockOf(minutes * 60), if (flow) "" else stringResource(R.string.w_miniEnds, timeText(context, System.currentTimeMillis() + minutes * 60_000L)))
+    @Composable fun ColumnScope.rest() {
+    if (isFlat) modes()
     if (flow) Muted(stringResource(R.string.flowtime_hint), Modifier.padding(top = 18.dp, start = 16.dp, end = 16.dp))
     else {
-        Box(Modifier.padding(top = 18.dp)) { Cycle(ui, ui.planner.doc("day:${ui.today}"), null) }
+        Box(Modifier.padding(top = if (isFlat) 10.dp else 18.dp)) { Cycle(ui, ui.planner.doc("day:${ui.today}"), null) }
         // five minutes more or less; the usual lengths are a tap away in the settings
         Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Tool(Icons.Minus, stringResource(R.string.focus_less), { minutes = maxOf(5, (minutes - 1) / 5 * 5) }, enabled = minutes > 5, tint = ink.muted)
@@ -319,6 +332,8 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
     Surface({ if (Build.VERSION.SDK_INT >= 33 && !Notify.allowed(context)) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else start() }, Modifier.padding(top = 18.dp).height(58.dp), shape = CircleShape, color = ink.hue, contentColor = if (ink.dark) Color(0xFF101010) else Color.White) {
         Row(Modifier.padding(horizontal = 30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Icon(Icons.Play, null, Modifier.size(20.dp)); Text(stringResource(R.string.start_focus), style = MaterialTheme.typography.titleMedium) }
     }
+    }
+    Beside({ face(it) }) { rest() }
     if (choosing) Sheet({ choosing = false }, stringResource(R.string.work_on)) {
         blocks.forEach { b -> Line(b.str("label").orEmpty().ifEmpty { untitled }, "${clock(context, b.start)}–${clock(context, b.end)}" + if (now in b.start until b.end) " · ●" else "", onClick = { picked = if (picked == b.id) null else b.id; label = "" }, end = { if (picked == b.id) Icon(Icons.Check, null, tint = ink.hue) }) }
         if (picked == null) Field(label, { label = it }, stringResource(R.string.focus_label))
@@ -426,19 +441,24 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
                     Tool(if (tasks) Icons.Sound else Icons.Tasks, stringResource(if (tasks) R.string.w_ambientLabel else R.string.tasks), { tasks = !tasks })
                     Tool(Icons.Close, stringResource(R.string.w_roomLeave), onClose)
                 }
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically)) {
+                val flat = isFlat
+                val usual = focusSettings(ui.settings).int("focusMin") ?: 25
+                @Composable fun face() { if (a != null) Clock(a, 280.dp) else Face(1f, 280.dp, ink.hue, stringResource(R.string.phase_focus), clockOf(usual * 60), "") }
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                if (flat) face()
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = if (flat) 28.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically)) {
+                    if (!flat) face()
                     if (a != null) {
-                        Clock(a, 300.dp)
                         a.str("label")?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) }
                         Cycle(ui, day, a)
                         Controls(ui, a) { date, id -> stopped = date to id }
                     } else {
-                        val usual = focusSettings(ui.settings).int("focusMin") ?: 25
-                        Face(1f, 300.dp, ink.hue, stringResource(R.string.phase_focus), clockOf(usual * 60), "")
                         MainAct(false, stringResource(R.string.start_focus), ink.hue, true) { Focus.startWith(ui.repo, "", usual) }
                     }
+                    if (flat) { if (tasks) RoomTasks(ui, a) else Sounds() }
                 }
-                if (tasks) RoomTasks(ui, a) else Sounds()
+                }
+                if (!flat) { if (tasks) RoomTasks(ui, a) else Sounds() }
             }
         }
     }

@@ -17,6 +17,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   block's session asks where to pick up next time, a drafted schedule can split a
   long task and says when one ends after it is due, the calendar jumps to a date,
   and a test notification can be sent. Board templates are made and changed there too.
+  The timer and the focus room have a layout for a phone lying on its side.
+- A timetable file brings each class's room and first day along, and the last day of
+  term when the file knows it.
 - Week, month and quarter each have priorities and a to-do list beside their
   goals. Each list offers what the plan above still has open, down to the day; a
   to-do taken along is one to-do, ticked everywhere at once.
