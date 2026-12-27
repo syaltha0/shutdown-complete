@@ -44,7 +44,7 @@ try {
  assert.equal((await api.get('settings')).value.defaultBlockMinutes, 45);
  assert.equal((await api.get('settings')).value.quietHours.enabled, true);
  assert.equal((await api.get('settings')).value.quietHours.from, '23:00');
- const dir = 'C:/Users/ulasn/AppData/Local/Temp/settings-review/new';
+ const dir = (process.env.TEMP ?? '/tmp') + '/settings-review/new';
  await mkdir(dir, { recursive: true });
  await p.screenshot({ path: dir + '/planner-1440.png', fullPage: true });
  await p.setViewportSize({ width: 390, height: 844 });

@@ -8,7 +8,7 @@ try {
  const api=await demoAccount(client(srv.url),{lang:'tr'}),ctx=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
  await ctx.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:srv.url}]);
  await ctx.addInitScript(()=>localStorage.setItem('sc-theme','light'));
- const p=await ctx.newPage(),dir='C:/Users/ulasn/AppData/Local/Temp/settings-review/moved';await mkdir(dir,{recursive:true});
+ const p=await ctx.newPage(),dir=(process.env.TEMP ?? '/tmp') + '/settings-review/moved';await mkdir(dir,{recursive:true});
  const date=iso(new Date());
  for(const width of [1440,390]) {
   await p.setViewportSize({width,height:900});

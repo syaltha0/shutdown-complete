@@ -11,7 +11,7 @@ const fixtureNow = new Date(2026, 10, 29, 12);
 const t=iso(fixtureNow), first=shift(t,-89);
 const check=(id,name,extra={})=>({id,name,kind:'check',target:null,unit:'',since:first,...extra});
 const metrics=[check('read','20 sayfa oku'),check('walk','Yürüyüş'),check('old','Eski alışkanlık',{archived:true}),check('swim','Yüzme',{frequency:{mode:'weekly',count:3},pauseRanges:[{from:shift(t,-20),to:shift(t,-10)}]})];
-const shots=process.env.HABITS_UX2_SHOTS??`${process.env.TEMP}/habits-ux2`;mkdirSync(shots,{recursive:true});
+const shots=process.env.HABITS_UX2_SHOTS??`${process.env.TEMP ?? '/tmp'}/habits-ux2`;mkdirSync(shots,{recursive:true});
 const s=await startServer({env:process.env.HABITS_TEST_DIST?{STATIC_DIR:process.env.HABITS_TEST_DIST}:{}}),b=await launch();
 try {
  const api=await demoAccount(client(s.url),{lang:'tr',today:fixtureNow}),settings=(await api.get('settings')).value;

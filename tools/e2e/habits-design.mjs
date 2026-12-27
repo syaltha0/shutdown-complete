@@ -5,7 +5,7 @@ import {launch} from '../lib/browser.mjs';
 import {startServer,client} from '../lib/server.mjs';
 import {demoAccount,iso} from '../lib/demo.mjs';
 import {shift} from '../../client/src/lib/habits.ts';
-const out=`${process.env.TEMP}/habits-impl2`;mkdirSync(out,{recursive:true});
+const out=`${process.env.TEMP ?? '/tmp'}/habits-impl2`;mkdirSync(out,{recursive:true});
 const s=await startServer({env:process.env.HABITS_TEST_DIST ? {STATIC_DIR:process.env.HABITS_TEST_DIST} : {}}),b=await launch();
 try {
  const api=await demoAccount(client(s.url),{lang:'tr'}),settings=(await api.get('settings')).value;
@@ -52,7 +52,7 @@ try {
  await p.screenshot({path:`${out}/settings-menu.png`});await p.keyboard.press('Escape');assert.equal(await menu.count(),0);
  assert.deepEqual(errors,[]);
  for(const layout of ['list','grid'])for(const [width,theme] of [[1920,'light'],[1920,'dark'],[1440,'light'],[390,'light'],[390,'dark']]){
-  const reference=`${process.env.TEMP}/habits-designs/option-${layout==='list'?1:2}-${width===390?'390-light':`1920-${theme}`}.png`;
+  const reference=`${process.env.TEMP ?? '/tmp'}/habits-designs/option-${layout==='list'?1:2}-${width===390?'390-light':`1920-${theme}`}.png`;
   const sources=[reference,`${out}/${layout}-${width}-${theme}.png`].map(path=>'data:image/png;base64,'+readFileSync(path).toString('base64'));
   await p.setViewportSize({width:1920,height:1080});await p.setContent(`<html><body style="margin:0;background:#ddd;font:16px sans-serif"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><section>Approved reference<img style="display:block;width:100%" src="${sources[0]}"></section><section>Real app: ${layout}, ${width}, ${theme}<img style="display:block;width:100%" src="${sources[1]}"></section></div></body></html>`);
   await p.screenshot({path:`${out}/compare-${layout}-${width}-${theme}.png`,fullPage:true});

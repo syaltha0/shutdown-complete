@@ -16,7 +16,7 @@ const metrics=[
  check('pause','Meditasyon',{pauseRanges:[{from:shift(t,-2),to:shift(t,5)}]}),
  check('code','Kod yaz'),check('plan','Yarını planla')
 ];
-const shots=process.env.HABITS_UX_SHOTS??`${process.env.TEMP}/habits-ux1`;mkdirSync(shots,{recursive:true});
+const shots=process.env.HABITS_UX_SHOTS??`${process.env.TEMP ?? '/tmp'}/habits-ux1`;mkdirSync(shots,{recursive:true});
 const s=await startServer({env:process.env.HABITS_TEST_DIST?{STATIC_DIR:process.env.HABITS_TEST_DIST}:{}}),b=await launch();
 try {
  const api=await demoAccount(client(s.url),{lang:'tr'}),settings=(await api.get('settings')).value;

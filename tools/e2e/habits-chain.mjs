@@ -9,7 +9,7 @@ import {shift} from '../../client/src/lib/habits.ts';
 const fixtureNow = new Date(2026, 10, 29, 12);
 const t=iso(fixtureNow), first=shift(t,-29);
 const check=(id,name)=>({id,name,kind:'check',target:null,unit:'',since:first});
-const shots=process.env.HABITS_CHAIN_SHOTS??`${process.env.TEMP}/habits-chain`;mkdirSync(shots,{recursive:true});
+const shots=process.env.HABITS_CHAIN_SHOTS??`${process.env.TEMP ?? '/tmp'}/habits-chain`;mkdirSync(shots,{recursive:true});
 const s=await startServer({env:process.env.HABITS_TEST_DIST?{STATIC_DIR:process.env.HABITS_TEST_DIST}:{}}),b=await launch();
 try {
  const api=await demoAccount(client(s.url),{lang:'tr',today:fixtureNow}),settings=(await api.get('settings')).value;

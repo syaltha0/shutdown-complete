@@ -18,7 +18,7 @@ const metrics=[
  check('sweets','Tatlı yemedim',{direction:'avoid',slot:'evening'}),
  check('old','Eski alışkanlık',{archived:true})
 ];
-const shots=process.env.HABITS_UX2_SHOTS??`${process.env.TEMP}/habits-ux2`;mkdirSync(shots,{recursive:true});
+const shots=process.env.HABITS_UX2_SHOTS??`${process.env.TEMP ?? '/tmp'}/habits-ux2`;mkdirSync(shots,{recursive:true});
 const s=await startServer({env:process.env.HABITS_TEST_DIST?{STATIC_DIR:process.env.HABITS_TEST_DIST}:{}}),b=await launch();
 try {
  const api=await demoAccount(client(s.url),{lang:'tr'}),settings=(await api.get('settings')).value;

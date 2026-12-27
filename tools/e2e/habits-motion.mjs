@@ -5,7 +5,7 @@ import {launch} from '../lib/browser.mjs';
 import {startServer,client} from '../lib/server.mjs';
 import {demoAccount,iso} from '../lib/demo.mjs';
 import {shift} from '../../client/src/lib/habits.ts';
-const out=process.env.TOGETHER_SHOTS ?? `${process.env.TEMP}/habits-motion`;mkdirSync(out,{recursive:true});
+const out=process.env.TOGETHER_SHOTS ?? `${process.env.TEMP ?? '/tmp'}/habits-motion`;mkdirSync(out,{recursive:true});
 const s=await startServer({env:process.env.HABITS_TEST_DIST ? {STATIC_DIR:process.env.HABITS_TEST_DIST} : {}}),b=await launch();
 try {
  const api=await demoAccount(client(s.url),{lang:'tr'}),settings=(await api.get('settings')).value;

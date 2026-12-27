@@ -4,7 +4,7 @@ import {launch} from '../lib/browser.mjs';
 import {client,startServer} from '../lib/server.mjs';
 import {demoAccount} from '../lib/demo.mjs';
 const srv=await startServer(), browser=await launch();
-const dir=process.env.TEMP+'/087b-visual'; mkdirSync(dir,{recursive:true});
+const dir=(process.env.TEMP ?? '/tmp')+'/087b-visual'; mkdirSync(dir,{recursive:true});
 try {
  const api=await demoAccount(client(srv.url),{lang:'tr',history:0});
  const ctx=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});

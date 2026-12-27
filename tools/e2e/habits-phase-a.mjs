@@ -23,7 +23,7 @@ assert.equal(habitState(historic,doc(),shift(t,-1)),'done');assert.equal(habitSt
 assert.equal(habitsDue({metrics:[{...habit,remindAt:'09:00'}]},t,540,doc).length,0);
 console.log('PASS phase A rules: amount target, pause neutral/streak, monthly quota, anchored interval, effective target history, reminder eligibility');
 const s=await startServer({env:process.env.HABITS_TEST_DIST?{STATIC_DIR:process.env.HABITS_TEST_DIST}:{}}),b=await launch();
-const shots=process.env.HABITS_SCREENSHOTS??`${process.env.TEMP}/habits-cards`;mkdirSync(shots,{recursive:true});
+const shots=process.env.HABITS_SCREENSHOTS??`${process.env.TEMP ?? '/tmp'}/habits-cards`;mkdirSync(shots,{recursive:true});
 try {
  const api=await demoAccount(client(s.url),{lang:'tr'}),settings=(await api.get('settings')).value;
  const check={id:'read',name:'20 sayfa oku',kind:'check',target:null,unit:'',since:days[0]};
