@@ -462,7 +462,7 @@ private val PRESETS = listOf(
     }
     fun plan(d: String) { putOnDay(ui, chosen.filter(::isOpen), d); onPicked(null); ui.say(context.getString(R.string.w_tkPlanned, dateText(context, d, "EEEEdMMMM"))) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        Surface(Modifier.padding(bottom = LocalBarSpace.current).padding(12.dp).fillMaxWidth(), shape = MaterialTheme.shapes.large, color = ink.surface, shadowElevation = 10.dp) {
+        Surface(Modifier.padding(bottom = LocalBarSpace.current).padding(12.dp).fillMaxWidth(), shape = MaterialTheme.shapes.large, color = ink.surface, shadowElevation = 10.dp, border = floatEdge) {
             Column(Modifier.padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.w_tkPickedN, n), Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.titleSmall)

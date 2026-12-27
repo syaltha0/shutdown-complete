@@ -112,8 +112,8 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
     val phase = Notify.phaseName(context, a)
     val fixed = a.str("roomId") != null || focusSettings(ui.settings).flag("strict") && a.str("phase") == "focus"
     LaunchedEffect(left, a) { if (left == 0 && !isPaused(a)) Alarms.refresh(context) }
-    Surface({ ui.go("focus") }, modifier.fillMaxWidth(), shape = CircleShape, color = ink.surface, shadowElevation = 3.dp) {
-        Row(Modifier.padding(start = 10.dp, end = 6.dp).height(54.dp), verticalAlignment = Alignment.CenterVertically) {
+    Surface({ ui.go("focus") }, modifier.fillMaxWidth(), shape = CircleShape, color = ink.surface, shadowElevation = 3.dp, border = floatEdge) {
+        Row(Modifier.heightIn(min = 54.dp).padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Ring(if (up) (total - left) % 3600 / 3600f else left / total.toFloat(), 32.dp, 3.dp, color = color, track = ink.border)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(a.str("label").orEmpty().ifEmpty { phase }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -146,8 +146,8 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
 }
 
 /** One of the timer's controls: a mark in a circle with its word under it. */
-@Composable private fun Act(icon: androidx.compose.ui.graphics.vector.ImageVector?, label: String, enabled: Boolean = true, mark: String? = null, onClick: () -> Unit) = Column(
-    Modifier.width(62.dp).clip(MaterialTheme.shapes.medium).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}.alpha(if (enabled) 1f else .38f).padding(vertical = 4.dp),
+@Composable private fun RowScope.Act(icon: androidx.compose.ui.graphics.vector.ImageVector?, label: String, enabled: Boolean = true, mark: String? = null, onClick: () -> Unit) = Column(
+    Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}.alpha(if (enabled) 1f else .38f).padding(vertical = 4.dp),
     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
 ) {
     Box(Modifier.size(46.dp).clip(CircleShape).background(ink.raised), contentAlignment = Alignment.Center) {

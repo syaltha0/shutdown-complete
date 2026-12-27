@@ -183,7 +183,7 @@ class MainActivity : ComponentActivity() {
     val capsule = s.child("nav")?.flag("capsule") == true
     val outer = if (capsule) Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp) else Modifier
     Surface(modifier = outer, color = ink.surface, shape = if (capsule) CircleShape else androidx.compose.ui.graphics.RectangleShape,
-        shadowElevation = if (capsule) 3.dp else 0.dp) {
+        shadowElevation = if (capsule) 3.dp else 0.dp, border = if (capsule) floatEdge else null) {
         Row(Modifier.fillMaxWidth().then(if (capsule) Modifier else Modifier.navigationBarsPadding()).height(64.dp).padding(horizontal = if (capsule) 10.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
             BarItem(Place.Home.icon, stringResource(Place.Home.label), here == Place.Home) { nav.tab("home") }
             for (id in slots) {
