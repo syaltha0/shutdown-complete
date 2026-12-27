@@ -59,10 +59,11 @@ const unescape = (v) => v.replace(/\\([nN,;\\])/g, (_, c) => (c === 'n' || c ===
 function* lines(text) {
   const raw = text.replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
   for (const line of raw) {
-    const i = line.search(/[:]/);
-    if (i < 0) continue;
-    const head = line.slice(0, i), value = line.slice(i + 1);
-    const [name, ...ps] = head.split(';');
+    // the name and its parameters end at the first colon outside quotes: Outlook's zones are named "(UTC+01:00) Berlin"
+    const m = /^((?:[^":]|"[^"]*")*):/.exec(line) ?? /^([^:]*):/.exec(line);
+    if (!m) continue;
+    const head = m[1], value = line.slice(m[0].length);
+    const [name, ...ps] = head.match(/(?:[^";]|"[^"]*"|")+/g) ?? [''];
     const params = {};
     for (const p of ps) { const [k, v = ''] = p.split('='); params[k.toUpperCase()] = v.replace(/^"|"$/g, ''); }
     yield { name: name.toUpperCase(), params, value };
@@ -87,6 +88,49 @@ function zone(tzid) {
   const key = t.toLowerCase();
   const name = Object.hasOwn(WINDOWS_ZONES, key) ? WINDOWS_ZONES[key] : t;
   try { new Intl.DateTimeFormat('en', { timeZone: name }); return name; } catch { return null; }
+}
+
+// ---- zones only the feed itself describes ----
+const PLACES = ['UTC', 'Europe/Istanbul', 'Europe/London', 'Europe/Berlin', 'Europe/Athens', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles',
+  'Asia/Dubai', 'Asia/Karachi', 'Asia/Kolkata', 'Asia/Dhaka', 'Asia/Bangkok', 'Asia/Shanghai', 'Asia/Tokyo', 'Australia/Sydney', 'Australia/Brisbane', 'Pacific/Auckland', 'America/Sao_Paulo', 'America/Halifax'];
+const offsetAt = (ms, tz) => { const p = partsIn(ms, tz); return Math.round((Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - ms) / 60_000); };
+const alike = new Map(); // "standard|summer|south" -> zone
+/** A place whose clocks stand as a feed says: its hours from UTC in winter and (when it changes them) in summer. */
+function placeOf(std, summer, south) {
+  const key = `${std}|${summer}|${south}`;
+  if (alike.has(key)) return alike.get(key);
+  const y = new Date().getUTCFullYear(), jan = Date.UTC(y, 0, 15), jul = Date.UTC(y, 6, 15);
+  const [atJan, atJul] = south ? [summer, std] : [std, summer];
+  const fits = (tz) => offsetAt(jan, tz) === atJan && offsetAt(jul, tz) === atJul;
+  const found = PLACES.find(fits) ?? Intl.supportedValuesOf('timeZone').find(fits) ?? null;
+  if (alike.size >= 200) alike.clear();
+  alike.set(key, found);
+  return found;
+}
+/** The zones a feed describes (VTIMEZONE), as places with the same hours: name -> zone. */
+function describedZones(text) {
+  const zones = new Map(), minutes = (v) => { const m = /^([+-])(\d{2})(\d{2})/.exec(v.trim()); return m ? (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]) : null; };
+  let z = null, part = null;
+  for (const { name, value } of lines(text)) {
+    const v = value.trim();
+    if (name === 'BEGIN' && /^VTIMEZONE$/i.test(v)) z = { id: '', STANDARD: null, DAYLIGHT: null };
+    else if (!z) continue;
+    else if (name === 'END' && /^VTIMEZONE$/i.test(v)) {
+      const std = z.STANDARD ?? z.DAYLIGHT, day = z.DAYLIGHT;
+      // a summer time without a rule that goes on is history: the clocks no longer change
+      const changes = !!z.STANDARD && !!day?.rule && !/UNTIL=/i.test(day.rule);
+      if (z.id && std?.to != null) zones.set(z.id, zone(z.place) ?? placeOf(std.to, changes ? day.to : std.to, changes && ['9', '10', '11', '09'].includes(/BYMONTH=(\d+)/i.exec(day.rule)?.[1])));
+      z = null;
+      if (zones.size >= 50) break;
+    } else if (name === 'BEGIN') part = { from: '', to: null, rule: '' };
+    // of several, the one that began last is how the clocks stand now
+    else if (name === 'END' && part) { const k = v.toUpperCase(); if (!z[k] || part.from >= z[k].from) z[k] = part; part = null; }
+    else if (!part) { if (name === 'TZID') z.id = v; else if (name === 'X-LIC-LOCATION') z.place = v; }
+    else if (name === 'DTSTART') part.from = v;
+    else if (name === 'TZOFFSETTO') part.to = minutes(v);
+    else if (name === 'RRULE') part.rule = v;
+  }
+  return zones;
 }
 
 /** Wall-clock parts of an instant in a zone. */
@@ -116,20 +160,22 @@ function zonedToUtc(w, tz) {
 }
 
 /** A DTSTART/DTEND/EXDATE value (floating times take the viewer's zone later). */
-function when(value, params) {
+function when(value, params, described) {
   const v = value.trim();
   const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/.exec(v);
   if (!m) return null;
   const wall = { y: +m[1], mo: +m[2], d: +m[3], h: +(m[4] || 0), mi: +(m[5] || 0), s: +(m[6] || 0) };
   if (!m[4] || params.VALUE === 'DATE') return { wall, allDay: true };
   if (m[7]) return { wall, tz: 'UTC', utc: true, allDay: false };
-  const tz = zone(params.TZID);
+  const tz = zone(params.TZID) ?? (params.TZID ? described?.(params.TZID) ?? null : null);
   return { wall, tz, unknownZone: !tz && Object.hasOwn(params, 'TZID'), allDay: false };
 }
 
 /** The events of a feed: { uid, title, start, end, rrule, exdates, recurrenceId, cancelled } */
 export function parseFeed(text) {
   const events = [];
+  let zones = null; // read only when an event names a zone that is not a known one
+  const described = (id) => (zones ??= describedZones(text)).get(id.trim());
   let ev = null, inner = 0; // inside an event's alarm, whose words and length are not the event's
   for (const { name, params, value } of lines(text)) {
     if (name === 'BEGIN' && value.toUpperCase() === 'VEVENT') { if (events.length >= MAX_EVENTS) break; ev = { exdates: [] }; inner = 0; continue; }
@@ -142,13 +188,13 @@ export function parseFeed(text) {
     else if (name === 'LOCATION') ev.location = unescape(value);
     else if (name === 'DESCRIPTION') ev.description = unescape(value);
     else if (name === 'SUMMARY') ev.title = unescape(value);
-    else if (name === 'DTSTART') ev.start = when(value, params);
-    else if (name === 'DTEND') ev.end = when(value, params);
+    else if (name === 'DTSTART') ev.start = when(value, params, described);
+    else if (name === 'DTEND') ev.end = when(value, params, described);
     else if (name === 'DURATION') ev.duration = value.trim();
     else if (name === 'RRULE') ev.rrule = Object.fromEntries(value.split(';').map((kv) => { const [k, v] = kv.split('='); return [k.toUpperCase(), v]; }));
-    else if (name === 'EXDATE') for (const x of value.split(',')) { const w = when(x, params); if (w) ev.exdates.push(w); }
+    else if (name === 'EXDATE') for (const x of value.split(',')) { const w = when(x, params, described); if (w) ev.exdates.push(w); }
     else if (name === 'RECURRENCE-ID') {
-      ev.recurrenceId = when(value, params);
+      ev.recurrenceId = when(value, params, described);
       if (params.RANGE) ev.recurrenceRange = params.RANGE.trim().toUpperCase();
     }
     else if (name === 'STATUS') ev.cancelled = value.trim().toUpperCase() === 'CANCELLED';

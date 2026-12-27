@@ -175,3 +175,17 @@ test('an alarm inside an event leaves the event its own name, notes and length',
   const [ev] = feed(['UID:x', 'SUMMARY:Talk', 'DESCRIPTION:Bring C:\\\\notes\\, please', 'DTSTART:20270104T090000', 'DURATION:PT1H', 'BEGIN:VALARM', 'SUMMARY:Alarm', 'DESCRIPTION:Reminder', 'DURATION:PT5M', 'END:VALARM']);
   assert.deepEqual([ev.title, ev.description, ev.duration], ['Talk', 'Bring C:\\notes, please', 'PT1H']);
 });
+test('a zone only the feed describes is read from there, also with a colon in its name', () => {
+  const calendar = (id, parts) => parseFeed(['BEGIN:VCALENDAR', 'BEGIN:VTIMEZONE', `TZID:${id}`, ...parts, 'END:VTIMEZONE', 'BEGIN:VEVENT', 'UID:x',
+    `DTSTART;TZID="${id}":20270614T090000`, `DTEND;TZID="${id}":20270614T100000`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'));
+  const part = (kind, from, to, start, rule) => [`BEGIN:${kind}`, `DTSTART:${start}`, `TZOFFSETFROM:${from}`, `TZOFFSETTO:${to}`, ...(rule ? [`RRULE:${rule}`] : []), `END:${kind}`];
+  const at = (feed) => Object.entries(eventsBetween(feed, '2027-06-13', '2027-06-15', 'UTC')).map(([d, [e]]) => [d, e.start / 60]);
+  const berlin = calendar('(UTC+01:00) Amsterdam, Berlin, Bern', [...part('STANDARD', '+0200', '+0100', '16010101T030000', 'FREQ=YEARLY;BYDAY=-1SU;BYMONTH=10'), ...part('DAYLIGHT', '+0100', '+0200', '16010101T020000', 'FREQ=YEARLY;BYDAY=-1SU;BYMONTH=3')]);
+  assert.deepEqual(at(berlin), [['2027-06-14', 7]]);
+  assert.deepEqual(at(calendar('Customized Time Zone', part('STANDARD', '+0530', '+0530', '16010101T000000'))), [['2027-06-14', 3.5]]);
+  const south = calendar('Down under', [...part('STANDARD', '+1100', '+1000', '16010101T030000', 'FREQ=YEARLY;BYDAY=1SU;BYMONTH=4'), ...part('DAYLIGHT', '+1000', '+1100', '16010101T020000', 'FREQ=YEARLY;BYDAY=1SU;BYMONTH=10')]);
+  assert.deepEqual(at(south), [['2027-06-13', 23]]);
+  // clocks that no longer change: the last standard time counts
+  const kept = calendar('Turkiye', [...part('DAYLIGHT', '+0200', '+0300', '20160327T030000'), ...part('STANDARD', '+0300', '+0200', '20151108T040000'), ...part('STANDARD', '+0300', '+0300', '20160907T000000')]);
+  assert.deepEqual(at(kept), [['2027-06-14', 6]]);
+});
