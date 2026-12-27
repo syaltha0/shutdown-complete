@@ -28,16 +28,18 @@ try {
   await steps.nth(1).click(); await p.clock.runFor(1500);
   assert.match(await p.locator('.focus-read b').innerText(), /^14:5\d$/);
   const ran = async () => (Date.parse(await p.evaluate(() => new Date().toISOString())) - Date.parse((await day()).focus.active.startedAt)) / 60_000;
-  assert.ok(Math.abs(await ran() - 10) < 0.2, 'ten minutes counted: ' + await ran());
+  // the page's clock stands still for the test while the save travels in real time: ask until it has arrived
+  const saved = async (is) => { for (let i = 0; i < 60; i++) { if (await is()) return true; await p.clock.runFor(100); await new Promise((ok) => setTimeout(ok, 50)); } return false; };
+  assert.ok(await saved(async () => Math.abs(await ran() - 10) < 0.2), 'ten minutes counted: ' + await ran());
   await p.locator('.undo-note button, .undo button').first().click(); await p.clock.runFor(1500);
-  assert.ok(await ran() < 0.3, 'taken back');
+  assert.ok(await saved(async () => await ran() < 0.3), 'taken back');
   // paused, and with a session that ended six minutes ago
   const at = (m) => new Date(now.getTime() - m * 60_000).toISOString();
   await api.put('day:2027-01-13', { ...(await day()), focus: { active: { phase: 'focus', startedAt: at(0), plannedMin: 25, pausedLeft: 24 * 60, blockId: null, label: '' }, sessions: [{ id: 's', blockId: null, label: 'Before', kind: null, start: at(26), end: at(6), minutes: 20 }] } });
   await p.reload(); await late.click(); await steps.first().waitFor();
   assert.deepEqual(await steps.allTextContents(), ['5 m'], 'not into the session before');
   await steps.first().click(); await p.clock.runFor(1500);
-  assert.equal((await day()).focus.active.pausedLeft, 19 * 60);
+  assert.ok(await saved(async () => (await day()).focus.active.pausedLeft === 19 * 60), 'a paused one too');
   assert.equal(await late.count(), 0, 'nothing further back to give');
   // the room has it too, on a phone and on a wide screen
   await api.put('day:2027-01-13', { ...(await day()), focus: { active: { phase: 'focus', startedAt: await p.evaluate(() => new Date().toISOString()), plannedMin: 25, pausedLeft: null, blockId: null, label: '' }, sessions: [] } });
@@ -50,7 +52,7 @@ try {
     assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height, `${name}: the choice is on the screen ${JSON.stringify(box)}`);
     if (shots) await p.screenshot({ path: `${shots}/focus-earlier-room-${name}.png` });
     const before = await ran(); await room.locator('.focus-earlier-steps button').first().click(); await p.clock.runFor(1500);
-    assert.ok(await ran() - before > 4.9, 'five minutes more');
+    assert.ok(await saved(async () => await ran() - before > 4.9), 'five minutes more');
   }
   console.log('PASS started earlier');
 } finally { await browser.close(); server.stop(); }
