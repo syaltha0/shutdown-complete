@@ -63,6 +63,7 @@ import sc.core.*
             Secondary(stringResource(if (picking) R.string.cancel else R.string.w_dayOff_select), { picking = !picking; range = null })
         }
         Card(padding = 10.dp) {
+            Dense { Column {
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) { weekDays(weeks[0], ui.weekStart).forEach { Text(dateText(context, it, "EEEEE"), Modifier.weight(1f), textAlign = TextAlign.Center, color = ink.muted, style = MaterialTheme.typography.labelSmall) } }
             val habits = ui.settings.rows("metrics").filter { it.str("kind") == "check" && !it.flag("archived") }
             weeks.forEach { w ->
@@ -91,7 +92,8 @@ import sc.core.*
                     }
                 }
             }
-            Row(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            } }
+            FlowRow(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 @Composable fun legend(color: Color, text: Int) = Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(6.dp).clip(CircleShape).background(color)); Small(stringResource(text), Modifier.padding(start = 5.dp)) }
                 legend(ink.primary, R.string.w_legendShutdown); legend(ink.control, R.string.w_legendHabits); legend(ink.hue, R.string.w_legendDate)
             }

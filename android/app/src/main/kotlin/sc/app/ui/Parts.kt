@@ -117,6 +117,11 @@ fun Modifier.swipe(back: () -> Unit, on: () -> Unit): Modifier = composed {
 
 /** What the floating bar at the bottom covers: a screen runs on behind it and ends above it. */
 val LocalBarSpace = compositionLocalOf { 0.dp }
+/** Where seven days or five places share the width, letters grow only a little with the phone's text size: a cut number says less than a small one. */
+@Composable fun Dense(content: @Composable () -> Unit) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1.15f)), content = content)
+}
 /** A phone lying on its side: wide and low, so what is stacked elsewhere stands side by side. */
 val isFlat: Boolean @Composable get() = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.let { s -> s.width > s.height && s.height < with(androidx.compose.ui.platform.LocalDensity.current) { 480.dp.toPx() } }
 /** The edge of what floats over the page: in the dark a shadow alone does not tell it from the cards behind. */

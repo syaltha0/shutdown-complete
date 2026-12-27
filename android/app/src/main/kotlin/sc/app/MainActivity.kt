@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
     val slots = Place.bar(s)
     val capsule = s.child("nav")?.flag("capsule") == true
     val outer = if (capsule) Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp) else Modifier
-    Surface(modifier = outer, color = ink.surface, shape = if (capsule) CircleShape else androidx.compose.ui.graphics.RectangleShape,
+    Dense { Surface(modifier = outer, color = ink.surface, shape = if (capsule) CircleShape else androidx.compose.ui.graphics.RectangleShape,
         shadowElevation = if (capsule) 3.dp else 0.dp, border = if (capsule) floatEdge else null) {
         Row(Modifier.fillMaxWidth().then(if (capsule) Modifier else Modifier.navigationBarsPadding()).height(64.dp).padding(horizontal = if (capsule) 10.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
             BarItem(Place.Home.icon, stringResource(Place.Home.label), here == Place.Home) { nav.tab("home") }
@@ -203,7 +203,7 @@ class MainActivity : ComponentActivity() {
             }
             BarItem(Icons.Menu, stringResource(R.string.w_nav_more), here != Place.Home && here?.id !in slots, onMore)
         }
-    }
+    } }
 }
 
 @Composable private fun RowScope.BarItem(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) = Column(

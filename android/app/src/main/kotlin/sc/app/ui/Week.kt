@@ -142,6 +142,7 @@ import java.time.LocalDateTime
     val now = rememberMinute(ui.today)
     var moving by remember { mutableStateOf<Pair<String, JsonObject>?>(null) }
     Card(padding = 0.dp) {
+        Dense {
         val minute = 0.62.dp
         Column(Modifier.padding(horizontal = 8.dp, vertical = 14.dp)) {
             Row {
@@ -178,6 +179,7 @@ import java.time.LocalDateTime
                     }
                 }
             }
+        }
         }
     }
     moving?.let { (d, b) -> MoveSheet(ui, days, d, b) { moving = null } }
