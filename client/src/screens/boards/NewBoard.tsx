@@ -143,7 +143,8 @@ function BoardSketch({ name, lists, k }: { name: string; lists: SketchList[]; k:
 }
 
 type DraftList = { key: string; name: string; cards?: TemplateCard[] };
-type DraftLabel = { key: string; name: string; color: LabelColor };
+/** `was`: the name the template's cards know the label by */
+type DraftLabel = { key: string; name: string; color: LabelColor; was?: string };
 
 /**
  * Making or changing a board template of one's own: its name, its lists (named, ordered, added and taken away) and
@@ -170,7 +171,7 @@ export function TemplateDialog({ value, onClose, onSaved, triggerRef }: {
       if (value.edit) {
         setName(value.edit.name);
         setLists(value.edit.lists.map((l) => ({ key: uid(), name: l.name, cards: l.cards })));
-        setLabels(value.edit.labels.map((l) => ({ key: uid(), ...l })));
+        setLabels(value.edit.labels.map((l) => ({ key: uid(), ...l, was: l.name })));
       } else if (value.board) {
         const b = value.board;
         const lname = (id: string) => b.labels.find((x) => x.id === id)?.name;
@@ -179,7 +180,7 @@ export function TemplateDialog({ value, onClose, onSaved, triggerRef }: {
           key: uid(), name: l.name,
           cards: l.cards.map((c) => ({ title: c.title, description: c.description || undefined, labels: c.labels.map(lname).filter(Boolean) as string[], checklist: c.checklist.map((x) => x.text).filter(Boolean) })),
         })));
-        setLabels(b.labels.map((l) => ({ key: uid(), name: l.name, color: l.color })));
+        setLabels(b.labels.map((l) => ({ key: uid(), name: l.name, color: l.color, was: l.name })));
       } else {
         setName('');
         setLists(T.kbTemplates.flow.lists.map((n: string) => ({ key: uid(), name: n })));
@@ -203,12 +204,15 @@ export function TemplateDialog({ value, onClose, onSaved, triggerRef }: {
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) { setTried(true); return; }
+    // the cards know their labels by name: a renamed one stays on them, a removed one goes
+    const now = new Map(labels.filter((l) => l.was && l.name.trim()).map((l) => [l.was!, l.name.trim()]));
+    const relabel = (c: TemplateCard): TemplateCard => ({ ...c, labels: c.labels?.flatMap((n) => now.get(n) ?? []) });
     const t: BoardTemplate = {
       id: value?.edit?.id ?? uid(),
       name: name.trim(),
       created: value?.edit?.created ?? today(),
       labels: labels.filter((l) => l.name.trim()).map((l) => ({ name: l.name.trim(), color: l.color })),
-      lists: lists.filter((l) => l.name.trim()).map((l) => ({ name: l.name.trim(), ...(withCards && l.cards?.length ? { cards: l.cards } : {}) })),
+      lists: lists.filter((l) => l.name.trim()).map((l) => ({ name: l.name.trim(), ...(withCards && l.cards?.length ? { cards: l.cards.map(relabel) } : {}) })),
     };
     save(t);
     if (onSaved) onSaved(t.id); else onClose();

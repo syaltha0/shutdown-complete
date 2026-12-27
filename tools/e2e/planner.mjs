@@ -657,6 +657,18 @@ try {
     const wr = ((await api.get('boards')).value.templates ?? []).find((t) => t.name === 'Weekly review');
     check('a template is made from the boards page, its lists named in order', JSON.stringify(wr?.lists.map((l) => l.name)) === JSON.stringify(['To do', 'Doing', 'Done', 'Notes'])
       && await page.locator('.kb-tpl-tile', { hasText: 'Weekly review' }).isVisible());
+    // renaming a label in a template keeps it on the template's cards
+    const labelled = structuredClone((await api.get('boards')).value);
+    const mark = labelled.templates.find((t) => t.name === 'Thesis kit');
+    mark.lists.find((l) => l.cards?.length).cards[0].labels = [mark.labels[0].name];
+    await api.put('boards', labelled);
+    await page.reload();
+    await page.locator('.kb-tpl-tile', { hasText: 'Thesis kit' }).locator('.kb-tile-link').click();
+    await page.locator('.kt-label').first().fill('Renamed');
+    await page.getByRole('button', { name: 'Save template' }).click();
+    await wait(1200);
+    const renamed = (await api.get('boards')).value.templates.find((t) => t.name === 'Thesis kit');
+    check('a label renamed in a template stays on its cards', renamed.labels[0].name === 'Renamed' && renamed.lists.flatMap((l) => l.cards ?? []).some((c) => c.labels?.includes('Renamed')));
     await page.goto(`${srv.url}/project/${pid}/${bid}`);
     await page.locator('.kb-tab.add').click();
     await page.locator('dialog[open] .kb-template', { hasText: 'Thesis kit' }).click();

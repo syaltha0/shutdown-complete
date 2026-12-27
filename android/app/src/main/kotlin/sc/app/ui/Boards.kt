@@ -327,6 +327,7 @@ private val STARTS = listOf(
     val mine = ui.doc("boards").rows("templates")
     var name by remember { mutableStateOf("") }
     var kind by remember { mutableStateOf("flow") }
+    var editing by remember { mutableStateOf<JsonObject?>(null) }
     fun make(): JsonObject {
         val own = mine.find { it.id == kind }
         if (own != null) {
@@ -343,9 +344,67 @@ private val STARTS = listOf(
         Small(stringResource(R.string.w_kbStart))
         Column {
             STARTS.forEach { (id, x) -> val (n, lists) = x; Line(stringResource(n), lists.map { stringResource(it) }.joinToString(" → ").ifEmpty { stringResource(R.string.w_kbEmptyLists) }, onClick = { kind = id }, end = { if (kind == id) Icon(Icons.Check, null) }) }
-            mine.forEach { t -> Line(t.str("name").orEmpty(), t.rows("lists").joinToString(" → ") { it.str("name").orEmpty() }, onClick = { kind = t.id }, end = { if (kind == t.id) Icon(Icons.Check, null); Tool(Icons.Close, stringResource(R.string.w_kbTplDelete), { if (kind == t.id) kind = "flow"; ui.repo.edit("boards") { d -> d.with("templates" to d.rows("templates").filter { it.id != t.id }) }; ui.undo(context.getString(R.string.deleted, t.str("name"))) { ui.repo.edit("boards") { d -> d.with("templates" to d.rows("templates") + t) } } }, tint = ink.muted) }) }
+            mine.forEach { t -> Line(t.str("name").orEmpty(), t.rows("lists").joinToString(" → ") { it.str("name").orEmpty() }, onClick = { kind = t.id }, end = { if (kind == t.id) Icon(Icons.Check, null); Tool(Icons.Pencil, stringResource(R.string.w_kbTplEdit), { editing = t }, tint = ink.muted); Tool(Icons.Close, stringResource(R.string.w_kbTplDelete), { if (kind == t.id) kind = "flow"; ui.repo.edit("boards") { d -> d.with("templates" to d.rows("templates").filter { it.id != t.id }) }; ui.undo(context.getString(R.string.deleted, t.str("name"))) { ui.repo.edit("boards") { d -> d.with("templates" to d.rows("templates") + t) } } }, tint = ink.muted) }) }
+            Line(stringResource(R.string.w_kbTplMake), icon = Icons.Plus, onClick = {
+                editing = obj("id" to uid(), "name" to "", "created" to ui.today, "labels" to emptyList<Any>(), "lists" to STARTS[0].second.second.map { obj("name" to context.getString(it)) })
+            }, end = {})
         }
         Primary(stringResource(R.string.w_kbNew), { onMake(make()); onClose() }, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
+    }
+    editing?.let { t -> TemplateSheet(t, mine.any { it.id == t.id }, { editing = null }) { x ->
+        editing = null
+        kind = x.id
+        ui.repo.edit("boards") { d -> d.rows("templates").let { l -> d.with("templates" to if (l.any { it.id == x.id }) l.change(x.id) { x } else l + x) } }
+    } }
+}
+
+/** The lists and labels a new board can start with, put together or changed by hand. The cards a template holds stay in it. */
+@Composable private fun TemplateSheet(first: JsonObject, known: Boolean, onClose: () -> Unit, onSave: (JsonObject) -> Unit) {
+    var name by remember { mutableStateOf(first.str("name").orEmpty()) }
+    // each row has a key of its own while it is edited; a label also remembers the name its cards know it by
+    var lists by remember { mutableStateOf(first.rows("lists").map { it.with("id" to uid()) }) }
+    var labels by remember { mutableStateOf(first.rows("labels").map { it.with("id" to uid(), "was" to it["name"]) }) }
+    fun move(i: Int, by: Int) { lists = lists.toMutableList().apply { add(i + by, removeAt(i)) } }
+    fun save() {
+        val kept = labels.filter { !it.str("name").isNullOrBlank() }
+        val now = kept.mapNotNull { l -> l.str("was")?.let { it to l.str("name")!!.trim() } }.toMap()
+        onSave(first.with("name" to name.trim(), "labels" to kept.map { obj("name" to it.str("name")!!.trim(), "color" to it["color"]) }, "lists" to lists.filter { !it.str("name").isNullOrBlank() }.map { l ->
+            obj("name" to l.str("name")!!.trim(), "cards" to l.rows("cards").map { c -> c.with("labels" to c.strings("labels").mapNotNull { now[it] }.ifEmpty { null }) }.ifEmpty { null })
+        }))
+    }
+    Sheet(onClose, stringResource(if (known) R.string.w_kbTplEdit else R.string.w_kbTplNew)) {
+        Field(name, { name = it.take(80) }, stringResource(R.string.w_kbTplName))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Small(stringResource(R.string.w_kbTplLists))
+            lists.forEachIndexed { i, l ->
+                key(l.id) {
+                    val of = l.str("name").orEmpty().ifBlank { (i + 1).toString() }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Field(l.str("name").orEmpty(), { v -> lists = lists.change(l.id) { it.with("name" to v.take(60)) } }, stringResource(R.string.w_kbTplListN, i + 1), Modifier.weight(1f))
+                        Tool(Icons.Up, stringResource(R.string.w_kbTplUp, of), { move(i, -1) }, enabled = i > 0, tint = ink.muted)
+                        Tool(Icons.Down, stringResource(R.string.w_kbTplDown, of), { move(i, 1) }, enabled = i < lists.lastIndex, tint = ink.muted)
+                        Tool(Icons.Close, stringResource(R.string.remove_of, of), { lists = lists.filter { it.id != l.id } }, tint = ink.muted)
+                    }
+                }
+            }
+            Quiet("+ " + stringResource(R.string.w_kbTplAddList), { lists = lists + obj("id" to uid(), "name" to "") }, color = ink.muted)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Small(stringResource(R.string.w_kbLabels))
+            labels.forEach { l ->
+                key(l.id) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Field(l.str("name").orEmpty(), { v -> labels = labels.change(l.id) { it.with("name" to v.take(30)) } }, stringResource(R.string.w_kbTplLabelPh), Modifier.weight(1f))
+                        Tool(Icons.Close, stringResource(R.string.remove_of, l.str("name").orEmpty()), { labels = labels.filter { it.id != l.id } }, tint = ink.muted)
+                    }
+                    ColorDots(l.str("color")) { c -> labels = labels.change(l.id) { it.with("color" to (c ?: "grey")) } }
+                }
+            }
+            Quiet("+ " + stringResource(R.string.w_kbTplAddLabel), { labels = labels + obj("id" to uid(), "name" to "", "color" to COLORS[labels.size % COLORS.size]) }, color = ink.muted)
+        }
+        val cards = lists.sumOf { it.rows("cards").size }
+        if (cards > 0) Small(stringResource(R.string.w_kbTplHasCards, cards))
+        Primary(stringResource(R.string.w_kbTplSave), ::save, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
     }
 }
 

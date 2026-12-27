@@ -16,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Android: the running timer stays in sight on every other screen, stopping a
   block's session asks where to pick up next time, a drafted schedule can split a
   long task and says when one ends after it is due, the calendar jumps to a date,
-  and a test notification can be sent.
+  and a test notification can be sent. Board templates are made and changed there too.
 - Week, month and quarter each have priorities and a to-do list beside their
   goals. Each list offers what the plan above still has open, down to the day; a
   to-do taken along is one to-do, ticked everywhere at once.
@@ -100,6 +100,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - A metric to keep under a limit counts the days within it as on target, and more
   than last week no longer reads as better.
+- Renaming a label in a board template keeps it on the cards the template holds.
 - Spreading the study for an exam again leaves out what was studied on earlier days
   (it knew only of today), clears sittings after an exam brought forward, and moves
   the exam in the month; removing an exam takes it out of the month too.
