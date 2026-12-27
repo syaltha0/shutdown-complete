@@ -442,7 +442,11 @@ private fun deviceName(context: Context, name: String): String = Regex("(Browser
     }
     val link = cloud as? JsonObject
     fun failed(code: String?) = when (code) { "url" -> R.string.w_dav_errors_url; "missing" -> R.string.w_dav_errors_missing; "private" -> R.string.w_dav_errors_private; "conflict" -> R.string.w_dav_errors_conflict; "unreachable" -> R.string.w_dav_errors_unreachable; "auth" -> R.string.w_dav_errors_auth; "report" -> R.string.w_dav_errors_report; "mkcalendar" -> R.string.w_dav_errors_mkcalendar; "no-caldav" -> R.string.w_dav_errors_no_caldav; "busy" -> R.string.w_dav_errors_busy; "too-many" -> R.string.error_many; else -> R.string.w_dav_errors_failed }
-    fun nextcloud(path: String, method: String, body: JsonObject? = null) = ui.attempt(context, { ui.say(failed(it.code)); true }) { ui.repo.call("api/account/nextcloud$path", method, body); again++; open = null }
+    fun nextcloud(path: String, method: String, body: JsonObject? = null) = ui.attempt(context, { ui.say(failed(it.code)); true }) { 
+        ui.repo.call("api/account/nextcloud$path", method, body); again++; open = null
+        // what came from there is on the server now: the lists and the day show it at once
+        ui.repo.syncSoon(); ui.repo.needEvents(ui.today, addDays(ui.today, 14), true)
+    }
     Card(title = stringResource(R.string.w_dav_ncTitle)) {
         if (link == null) {
             Muted(stringResource(R.string.w_settingsUi_ncAbout))
