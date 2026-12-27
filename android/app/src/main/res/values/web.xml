@@ -1752,9 +1752,11 @@
     <string name="w_tkPickedN">%1$s selected</string>
     <string name="w_tkPin">Pin to the top of the list</string>
     <string name="w_tkPlan">Put it on a day</string>
+    <string name="w_tkPlanDate">Plan on date</string>
     <string name="w_tkPlanMoves">It moves to that day’s tasks.</string>
     <string name="w_tkPlanRepeat">A copy goes to that day; the task comes back on its next date.</string>
     <string name="w_tkPlanToday">Plan today</string>
+    <string name="w_tkPlanTomorrow">Plan tomorrow</string>
     <string name="w_tkPlanned">On the tasks of %1$s</string>
     <string name="w_tkPriority">Priority</string>
     <string name="w_tkPrios_0">None</string>

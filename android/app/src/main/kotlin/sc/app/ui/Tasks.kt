@@ -460,6 +460,7 @@ private val PRESETS = listOf(
         ui.undo(message) { ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items").map { t -> chosen.find { it.id == t.id } ?: t }) } }
         onPicked(emptySet())
     }
+    fun plan(d: String) { putOnDay(ui, chosen.filter(::isOpen), d); onPicked(null); ui.say(context.getString(R.string.w_tkPlanned, dateText(context, d, "EEEEdMMMM"))) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Surface(Modifier.padding(12.dp).fillMaxWidth(), shape = MaterialTheme.shapes.large, color = ink.surface, shadowElevation = 10.dp) {
             Column(Modifier.padding(12.dp)) {
@@ -471,7 +472,9 @@ private val PRESETS = listOf(
                 }
                 if (n > 0) ChipRow {
                     Choice(stringResource(R.string.w_tkMarkDone), false) { bulk(context.getString(R.string.w_tkDoneN, n)) { if (isOpen(it)) toggleTask(it, ui.today, true) else it } }
-                    Choice(stringResource(R.string.w_tkPlanToday), false) { putOnDay(ui, chosen.filter(::isOpen), ui.today); onPicked(null); ui.say(context.getString(R.string.w_tkPlanned, dateText(context, ui.today, "EEEEdMMMM"))) }
+                    Choice(stringResource(R.string.w_tkPlanToday), false) { plan(ui.today) }
+                    Choice(stringResource(R.string.w_tkPlanTomorrow), false) { plan(addDays(ui.today, 1)) }
+                    Choice(stringResource(R.string.w_tkPlanDate), false) { sheet = "plan" }
                     Choice(stringResource(R.string.w_tkDraftIntoDay), false) { sheet = "draftday" }
                     Choice(stringResource(R.string.due), false) { sheet = "due" }
                     Choice(stringResource(R.string.w_tkMoveTo), false) { sheet = "list" }
@@ -486,6 +489,7 @@ private val PRESETS = listOf(
     var target by remember { mutableStateOf<String?>(null) }
     target?.let { d -> DraftPicked(ui, d, chosen.filter(::isOpen)) { target = null; onPicked(null) } }
     when (sheet) {
+        "plan" -> DateDialog(addDays(ui.today, 2), { sheet = null }) { d -> plan(maxOf(d, ui.today)) }
         "draftday" -> DateDialog(ui.today, { sheet = null }) { d -> target = maxOf(d, ui.today) }
         "due" -> Sheet({ sheet = null }, stringResource(R.string.due)) {
             fun to(d: String?) { sheet = null; bulk(context.getString(R.string.w_tkDatedN, n)) { it.with("due" to d, *(if (d == null) arrayOf("dueTime" to null, "remind" to null) else emptyArray())) } }

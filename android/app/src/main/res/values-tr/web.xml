@@ -1752,9 +1752,11 @@
     <string name="w_tkPickedN">%1$s seçili</string>
     <string name="w_tkPin">Listenin başına sabitle</string>
     <string name="w_tkPlan">Bir güne koy</string>
+    <string name="w_tkPlanDate">Tarihe planla</string>
     <string name="w_tkPlanMoves">O günün görevlerine taşınır.</string>
     <string name="w_tkPlanRepeat">O güne bir kopyası gider; görev sıradaki tarihinde yeniden gelir.</string>
     <string name="w_tkPlanToday">Bugüne planla</string>
+    <string name="w_tkPlanTomorrow">Yarına planla</string>
     <string name="w_tkPlanned">%1$s görevlerine eklendi</string>
     <string name="w_tkPriority">Öncelik</string>
     <string name="w_tkPrios_0">Yok</string>
