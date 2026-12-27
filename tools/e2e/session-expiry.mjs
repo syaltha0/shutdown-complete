@@ -22,6 +22,7 @@ try {
   };
   await page.goto(server.url + '/login'); await signIn('robin@hale.test');
   await page.goto(`${server.url}/day/2026-11-26`); const area = page.locator('.notes-area'); await area.waitFor();
+  await page.waitForLoadState('networkidle'); // a request still on its way would find the session gone before the edit
 
   await page.context().clearCookies(); // the session is gone, the page does not know it yet
   await area.fill('Written after the session ended'); await page.clock.runFor(700);

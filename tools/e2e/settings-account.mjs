@@ -480,7 +480,9 @@ try {
     await own.locator('[aria-labelledby="a-del"] .set-toggle').click();
     await own.locator('#a-del-pw').fill('Demo-password-1');
     await own.locator('[aria-labelledby="a-del"] button[type=submit]').click();
-    await own.waitForURL('**/login');
+    // the page may be led there twice, by the answer and by a request that finds no session: the form is what counts
+    await own.locator('input[type=email]').waitFor();
+    check('the deleted account is at the sign-in screen', new URL(own.url()).pathname.startsWith('/login'));
     check('account deletes with password confirmation', (await disposable.call('/api/account')).status === 401);
     await ownCtx.close();
     await saveSettings(page);await page.goto(srv.url + '/settings/account');
