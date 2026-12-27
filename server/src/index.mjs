@@ -20,7 +20,7 @@ import { socialRoutes } from './social.mjs';
 import { teamRoutes } from './teams.mjs';
 import { davRoutes } from './caldav.mjs';
 import { davSync } from './davsync.mjs';
-import { withOrigin, withoutOrigin } from './vtodo.mjs';
+import { leftOrigins, withOrigin, withoutOrigin } from './vtodo.mjs';
 import { applyPendingRestore, backups } from './backup.mjs';
 import { review, WEEK, weeklyMails } from './weekly.mjs';
 import { appOrigin as APP_URL, mailEnabled, sendMail } from './mail.mjs';
@@ -430,6 +430,7 @@ app.get('/api/search', (c) => {
   return c.json(search(db, uid(c), q, c.req.query('limit')));
 });
 
+const left = leftOrigins(); // what tasks that just went out of the lists came in as
 /** A document as the pages and apps get it: the task lists without what only the sync with other apps reads. */
 const sent = (doc) => (doc?.key === 'inbox' ? { ...doc, value: withoutOrigin(doc.value) } : doc);
 
@@ -460,9 +461,11 @@ app.put('/api/doc/:key', async (c) => {
     if (res.conflict) return c.json({ error: 'Changed by someone else', current: res.conflict }, 409);
     return c.json(res.doc);
   }
-  if (key === 'inbox') value = withOrigin(value, db.docs.get(uid(c), key)?.value); // the version makes sure it is the one written over
+  const over = key === 'inbox' ? db.docs.get(uid(c), key)?.value : null; // the version makes sure it is the one written over
+  if (key === 'inbox') value = withOrigin(value, over, left.of(uid(c)));
   const res = db.docs.put(uid(c), key, value, b.version, fmt);
   if (res.conflict) return c.json({ error: 'Changed on another device', current: sent(res.conflict) }, 409);
+  if (key === 'inbox') left.note(uid(c), over, value);
   if (key === 'inbox') syncer.schedule(uid(c)); else if (key === 'settings' || key.startsWith('day:')) syncer.schedule(uid(c), 'days');
   // a focus timer or the notification choices changed: send what is due and plan the push for the new end time
   if (key === 'settings' || key.startsWith('day:')) void push.refresh(uid(c)).catch(() => {});

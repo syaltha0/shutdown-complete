@@ -101,6 +101,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A task from another app keeps its alarms and extras when it is put on a day and
+  that is undone.
 - A metric to keep under a limit counts the days within it as on target, and more
   than last week no longer reads as better.
 - Renaming a label in a board template keeps it on the cards the template holds.

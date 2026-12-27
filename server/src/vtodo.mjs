@@ -460,11 +460,32 @@ const each = (doc, change) => {
 };
 /** The task lists as they are sent out. */
 export const withoutOrigin = (doc) => (doc && typeof doc === 'object' ? each(doc, ({ davRaw, davBase, ...t }) => t) : doc);
-/** The task lists as they are kept: what `stored` holds of each task's origin put back. */
-export function withOrigin(doc, stored) {
-  if (!doc || typeof doc !== 'object') return doc;
+/** Where the tasks of the lists came from, by their ids. */
+export function origins(doc) {
   const from = new Map();
-  if (stored) each(stored, (t) => { if (t.davRaw && !from.has(t.id)) from.set(t.id, { davRaw: t.davRaw, davBase: t.davBase }); return t; });
+  if (doc) each(doc, (t) => { if (t.davRaw && !from.has(t.id)) from.set(t.id, { davRaw: t.davRaw, davBase: t.davBase }); return t; });
+  return from;
+}
+/** Remembers for an hour the origins of tasks that left the lists (put on a day, say), for when that is taken back. */
+export function leftOrigins(now = Date.now, HOUR = 3_600_000, MOST = 300) {
+  const accounts = new Map(); // account -> task id -> { at, origin }
+  const fresh = (id) => { const l = accounts.get(id); if (!l) return new Map(); for (const [k, x] of l) if (now() - x.at > HOUR) l.delete(k); if (!l.size) accounts.delete(id); return l; };
+  return {
+    of: (id) => new Map([...fresh(id)].map(([k, x]) => [k, x.origin])),
+    note(id, before, after) {
+      for (const k of accounts.keys()) fresh(k);
+      const l = fresh(id), there = origins(after);
+      for (const k of there.keys()) l.delete(k);
+      for (const [k, origin] of origins(before)) if (!there.has(k)) l.set(k, { at: now(), origin });
+      while (l.size > MOST) l.delete(l.keys().next().value);
+      if (l.size) accounts.set(id, l); else accounts.delete(id);
+    },
+  };
+}
+/** The task lists as they are kept: what `stored` (or `left`, what lately went) holds of each task's origin put back. */
+export function withOrigin(doc, stored, left = new Map()) {
+  if (!doc || typeof doc !== 'object') return doc;
+  const from = new Map([...left, ...origins(stored)]);
   // an app from before still sends them along: what is kept here counts
   return each(doc, ({ davRaw, davBase, ...t }) => ({ ...t, ...(from.get(t.id) ?? (davRaw ? { davRaw, davBase } : {})) }));
 }

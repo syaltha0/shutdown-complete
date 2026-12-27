@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseTodo, regainRepeats, upsert, taskIcs, stepIcs, withOrigin, withoutOrigin } from '../src/vtodo.mjs';
+import { parseTodo, regainRepeats, upsert, taskIcs, stepIcs, leftOrigins, withOrigin, withoutOrigin } from '../src/vtodo.mjs';
 
 // Real Tasks.org export (calendar envelope added): https://github.com/tasks/tasks/issues/2158
 const fixture = readFileSync(new URL('./fixtures/tasks-org.ics', import.meta.url), 'utf8');
@@ -100,4 +100,18 @@ test('what came with a task from another app stays on the server and goes back w
   assert.equal(kept.items[1].davRaw, undefined);
   assert.equal(kept.items[2].davRaw, doc.trash[0].item.davRaw, 'brought back from the trash');
   assert.deepEqual(withOrigin({ ...doc, items: [{ ...doc.items[0], davRaw: 'old' }] }, doc).items[0], doc.items[0], 'an app from before may still send it');
+});
+test('a task put on a day and back again keeps what it came with, for an hour', () => {
+  const t = upsert({ items: [] }, 'inbox', 'task.ics', fixture, '2026-11-13').doc.items[0];
+  const stored = { items: [t] }, page = withoutOrigin(stored), away = { items: [] };
+  let clock = 0;
+  const left = leftOrigins(() => clock);
+  left.note('a', stored, withOrigin(away, stored, left.of('a')));
+  clock = 50 * 60_000;
+  assert.deepEqual(withOrigin(page, away, left.of('a')), stored);
+  assert.deepEqual(withOrigin(page, away, left.of('b')), page, 'another account has nothing of it');
+  left.note('a', away, withOrigin(page, away, left.of('a')));
+  assert.equal(left.of('a').size, 0, 'back in the lists, it is no longer kept aside');
+  left.note('a', stored, away); clock += 61 * 60_000;
+  assert.equal(left.of('a').size, 0);
 });
