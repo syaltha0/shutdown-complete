@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { useSettings } from '../App';
 import { AMBIENTS, ambientPlaying, ambientPref, onAmbient, playAmbient, setAmbientVolume, type Ambient } from '../lib/ambient';
 import { today } from '../lib/dates';
+import { StartedEarlier } from './StartedEarlier';
 import { cycleDone, cancelFocus, extendFocus, findResumeNote, finishPhase, MAX_PLANNED, mmss, pauseFocus, resumeFocus, resetFocus, secondsLeft, setBlockResumeNote, settingsFocus, startFocus, useFocusDay } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import { emptyDay, uid, type DayDoc, type FocusActive } from '../lib/model';
@@ -220,6 +221,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
             </button>
           </>}
         </div>
+        {a && <div className="room-earlier"><StartedEarlier a={a} sessions={day?.focus?.sessions ?? []} focusKey={key} locked={!!f.strict} /></div>}
         {!a && resumePrompt && (
           <form className="focus-resume-form" onSubmit={(e) => {
             e.preventDefault();

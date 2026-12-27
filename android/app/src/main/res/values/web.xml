@@ -306,6 +306,7 @@
     <string name="w_calendarViews_agenda">Agenda</string>
     <string name="w_calendarViews_day">Day</string>
     <string name="w_calendarViews_empty">Nothing planned</string>
+    <string name="w_calendarViews_jump">Jump to date</string>
     <string name="w_calendarViews_month">Month</string>
     <string name="w_calendarViews_more">Show more</string>
     <string name="w_calendarViews_planDay">Plan this day</string>
@@ -455,12 +456,17 @@
     <string name="w_draftBlocksHeading">Proposed blocks</string>
     <string name="w_draftButton">Draft schedule</string>
     <string name="w_draftColumnLimit">No revision columns left for this day.</string>
+    <string name="w_draftLate">Due %1$s · finishes %2$s late</string>
     <string name="w_draftNoBlocks">No blocks placed yet.</string>
+    <string name="w_draftPart">Part %1$s of %2$s</string>
     <string name="w_draftReasonBlocked">Blocked by an open prerequisite</string>
     <string name="w_draftReasonNoEstimate">No estimate</string>
     <string name="w_draftReasonPastClosing">Past closing time</string>
+    <string name="w_draftReasonTooLong">Longest opening is %1$s</string>
+    <string name="w_draftSplit">Split into %1$s blocks</string>
     <string name="w_draftTasksHeading">Tasks to place</string>
     <string name="w_draftTitle">Draft schedule</string>
+    <string name="w_draftWhole">Keep together</string>
     <string name="w_earlier_done">Started %1$s earlier</string>
     <string name="w_earlier_hint">For a timer you forgot to start: the time gone by is counted, and the session is logged from then.</string>
     <string name="w_earlier_open">I started earlier</string>
@@ -595,6 +601,7 @@
     <string name="w_focusSettings">Focus settings</string>
     <string name="w_focusStats_avg">Daily average</string>
     <string name="w_focusStats_best">Best day</string>
+    <string name="w_focusStats_vsLastWeek">Compared with the same days last week</string>
     <string name="w_focusStats_week">This week</string>
     <string name="w_focusedLbl">Focused</string>
     <string name="w_focusedOf">%1$s of %2$s</string>
@@ -1090,6 +1097,7 @@
     <string name="w_notif_evening">Sends an evening reminder to shut down for the day.</string>
     <string name="w_notif_focusEnds">Tells you when a focus session or a break ends.</string>
     <string name="w_notif_morning">Sends a morning reminder to plan the day.</string>
+    <string name="w_notif_test">Send a test notification</string>
     <string name="w_notif_title">Notifications</string>
     <string name="w_onTargetCol">On target</string>
     <string name="w_open">Open</string>
@@ -1260,6 +1268,7 @@
     <string name="w_restorePreview">Review backup</string>
     <string name="w_restoreWarning">Matching existing documents will be overwritten.</string>
     <string name="w_resumeNoteLabel">Where to pick up next time?</string>
+    <string name="w_resumeNoteSkip">Skip</string>
     <string name="w_revShort">Rev %1$s</string>
     <string name="w_reviewDayAbout">The day the planner suggests looking back at your week, and the day the weekly e-mail is sent.</string>
     <string name="w_reviewDayTitle">Weekly review day</string>

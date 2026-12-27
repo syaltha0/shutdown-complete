@@ -684,9 +684,11 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
     val placed = blocks.mapNotNull { it.child("task")?.id }.toSet()
     val tasks = (picked?.map { it to "inbox" } ?: (day.rows("tasks").filter(::isOpen).map { it to "day" } + inbox.filter { isOpen(it) && !it.flag("someday") && !it.flag("waiting") && it.str("due") != null && it.str("due")!! <= date }.map { it to "inbox" })).filter { (t, _) -> t.id !in placed && blocks.none { b -> b.str("label").orEmpty().trim().equals(t.str("text").orEmpty().trim(), true) } }
     var out by remember { mutableStateOf(setOf<String>()) }
+    var split by remember { mutableStateOf(setOf<String>()) }
     val guess = remember { mutableStateMapOf<String, Int>() }
     val from = maxOf(hours.floor, if (date == ui.today) (now + 14) / 15 * 15 else 0)
-    val draft = draftSchedule(date, blocks.filter { it.end > from }, events.map { it.span }, tasks.filter { it.first.id !in out }.map { (t, l) -> guess[t.id]?.let { t.with("estimate" to it) }.let { (it ?: t) to l } }, day.rows("tasks") + inbox, from, minOf(hours.to, maxOf(from, if (hours.whole) hours.to else closingMinute(ui.settings.with("wholeDay" to false)))))
+    val draft = draftSchedule(date, blocks.filter { it.end > from }, events.map { it.span }, tasks.filter { it.first.id !in out }.map { (t, l) -> guess[t.id]?.let { t.with("estimate" to it) }.let { (it ?: t) to l } }, day.rows("tasks") + inbox, from, minOf(hours.to, maxOf(from, if (hours.whole) hours.to else closingMinute(ui.settings.with("wholeDay" to false)))),
+        split, ui.settings.int("interruptionReserve") ?: 0, ui.settings.int("appointmentBuffer") ?: 0)
     Sheet(onClose, stringResource(R.string.w_draftTitle)) {
         if (picked != null) Muted(dateText(context, date, "EEEEdMMMM"))
         if (tasks.isEmpty()) { Muted(stringResource(R.string.no_tasks_day)); return@Sheet }
@@ -694,11 +696,26 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
             Small(stringResource(R.string.w_draftTasksHeading))
             tasks.forEach { (t, _) ->
                 val why = draft.out.find { it.first.id == t.id }?.second
-                TickRow(t.str("text").orEmpty(), t.id !in out, { out = if (t.id in out) out - t.id else out + t.id }, picks = true, meta = listOfNotNull((guess[t.id] ?: t.int("estimate"))?.let { duration(context, it) }, when (why) { "no-estimate" -> stringResource(R.string.w_draftReasonNoEstimate); "blocked" -> stringResource(R.string.w_draftReasonBlocked); "past-closing", "too-long" -> stringResource(R.string.w_draftReasonPastClosing); else -> null }).joinToString(" · "))
+                TickRow(t.str("text").orEmpty(), t.id !in out, { out = if (t.id in out) out - t.id else out + t.id }, picks = true, meta = listOfNotNull((guess[t.id] ?: t.int("estimate"))?.let { duration(context, it) }, when (why) { "no-estimate" -> stringResource(R.string.w_draftReasonNoEstimate); "blocked" -> stringResource(R.string.w_draftReasonBlocked); "too-long" -> stringResource(R.string.w_draftReasonTooLong, duration(context, draft.longest[t.id] ?: 0)); "past-closing" -> stringResource(R.string.w_draftReasonPastClosing); else -> null }).joinToString(" · "))
                 if (why == "no-estimate" && t.id !in out) EstimateChips(null) { if (it != null) guess[t.id] = it }
+                // a long task goes into parts only when asked to; one that ends after it is due says so
+                val parts = draft.splits[t.id]
+                if (parts != null) Quiet(stringResource(R.string.w_draftSplit, parts), { split = split + t.id })
+                else if (t.id in split && t.id !in out) Quiet(stringResource(R.string.w_draftWhole), { split = split - t.id }, color = ink.muted)
+                val end = draft.placed.filter { it.child("task")?.id == t.id }.maxOfOrNull { it.end }
+                if (end != null) t.str("due")?.let { due ->
+                    val time = t.str("dueTime")?.let(::minuteOfTime)
+                    val at = addDays(date, end / 1440)
+                    val name = (if (due == date) "" else dateText(context, due, "dMMM")) + (time?.let { (if (due == date) "" else " · ") + clock(context, it) }.orEmpty())
+                    if (at > due) Small(stringResource(R.string.draft_after_due, name), color = ink.negative)
+                    else if (at == due && time != null && end % 1440 > time) Small(stringResource(R.string.w_draftLate, name, duration(context, end % 1440 - time)), color = ink.negative)
+                }
             }
         }
-        if (draft.placed.isEmpty()) Muted(stringResource(R.string.w_draftNoBlocks)) else Column { Small(stringResource(R.string.w_draftBlocksHeading)); draft.placed.forEach { b -> Line(b.str("label").orEmpty(), "${clock(context, b.start)}–${clock(context, b.end)} · ${stringResource(kindName(b.str("kind")))}") } }
+        if (draft.placed.isEmpty()) Muted(stringResource(R.string.w_draftNoBlocks)) else Column { Small(stringResource(R.string.w_draftBlocksHeading)); draft.placed.forEach { b ->
+            val parts = draft.placed.filter { it.child("task")?.id == b.child("task")?.id }
+            Line(b.str("label").orEmpty(), "${clock(context, b.start)}–${clock(context, b.end)} · ${stringResource(kindName(b.str("kind")))}" + if (parts.size > 1) " · " + stringResource(R.string.w_draftPart, parts.indexOf(b) + 1, parts.size) else "")
+        } }
         val fits = day.rows("columns").size < MAX_COLUMNS || blocks.isEmpty()
         if (!fits) Small(stringResource(R.string.w_draftColumnLimit), color = ink.negative)
         Primary(stringResource(R.string.w_draftApply), {

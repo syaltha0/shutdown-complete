@@ -86,24 +86,26 @@ export function Metrics() {
   if (error) return <>{head}<div className="notice error">{T.couldntLoadDays} <button className="btn ghost" onClick={retry}>{T.retry}</button></div></>;
 
   const isCheck = m.kind === 'check';
+  // of something to avoid, the target is a limit and less is better
+  const avoid = m.direction === 'avoid';
   const workdays = weeks.flatMap((w) => weekDays(w));
   const thisWeekDays = weekDays(cur).filter((d) => d <= t);
   const prevWeekDays = weekDays(addWeeks(cur, -1)).slice(0, thisWeekDays.length);
   const stats = (ds: string[]) => {
     const vs = ds.map(val).filter((v): v is number => v != null);
     const sum = vs.reduce((s, v) => s + v, 0);
-    return { n: vs.length, sum, avg: vs.length ? sum / vs.length : null, hit: m.target != null ? vs.filter((v) => v >= m.target!).length : null };
+    return { n: vs.length, sum, avg: vs.length ? sum / vs.length : null, hit: m.target != null ? vs.filter((v) => (avoid ? v <= m.target! : v >= m.target!)).length : null };
   };
   const now = stats(thisWeekDays), before = stats(prevWeekDays);
   const total = now.sum;
   const streak = shutdownStreak(docs, t);
 
   // this week against the same days of last week; a fall is the only thing that gets a colour
-  const versus = (a: number | null, b: number | null, fmt: (v: number) => string) => {
+  const versus = (a: number | null, b: number | null, fmt: (v: number) => string, less = false) => {
     if (a == null || b == null || !before.n) return null;
     const d = Math.round((a - b) * 100) / 100;
     if (d === 0) return <span className="vs">{T.sameAsLastWeek}</span>;
-    return <span className={`vs${d < 0 ? ' down' : ''}`}>{T.vsLastWeek(`${d > 0 ? '+' : MINUS}${fmt(Math.abs(d))}`)}</span>;
+    return <span className={`vs${(less ? d > 0 : d < 0) ? ' down' : ''}`}>{T.vsLastWeek(`${d > 0 ? '+' : MINUS}${fmt(Math.abs(d))}`)}</span>;
   };
   const fmtDays = (n: number) => `${nf1.format(n)} ${T.workdays(n)}`;
   const fmtSum = (v: number) => (isCheck ? fmtDays(v) : fmtVal(v, m));
@@ -126,12 +128,12 @@ export function Metrics() {
           <div className="kpi lead">
             <div className="kpi-label">{isCheck ? T.daysThisWeek : T.thisWeekKpi}</div>
             <div className="kpi-value num">{docs ? (isCheck ? <span data-count={total}>{total}<small>/{thisWeekDays.length}</small></span> : <span data-count={total}>{nf1.format(total)}<small>{m.unit}</small></span>) : <span className="skeleton" style={{ display: 'inline-block', width: 80, height: 28 }} />}</div>
-            <div className="delta">{docs && (versus(total, before.sum, fmtSum) ?? (m.kind === 'number' && m.target != null ? T.againstFive(fmtVal(m.target * 7, m)) : rangeLabel(weekDays(cur)[0], weekDays(cur)[6])))}</div>
+            <div className="delta">{docs && (versus(total, before.sum, fmtSum, avoid) ?? (m.kind === 'number' && m.target != null ? T.againstFive(fmtVal(m.target * 7, m)) : rangeLabel(weekDays(cur)[0], weekDays(cur)[6])))}</div>
           </div>
           <div className="kpi">
             <div className="kpi-label">{isCheck ? T.daysLogged : T.dailyAverage}</div>
             <div className="kpi-value num">{now.n ? (isCheck ? now.n : <>{nf1.format(total / now.n)}<small>{m.unit}</small></>) : <span className="muted">—</span>}</div>
-            <div className="delta">{now.n ? (!isCheck && versus(now.avg, before.avg, (v) => fmtVal(v, m))) || T.overLogged(now.n) : T.nothingLogged}</div>
+            <div className="delta">{now.n ? (!isCheck && versus(now.avg, before.avg, (v) => fmtVal(v, m), avoid)) || T.overLogged(now.n) : T.nothingLogged}</div>
           </div>
           <div className="kpi">
             <div className="kpi-label">{T.daysOnTarget}</div>

@@ -24,6 +24,12 @@ class ParityTest {
         for (c in cases("complete", 8)) check(c["text"], c["value"], json(listCompletions(c.str("text")!!, v.rows("lists")).map { listOf(it.first, it.second) }))
     }
 
+    @Test fun draftedSchedule() = cases("drafts", 100).forEachIndexed { i, c ->
+        val d = draftSchedule(today, c.rows("blocks").filter { it.end > c.int("from")!! }, c.rows("events").map { it.span }, c.rows("tasks").map { it to "inbox" }, c.rows("tasks"), c.int("from")!!, maxOf(c.int("from")!!, c.int("until")!!), c.strings("split").toSet(), c.int("reserve")!!, c.int("buffer")!!)
+        check("draft $i", c["placed"], json(d.placed.map { listOf(it.child("task")!!.id, it.start, it.end, it.str("kind")) }))
+        check("draft $i out", c["out"], JsonObject(d.out.associate { (t, why) -> t.id to json(listOf(why, d.longest[t.id], d.splits[t.id])) }))
+    }
+
     @Test fun repeatingTasks() = cases("roll", 200).forEach { c -> check(c["task"], c["value"], c.child("task")!!.patch(rollOn(c.child("task")!!, today))) }
 
     @Test fun weeklySchedule() = cases("repeats", 200).forEach { c ->

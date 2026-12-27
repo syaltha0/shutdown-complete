@@ -64,6 +64,7 @@ dialog.focus-room {
 .room-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 10px; transition: opacity 300ms ease; }
 .focus-room :is(.room-top, .room-controls, .room-footer) :is(button, summary) { min-height: 44px; }
 .room-controls .btn { border-radius: 999px; }
+.room-earlier { display: flex; justify-content: center; margin-top: 6px; }
 .room-controls .room-main { min-width: 96px; }
 .room-controls .room-main:only-child { min-width: 128px; }
 .room-controls .room-stop { min-width: 94px; }
@@ -94,7 +95,8 @@ dialog.focus-room {
 .room-task-row label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .room-task-body form input { flex: 1; min-width: 0; }
 @media (hover: hover) and (pointer: fine) {
-  .focus-room[data-resting="true"] .room-controls:not(:hover, :has(:focus-visible)) { opacity: 0; }
+  .focus-room[data-resting="true"] .room-controls:not(:hover, :has(:focus-visible)),
+  .focus-room[data-resting="true"] .room-earlier:not(:hover, :has(:focus-visible, [aria-expanded="true"])) { opacity: 0; }
 }
 @media (max-width: 640px), (pointer: coarse) {
   .room-hint { display: none; }

@@ -388,9 +388,13 @@ val LocalBarSpace = compositionLocalOf { 0.dp }
 }
 
 /** The way between the day, the week, the month and the list of days ahead. */
-@Composable fun ViewMenu(ui: Ui, view: String, date: String) = Menu(stringResource(R.string.view), listOf(
+@Composable fun ViewMenu(ui: Ui, view: String, date: String) {
+    var jumping by remember { mutableStateOf(false) }
+    Menu(stringResource(R.string.view), listOf(
     R.string.w_calendarViews_day to "day/$date", R.string.w_calendarViews_week to "week/${weekOf(date, ui.weekStart)}", R.string.w_calendarViews_month to "month/${monthOf(date)}", R.string.w_calendarViews_agenda to "agenda/$date",
-).filter { (_, r) -> !r.startsWith("$view/") && (ui.on("longTerm") || !r.startsWith("month")) }.map { (name, r) -> stringResource(name) to { ui.go(r) } }, icon = Icons.Month, tint = ink.text)
+).filter { (_, r) -> !r.startsWith("$view/") && (ui.on("longTerm") || !r.startsWith("month")) }.map { (name, r) -> stringResource(name) to { ui.go(r) } } + listOf(null, stringResource(R.string.w_calendarViews_jump) to { jumping = true }), icon = Icons.Month, tint = ink.text)
+    if (jumping) DateDialog(date, { jumping = false }) { d -> ui.swap(when (view) { "week" -> "week/${weekOf(d, ui.weekStart)}"; "month" -> "month/${monthOf(d)}"; else -> "$view/$d" }) }
+}
 
 /** Before and after, and back to the present one. */
 @Composable fun RowScope.Stepper2(before: String, after: String, onBefore: () -> Unit, onAfter: () -> Unit) {

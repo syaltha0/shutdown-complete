@@ -208,6 +208,9 @@ object Notify {
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH).build())
     }
 
+    /** One to see that they arrive. */
+    fun test(context: Context) = post(context, 3, build(context, REMINDERS, context.getString(R.string.w_notif_test), null, "settings").build(), tag = "test")
+
     fun reminder(context: Context, r: Reminder) {
         val title = r.title.ifEmpty { context.getString(if (r.kind == Remind.Morning) R.string.remind_morning else if (r.kind == Remind.Break) R.string.phase_long else if (r.kind == Remind.Evening) R.string.remind_evening else R.string.untitled) }
         val time = r.start?.let { clock(context, it) + (r.end?.let { e -> "–" + clock(context, e) }.orEmpty()) }

@@ -75,6 +75,7 @@
     <string name="no_focus_today">No focus session yet today</string>
     <string name="sessions_today">Today’s sessions</string>
     <string name="focus_free">Focus</string>
+    <string name="draft_after_due">Due %1$s · finishes after the due date</string>
     <string name="focus_less">Five minutes less</string>
     <string name="focus_more">Five minutes more</string>
     <string name="phase_focus">Focus</string>

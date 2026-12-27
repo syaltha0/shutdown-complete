@@ -121,4 +121,13 @@ class ChainTest {
         assertNull(away.child("up"))
         assertFalse(away.flag("same"))
     }
+
+    @Test fun aNoteOnWhereToGoOnReachesTheNextBlock() {
+        fun block(id: String, at: Int, label: String) = obj("id" to id, "start" to at, "end" to at + 60, "label" to label, "kind" to "deep")
+        val day = changeBlocks(emptyDay()) { listOf(block("a", 540, "Thesis"), block("b", 660, "thesis "), block("c", 780, "Mail")) }
+        val noted = setResumeNote(day, "a", " chapter two ")
+        val blocks = activeBlocks(noted)
+        assertEquals(listOf("chapter two", "chapter two", null), blocks.map { findResumeNote(noted, it) })
+        assertNull(findResumeNote(setResumeNote(noted, "a", " "), blocks[1]))
+    }
 }

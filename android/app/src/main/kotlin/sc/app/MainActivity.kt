@@ -115,7 +115,12 @@ class MainActivity : ComponentActivity() {
     Scaffold(
         containerColor = ink.ground,
         snackbarHost = { SnackbarHost(snackbar) { Snackbar(it, shape = MaterialTheme.shapes.small, containerColor = ink.primary, contentColor = ink.onPrimary, actionColor = ink.onPrimary) } },
-        bottomBar = { BottomBar(nav, s, { adding = "" }) { more = true } },
+        bottomBar = {
+            Column {
+                if (Place.of(nav.route) != Place.Focus && ui.on("focus")) MiniTimer(ui, Modifier.padding(horizontal = 12.dp).padding(top = 6.dp, bottom = if (s.child("nav")?.flag("capsule") == true) 0.dp else 8.dp))
+                BottomBar(nav, s, { adding = "" }) { more = true }
+            }
+        },
     ) { pad ->
         // a capsule floats: nothing is kept free behind it, the screen runs on to the edge
         val floats = s.child("nav")?.flag("capsule") == true

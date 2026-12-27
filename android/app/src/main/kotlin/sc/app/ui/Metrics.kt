@@ -44,7 +44,7 @@ private const val FOCUS = "__focus"
     fun f(v: Double) = "${java.text.NumberFormat.getInstance(locale(context)).apply { maximumFractionDigits = 1 }.format(v)} $unit".trim()
     val week = weekDays(ui.thisWeek, ui.weekStart).filter { it <= today }
     val last = weekDays(addWeeks(ui.thisWeek, -1), ui.weekStart).take(week.size)
-    class Sum(days: List<String>) { val v = days.mapNotNull(::value); val sum = v.sum(); val n = v.size; val hit = target?.let { t -> v.count { it >= t } } }
+    class Sum(days: List<String>) { val v = days.mapNotNull(::value); val sum = v.sum(); val n = v.size; val hit = target?.let { t -> v.count { if (m.str("direction") == "avoid") it <= t else it >= t } } }
     val now = Sum(week)
     val before = Sum(last)
     val streak = generateSequence(if (closed(ui.planner.doc("day:$today"))) today else addDays(today, -1)) { addDays(it, -1) }.takeWhile { closed(ui.planner.doc("day:$it")) }.count()

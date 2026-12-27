@@ -3,6 +3,7 @@ package sc.core
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 // What the day's plan can do beyond single blocks: redraw the rest of the day, split, make room, repeat, templates and
@@ -226,10 +227,33 @@ fun templateFrom(day: Doc, name: String, days: List<Int>): JsonObject = obj("id"
 
 // ---- a drafted schedule ----
 
-class Draft(val placed: List<JsonObject>, val out: List<Pair<JsonObject, String>>)
-/** Places tasks (each with "list": day or inbox) into the free time from `from` on: important first, then due, then long. */
-fun draftSchedule(date: String, blocks: List<JsonObject>, events: List<Pair<Int, Int>>, tasks: List<Pair<JsonObject, String>>, all: List<JsonObject>, from: Int, until: Int): Draft {
-    val free = freeIntervals(blocks.map { it.span } + events, from, until).toMutableList()
+/** What was placed and what was not, and why. A task too long for any opening says in `splits` how many blocks would hold it; `longest` is the widest opening it met. */
+class Draft(val placed: List<JsonObject>, val out: List<Pair<JsonObject, String>>, val splits: Map<String, Int> = emptyMap(), val longest: Map<String, Int> = emptyMap())
+private const val MIN_PART = 30
+/** Where a length goes in the free time: whole in the first opening that holds it, else in the fewest parts of half an hour or more, else nowhere. */
+fun proposeSlots(free: List<Pair<Int, Int>>, earliest: Int, minutes: Int): List<Pair<Int, Int>> {
+    val open = free.map { (a, z) -> maxOf(a, earliest) to z }
+    open.find { (a, z) -> z - a >= minutes }?.let { (a, _) -> return listOf(a to a + minutes) }
+    val usable = open.filter { (a, z) -> z - a >= MIN_PART }
+    fun size(s: Pair<Int, Int>) = s.second - s.first
+    val longestFirst = compareBy<Pair<Int, Int>>({ -size(it) }, { it.first })
+    var held = 0
+    var count = 0
+    for (s in usable.sortedWith(longestFirst)) { held += size(s); count++; if (held >= minutes) break }
+    if (held < minutes || count * MIN_PART > minutes) return emptyList()
+    // the longest openings so far are kept until that many of them can hold it all: the earliest finish
+    var chosen = emptyList<Pair<Int, Int>>()
+    for (s in usable) { chosen = (chosen + s).sortedWith(longestFirst).take(count); if (chosen.sumOf(::size) >= minutes) break }
+    var left = minutes
+    return chosen.sortedBy { it.first }.mapIndexed { i, s -> val take = minOf(size(s), left - (count - i - 1) * MIN_PART); left -= take; s.first to s.first + take }
+}
+/** Places tasks (each with "list": day or inbox) into the free time from `from` on: important first, then due, then long. A share of the time stays free for interruptions, and room stays around appointments; the tasks in `split` may go in parts. */
+fun draftSchedule(date: String, blocks: List<JsonObject>, events: List<Pair<Int, Int>>, tasks: List<Pair<JsonObject, String>>, all: List<JsonObject>, from: Int, until: Int, split: Set<String> = emptySet(), reserve: Int = 0, buffer: Int = 0): Draft {
+    fun wide(s: Pair<Int, Int>) = maxOf(from, s.first - buffer) to s.second + buffer
+    val close = until - ceil(maxOf(0, until - from) * reserve / 100.0).toInt()
+    val free = freeIntervals(blocks.map { if (it.child("source") != null) wide(it.span) else it.span } + events.map(::wide), from, maxOf(from, close)).toMutableList()
+    val splits = HashMap<String, Int>()
+    val longest = HashMap<String, Int>()
     val placed = ArrayList<JsonObject>()
     val out = ArrayList<Pair<JsonObject, String>>()
     val ends = HashMap<String, Int>()
@@ -237,6 +261,8 @@ fun draftSchedule(date: String, blocks: List<JsonObject>, events: List<Pair<Int,
     val waiting = tasks.sortedWith(compareBy(
         { when (it.first.int("priority")) { 1 -> 0; 5 -> 1; 9 -> 2; else -> 3 } }, { it.first.str("due") ?: "9999" }, { it.first.str("dueTime") ?: "99:99" }, { -(it.first.int("estimate") ?: 0) }, { it.first.str("created") ?: "9999" },
     )).toMutableList()
+    // one without an estimate is said to lack it even when it also waits: giving it one is what helps
+    waiting.removeAll { (t, _) -> ((t.int("estimate") ?: 0) <= 0).also { if (it) out += t to "no-estimate" } }
     while (waiting.isNotEmpty()) {
         // a task comes after the ones it waits for; when only such are left, they are said to be blocked
         val next = waiting.find { (t, _) -> t.strings("after").none { a -> all.any { it.id == a && isOpen(it) } && a !in ends } }
@@ -244,19 +270,27 @@ fun draftSchedule(date: String, blocks: List<JsonObject>, events: List<Pair<Int,
         waiting -= next
         val (t, list) = next
         val length = ((t.int("estimate") ?: 0) + 14) / 15 * 15
-        if (length == 0) { out += t to "no-estimate"; continue }
         val earliest = t.strings("after").mapNotNull { ends[it] }.maxOrNull() ?: from
-        val i = free.indexOfFirst { it.second - maxOf(it.first, (earliest + 14) / 15 * 15) >= length }
-        if (i < 0) { out += t to if (free.isEmpty()) "past-closing" else "too-long"; continue }
-        val (a, z) = free.removeAt(i)
-        val at = maxOf(a, (earliest + 14) / 15 * 15)
-        if (at + length < z) free.add(i, at + length to z)
-        if (a < at) free.add(i, a to at)
-        ends[t.id] = at + length
-        placed += newBlock(at, at + length, t.str("text").orEmpty(), if (length >= 45) "deep" else "shallow", if (list == "day") obj("id" to t.id, "list" to "day", "day" to date) else obj("id" to t.id, "list" to "inbox"))
-            .with("taskLabel" to if (list == "day") t["text"] else null, "subject" to t.strings("tags").firstOrNull())
+        val first = (earliest + 14) / 15 * 15
+        val slots = proposeSlots(free, first, length)
+        if (slots.isEmpty() || slots.size > 1 && t.id !in split) {
+            val gap = free.maxOfOrNull { it.second - maxOf(it.first, first) } ?: 0
+            out += t to if (gap <= 0) "past-closing" else "too-long"
+            if (gap > 0) longest[t.id] = gap
+            if (slots.size > 1) splits[t.id] = slots.size
+            continue
+        }
+        for ((at, end) in slots) {
+            val i = free.indexOfFirst { at >= it.first && end <= it.second }
+            val (a, z) = free.removeAt(i)
+            if (end < z) free.add(i, end to z)
+            if (a < at) free.add(i, a to at)
+            placed += newBlock(at, end, t.str("text").orEmpty(), if (end - at >= 45) "deep" else "shallow", if (list == "day") obj("id" to t.id, "list" to "day", "day" to date) else obj("id" to t.id, "list" to "inbox"))
+                .with("taskLabel" to if (list == "day") t["text"] else null, "subject" to t.strings("tags").firstOrNull())
+        }
+        ends[t.id] = slots.last().second
     }
-    return Draft(placed.sortedBy { it.start }, out)
+    return Draft(placed.sortedBy { it.start }, out, splits, longest)
 }
 
 // ---- the end of the work ----

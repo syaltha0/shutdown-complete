@@ -74,6 +74,7 @@
     <string name="no_focus_today">Bugün henüz odak oturumu yok</string>
     <string name="sessions_today">Bugünkü oturumlar</string>
     <string name="focus_free">Odak</string>
+    <string name="draft_after_due">Bitiş %1$s · bitiş tarihini geçer</string>
     <string name="focus_less">Beş dakika azalt</string>
     <string name="focus_more">Beş dakika artır</string>
     <string name="phase_focus">Odak</string>

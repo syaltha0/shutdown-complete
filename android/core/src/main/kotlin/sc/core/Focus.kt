@@ -196,4 +196,18 @@ fun finishPhase(day: Doc, date: String, settings: JsonObject, now: Long, early: 
     return Finished(next.with("focus" to logged.with("active" to pause)), Finish.Logged, if (task != null && !ownTask) task.id to minutes else null)
 }
 
+/** The line left on a block about where to go on; an earlier block of the same task, or of the same name, passes its own on. */
+fun findResumeNote(day: Doc?, block: JsonObject?): String? {
+    fun note(b: JsonObject) = b.str("resumeNote")?.trim()?.ifEmpty { null }
+    if (block == null) return null
+    note(block)?.let { return it }
+    val task = block.child("task")?.id
+    fun name(b: JsonObject) = b.str("label").orEmpty().trim().lowercase()
+    return day?.rows("columns").orEmpty().asReversed().flatMap { it.rows("blocks").asReversed() }.find { b ->
+        b.id != block.id && note(b) != null && if (task != null) b.child("task")?.id == task else b.child("task") == null && name(b).isNotEmpty() && name(b) == name(block)
+    }?.let(::note)
+}
+fun setResumeNote(day: Doc, blockId: String, note: String): Doc =
+    day.with("columns" to day.rows("columns").map { c -> c.with("blocks" to c.rows("blocks").change(blockId) { it.with("resumeNote" to note.trim().ifEmpty { null }) }) })
+
 fun focusMinutes(day: Doc?): Int = day?.child("focus")?.rows("sessions").orEmpty().sumOf { it.int("minutes") ?: 0 }

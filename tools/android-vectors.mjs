@@ -22,7 +22,8 @@ const out = await build({
       export { placeRepeats } from './repeat'; export * as focus from './focus'; export { docs } from './useDoc';
       export { nextDate, rollOn } from '../../../server/src/recur.mjs'; export * as habits from '../../../server/src/habit-rules.mjs';
       export { inView } from './tasks'; export * as dates from './dates'; export * as stats from './habits'; export * as bills from './bills';
-      export * as grades from './grades'; export { repeatPreview } from './repeat'; export { longRuns } from './breaks'; export * as plans from './insights';`,
+      export * as grades from './grades'; export { repeatPreview } from './repeat'; export { longRuns } from './breaks'; export * as plans from './insights';
+      export { planScheduleDraft } from './scheduleDraft';`,
   },
   bundle: true, platform: 'node', format: 'esm', write: false, jsx: 'automatic',
   plugins: [{ name: 'store', setup(b) {
@@ -192,6 +193,16 @@ const bills = { items: billItems, due: billed, preview: billItems.map((b) => lib
 const courses = Array.from({ length: 24 }, (_, i) => ({ id: 'c' + i, name: 'C' + i, ...(i % 3 ? { credits: i % 5 } : {}), ...(i % 7 === 6 ? { archived: true } : {}), parts: Array.from({ length: rnd(5) }, (_, j) => ({ id: 'p' + j, name: 'P', weight: pick([10, 20, 25, 40]), ...(rnd(3) ? { score: rnd(101) } : {}) })) }));
 const grades = { courses, overall: lib.grades.overallGrade(courses) ?? null, needed: courses.map((c) => { const t = lib.grades.gradeTotals(c.parts); return { average: t.average ?? null, projected: lib.grades.projectedGrade(t, 70) ?? null, ...lib.grades.requiredGrade(t, 75, 100) }; }) };
 
+const drafts = Array.from({ length: 150 }, () => {
+  const blocks = [], events = [];
+  for (let at = 480 + rnd(8) * 15; at < 1000; at += 60 + rnd(12) * 15) blocks.push({ id: 'b' + at, start: at, end: at + pick([30, 45, 60, 90]), label: 'B', note: '', kind: 'deep', ...(rnd(3) ? {} : { source: { calendar: 'c', uid: 'u' + at, date: TODAY, start: at, end: at + 30 } }) });
+  if (rnd(2)) events.push({ id: 'e', uid: 'e', cal: 'c', title: 'E', start: 600 + rnd(20) * 10, end: 820 + rnd(10) * 10, allDay: false });
+  const tasks = Array.from({ length: 2 + rnd(5) }, (_, i) => ({ id: 't' + i, text: 'T' + i, done: false, created: day(i - 9), ...(rnd(6) ? { estimate: pick([15, 20, 45, 60, 90, 120, 150, 200, 240]) } : {}), ...(rnd(2) ? {} : { priority: pick([1, 5, 9]) }), ...(rnd(2) ? {} : { due: day(rnd(4)) }), ...(i && !rnd(4) ? { after: ['t' + rnd(i)] } : {}) }));
+  const split = tasks.filter(() => rnd(2)).map((t) => t.id), from = 480 + rnd(20) * 15, reserve = pick([0, 10, 15, 20]), buffer = pick([0, 0, 5, 10, 15]);
+  const plan = lib.planScheduleDraft({ date: TODAY, from, blocks, events, tasks: tasks.map((task) => ({ task, list: 'inbox' })), allTasks: tasks, settings: { setupDone: true, startHour: 8, endHour: 18, wholeDay: false, interruptionReserve: reserve, appointmentBuffer: buffer }, options: { splitTaskIds: new Set(split) } });
+  return { blocks, events, tasks, split, from, until: Math.min(plan.closing, 1080), reserve, buffer, placed: plan.placed.map((p) => [p.task.id, p.start, p.end, p.kind]), out: Object.fromEntries(plan.unplaced.map((u) => [u.task.id, [u.reason === 'prereq-unplaced' ? 'blocked' : u.reason, u.largestGap ?? null, u.splitCount ?? null]])) };
+});
+
 const file = join(root, 'android/core/src/test/resources/vectors.json');
-writeFileSync(file, JSON.stringify({ today: TODAY, lists, merge, parse, complete, roll, repeats, habits, timer, views, weeks, stats, calendar, ahead, runs, plans, bills, grades }) + '\n');
+writeFileSync(file, JSON.stringify({ today: TODAY, lists, merge, parse, complete, roll, repeats, habits, timer, views, weeks, stats, calendar, ahead, runs, plans, bills, grades, drafts }) + '\n');
 console.log(`${merge.length} merges (${merge.filter((m) => m.value).length} resolved), ${parse.length} lines, ${roll.length} repeats, ${repeats.length} days, ${habits.length} habits, ${timer.length} timers`);

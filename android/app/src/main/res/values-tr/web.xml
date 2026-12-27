@@ -306,6 +306,7 @@
     <string name="w_calendarViews_agenda">Ajanda</string>
     <string name="w_calendarViews_day">Gün</string>
     <string name="w_calendarViews_empty">Henüz plan yok</string>
+    <string name="w_calendarViews_jump">Tarihe git</string>
     <string name="w_calendarViews_month">Ay</string>
     <string name="w_calendarViews_more">Daha fazla göster</string>
     <string name="w_calendarViews_planDay">Günü planla</string>
@@ -455,12 +456,17 @@
     <string name="w_draftBlocksHeading">Önerilen bloklar</string>
     <string name="w_draftButton">Program taslağı</string>
     <string name="w_draftColumnLimit">Bu gün için revizyon sütunu kalmadı.</string>
+    <string name="w_draftLate">Bitiş %1$s · %2$s geç biter</string>
     <string name="w_draftNoBlocks">Henüz plana yerleştirilen blok yok.</string>
+    <string name="w_draftPart">Bölüm %1$s/%2$s</string>
     <string name="w_draftReasonBlocked">Önce bağlı görev tamamlanmalı</string>
     <string name="w_draftReasonNoEstimate">Tahmin yok</string>
     <string name="w_draftReasonPastClosing">Kapanıştan sonra</string>
+    <string name="w_draftReasonTooLong">En uzun boşluk %1$s</string>
+    <string name="w_draftSplit">%1$s bloğa böl</string>
     <string name="w_draftTasksHeading">Yerleştirilecek görevler</string>
     <string name="w_draftTitle">Program taslağı</string>
+    <string name="w_draftWhole">Tek blokta tut</string>
     <string name="w_earlier_done">Başlangıç %1$s geri alındı</string>
     <string name="w_earlier_hint">Zamanlayıcıyı başlatmayı unuttuysan geçen süre de sayılır, oturum o andan kaydedilir.</string>
     <string name="w_earlier_open">Daha erken başladım</string>
@@ -595,6 +601,7 @@
     <string name="w_focusSettings">Odak ayarları</string>
     <string name="w_focusStats_avg">Günlük ortalama</string>
     <string name="w_focusStats_best">En iyi gün</string>
+    <string name="w_focusStats_vsLastWeek">Geçen haftanın aynı günlerine göre</string>
     <string name="w_focusStats_week">Bu hafta</string>
     <string name="w_focusedLbl">Odaklanılan</string>
     <string name="w_focusedOf">%1$s / %2$s</string>
@@ -1090,6 +1097,7 @@
     <string name="w_notif_evening">Günü kapatman için akşam bir hatırlatma gönderir.</string>
     <string name="w_notif_focusEnds">Bir odak oturumu ya da mola bittiğinde haber verir.</string>
     <string name="w_notif_morning">Günü planlaman için sabah bir hatırlatma gönderir.</string>
+    <string name="w_notif_test">Deneme bildirimi gönder</string>
     <string name="w_notif_title">Bildirimler</string>
     <string name="w_onTargetCol">Hedefte</string>
     <string name="w_open">Boş</string>
@@ -1260,6 +1268,7 @@
     <string name="w_restorePreview">Yedeği incele</string>
     <string name="w_restoreWarning">Mevcut eşleşen belgelerin üzerine yazılır.</string>
     <string name="w_resumeNoteLabel">Dönünce nereden devam?</string>
+    <string name="w_resumeNoteSkip">Atla</string>
     <string name="w_revShort">Rev. %1$s</string>
     <string name="w_reviewDayAbout">Planlayıcı bu gün haftanı gözden geçirmeni önerir ve haftalık e-postayı gönderir.</string>
     <string name="w_reviewDayTitle">Haftalık değerlendirme günü</string>

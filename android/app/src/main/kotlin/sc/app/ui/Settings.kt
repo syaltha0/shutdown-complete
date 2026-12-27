@@ -388,7 +388,9 @@ fun withPreset(features: JsonObject?, preset: String): JsonObject = (features ?:
     var allowed by remember { mutableStateOf(Notify.allowed(context)) }
     LifecycleResumeEffect(Unit) { allowed = Notify.allowed(context); onPauseOrDispose {} }
     fun note(vararg f: Pair<String, Any?>) = ui.repo.edit("settings") { it.with("notify" to (it.child("notify") ?: obj()).with(*f)) }
-    Card { Line(stringResource(R.string.w_settingsUi_pushTitle), stringResource(if (allowed) R.string.w_settingsUi_pushOn else R.string.notify_off), stringResource(if (allowed) R.string.w_settingsUi_on else R.string.w_settingsUi_off), onClick = { context.startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, context.packageName)) }) }
+    Card { Line(stringResource(R.string.w_settingsUi_pushTitle), stringResource(if (allowed) R.string.w_settingsUi_pushOn else R.string.notify_off), stringResource(if (allowed) R.string.w_settingsUi_on else R.string.w_settingsUi_off), onClick = { context.startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, context.packageName)) })
+        if (allowed) Quiet(stringResource(R.string.w_settingsUi_pushTest), { Notify.test(context) }, color = ink.muted)
+    }
     Card {
         val before = listOf<Pair<Int?, String>>(null to stringResource(R.string.w_remindOff), 0 to stringResource(R.string.w_remindAt)) + listOf(5, 10, 15, 30).map { it to stringResource(R.string.w_remindBefore, it) }
         Many(stringResource(R.string.w_remindTitle), stringResource(R.string.remind_blocks_about), before, s.child("reminders")?.int("before")) { v -> ui.repo.edit("settings") { it.with("reminders" to (it.child("reminders") ?: obj("autoFocus" to false)).patch(mapOf("before" to v))) } }

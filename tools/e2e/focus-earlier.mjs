@@ -39,5 +39,18 @@ try {
   await steps.first().click(); await p.clock.runFor(1500);
   assert.equal((await day()).focus.active.pausedLeft, 19 * 60);
   assert.equal(await late.count(), 0, 'nothing further back to give');
+  // the room has it too, on a phone and on a wide screen
+  await api.put('day:2027-01-13', { ...(await day()), focus: { active: { phase: 'focus', startedAt: await p.evaluate(() => new Date().toISOString()), plannedMin: 25, pausedLeft: null, blockId: null, label: '' }, sessions: [] } });
+  for (const [name, width, height] of [['phone', 390, 844], ['wide', 1280, 800]]) {
+    await p.setViewportSize({ width, height }); await p.goto(server.url + '/focus');
+    await p.getByRole('button', { name: /focus room/i }).first().click();
+    const room = p.locator('.focus-room'); await room.waitFor();
+    await room.getByRole('button', { name: 'I started earlier' }).click(); await p.clock.runFor(600);
+    const box = await room.locator('.focus-earlier-pop').boundingBox();
+    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height, `${name}: the choice is on the screen ${JSON.stringify(box)}`);
+    if (shots) await p.screenshot({ path: `${shots}/focus-earlier-room-${name}.png` });
+    const before = await ran(); await room.locator('.focus-earlier-steps button').first().click(); await p.clock.runFor(1500);
+    assert.ok(await ran() - before > 4.9, 'five minutes more');
+  }
   console.log('PASS started earlier');
 } finally { await browser.close(); server.stop(); }
