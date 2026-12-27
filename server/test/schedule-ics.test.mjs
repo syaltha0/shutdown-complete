@@ -12,15 +12,16 @@ test('a timetable file gives each class its room, its first day and the day it e
   t.after(() => srv.stop());
   const api = client(srv.url);
   await api.call('/api/auth/setup', { email: 'a@example.test', password: 'Example-Test-Password!', signupMode: 'open' });
-  const first = at(5), other = at(7);
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0',
-    ...event('a', first, 'Dynamics', 'B-204', `;UNTIL=${stamp(at(5 + 28), '235959Z')}`),
-    ...event('b', other, 'Dynamics', 'Lab 2', `;UNTIL=${stamp(at(7 + 21), '235959Z')}`),
+  const first = at(20), other = at(22);
+  const whole = ['BEGIN:VEVENT', 'UID:w', `DTSTART;VALUE=DATE:${at(1).replaceAll('-', '')}`, 'SUMMARY:Enrolment', 'END:VEVENT'];
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', ...whole,
+    ...event('a', first, 'Dynamics', 'B-204', `;UNTIL=${stamp(at(20 + 28), '235959Z')}`),
+    ...event('b', other, 'Dynamics', 'Lab 2', `;UNTIL=${stamp(at(22 + 21), '235959Z')}`),
     ...event('c', first, 'Choir', '', ''), ...event('d', first, 'Trial lesson', '', ';COUNT=1'), 'END:VCALENDAR'].join('\r\n');
   const { status, body } = await api.call('/api/schedule/ics', { ics, tz: 'UTC' });
   assert.equal(status, 200);
   const [dynamics, choir] = ['Dynamics', 'Choir'].map((x) => body.slots.find((s) => s.title === x));
-  assert.deepEqual(dynamics, { title: 'Dynamics', days: [weekday(first), weekday(other)].sort(), start: 540, end: 650, note: 'B-204, Lab 2', since: first, until: at(33) });
+  assert.deepEqual(dynamics, { title: 'Dynamics', days: [weekday(first), weekday(other)].sort(), start: 540, end: 650, note: 'B-204, Lab 2', since: first, until: at(48) });
   // one with no end in sight has none
   assert.equal(body.slots.find((s) => s.title === 'Trial lesson').until, undefined);
   assert.deepEqual(choir, { title: 'Choir', days: [weekday(first)], start: 540, end: 650, note: '', since: first });

@@ -390,7 +390,8 @@ app.post('/api/schedule/ics', async (c) => {
     const from = new Date().toISOString().slice(0, 10);
     const to = day(from, 183);
     const all = eventsBetween(parseFeed(text), from, to, tz);
-    const first = Object.keys(all).sort()[0];
+    // whole days (a holiday, the week of enrolment) are no classes: the timetable begins with the first that has hours
+    const first = Object.keys(all).sort().find((d) => all[d].some((e) => !e.allDay && e.title));
     const slots = [], last = new Map();
     const key = (title, e) => `${title.toLowerCase()}|${e.start}|${e.end}`;
     if (first) {
