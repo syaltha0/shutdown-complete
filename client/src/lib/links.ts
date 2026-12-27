@@ -40,6 +40,9 @@ export const planItems = (key: string, doc: object | null | undefined, list?: Pl
 export const takenFrom = (key: string, item: Item, list: PlanList): Item =>
   ({ id: Math.random().toString(36).slice(2, 10), text: item.text, done: false, up: { key, id: item.id }, ...(list === 'todos' ? { same: true as const } : {}), ...(item.estimate ? { estimate: item.estimate } : {}) });
 
+/** Whether a day already has this task: the same one, or its own copy of the same item of a plan (a week's priority taken every day). */
+export const alreadyOn = (tasks: Item[], t: Item) => tasks.some((x) => x.id === t.id || (sameLink(x.up, t.up) && x.text.trim() === t.text.trim()));
+
 /** What a plan left open: its rows by list, without the ones done, dropped or empty. */
 export const leftOpen = (key: string, doc: object | null | undefined): { list: PlanList; item: Item }[] =>
   PLAN_LISTS.flatMap((list) => planItems(key, doc, list).filter((x) => !x.done && !x.cancelled && x.text.trim()).map((item) => ({ list, item })));

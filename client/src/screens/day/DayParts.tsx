@@ -15,6 +15,8 @@ import {
   activeColumn, emptyDay, MAX_COLUMNS, minutesOfKind,
   type Block, type DayDoc, type Item, type MetricDef,
 } from '../../lib/model';
+import { alreadyOn } from '../../lib/links';
+import { isOpen } from '../../lib/tasks';
 import { onLinkClick } from '../../lib/router';
 import { updateKey, useRange } from '../../lib/useDoc';
 import { dayFocus, focusCount, startFocus } from '../../lib/focus';
@@ -204,7 +206,7 @@ export function useCarry(date: string | null, mode: 'ask' | 'auto') {
   const left: { day: string; tasks: Item[] }[] = [];
   if (date && docs) {
     for (const [k, d] of docs) {
-      const open = d.tasks.filter((x) => !x.done && x.text.trim());
+      const open = d.tasks.filter((x) => isOpen(x) && x.text.trim());
       if (open.length) left.push({ day: k.slice(4), tasks: open });
     }
   }
@@ -215,8 +217,8 @@ export function useCarry(date: string | null, mode: 'ask' | 'auto') {
     const moving = [...left].reverse().flatMap((x) => x.tasks.map((it) => ({ ...it, since: it.since ?? x.day })));
     const decisions = await decideMoves(moving, T); if (!decisions) return;
     if(decisions.back.length || decisions.deleted.length) await updateKey<InboxDoc>('inbox',emptyInbox,b=>({...b,items:[...b.items,...decisions.back],trash:[...(b.trash??[]),...decisions.deleted.map(item=>({item,deletedAt:new Date().toISOString()}))]}));
-    for (const x of left) updateKey<DayDoc>(`day:${x.day}`, emptyDay, (d) => ({ ...d, tasks: d.tasks.filter((it) => it.done || !it.text.trim()) }));
-    updateKey<DayDoc>(`day:${date}`, emptyDay, (d) => ({ ...d, tasks: [...decisions.moving, ...d.tasks] }));
+    for (const x of left) updateKey<DayDoc>(`day:${x.day}`, emptyDay, (d) => ({ ...d, tasks: d.tasks.filter((it) => !x.tasks.some((t) => t.id === it.id)) }));
+    updateKey<DayDoc>(`day:${date}`, emptyDay, (d) => ({ ...d, tasks: [...decisions.moving.filter((t, i, all) => !alreadyOn(d.tasks, t) && !alreadyOn(all.slice(0, i), t)), ...d.tasks] }));
   };
   const auto = mode === 'auto' && count > 0;
   useEffect(() => { if (auto) bring(); }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps

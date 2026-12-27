@@ -13,6 +13,9 @@ fun itemsField(key: String): String = if (key.startsWith("day:")) "tasks" else i
 fun planField(key: String, list: String): String = if (list == "goals" || key.startsWith("day:")) itemsField(key) else list
 /** Every item of a document, whichever of its lists holds it. */
 fun planRows(key: String, doc: Doc): List<JsonObject> = listOf("goals", "priorities", "todos").map { planField(key, it) }.distinct().flatMap { doc.rows(it) }
+/** Whether a day already has this task: the same one, or its own copy of the same item of a plan (a week's priority taken every day). */
+fun alreadyOn(tasks: List<JsonObject>, t: JsonObject): Boolean = tasks.any { x -> x.id == t.id || t.child("up").let { it != null && it == x.child("up") } && x.str("text")?.trim() == t.str("text")?.trim() }
+
 /** What a plan left open: its rows by list, without the ones done, dropped or empty. */
 fun leftOpen(key: String, doc: Doc?): List<Pair<String, JsonObject>> = if (doc == null) emptyList() else listOf("goals", "priorities", "todos").flatMap { list ->
     doc.rows(planField(key, list)).filter { !it.flag("done") && !it.flag("cancelled") && !it.str("text").isNullOrBlank() }.map { list to it }

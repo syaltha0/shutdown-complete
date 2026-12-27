@@ -14,10 +14,10 @@ interface Slot { title: string; days: number[]; start: number; end: number }
 
 // weekday names as people write them, English and Turkish, long and short
 const DAY_WORDS: [RegExp, number][] = [
-  [/^(mon(day)?|mo|pzt|pazartesi|pts)$/i, 0], [/^(tue(s(day)?)?|tu|sal[ıi]?)$/i, 1], [/^(wed(nesday)?|we|[çc]ar([şs]amba)?)$/i, 2],
-  [/^(thu(r(s(day)?)?)?|th|per([şs]embe)?)$/i, 3], [/^(fri(day)?|fr|cum(a)?)$/i, 4], [/^(sat(urday)?|sa|cmt|cumartesi)$/i, 5], [/^(sun(day)?|su|paz(ar)?)$/i, 6],
+  [/^(mon(day)?|mo|pzt|pazartesi|pts)$/i, 0], [/^(tue(s(day)?)?|tu|sal[ıi]?)$/i, 1], [/^(wed(nesday)?|we|[çc]ar([şs]amba)?|[çc]r[şs])$/i, 2],
+  [/^(thu(r(s(day)?)?)?|th|per([şs]embe)?|pr[şs])$/i, 3], [/^(fri(day)?|fr|cum(a)?)$/i, 4], [/^(sat(urday)?|sa|cmt|cts|cumartesi)$/i, 5], [/^(sun(day)?|su|paz(ar)?|pzr)$/i, 6],
 ];
-const dayOf = (w: string) => DAY_WORDS.find(([re]) => re.test(w.trim().replace(/[.,:]$/, '')))?.[1];
+const dayOf = (w: string) => DAY_WORDS.find(([re]) => re.test(w.trim().replace(/[.,:]$/, '').replaceAll('İ', 'i')))?.[1];
 const RANGE = /(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})/;
 const minutes = (h: string, m: string) => Number(h) * 60 + Number(m);
 

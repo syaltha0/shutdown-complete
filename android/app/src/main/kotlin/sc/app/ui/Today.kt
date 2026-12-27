@@ -210,7 +210,7 @@ class Hours(settings: JsonObject, day: Doc) {
     val all = left.reversed().flatMap { (d, l) -> l.map { it.with("since" to (it.str("since") ?: d)) } }
     fun bring(moving: List<JsonObject>, back: List<JsonObject> = emptyList(), gone: List<JsonObject> = emptyList()) {
         if (back.isNotEmpty() || gone.isNotEmpty()) ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items") + back, "trash" to b.rows("trash") + gone.map { obj("item" to it, "deletedAt" to iso(System.currentTimeMillis())) }) }
-        ui.repo.editDay(today) { d -> d.with("tasks" to moving.filter { m -> d.rows("tasks").none { it.id == m.id } }.map { it.with("deferCount" to (it.int("deferCount") ?: 0) + 1) } + d.rows("tasks")) }
+        ui.repo.editDay(today) { d -> d.with("tasks" to moving.filterIndexed { i, m -> !alreadyOn(d.rows("tasks"), m) && !alreadyOn(moving.take(i), m) }.map { it.with("deferCount" to (it.int("deferCount") ?: 0) + 1) } + d.rows("tasks")) }
         left.forEach { (d, l) -> ui.repo.editDay(d) { x -> x.with("tasks" to x.rows("tasks").filter { t -> l.none { it.id == t.id } }) } }
     }
     fun start() { if (all.any { (it.int("deferCount") ?: 0) >= 3 }) deciding = true else bring(all) }

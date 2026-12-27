@@ -9,6 +9,11 @@ class ImportTest {
         readTimetable("Mon 09:00-10:30 Maths\nSalı, Per 13.00 - 14.30 Fizik\nno hours here"),
     )
 
+    @Test fun timetablesInTurkishCapitals() = assertEquals(
+        listOf(Slot("Fizik", listOf(0, 1, 2, 3, 5), 540, 630)),
+        readTimetable("PAZARTESİ, SALI, ÇARŞAMBA, Prş, Cts 09:00-10:30 Fizik"),
+    )
+
     @Test fun timetablesAsTables() = assertEquals(
         listOf(Slot("Maths", listOf(0, 2), 540, 600), Slot("Art", listOf(1), 600, 660)),
         readTimetable("Hours\tMon\tTue\tWed\n09:00-10:00\tMaths\t\tMaths\n10:00-11:00\t\tArt\t"),

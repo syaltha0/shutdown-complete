@@ -56,6 +56,13 @@ class ChainTest {
         assertNull(forDay(obj("id" to "x", "text" to "Once", "done" to false)).child("plannedRepeat"))
     }
 
+    @Test fun aDayHasOneCopyOfAPlansItem() {
+        val today = listOf(todo("d3", w to "p"))
+        assertTrue(alreadyOn(today, todo("d2", w to "p")))
+        assertFalse(alreadyOn(today, todo("d2", w to "p").with("text" to "Part two")))
+        assertFalse(alreadyOn(listOf(todo("a")), todo("b")))
+    }
+
     @Test fun whatIsLeftOpenGoesOnInItsOwnList() {
         val next = "week:2027-W01"
         val doc = obj("items" to listOf(todo("g").with("estimate" to 90), todo("x").with("done" to true)),

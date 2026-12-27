@@ -93,9 +93,9 @@ fun mergeTasks(inbox: JsonObject, f: TaskFile): JsonObject {
 data class Slot(val title: String, val days: List<Int>, val start: Int, val end: Int)
 
 // weekday names as people write them, English and Turkish, long and short
-private val DAYS = listOf("mon(day)?|mo|pzt|pazartesi|pts", "tue(s(day)?)?|tu|sal[ıi]?", "wed(nesday)?|we|[çc]ar([şs]amba)?", "thu(r(s(day)?)?)?|th|per([şs]embe)?", "fri(day)?|fr|cum(a)?", "sat(urday)?|sa|cmt|cumartesi", "sun(day)?|su|paz(ar)?")
+private val DAYS = listOf("mon(day)?|mo|pzt|pazartesi|pts", "tue(s(day)?)?|tu|sal[ıi]?", "wed(nesday)?|we|[çc]ar([şs]amba)?|[çc]r[şs]", "thu(r(s(day)?)?)?|th|per([şs]embe)?|pr[şs]", "fri(day)?|fr|cum(a)?", "sat(urday)?|sa|cmt|cts|cumartesi", "sun(day)?|su|paz(ar)?|pzr")
     .map { Regex("^($it)$", setOf(RegexOption.IGNORE_CASE)) }
-private fun dayOf(w: String): Int? = w.trim().trimEnd('.', ',', ':').let { t -> DAYS.indexOfFirst { it.matches(t) }.takeIf { it >= 0 } }
+private fun dayOf(w: String): Int? = w.trim().trimEnd('.', ',', ':').replace('İ', 'i').lowercase(java.util.Locale.ROOT).let { t -> DAYS.indexOfFirst { it.matches(t) }.takeIf { it >= 0 } }
 private val HOURS = Regex("(\\d{1,2})[:.](\\d{2})\\s*[-–—]\\s*(\\d{1,2})[:.](\\d{2})")
 
 /**

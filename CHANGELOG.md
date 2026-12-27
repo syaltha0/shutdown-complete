@@ -83,6 +83,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Ctrl+Z and the single-key shortcuts work right after ticking something; the tick
+  box had taken the keyboard.
+- The tasks of the lists on the overview's Today card show their list after a dot
+  instead of a question mark.
+- Ticking a repeating task is no longer counted as putting it off; after a few times
+  it asked what to do with a task "postponed" so often.
+- Tasks brought to today from the days before no longer include cancelled ones, nor
+  a copy of a week's item that today already has.
+- A pasted timetable understands weekdays in Turkish capitals (PAZARTESİ) and
+  their short forms (Çrş, Prş, Cts, Pzr).
 - What a week or a month left open among its priorities and to-dos is offered to
   the next one, as its goals were; a week's items keep their estimate, their open
   steps and what they serve. Planning the week writes and spreads all three lists,
