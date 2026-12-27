@@ -83,6 +83,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A repeating task with an hour made in Nextcloud Tasks or Tasks.org keeps its
+  repeat here: the rules of the time zone beside it were read as the task's own, so
+  it showed without a repeat and ended for good when ticked there. Tasks taken in
+  before get their repeat back at the next sync.
 - Repeating events of linked calendars fall on the right days for rules such as
   "the first Monday", "the last working day", "every weekday" and Friday the 13th;
   they showed on days they do not have. An event's alarm no longer replaces its

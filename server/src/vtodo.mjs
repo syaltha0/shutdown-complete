@@ -98,6 +98,22 @@ function safeUrl(v) {
   }
 }
 
+/** The properties of the VTODO itself: not those of its alarms, nor of the time zone beside it, which has rules of its own. */
+function ownLines(all) {
+  const own = [], open = [];
+  for (const l of all) {
+    if (l.name === 'BEGIN') open.push(l.value.toUpperCase());
+    else if (l.name === 'END') { if (open.pop() === 'VTODO') break; }
+    else if (open.at(-1) === 'VTODO') own.push(l);
+  }
+  return own;
+}
+/** Whether a task comes back in a way the planner cannot work out. */
+const beyondUs = (ics, unit) => ownLines(lines(ics)).some(({ name, value }) => ['EXDATE', 'EXRULE', 'RDATE', 'RECURRENCE-ID'].includes(name)
+  || (name === 'RRULE' && (/(?:BYSETPOS|BYMONTH|BYYEARDAY|BYWEEKNO|BYHOUR|BYMINUTE|BYSECOND)=/i.test(value)
+    // the day a week begins on counts only when weeks are skipped
+    || (/WKST=(?!MO)/i.test(value) && /INTERVAL=(?!1(?:;|$))/i.test(value)) || /BYDAY=[^;]*\d/i.test(value) || (unit !== 'week' && /BYDAY=/i.test(value)))));
+
 /** The first VTODO of a calendar object, read into the planner's terms (null when there is none). */
 export function parseTodo(ics, tz) {
   const zone = accountTz(tz);
@@ -316,7 +332,7 @@ function preserved(t, generated, tz) {
           if (n === 'RELATED-TO') {
             if (g.startsWith('RELATED-TO;RELTYPE=DEPENDS-ON:') ? afterChanged : parentChanged) out.push(g);
           } else if (n === 'RRULE') {
-            const oldParts = original.find(l => l.name === 'RRULE')?.value.split(';') ?? [];
+            const oldParts = ownLines(original).find(l => l.name === 'RRULE')?.value.split(';') ?? [];
             const keys = { FREQ: 'unit', INTERVAL: 'every', BYDAY: 'days', BYMONTHDAY: 'monthDay', COUNT: 'count', UNTIL: 'until' };
             const keep = oldParts.filter(p => {
               const field = keys[p.split('=')[0].toUpperCase()];
@@ -405,7 +421,7 @@ export function upsert(doc, list, name, ics, today, tz) {
   }
   // The planner cannot calculate arbitrary RFC recurrence sets. Keep their completion and
   // full recurrence untouched rather than moving them to an incorrect date.
-  const complex = /^(?:EXDATE|EXRULE|RDATE|RECURRENCE-ID)[;:]/m.test(ics) || /(?:BYSETPOS|BYMONTH|BYYEARDAY|BYWEEKNO|BYHOUR|BYMINUTE|BYSECOND|WKST)=/.test(ics) || /BYDAY=[^;\r\n]*\d/.test(ics) || (t.repeat?.unit !== 'week' && /BYDAY=/.test(ics));
+  const complex = beyondUs(ics, t.repeat?.unit);
   // Do not expose a lossy approximation to the UI's recurrence calculator either.
   if (complex) t.repeat = undefined;
   if (v.done && t.repeat && !complex) { const p = rollOn(t, today); t = { ...t, ...p, done: !!p.done, doneAt: p.done ? today : undefined }; }
@@ -415,6 +431,22 @@ export function upsert(doc, list, name, ics, today, tz) {
   delete t.davBase.davBase;
   for (const k of Object.keys(t)) if (t[k] === undefined) delete t[k];
   return { doc: { ...doc, items: old ? items.map((x) => (x.id === old.id ? t : x)) : [...items, t] } };
+}
+
+/**
+ * Tasks taken in while the rules of the time zone beside them were read as their own had lost their repeat: they get it
+ * back from the object as it came. As it stands there too, nothing is sent for it.
+ */
+export function regainRepeats(doc, tz) {
+  let any = false;
+  const items = (doc?.items ?? []).map((t) => {
+    if (!t.davRaw || t.done || t.repeat || !t.davBase || t.davBase.repeat || !/^RRULE[;:]/m.test(t.davRaw)) return t;
+    const v = parseTodo(t.davRaw, tz);
+    if (!v?.repeat || beyondUs(t.davRaw, v.repeat.unit)) return t;
+    any = true;
+    return { ...t, repeat: v.repeat, davBase: { ...t.davBase, repeat: v.repeat } };
+  });
+  return any ? { ...doc, items } : doc;
 }
 
 /** A calendar object taken out of a list (a subtask from its task). */

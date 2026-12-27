@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseTodo, upsert, taskIcs, stepIcs } from '../src/vtodo.mjs';
+import { parseTodo, regainRepeats, upsert, taskIcs, stepIcs } from '../src/vtodo.mjs';
 
 // Real Tasks.org export (calendar envelope added): https://github.com/tasks/tasks/issues/2158
 const fixture = readFileSync(new URL('./fixtures/tasks-org.ics', import.meta.url), 'utf8');
@@ -59,4 +59,28 @@ test('editing a supported reminder changes its trigger without losing alarm exte
   const out = taskIcs({ ...t, remind: 30 });
   assert.match(out, /TRIGGER;RELATED=END:-PT30M/); assert.match(out, /X-ALARM-TEST:keep/);
   assert.equal((out.match(/BEGIN:VALARM/g) ?? []).length, 1);
+});
+
+// what Nextcloud Tasks and Tasks.org send with an hour: the zone, with rules of its own, beside the task
+const zoned = (body) => `BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VTIMEZONE\nTZID:Europe/Berlin\nBEGIN:DAYLIGHT\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0200\nDTSTART:19700329T020000\nRRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=3\nEND:DAYLIGHT\nBEGIN:STANDARD\nTZOFFSETFROM:+0200\nTZOFFSETTO:+0100\nDTSTART:19701025T030000\nRDATE:19701025T030000\nEND:STANDARD\nEND:VTIMEZONE\nBEGIN:VTODO\nUID:zoned\nSUMMARY:Water the plants\nDUE;TZID=Europe/Berlin:20270104T090000\n${body}\nEND:VTODO\nEND:VCALENDAR\n`;
+test('the rules of a time zone are not taken for those of the task beside it', () => {
+  const take = (doc, body) => upsert(doc, 'inbox', 'zoned.ics', zoned(body), '2027-01-04', 'Europe/Berlin').doc;
+  const doc = take({ items: [] }, 'RRULE:FREQ=WEEKLY;WKST=SU;BYDAY=MO'), t = doc.items[0];
+  assert.deepEqual(t.repeat, { every: 1, unit: 'week', days: [0] });
+  const ticked = take(doc, 'RRULE:FREQ=WEEKLY;BYDAY=MO\nSTATUS:COMPLETED').items[0];
+  assert.deepEqual([ticked.done, ticked.due], [false, '2027-01-11'], 'ticked in the other app, it comes back');
+  const out = unfold(taskIcs({ ...t, repeat: { every: 2, unit: 'day' } }, 'Europe/Berlin'));
+  assert.match(out.slice(out.indexOf('BEGIN:VTODO')), /RRULE:FREQ=DAILY;INTERVAL=2;WKST=SU\n/);
+  assert.match(out, /RRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=3\n/, 'the zone keeps its own rule');
+  assert.equal(take({ items: [] }, 'RRULE:FREQ=WEEKLY;INTERVAL=2;WKST=SU;BYDAY=MO').items[0].repeat, undefined);
+});
+test('a task that lost its repeat to the zone beside it gets it back, with nothing to send', () => {
+  const t = upsert({ items: [] }, 'inbox', 'zoned.ics', zoned('RRULE:FREQ=WEEKLY;BYDAY=MO'), '2027-01-04').doc.items[0];
+  const { repeat, ...lost } = { ...t, davBase: { ...t.davBase, repeat: undefined } };
+  const doc = regainRepeats({ items: [lost] });
+  assert.deepEqual(doc.items[0].repeat, repeat);
+  assert.equal(taskIcs(doc.items[0]), taskIcs(lost));
+  assert.equal(regainRepeats(doc), doc, 'once');
+  const own = { items: [{ ...t, repeat: undefined }] };
+  assert.equal(regainRepeats(own), own, 'a repeat taken away here stays away');
 });

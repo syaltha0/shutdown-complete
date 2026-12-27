@@ -6,7 +6,7 @@
 // Its calendars of events are shown beside the plan (read only, asked for by the days on screen), and the time blocks
 // are kept in a calendar of their own there, both ways (plansync.mjs).
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { DEFAULT_LIST, listOf, parseTodo, removeUid, resources, upsert } from './vtodo.mjs';
+import { DEFAULT_LIST, listOf, parseTodo, regainRepeats, removeUid, resources, upsert } from './vtodo.mjs';
 import { planningDay, dayStartOf } from './planday.mjs';
 import { TINT_HEX, nearestTint } from './caldav.mjs';
 import { guardedFetch } from './safefetch.mjs';
@@ -203,7 +203,7 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
       const home = state.home ?? await discover(link);
       state.home = home;
       const cur = db.docs.get(userId, 'inbox') ?? { value: null, version: 0 };
-      let doc = cur.value ?? { items: [] };
+      let doc = regainRepeats(cur.value ?? { items: [] });
       const today = planningDay(new Date(), dayStartOf(db.docs.get(userId, 'settings')?.value));
 
       // lists <-> calendars
