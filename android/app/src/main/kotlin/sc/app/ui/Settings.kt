@@ -467,7 +467,7 @@ private fun hostOf(url: String): String = runCatching { java.net.URI(url.replace
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Primary(stringResource(if (busy) R.string.w_calChecking else R.string.w_calAdd), { ask(url) { r ->
                     ui.repo.edit("settings") { it.with("calendars" to it.rows("calendars") + obj("id" to uid(), "name" to name.trim().ifEmpty { hostOf(url) }, "url" to url)) }
-                    ui.say(context.resources.getQuantityString(R.plurals.w_calAdded, r.int("upcoming") ?: 0, r.int("upcoming") ?: 0)); name = ""; url = ""; again++
+                    ui.say(context.resources.getQuantityString(R.plurals.w_calAdded, r.int("upcoming") ?: 0, r.int("upcoming") ?: 0)); name = ""; url = ""; preview = null; again++
                     ui.repo.needEvents(ui.today, addDays(ui.today, 14), true)
                 } }, enabled = url.isNotBlank() && !busy)
                 Secondary(stringResource(R.string.w_calPreview), { ask(url) { preview = "" to it } }, enabled = url.isNotBlank() && !busy)
