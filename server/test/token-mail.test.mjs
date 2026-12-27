@@ -92,7 +92,10 @@ for (const origin of ['https://planner.example.test', 'http://localhost:3000']) 
   test(`password reset mail uses APP_URL ${origin} despite request host headers`, async (t) => {
     const server = await start(t, origin + '/');
     assert.deepEqual(await server.forgot(), { status: 200, body: { ok: true, mail: true } });
-    const { messages, errors } = await server.capture();
+    // the answer does not wait for the mail, so the test does
+    let sent = await server.capture();
+    for (let i = 0; i < 100 && !sent.messages.length && !sent.errors.length; i++) { await new Promise((ok) => setTimeout(ok, 50)); sent = await server.capture(); }
+    const { messages, errors } = sent;
     assert.equal(messages.length, 1);
     const link = messages[0].split('\n').find((line) => line.startsWith('http'));
     assert.equal(new URL(link).origin, origin);

@@ -506,6 +506,14 @@ try {
           await page.locator('main h1').first().waitFor();
           if (id === 'focus-block') await page.locator('.focus-setup button[type=submit]:enabled').waitFor();
           await page.evaluate(() => document.fonts.ready);
+          // what a month loads after its title makes the page longer and moves it under the opened panel
+          if (id === 'month-exceptions') await page.evaluate(async () => {
+            const root = document.scrollingElement, until = performance.now() + 5000;
+            for (let last = -1, still = 0; still < 20 && performance.now() < until; last = root.scrollHeight) {
+              await new Promise(requestAnimationFrame);
+              still = root.scrollHeight === last ? still + 1 : 0;
+            }
+          });
           await page.evaluate(() => {
             window.overlayOpener = document.activeElement;
             document.addEventListener('pointerdown', event => {
