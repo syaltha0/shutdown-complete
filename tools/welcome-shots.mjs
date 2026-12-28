@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { client, startServer } from './lib/server.mjs';
-import { findBrowser } from './lib/browser.mjs';
+import { findBrowser, QUIET } from './lib/browser.mjs';
 
 const arg = (name, def) => (process.argv.includes(`--${name}`) ? process.argv[process.argv.indexOf(`--${name}`) + 1] : def);
 const out = arg('out', 'welcome-shots'), lang = arg('lang', 'en'), theme = arg('theme', 'light'), width = Number(arg('width', 1440));
@@ -12,7 +12,7 @@ mkdirSync(out, { recursive: true });
 const srv = await startServer();
 const api = client(srv.url);
 await api.call('/api/auth/setup', { email: 'sam@example.test', password: 'Demo-password-1', signupMode: 'closed', lang });
-const browser = await chromium.launch({ executablePath: findBrowser() });
+const browser = await chromium.launch({ executablePath: findBrowser(), args: QUIET });
 const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 860 : 900 }, deviceScaleFactor: 1, locale: lang });
 await ctx.addCookies([{ name: api.cookie.split('=')[0], value: api.cookie.split('=').slice(1).join('='), url: srv.url }]);
 await ctx.addInitScript((t) => { localStorage.setItem('sc-theme', t); localStorage.setItem('sc-motion', 'reduce'); }, theme);

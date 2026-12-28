@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { findBrowser } from '../lib/browser.mjs';
+import { findBrowser, QUIET } from '../lib/browser.mjs';
 import { demoAccount, iso } from '../lib/demo.mjs';
 import { client, startServer } from '../lib/server.mjs';
 
@@ -56,7 +56,7 @@ try {
   const [a, b] = accounts;
   const baselineB = await b.api.get(key);
   context = await chromium.launchPersistentContext(profile, {
-    executablePath: findBrowser(), serviceWorkers: 'allow', reducedMotion: 'reduce',
+    executablePath: findBrowser(), args: QUIET, serviceWorkers: 'allow', reducedMotion: 'reduce',
   });
   const page = context.pages()[0];
   const another = await context.newPage();

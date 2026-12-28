@@ -38,4 +38,8 @@ export function findFfmpeg() {
   return 'ffmpeg';
 }
 
-export const launch = (opts = {}) => chromium.launch({ executablePath: findBrowser(), headless: true, args: ['--hide-scrollbars', '--mute-audio', '--force-color-profile=srgb'], ...opts });
+// Chrome asks Google's autofill service about every form a test opens: thousands of DNS lookups in a full run.
+export const QUIET = ['--host-resolver-rules=MAP content-autofill.googleapis.com ~NOTFOUND'];
+
+export const launch = ({ args = ['--hide-scrollbars', '--mute-audio', '--force-color-profile=srgb'], ...opts } = {}) =>
+  chromium.launch({ executablePath: findBrowser(), headless: true, args: [...args, ...QUIET], ...opts });

@@ -5,7 +5,7 @@
 //   npm run build && node tools/e2e/welcome.mjs [--shots dir]
 import { chromium } from 'playwright-core';
 import { client, startServer } from '../lib/server.mjs';
-import { findBrowser } from '../lib/browser.mjs';
+import { findBrowser, QUIET } from '../lib/browser.mjs';
 
 const arg = (name, def) => (process.argv.includes(`--${name}`) ? process.argv[process.argv.indexOf(`--${name}`) + 1] : def);
 const shots = arg('shots', '');
@@ -13,7 +13,7 @@ let failed = 0, passed = 0;
 const check = (name, ok, info = '') => { if (ok) passed++; else { failed++; console.log(`FAIL  ${name}${info ? `  (${info})` : ''}`); } };
 
 const srv = await startServer();
-const browser = await chromium.launch({ executablePath: findBrowser() });
+const browser = await chromium.launch({ executablePath: findBrowser(), args: QUIET });
 let n = 0;
 async function account(lang) {
   const api = client(srv.url);
