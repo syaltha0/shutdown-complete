@@ -34,3 +34,13 @@ test('count and until end a repeating task, with until inclusive', () => {
   assert.equal(rollOn({ ...t, repeat: { unit: 'day', until: '2026-11-12' } }, t.due).done, true);
   assert.equal(rollOn({ ...t, repeat: { unit: 'day', until: '2026-11-13' } }, t.due).due, '2026-11-13');
 });
+
+test('a late repeating task ticked today comes back today, and one due today moves past it', () => {
+  const daily = { unit: 'day', every: 1 };
+  assert.equal(rollOn({ due: '2026-12-27', repeat: daily }, '2026-12-28').due, '2026-12-28');
+  assert.equal(rollOn({ due: '2026-12-24', repeat: daily }, '2026-12-28').due, '2026-12-28');
+  assert.equal(rollOn({ due: '2026-12-28', repeat: daily }, '2026-12-28').due, '2026-12-29');
+  assert.equal(rollOn({ due: '2026-12-27', repeat: { unit: 'week', every: 1 } }, '2026-12-28').due, '2027-01-03');
+  assert.equal(rollOn({ due: '2026-12-21', repeat: { unit: 'week', every: 1 } }, '2026-12-28').due, '2026-12-28');
+  assert.equal(rollOn({ due: '2026-12-27', repeat: { ...daily, after: true } }, '2026-12-28').due, '2026-12-29');
+});

@@ -134,7 +134,7 @@ try {
   const now = new Date();
   const last = (y, mo) => new Date(y, mo + 1, 0).getDate();
   let y = 2026, mo = 0, nxt;
-  do { mo++; if (mo > 11) { mo = 0; y++; } nxt = `${y}-${String(mo + 1).padStart(2, '0')}-${String(Math.min(31, last(y, mo))).padStart(2, '0')}`; } while (nxt <= D);
+  do { mo++; if (mo > 11) { mo = 0; y++; } nxt = `${y}-${String(mo + 1).padStart(2, '0')}-${String(Math.min(31, last(y, mo))).padStart(2, '0')}`; } while (nxt < D);
   check('every month from the 31st: late months skipped, the 31st kept', rent.due === nxt && rent.repeat.monthDay === 31, `${rent.due} vs ${nxt} (${now.toDateString()})`);
 
   // after it is done: counted from today

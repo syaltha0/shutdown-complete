@@ -46,7 +46,8 @@ export function onRuleDay(r, s) {
 
 /**
  * A repeating task done: it comes back on its next date (counted from its due date, or from today for "after it is
- * done"); dates already past are skipped, its progress, its steps and how often it was put off start again. The start keeps its distance to the due.
+ * done"). Dates before today are skipped, today's own is not: one ticked late is still there to do today. Its progress,
+ * its steps and how often it was put off start again. The start keeps its distance to the due.
  * A rule that ends (after `count` times, or `until` a day) is done for good once that is reached.
  */
 export function rollOn(t, now = todayIso()) {
@@ -56,7 +57,7 @@ export function rollOn(t, now = todayIso()) {
   const r = (t.repeat.unit === 'month' || t.repeat.unit === 'year') && !t.repeat.after && t.repeat.monthDay == null
     ? { ...t.repeat, monthDay: parse(base).getDate() } : t.repeat;
   let next = nextDate(r, base);
-  for (let i = 0; next <= now && i < 1000; i++) next = nextDate(r, next);
+  for (let i = 0; next < now && i < 1000; i++) next = nextDate(r, next);
   const count = (t.doneCount ?? 0) + 1;
   if ((r.count && count >= r.count) || (r.until && next > r.until)) return { repeat: r, done: true, doneAt: now, doneCount: count, lastDone: now };
   const gap = t.start && t.due ? daysBetween(t.start, t.due) : null;

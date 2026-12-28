@@ -50,7 +50,7 @@ fun nextDate(r: JsonObject, from: String): String {
     }
 }
 
-/** A repeating task done: the fields that bring it back on its next date (null = the field goes). */
+/** A repeating task done: the fields that bring it back on its next date, today's own included when it was late (null = the field goes). */
 fun rollOn(t: JsonObject, now: String): Map<String, Any?> {
     val rule = t.child("repeat")
     if (t.flag("cancelled") || rule == null) return emptyMap()
@@ -63,7 +63,7 @@ fun rollOn(t: JsonObject, now: String): Map<String, Any?> {
     } else rule
     var next = nextDate(r, base)
     var i = 0
-    while (next <= now && i++ < 1000) next = nextDate(r, next)
+    while (next < now && i++ < 1000) next = nextDate(r, next)
     val count = (t.int("doneCount") ?: 0) + 1
     val limit = r.int("count") ?: 0
     if (limit > 0 && count >= limit || r.str("until")?.let { next > it } == true) {
