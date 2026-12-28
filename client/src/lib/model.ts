@@ -513,7 +513,8 @@ export function readLegacyChoice<T extends string>(key: string, choices: readonl
   return choices.find(choice => choice === value);
 }
 
-export interface ValueDef { id: string; name: string }
+/** `note` is what the value means to its owner; missing, one of Franklin's virtues shows his own words, and '' shows none */
+export interface ValueDef { id: string; name: string; note?: string }
 
 export interface Settings {
   /** the daily values, in the owner's order */

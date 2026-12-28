@@ -175,3 +175,9 @@ test('nested day defaults: a column without blocks and a shutdown without steps'
   assert.deepEqual(validateDocument(dayKey, value).value, value);
   assert.throws(() => validateDocument(dayKey, { shutdown: { steps: [] } }), withStatus(400));
 });
+
+test('a value may say what it means, in words', () => {
+  const value = { id: 'v', name: 'Order', note: 'Everything has its place' };
+  assert.deepEqual(validateDocument('settings', { values: [value] }).value.values, [value]);
+  assert.throws(() => validateDocument('settings', { values: [{ ...value, note: 3 }] }), withStatus(400));
+});

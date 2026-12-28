@@ -20,7 +20,7 @@ const shape = (fields) => {
 // Check fields used by readers and leave other fields intact for round trips.
 const strings = array(string);
 const named = shape({ id: string, name: string });
-const valueDefinition = (value) => object(value) && string(value.id) && string(value.name);
+const valueDefinition = (value) => object(value) && string(value.id) && string(value.name) && (value.note === undefined || string(value.note));
 const textItem = { id: string, text: string };
 const calendarDate = (value) => {
   if (!string(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

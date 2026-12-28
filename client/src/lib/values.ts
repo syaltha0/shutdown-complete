@@ -8,6 +8,11 @@ export function valueOfWeek(values: ValueDef[], week: string): ValueDef | undefi
   return values[((n % values.length) + values.length) % values.length];
 }
 
+/** What a value means: its owner's own words, or for one of Franklin's virtues the precept he gave it. */
+export function noteOf(value: ValueDef, words: { franklin: readonly string[]; precepts: readonly string[] }): string {
+  return value.note ?? words.precepts[words.franklin.indexOf(value.name.trim())] ?? '';
+}
+
 export const valueKept = (day: DayDoc | null | undefined, id: string) => !!day?.values?.includes(id);
 
 export function toggleValue(day: DayDoc, id: string): DayDoc {

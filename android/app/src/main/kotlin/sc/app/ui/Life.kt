@@ -322,6 +322,12 @@ fun payBill(ui: Ui, context: android.content.Context, due: Due, paid: Boolean) {
 private val STARTERS = listOf(R.string.w_values_starters_0, R.string.w_values_starters_1, R.string.w_values_starters_2, R.string.w_values_starters_3)
 private val FRANKLIN = listOf(R.string.w_values_franklin_0, R.string.w_values_franklin_1, R.string.w_values_franklin_2, R.string.w_values_franklin_3, R.string.w_values_franklin_4, R.string.w_values_franklin_5, R.string.w_values_franklin_6,
     R.string.w_values_franklin_7, R.string.w_values_franklin_8, R.string.w_values_franklin_9, R.string.w_values_franklin_10, R.string.w_values_franklin_11, R.string.w_values_franklin_12)
+private val PRECEPTS = listOf(R.string.w_values_precepts_0, R.string.w_values_precepts_1, R.string.w_values_precepts_2, R.string.w_values_precepts_3, R.string.w_values_precepts_4, R.string.w_values_precepts_5, R.string.w_values_precepts_6,
+    R.string.w_values_precepts_7, R.string.w_values_precepts_8, R.string.w_values_precepts_9, R.string.w_values_precepts_10, R.string.w_values_precepts_11, R.string.w_values_precepts_12)
+
+/** What a value means: its owner's own words, or for one of Franklin's virtues the precept he gave it (client/src/lib/values.ts). */
+private fun noteOf(context: android.content.Context, v: JsonObject): String =
+    v.str("note") ?: FRANKLIN.indexOfFirst { context.getString(it) == v.str("name")?.trim() }.takeIf { it >= 0 }?.let { context.getString(PRECEPTS[it]) }.orEmpty()
 
 @Composable fun Values(ui: Ui, week: String) {
     val context = LocalContext.current
@@ -341,7 +347,7 @@ private val FRANKLIN = listOf(R.string.w_values_franklin_0, R.string.w_values_fr
             Adder(stringResource(R.string.w_values_placeholder)) { add(listOf(it)) }
         }
         val focus = valueOfWeek(values, week, ui.weekStart)
-        if (values.size > 1 && focus != null) Card { Small(stringResource(R.string.w_values_weekFocus)); Text(focus.str("name").orEmpty(), style = MaterialTheme.typography.titleLarge) }
+        if (values.size > 1 && focus != null) Card { Small(stringResource(R.string.w_values_weekFocus)); Text(focus.str("name").orEmpty(), style = MaterialTheme.typography.titleLarge); noteOf(context, focus).takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.padding(top = 2.dp)) } }
         Card {
             values.forEachIndexed { i, v ->
                 key(v.id) {
@@ -349,12 +355,13 @@ private val FRANKLIN = listOf(R.string.w_values_franklin_0, R.string.w_values_fr
                     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(v.str("name").orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = if (v.id == focus?.id && values.size > 1) ink.hue else ink.text)
                         Menu(stringResource(R.string.more_for, v.str("name").orEmpty()), listOfNotNull(
-                            stringResource(R.string.w_values_rename) to { renaming = v },
+                            stringResource(R.string.w_bills_edit) to { renaming = v },
                             if (i > 0) stringResource(R.string.w_habitUp) to { change { l -> l.toMutableList().apply { add(i - 1, removeAt(i)) } } } else null,
                             if (i < values.lastIndex) stringResource(R.string.w_habitDown) to { change { l -> l.toMutableList().apply { add(i + 1, removeAt(i)) } } } else null,
                             stringResource(R.string.w_values_remove) to { change { l -> l.filter { it.id != v.id } }; ui.undo(context.getString(R.string.w_values_removed, v.str("name"))) { change { l -> l.toMutableList().apply { add(i.coerceAtMost(size), v) } } } },
                         ))
                     }
+                    noteOf(context, v).takeIf { it.isNotEmpty() }?.let { Small(it, Modifier.padding(bottom = 4.dp)) }
                     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                         days.forEach { d ->
                             val on = v.id in ui.planner.doc("day:$d")?.strings("values").orEmpty()
@@ -374,7 +381,9 @@ private val FRANKLIN = listOf(R.string.w_values_franklin_0, R.string.w_values_fr
     }
     renaming?.let { v ->
         var name by remember(v.id) { mutableStateOf(v.str("name").orEmpty()) }
-        Sheet({ renaming = null }, stringResource(R.string.w_values_rename)) { Field(name, { name = it }, stringResource(R.string.w_values_name)); Primary(stringResource(R.string.save), { change { l -> l.change(v.id) { it.with("name" to name.trim()) } }; renaming = null }, Modifier.fillMaxWidth(), enabled = name.isNotBlank()) }
+        val given = noteOf(context, v)
+        var note by remember(v.id) { mutableStateOf(given) }
+        Sheet({ renaming = null }, v.str("name").orEmpty()) { Field(name, { name = it }, stringResource(R.string.w_values_name)); Field(note, { note = it }, stringResource(R.string.w_values_note), lines = 3); Primary(stringResource(R.string.save), { change { l -> l.change(v.id) { x -> x.with("name" to name.trim()).let { if (note.trim() == given) it else it.with("note" to note.trim()) } } }; renaming = null }, Modifier.fillMaxWidth(), enabled = name.isNotBlank()) }
     }
 }
 

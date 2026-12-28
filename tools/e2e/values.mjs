@@ -36,7 +36,7 @@ try {
   await until(async () => (await doc('day:' + before)).values, [waste.id]);
   assert.equal(await cell(waste, t).getAttribute('aria-pressed'), 'true');
   assert.equal(await cell(waste, after).isDisabled(), true, 'the future is locked');
-  assert.equal((await p.locator('.vl-count > [aria-hidden]').first().textContent()).trim(), '2');
+  await p.getByText('2 gün işaretli').waitFor({ state: 'attached' });
   const weekAddress = p.url();
   const todayCell = cell(waste, t);
   await todayCell.focus();
@@ -54,21 +54,39 @@ try {
   assert.notEqual(await p.locator('.vl-focus strong').textContent(), focus, 'the next week takes the next value');
   await p.locator('.stepper a').nth(1).click(); await p.waitForURL('**/values/2026-W48');
 
-  const menu = async (v, item) => { await p.getByRole('button', { name: `${v} / İşlemler` }).click(); await p.locator('.set-menu-item', { hasText: item }).click(); };
+  const open = async v => { await p.locator('li .vl-name').filter({ hasText: v }).click(); await p.locator('.vl-dialog[open]').waitFor(); };
+  const dialog = p.locator('.vl-dialog'), button = name => dialog.getByRole('button', { name, exact: true });
   await p.locator('.vl-add input').fill('Dinledim'); await p.locator('.vl-add button').click();
   await until(names, [...starters, 'Dinledim']);
-  await menu('Dinledim', 'Yeniden adlandır'); await p.locator('.vl-list input').fill('Sözünü kesmeden dinledim'); await p.keyboard.press('Enter');
-  await menu('Sözünü kesmeden dinledim', 'Yukarı'); await until(names, [...starters.slice(0, 3), 'Sözünü kesmeden dinledim', starters[3]]);
-  await menu('İsraf etmedim', 'Sil'); await until(async () => (await names()).length, 4);
+  await open('Dinledim'); await dialog.getByLabel('Değer', { exact: true }).fill('Sözünü kesmeden dinledim'); await dialog.getByLabel('Senin için anlamı').fill('Karşımdaki bitirmeden konuşmadım'); await button('Kaydet').click();
+  await until(async () => (await doc('settings')).values.at(-1).note, 'Karşımdaki bitirmeden konuşmadım', 'what it means is kept');
+  await p.locator('.vl-name').filter({ hasText: 'Karşımdaki bitirmeden konuşmadım' }).waitFor();
+  await open('Sözünü kesmeden dinledim'); await button('Yukarı taşı').click(); await dialog.getByText('4/5').waitFor(); await button('Vazgeç').click(); await until(names, [...starters.slice(0, 3), 'Sözünü kesmeden dinledim', starters[3]]);
+  await open('İsraf etmedim'); assert.equal(await dialog.locator('i[data-on]').count(), 2, 'its last weeks'); await button('Sil').click(); await until(async () => (await names()).length, 4);
   await p.getByRole('button', { name: 'Geri al' }).click(); await until(async () => (await names())[0], 'İsraf etmedim', 'undo puts it back in place');
   assert.equal(await p.locator('.vl-cell[aria-pressed=true]').count(), 2, 'with its marks');
-  console.log('PASS values: weekly turn, add, rename, move, delete and undo');
+  console.log('PASS values: weekly turn, add, rename, meaning, move, delete and undo');
+
+  // Franklin's virtues carry his words until the owner writes their own, or none
+  const own = (await doc('settings')).values, all = await doc('settings');
+  await api.put('settings', { ...all, values: [{ id: 'f', name: 'Düzen' }, { id: 'g', name: 'İtidal', note: '' }, ...own] });
+  await p.goto(s.url + '/values'); await p.locator('.vl-name').filter({ hasText: 'Her eşyanın bir yeri' }).waitFor();
+  assert.equal(await p.locator('li').filter({ hasText: 'İtidal' }).locator('.vl-name > span').count(), 0, 'a cleared meaning stays cleared');
+  await open('Düzen'); await button('Kaydet').click(); await dialog.waitFor({ state: 'detached' });
+  assert.equal((await doc('settings')).values[0].note, undefined, 'saved as it came, it stays his');
+  await api.put('settings', { ...(await doc('settings')), values: own });
+  console.log('PASS values: the virtues explain themselves');
 
   await p.goto(s.url + '/values'); await p.locator('.vl-cell[aria-pressed=true]').first().waitFor();
   for (const [w, h, theme] of [[1440, 900, 'light'], [390, 844, 'dark']]) {
     await p.setViewportSize({ width: w, height: h }); await p.evaluate(x => { document.documentElement.dataset.theme = x; }, theme); await p.waitForTimeout(300);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no overflow at ' + w);
     const box = await p.locator('.vl-cell').first().boundingBox(); assert.ok(box.width >= 40 && box.height >= 44, 'touch size ' + JSON.stringify(box));
+    if (w === 390) {
+      assert.equal(await p.locator('.vl-cell').count(), 5, 'a phone marks one day at a time');
+      const day = p.locator('.vl-days button'); assert.equal(await day.nth(3).getAttribute('aria-pressed'), 'true', 'today first'); assert.equal(await day.nth(4).isDisabled(), true);
+      await day.nth(2).click(); assert.equal(await p.locator('.vl-cell[aria-pressed=true]').count(), 1, 'yesterday shows its own marks'); await day.nth(3).click();
+    }
     await p.screenshot({ path: `${shots}/values-${w}-${theme}.png`, fullPage: true });
   }
   await p.setViewportSize({ width: 1440, height: 900 });
