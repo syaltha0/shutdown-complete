@@ -15,7 +15,7 @@ import { privateAllowed } from './calendar.mjs';
 import { PLAN_SLUG, syncPlan } from './plansync.mjs';
 
 const MAX_REPLY = 16 * 1024 * 1024; // what another server may answer with, at most
-const TIMEOUT = 15_000, EVERY = 5 * 60_000, SOON = 15_000;
+const TIMEOUT = 15_000, EVERY = 15 * 60_000, SOON = 15_000;
 const unxml = (s) => String(s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
   .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 // The text of the first <name>…</name>. The patterns are bounded: a reply made of endless opening tags must not make this slow.

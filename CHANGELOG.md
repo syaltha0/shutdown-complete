@@ -75,6 +75,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- A linked Nextcloud is synced every 15 minutes in the background instead of every 5.
+  A change made here is still sent within seconds.
 - Task lists synced with other apps are sent to the browser and the phone without the
   form they have there, less than half the size, and may grow eight times as large
   before the planner refuses to save them.
