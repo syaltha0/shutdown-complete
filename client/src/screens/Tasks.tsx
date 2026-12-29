@@ -27,7 +27,7 @@ import {
   COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, dayHeadings, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, taskDraftDetails, tickOf, type Sort, type TaskQuadrant,
 } from '../lib/tasks';
 import { assignSortOrder } from '../../../server/src/task-order.mjs';
-import { insertAt, offerUndo } from '../lib/undo';
+import { backInPlace, insertAt, offerUndo } from '../lib/undo';
 import { InboxTriage } from '../components/InboxTriage';
 import { updateKey, useDoc } from '../lib/useDoc';
 import { SettingRow, SwitchRow } from '../components/SettingRow';
@@ -312,8 +312,9 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const clearDone = () => {
     // only what is on screen: with a search, the completed tasks it hides stay (same set as "reopen")
     const gone = (view === 'completed' ? shown : doneHere).filter((t) => t.done);
-    update((b) => trashTasks(b, gone.map((t) => t.id)));
-    offerUndo(T.tkDoneDeleted(gone.length), () => update((b) => ({ ...b, ...restoreTasks(b, gone.map((t) => t.id)) })));
+    const all = doc!.items, ids = new Set(gone.map((t) => t.id));
+    update((b) => trashTasks(b, [...ids]));
+    offerUndo(T.tkDoneDeleted(gone.length), () => update((b) => ({ ...b, ...restoreTasks(b, [...ids]), items: backInPlace(b.items, all, ids) })));
   };
 
   // ---- dragging a task: by its grip, onto another row (one's own order) or onto a list, a tag or a collection ----
@@ -466,9 +467,9 @@ function InboxTasks({ view: asked }: { view?: string }) {
     const before = picked;
     const dated = before.filter(t=>postponed(t, change(t)));
     if(dated.length){const r=await decideMoves(dated.map(t=>({...t,...change(t)})),T);if(!r)return;const changed=[...r.moving,...r.back];update(b=>({...trashTasks(b,r.deleted.map(t=>t.id)),items:b.items.flatMap(t=>dated.some(x=>x.id===t.id)?changed.filter(x=>x.id===t.id):before.some(x=>x.id===t.id)?[{...t,...change(t)}]:[t])}));setSel(new Set());return;}
-    const ids = new Set(before.map((t) => t.id));
+    const ids = new Set(before.map((t) => t.id)), all = doc!.items;
     update((b) => ({ ...trashTasks(b, before.filter((t) => change(t) === null).map((t) => t.id)), items: b.items.flatMap((x) => { if (!ids.has(x.id)) return [x]; const p = change(x); return p ? [{ ...x, ...p }] : []; }) }));
-    offerUndo(message, () => update((b) => ({ ...b, ...restoreTasks(b, [...ids]), items: [...b.items.filter((x) => !ids.has(x.id)), ...before] })));
+    offerUndo(message, () => update((b) => ({ ...b, ...restoreTasks(b, [...ids]), items: backInPlace(b.items, all, ids) })));
     setSel(new Set());
   };
   const openPicked = picked.filter(isOpen);
