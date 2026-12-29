@@ -28,6 +28,15 @@ try {
       await box.fill(text); await box.press('Enter'); await saved();
       assert.equal(await stored(), n, `${lang}: ${text}`);
     }
+    // scrolling the day with the pointer over the field scrolls, and leaves the figure
+    await page.setViewportSize({ width: 1366, height: 700 });
+    await page.goto(server.url + '/' + day.replace(':', '/'));
+    const field = page.locator('#m-steps');
+    await field.click();
+    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, 200); await page.waitForTimeout(150); }
+    assert.equal(await field.inputValue(), '8000', `${lang}: the wheel leaves the figure`);
+    await field.fill('8001'); await saved();
+    assert.equal(await stored(), 8001);
     await context.close();
   }
   console.log('PASS typed numbers');
