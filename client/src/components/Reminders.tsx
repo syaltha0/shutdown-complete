@@ -13,7 +13,7 @@ import { sendPushWords, usePush } from '../lib/push';
 /**
  * Lives in the shell: a notification as each block of today begins (or a few minutes before, as chosen in
  * Settings), and, if asked, a focus session started by itself when a deep-focus block begins. It works while the
- * planner is open. Subscribed devices receive block notifications from the server instead.
+ * planner is open. Subscribed devices receive block and task notifications from the server instead.
  */
 export function BlockReminders() {
   const push = usePush();
@@ -21,7 +21,7 @@ export function BlockReminders() {
   const { settings } = useSettings();
   const r = settings.reminders;
   // the words of the server's notifications follow the app's language
-  useEffect(() => { if (push) void sendPushWords(T); }, [push, T]);
+  useEffect(() => { if (push) void sendPushWords(T); }, [push, T, settings.timeFormat]);
   const { value: day } = useDoc<DayDoc>(`day:${today()}`, emptyDay);
   // what has been announced, so a reload or a second render does not announce it again
   const said = useRef<Set<string>>(new Set(readSaid()));
@@ -38,8 +38,9 @@ export function BlockReminders() {
     writeSaid([...said.current]);
   }, [inbox, day?.tasks, r, T]);
 
-  // a task's own reminder: on its due day, the chosen minutes before its due time (or at it)
+  // a task's own reminder: the chosen minutes before its due time (or at it); a subscribed device gets it from the server
   useEffect(() => {
+    if (push !== false) return;
     const items = [...(inbox?.items ?? []).filter((x) => !plannedAmong(day?.tasks, x)), ...(day?.tasks ?? [])].filter((x) => isOpen(x) && x.due && x.dueTime && x.remind != null);
     if (!items.length) return;
     const tick = () => {
@@ -58,7 +59,7 @@ export function BlockReminders() {
     tick();
     const t = window.setInterval(tick, 20_000);
     return () => window.clearInterval(t);
-  }, [inbox, day?.tasks, settings, T]);
+  }, [inbox, day?.tasks, settings, T, push]);
 
   useEffect(() => {
     if (!day || !r || (r.before == null && !r.autoFocus)) return;

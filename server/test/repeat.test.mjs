@@ -18,7 +18,8 @@ test('a reminder and the morning count know the weekly blocks of a day not opene
   const log = [], svc = pushService(db, { timers: false, send: async (_, init) => { log.push(JSON.parse(sub.open(init.body))); return new Response(null, { status: 201 }); } });
   await svc.tick(new Date('2026-11-12T05:31:00Z'));
   await svc.tick(new Date('2026-11-12T06:51:00Z'));
-  assert.deepEqual(log, [{ type: 'morning', n: 1 }, { type: 'block' }]);
+  assert.deepEqual(log, [{ type: 'morning', n: 1 }, { type: 'block', id: 'lec-2026-11-12', day: '2026-11-12' }]);
+  assert.deepEqual(svc.about(user, 'block', 'lec-2026-11-12', '2026-11-12'), { name: 'Lecture', start: 600, end: 690 });
   assert.equal(db.docs.get(user, 'day:2026-11-12'), null, 'looking at a day does not make it');
   // the day opened and the block taken off it: silence
   db.push.prune(Date.parse('2027-01-01'));

@@ -78,6 +78,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- A block reminder on a subscribed device names the block and its hours. The device asks
+  your own server for the name, so it still never goes through a push service.
 - A linked Nextcloud is synced every 15 minutes in the background instead of every 5.
   A change made here is still sent within seconds.
 - Task lists synced with other apps are sent to the browser and the phone without the
@@ -108,6 +110,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- An evening reminder after midnight, for a day set to begin later, opens that day's
+  shutdown instead of the next one's.
+- A task's own reminder reaches a subscribed device when the app is closed; it came only
+  while the planner was open. Each names its task and opens it.
 - A date without a year in the command palette is the nearest one: at the end of
   December "block 5 Jan 15:00" went to the January gone by.
 - A date that comes back every year on 29 February is on the 28th in a year without one;

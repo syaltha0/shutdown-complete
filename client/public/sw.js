@@ -102,9 +102,11 @@ self.addEventListener('message', (e) => {
   if (e.data?.type === 'push-words') e.waitUntil(caches.open(PUSH).then((c) => c.put('/push-words', new Response(JSON.stringify(e.data.words || { block: { title: e.data.title, body: e.data.body } })))));
 });
 
-// What each push is for. The server sends only a short encrypted type (and a count for the morning plan and habits).
+// What each push is for. The server sends only a short encrypted type (and a count for the morning plan and habits, or
+// the id of a block or task: its name is asked of the planner's own server, so it never goes through a push service).
 const KINDS = {
   block: { tag: 'block', url: (date) => `/day/${date}` },
+  task: { tag: 'task', url: (date, msg, it) => it ? `/tasks/all?task=${encodeURIComponent(msg.id)}${it.listed ? '' : `&day=${msg.day}`}` : '/tasks/today' },
   'focus-end': { tag: 'focus', url: () => '/focus', go: 'break', quiet: true },
   'break-end': { tag: 'focus', url: () => '/focus', go: 'focus', quiet: true },
   morning: { tag: 'plan', url: (date) => `/day/${date}` },
@@ -112,6 +114,28 @@ const KINDS = {
   evening: { tag: 'plan', url: (date) => `/shutdown/${date}` },
   habit: { tag: 'habit', url: () => '/habits' },
 };
+
+async function about(msg) {
+  if (typeof msg.id !== 'string' || typeof msg.day !== 'string') return null;
+  try {
+    const res = await fetch(`/api/push/about?${new URLSearchParams({ type: msg.type, id: msg.id, day: msg.day })}`, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    const it = res.ok ? await res.json() : null;
+    return it && typeof it.name === 'string' ? it : null;
+  } catch { return null; } // signed out, or the server cannot be reached: the general words do
+}
+/** "14:30", or "2:30 PM" for those who chose the 12-hour clock. */
+function clock(minutes, meridiem) {
+  const h = Math.floor(minutes / 60) % 24, m = String(minutes % 60).padStart(2, '0');
+  return meridiem ? `${h % 12 || 12}:${m} ${meridiem[h < 12 ? 0 : 1]}` : `${String(h).padStart(2, '0')}:${m}`;
+}
+/** When the block or task is, or null when that is not known. */
+function whenIs(it, today, words, all) {
+  if (Number.isFinite(it.start) && Number.isFinite(it.end)) return `${clock(it.start, all.meridiem)}–${clock(it.end, all.meridiem)}`;
+  if (!it.due || !/^\d{2}:\d{2}$/.test(it.time) || !words.at) return null;
+  const at = clock(Number(it.time.slice(0, 2)) * 60 + Number(it.time.slice(3)), all.meridiem);
+  if (it.due === today) return words.at.replace('{at}', at);
+  return words.on.replace('{at}', `${new Intl.DateTimeFormat(all.locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${it.due}T12:00:00`))}, ${at}`);
+}
 
 self.addEventListener('push', (e) => {
   e.waitUntil((async () => {
@@ -124,9 +148,10 @@ self.addEventListener('push', (e) => {
     const words = (all && (all[type] || (type === 'block' && all.title ? all : null))) || {};
     const now = new Date(), pad = (n) => String(n).padStart(2, '0');
     const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-    const body = msg.n ? (msg.n === 1 ? words.bodyOne : words.bodyMany)?.replace('{n}', msg.n) || words.body : words.body;
-    await self.registration.showNotification(words.title || 'Shutdown Complete', {
-      body: body + (msg.tasks && words.tasks ? ' ' + words.tasks.replace('{n}', msg.tasks) : '') + (msg.bills && words.bills ? ' ' + (msg.bills === 1 ? words.bills.one : words.bills.many.replace('{n}', msg.bills)) : ''), icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: kind.tag, data: { url: kind.url(date), go: kind.go },
+    const it = await about(msg);
+    const body = it ? whenIs(it, date, words, all) ?? words.body : msg.n ? (msg.n === 1 ? words.bodyOne : words.bodyMany)?.replace('{n}', msg.n) || words.body : words.body;
+    await self.registration.showNotification(it?.name || words.title || 'Shutdown Complete', {
+      body: body + (msg.tasks && words.tasks ? ' ' + words.tasks.replace('{n}', msg.tasks) : '') + (msg.bills && words.bills ? ' ' + (msg.bills === 1 ? words.bills.one : words.bills.many.replace('{n}', msg.bills)) : ''), icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: type === 'task' && msg.id ? `task-${msg.id}` : kind.tag, data: { url: kind.url(msg.day || date, msg, it), go: kind.go },
       // the next phase's button, when it does not start by itself; it opens the app where that phase starts
       ...(msg.act && kind.go && words.action ? { actions: [{ action: 'go', title: words.action }] } : {}),
     });

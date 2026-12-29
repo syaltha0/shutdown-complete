@@ -3,6 +3,7 @@ import { billsToPay } from './bill-recur.mjs';
 import { habitDue, reminderTimes } from './habit-rules.mjs';
 import { inQuietHours } from './quiet.mjs';
 import { dayStartOf, onPlanningScale, planningParts } from './planday.mjs';
+import { zonedToUtc } from './calendar.mjs';
 import { createECDH, createCipheriv, hkdfSync, createPrivateKey, sign, randomBytes } from 'node:crypto';
 
 const decode = (s) => Buffer.from(s, 'base64url');
@@ -132,6 +133,21 @@ function routinesDue(doc, date, minute, weekday) {
   });
 }
 
+/** Whether a task's own reminder may go out at all: open, due at an hour, and a reminder chosen. */
+const reminds = (t) => !!t && typeof t === 'object' && !t.done && !t.cancelled && Number.isFinite(t.remind) && t.remind >= 0
+  && typeof t.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.due) && typeof t.dueTime === 'string' && TIME.test(t.dueTime);
+
+/** Tasks whose reminder time has come and that are not due longer ago than a quarter of an hour (pure; unit tested). A
+ *  repeating task of the lists that is also on the day is reminded of once, as the day has it. */
+export function tasksDue(listed, planned, at, timeZone) {
+  const own = (planned ?? []).filter((t) => t && typeof t === 'object');
+  const onDay = (t) => t.repeat && own.some((x) => x.plannedRepeat?.id === t.id && x.plannedRepeat.due === t.due && x.plannedRepeat.start === t.start);
+  return [...(listed ?? []).filter((t) => reminds(t) && !onDay(t)), ...own.filter(reminds)].filter((t) => {
+    const due = zonedToUtc({ y: +t.due.slice(0, 4), mo: +t.due.slice(5, 7), d: +t.due.slice(8), h: +t.dueTime.slice(0, 2), mi: +t.dueTime.slice(3) }, timeZone);
+    return at >= due - t.remind * 60_000 && at < due + LATE;
+  });
+}
+
 export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto:admin@example.com', send = fetch, clock = Date.now, timers = true } = {}) {
   let keys = db.meta.get('vapid');
   if (!keys) { keys = JSON.stringify(vapidKeys()); db.meta.set('vapid', keys); }
@@ -147,7 +163,8 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
   };
 
   // One push to one device, once: the claim is the deduplication, an expired subscription is dropped.
-  // Only a short type (and a count) leaves here, encrypted for that device; no endpoint or key is ever logged.
+  // Only a short type (with a count, or the id of a block or task, never its name) leaves here, encrypted for that
+  // device; no endpoint or key is ever logged.
   async function deliver(sub, id, payload, ttl, at) {
     if (db.users.byId(sub.user_id)?.suspended) return;
     if (!db.push.claim(sub.endpoint, id, at)) return;
@@ -185,8 +202,37 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
     if (!Number.isFinite(before) || before < 0 || before > 1440) return;
     for (const b of blocksOf(sub.user_id, settings, local.date)) {
       if (!Number.isFinite(b.start) || local.minute < b.start - before || local.minute >= b.start + 5) continue;
-      await deliver(sub, `${local.date}:${b.id}:${b.start}`, { type: 'block' }, 300, at);
+      await deliver(sub, `${local.date}:${b.id}:${b.start}`, { type: 'block', id: b.id, day: local.date }, 300, at);
     }
+  }
+
+  /** The tasks of the lists that have a reminder. The lists can be long and are looked at every minute: read again only when they changed. */
+  const listed = new Map(); // user -> { version, items }
+  function remindersOf(user) {
+    const version = db.docs.version(user, 'inbox');
+    if (!version) { listed.delete(user); return []; }
+    if (listed.get(user)?.version !== version) {
+      const items = db.docs.get(user, 'inbox')?.value?.items;
+      listed.set(user, { version, items: (Array.isArray(items) ? items : []).filter(reminds).map(({ id, done, cancelled, remind, due, dueTime, start, repeat }) => ({ id, done, cancelled, remind, due, dueTime, start, repeat })) });
+    }
+    return listed.get(user).items;
+  }
+  async function tasks(sub, local, at) {
+    for (const t of tasksDue(remindersOf(sub.user_id), dayDoc(sub.user_id, local.date)?.tasks, at, sub.timezone)) {
+      await deliver(sub, `task:${t.id}:${t.due}T${t.dueTime}:${t.remind}`, { type: 'task', id: t.id, day: local.date }, 900, at);
+    }
+  }
+
+  /** What a block or task reminder is about, asked for by the device it reached (its name never goes through a push service). */
+  function about(user, type, id, date) {
+    if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    const day = dayDoc(user, date);
+    if (type === 'block') {
+      const b = (plannedDay(day, date, db.docs.get(user, 'settings')?.value, date)?.columns?.at(-1)?.blocks ?? []).find((x) => x.id === id);
+      return b ? { name: String(b.label ?? ''), start: b.start, end: b.end } : null;
+    }
+    const t = type === 'task' ? [...(day?.tasks ?? []), ...(db.docs.get(user, 'inbox')?.value?.items ?? [])].find((x) => x?.id === id) : null;
+    return t ? { name: String(t.text ?? ''), due: t.due, time: t.dueTime, listed: !day?.tasks?.includes(t) } : null;
   }
 
   /** The focus or break phase running for this device's day: today's document, or yesterday's for a session begun before midnight. */
@@ -215,7 +261,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
       const bills = settings.features?.bills === true ? billsToPay(db.docs.get(sub.user_id, 'bills')?.value?.items, local.date) : 0;
       await deliver(sub, `morning:${local.date}`, { type: 'morning', ...(count > 0 ? { n: Math.min(count, 99) } : {}), ...(dueTasks > 0 ? { tasks: dueTasks } : {}), ...(bills > 0 ? { bills: Math.min(bills, 99) } : {}) }, 1800, at);
     }
-    if (n.evening && due(n.eveningAt) && !day?.shutdown?.done) await deliver(sub, `evening:${local.date}`, { type: 'evening' }, 1800, at);
+    if (n.evening && due(n.eveningAt) && !day?.shutdown?.done) await deliver(sub, `evening:${local.date}`, { type: 'evening', ...(local.minute >= 1440 ? { day: local.date } : {}) }, 1800, at);
   }
 
   /** A habit's own reminder goes out on every day it is due, weekends included: one push per reminder time, only the count leaves the server. */
@@ -242,6 +288,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
       // the day is closed and the person chose quiet: until the next planning day begins, only a running focus or break may speak
       if (settings?.quietAfterShutdown && dayDoc(sub.user_id, local.date)?.shutdown?.done) { await focus(sub, settings, local, at); return; }
       await blocks(sub, settings, local, at);
+      await tasks(sub, local, at);
       await focus(sub, settings, local, at);
       await daily(sub, settings, local, at);
       await habits(sub, settings, local, at);
@@ -284,5 +331,5 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
       for (const u of users) arm(u, now.getTime());
     } finally { running = false; }
   }
-  return { publicKey: keys.publicKey, test, tick, refresh, pending, start() { const t = setInterval(() => void tick(), 60000); t.unref(); void tick(); return t; } };
+  return { publicKey: keys.publicKey, test, about, tick, refresh, pending, start() { const t = setInterval(() => void tick(), 60000); t.unref(); void tick(); return t; } };
 }

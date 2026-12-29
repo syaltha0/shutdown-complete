@@ -181,6 +181,19 @@ try {
   check('no button when the next phase starts by itself', (await shown())[0].actions.length === 0);
   await clear(); await deliver({ type: 'block' });
   check('block reminders keep their words', (await shown())[0].title === 'Block reminders');
+  // a block's or a task's reminder says which: its name is asked of the planner's own server
+  const today = iso(new Date()), plan = (await api.get(key)).value, lists = (await api.get('inbox')).value ?? { items: [], lists: [] };
+  await api.put(key, { ...plan, columns: plan.columns.map((x, i) => (i === plan.columns.length - 1 ? { ...x, blocks: [{ id: 'nb', start: 600, end: 690, label: 'Fluid mechanics', note: '', kind: 'deep' }] } : x)), tasks: [...(plan.tasks ?? []), { id: 'nd', text: 'Hand in the lab', done: false, due: today, dueTime: '17:00', remind: 15 }] });
+  await api.put('inbox', { ...lists, items: [...lists.items, { id: 'nt', text: 'Call the dentist', done: false, due: today, dueTime: '14:30', remind: 15 }] });
+  await clear(); await deliver({ type: 'block', id: 'nb', day: today });
+  list = await shown(); check('a block reminder names the block and its hours', list[0].title === 'Fluid mechanics' && list[0].body === '10:00–11:30' && list[0].url === `/day/${today}`);
+  await clear(); await deliver({ type: 'task', id: 'nt', day: today }); await deliver({ type: 'task', id: 'nd', day: today });
+  list = await shown(); check('two task reminders stand beside each other', list.length === 2);
+  check('a task reminder names the task, says when and opens it', list.some((x) => x.title === 'Call the dentist' && x.body === 'Due at 14:30' && x.url === '/tasks/all?task=nt'));
+  check('one of the day opens there', list.some((x) => x.title === 'Hand in the lab' && x.url === `/tasks/all?task=nd&day=${today}`));
+  await clear(); await deliver({ type: 'task', id: 'gone', day: today });
+  list = await shown(); check('a task no longer there keeps the general words', list[0].title === 'Task reminder' && list[0].body === 'A task is due soon.' && list[0].url === '/tasks/today');
+  await api.put(key, plan); await api.put('inbox', lists);
 
   // ---- the notification's button opens the app where the phase starts ----
   const settingsNow = (await api.get('settings')).value;
