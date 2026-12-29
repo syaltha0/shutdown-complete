@@ -112,7 +112,8 @@ import java.time.LocalDate
         ui.undo(context.getString(R.string.moved_to, t.str("text"), where)) { ui.repo.editDay(date) { d -> d.with("tasks" to d.rows("tasks") + t) }; back() }
     }
     fun toDay(d: String) { if ((t.int("deferCount") ?: 0) >= 3) deferring = true else gone(dateText(context, d, "EEEEdMMMM"), { ui.repo.editDay(d) { receiveTask(it, t, date) } }, { ui.repo.editDay(d) { removeTask(it, t.id) } }) }
-    fun toList(where: Int, f: (JsonObject) -> JsonObject) = gone(context.getString(where), { ui.repo.edit("inbox") { b -> if (b.rows("items").any { it.id == t.id }) b else b.with("items" to b.rows("items") + f(t)) } }, { ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items").filter { it.id != t.id }) } })
+    val own = ownOf(ui.planner.inbox, t)
+    fun toList(where: Int, how: String, f: (JsonObject) -> JsonObject) = gone(context.getString(where), { ui.repo.edit("inbox") { b -> intoLists(b, t, f(t), how, ui.today) } }, { ui.repo.edit("inbox") { b -> outOfLists(b, t, own) } })
     val waits = t.flag("waiting") && (t.str("review") ?: "9") < ui.today
     Column(Modifier.padding(bottom = 8.dp)) {
         TickRow(t.str("text").orEmpty(), false, { tickDayTask(ui, date, t) }, meta = listOfNotNull(if ((t.int("deferCount") ?: 0) >= 3) stringResource(R.string.w_openLoopDeferred) else null, if (waits) stringResource(R.string.w_openLoopReviewDue) else null).joinToString(" · "), late = true)
@@ -120,16 +121,16 @@ import java.time.LocalDate
             Choice(stringResource(R.string.w_handoffTomorrow), false) { toDay(tomorrow) }
             Choice(stringResource(R.string.w_handoffDate), false) { picking = true }
             if (ui.on("inbox")) {
-                Choice(stringResource(R.string.w_openLoopTaskList), false) { toList(R.string.w_openLoopTaskList) { it.with("someday" to null, "due" to null, "dueTime" to null, "start" to null, "remind" to null, "waiting" to null, "waitingNote" to null, "review" to null) } }
-                Choice(stringResource(R.string.someday), false) { toList(R.string.someday) { it.with("someday" to true) } }
-                Choice(stringResource(R.string.w_openLoopDrop), false) { toList(R.string.w_openLoopDrop) { it.with("done" to false, "doneAt" to null, "cancelled" to true) } }
+                Choice(stringResource(R.string.w_openLoopTaskList), false) { toList(R.string.w_openLoopTaskList, "list") { it.with("someday" to null, "due" to null, "dueTime" to null, "start" to null, "remind" to null, "waiting" to null, "waitingNote" to null, "review" to null) } }
+                Choice(stringResource(R.string.someday), false) { toList(R.string.someday, "someday") { it.with("someday" to true) } }
+                Choice(stringResource(R.string.w_openLoopDrop), false) { toList(R.string.w_openLoopDrop, "drop") { it.with("done" to false, "doneAt" to null, "cancelled" to true) } }
             }
         }
     }
     if (picking) DateDialog(addDays(date, 2), { picking = false }) { if (it > date) toDay(it) }
     if (deferring) DeferDialog(listOf(t), { deferring = false }) { back, deleted ->
         ui.repo.editDay(date) { removeTask(it, t.id) }
-        ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items") + back, "trash" to b.rows("trash") + deleted.map { obj("item" to it, "deletedAt" to iso(System.currentTimeMillis())) }) }
+        ui.repo.edit("inbox") { b -> settle(b, back, deleted, ui.today, iso(System.currentTimeMillis())) }
     }
 }
 

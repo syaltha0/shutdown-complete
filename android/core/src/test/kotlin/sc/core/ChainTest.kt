@@ -1,5 +1,6 @@
 package sc.core
 
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -68,6 +69,21 @@ class ChainTest {
         assertEquals(listOf("If Monday, then write", listOf("Open", "Next"), "year:2026"), listOf(kept.str("ifThen"), kept.rows("steps").map { it.str("text") }, kept.child("up")?.str("key")))
         assertNull(kept["checkpoints"])
         assertNull(checkinGoals(listOf(goal), mapOf("g" to "keep"), emptyMap(), "2027-Q1").single().child("up"))
+    }
+
+    @Test fun aRepeatingTaskGoesBackToTheListsWithoutASecondOne() {
+        val own = obj("id" to "water", "text" to "Water", "done" to false, "due" to "2026-12-22", "repeat" to obj("every" to 3, "unit" to "day"), "doneCount" to 2)
+        val copy = forDay(own).with("id" to "copy")
+        val inbox = obj("items" to listOf(own))
+        fun after(shaped: JsonObject, how: String?) = intoLists(inbox, copy, shaped, how, "2026-12-22").rows("items").single()
+        assertEquals(own, receiveListed(inbox, copy, "2026-12-22").rows("items").single())
+        assertEquals(true, after(copy, "someday").flag("someday"))
+        assertEquals("2026-12-25" to 2, after(copy, "drop").let { it.str("due") to it.int("doneCount") })
+        assertEquals("2026-12-30", after(copy.with("due" to "2026-12-30"), null).str("due"))
+        val gone = settle(inbox, emptyList(), listOf(copy, obj("id" to "p", "text" to "P", "done" to false)), "2026-12-22", "now")
+        assertEquals(listOf("2026-12-25") to listOf("p"), gone.rows("items").map { it.str("due") } to gone.rows("trash").map { it.child("item")!!.id })
+        assertEquals(inbox, outOfLists(intoLists(inbox, copy, copy, "drop", "2026-12-22"), copy, own))
+        assertEquals(listOf("copy"), intoLists(obj("items" to emptyList<Any>()), copy, copy, "list", "2026-12-22").rows("items").map { it.id })
     }
 
     @Test fun aGoalSettledAtTheCheckInIsNotOfferedAgain() {

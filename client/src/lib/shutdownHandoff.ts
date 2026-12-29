@@ -1,6 +1,9 @@
 import { emptyDay, emptyInbox, type DayDoc, type InboxDoc, type Item } from './model';
+import { intoLists, type ListDestination } from './intoLists';
 import { isActive } from './tasks';
 import { saveKey, updateKey } from './useDoc';
+
+export type { ListDestination };
 
 export async function clearOpenLoops(date: string, ids: string[]) {
   const key = `day:${date}`;
@@ -10,35 +13,14 @@ export async function clearOpenLoops(date: string, ids: string[]) {
   await saveKey(key);
 }
 
-export type ListDestination = 'list' | 'someday' | 'drop';
-
-function triageItem(task: Item, destination?: ListDestination): Item {
-  if (destination === 'list') {
-    const reset = { ...task, someday: undefined, due: undefined, dueTime: undefined, start: undefined,
-      startTime: undefined, remind: undefined, waiting: undefined, waitingNote: undefined, review: undefined };
-    return reset;
-  }
-  if (destination === 'someday') return { ...task, someday: true };
-  if (destination === 'drop') return { ...task, done: false, doneAt: undefined, cancelled: true };
-  return task;
-}
-
 export async function saveHandoffToLists(items: Item[], deleted: Item[] = [], destination?: ListDestination) {
   if (!items.length && !deleted.length) return [];
   const deletedAt = new Date().toISOString();
-  const saved: { task: Item; listName?: string }[] = [];
+  let saved: { task: Item; listName?: string }[] = [];
   await updateKey<InboxDoc>('inbox', emptyInbox, inbox => {
-    const updated = [...inbox.items];
-    for (const source of items) {
-      const index = updated.findIndex(t => t.id === source.id);
-      const task = triageItem(updated[index] ?? source, destination);
-      if (index < 0) updated.push(task);
-      else updated[index] = task;
-      saved.push({ task, listName: inbox.lists?.find(list => list.id === task.list)?.name });
-    }
-    return { ...inbox, items: updated,
-      trash: [...(inbox.trash ?? []), ...deleted.filter(t => !(inbox.trash ?? []).some(x => x.item.id === t.id)).map(item => ({ item, deletedAt }))],
-    };
+    const next = intoLists(inbox, items, deleted, destination, deletedAt);
+    saved = next.saved.map(task => ({ task, listName: inbox.lists?.find(list => list.id === task.list)?.name }));
+    return next.inbox;
   });
   await saveKey('inbox');
   return saved;

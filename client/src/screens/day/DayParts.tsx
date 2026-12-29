@@ -2,6 +2,7 @@ import { amount } from '../../lib/numbers';
 import { Pop } from '../../components/Pop';
 import { finishForecast, forecastText } from '../../lib/forecast';
 import { closeShutdown, emptyInbox, type InboxDoc } from '../../lib/model';
+import { intoLists } from '../../lib/intoLists';
 import { decideMoves } from '../../lib/taskDeferral';
 import { FocusLog } from '../../components/FocusLog';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -216,7 +217,7 @@ export function useCarry(date: string | null, mode: 'ask' | 'auto') {
     if (!date || !count) return;
     const moving = [...left].reverse().flatMap((x) => x.tasks.map((it) => ({ ...it, since: it.since ?? x.day })));
     const decisions = await decideMoves(moving, T); if (!decisions) return;
-    if(decisions.back.length || decisions.deleted.length) await updateKey<InboxDoc>('inbox',emptyInbox,b=>({...b,items:[...b.items,...decisions.back],trash:[...(b.trash??[]),...decisions.deleted.map(item=>({item,deletedAt:new Date().toISOString()}))]}));
+    if(decisions.back.length || decisions.deleted.length) await updateKey<InboxDoc>('inbox',emptyInbox,b=>intoLists(b,decisions.back,decisions.deleted).inbox);
     for (const x of left) updateKey<DayDoc>(`day:${x.day}`, emptyDay, (d) => ({ ...d, tasks: d.tasks.filter((it) => !x.tasks.some((t) => t.id === it.id)) }));
     updateKey<DayDoc>(`day:${date}`, emptyDay, (d) => ({ ...d, tasks: [...decisions.moving.filter((t, i, all) => !alreadyOn(d.tasks, t) && !alreadyOn(all.slice(0, i), t)), ...d.tasks] }));
   };

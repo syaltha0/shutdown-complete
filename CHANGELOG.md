@@ -128,6 +128,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A repeating task that was put on a day and is given back to the lists, laid aside, let go
+  or put off at the shutdown or the next morning no longer leaves a second, plain task in
+  the lists. Letting one go moves it to its next date without counting it as done. In the
+  app too.
 - Scrolling the page while a number field is selected no longer turns the number up or down.
 - Looking at today's figure on Metrics no longer changes it: leaving the box turned 10,000
   steps into 10, and 1.25 into 1.3. Numbers may be typed with their thousands apart

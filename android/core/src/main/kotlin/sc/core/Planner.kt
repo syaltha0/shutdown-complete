@@ -209,10 +209,41 @@ fun receiveTask(target: Doc, task: JsonObject, from: String): Doc = if (target.r
     "tasks" to target.rows("tasks") + task.with("since" to (task.str("since") ?: from), "deferCount" to (task.int("deferCount") ?: 0) + 1),
 )
 
+/** The task of the lists that a day's copy of a repeating one came from. */
+fun ownOf(inbox: Doc, t: JsonObject): JsonObject? = t.child("plannedRepeat")?.let { p -> inbox.rows("items").find { it.id == p.id && it.child("repeat") != null && isOpen(it) } }
+/** A repeating task whose date on a day was let go: on to its next date, as one not done. */
+private fun skipped(t: JsonObject, today: String): JsonObject = rollOn(t, today).let { p -> if (p["done"] == true) t.with("cancelled" to true) else t.patch(p - setOf("doneCount", "lastDone", "doneAt")) }
+
+/**
+ * A day's task given (back) to the lists as `shaped`. A copy of a repeating task has its task there already, so that one
+ * takes what was decided and no second one is made. `how`: "list", "someday", "drop", or null for one put off to a date
+ * or split into steps (as on the web, client/src/lib/intoLists.ts).
+ */
+fun intoLists(inbox: Doc, t: JsonObject, shaped: JsonObject, how: String?, today: String): Doc {
+    val own = ownOf(inbox, t) ?: return if (inbox.rows("items").any { it.id == t.id }) inbox else inbox.with("items" to inbox.rows("items") + shaped.with("plannedRepeat" to null))
+    val p = t.child("plannedRepeat")!!
+    val same = own.str("due") == p.str("due") && own.str("start") == p.str("start")
+    val due = shaped.str("due")?.takeIf { same && it != p.str("due") }
+    val steps = shaped.rows("steps").filter { s -> own.rows("steps").none { it.id == s.id } }
+    val next = when (how) {
+        "someday" -> own.with("someday" to true)
+        "drop" -> if (same) skipped(own, today) else own
+        null -> own.with("due" to (due ?: own.str("due")), "steps" to (own.rows("steps") + steps).ifEmpty { null })
+        else -> own
+    }
+    return inbox.with("items" to inbox.rows("items").map { if (it.id == own.id) next else it })
+}
+/** What was decided of tasks put off too often: these go back to the lists, those are deleted (a repeating one only moves on). */
+fun settle(inbox: Doc, back: List<JsonObject>, gone: List<JsonObject>, today: String, now: String): Doc {
+    val given = back.fold(inbox) { d, t -> intoLists(d, t, t, null, today) }
+    val (repeating, plain) = gone.partition { ownOf(given, it) != null }
+    return repeating.fold(given) { d, t -> intoLists(d, t, t, "drop", today) }.let { d -> d.with("trash" to d.rows("trash") + plain.map { obj("item" to it, "deletedAt" to now) }) }
+}
+/** Takes that back: the task leaves the lists again, or the repeating one is as it was (`own`). */
+fun outOfLists(inbox: Doc, t: JsonObject, own: JsonObject?): Doc = inbox.with("items" to inbox.rows("items").filter { it.id != t.id }.map { if (own != null && it.id == own.id) own else it })
+
 /** A day's task put into the lists, without the date it is no longer planned for. */
-fun receiveListed(inbox: Doc, task: JsonObject): Doc = if (inbox.rows("items").any { it.id == task.id }) inbox else inbox.with(
-    "items" to inbox.rows("items") + task.with("due" to null, "dueTime" to null, "start" to null, "remind" to null),
-)
+fun receiveListed(inbox: Doc, task: JsonObject, today: String): Doc = intoLists(inbox, task, task.with("due" to null, "dueTime" to null, "start" to null, "remind" to null), "list", today)
 
 // ---- habits ----
 
