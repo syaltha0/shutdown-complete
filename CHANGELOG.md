@@ -119,6 +119,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The overview counts the days your weekly schedule plans among the planned days of the
+  week, as the app does.
 - Android rounds halves as the web does, so an average of 1.25 is 1.3 on both.
 - Metrics: on a narrow window its small cards no longer break numbers in two, and the
   hours you focus at are written as every other time is, also on the 12-hour clock.
