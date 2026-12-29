@@ -51,13 +51,14 @@ private fun timed(source: String, bareHour: Boolean = false, last: Boolean = fal
     val prefix = if (bareHour) "(?:(?:at|saat)$WS+)?" else "(?:(?:at|saat)$WS+|(?=[0-9]{1,2}(?::|$WS*(?:am|pm))|[0-9]{2}\\.[0-5][0-9]$END))"
     return Regex("$START$source(?:$WS+$prefix([0-9]{1,2})(?:[:.]([0-5][0-9]))?(?:$WS*(am|pm))?)?" + if (last) "$WS*$" else END, RegexOption.IGNORE_CASE)
 }
-private val EVERY_N_TR = timed("([0-9]{1,3})$WS+(günde|haftada|ayda)$WS+(?:bir|1)")
+private val EVERY_N_TR = timed("([0-9]{1,3})$WS+(günde|haftada|ayda|yılda|senede)$WS+(?:bir|1)")
 private val EVERY_N = timed("(?:her|every)$WS+([0-9]{1,3})$WS+(\\p{L}+)")
 private const val AND = "(?:$WS*,$WS*|$WS+(?:ve|and|&)$WS+)"
 private val EVERY_DAYS = timed("(?:her|every)$WS+(\\p{L}+(?:$AND\\p{L}+)+)")
 private val EVERY_PART = timed("(?:(?:her|every)$WS+(weekday|weekend|hafta$WS+(?:içi|sonu))|(hafta$WS+(?:içi|sonu))$WS+her$WS+gün)")
 private val AND_WORDS = Regex(AND, RegexOption.IGNORE_CASE)
-private val EVERY = timed("(?:her|every)$WS+(\\p{L}+)")
+private val EVERY_MONTH_DAY = timed("(?:her$WS+ayın$WS+([0-9]{1,2})(?:['’]s?[ıiuü](?:nd[ae])?|\\.?$WS+günü)?|every$WS+month$WS+on$WS+(?:the$WS+)?([0-9]{1,2})(?:st|nd|rd|th)?)")
+private val EVERY = timed("(?:her|every)$WS+(?!month$WS+on$WS+(?:the$WS+)?[0-9])(\\p{L}+)")
 private val DATE = timed("(?:(?:by|due)$WS+)?(bugün|yarına$WS+kadar|yarına|yarın|today|tomorrow|[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}\\.[0-9]{1,2}\\.[0-9]{4})", bareHour = true)
 // A weekday, a day of a month or a number of days is as often a word of the title ("Cuma namazı", "29 Ekim yazısı"):
 // it is the date only where the entry ends.
@@ -123,6 +124,7 @@ fun parseTask(input: String, lists: List<JsonObject>, base: String, smart: Boole
             "gün", "günde", "day", "days" -> "day"
             "hafta", "haftada", "week", "weeks" -> "week"
             "ay", "ayda", "month", "months" -> "month"
+            "yıl", "yılda", "sene", "senede", "year", "years" -> "year"
             else -> null
         }
         val every = m.at(1)!!.toInt()
@@ -142,6 +144,13 @@ fun parseTask(input: String, lists: List<JsonObject>, base: String, smart: Boole
     }
     takeTimed(EVERY_DAYS) { m -> onDays(m.at(1)!!.split(AND_WORDS).map { w -> WEEKDAYS.indexOfFirst { plain(w) in it } }) }
     takeTimed(EVERY_PART) { m -> onDays(if (plain((m.at(1) ?: m.at(2))!!).let { it.endsWith("end") || it.endsWith("sonu") }) listOf(5, 6) else listOf(0, 1, 2, 3, 4)) }
+    takeTimed(EVERY_MONTH_DAY) { m ->
+        val day = (m.at(1) ?: m.at(2)!!).toInt()
+        if (out["repeat"] != null || day !in 1..31) return@takeTimed false
+        out["repeat"] = obj("unit" to "month", "every" to 1, "monthDay" to day)
+        out["due"] = base
+        true
+    }
     takeTimed(EVERY) { m ->
         val word = fold(m.at(1)!!)
         val day = WEEKDAYS.indexOfFirst { plain(word) in it }
@@ -149,6 +158,7 @@ fun parseTask(input: String, lists: List<JsonObject>, base: String, smart: Boole
             "gün", "day" -> "day"
             "hafta", "week" -> "week"
             "ay", "month" -> "month"
+            "yıl", "sene", "year" -> "year"
             else -> null
         }
         if (day < 0 && unit == null) return@takeTimed false
@@ -196,9 +206,14 @@ fun parseTask(input: String, lists: List<JsonObject>, base: String, smart: Boole
     }
     ending(WEEK_ON) { addDays(base, 7) }
     // a weekly rule counts from one of its own weekdays: a date beside it moves on to the next such day
-    val days = (out["repeat"] as? JsonObject)?.ints("days").orEmpty()
+    val repeat = out["repeat"] as? JsonObject
+    val days = repeat?.ints("days").orEmpty()
     val due = out["due"] as String?
     if (due != null && days.isNotEmpty()) out["due"] = (0..6).map { addDays(due, it) }.first { weekdayOf(it) in days }
+    if (due != null) repeat?.int("monthDay")?.let { day ->
+        val first = addMonthsKeep(due, 0, day)
+        out["due"] = if (first >= due) first else addMonthsKeep(due, 1, day)
+    }
     val title = text.replace(SPACES, " ").trim()
     // never turn a metadata-only entry into an unnamed task
     return if (title.isEmpty()) asTyped else obj("text" to title).patch(out)

@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Quick add understands monthly dates and yearly repeats on the web and Android.
+  Try "Rent every month on the 31st" or "Insurance every year on Jan 5".
+  A short month uses its last day without changing the chosen day for later months.
 - Importing from TickTick brings a task's repeat, start and reminder along, and from
   Todoist the dates and repeats written in words ("every monday at 9am"). What the
   planner has no words for stays in the notes.

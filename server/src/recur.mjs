@@ -12,7 +12,7 @@ export const weekdayOf = (s) => (parse(s).getDay() + 6) % 7;
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
 
 /** A month further on the same day, or on `keep` (the 31st becomes a shorter month's last day). */
-function addMonthsKeep(s, n, keep) {
+export function addMonthsKeep(s, n, keep) {
   const x = parse(s), day = keep ?? x.getDate();
   const y = new Date(x.getFullYear(), x.getMonth() + n, 1, 12);
   y.setDate(Math.min(day, new Date(y.getFullYear(), y.getMonth() + 1, 0).getDate()));

@@ -179,3 +179,25 @@ test('a repeat on several weekdays', () => {
   assert.deepEqual(parse('her hafta rapor'), ['rapor', undefined, '2026-12-29', undefined]);
   assert.deepEqual(parse('hafta içi işleri'), ['hafta içi işleri', undefined, undefined, undefined]);
 });
+
+test('a yearly repeat can start on the next named date or leap day', () => {
+  const read = text => parseTaskDraft(text, [], '2026-12-29');
+  const annually = { unit: 'year', every: 1 };
+  assert.deepEqual(read('Sigorta her yıl 5 Ocak 09:00'), { text: 'Sigorta', repeat: annually, due: '2027-01-05', dueTime: '09:00' });
+  assert.deepEqual(read('Birthday every year on Feb 29'), { text: 'Birthday', repeat: annually, due: '2028-02-29' });
+  assert.deepEqual(read('Yenile 2 yılda bir'), { text: 'Yenile', repeat: { unit: 'year', every: 2 }, due: '2026-12-29' });
+  assert.deepEqual(read('Inspect every 3 years'), { text: 'Inspect', repeat: { unit: 'year', every: 3 }, due: '2026-12-29' });
+  assert.deepEqual(read('Bir yıl sonra neler değişti'), { text: 'Bir yıl sonra neler değişti' });
+});
+
+test('an explicit monthly day survives short months without taking quantities out of titles', () => {
+  const read = (s, base = '2027-02-16') => parseTaskDraft(s, [], base);
+  const repeat = { unit: 'month', every: 1, monthDay: 31 };
+  assert.deepEqual(read("Kira her ayın 31'inde 09:00"), { text: 'Kira', due: '2027-02-28', dueTime: '09:00', repeat });
+  assert.deepEqual(read('Rent every month on the 31st at 5pm', '2028-02-29'), { text: 'Rent', due: '2028-02-29', dueTime: '17:00', repeat });
+  assert.deepEqual(read('Kira her ayın 15’inde'), { text: 'Kira', due: '2027-03-15', repeat: { ...repeat, monthDay: 15 } });
+  assert.equal(read('Kira her ayın 1. günü', '2027-12-15').due, '2028-01-01');
+  assert.equal(read('Rent every month on 1', '2027-12-01').due, '2027-12-01');
+  assert.equal(read('Her ay 3 kitap oku').text, '3 kitap oku');
+  for (const text of ['Rent every month on the 32nd', 'Kira her ayın 0 günü']) assert.deepEqual(read(text), { text });
+});

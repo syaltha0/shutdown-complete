@@ -51,6 +51,9 @@
   An entry can also end with a date in words, in English or Turkish: `Friday 5pm`, `5 Jan`, `in 3 days`, `next week`,
   `cumaya kadar`, `5 Ocak 14.30`, `3 gün sonra`, `haftaya cuma`. Anywhere else those words stay in the title.
   A repeat can name several days: `every monday and thursday gym`, `her hafta içi 07:00 spor`, `every weekend`.
+  For monthly and yearly tasks, try `Rent every month on the 31st`, `Kira her ayın 15’inde 09:00`,
+  `Insurance every year on Jan 5` or `Kontrol 2 yılda bir`. The 31st falls on the last day of a shorter
+  month and returns to the 31st when possible.
   The hourglass next to task search filters the current list or matrix by maximum estimated minutes.
   A 20-minute limit includes 20-minute tasks. Choose *No estimate* to find tasks that still need a duration.
   Choose *View and settings → New filter* to keep the current search words and time limit with a list, tag,

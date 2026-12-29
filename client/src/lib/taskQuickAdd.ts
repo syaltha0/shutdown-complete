@@ -1,6 +1,7 @@
 import type { InboxDoc, Settings } from './model';
 import type { Item, TaskList } from './model';
 import { foldSearch } from '../../../server/src/search-text.mjs';
+import { addMonthsKeep } from '../../../server/src/recur.mjs';
 import { monthNamed, weekdayNamed } from './dateWords.ts';
 
 const fold = (s: string) => s.toLocaleLowerCase('tr-TR');
@@ -33,13 +34,6 @@ const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padS
 
 const dayOf = (s: string) => new Date(`${s}T12:00:00`);
 const daysOn = (s: string, n: number) => { const d = dayOf(s); d.setDate(d.getDate() + n); return dateKey(d); };
-/** The same day some months on, or a shorter month's last. */
-const monthsOn = (s: string, n: number) => {
-  const d = dayOf(s), day = d.getDate();
-  d.setDate(1); d.setMonth(d.getMonth() + n);
-  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
-  return dateKey(d);
-};
 const realDay = (y: number, m: number, d: number) => {
   const date = new Date(y, m - 1, d, 12);
   return y >= 1900 && y <= 2199 && d >= 1 && date.getMonth() === m - 1 && date.getDate() === d ? dateKey(date) : null;
@@ -98,14 +92,14 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
     });
   };
   // an interval: "4 günde bir", "her 4 günde", "her 4 gün", "every 4 days", "2 haftada bir", "every 3 months"
-  const unitOf = (w: string) => (/^(gün|günde|day|days)$/.test(w) ? 'day' : /^(hafta|haftada|week|weeks)$/.test(w) ? 'week' : /^(ay|ayda|month|months)$/.test(w) ? 'month' : null);
+  const unitOf = (w: string) => (/^(gün|günde|day|days)$/.test(w) ? 'day' : /^(hafta|haftada|week|weeks)$/.test(w) ? 'week' : /^(ay|ayda|month|months)$/.test(w) ? 'month' : /^(yıl|yılda|sene|senede|years?)$/.test(w) ? 'year' : null);
   const interval = (n: string, w: string) => {
     const every = Number(n), unit = unitOf(fold(w));
     if (!unit || !(every >= 1 && every <= 365)) return false;
     result.repeat = { every, unit };
     result.due ??= base;
   };
-  timed(/(?:^|\s)(\d{1,3})\s+(günde|haftada|ayda)\s+(?:bir|1)/u, (m) => interval(m[1], m[2]));
+  timed(/(?:^|\s)(\d{1,3})\s+(günde|haftada|ayda|yılda|senede)\s+(?:bir|1)/u, (m) => interval(m[1], m[2]));
   timed(/(?:^|\s)(?:her|every)\s+(\d{1,3})\s+([\p{L}]+)/u, (m) => interval(m[1], m[2]));
   // several weekdays: "her salı ve perşembe", "every monday, friday", "her hafta içi", "hafta içi her gün", "every weekend"
   const onDays = (days: number[]) => {
@@ -115,10 +109,17 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
   };
   timed(/(?:^|\s)(?:her|every)\s+([\p{L}]+(?:(?:\s*,\s*|\s+(?:ve|and|&)\s+)[\p{L}]+)+)/u, (m) => onDays(m[1].split(/\s*,\s*|\s+(?:ve|and|&)\s+/iu).map((w) => weekdayNamed(foldSearch(w)))));
   timed(/(?:^|\s)(?:(?:her|every)\s+(weekday|weekend|hafta\s+(?:içi|sonu))|(hafta\s+(?:içi|sonu))\s+her\s+gün)/u, (m) => onDays(/end$|sonu$/.test(foldSearch(m[1] ?? m[2])) ? [5, 6] : [0, 1, 2, 3, 4]));
-  timed(/(?:^|\s)(her|every)\s+([\p{L}]+)/u, (m) => {
+  // A day needs an explicit marker. "Every month 3 books" still has a quantity.
+  timed(/(?:^|\s)(?:her\s+ayın\s+(\d{1,2})(?:['’]s?[ıiuü](?:nd[ae])?|\.?\s+günü)?|every\s+month\s+on\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?)/u, (m) => {
+    const monthDay = Number(m[1] ?? m[2]);
+    if (result.repeat || monthDay < 1 || monthDay > 31) return false;
+    result.repeat = { unit: 'month', every: 1, monthDay };
+    result.due = base;
+  });
+  timed(/(?:^|\s)(her|every)\s+(?!month\s+on\s+(?:the\s+)?\d)([\p{L}]+)/u, (m) => {
     const word = fold(m[2]);
     const day = weekdayNamed(foldSearch(m[2]));
-    const unit = ['gün', 'day'].includes(word) ? 'day' : ['hafta', 'week'].includes(word) ? 'week' : ['ay', 'month'].includes(word) ? 'month' : null;
+    const unit = ['gün', 'day'].includes(word) ? 'day' : ['hafta', 'week'].includes(word) ? 'week' : ['ay', 'month'].includes(word) ? 'month' : ['yıl', 'sene', 'year'].includes(word) ? 'year' : null;
     if (day < 0 && !unit) return false;
     result.repeat = day >= 0 ? { every: 1, unit: 'week', days: [day] } : { every: 1, unit: unit! };
     const d = new Date(`${base}T12:00:00`);
@@ -145,7 +146,7 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
   };
   const distance = (n: string, w: string) => {
     const unit = foldSearch(w)[0], k = Number(n);
-    return k < 1 || k > 365 ? null : unit === 'd' || unit === 'g' ? daysOn(base, k) : unit === 'w' || unit === 'h' ? daysOn(base, 7 * k) : monthsOn(base, k);
+    return k < 1 || k > 365 ? null : unit === 'd' || unit === 'g' ? daysOn(base, k) : unit === 'w' || unit === 'h' ? daysOn(base, 7 * k) : addMonthsKeep(base, k);
   };
   ending(/(?:^|\s)in\s+(\d{1,3})\s+(days?|weeks?|months?)/u, (m) => distance(m[1], m[2]));
   ending(/(?:^|\s)(\d{1,3})\s+(gün|hafta|ay)\s+(?:sonra|içinde)/u, (m) => distance(m[1], m[2]));
@@ -169,6 +170,10 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
     const d = new Date(`${result.due}T12:00:00`);
     for (let i = 0; i < 7 && !result.repeat.days.includes((d.getDay() + 6) % 7); i++) d.setDate(d.getDate() + 1);
     result.due = dateKey(d);
+  }
+  if (result.due && result.repeat?.monthDay) {
+    const day = result.repeat.monthDay, first = addMonthsKeep(result.due, 0, day);
+    result.due = first >= result.due ? first : addMonthsKeep(result.due, 1, day);
   }
   const title = text.replace(/\s+/g, ' ').trim();
   // A title is mandatory: never turn a metadata-only entry into an unnamed task.

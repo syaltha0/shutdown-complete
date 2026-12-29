@@ -28,7 +28,7 @@ fun weekId(d: String): String = d.date().let {
 
 // ---- tasks that come back (server/src/recur.mjs) ----
 
-private fun addMonthsKeep(s: String, n: Int, keep: Int?): String {
+internal fun addMonthsKeep(s: String, n: Int, keep: Int?): String {
     val x = s.date()
     val month = YearMonth.from(x).plusMonths(n.toLong())
     return month.atDay(minOf(keep ?: x.dayOfMonth, month.lengthOfMonth())).toString()
