@@ -107,6 +107,14 @@ export function parseTaskDraft(input: string, lists: TaskList[], base: string, e
   };
   timed(/(?:^|\s)(\d{1,3})\s+(günde|haftada|ayda)\s+(?:bir|1)/u, (m) => interval(m[1], m[2]));
   timed(/(?:^|\s)(?:her|every)\s+(\d{1,3})\s+([\p{L}]+)/u, (m) => interval(m[1], m[2]));
+  // several weekdays: "her salı ve perşembe", "every monday, friday", "her hafta içi", "hafta içi her gün", "every weekend"
+  const onDays = (days: number[]) => {
+    if (result.repeat || days.some((d) => d < 0)) return false;
+    result.repeat = { every: 1, unit: 'week', days: [...new Set(days)].sort() };
+    result.due = base;
+  };
+  timed(/(?:^|\s)(?:her|every)\s+([\p{L}]+(?:(?:\s*,\s*|\s+(?:ve|and|&)\s+)[\p{L}]+)+)/u, (m) => onDays(m[1].split(/\s*,\s*|\s+(?:ve|and|&)\s+/iu).map((w) => weekdayNamed(foldSearch(w)))));
+  timed(/(?:^|\s)(?:(?:her|every)\s+(weekday|weekend|hafta\s+(?:içi|sonu))|(hafta\s+(?:içi|sonu))\s+her\s+gün)/u, (m) => onDays(/end$|sonu$/.test(foldSearch(m[1] ?? m[2])) ? [5, 6] : [0, 1, 2, 3, 4]));
   timed(/(?:^|\s)(her|every)\s+([\p{L}]+)/u, (m) => {
     const word = fold(m[2]);
     const day = weekdayNamed(foldSearch(m[2]));

@@ -167,3 +167,15 @@ test('a date named in words counts where the entry ends, and stays a word anywhe
   assert.deepEqual(parse('her salı 14.30 ders'), { text: 'ders', repeat: { every: 1, unit: 'week', days: [1] }, due: '2026-12-29', dueTime: '14:30' });
   assert.deepEqual(parse('her gün 3.50 lira'), { text: '3.50 lira', repeat: { every: 1, unit: 'day' }, due: '2026-12-29' });
 });
+
+test('a repeat on several weekdays', () => {
+  const parse = (text) => { const { text: title, repeat, due, dueTime } = parseTaskDraft(text, lists, '2026-12-29'); return [title, repeat?.days, due, dueTime]; }; // a Tuesday
+  assert.deepEqual(parse('her salı ve perşembe spor'), ['spor', [1, 3], '2026-12-29', undefined]);
+  assert.deepEqual(parse('every monday, friday at 9 gym'), ['gym', [0, 4], '2027-01-01', '09:00']);
+  assert.deepEqual(parse('her pazartesi, çarşamba ve cuma 08.30 ders'), ['ders', [0, 2, 4], '2026-12-30', '08:30']);
+  assert.deepEqual(parse('her hafta içi 07:00 spor'), ['spor', [0, 1, 2, 3, 4], '2026-12-29', '07:00']);
+  assert.deepEqual(parse('spor hafta içi her gün'), ['spor', [0, 1, 2, 3, 4], '2026-12-29', undefined]);
+  assert.deepEqual(parse('every weekend rest'), ['rest', [5, 6], '2027-01-02', undefined]);
+  assert.deepEqual(parse('her hafta rapor'), ['rapor', undefined, '2026-12-29', undefined]);
+  assert.deepEqual(parse('hafta içi işleri'), ['hafta içi işleri', undefined, undefined, undefined]);
+});

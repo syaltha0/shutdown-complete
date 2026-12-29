@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Importing from TickTick brings a task's repeat, start and reminder along, and from
+  Todoist the dates and repeats written in words ("every monday at 9am"). What the
+  planner has no words for stays in the notes.
+- A repeat on several weekdays in quick add: "every monday and thursday gym", "her salı,
+  perşembe 08.30 ders", "every weekday", "hafta içi her gün", "every weekend". In the
+  app too.
 - Quick add understands dates in words at the end of an entry, in English and Turkish:
   "Report Friday 5pm", "Rent 5 Jan", "Call in 3 days", "Ödev cumaya kadar", "Toplantı
   haftaya cuma", and times written with a dot ("yarın 14.30"). In the app too.
@@ -112,6 +118,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Tasks from TickTick land on their own day and hour: its files write times in UTC, so a
+  whole day in Istanbul came in as nine in the evening of the day before.
 - Phones: links show their arrow again, the period menu of the time report keeps its
   arrow beside its text, and the time limit beside the task search looks like part of
   that field.

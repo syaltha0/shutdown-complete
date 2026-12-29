@@ -52,6 +52,10 @@ private fun timed(source: String, bareHour: Boolean = false, last: Boolean = fal
 }
 private val EVERY_N_TR = timed("([0-9]{1,3})$WS+(günde|haftada|ayda)$WS+(?:bir|1)")
 private val EVERY_N = timed("(?:her|every)$WS+([0-9]{1,3})$WS+(\\p{L}+)")
+private const val AND = "(?:$WS*,$WS*|$WS+(?:ve|and|&)$WS+)"
+private val EVERY_DAYS = timed("(?:her|every)$WS+(\\p{L}+(?:$AND\\p{L}+)+)")
+private val EVERY_PART = timed("(?:(?:her|every)$WS+(weekday|weekend|hafta$WS+(?:içi|sonu))|(hafta$WS+(?:içi|sonu))$WS+her$WS+gün)")
+private val AND_WORDS = Regex(AND, RegexOption.IGNORE_CASE)
 private val EVERY = timed("(?:her|every)$WS+(\\p{L}+)")
 private val DATE = timed("(?:(?:by|due)$WS+)?(bugün|yarına$WS+kadar|yarına|yarın|today|tomorrow|[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}\\.[0-9]{1,2}\\.[0-9]{4})", bareHour = true)
 // A weekday, a day of a month or a number of days is as often a word of the title ("Cuma namazı", "29 Ekim yazısı"):
@@ -127,6 +131,15 @@ fun parseTask(input: String, lists: List<JsonObject>, base: String, smart: Boole
     }
     takeTimed(EVERY_N_TR, ::interval)
     takeTimed(EVERY_N, ::interval)
+    // several weekdays: "her salı ve perşembe", "every monday, friday", "her hafta içi", "hafta içi her gün", "every weekend"
+    fun onDays(days: List<Int>): Boolean {
+        if (out["repeat"] != null || days.any { it < 0 }) return false
+        out["repeat"] = obj("every" to 1, "unit" to "week", "days" to days.distinct().sorted())
+        out["due"] = base
+        return true
+    }
+    takeTimed(EVERY_DAYS) { m -> onDays(m.at(1)!!.split(AND_WORDS).map { w -> WEEKDAYS.indexOfFirst { plain(w) in it } }) }
+    takeTimed(EVERY_PART) { m -> onDays(if (plain((m.at(1) ?: m.at(2))!!).let { it.endsWith("end") || it.endsWith("sonu") }) listOf(5, 6) else listOf(0, 1, 2, 3, 4)) }
     takeTimed(EVERY) { m ->
         val word = fold(m.at(1)!!)
         val day = WEEKDAYS.indexOfFirst { plain(word) in it }

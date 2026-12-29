@@ -22,7 +22,7 @@ class ImportTest {
     private val todoist = "TYPE,CONTENT,DESCRIPTION,PRIORITY,INDENT,DATE\r\nsection,School,,,,\r\ntask,\"Essay, part 1\",\"two\r\nlines\",1,1,2027-01-20\r\ntask,Outline,,4,2,\r\nnote,Ask Ece,,,,\r\ntask,Milk,,4,1,every day\r\n"
 
     @Test fun todoist() {
-        val f = readTasks(todoist, "todoist", "Uni.csv", false)
+        val f = readTasks(todoist, "todoist", "Uni.csv", false, "2027-01-13")
         val inbox = mergeTasks(emptyFor("inbox"), f)
         val (essay, milk) = inbox.rows("items")
         assertEquals("Uni", inbox.rows("lists").single().str("name"))
@@ -31,16 +31,28 @@ class ImportTest {
         assertEquals("2027-01-20", essay.str("due"))
         assertEquals(listOf("School"), essay.strings("tags"))
         assertEquals("Outline", essay.rows("steps").single().str("text"))
-        assertEquals("a date in words is kept as a note", "every day", milk.str("notes"))
+        assertEquals("a date in words is read", "2027-01-13" to obj("every" to 1, "unit" to "day"), milk.str("due") to milk.child("repeat"))
+        assertEquals("", milk.str("notes").orEmpty())
         assertEquals("the same file twice adds nothing", inbox, mergeTasks(inbox, f))
     }
 
     @Test fun ticktickSkipsWhatIsDone() {
-        val text = "Date: 2027\n\"List Name\";\"Title\";\"Status\";\"Priority\";\"Due Date\"\nHome;Fix;0;5;2027-01-20T09:30:00+0000\nHome;Old;2;0;\n"
+        val text = "Date: 2027\n\"List Name\";\"Title\";\"Status\";\"Priority\";\"Due Date\";\"Timezone\"\nHome;Fix;0;5;2027-01-20T09:30:00+0000;Europe/Istanbul\nHome;Old;2;0;\n"
         val f = readTasks(text, "ticktick", "x.csv", false)
         assertEquals(1, f.skipped)
         val (list, t) = f.tasks.single()
-        assertEquals("Home" to "09:30", list to t.str("dueTime"))
+        assertEquals("Home" to "12:30", list to t.str("dueTime"))
         assertThrows(IllegalArgumentException::class.java) { readTasks("a,b\n1,2", "ticktick", "x.csv", false) }
+    }
+
+    @Test fun ticktickDaysRepeatsAndReminders() {
+        val text = "\"Title\",\"Status\",\"Start Date\",\"Due Date\",\"Reminder\",\"Repeat\",\"Timezone\",\"Is All Day\"\n" +
+            "a,0,2026-11-28T21:00:00+0000,2026-11-30T21:00:00+0000,TRIGGER:-PT15M,\"RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=WE,MO\",Europe/Istanbul,true\n" +
+            "b,0,,2026-12-01T06:00:00+0000,TRIGGER:-P1DT2H0M0S,\"RRULE:FREQ=MONTHLY;BYDAY=1MO\",Europe/Istanbul,false\n"
+        val (a, b) = readTasks(text, "ticktick", "x.csv", false).tasks.map { it.second }
+        assertEquals(listOf("2026-12-01", null, "2026-11-29", null), listOf(a.str("due"), a.str("dueTime"), a.str("start"), a.int("remind")))
+        assertEquals(obj("every" to 2, "unit" to "week", "days" to listOf(0, 2)), a.child("repeat"))
+        assertEquals(listOf("2026-12-01", "09:00", 1560, null), listOf(b.str("due"), b.str("dueTime"), b.int("remind"), b.child("repeat")))
+        assertEquals("a rule without words here stays to read", "RRULE:FREQ=MONTHLY;BYDAY=1MO", b.str("notes"))
     }
 }

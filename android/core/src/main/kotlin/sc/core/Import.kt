@@ -3,6 +3,9 @@ package sc.core
 import kotlinx.serialization.json.JsonObject
 import java.security.MessageDigest
 import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.util.Locale
 
 /** Reads the CSV other apps export: quoted fields over several lines, commas or semicolons. Throws when a quote never closes. */
 fun readCsv(input: String): List<List<String>> {
@@ -30,15 +33,45 @@ fun readCsv(input: String): List<List<String>> {
 /** Tasks another app exported, each with the name of its list, and how many rows had nothing to bring. */
 class TaskFile(val tasks: List<Pair<String, JsonObject>>, val skipped: Int, val identity: String)
 
-private fun dated(v: String): Pair<String?, String?> {
+private val INSTANT = Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})$")
+/** The day and hour; one with its distance to UTC is read in the task's zone (TickTick writes 9 a.m. in Istanbul as 06:00:00+0000). */
+private fun dated(v: String, zone: String = ""): Pair<String?, String?> {
+    if (INSTANT.matches(v)) return runCatching {
+        val at = OffsetDateTime.parse(v.replace(Regex("([+-]\\d{2})(\\d{2})$"), "$1:$2")).atZoneSameInstant(runCatching { ZoneId.of(zone) }.getOrDefault(ZoneId.systemDefault()))
+        at.toLocalDate().toString() to "%02d:%02d".format(Locale.ROOT, at.hour, at.minute)
+    }.getOrDefault(null to null)
     val m = Regex("^(\\d{4}-\\d{2}-\\d{2})(?:[T ](\\d{2}):(\\d{2}))?").find(v) ?: return null to null
     val day = m.groupValues[1].takeIf { runCatching { LocalDate.parse(it) }.isSuccess } ?: return null to null
     val h = m.groupValues[2].toIntOrNull()
     return day to if (h != null && h < 24 && m.groupValues[3].toInt() < 60) "${m.groupValues[2]}:${m.groupValues[3]}" else null
 }
 
+private val BYDAY = listOf("MO", "TU", "WE", "TH", "FR", "SA", "SU")
+/** TickTick's recurrence rule, or null for one the planner has no words for (it stays readable in the notes then). */
+private fun ruleOf(rrule: String): JsonObject? {
+    val r = rrule.replace(Regex("^RRULE:", RegexOption.IGNORE_CASE), "").split(';').filter { it.isNotEmpty() }.associate { p -> p.substringBefore('=').uppercase(Locale.ROOT) to p.substringAfter('=', "").uppercase(Locale.ROOT) }
+    if ((r.keys - setOf("FREQ", "INTERVAL", "BYDAY", "BYMONTHDAY", "COUNT", "UNTIL", "WKST")).isNotEmpty()) return null
+    val unit = when (r["FREQ"]) { "DAILY" -> "day"; "WEEKLY" -> "week"; "MONTHLY" -> "month"; "YEARLY" -> "year"; else -> return null }
+    val every = (r["INTERVAL"] ?: "1").toIntOrNull()?.takeIf { it in 1..365 } ?: return null
+    val days = r["BYDAY"]?.split(',')?.map { BYDAY.indexOf(it) }
+    if (days != null && (unit != "week" || -1 in days)) return null
+    val monthDay = r["BYMONTHDAY"]?.let { d -> d.toIntOrNull()?.takeIf { unit == "month" && it in 1..31 } ?: return null }
+    if (unit == "week" && every > 1 && (r["WKST"] ?: "MO") != "MO") return null
+    val until = r["UNTIL"]?.let { u -> (if (u.length >= 8) dated("${u.take(4)}-${u.substring(4, 6)}-${u.substring(6, 8)}").first else null) ?: return null }
+    return obj("every" to every, "unit" to unit, "days" to days?.sorted(), "monthDay" to monthDay, "count" to r["COUNT"]?.toIntOrNull()?.takeIf { it > 0 }, "until" to until)
+}
+private val AFTER = Regex("^(every|her)!", RegexOption.IGNORE_CASE)
+/** Todoist writes dates as they were typed: "every monday", "5 Jan 14:00", "every! 3 days" (counted from when it is done). */
+private fun typedDate(v: String, today: String): JsonObject? {
+    val t = parseTask("x ${v.replace(AFTER, "$1")}", emptyList(), today)
+    if (t.str("text") != "x" || t.str("due") == null) return null
+    val repeat = t.child("repeat")?.let { if (AFTER.containsMatchIn(v)) it.with("after" to true) else it }
+    return obj("due" to t.str("due"), "dueTime" to t.str("dueTime"), "repeat" to repeat)
+}
+private val REMINDER = Regex("TRIGGER:(?:-?PT0S|-P(?:(\\d+)D)?(?:T(?:(\\d+)H)?(?:(\\d+)M)?(?:0S)?)?)(?=$|[\\s,;])")
+
 /** `source` is "todoist" or "ticktick"; `file` names the list when the rows do not. Throws when it is not such a file. */
-fun readTasks(text: String, source: String, file: String, completed: Boolean): TaskFile {
+fun readTasks(text: String, source: String, file: String, completed: Boolean, today: String = LocalDate.now().toString()): TaskFile {
     val todoist = source == "todoist"
     val rows = readCsv(text)
     val header = rows.indexOfFirst { if (todoist) "TYPE" in it && "CONTENT" in it else "Title" in it && "Status" in it }
@@ -63,11 +96,24 @@ fun readTasks(text: String, source: String, file: String, completed: Boolean): T
         val done = if (todoist) get("COMPLETED").lowercase() in setOf("1", "true", "2") else get("Status") == "2"
         if (type != "task" || !completed && done || title.isEmpty()) { skipped++; continue }
         val raw = get(if (todoist) "DATE" else "Due Date")
-        val (due, time) = dated(raw)
+        val zone = if (todoist) "" else get("Timezone")
+        var (due, time) = dated(raw, zone)
+        var rule = get("Repeat")
+        var repeat: JsonObject? = null
+        var start: String? = null
+        var remind: Int? = null
+        if (todoist) { if (due == null && raw.isNotEmpty()) typedDate(raw, today)?.let { due = it.str("due"); time = it.str("dueTime"); repeat = it.child("repeat") } }
+        else {
+            if (get("Is All Day").lowercase() == "true") time = null
+            start = dated(get("Start Date"), zone).first?.takeIf { it < (due ?: "") }
+            if (due != null) ruleOf(rule)?.let { repeat = it; rule = "" }
+            // the first of its reminders, when it is minutes, hours or days before
+            if (time != null) remind = REMINDER.find(get("Reminder"))?.groups?.let { g -> listOf(1440, 60, 1).withIndex().sumOf { (i, minutes) -> (g[i + 1]?.value?.toInt() ?: 0) * minutes } }
+        }
         val p = get(if (todoist) "PRIORITY" else "Priority")
-        val item = obj("id" to "$identity:$i", "text" to title, "done" to done, "due" to due, "dueTime" to time,
+        val item = obj("id" to "$identity:$i", "text" to title, "done" to done, "due" to due, "dueTime" to time, "start" to start, "remind" to remind, "repeat" to repeat.takeIf { !done },
             "priority" to (if (todoist) mapOf("1" to 1, "2" to 5, "3" to 9) else mapOf("5" to 1, "3" to 5, "1" to 9))[p],
-            "notes" to listOf(get(if (todoist) "DESCRIPTION" else "Content"), get("Repeat"), if (due == null) raw else "", get("DEADLINE")).filter { it.isNotEmpty() }.joinToString("\n"),
+            "notes" to listOf(get(if (todoist) "DESCRIPTION" else "Content"), rule, if (due == null) raw else "", get("DEADLINE")).filter { it.isNotEmpty() }.joinToString("\n"),
             "tags" to (listOf(section) + get("Tags").split(',').map { it.trim() }).filter { it.isNotEmpty() })
         val top = parent
         if (inner && top != null) top.steps += item.with("id" to "$identity:$i:step")
