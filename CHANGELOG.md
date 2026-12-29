@@ -125,6 +125,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A task put under another one in Nextcloud or a phone's task app becomes its step
+  instead of standing there twice, and a step taken out again is a task. One with a
+  date, notes or steps of its own stays a task here.
 - With a Nextcloud linked, a task moved to another list stays there. Moving it to the
   inbox, or to a list whose calendar comes earlier, was undone at the next sync, and a
   task moved in Nextcloud could jump back the same way.
