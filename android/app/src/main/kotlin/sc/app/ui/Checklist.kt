@@ -157,7 +157,7 @@ fun quarterName(context: Context, q: String): String = context.getString(R.strin
     val context = LocalContext.current
     var all by rememberSaveable { mutableStateOf(false) }
     Small(stringResource(R.string.w_planLists_fromAbove), Modifier.padding(top = 12.dp))
-    (if (all) offers else offers.take(4)).forEach { (k, x, list) -> key(k + x.id) { Line(x.str("text").orEmpty(), whereOf(context, k), icon = Icons.Plus, onClick = { onTake(takenFrom(k, x, list)) }) } }
+    (if (all) offers else offers.take(4)).forEach { (k, x, list) -> key(k + x.id) { Line(x.str("text").orEmpty(), whereOf(context, k), icon = Icons.Plus, onClick = { onTake(takenFrom(k, x, list)) }, end = {}) } }
     if (offers.size > 4) Quiet(if (all) stringResource(R.string.w_planLists_less) else stringResource(R.string.w_planLists_more, offers.size - 4), { all = !all }, color = ink.muted)
 }
 
