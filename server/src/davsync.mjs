@@ -8,7 +8,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { DEFAULT_LIST, findUid, listOf, parseTodo, regainRepeats, removeUid, resources, upsert } from './vtodo.mjs';
 import { planningDay, dayStartOf } from './planday.mjs';
-import { TINT_HEX, nearestTint } from './caldav.mjs';
+import { TINT_HEX, nearestTint, unxml } from './caldav.mjs';
 import { guardedFetch } from './safefetch.mjs';
 import { newSyncRun, countSyncOperation, finishSyncRun } from './sync-log.mjs';
 import { privateAllowed } from './calendar.mjs';
@@ -16,8 +16,6 @@ import { PLAN_SLUG, syncPlan } from './plansync.mjs';
 
 const MAX_REPLY = 16 * 1024 * 1024; // what another server may answer with, at most
 const TIMEOUT = 15_000, EVERY = 15 * 60_000, SOON = 15_000;
-const unxml = (s) => String(s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-  .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 // The text of the first <name>…</name>. The patterns are bounded: a reply made of endless opening tags must not make this slow.
 export const xmlTag = (block, name) => {
   const open = new RegExp(`<(?:[\\w-]+:)?${name}\\b[^>]{0,300}>`).exec(block);
@@ -28,10 +26,12 @@ export const xmlTag = (block, name) => {
   return end ? unxml(block.slice(from, end.index).trim()) : null;
 };
 const tag = xmlTag;
+/** An address with its escapes read, all but those of characters that would change where it points (# ? % /). */
+const readable = (href) => href.split(/(%(?:23|3f|25|2f))/i).map((x, i) => { if (i % 2) return x; try { return decodeURIComponent(x); } catch { return x; } }).join('');
 /** The responses of a multistatus, each with its address and its (found) properties' raw text. */
 const responses = (xml) => String(xml).split(/<(?:[\w-]+:)?response[\s>]/).slice(1).map((r) => {
   const ok = r.split(/<(?:[\w-]+:)?propstat[\s>]/).slice(1).filter((p) => /HTTP\/1\.\d 2\d\d/.test(tag(p, 'status') ?? 'HTTP/1.1 200')).join('');
-  return { href: decodeURIComponent(tag(r, 'href') ?? ''), props: ok || r };
+  return { href: readable(tag(r, 'href') ?? ''), props: ok || r };
 });
 // Nextcloud answers for a calendar with nothing in it with one self-closed element, which is whole.
 const EMPTY_LISTING = /^\s*(?:<\?xml[^>]{0,200}\?>\s*)?<(?:[\w-]+:)?multistatus\b[^<>]{0,2000}\/>\s*$/;

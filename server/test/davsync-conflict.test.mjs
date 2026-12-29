@@ -232,3 +232,14 @@ test('one task in two calendars there settles in one list here and stays in both
   assert.equal(f.remote.size, 2);
   assert.equal(f.requests.filter(r => ['PUT', 'DELETE'].includes(r.method)).length, 0);
 });
+
+test('a task whose address holds a # or a % is updated where it is', async t => {
+  const f = await fixture(t, { items: [] });
+  const path = '/home/sc-inbox/50%25%20%23one.ics';
+  f.remote.set(path, { ics: resource(task('odd', 'Before')).ics, etag: '"1"' });
+  assert.deepEqual(await f.sync(), { ok: true });
+  f.write({ items: f.read().value.items.map(x => ({ ...x, text: 'After' })) });
+  assert.deepEqual(await f.sync(), { ok: true });
+  assert.deepEqual([...f.remote.keys()], [path]);
+  assert.equal(parseTodo(f.remote.get(path).ics).text, 'After');
+});

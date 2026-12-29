@@ -17,6 +17,14 @@ const NS = 'xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:cs="htt
 const PREFIX = { 'DAV:': 'd', 'urn:ietf:params:xml:ns:caldav': 'c', 'http://calendarserver.org/ns/': 'cs', 'http://apple.com/ns/ical/': 'ic' };
 const LIST_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export const TINT_HEX = { blue: '#1D5FBF', green: '#2E7D32', amber: '#B45309', red: '#C4242A', violet: '#6A48C4', grey: '#6B7280' };
+/** The text of an XML value: its references and CDATA sections read. */
+export const unxml = (s) => String(s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>|&#x([0-9a-f]{1,6});|&#(\d{1,7});|&(lt|gt|quot|apos|amp);/gi, (all, cdata, hex, dec, name) => {
+  if (cdata !== undefined) return cdata;
+  if (name) return { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' }[name.toLowerCase()];
+  const code = hex ? parseInt(hex, 16) : Number(dec);
+  return code <= 0x10ffff ? String.fromCodePoint(code) : all;
+});
+const nameIn = (body) => unxml(/<(?:\w+:)?displayname>((?:<!\[CDATA\[[\s\S]{0,500}?\]\]>|[^<])*)<\//.exec(body)?.[1] ?? '').trim();
 const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** The colour a client asks for, as the lists' tint of its hue: a bright green is green, not the nearest grey. */
@@ -45,7 +53,7 @@ export function askedProps(xml) {
   if (!end) return null;
   return [...xml.slice(from, end.index).matchAll(/<(?:(\w+):)?([\w-]+)[^>]{0,300}>/g)].map((m) => ({ ns: ns[m[1] ?? ''] ?? 'DAV:', name: m[2] }));
 }
-const hrefsOf = (xml) => [...xml.matchAll(/<(?:\w+:)?href>([^<]*)<\/(?:\w+:)?href>/g)].map((m) => m[1].trim());
+const hrefsOf = (xml) => [...xml.matchAll(/<(?:\w+:)?href>([^<]*)<\/(?:\w+:)?href>/g)].map((m) => unxml(m[1]).trim());
 
 function decodeSegment(segment) {
   try { return decodeURIComponent(segment); } catch { return null; }
@@ -290,7 +298,7 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
         if (db.davLinks.get(u.id)?.state?.cals?.[where.list]) return c.body('Managed by Nextcloud', 403);
         if (list) return c.body('Already there', 405);
         if (!LIST_ID.test(where.list)) return c.body('Use letters, digits, - and _ in the address', 403);
-        const name = /<(?:\w+:)?displayname>([^<]*)</.exec(body)?.[1]?.trim() || where.list;
+        const name = nameIn(body) || where.list;
         const color = nearestTint(/<(?:\w+:)?calendar-color[^>]*>([^<]*)</.exec(body)?.[1]);
         write(u, (d) => ({ ...d, lists: [...(d.lists ?? []), { id: where.list, name: name.slice(0, 60), ...(color ? { color } : {}) }] }));
         return c.body(null, 201);
@@ -298,7 +306,7 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
 
       case 'PROPPATCH': {
         if (where.kind !== 'list') return xml(c, 207, multistatus([], []));
-        const name = /<(?:\w+:)?displayname>([^<]*)</.exec(body)?.[1]?.trim();
+        const name = nameIn(body);
         const color = nearestTint(/<(?:\w+:)?calendar-color[^>]*>([^<]*)</.exec(body)?.[1]);
         if (list.id !== DEFAULT_LIST && (name || color)) {
           write(u, (d) => ({ ...d, lists: (d.lists ?? []).map((l) => (l.id === list.id ? { ...l, ...(name ? { name: name.slice(0, 60) } : {}), ...(color ? { color } : {}) } : l)) }));

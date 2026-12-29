@@ -125,6 +125,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A list named or renamed in a task app keeps characters such as & in its name, and a
+  Nextcloud task whose address holds a # or % is updated where it is.
 - A task put under another one in Nextcloud or a phone's task app becomes its step
   instead of standing there twice, and a step taken out again is a task. One with a
   date, notes or steps of its own stays a task here.
