@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import sc.app.*
 import sc.app.R
@@ -473,6 +472,3 @@ private fun agendaOf(ui: Ui, d: String, events: List<JsonObject>): AgendaDay {
         Choices { days.forEach { d -> Choice(dateText(context, d, "EEEd"), false) { ui.go("day/$d") } } }
     }
 }
-
-/** How a calendar's event is known across the web client and here. */
-fun eventId(e: JsonObject): String = e.str("uid")?.ifEmpty { null } ?: JsonArray(listOf(json(e.str("title")), json(e.start), json(e.end))).toString()

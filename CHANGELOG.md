@@ -78,6 +78,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Study for an exam is spread around the events of linked calendars too, not only around
+  the day's blocks. In the app too.
 - A block reminder on a subscribed device names the block and its hours. The device asks
   your own server for the name, so it still never goes through a push service.
 - A linked Nextcloud is synced every 15 minutes in the background instead of every 5.

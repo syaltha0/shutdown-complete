@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import sc.app.*
@@ -66,12 +67,14 @@ fun newExam(ui: Ui, name: String = "", date: String = addDays(ui.today, 14)): Js
     // an exam brought forward leaves sittings after its new date, which go too; what was studied before today counts as done
     val last = exam.str("date")?.takeIf { known && it > date } ?: date
     NeedDays(ui, if (known) addDays(ui.today, -60) else ui.today, last)
+    val events by ui.repo.events.collectAsStateWithLifecycle()
+    LaunchedEffect(date) { if (date > ui.today) ui.repo.needEvents(ui.today, minOf(date, addDays(ui.today, 60))) }
     fun clean(d: String, day: Doc) = changeBlocks(day) { l -> l.filter { !(it.str("examId") == e.id && sittingAhead(d, it, ui.today, now)) } }
     val review = stringResource(R.string.w_examReviewLabel)
     val again = stringResource(R.string.w_examAgain)
-    val plan = if (!valid) null else remember(e, topics, ui.planner.docs) {
+    val plan = if (!valid) null else remember(e, topics, ui.planner.docs, events) {
         val left = if (known) topicsLeft(e.with("topics" to list), ui.today, now, (0 until daysBetween(ui.today, date)).map { addDays(ui.today, it) }.map { it to ui.planner.day(it) } + ui.planner.docs.filterKeys { it.startsWith("day:") && it.drop(4) < ui.today }.map { (k, v) -> k.drop(4) to (v.value ?: emptyDay()) }) else list
-        planExam(e, left, ui.today, now, { clean(it, ui.planner.day(it)) }, review, again)
+        planExam(e, left, ui.today, now, { clean(it, ui.planner.day(it)) }, review, again, events)
     }
     fun set(vararg f: Pair<String, Any?>) { e = e.with(*f) }
     fun save() {

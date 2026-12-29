@@ -7,13 +7,16 @@ import kotlinx.serialization.json.JsonObject
 
 // ---- a study plan ----
 
+/** How a calendar's event is known across the web client and here. */
+fun eventId(e: JsonObject): String = e.str("uid")?.ifEmpty { null } ?: JsonArray(listOf(json(e.str("title")), json(e.start), json(e.end))).toString()
+
 private const val GAP = 15
 
 class Sitting(val date: String, val start: Int, val end: Int, var label: String = "")
 class StudyPlan(val sittings: List<Sitting>, val crowded: Boolean) { val days = sittings.map { it.date }.toSet().size }
 
 /** Sittings in the free time of the days before the exam; `get` gives a day with its repeating blocks. */
-fun planExam(e: JsonObject, topics: List<String>, today: String, now: Int, get: (String) -> Doc, review: String, again: String): StudyPlan {
+fun planExam(e: JsonObject, topics: List<String>, today: String, now: Int, get: (String) -> Doc, review: String, again: String, events: Map<String, List<JsonObject>> = emptyMap()): StudyPlan {
     val dates = generateSequence(today) { addDays(it, 1) }.takeWhile { it < e.str("date").orEmpty() }.filter { weekdayOf(it) in e.ints("days") }.toList()
     val reviewDates = dates.takeLast(e.int("review") ?: 0).toSet()
     val session = maxOf(30, e.int("session") ?: 50)
@@ -21,6 +24,9 @@ fun planExam(e: JsonObject, topics: List<String>, today: String, now: Int, get: 
     for (date in dates) {
         val day = get(date)
         val busy = activeBlocks(day).filter { it.str("examId") != e.id }.map { it.start - GAP to it.end + GAP }.toMutableList()
+        // a calendar's event is busy too; one with a block of its own is where its block is
+        val own = activeBlocks(day).mapNotNull { b -> b.child("source")?.let { "${it.str("calendar")}|${it.str("uid")}" } }.toSet()
+        busy += events[date].orEmpty().filter { !it.flag("allDay") && !it.flag("declined") && "${it.str("cal")}|${eventId(it)}" !in own }.map { it.start - GAP to it.end + GAP }
         var s = maxOf(e.int("from") ?: 0, day.rows("columns").lastOrNull()?.int("from") ?: 0)
         if (date == today) s = maxOf(s, (now + GAP + 14) / 15 * 15)
         var left = e.int("daily") ?: 60

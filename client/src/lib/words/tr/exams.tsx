@@ -4,7 +4,7 @@ import type { exams as EnglishArea } from '../en/exams';
 export const exams: typeof EnglishArea = {
   examSessions: 'Çalışma oturumlarını göster',
   examPlan: 'Sınav planla', examTitle: 'Sınava hazırlık planı', examReplanTitle: (n) => `Yeniden dağıt: ${n}`,
-  examAbout: 'Çalışma oturumları sınavdan önceki günlerde, aşağıdaki saat aralığında kalan boş zamanlara yerleşir. Son günler tekrara ayrılır. Oturumları yeniden dağıtırsan geçmiştekiler değişmez.',
+  examAbout: 'Çalışma oturumları sınavdan önceki günlerde, aşağıdaki saat aralığında bloklarından ve takvim etkinliklerinden kalan boş zamanlara yerleşir. Son günler tekrara ayrılır. Oturumları yeniden dağıtırsan geçmiştekiler değişmez.',
   examName: 'Sınav', examNamePh: 'Fizik finali', examDate: 'Tarih',
   examTopics: 'Konular (her satıra bir konu)', examTopicsPh: 'Limit\nTürev\nİntegral',
   examDaily: 'Günde çalışma', examSession: 'Bir oturum', examFrom: 'En erken', examTo: 'En geç',
