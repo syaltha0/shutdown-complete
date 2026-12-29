@@ -229,7 +229,7 @@ private val KIND = listOf("exam" to R.string.w_cdKinds_exam, "due" to R.string.w
     val doc = ui.doc("courses")
     val scale = doc.child("scale") ?: obj("kind" to "percent", "max" to 100)
     val max = scale.num("max") ?: 100.0
-    val format = java.text.NumberFormat.getInstance(locale(context)).apply { maximumFractionDigits = if (scale.str("kind") == "gpa4") 2 else 1 }
+    val format = java.text.NumberFormat.getInstance(locale(context)).apply { roundingMode = java.math.RoundingMode.HALF_UP; maximumFractionDigits = if (scale.str("kind") == "gpa4") 2 else 1 }
     fun f(v: Double?) = v?.let { format.format(it) } ?: context.getString(R.string.w_grades_noGrade)
     val (archived, active) = doc.rows("courses").partition { it.flag("archived") }
     var open by rememberSaveable { mutableStateOf(course) }

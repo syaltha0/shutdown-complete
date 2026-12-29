@@ -31,7 +31,8 @@ fun duration(context: Context, minutes: Int): String {
 fun dateText(context: Context, date: String, skeleton: String): String =
     date.date().format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale(context), skeleton), locale(context)))
 
-fun amount(context: Context, v: Double): String = java.text.NumberFormat.getInstance(locale(context)).apply { maximumFractionDigits = 2 }.format(v)
+// halves go up, as the web rounds them (Java would take the even neighbour: 1.25 as 1.2)
+fun amount(context: Context, v: Double): String = java.text.NumberFormat.getInstance(locale(context)).apply { maximumFractionDigits = 2; roundingMode = java.math.RoundingMode.HALF_UP }.format(v)
 
 /** "40%", in Turkish "%40". */
 fun percent(context: Context, n: Int): String = if (locale(context).language == "tr") "%$n" else "$n%"
@@ -42,4 +43,4 @@ fun rangeText(context: Context, from: String, to: String): String {
     return DateIntervalFormat.getInstance("dMMMMy", locale(context)).format(DateInterval(noon(from), noon(to)))
 }
 
-fun money(context: Context, v: Double, currency: String): String = java.text.NumberFormat.getCurrencyInstance(locale(context)).apply { runCatching { this.currency = java.util.Currency.getInstance(currency) } }.format(v)
+fun money(context: Context, v: Double, currency: String): String = java.text.NumberFormat.getCurrencyInstance(locale(context)).apply { roundingMode = java.math.RoundingMode.HALF_UP; runCatching { this.currency = java.util.Currency.getInstance(currency) } }.format(v)

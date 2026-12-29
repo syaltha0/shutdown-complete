@@ -41,7 +41,7 @@ private const val FOCUS = "__focus"
     fun value(d: String): Double? = ui.planner.doc("day:$d").let { day ->
         if (m.id == FOCUS) focusMinutes(day).takeIf { it > 0 }?.let { it / 60.0 } else if (check) day?.child("metrics")?.bool(m.id)?.let { if (it) 1.0 else 0.0 } else day?.child("metrics")?.num(m.id)
     }
-    fun f(v: Double) = "${java.text.NumberFormat.getInstance(locale(context)).apply { maximumFractionDigits = 1 }.format(v)} $unit".trim()
+    fun f(v: Double) = "${java.text.NumberFormat.getInstance(locale(context)).apply { maximumFractionDigits = 1; roundingMode = java.math.RoundingMode.HALF_UP }.format(v)} $unit".trim()
     val week = weekDays(ui.thisWeek, ui.weekStart).filter { it <= today }
     val last = weekDays(addWeeks(ui.thisWeek, -1), ui.weekStart).take(week.size)
     class Sum(days: List<String>) { val v = days.mapNotNull(::value); val sum = v.sum(); val n = v.size; val hit = target?.let { t -> v.count { if (m.str("direction") == "avoid") it <= t else it >= t } } }
