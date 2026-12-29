@@ -243,7 +243,7 @@ function occurrences(ev, fromWall, toWall) {
   const numbers = (v) => (v ? v.split(',').map(Number).filter((n) => Number.isInteger(n) && n !== 0) : null);
   const byDay = r.BYDAY ? r.BYDAY.split(',').map((x) => { const m = /^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(x.trim()); return m ? { n: m[1] ? +m[1] : 0, dow: DOW.indexOf(m[2]) } : null; }).filter(Boolean) : null;
   const byMonth = numbers(r.BYMONTH), byMonthDay = numbers(r.BYMONTHDAY), byYearDay = numbers(r.BYYEARDAY), bySetPos = numbers(r.BYSETPOS);
-  const start = new Date(first), hms = first % DAY, day0 = first - hms;
+  const start = new Date(first), hms = ((first % DAY) + DAY) % DAY, day0 = first - hms;
   const y0 = start.getUTCFullYear(), m0 = start.getUTCMonth(), dow0 = start.getUTCDay();
   const weekFrom = day0 - ((dow0 - Math.max(0, r.WKST ? DOW.indexOf(r.WKST) : 1) + 7) % 7) * DAY;
   // the parts of the rule that only keep days (a day of the month counted from its end when negative)
@@ -271,9 +271,26 @@ function occurrences(ev, fromWall, toWall) {
   if (!['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(freq)) return [first];
   const out = [];
   let n = 0;
-  // without COUNT nothing depends on the occurrences before the window, so start near it (steps are days, weeks, months, years)
+  // Start near the window unless COUNT requires counting earlier occurrences.
   const unit = { DAILY: DAY, WEEKLY: 7 * DAY, MONTHLY: 31 * DAY, YEARLY: 366 * DAY }[freq];
-  const skip = r.COUNT ? 0 : Math.max(0, Math.floor((fromWall - first) / (unit * interval)) - 2) * interval;
+  let skip = Math.max(0, Math.floor((fromWall - first) / (unit * interval)) - 2) * interval;
+  if (r.COUNT && skip) {
+    // Without month filters, seven daily steps or one weekly step repeat
+    // the same weekdays. Count full cycles, excluding days before DTSTART.
+    const cycle = freq === 'DAILY' ? 7 : freq === 'WEEKLY' ? 1 : 0;
+    if (!cycle || byMonth || byMonthDay || bySetPos) skip = 0;
+    else {
+      const cycles = Math.floor(skip / (cycle * interval));
+      skip = cycles * cycle * interval;
+      if (cycles) {
+        for (let i = 0; i < cycle; i++) {
+          const days = period(i * interval)[1];
+          n += cycles * days.length - days.filter(day => day < day0).length;
+        }
+        if (n >= count) return [];
+      }
+    }
+  }
   for (let step = skip, guard = 0; guard < 5000; step += interval, guard++) {
     const [from, named] = period(step);
     if (from > toWall || from > until) break;

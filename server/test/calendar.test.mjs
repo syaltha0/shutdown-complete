@@ -246,3 +246,17 @@ test('a range shift into the requested day can come from either side of the wind
     assert.deepEqual(eventsBetween(events, '2026-12-15', '2026-12-15', 'UTC'), {});
   }
 });
+
+test('long counted series reach their last day without walking every earlier period', () => {
+  const events = feed(['DTSTART:20000101T090000Z', 'RRULE:FREQ=DAILY;COUNT=10000']);
+  assert.deepEqual(Object.keys(eventsBetween(events, '2027-05-18', '2027-05-20', 'UTC')), ['2027-05-18']);
+  const weekdays = feed(['DTSTART:20000103T090000Z', 'RRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;COUNT=7000']);
+  assert.deepEqual(Object.keys(eventsBetween(weekdays, '2026-10-30', '2026-11-03', 'UTC')), ['2026-10-30']);
+});
+
+test('the partial first week counts only weekdays on or after the original start', () => {
+  const events = feed(['DTSTART:19691231T090000Z', 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=11']);
+  const days = eventsBetween(events, '1970-03-01', '1970-03-31', 'UTC');
+  assert.deepEqual(Object.keys(days), ['1970-03-09', '1970-03-11']);
+  assert.equal(days['1970-03-11'][0].start, 540);
+});
