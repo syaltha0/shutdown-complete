@@ -82,7 +82,8 @@ fun report(days: List<Pair<String, Doc>>, today: String, now: Int): Report {
     var planned: Int? = null
     for ((date, day) in days) {
         if (date > today) continue
-        day.rows("columns").firstOrNull()?.let { c -> planned = (planned ?: 0) + c.rows("blocks").sumOf { it.end - it.start } }
+        // of today, only what was planned up to now: the actual time stops there too
+        day.rows("columns").firstOrNull()?.let { c -> planned = (planned ?: 0) + c.rows("blocks").sumOf { maxOf(0, (if (date == today) minOf(it.end, now) else it.end) - it.start) } }
         val sessions = day.child("focus")?.rows("sessions").orEmpty()
         focus += sessions.sumOf { it.int("minutes") ?: 0 }
         for (b in effectivePlan(day)) {

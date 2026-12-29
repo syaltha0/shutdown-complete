@@ -38,6 +38,7 @@ test('includes completed blocks, clips an ongoing block and skips future time', 
     ['2026-12-18', day([block('tomorrow', 510, 600)])],
   ]);
   assert.equal(result.total, 90);
+  assert.deepEqual(result.plan, { planned: 90, actual: 90, difference: 0 }, 'today is compared up to now');
   assert.deepEqual(result.rows.map(({ label, end, minutes }) => [label, end, minutes]), [
     ['done', 540, 30], ['ongoing', 600, 60],
   ]);

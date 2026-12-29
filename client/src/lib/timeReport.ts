@@ -47,8 +47,10 @@ export function aggregate(days: ReadonlyMap<string, DayDoc>, range: ReportRange,
     const date = key.slice(4);
     if (!key.startsWith('day:') || date < range.from || date > range.to || date > now.day) continue;
     const day = days.get(key)!;
+    // of today, only what was planned up to now: the actual time stops there too
+    const until = date === now.day ? now.minutes : Infinity;
     const first = day.columns[0];
-    if (first) planned = (planned ?? 0) + first.blocks.reduce((minutes, block) => minutes + block.end - block.start, 0);
+    if (first) planned = (planned ?? 0) + first.blocks.reduce((minutes, block) => minutes + Math.max(0, Math.min(block.end, until) - block.start), 0);
 
     const focusByBlock = new Map<string, number>();
     for (const session of day.focus?.sessions ?? []) {
@@ -58,7 +60,7 @@ export function aggregate(days: ReadonlyMap<string, DayDoc>, range: ReportRange,
 
     let dayMinutes = 0;
     for (const block of effectivePlan(day)) {
-      const end = date === now.day ? Math.min(block.end, now.minutes) : block.end;
+      const end = Math.min(block.end, until);
       if (end <= block.start) continue;
       const row = {
         date, start: block.start, end, kind: block.kind, label: block.label,

@@ -112,6 +112,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The time report compares today up to now on both sides. It took the whole day's plan
+  against the hours so far, so every report that held today seemed to fall behind. In
+  the app too.
 - A day redrawn part-way keeps its morning everywhere it is looked back on: the time
   report, the week, the agenda, the overview's timeline, the published calendar and the
   downloads had kept only the blocks after the redraw. Study done before it counts when
