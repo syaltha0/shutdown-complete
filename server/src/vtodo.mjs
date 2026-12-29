@@ -142,7 +142,7 @@ export function parseTodo(ics, tz) {
       case 'PERCENT-COMPLETE': t.percent = Math.max(0, Math.min(100, Number(v) || 0)) || undefined; break;
       case 'STATUS': t.status = v.toUpperCase(); break;
       case 'COMPLETED': t.completed = day(v, zone); break;
-      case 'CATEGORIES': t.categories.push(...v.split(/(?<!\\),/).map((x) => unescape(x).trim()).filter(Boolean)); break;
+      case 'CATEGORIES': t.categories.push(...(v.match(/(?:\\.|[^,\\])+/g) ?? []).map((x) => unescape(x).trim()).filter(Boolean)); break;
       case 'CREATED': t.created = /^\d{8}T\d{6}/.test(v) ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}T${v.slice(9, 11)}:${v.slice(11, 13)}:${v.slice(13, 15)}Z` : undefined; break;
       case 'RELATED-TO': {
         const rel = l.params.RELTYPE?.toUpperCase();
