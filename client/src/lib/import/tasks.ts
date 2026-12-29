@@ -62,6 +62,12 @@ function typedDate(value: string, today: string): Pick<Item, 'due' | 'dueTime' |
   return { due, ...(dueTime ? { dueTime } : {}), ...(repeat ? { repeat: /^(every|her)!/i.test(value) ? { ...repeat, after: true } : repeat } : {}) };
 }
 const localToday = () => { const d = new Date(), pad = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+/** The steps this planner writes under a task's notes ("- [x] Milk"), and the notes without them. */
+function stepsIn(content: string): { notes: string; steps: Item[] } {
+  const lines = content.split('\n'), steps: Item[] = [];
+  for (let m; (m = /^- \[([ x])\] (.*\S)/.exec(lines.at(-1) ?? '')); lines.pop()) steps.unshift({ id: '', text: m[2], done: m[1] === 'x' });
+  return { notes: lines.join('\n').trim(), steps };
+}
 export function parseImport(text: string, source: Source, name: string, completed = false, today = localToday()): Parsed {
   const rows = csv(text), header = rows.findIndex(r => source === 'todoist' ? r.includes('TYPE') && r.includes('CONTENT') : r.includes('Title') && r.includes('Status'));
   if (header < 0) throw new Error('CSV');
@@ -98,8 +104,9 @@ export function parseImport(text: string, source: Source, name: string, complete
     const p = get(source === 'todoist' ? 'PRIORITY' : 'Priority');
     // Todoist's 4 and TickTick's 0 are what a task has when no priority was given
     const priority = (source === 'todoist' ? { 1: 1, 2: 5, 3: 9 } : { 5: 1, 3: 5, 1: 9 } as Record<string, number>)[p as '1'] as Item['priority'];
-    const notes = [get(source === 'todoist' ? 'DESCRIPTION' : 'Content'), rule, !parsedDate.due ? rawDate : '', get('DEADLINE')].filter(Boolean).join('\n');
-    const item: Parsed['tasks'][number] = { id: String(i), text: title, done, ...(cancelled ? { cancelled } : {}), ...parsedDate, ...(priority ? { priority } : {}), notes, tags: [section, ...get('Tags').split(',').map((tag) => tag.trim())].filter(Boolean), listName: get(source === 'todoist' ? 'PROJECT' : 'List Name') || name.replace(/\.csv$/i, '') };
+    const content = source === 'todoist' ? { notes: get('DESCRIPTION'), steps: [] } : stepsIn(get('Content'));
+    const notes = [content.notes, rule, !parsedDate.due ? rawDate : '', get('DEADLINE')].filter(Boolean).join('\n');
+    const item: Parsed['tasks'][number] = { id: String(i), text: title, done, ...(cancelled ? { cancelled } : {}), ...parsedDate, ...(priority ? { priority } : {}), notes, ...(content.steps.length ? { steps: content.steps } : {}), tags: [section, ...get('Tags').split(',').map((tag) => tag.trim())].filter(Boolean), listName: get(source === 'todoist' ? 'PROJECT' : 'List Name') || name.replace(/\.csv$/i, '') };
     if (source === 'todoist' && Number(get('INDENT')) > 1 && parent) { (parent.steps ??= []).push(item); }
     else { tasks.push(item); parent = item; }
   }
@@ -114,10 +121,12 @@ export function mergeImport(doc: InboxDoc, parsed: Parsed, identity: string): In
   parsed.tasks.forEach((task) => {
     const id = `${identity}:${task.id}`;
     if (items.some(t => t.id === id)) return;
+    // the other apps' first list is this one's, unless there is a list of that name
     let list = lists.find(l => l.name === task.listName);
-    if (!list) { list = { id: `${identity}:list:${lists.length}`, name: task.listName }; lists.push(list); }
+    const first = !list && /^(inbox|gelen kutusu)$/i.test(task.listName);
+    if (!list && !first) { list = { id: `${identity}:list:${lists.length}`, name: task.listName }; lists.push(list); }
     const { listName: _name, ...item } = task;
-    items.push({ ...assign(item, id), list: list.id });
+    items.push({ ...assign(item, id), ...(list ? { list: list.id } : {}) });
   });
   return { ...doc, items, lists };
 }

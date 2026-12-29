@@ -56,6 +56,17 @@ class ImportTest {
         assertEquals("a rule without words here stays to read", "RRULE:FREQ=MONTHLY;BYDAY=1MO", b.str("notes"))
     }
 
+    @Test fun theFirstListAndTheStepsComeBack() {
+        val tasks = listOf(obj("id" to "1", "text" to "Shop", "done" to false, "notes" to "Two shops", "steps" to listOf(obj("id" to "a", "text" to "Milk", "done" to true), obj("id" to "b", "text" to "Bread", "done" to false))))
+        val file = readTasks(tasksCsv(tasks, "Gelen kutusu"), "ticktick", "x.csv", false)
+        val t = mergeTasks(emptyFor("inbox"), file).also { assertEquals(0, it.rows("lists").size) }.rows("items").single()
+        assertEquals(null, t.str("list"))
+        assertEquals("Two shops", t.str("notes"))
+        assertEquals(listOf("Milk" to true, "Bread" to false), t.rows("steps").map { it.str("text") to it.flag("done") })
+        val named = obj("items" to emptyList<Any>(), "lists" to listOf(obj("id" to "mine", "name" to "Gelen kutusu")))
+        assertEquals("mine", mergeTasks(named, file).rows("items").single().str("list"))
+    }
+
     @Test fun aListComesBackAsItWasWritten() {
         val tasks = listOf(
             obj("id" to "1", "text" to "Gym", "done" to false, "due" to "2026-12-29", "dueTime" to "18:30", "remind" to 90, "start" to "2026-12-28", "repeat" to obj("every" to 2, "unit" to "week", "days" to listOf(1, 3), "until" to "2027-03-01")),

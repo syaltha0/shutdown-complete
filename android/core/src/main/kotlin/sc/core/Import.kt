@@ -70,6 +70,14 @@ private fun typedDate(v: String, today: String): JsonObject? {
 }
 private val REMINDER = Regex("TRIGGER:(?:-?PT0S|-P(?:(\\d+)D)?(?:T(?:(\\d+)H)?(?:(\\d+)M)?(?:0S)?)?)(?=$|[\\s,;])")
 
+private val STEP = Regex("^- \\[([ x])] (.*\\S)")
+/** The steps this planner writes under a task's notes ("- [x] Milk"), and the notes without them. */
+private fun stepsIn(content: String, id: String): Pair<String, List<JsonObject>> {
+    val lines = content.split("\n")
+    val found = lines.asReversed().map { STEP.find(it) }.takeWhile { it != null }.filterNotNull().asReversed()
+    return lines.dropLast(found.size).joinToString("\n").trim() to found.mapIndexed { i, m -> obj("id" to "$id:$i", "text" to m.groupValues[2], "done" to (m.groupValues[1] == "x")) }
+}
+
 /** `source` is "todoist" or "ticktick"; `file` names the list when the rows do not. Throws when it is not such a file. */
 fun readTasks(text: String, source: String, file: String, completed: Boolean, today: String = LocalDate.now().toString()): TaskFile {
     val todoist = source == "todoist"
@@ -111,14 +119,15 @@ fun readTasks(text: String, source: String, file: String, completed: Boolean, to
             if (time != null) remind = REMINDER.find(get("Reminder"))?.groups?.let { g -> listOf(1440, 60, 1).withIndex().sumOf { (i, minutes) -> (g[i + 1]?.value?.toInt() ?: 0) * minutes } }
         }
         val p = get(if (todoist) "PRIORITY" else "Priority")
+        val (notes, steps) = if (todoist) get("DESCRIPTION") to emptyList() else stepsIn(get("Content"), "$identity:$i")
         val item = obj("id" to "$identity:$i", "text" to title, "done" to done, "due" to due, "dueTime" to time, "start" to start, "remind" to remind, "repeat" to repeat.takeIf { !done },
             "cancelled" to true.takeIf { !todoist && get("Status") == "-1" },
             "priority" to (if (todoist) mapOf("1" to 1, "2" to 5, "3" to 9) else mapOf("5" to 1, "3" to 5, "1" to 9))[p],
-            "notes" to listOf(get(if (todoist) "DESCRIPTION" else "Content"), rule, if (due == null) raw else "", get("DEADLINE")).filter { it.isNotEmpty() }.joinToString("\n"),
+            "notes" to listOf(notes, rule, if (due == null) raw else "", get("DEADLINE")).filter { it.isNotEmpty() }.joinToString("\n"),
             "tags" to (listOf(section) + get("Tags").split(',').map { it.trim() }).filter { it.isNotEmpty() })
         val top = parent
         if (inner && top != null) top.steps += item.with("id" to "$identity:$i:step")
-        else Draft(get(if (todoist) "PROJECT" else "List Name").ifEmpty { file.removeSuffix(".csv") }, item).let { out += it; parent = it }
+        else Draft(get(if (todoist) "PROJECT" else "List Name").ifEmpty { file.removeSuffix(".csv") }, item, steps.toMutableList()).let { out += it; parent = it }
     }
     return TaskFile(out.map { it.list to if (it.steps.isEmpty()) it.item else it.item.with("steps" to it.steps) }, skipped, identity)
 }
@@ -138,6 +147,7 @@ fun tasksCsv(items: List<JsonObject>, list: String): String = csv(listOf(listOf(
         when (t.int("priority")) { 1 -> 5; 5 -> 3; 9 -> 1; else -> 0 }, when { t.flag("cancelled") -> -1; t.flag("done") -> 2; else -> 0 }, t.str("created"), t.str("doneAt"), ZoneId.systemDefault().id, if (time == null) "true" else "false")
 })
 
+private val FIRST = Regex("inbox|gelen kutusu", RegexOption.IGNORE_CASE)
 /** The lists with the file's tasks in them; what came in from the same file before stays as it is. */
 fun mergeTasks(inbox: JsonObject, f: TaskFile): JsonObject {
     val lists = inbox.rows("lists").toMutableList()
@@ -145,7 +155,10 @@ fun mergeTasks(inbox: JsonObject, f: TaskFile): JsonObject {
     val known = items.mapTo(HashSet()) { it.id }
     for ((name, t) in f.tasks) {
         if (!known.add(t.id)) continue
-        val list = lists.find { it.str("name") == name } ?: obj("id" to "${f.identity}:list:${lists.size}", "name" to name).also { lists += it }
+        val named = lists.find { it.str("name") == name }
+        // the other apps' first list is this one's, unless there is a list of that name
+        if (named == null && FIRST.matches(name)) { items += t; continue }
+        val list = named ?: obj("id" to "${f.identity}:list:${lists.size}", "name" to name).also { lists += it }
         items += t.with("list" to list.id)
     }
     return inbox.with("lists" to lists, "items" to items)

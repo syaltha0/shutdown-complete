@@ -125,6 +125,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Importing from Todoist or TickTick puts the tasks of their Inbox into the inbox instead
+  of a second list of that name, and steps in a list exported here come back as steps.
+  In the app too.
 - A move between lists that the connection cut off half way leaves no second copy of the
   task in Nextcloud.
 - The published calendar shows only tasks still to be done, and a repeating task that is

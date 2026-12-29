@@ -73,3 +73,24 @@ test('TickTick tags from a phone have no leading spaces or empty entries', () =>
   const [t] = parseImport('Title,Status,Tags\nTrip,0,"family, travel, , plans"', 'ticktick', 'x').tasks;
   assert.deepEqual(t.tags, ['family', 'travel', 'plans']);
 });
+
+test('the first list of the other apps is the inbox here, unless a list has that name', () => {
+  const file = '"List Name","Title","Status"\n"Inbox","a","0"\n"Gelen kutusu","b","0"\n"Work","c","0"\n';
+  const merged = mergeImport({ items: [] }, parseImport(file, 'ticktick', 'x'), 'id');
+  assert.deepEqual(merged.items.map((t) => t.list), [undefined, undefined, 'id:list:0']);
+  assert.deepEqual(merged.lists.map((l) => l.name), ['Work']);
+  const own = mergeImport({ items: [], lists: [{ id: 'mine', name: 'Inbox' }] }, parseImport(file, 'ticktick', 'x'), 'id');
+  assert.equal(own.items[0].list, 'mine');
+});
+test('steps written under the notes come back as steps', () => {
+  const read = (content) => parseImport(`"Title","Content","Status"\n"x","${content}","0"\n`, 'ticktick', 'x').tasks[0];
+  const t = read("Two shops\n- [x] Milk\n- [ ] Bread");
+  assert.equal(t.notes, 'Two shops');
+  assert.deepEqual(t.steps.map((s) => [s.text, s.done]), [['Milk', true], ['Bread', false]]);
+  assert.deepEqual(read("'- [ ] Only").steps.map((s) => s.text), ['Only']);
+  const list = read('- [x] Milk\nthen home');
+  assert.equal(list.steps, undefined);
+  assert.equal(list.notes, '- [x] Milk\nthen home', 'a list inside the notes stays there');
+  const merged = mergeImport({ items: [] }, { tasks: [t], skipped: [] }, 'id');
+  assert.equal(new Set([merged.items[0].id, ...merged.items[0].steps.map((s) => s.id)]).size, 3);
+});
