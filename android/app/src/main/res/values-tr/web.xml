@@ -490,7 +490,7 @@
     <string name="w_estimateRatio">Ortanca süre ÷ tahmin</string>
     <string name="w_everyOtherWeek">İki haftada bir</string>
     <string name="w_everyWeek">Her hafta</string>
-    <string name="w_examAbout">Çalışma oturumları sınavdan önceki günlerde, aşağıdaki saat aralığında kalan boş zamanlara yerleşir. Son günler tekrara ayrılır. Oturumları yeniden dağıtırsan geçmiştekiler değişmez.</string>
+    <string name="w_examAbout">Çalışma oturumları sınavdan önceki günlerde, aşağıdaki saat aralığında bloklarından ve takvim etkinliklerinden kalan boş zamanlara yerleşir. Son günler tekrara ayrılır. Oturumları yeniden dağıtırsan geçmiştekiler değişmez.</string>
     <string name="w_examAgain">tekrar</string>
     <string name="w_examCreate">Günlere yerleştir</string>
     <string name="w_examDaily">Günde çalışma</string>

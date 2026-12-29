@@ -490,7 +490,7 @@
     <string name="w_estimateRatio">Median time ÷ estimate</string>
     <string name="w_everyOtherWeek">Every other week</string>
     <string name="w_everyWeek">Every week</string>
-    <string name="w_examAbout">The sittings go into the free time between your blocks on the days before the exam, within the hours below; the last days are for review. Spreading again later keeps what is already behind you.</string>
+    <string name="w_examAbout">The sittings go into the free time between your blocks and calendar events on the days before the exam, within the hours below; the last days are for review. Spreading again later keeps what is already behind you.</string>
     <string name="w_examAgain">again</string>
     <string name="w_examCreate">Put it on the days</string>
     <string name="w_examDaily">Study a day</string>
