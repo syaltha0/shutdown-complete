@@ -112,6 +112,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Phones: links show their arrow again, the period menu of the time report keeps its
+  arrow beside its text, and the time limit beside the task search looks like part of
+  that field.
 - The time report compares today up to now on both sides. It took the whole day's plan
   against the hours so far, so every report that held today seemed to fall behind. In
   the app too.

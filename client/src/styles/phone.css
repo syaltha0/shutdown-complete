@@ -46,6 +46,9 @@
   :root :is(.input, select.input, textarea.input) { border-color: transparent; background-color: var(--raised); border-radius: var(--radius-control); }
   :root :is(.input, select.input):not(textarea) { min-height: 44px; }
   :root .input:focus-visible { border-color: var(--text); outline-offset: 0; }
+  /* the time limit beside the task search is the end of that field */
+  :root .tk-search > label .input { border-radius: var(--radius-control) 0 0 var(--radius-control); }
+  :root .tk-time-trigger { border-color: transparent; background: var(--raised); box-shadow: inset 1px 0 0 var(--border); }
 
   /* straight on the ground the raised grey would sink: white there, as the cards are */
   :root .canvas :is(.input, .segmented):not(.panel *, .settings *, dialog *, .cd-card *, .bills-schedule *) { background-color: var(--surface); }
