@@ -141,3 +141,13 @@ test('bills and assessments require independent feed opt-ins and never appear in
   const busy = plannerIcs(data({ bills: true, grades: true }), 'Europe/Istanbul', false, now, { busy: true, bills: true, assessments: true, uidSecret: 'x' });
   assert.doesNotMatch(busy, /Rent|Calculus/);
 });
+
+test('only what is still to do is published, a repeating task on a day once', () => {
+  const due = '2026-11-13', repeat = { every: 1, unit: 'week' };
+  const docs = [
+    { key: 'day:2026-11-13', value: { ...day([]), tasks: [{ id: 'copy', text: 'Water', due, plannedRepeat: { id: 'water', due, doneCount: 0 } }, { id: 'ticked', text: 'Ticked', due, done: true }] } },
+    { key: 'inbox', value: { items: [{ id: 'water', text: 'Water', due, repeat }, { id: 'open', text: 'Open', due }, { id: 'done', text: 'Done', due, done: true }, { id: 'off', text: 'Called off', due, cancelled: true }, { id: 'maybe', text: 'Maybe', due, someday: true }] } },
+  ];
+  const s = plannerIcs(docs, 'Europe/Istanbul', true, now);
+  assert.deepEqual([...s.matchAll(/SUMMARY:(.*)\r/g)].map((m) => m[1]), ['Water', 'Open']);
+});

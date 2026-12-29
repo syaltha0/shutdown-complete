@@ -42,6 +42,8 @@ export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy =
   const event = (uid, title, fields) => lines.push('BEGIN:VEVENT', `UID:${esc(uid)}`, `DTSTAMP:${stamp}`, `SUMMARY:${esc(title)}`, ...fields, 'END:VEVENT');
   const privateIds = busy ? new Set() : privateTaskIds(docs);
   const seen = new Set();
+  // the lists' own of a repeating task that is on a day stands there already
+  const onDays = new Set(docs.flatMap(({ key, value }) => (key.startsWith('day:') ? (value?.tasks ?? []).filter((t) => t.plannedRepeat).map((t) => `${t.plannedRepeat.id} ${t.plannedRepeat.due}`) : [])));
   for (const { key, value: v } of docs) {
     if (!v) continue;
     const d = key.slice(4);
@@ -57,6 +59,7 @@ export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy =
       }
     }
     if (!busy && tasks && (key === 'inbox' || key.startsWith('day:'))) for (const t of v.tasks ?? v.items ?? []) {
+      if (t.done || t.cancelled || t.someday || (key === 'inbox' && t.repeat && onDays.has(`${t.id} ${t.due}`))) continue;
       if (privateIds.has(t.id) || !t.due || t.due < from || t.due > to || seen.has(t.id)) continue;
       seen.add(t.id);
       event(`task-${t.id}@shutdown-complete`, t.text, [`DTSTART;VALUE=DATE:${date(t.due)}`, `DTEND;VALUE=DATE:${date(shift(t.due, 1))}`]);
