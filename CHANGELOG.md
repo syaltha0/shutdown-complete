@@ -128,6 +128,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- In the Android app a repeating task ticked on a day shows its next date in the lists at
+  once, and the other plans that hold the same to-do follow a tick at once, not after up
+  to a minute.
 - On a short window the Year page opens its quarters at the one under way, with the
   summary of all four kept in sight. In December the fourth was out of view.
 - Goals settled at a quarter's check-in are not offered once more to the new year, and

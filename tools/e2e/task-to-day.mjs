@@ -27,5 +27,15 @@ try {
   await p.getByRole('button', { name: 'Plan today', exact: true }).click();
   await p.waitForTimeout(1500);
   same(await onDay('Sign the form'));
+
+  // a repeating task ticked on its day has moved on in the lists by the time they are opened
+  await api.put('inbox', { items: [{ id: 'w', text: 'Water plants', done: false, due: '2027-01-13', repeat: { every: 1, unit: 'week' } }] });
+  await p.goto(server.url + '/day/2027-01-13');
+  await p.locator('.from-lists li', { hasText: 'Water plants' }).locator('button').last().click();
+  const copy = p.locator('.checklist .check-row').filter({ has: p.locator('textarea', { hasText: 'Water plants' }) });
+  await copy.locator('input.check').click();
+  await p.waitForTimeout(1500);
+  await p.locator('nav a[href^="/tasks"]').first().click();
+  await p.locator('.tk-row', { hasText: 'Water plants' }).getByText(/20 Jan/).waitFor();
   console.log('PASS task to day');
 } finally { await browser.close(); server.stop(); }
