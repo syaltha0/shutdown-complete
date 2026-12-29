@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { useT } from '../lib/i18n';
-import { activeColumn, emptyInbox, featureOn, uid, type DayDoc, type InboxDoc } from '../lib/model';
+import { effectivePlan, emptyInbox, featureOn, uid, type DayDoc, type InboxDoc } from '../lib/model';
 import { clock, duration, nowMinutes, today } from '../lib/dates';
 import { dayFocus } from '../lib/focus';
 import { updateKey } from '../lib/useDoc';
@@ -21,7 +21,7 @@ export function FocusWidgets({ day }: { day: DayDoc | null }) {
   const { minutes: minutes, manual } = dayFocus(day, settings);
   const target = metric?.target != null && metric.target > 0 ? metric.target * 60 : null;
   const ratio = target ? Math.min(1, minutes / target) : 0;
-  const blocks = day ? [...activeColumn(day).blocks].sort((a, b) => a.start - b.start) : [];
+  const blocks = day ? effectivePlan(day) : [];
   const current = blocks.find((b) => b.start <= now && b.end > now);
   const next = blocks.find((b) => b.start >= (current?.end ?? now) && b.id !== current?.id);
   const nextText = next ? T.fwNext(next.label || T.untitledBlock, clock(next.start), clock(next.end)) : T.fwNoBlocks;

@@ -119,6 +119,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- On a day redrawn part-way, the shutdown's list of what each block really took and the
+  choice of a block for a finished session include the blocks before the redraw. In the
+  app too.
 - A hover note comes with the keyboard only when a key has moved the focus there:
   opening a task by its link showed one over its title.
 - Phones: a countdown with a long name wraps instead of pushing the page wider than the

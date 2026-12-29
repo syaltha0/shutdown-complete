@@ -379,9 +379,10 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
         Sheet({ open = null }, s.str("label").orEmpty().ifEmpty { stringResource(R.string.focus_free) }) {
             Muted("${duration(context, s.int("minutes") ?: 0)} · ${line(s)}")
             key(s.id) { Notes(s.str("note").orEmpty(), { t -> ui.repo.editDay(date) { d -> changeSession(d, s.id) { it.with("note" to t.trim().ifEmpty { null }) } } }, stringResource(R.string.session_note), lines = 3) }
-            val blocks = activeBlocks(day)
+            // a session of the morning belongs to a block of the morning, though the day was redrawn since
+            val blocks = effectivePlan(day)
             if (blocks.isNotEmpty()) Picker(stringResource(R.string.w_linkSessionTitle), listOf<Pair<String?, String>>(null to stringResource(R.string.w_freeFocus)) + blocks.map { it.id to "${clock(context, it.start)} ${it.str("label").orEmpty()}" }, s.str("blockId")?.takeIf { b -> blocks.any { it.id == b } }, { b ->
-                ui.repo.editDay(date) { d -> linkSession(d, s.id, activeBlocks(d).find { it.id == b }, context.getString(R.string.w_freeFocus)) }
+                ui.repo.editDay(date) { d -> linkSession(d, s.id, effectivePlan(d).find { it.id == b }, context.getString(R.string.w_freeFocus)) }
             })
             Quiet(stringResource(R.string.delete), {
                 open = null

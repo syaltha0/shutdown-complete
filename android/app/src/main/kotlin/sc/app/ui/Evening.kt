@@ -186,7 +186,7 @@ import java.time.LocalDate
 /** What really happened on each block: time worked away from the timer, and why it went differently. */
 @Composable private fun Ledger(ui: Ui, date: String, day: Doc) {
     val context = LocalContext.current
-    val blocks = activeBlocks(day).filter { it.end > it.start }
+    val blocks = effectivePlan(day).filter { it.end > it.start }
     if (blocks.isEmpty()) return
     var open by remember { mutableStateOf<JsonObject?>(null) }
     val sessions = day.child("focus")?.rows("sessions").orEmpty()
