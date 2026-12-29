@@ -64,7 +64,11 @@ object Alarms {
 
     private fun next(context: Context, from: LocalDateTime, to: LocalDateTime): List<Reminder> {
         val s = context.repo.state.value
-        return if (!s.available) emptyList() else reminders(from, to, s.settings, if (featureOn(s.settings, "inbox")) s.inbox else null, s::day, s::doc)
+        if (!s.available) return emptyList()
+        val plans = s.docs.asSequence().filter { it.key.startsWith("day:") }.mapNotNull { (key, entry) ->
+            entry.value?.let { key.drop(4) to it }
+        }
+        return reminders(from, to, s.settings, if (featureOn(s.settings, "inbox")) s.inbox else null, s::day, s::doc, plans)
     }
 
     /** Sets the timer's end and the next reminder, and keeps the timer's notification true. */

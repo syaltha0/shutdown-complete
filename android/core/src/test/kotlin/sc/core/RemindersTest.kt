@@ -42,6 +42,20 @@ class RemindersTest {
             ids(settings, "2027-01-13T22:00:00", "2027-01-14T04:00:00", inbox, mapOf(wed to closed)))
     }
 
+    @Test fun aPlannedTaskCanRemindOnADifferentDay() {
+        val task = obj("id" to "1", "text" to "Call", "due" to "2027-01-20", "dueTime" to "14:00", "remind" to 10080,
+            "repeat" to obj("unit" to "week", "every" to 1))
+        val copy = task.with("id" to "copy", "repeat" to null, "plannedRepeat" to obj("id" to "1", "due" to "2027-01-20"))
+        fun scheduled(done: Boolean) = reminders(t("2027-01-13T09:00"), t("2027-01-13T20:00"), obj(), obj("items" to listOf(task)), { emptyDay() },
+            taskDays = sequenceOf("2027-01-17" to day.with("tasks" to listOf(copy.with("done" to done)))))
+        val r = scheduled(false).single()
+        assertEquals("copy", r.taskId)
+        assertEquals("2027-01-17", r.plan)
+        assertEquals("2027-01-20", r.date)
+        assertEquals("2027-01-13T14:00", r.at.toString())
+        assertTrue(scheduled(true).isEmpty())
+    }
+
     @Test fun habitsAreSilentOnceDone() {
         val s = obj("metrics" to listOf(obj("id" to "h", "name" to "Read", "kind" to "check", "remindAt" to "21:00", "reminders" to listOf("08:00", "bad"))))
         assertEquals(listOf("2027-01-13T08:00 Habit Read", "2027-01-13T21:00 Habit Read"), ids(s, "2027-01-13T00:00:00", "2027-01-13T23:00:00"))

@@ -140,6 +140,8 @@ export function openDb(file) {
     dlState: db.prepare('UPDATE dav_links SET state = ?, last_sync = ?, last_error = ? WHERE user_id = ?'),
     dlDelete: db.prepare('DELETE FROM dav_links WHERE user_id = ?'),
     docGet: db.prepare('SELECT key, value, version, updated_at, fmt FROM user_docs WHERE user_id = ? AND key = ?'),
+    // Compare this compact snapshot before fetching any plans for task reminders.
+    dayVersions: db.prepare("SELECT json_group_object(key, version ORDER BY key) AS versions FROM user_docs WHERE user_id = ? AND key >= 'day:' AND key < 'day;'"),
     docVersion: db.prepare('SELECT version FROM user_docs WHERE user_id = ? AND key = ?'),
     docRange: db.prepare('SELECT key, value, version, updated_at, fmt FROM user_docs WHERE user_id = ? AND key >= ? AND key <= ? ORDER BY key'),
     // Transfer one SQLite value instead of creating a JS object per row. Keep stored JSON quoted
@@ -448,6 +450,7 @@ export function openDb(file) {
     },
     docs: {
       get: (u, key) => row(q.docGet.get(u, key)),
+      dayVersions: (u) => q.dayVersions.get(u).versions,
       version: (u, key) => q.docVersion.get(u, key)?.version ?? 0,
       range: (u, from, to) => q.docRange.all(u, from, to).map(row),
       rangeForResponse(u, from, to) {

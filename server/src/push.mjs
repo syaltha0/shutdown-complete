@@ -141,8 +141,13 @@ const reminds = (t) => !!t && typeof t === 'object' && !t.done && !t.cancelled &
  *  repeating task of the lists that is also on the day is reminded of once, as the day has it. */
 export function tasksDue(listed, planned, at, timeZone) {
   const own = (planned ?? []).filter((t) => t && typeof t === 'object');
-  const onDay = (t) => t.repeat && own.some((x) => x.plannedRepeat?.id === t.id && x.plannedRepeat.due === t.due && x.plannedRepeat.start === t.start);
-  return [...(listed ?? []).filter((t) => reminds(t) && !onDay(t)), ...own.filter(reminds)].filter((t) => {
+  const occurrence = (t) => JSON.stringify([t.id, t.due, t.start]);
+  const plannedRepeats = new Set(own.filter((x) => x.plannedRepeat).map((x) => occurrence(x.plannedRepeat)));
+  return [...(listed ?? []).filter((t) => reminds(t) && !(t.repeat && plannedRepeats.has(occurrence(t)))), ...own.filter(reminds)].filter((t) => {
+    // Exclude distant tasks before doing the two time-zone conversions. Even at the extremes a
+    // local date is within a day of UTC, and a reminder has at most one day to be delivered.
+    const estimate = Date.parse(`${t.due}T${t.dueTime}:00Z`) - t.remind * 60000;
+    if (estimate > at + 86400_000 || estimate < at - 2 * 86400_000 - LATE) return false;
     const due = zonedToUtc({ y: +t.due.slice(0, 4), mo: +t.due.slice(5, 7), d: +t.due.slice(8), h: +t.dueTime.slice(0, 2), mi: +t.dueTime.slice(3) }, timeZone);
     const first = due - t.remind * 60_000;
     // what was sent is remembered for two days, so one set a week ahead has its say on its own day only
@@ -215,20 +220,45 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
     }
   }
 
-  /** The tasks of the lists that have a reminder. The lists can be long and are looked at every minute: read again only when they changed. */
-  const listed = new Map(); // user -> { version, items }
+  // A task can be on Monday's plan and due on Friday. Keep only the scheduling fields
+  // in memory, reading each document again only when its version changes.
+  const reminders = new Map();
   function remindersOf(user) {
+    const previous = reminders.get(user);
     const version = db.docs.version(user, 'inbox');
-    if (!version) { listed.delete(user); return []; }
-    if (listed.get(user)?.version !== version) {
-      const items = db.docs.get(user, 'inbox')?.value?.items;
-      listed.set(user, { version, items: (Array.isArray(items) ? items : []).filter(reminds).map(({ id, done, cancelled, remind, due, dueTime, start, repeat }) => ({ id, done, cancelled, remind, due, dueTime, start, repeat })) });
+    const days = db.docs.dayVersions(user);
+    if (previous?.version === version && previous.days === days) return previous;
+    const docs = new Map();
+    const planned = [];
+    function read(key, version, field) {
+      let entry = previous?.docs.get(key);
+      if (entry?.version !== version) {
+        const rows = db.docs.get(user, key)?.value?.[field];
+        const items = [];
+        for (const t of Array.isArray(rows) ? rows : []) {
+          if (!reminds(t) && !t?.plannedRepeat) continue;
+          const { id, due, dueTime, remind, start, repeat, plannedRepeat, done, cancelled, someday } = t;
+          items.push({ id, due, dueTime, remind, start, repeat, plannedRepeat, done, cancelled, someday,
+            day: field === 'tasks' ? key.slice(4) : undefined });
+        }
+        entry = { version, items };
+      }
+      docs.set(key, entry);
+      return entry.items;
     }
-    return listed.get(user).items;
+    const listed = version ? read('inbox', version, 'items') : [];
+    for (const [key, version] of Object.entries(JSON.parse(days))) {
+      for (const t of read(key, version, 'tasks')) planned.push(t);
+    }
+    const current = { version, days, docs, listed, planned };
+    reminders.set(user, current);
+    return current;
   }
   async function tasks(sub, local, at) {
-    for (const t of tasksDue(remindersOf(sub.user_id), dayDoc(sub.user_id, local.date)?.tasks, at, sub.timezone)) {
-      await deliver(sub, `task:${t.id}:${t.due}T${t.dueTime}:${t.remind}`, { type: 'task', id: t.id, day: local.date }, 900, at);
+    const { listed, planned } = remindersOf(sub.user_id);
+    for (const t of tasksDue(listed, planned, at, sub.timezone)) {
+      const id = t.plannedRepeat?.id ?? t.id;
+      await deliver(sub, `task:${id}:${t.due}T${t.dueTime}:${t.remind}`, { type: 'task', id: t.id, day: t.day ?? local.date }, 900, at);
     }
   }
 
@@ -337,6 +367,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
       db.push.prune(now.getTime() - 2 * 86400_000);
       const users = new Set();
       for (const sub of db.push.all()) { users.add(sub.user_id); await check(sub, now.getTime()); }
+      for (const u of reminders.keys()) if (!users.has(u)) reminders.delete(u);
       for (const u of users) arm(u, now.getTime());
     } finally { running = false; }
   }

@@ -120,6 +120,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Server and Android reminders follow tasks moved to a day, even when the plan,
+  reminder and due date are on three different days.
 - A block near the start of the planning day can send its reminder the evening
   before, even if you have yet to open that day.
 - Quiet hours also silence the bell and voice when a focus session ends. Reminders

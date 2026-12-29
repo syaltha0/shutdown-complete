@@ -74,3 +74,47 @@ test('the device asks its own account what a reminder is about', () => {
   const other = s.db.users.create({ email: 'b@example.org', name: 'B', password: 'x' }).id;
   for (const x of [about('task', 'zz'), about('block', 'a'), about('note', 'a'), about('task', undefined), about('task', 'a', 'today'), about('task', 'a', '2026-12-29', other)]) assert.equal(x, null);
 });
+
+const withTasks = (...tasks) => ({ columns: [{ from: null, closedAt: null, blocks: [] }], tasks, shutdown: { done: false } });
+
+test('a task on a plan reminds at its own time and opens the plan that holds it', async () => {
+  const s = setup();
+  s.put('day:2026-12-22', withTasks(task('past')));
+  s.put('day:2026-12-30', withTasks(task('tomorrow', { due: '2026-12-30', remind: 1440 })));
+  s.put('day:2027-01-05', withTasks(task('next', { due: '2027-01-05', remind: 10080 })));
+  await s.tick('14:14');
+  assert.equal(s.log.length, 0);
+  await s.tick('14:15');
+  await s.tick('14:30');
+  assert.deepEqual(s.log, [
+    { type: 'task', id: 'past', day: '2026-12-22' },
+    { type: 'task', id: 'tomorrow', day: '2026-12-30' },
+    { type: 'task', id: 'next', day: '2027-01-05' },
+  ]);
+  for (const { type, id, day } of s.log) assert.equal(s.svc.about(s.user, type, id, day).name, 'Task ' + id);
+});
+
+test('edits to plans add and remove reminders, including the copy of a repeat', async () => {
+  const s = setup();
+  const day = 'day:2026-12-28';
+  s.put('inbox', { items: [task('list', { repeat: { unit: 'day', every: 1 } })] });
+  s.put(day, withTasks(task('deleted'), task('finished'), task('off')));
+  await s.tick('14:10');
+  const copy = task('copy', { plannedRepeat: { id: 'list', due: '2026-12-29', doneCount: 0 } });
+  s.put(day, withTasks(task('finished', { done: true }), task('off', { remind: undefined }), copy));
+  await s.tick('14:15');
+  assert.deepEqual(s.log, [{ type: 'task', id: 'copy', day: '2026-12-28' }]);
+  s.put(day, withTasks(copy, task('new')));
+  await s.tick('14:16');
+  assert.deepEqual(s.log.at(-1), { type: 'task', id: 'new', day: '2026-12-28' });
+  assert.equal(s.log.length, 2);
+});
+
+test('an announced repeat does not ring again when copied to a plan', async () => {
+  const s = setup();
+  s.put('inbox', { items: [task('list', { repeat: { unit: 'day', every: 1 } })] });
+  await s.tick('14:15');
+  s.put('day:2026-12-30', withTasks(task('copy', { plannedRepeat: { id: 'list', due: '2026-12-29', doneCount: 0 } })));
+  await s.tick('14:16');
+  assert.deepEqual(s.log, [{ type: 'task', id: 'list', day: '2026-12-29' }]);
+});
