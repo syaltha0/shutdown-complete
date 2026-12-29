@@ -113,7 +113,7 @@ try {
   const peak = await desk.page.locator('.fh-peak').textContent();
   check('names the 9:00 to 11:00 peak window', /9:00/.test(peak) && /11:00/.test(peak), String(peak));
   const hours = await desk.page.locator('.fh-hour').allTextContents();
-  check('renders bars for active timer hours only (excludes manual 18:00)', hours.includes('9:00') && hours.includes('10:00') && hours.includes('14:00') && !hours.includes('18:00'), hours.join(', '));
+  check('renders bars for active timer hours only (excludes manual 18:00)', hours.includes('09:00') && hours.includes('10:00') && hours.includes('14:00') && !hours.includes('18:00'), hours.join(', '));
   const deskOverflow = await desk.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check('no sideways scroll on desktop', deskOverflow <= 0, String(deskOverflow));
   await desk.ctx.close();

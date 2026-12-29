@@ -38,11 +38,6 @@ export function focusHoursStart(today: string): string {
   return shiftDay(today, -(FOCUS_HOURS_DAYS - 1));
 }
 
-/** Format an integer hour (0..24) as H:00, e.g. 9 -> "9:00". */
-export function formatHour(hour: number): string {
-  return `${hour}:00`;
-}
-
 /**
  * Aggregate timer focus sessions over the last 28 days into focused minutes per local hour of the day.
  * Sessions with `source === 'manual'` are excluded because they have no real start time.

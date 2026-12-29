@@ -119,6 +119,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Metrics: on a narrow window its small cards no longer break numbers in two, and the
+  hours you focus at are written as every other time is, also on the 12-hour clock.
 - Boards: the cards due soon keep their names readable on a wide window; a long project
   name beside them had left one letter a line. On phones the board's menu stays inside
   the page.

@@ -10,7 +10,7 @@ import { effectivePlan, emptyDay, emptyInbox, type DayDoc, type InboxDoc, type M
 import { clock, duration } from '../lib/dates';
 import { insights } from '../lib/insights';
 import { focusMinutes } from '../lib/focus';
-import { aggregateFocusHours, focusHoursStart, formatHour } from '../lib/focusHours';
+import { aggregateFocusHours, focusHoursStart } from '../lib/focusHours';
 import { onLinkClick } from '../lib/router';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
 import { calibrateEstimates, calibrationStart, type EstimateSample } from '../lib/calibration';
@@ -158,7 +158,7 @@ export function Metrics() {
             {docs ? (
               isCheck ? <CheckGrid weeks={weeks} val={val} today={t} cur={cur} /> : (
                 <Chart label={T.perWorkday(m.name)} deps={[docs, m.id, span, T.locale, weeks.length]} draw={(el, C) => {
-                  const fitted = matchMedia('(width > 860px) and (min-height: 940px)').matches;
+                  const fitted = matchMedia('(width >= 1180px) and (min-height: 940px)').matches;
                   const step = Math.max(1, Math.ceil((weeks.length * 66) / Math.max(1, el.clientWidth)));
                   return C.bars(el, {
                     labels: workdays.map((d) => shortDate(d)),
@@ -324,16 +324,16 @@ function FocusByHour({ docs, today: t, nf1 }: { docs: Map<string, DayDoc>; today
         <h2 id="fh-h">{T.focusByHour}</h2>
         <span className="meta">{T.focusByHourNote}</span>
       </div>
-      <p className="fh-peak">{T.focusPeakWindow(formatHour(data.peak.startHour), formatHour(data.peak.endHour))}</p>
+      <p className="fh-peak">{T.focusPeakWindow(clock(data.peak.startHour * 60), clock(data.peak.endHour * 60))}</p>
       <ol className="fh-strip" aria-label={T.focusByHour}>
         {data.bars.map((b) => (
-          <li key={b.hour} title={`${formatHour(b.hour)}: ${duration(Math.round(b.minutes))}`}>
+          <li key={b.hour} title={`${clock(b.hour * 60)}: ${duration(Math.round(b.minutes))}`}>
             <span className="fh-track" aria-hidden="true">
               <i style={{ height: `${Math.max(4, (b.minutes / max) * 100)}%` }} />
             </span>
             <span className="fh-caption">
               <span className="fh-val num">{nf1.format(b.minutes / 60)}</span>
-              <span className="fh-hour num">{formatHour(b.hour)}</span>
+              <span className="fh-hour num">{clock(b.hour * 60)}</span>
             </span>
           </li>
         ))}
