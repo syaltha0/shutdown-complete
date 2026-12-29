@@ -120,6 +120,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A block near the start of the planning day can send its reminder the evening
+  before, even if you have yet to open that day.
 - Quiet hours also silence the bell and voice when a focus session ends. Reminders
   for a later day respect the shutdown of the day they would sound on.
 - In an open tab, task reminders open the task itself. Two reminders can appear

@@ -86,6 +86,22 @@ test('reminders follow the planning day', async () => {
   assert.deepEqual(s.log, [{ type: 'morning', n: 1 }]);
 });
 
+test('an early block can remind on the previous planning day, once and with the right link', async () => {
+  for (const start of [0, 240]) {
+    const s = setup({ dayStart: start, reminders: { before: 30 } });
+    s.put('day:2027-01-01', blocks([{ id: 'train', start: start + 10, end: start + 40, label: 'Train', note: '', kind: 'other' }]));
+    const boundary = Date.parse('2027-01-01T00:00:00+03:00') + start * 60000;
+    const tick = (minutes) => s.svc.tick(new Date(boundary + minutes * 60000));
+    await tick(-21);
+    assert.deepEqual(s.log, []);
+    await tick(-20);
+    assert.deepEqual(s.log, [{ type: 'block', id: 'train', day: '2027-01-01' }]);
+    await tick(0);
+    await tick(10);
+    assert.equal(s.log.length, 1);
+  }
+});
+
 test('a morning reminder set before the day start waits for the day start', async () => {
   const s = setup({ dayStart: 240, notify: { morning: true, morningAt: '02:00', weekends: true } });
   await s.svc.tick(new Date('2026-11-14T00:59:00Z')); // 03:59

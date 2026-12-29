@@ -309,6 +309,18 @@ try {
   await Q.p.locator('.notif-panel[data-state="off"]').waitFor();
   await Q.p.clock.fastForward('00:30');
   check('a week-ahead reminder does not come back the next day', await Q.p.evaluate(() => !window.shownNotifications.some((n) => n.title === 'Next week')));
+  // The first block of the next planning day can be due for a reminder before the day begins.
+  await Q.api.put('settings', { ...qSettings, dayStart: 240, reminders: { before: 30 }, schedule: [
+    { id: 'trip', label: 'Early train', kind: 'meeting', note: '', start: 250, end: 280, days: [3], since: '2026-11-26' },
+  ] });
+  await Q.p.clock.setSystemTime(new Date('2026-11-26T03:41:00+03:00'));
+  await Q.p.reload();
+  await Q.p.waitForFunction(() => window.shownNotifications.some((n) => n.title === 'Early train'));
+  check('an early reminder opens the upcoming day', await Q.p.evaluate(() =>
+    window.shownNotifications.some((n) => n.url === '/day/2026-11-26' && n.body.includes('04:10'))));
+  await Q.p.clock.fastForward('00:30:00');
+  check('the planning day change does not repeat the reminder', await Q.p.evaluate(() =>
+    window.shownNotifications.filter((n) => n.title === 'Early train').length === 1));
   await Q.c.close();
 
   // ---- pictures: the section, light and dark, wide and narrow, English and Turkish ----

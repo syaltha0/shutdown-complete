@@ -197,14 +197,21 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
 
   const dayDoc = (user, date) => db.docs.get(user, `day:${date}`)?.value;
   /** Today with the blocks of the weekly schedule, which the day itself gets only when it is opened. */
-  const blocksOf = (user, settings, date) => plannedDay(dayDoc(user, date), date, settings, date)?.columns?.at(-1)?.blocks ?? [];
+  const blocksOf = (user, settings, date, today = date) => plannedDay(dayDoc(user, date), date, settings, today)?.columns?.at(-1)?.blocks ?? [];
 
   async function blocks(sub, settings, local, at) {
     const before = settings?.reminders?.before;
     if (!Number.isFinite(before) || before < 0 || before > 1440) return;
-    for (const b of blocksOf(sub.user_id, settings, local.date)) {
-      if (!Number.isFinite(b.start) || local.minute < b.start - before || local.minute >= b.start + 5) continue;
-      await deliver(sub, `${local.date}:${b.id}:${b.start}`, { type: 'block', id: b.id, day: local.date }, 300, at);
+    // The lead can cross the planning-day boundary. The claim and link belong to the block's day.
+    const boundary = dayStartOf(settings);
+    const ahead = local.minute + before >= 1440 + boundary;
+    for (const offset of ahead ? [0, 1] : [0]) {
+      const day = offset ? addDays(local.date, 1) : local.date;
+      const minute = local.minute - offset * 1440;
+      for (const b of blocksOf(sub.user_id, settings, day, local.date)) {
+        if (!Number.isFinite(b.start) || (offset && b.start < boundary) || minute < b.start - before || minute >= b.start + 5) continue;
+        await deliver(sub, `${day}:${b.id}:${b.start}`, { type: 'block', id: b.id, day }, 300, at);
+      }
     }
   }
 

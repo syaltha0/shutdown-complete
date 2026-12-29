@@ -1,11 +1,11 @@
 import { isActive, plannedAmong } from '../lib/tasks';
 import { useEffect, useMemo, useRef } from 'react';
 import { useSettings } from '../App';
-import { clock, clockText, duration, nowMinutes, today } from '../lib/dates';
+import { addDays, clock, clockText, duration, getDayStart, nowMinutes, today } from '../lib/dates';
 import { chime, settingsFocus, startFocus } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import { activeColumn, emptyDay, emptyInbox, type DayDoc, type InboxDoc } from '../lib/model';
-import { addDays } from '../lib/dates';
+import { placeRepeats } from '../lib/repeat';
 import { quietNow, showNotification } from '../lib/pwa';
 import { useDoc } from '../lib/useDoc';
 import { sendPushWords, usePush } from '../lib/push';
@@ -22,11 +22,14 @@ export function BlockReminders() {
   const r = settings.reminders;
   // the words of the server's notifications follow the app's language
   useEffect(() => { if (push) void sendPushWords(T); }, [push, T, settings.timeFormat]);
-  const { value: day } = useDoc<DayDoc>(`day:${today()}`, emptyDay);
+  const date = today();
+  const { value: day } = useDoc<DayDoc>(`day:${date}`, emptyDay);
+  const ahead = push === false && (r?.before ?? 0) > 0;
+  const tomorrow = addDays(date, 1);
+  const { value: next } = useDoc<DayDoc>(`day:${ahead ? tomorrow : date}`, emptyDay);
   // what has been announced, so a reload or a second render does not announce it again
   const said = useRef<Set<string>>(new Set(readSaid()));
   const { value: inbox } = useDoc<InboxDoc>('inbox', emptyInbox);
-  const date = today();
   const closed = !!settings.quietAfterShutdown && !!day?.shutdown?.done;
   // Wait for today's tasks before announcing a list item: its copy on the day may already be done.
   const tasks = useMemo(() => {
@@ -36,7 +39,6 @@ export function BlockReminders() {
   }, [day, closed, inbox, date]);
 
   useEffect(() => {
-    const tomorrow = addDays(date, 1);
     for (const { item: x, day } of tasks) {
       if (x.due !== date && x.due !== tomorrow) continue;
       const key = `${date}:due:${x.id}`;
@@ -45,7 +47,7 @@ export function BlockReminders() {
       showNotification(x.text, x.due === date ? T.dueToday : T.dueTomorrow, taskUrl(x.id, day), `task-${x.id}`);
     }
     writeSaid([...said.current]);
-  }, [tasks, date, T]);
+  }, [tasks, date, tomorrow, T]);
 
   // A task's own reminder: a subscribed device gets it from the server.
   useEffect(() => {
@@ -73,10 +75,20 @@ export function BlockReminders() {
 
   useEffect(() => {
     if (!day || !r || (r.before == null && !r.autoFocus)) return;
-    const blocks = activeColumn(day).blocks;
+    const blocksOf = (plan: DayDoc, d: string) =>
+      activeColumn(placeRepeats(plan, d, settings.schedule, settings.exceptions) ?? plan).blocks;
+    const blocks = blocksOf(day, date).map((block) => ({ block, date }));
+    if (ahead && next) {
+      for (const block of blocksOf(next, tomorrow)) {
+        if (block.start >= getDayStart() && block.start < getDayStart() + (r.before ?? 0)) blocks.push({ block, date: tomorrow });
+      }
+    }
     const tick = () => {
-      const now = nowMinutes(), d = today();
-      for (const b of blocks) {
+      // The shell reloads the documents on a new planning day. Never reuse yesterday's blocks meanwhile.
+      if (today() !== date) return;
+      const minute = nowMinutes();
+      for (const { block: b, date: d } of blocks) {
+        const now = d === tomorrow ? minute - 1440 : minute;
         if (!closed && r.before != null && push === false) {
           const at = b.start - r.before, key = `${d}:${b.id}:${b.start}:n`;
           if (now >= at && now < b.start + 5 && !said.current.has(key)) {
@@ -86,7 +98,7 @@ export function BlockReminders() {
             if (settingsFocus(settings).sound && !quietNow()) chime(settingsFocus(settings));
           }
         }
-        if (r.autoFocus && b.kind === 'deep') {
+        if (d === date && r.autoFocus && b.kind === 'deep') {
           const key = `${d}:${b.id}:${b.start}:f`;
           if (now >= b.start && now < Math.min(b.end, b.start + 5) && !said.current.has(key)) {
             said.current.add(key);
@@ -99,7 +111,7 @@ export function BlockReminders() {
     tick();
     const t = window.setInterval(tick, 20_000);
     return () => window.clearInterval(t);
-  }, [day, closed, r, settings, T, push]);
+  }, [day, date, next, tomorrow, ahead, closed, r, settings, T, push]);
 
   return null;
 }
