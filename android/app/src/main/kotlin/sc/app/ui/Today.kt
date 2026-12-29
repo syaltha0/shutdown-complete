@@ -846,7 +846,8 @@ fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
 /** Tasks of the lists put on a day: a one-off one moves there, a repeating one is copied and comes back on its date. */
 fun putOnDay(ui: Ui, tasks: List<JsonObject>, date: String): List<JsonObject> {
     val copies = tasks.map(::forDay)
-    ui.repo.editDay(date) { d -> d.with("tasks" to d.rows("tasks") + copies) }
+    // a repeating task that is on the day already is not put there a second time
+    ui.repo.editDay(date) { d -> d.with("tasks" to d.rows("tasks") + copies.filterIndexed { i, _ -> !plannedAmong(d.rows("tasks"), tasks[i]) }) }
     val gone = tasks.filter { it.child("repeat") == null }.map { it.id }.toSet()
     ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items").filter { it.id !in gone }) }
     return copies

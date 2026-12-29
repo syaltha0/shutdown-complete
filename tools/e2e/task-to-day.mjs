@@ -37,5 +37,15 @@ try {
   await p.waitForTimeout(1500);
   await p.locator('nav a[href^="/tasks"]').first().click();
   await p.locator('.tk-row', { hasText: 'Water plants' }).getByText(/20 Jan/).waitFor();
+
+  // planned twice for one day, it is there once
+  await api.put('day:2027-01-14', { columns: [{ from: null, closedAt: null, blocks: [] }], tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} } });
+  for (let i = 0; i < 2; i++) {
+    await p.goto(server.url + '/tasks/all');
+    await p.locator('.tk-row', { hasText: 'Water plants' }).locator('.tk-open').click({ modifiers: ['Control'] });
+    await p.getByRole('button', { name: 'Plan tomorrow', exact: true }).click();
+    await p.waitForTimeout(1500);
+  }
+  assert.equal((await api.get('day:2027-01-14')).value.tasks.length, 1);
   console.log('PASS task to day');
 } finally { await browser.close(); server.stop(); }

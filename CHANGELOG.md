@@ -128,6 +128,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A name that is one long word, such as a pasted address, breaks into lines instead of
+  pushing Metrics, the review, the year and other pages wider than the window.
+- A repeating task planned twice for the same day is put there once. In the app too.
 - A repeating task that was put on a day and is given back to the lists, laid aside, let go
   or put off at the shutdown or the next morning no longer leaves a second, plain task in
   the lists. Letting one go moves it to its next date without counting it as done. In the

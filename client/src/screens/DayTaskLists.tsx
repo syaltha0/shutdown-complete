@@ -30,9 +30,14 @@ export async function toDay(items: Item[], date: string, T?: import('../lib/word
   if(T){const candidates=items.filter(t=>postponed(t, { due: date }));if(candidates.length){const r=await decideMoves(candidates,T);if(!r)return [];await updateKey<InboxDoc>('inbox',emptyInbox,b=>({...trashTasks(b,r.deleted.map(t=>t.id)),items:b.items.map(t=>r.back.find(x=>x.id===t.id)??t)}));items=[...items.filter(t=>!candidates.includes(t)),...r.moving];}}
 
   const copies = items.map(forDay);
-  await updateKey<DayDoc>(`day:${date}`, emptyDay, (d) => ({ ...d, tasks: [...d.tasks, ...copies] }));
+  let ids: string[] = [];
+  // a repeating task that is on the day already is not put there a second time
+  await updateKey<DayDoc>(`day:${date}`, emptyDay, (d) => {
+    ids = copies.map((c, i) => (plannedAmong(d.tasks, items[i]) ? d.tasks.find((x) => x.plannedRepeat?.id === items[i].id)! : c).id);
+    return { ...d, tasks: [...d.tasks, ...copies.filter((c) => ids.includes(c.id))] };
+  });
   await updateKey<InboxDoc>('inbox', emptyInbox, (b) => takeOut(b, items.map((x) => x.id)));
-  return copies.map((c) => c.id);
+  return ids;
 }
 
 const takeOut = (b: InboxDoc, ids: string[]): InboxDoc => ({
