@@ -333,3 +333,10 @@ dialog.overlay-surface.confirm-dialog .overlay-footer .btn { min-height: 38px; p
   .check-row .grip { margin-right: -4px; }
   .week-cal-dayhead a { min-block-size: 24px; }
 }
+
+/* A name can be one long word, most often a pasted address: it breaks where it must instead of pushing the page wide. */
+main :is(.title-row .sub, .title-row h1, .wr-list span, .chart-head h2, .routine-steps-line li, .hv-next, .kpi-label, .carry span,
+  .open-loop label span, .tk-pick, .cd-hero, .cd-row, .year-intention, .year-link, .goal-ifthen-text, .panel > header h2) { overflow-wrap: anywhere; min-width: 0; }
+main :is(.goal-row-notes, .goal-ifthen, .title-row > div, .year-plan, .wr-list li, .hv-summary > *, .chart-head > *, .kpi, .carry, .open-loop) { min-width: 0; max-width: 100%; }
+main .metric-controls .segmented button { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+main .tk-pick select { max-width: 100%; }
