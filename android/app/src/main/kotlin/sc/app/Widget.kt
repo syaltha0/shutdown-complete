@@ -89,7 +89,7 @@ class PlanWidget : GlanceAppWidget() {
             val day = planner.day(planner.today)
             val now = minuteOf(LocalDateTime.now(), planner.today)
             val blocks = activeBlocks(day).filter { (it.int("end") ?: 0) > now }
-            val tasks = day.rows("tasks").filter(::isActive).map { it to "day" } + planner.inbox.rows("items").filter { featureOn(planner.settings, "inbox") && inView(it, "today", planner.inbox.rows("items"), planner.today) }.map { it to "inbox" }
+            val tasks = day.rows("tasks").filter(::isActive).map { it to "day" } + planner.inbox.rows("items").filter { featureOn(planner.settings, "inbox") && inView(it, "today", planner.inbox.rows("items"), planner.today) && !plannedAmong(day.rows("tasks"), it) }.map { it to "inbox" }
             val shownBlocks = blocks.take(if (tasks.isEmpty()) rows else maxOf(1, rows / 2))
             shownBlocks.forEach { BlockLine(context, it, now) }
             tasks.take(maxOf(0, rows - shownBlocks.size)).forEach { (t, list) ->

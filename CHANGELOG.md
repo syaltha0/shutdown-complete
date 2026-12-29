@@ -128,6 +128,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A repeating task that is already on the day stands once in the Android widget and on the
+  app's Overview, and is not counted again among what waits in the inbox.
 - In the Android app a repeating task ticked on a day shows its next date in the lists at
   once, and the other plans that hold the same to-do follow a tick at once, not after up
   to a minute.

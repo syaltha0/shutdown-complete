@@ -178,7 +178,7 @@ private fun hides(o: JsonObject, part: String) = part in o.strings("hide")
     val today = ui.today
     val day = ui.planner.day(today)
     val own = day.rows("tasks").filter { !it.flag("cancelled") }
-    val listed = if (ui.on("inbox") && !hides(o, "inbox")) ui.planner.inbox.rows("items").let { l -> l.filter { inView(it, "today", l, today) } } else emptyList()
+    val listed = if (ui.on("inbox") && !hides(o, "inbox")) ui.planner.inbox.rows("items").let { l -> l.filter { inView(it, "today", l, today) && !plannedAmong(day.rows("tasks"), it) } } else emptyList()
     val open = own.filter { !it.flag("done") }
     val done = own.size - open.size
     Card(title = stringResource(R.string.w_bento_today), trailing = if (own.isEmpty()) null else "$done/${own.size}") {
