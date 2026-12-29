@@ -120,6 +120,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Cancelled tasks stay cancelled when a list is imported from CSV. A task with
+  only a start date keeps that date and its repeat on both web and Android.
 - A list downloaded as CSV keeps the repeat, the start and the reminder of its tasks,
   and brings them back when it is imported again. In the app too.
 - The overview counts the days your weekly schedule plans among the planned days of the

@@ -105,13 +105,14 @@ fun readTasks(text: String, source: String, file: String, completed: Boolean, to
         if (todoist) { if (due == null && raw.isNotEmpty()) typedDate(raw, today)?.let { due = it.str("due"); time = it.str("dueTime"); repeat = it.child("repeat") } }
         else {
             if (get("Is All Day").lowercase() == "true") time = null
-            start = dated(get("Start Date"), zone).first?.takeIf { it < (due ?: "") }
-            if (due != null) ruleOf(rule)?.let { repeat = it; rule = "" }
+            start = dated(get("Start Date"), zone).first?.takeIf { due == null || it < due }
+            if (due != null || start != null) ruleOf(rule)?.let { repeat = it; rule = "" }
             // the first of its reminders, when it is minutes, hours or days before
             if (time != null) remind = REMINDER.find(get("Reminder"))?.groups?.let { g -> listOf(1440, 60, 1).withIndex().sumOf { (i, minutes) -> (g[i + 1]?.value?.toInt() ?: 0) * minutes } }
         }
         val p = get(if (todoist) "PRIORITY" else "Priority")
         val item = obj("id" to "$identity:$i", "text" to title, "done" to done, "due" to due, "dueTime" to time, "start" to start, "remind" to remind, "repeat" to repeat.takeIf { !done },
+            "cancelled" to true.takeIf { !todoist && get("Status") == "-1" },
             "priority" to (if (todoist) mapOf("1" to 1, "2" to 5, "3" to 9) else mapOf("5" to 1, "3" to 5, "1" to 9))[p],
             "notes" to listOf(get(if (todoist) "DESCRIPTION" else "Content"), rule, if (due == null) raw else "", get("DEADLINE")).filter { it.isNotEmpty() }.joinToString("\n"),
             "tags" to (listOf(section) + get("Tags").split(',').map { it.trim() }).filter { it.isNotEmpty() })
@@ -134,7 +135,7 @@ fun tasksCsv(items: List<JsonObject>, list: String): String = csv(listOf(listOf(
     val time = t.str("dueTime")
     listOf("", list, t.str("text"), t.strings("tags").joinToString(", "), (listOfNotNull(t.str("notes")) + t.rows("steps").map { (if (it.flag("done")) "- [x] " else "- [ ] ") + it.str("text") }).joinToString("\n"),
         t.str("start"), t.str("due")?.let { d -> "${d}T${time ?: "00:00"}:00" }, t.int("remind")?.takeIf { time != null }?.let { if (it == 0) "TRIGGER:PT0S" else "TRIGGER:-PT${it}M" }, t.child("repeat")?.let(::ruleText),
-        when (t.int("priority")) { 1 -> 5; 5 -> 3; 9 -> 1; else -> 0 }, if (t.flag("done")) 2 else 0, t.str("created"), t.str("doneAt"), ZoneId.systemDefault().id, if (time == null) "true" else "false")
+        when (t.int("priority")) { 1 -> 5; 5 -> 3; 9 -> 1; else -> 0 }, when { t.flag("cancelled") -> -1; t.flag("done") -> 2; else -> 0 }, t.str("created"), t.str("doneAt"), ZoneId.systemDefault().id, if (time == null) "true" else "false")
 })
 
 /** The lists with the file's tasks in them; what came in from the same file before stays as it is. */

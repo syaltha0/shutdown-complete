@@ -61,8 +61,11 @@ class ImportTest {
             obj("id" to "1", "text" to "Gym", "done" to false, "due" to "2026-12-29", "dueTime" to "18:30", "remind" to 90, "start" to "2026-12-28", "repeat" to obj("every" to 2, "unit" to "week", "days" to listOf(1, 3), "until" to "2027-03-01")),
             obj("id" to "2", "text" to "Rent", "done" to false, "due" to "2027-01-31", "repeat" to obj("every" to 1, "unit" to "month", "monthDay" to 31, "count" to 4)),
             obj("id" to "3", "text" to "Call", "done" to false, "due" to "2026-12-30", "dueTime" to "09:00", "remind" to 0, "priority" to 1),
+            obj("id" to "4", "text" to "Prepare", "done" to false, "start" to "2027-03-01", "repeat" to obj("every" to 2, "unit" to "day")),
+            obj("id" to "5", "text" to "Trip", "done" to false, "cancelled" to true, "due" to "2027-01-01", "dueTime" to "09:00", "remind" to 15),
         )
         val back = readTasks(tasksCsv(tasks, "Home"), "ticktick", "x.csv", false).tasks.map { it.second }
-        for ((a, b) in tasks.zip(back)) for (k in listOf("text", "due", "dueTime", "remind", "start", "repeat", "priority")) assertEquals("${a.str("text")} $k", a[k], b[k])
+        assertEquals(tasks.size, back.size)
+        for ((a, b) in tasks.zip(back)) for (k in listOf("text", "cancelled", "due", "dueTime", "remind", "start", "repeat", "priority")) assertEquals("${a.str("text")} $k", a[k], b[k])
     }
 }

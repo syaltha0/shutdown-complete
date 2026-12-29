@@ -61,7 +61,15 @@ test('a list downloaded here comes back with its repeats, starts and reminders',
     { id: '2', text: 'Rent', done: false, due: '2027-01-31', repeat: { every: 1, unit: 'month', monthDay: 31, count: 4 } },
     { id: '3', text: 'Call', done: false, due: '2026-12-30', dueTime: '09:00', remind: 0, priority: 1 },
     { id: '4', text: 'Someday', done: false },
+    { id: '5', text: 'Prepare', done: false, start: '2027-03-01', repeat: { every: 2, unit: 'day' } },
+    { id: '6', text: 'Trip', done: false, cancelled: true, due: '2027-01-01', dueTime: '09:00', remind: 15 },
   ];
   const back = parseImport(tasksCsv(tasks, 'Home'), 'ticktick', 'x').tasks;
-  for (const [i, t] of tasks.entries()) for (const k of ['text', 'due', 'dueTime', 'remind', 'start', 'repeat', 'priority']) assert.deepEqual(back[i][k], t[k], `${t.text} ${k}`);
+  assert.equal(back.length, tasks.length);
+  for (const [i, t] of tasks.entries()) for (const k of ['text', 'cancelled', 'due', 'dueTime', 'remind', 'start', 'repeat', 'priority']) assert.deepEqual(back[i][k], t[k], `${t.text} ${k}`);
+});
+
+test('TickTick tags from a phone have no leading spaces or empty entries', () => {
+  const [t] = parseImport('Title,Status,Tags\nTrip,0,"family, travel, , plans"', 'ticktick', 'x').tasks;
+  assert.deepEqual(t.tags, ['family', 'travel', 'plans']);
 });

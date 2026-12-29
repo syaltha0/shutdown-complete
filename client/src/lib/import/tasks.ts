@@ -76,6 +76,7 @@ export function parseImport(text: string, source: Source, name: string, complete
     if (source === 'todoist' && get('TYPE') !== 'task') { skipped.push({ row: i + 1, reason: 'unsupported' }); continue; }
     if (source === 'todoist' && Number(get('INDENT') || 1) <= 1) parent = undefined;
     const done = source === 'ticktick' ? get('Status') === '2' : /^(1|true|2)$/i.test(get('COMPLETED'));
+    const cancelled = source === 'ticktick' && get('Status') === '-1';
     if (!completed && done) { skipped.push({ row: i + 1, reason: 'completed' }); continue; }
     if (!title) { skipped.push({ row: i + 1, reason: 'empty' }); continue; }
     const rawDate = get(source === 'todoist' ? 'DATE' : 'Due Date');
@@ -85,8 +86,9 @@ export function parseImport(text: string, source: Source, name: string, complete
     let rule = get('Repeat');
     if (source === 'ticktick') {
       if (get('Is All Day').toLowerCase() === 'true') delete parsedDate.dueTime;
-      const start = date(get('Start Date'), zone).due, repeat = parsedDate.due ? ruleOf(rule) : null;
-      if (start && parsedDate.due && start < parsedDate.due) parsedDate.start = start;
+      const start = date(get('Start Date'), zone).due;
+      if (start && (!parsedDate.due || start < parsedDate.due)) parsedDate.start = start;
+      const repeat = parsedDate.due || parsedDate.start ? ruleOf(rule) : null;
       if (repeat) { parsedDate.repeat = repeat; rule = ''; }
       // the first of its reminders, when it is minutes, hours or days before
       const m = /TRIGGER:(?:-?PT0S|-P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:0S)?)?)(?=$|[\s,;])/.exec(get('Reminder'));
@@ -97,7 +99,7 @@ export function parseImport(text: string, source: Source, name: string, complete
     // Todoist's 4 and TickTick's 0 are what a task has when no priority was given
     const priority = (source === 'todoist' ? { 1: 1, 2: 5, 3: 9 } : { 5: 1, 3: 5, 1: 9 } as Record<string, number>)[p as '1'] as Item['priority'];
     const notes = [get(source === 'todoist' ? 'DESCRIPTION' : 'Content'), rule, !parsedDate.due ? rawDate : '', get('DEADLINE')].filter(Boolean).join('\n');
-    const item: Parsed['tasks'][number] = { id: String(i), text: title, done, ...parsedDate, ...(priority ? { priority } : {}), notes, tags: [section, ...get('Tags').split(',')].filter(Boolean), listName: get(source === 'todoist' ? 'PROJECT' : 'List Name') || name.replace(/\.csv$/i, '') };
+    const item: Parsed['tasks'][number] = { id: String(i), text: title, done, ...(cancelled ? { cancelled } : {}), ...parsedDate, ...(priority ? { priority } : {}), notes, tags: [section, ...get('Tags').split(',').map((tag) => tag.trim())].filter(Boolean), listName: get(source === 'todoist' ? 'PROJECT' : 'List Name') || name.replace(/\.csv$/i, '') };
     if (source === 'todoist' && Number(get('INDENT')) > 1 && parent) { (parent.steps ??= []).push(item); }
     else { tasks.push(item); parent = item; }
   }
