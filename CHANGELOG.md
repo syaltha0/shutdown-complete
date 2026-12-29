@@ -120,6 +120,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- On Android, tapping a reminder opens the task or the block's day, even for a
+  reminder that arrives the day before.
 - Completing a long-overdue repeating task now moves it to the first remaining
   date, even if thousands of occurrences have passed.
 - Server and Android reminders follow tasks moved to a day, even when the plan,

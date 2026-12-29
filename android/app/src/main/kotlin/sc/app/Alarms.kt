@@ -164,11 +164,15 @@ object Notify {
 
     fun allowed(context: Context) = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    private fun open(context: Context, screen: String): PendingIntent = PendingIntent.getActivity(context, screen.hashCode(),
-        Intent(context, MainActivity::class.java).setAction(MainActivity.OPEN + screen).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun open(context: Context, screen: String, taskId: String? = null): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).setAction(MainActivity.OPEN + screen).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        // Extras alone do not distinguish two pending intents. Keep each task's tap bound to its own id.
+        if (taskId != null) intent.data = android.net.Uri.Builder().scheme("sc").authority("task").appendPath(taskId).build()
+        return PendingIntent.getActivity(context, screen.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
 
-    private fun build(context: Context, channel: String, title: String, text: String?, screen: String) = NotificationCompat.Builder(context, channel)
-        .setSmallIcon(R.drawable.ic_mark).setContentTitle(title).setContentText(text).setContentIntent(open(context, screen)).setAutoCancel(true)
+    private fun build(context: Context, channel: String, title: String, text: String?, screen: String, taskId: String? = null) = NotificationCompat.Builder(context, channel)
+        .setSmallIcon(R.drawable.ic_mark).setContentTitle(title).setContentText(text).setContentIntent(open(context, screen, taskId)).setAutoCancel(true)
 
     private fun post(context: Context, id: Int, n: Notification, tag: String? = null) {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
@@ -234,7 +238,18 @@ object Notify {
             Remind.Break -> r.end?.let { context.getString(R.string.break_now, it) }
             Remind.AutoFocus -> null
         }
-        val screen = when (r.kind) { Remind.Habit -> "habits"; Remind.Evening -> "shutdown"; Remind.Task -> "inbox"; Remind.Routine -> "routines"; Remind.Bills -> "bills"; Remind.Break -> "focus"; else -> "today" }
-        post(context, 3, build(context, REMINDERS, title, text, screen).setCategory(NotificationCompat.CATEGORY_REMINDER).build(), tag = r.id)
+        post(context, 3, build(context, REMINDERS, title, text, r.screen(), r.taskId)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER).build(), tag = r.id)
     }
+}
+
+internal fun Reminder.screen(): String = when (kind) {
+    Remind.Habit -> "habits"
+    Remind.Evening -> "shutdown"
+    Remind.Task -> plan?.let { "day/$it" } ?: "inbox"
+    Remind.Block -> plan?.let { "day/$it" } ?: "today"
+    Remind.Routine -> "routines"
+    Remind.Bills -> "bills"
+    Remind.Break -> "focus"
+    else -> "today"
 }

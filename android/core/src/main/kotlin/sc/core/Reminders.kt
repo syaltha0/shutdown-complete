@@ -72,7 +72,7 @@ private fun remindersOf(date: String, settings: JsonObject, get: (String) -> Doc
     settings.child("reminders")?.int("before")?.takeIf { it in 0..1440 }?.let { before ->
         for (b in activeBlocks(day)) {
             val start = b.int("start") ?: continue
-            out += Reminder(zero.plusMinutes((start - before).toLong()), Remind.Block, "$date:${b.id}:$start", b.str("label").orEmpty(), start, b.int("end"))
+            out += Reminder(zero.plusMinutes((start - before).toLong()), Remind.Block, "$date:${b.id}:$start", b.str("label").orEmpty(), start, b.int("end"), plan = date)
         }
     }
     if (featureOn(settings, "habits")) for (h in settings.rows("metrics")) {

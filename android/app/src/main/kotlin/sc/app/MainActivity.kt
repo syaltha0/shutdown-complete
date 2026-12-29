@@ -82,7 +82,10 @@ class MainActivity : ComponentActivity() {
         val action = intent.action.orEmpty()
         if (action == Intent.ACTION_SEND) request = "add" to listOfNotNull(intent.getStringExtra(Intent.EXTRA_SUBJECT), intent.getStringExtra(Intent.EXTRA_TEXT)).distinct().joinToString(" ").replace(Regex("\\s+"), " ").take(500)
         else if (action == Intent.ACTION_VIEW) intent.data?.getQueryParameter("code")?.let { code = it }
-        else if (action.startsWith(OPEN)) request = action.removePrefix(OPEN) to ""
+        else if (action.startsWith(OPEN)) {
+            val taskId = intent.data?.takeIf { it.scheme == "sc" && it.authority == "task" }?.lastPathSegment
+            request = action.removePrefix(OPEN) to taskId.orEmpty()
+        }
     }
 
     companion object { const val OPEN = "sc.app.OPEN." }
@@ -92,6 +95,7 @@ class MainActivity : ComponentActivity() {
     if (!planner.available) return Surface(Modifier.fillMaxSize(), color = ink.ground) { Login(repo, planner.expired, code, onCode) }
     val s = planner.settings
     val nav = rememberSaveable(saver = Nav.Saver) { Nav(listOf(if (s.str("startScreen") == "day") "day" else "home")) }
+    var reminderTask by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
     var more by remember { mutableStateOf(false) }
     var toured by remember { mutableStateOf(Look.said("tour")) }
@@ -101,6 +105,7 @@ class MainActivity : ComponentActivity() {
 
     LaunchedEffect(request) {
         val (where, text) = request ?: return@LaunchedEffect
+        reminderTask = text.takeIf { it.isNotEmpty() && (where == "inbox" || where.startsWith("day/")) }
         when (where) { "add" -> adding = text; "today" -> nav.tab("day"); "tasks" -> nav.tab("inbox"); else -> if (Place.of(where) != null) nav.tab(where) }
         onTaken()
     }
@@ -143,6 +148,22 @@ class MainActivity : ComponentActivity() {
         } }
     }
     if (more) MoreSheet(ui, nav) { more = false }
+    reminderTask?.let { id ->
+        val plan = nav.route.takeIf { it.startsWith("day/") }?.drop(4)
+        val tasks = when {
+            plan != null -> planner.doc("day:$plan")?.rows("tasks")
+            nav.route == "inbox" && ui.on("inbox") -> planner.inbox.rows("items")
+            else -> null
+        }
+        val task = tasks?.find { it.id == id }
+        key(nav.route, id) {
+            when {
+                task == null -> LaunchedEffect(Unit) { reminderTask = null }
+                plan != null -> DayTaskSheet(ui, plan, task) { reminderTask = null }
+                else -> TaskSheet(ui, task) { reminderTask = null }
+            }
+        }
+    }
     // once, after a first setup
     if (s.str("setupAt") == ui.today && !toured) TourSheet { Look.say("tour"); toured = true }
     adding?.let { text -> Sheet({ adding = null }, stringResource(R.string.add_task)) { QuickAdd(ui, initial = text, focus = true) { adding = null } } }

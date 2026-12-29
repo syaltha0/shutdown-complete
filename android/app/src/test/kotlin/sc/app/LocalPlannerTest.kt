@@ -13,6 +13,13 @@ class LocalPlannerTest {
         "settings" to Entry(settings), "day:$date" to Entry(day), "inbox" to Entry(obj("items" to listOf(obj("text" to "Buy paper", "notes" to "Recycled")))),
         "bills" to Entry(obj("items" to listOf(obj("name" to "Rent")))), "week:2026-W52" to Entry(obj("items" to emptyList<Any>(), "todos" to listOf(obj("text" to "Call the bank"))))))
 
+    @Test fun tappingAReminderReturnsToItsSource() {
+        val reminder = Reminder(java.time.LocalDateTime.parse("2026-12-25T10:00"), Remind.Task, "task:1", date = "2026-12-28", taskId = "a/b")
+        assertEquals("inbox", reminder.screen())
+        assertEquals("day/2026-12-27", reminder.copy(plan = "2026-12-27").screen())
+        assertEquals("day/2026-12-26", reminder.copy(kind = Remind.Block, plan = "2026-12-26").screen())
+    }
+
     @Test fun availableWithoutASessionOrOutgoingChanges() {
         assertTrue(planner.available)
         assertFalse(planner.signedIn)

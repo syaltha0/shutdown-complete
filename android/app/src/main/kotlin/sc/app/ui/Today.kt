@@ -814,17 +814,19 @@ fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
         ui.repo.editDay(date) { removeTask(it, t.id) }
         ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items") + back, "trash" to b.rows("trash") + gone.map { obj("item" to it, "deletedAt" to iso(System.currentTimeMillis())) }) }
     } }
-    day.rows("tasks").find { it.id == open }?.let { t ->
-        fun change(f: JsonObject.() -> JsonObject) = ui.repo.editDay(date) { d -> changeTask(d, "tasks", t.id, f) }
-        Sheet({ open = null }, stringResource(R.string.edit_task)) {
-            var words by remember(t.id) { mutableStateOf(t.str("text").orEmpty()) }
-            Field(words, { words = it.replace("\n", " "); if (words.isNotBlank()) change { with("text" to words.trim()) } }, stringResource(R.string.task))
-            Column { Small(stringResource(R.string.estimate), Modifier.padding(bottom = 4.dp)); EstimateChips(t.int("estimate")) { m -> change { with("estimate" to m) } } }
-            StepsEditor(t.rows("steps")) { next -> change { with("steps" to next.ifEmpty { null }) } }
-            PartOfField(ui, "day:$date", t, ::change)
-            Column { Small(stringResource(R.string.note), Modifier.padding(bottom = 4.dp)); Notes(t.str("notes").orEmpty(), { n -> change { with("notes" to n.ifBlank { null }) } }, stringResource(R.string.w_tkNotesPh), lines = 2) }
-            t.child("card")?.let { c -> Secondary(stringResource(R.string.w_linkCard), { open = null; ui.go(c.str("project").orEmpty().let { p -> if (p.startsWith("t:")) "team/${p.drop(2)}" else "project/${p.drop(2)}" } + "/${c.str("board")}/${c.str("card")}") }) }
-        }
+    day.rows("tasks").find { it.id == open }?.let { t -> DayTaskSheet(ui, date, t) { open = null } }
+}
+
+@Composable internal fun DayTaskSheet(ui: Ui, date: String, t: JsonObject, onClose: () -> Unit) {
+    fun change(f: JsonObject.() -> JsonObject) = ui.repo.editDay(date) { d -> changeTask(d, "tasks", t.id, f) }
+    Sheet(onClose, stringResource(R.string.edit_task)) {
+        var words by remember(t.id) { mutableStateOf(t.str("text").orEmpty()) }
+        Field(words, { words = it.replace("\n", " "); if (words.isNotBlank()) change { with("text" to words.trim()) } }, stringResource(R.string.task))
+        Column { Small(stringResource(R.string.estimate), Modifier.padding(bottom = 4.dp)); EstimateChips(t.int("estimate")) { m -> change { with("estimate" to m) } } }
+        StepsEditor(t.rows("steps")) { next -> change { with("steps" to next.ifEmpty { null }) } }
+        PartOfField(ui, "day:$date", t, ::change)
+        Column { Small(stringResource(R.string.note), Modifier.padding(bottom = 4.dp)); Notes(t.str("notes").orEmpty(), { n -> change { with("notes" to n.ifBlank { null }) } }, stringResource(R.string.w_tkNotesPh), lines = 2) }
+        t.child("card")?.let { c -> Secondary(stringResource(R.string.w_linkCard), { onClose(); ui.go(c.str("project").orEmpty().let { p -> if (p.startsWith("t:")) "team/${p.drop(2)}" else "project/${p.drop(2)}" } + "/${c.str("board")}/${c.str("card")}") }) }
     }
 }
 

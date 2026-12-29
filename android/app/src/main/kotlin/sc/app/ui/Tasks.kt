@@ -316,7 +316,7 @@ private val PRESETS = listOf(
 )
 
 /** One task in full. Every change is kept at once, so an edit made elsewhere meanwhile stays. */
-@Composable private fun TaskSheet(ui: Ui, t: JsonObject, onClose: () -> Unit) {
+@Composable internal fun TaskSheet(ui: Ui, t: JsonObject, onClose: () -> Unit) {
     val context = LocalContext.current
     val today = ui.today
     val items = ui.planner.inbox.rows("items")
