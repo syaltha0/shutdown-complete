@@ -7,6 +7,7 @@ import type { Kind } from './model';
 // own few calendar helpers (dates.ts needs the browser) so the unit tests can run it as it is.
 
 import { foldSearch as fold } from '../../../server/src/search-text.mjs';
+import { monthNamed, weekdayNamed } from './dateWords.ts';
 
 export type Level = 'day' | 'week' | 'month' | 'quarter' | 'year';
 export interface GoTarget { level: Level; id: string; path: string }
@@ -41,17 +42,9 @@ function tokens(input: string): Tok[] {
   return [...input.matchAll(/\S+/gu)].map((m) => ({ raw: m[0], f: fold(m[0]), end: (m.index ?? 0) + m[0].length }));
 }
 
-const WEEKDAYS = ['pazar', 'pazartesi', 'sali', 'carsamba', 'persembe', 'cuma', 'cumartesi'];
-const WEEKDAYS_EN = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-const MONTHS = [
-  ['ocak', 'oca', 'january', 'jan'], ['subat', 'sub', 'february', 'feb'], ['mart', 'mar', 'march'], ['nisan', 'nis', 'april', 'apr'],
-  ['mayis', 'may'], ['haziran', 'haz', 'june', 'jun'], ['temmuz', 'tem', 'july', 'jul'], ['agustos', 'agu', 'august', 'aug'],
-  ['eylul', 'eyl', 'september', 'sept', 'sep'], ['ekim', 'eki', 'october', 'oct'], ['kasim', 'kas', 'november', 'nov'], ['aralik', 'ara', 'december', 'dec'],
-];
 // Short Turkish forms are ordinary words ("ara" = pause, "sub"…): they name a month only beside a day number.
 const STANDALONE_MONTH = new Set(['ocak', 'subat', 'mart', 'nisan', 'mayis', 'haziran', 'temmuz', 'agustos', 'eylul', 'ekim', 'kasim', 'aralik',
   'january', 'jan', 'february', 'feb', 'march', 'mar', 'april', 'apr', 'may', 'june', 'jun', 'july', 'jul', 'august', 'aug', 'september', 'sept', 'sep', 'october', 'oct', 'november', 'nov', 'december', 'dec']);
-const monthIndex = (w: string) => MONTHS.findIndex((names) => names.includes(w.replace(/\.$/, '')));
 const validYear = (n: number) => n >= 1900 && n <= 2199;
 
 function validDay(y: number, m: number, d: number): string | null {
@@ -80,21 +73,21 @@ function dayAt(t: Tok[], i: number, base: string): { date: string; n: number } |
   if (['yarin', 'tomorrow'].includes(w)) return { date: addDays(base, 1), n: 1 };
   if (['dun', 'yesterday'].includes(w)) return { date: addDays(base, -1), n: 1 };
   const skip = ['next', 'gelecek'].includes(w) ? 1 : 0, name = t[i + skip]?.f ?? '';
-  let wd = WEEKDAYS.indexOf(name); if (wd < 0) wd = WEEKDAYS_EN.indexOf(name);
-  if (wd >= 0) return { date: addDays(base, (wd - dateOf(base).getDay() + 7) % 7 || 7), n: skip + 1 };
+  const wd = weekdayNamed(name);
+  if (wd >= 0) return { date: addDays(base, (wd + 1 - dateOf(base).getDay() + 7) % 7 || 7), n: skip + 1 };
   const full = w.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (full) { const date = validDay(+full[1], +full[2], +full[3]); return date ? { date, n: 1 } : null; }
   const dm = w.match(/^(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?$/);
   if (dm) { const date = dm[3] ? validDay(+dm[3], +dm[2], +dm[1]) : nearestDay(base, +dm[2], +dm[1]); return date ? { date, n: 1 } : null; }
   const dayFirst = w.match(/^(\d{1,2})\.?$/);
   if (dayFirst && t[i + 1]) {
-    const m = monthIndex(t[i + 1].f);
+    const m = monthNamed(t[i + 1].f);
     if (m < 0) return null;
     const year = t[i + 2]?.f.match(/^\d{4}$/) ? +t[i + 2].f : null;
     const date = year ? validDay(year, m + 1, +dayFirst[1]) : nearestDay(base, m + 1, +dayFirst[1]);
     return date ? { date, n: year ? 3 : 2 } : null;
   }
-  const m = monthIndex(w);
+  const m = monthNamed(w);
   if (m >= 0 && t[i + 1]?.f.match(/^\d{1,2}\.?$/)) {
     const year = t[i + 2]?.f.match(/^\d{4}$/) ? +t[i + 2].f : null;
     const n = parseInt(t[i + 1].f, 10), date = year ? validDay(year, m + 1, n) : nearestDay(base, m + 1, n);
@@ -155,7 +148,7 @@ export function parseGo(input: string, base: string, start: 1 | 0 | 6 = 1): GoTa
   // a month (name or 2026-11), with an optional year
   if (/^\d{4}-\d{2}$/.test(f[0]) && t.length === 1) return monthTarget(+f[0].slice(0, 4), +f[0].slice(5));
   if (f.length <= 2 && STANDALONE_MONTH.has(f[0].replace(/\.$/, '')) && (f.length === 1 || year(f[1]))) {
-    const n = monthIndex(f[0]) + 1, y = year(f[1]);
+    const n = monthNamed(f[0]) + 1, y = year(f[1]);
     return y ? monthTarget(y, n) : nearest(base, (x) => monthTarget(x, n), (g) => `${g.id}-15`);
   }
 

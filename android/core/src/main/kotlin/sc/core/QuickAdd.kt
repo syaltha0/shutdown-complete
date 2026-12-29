@@ -1,6 +1,8 @@
 package sc.core
 
 import kotlinx.serialization.json.JsonObject
+import java.text.Normalizer
+import java.time.LocalDate
 import java.util.Locale
 
 // The task line, read as the web client reads it (client/src/lib/taskQuickAdd.ts): "Rapor yarın 14:30 ~45dk #iş !1 @ofis".
@@ -13,10 +15,29 @@ private const val QUOTES = "\"“”"
 private val TR = Locale.forLanguageTag("tr")
 private fun fold(s: String) = s.lowercase(TR)
 
+// as `plain` leaves them: lower case, no marks
 private val WEEKDAYS = listOf(
-    listOf("pazartesi", "monday"), listOf("salı", "tuesday"), listOf("çarşamba", "wednesday"), listOf("perşembe", "thursday"),
+    listOf("pazartesi", "monday"), listOf("sali", "tuesday"), listOf("carsamba", "wednesday"), listOf("persembe", "thursday"),
     listOf("cuma", "friday"), listOf("cumartesi", "saturday"), listOf("pazar", "sunday"),
 )
+private val MONTHS = listOf(
+    listOf("ocak", "oca", "january", "jan"), listOf("subat", "sub", "february", "feb"), listOf("mart", "mar", "march"), listOf("nisan", "nis", "april", "apr"),
+    listOf("mayis", "may"), listOf("haziran", "haz", "june", "jun"), listOf("temmuz", "tem", "july", "jul"), listOf("agustos", "agu", "august", "aug"),
+    listOf("eylul", "eyl", "september", "sept", "sep"), listOf("ekim", "eki", "october", "oct"), listOf("kasim", "kas", "november", "nov"), listOf("aralik", "ara", "december", "dec"),
+)
+private val MARKS = Regex("\\p{Mn}+")
+private fun plain(s: String) = Normalizer.normalize(fold(s).replace('ı', 'i'), Normalizer.Form.NFD).replace(MARKS, "")
+private val TO = Regex("y?[ea]$")
+
+/** The place of a name, also as Turkish says "to" it: "cumaya kadar", "5 ocağa". */
+private fun named(names: List<List<String>>, word: String): Int {
+    val w = plain(word)
+    return names.indexOfFirst { w in it }.takeIf { it >= 0 } ?: w.replace(TO, "").let { if (it.endsWith("g")) it.dropLast(1) + "k" else it }.let { s -> names.indexOfFirst { s in it } }
+}
+private fun realDay(y: Int, m: Int, d: Int): String? = if (y in 1900..2199) runCatching { LocalDate.of(y, m, d).toString() }.getOrNull() else null
+/** A day of a month written without its year is the next one to come (a leap day may take a few years). */
+private fun comingDay(base: String, m: Int, d: Int): String? = base.take(4).toInt().let { y -> (y..y + 8).firstNotNullOfOrNull { realDay(it, m, d)?.takeIf { day -> day >= base } } }
+
 private val LIST = Regex("$START#(?:\"([^\"\\r\\n]+)\"|“([^”\\r\\n]+)”|([^\\s#@$QUOTES]+))$END")
 private val OPEN_LIST = Regex("$START(#(?:\"([^\"\\n]*)|“([^”\\n]*)|([^\\s#@$QUOTES]*)))$")
 private val TAG = Regex("$START@([^\\s#@]+)")
@@ -24,15 +45,24 @@ private val PRIORITY = Regex("$START!([159])$END")
 private val ESTIMATE = Regex("$START~(?:([0-9]{1,2})$WS*(?:h|sa)(?:$WS*([0-9]{1,2})$WS*(?:m|dk))?|([0-9]{1,4})$WS*(?:m|dk))$END", RegexOption.IGNORE_CASE)
 private val SPACES = Regex("$WS+")
 
-private fun timed(source: String, bareHour: Boolean = false): Regex {
+private fun timed(source: String, bareHour: Boolean = false, last: Boolean = false): Regex {
     // "tomorrow 9" is shorthand, but "every day 3 pages" should keep its quantity
-    val prefix = if (bareHour) "(?:(?:at|saat)$WS+)?" else "(?:(?:at|saat)$WS+|(?=[0-9]{1,2}(?::|$WS*(?:am|pm))))"
-    return Regex("$START$source(?:$WS+$prefix([0-9]{1,2})(?::([0-5][0-9]))?(?:$WS*(am|pm))?)?$END", RegexOption.IGNORE_CASE)
+    val prefix = if (bareHour) "(?:(?:at|saat)$WS+)?" else "(?:(?:at|saat)$WS+|(?=[0-9]{1,2}(?::|$WS*(?:am|pm))|[0-9]{2}\\.[0-5][0-9]$END))"
+    return Regex("$START$source(?:$WS+$prefix([0-9]{1,2})(?:[:.]([0-5][0-9]))?(?:$WS*(am|pm))?)?" + if (last) "$WS*$" else END, RegexOption.IGNORE_CASE)
 }
 private val EVERY_N_TR = timed("([0-9]{1,3})$WS+(günde|haftada|ayda)$WS+(?:bir|1)")
 private val EVERY_N = timed("(?:her|every)$WS+([0-9]{1,3})$WS+(\\p{L}+)")
 private val EVERY = timed("(?:her|every)$WS+(\\p{L}+)")
-private val DATE = timed("(bugün|yarın|today|tomorrow|[0-9]{4}-[0-9]{2}-[0-9]{2})", bareHour = true)
+private val DATE = timed("(?:(?:by|due)$WS+)?(bugün|yarına$WS+kadar|yarına|yarın|today|tomorrow|[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}\\.[0-9]{1,2}\\.[0-9]{4})", bareHour = true)
+// A weekday, a day of a month or a number of days is as often a word of the title ("Cuma namazı", "29 Ekim yazısı"):
+// it is the date only where the entry ends.
+private const val ON = "(?:(?:on|by|due)$WS+)?"
+private val IN_DAYS = timed("in$WS+([0-9]{1,3})$WS+(days?|weeks?|months?)", bareHour = true, last = true)
+private val DAYS_ON = timed("([0-9]{1,3})$WS+(gün|hafta|ay)$WS+(?:sonra|içinde)", bareHour = true, last = true)
+private val DAY_MONTH = timed("$ON([0-9]{1,2})\\.?$WS+(\\p{L}+)(?:['’][ea])?(?:$WS+([0-9]{4}))?(?:$WS+(?:günü|kadar))?", bareHour = true, last = true)
+private val MONTH_DAY = timed("$ON(\\p{L}+)\\.?$WS+([0-9]{1,2})(?:,?$WS+([0-9]{4}))?", bareHour = true, last = true)
+private val WEEKDAY = timed("$ON(?:(next|this|gelecek|önümüzdeki|bu|haftaya)$WS+)?(\\p{L}+)(?:$WS+(?:günü|kadar))?", bareHour = true, last = true)
+private val WEEK_ON = timed("(?:haftaya|next$WS+week)", bareHour = true, last = true)
 
 private fun MatchResult.at(i: Int): String? = groups[i]?.value
 private fun listName(m: MatchResult) = (m.at(1) ?: m.at(2) ?: m.at(3)).orEmpty().trim()
@@ -44,8 +74,8 @@ private fun findList(name: String, lists: List<JsonObject>): JsonObject? =
 
 /** Fields read from the line; `text` is what remains as the title. What is not understood stays in it. */
 fun parseTask(input: String, lists: List<JsonObject>, base: String, smart: Boolean = true): JsonObject {
-    val plain = obj("text" to input.trim())
-    if (!smart) return plain
+    val asTyped = obj("text" to input.trim())
+    if (!smart) return asTyped
     val out = LinkedHashMap<String, Any?>()
     var text = input.trim()
     fun take(re: Regex, apply: (MatchResult) -> Boolean) {
@@ -99,7 +129,7 @@ fun parseTask(input: String, lists: List<JsonObject>, base: String, smart: Boole
     takeTimed(EVERY_N, ::interval)
     takeTimed(EVERY) { m ->
         val word = fold(m.at(1)!!)
-        val day = WEEKDAYS.indexOfFirst { word in it }
+        val day = WEEKDAYS.indexOfFirst { plain(word) in it }
         val unit = when (word) {
             "gün", "day" -> "day"
             "hafta", "week" -> "week"
@@ -111,19 +141,52 @@ fun parseTask(input: String, lists: List<JsonObject>, base: String, smart: Boole
         out["due"] = if (day >= 0) addDays(base, Math.floorMod(day - weekdayOf(base), 7)) else base
         true
     }
+    var dated = false
     takeTimed(DATE) { m ->
         val word = fold(m.at(1)!!)
-        if (word[0].isDigit() && runCatching { word.date() }.isFailure) return@takeTimed false
-        out["due"] = if (word == "yarın" || word == "tomorrow") addDays(base, 1) else if (word[0].isDigit()) word else base
+        val due = when {
+            word.startsWith("yarın") || word == "tomorrow" -> addDays(base, 1)
+            !word[0].isDigit() -> base
+            else -> (if ('-' in word) word.split('-') else word.split('.').reversed()).map { it.toInt() }.let { (y, month, d) -> realDay(y, month, d) }
+        } ?: return@takeTimed false
+        out["due"] = due
+        dated = true
         true
     }
+    fun ending(re: Regex, read: (MatchResult) -> String?) {
+        if (!dated) takeTimed(re) { m -> read(m)?.let { out["due"] = it; dated = true } != null }
+    }
+    fun distance(m: MatchResult): String? = m.at(1)!!.toInt().takeIf { it in 1..365 }?.let { n ->
+        when (plain(m.at(2)!!)[0]) { 'd', 'g' -> addDays(base, n); 'w', 'h' -> addDays(base, 7 * n); else -> addMonthsTo(base, n) }
+    }
+    fun written(name: String, day: String, year: String?): String? {
+        // "5 ara" is as well five breaks
+        val month = if (plain(name) == "ara") 0 else named(MONTHS, name) + 1
+        return if (month == 0) null else if (year != null) realDay(year.toInt(), month, day.toInt()) else comingDay(base, month, day.toInt())
+    }
+    ending(IN_DAYS, ::distance)
+    ending(DAYS_ON, ::distance)
+    ending(DAY_MONTH) { written(it.at(2)!!, it.at(1)!!, it.at(3)) }
+    ending(MONTH_DAY) { written(it.at(1)!!, it.at(2)!!, it.at(3)) }
+    ending(WEEKDAY) { m ->
+        val day = named(WEEKDAYS, m.at(2)!!)
+        val which = m.at(1)?.let(::plain)
+        val away = Math.floorMod(day - weekdayOf(base), 7)
+        when {
+            day < 0 -> null
+            // "haftaya cuma" is the Friday of the week after this one; a bare weekday is the next one to come
+            which == "haftaya" -> addDays(base, 7 - weekdayOf(base) + day)
+            else -> addDays(base, if (away == 0 && which != "this" && which != "bu") 7 else away)
+        }
+    }
+    ending(WEEK_ON) { addDays(base, 7) }
     // a weekly rule counts from one of its own weekdays: a date beside it moves on to the next such day
     val days = (out["repeat"] as? JsonObject)?.ints("days").orEmpty()
     val due = out["due"] as String?
     if (due != null && days.isNotEmpty()) out["due"] = (0..6).map { addDays(due, it) }.first { weekdayOf(it) in days }
     val title = text.replace(SPACES, " ").trim()
     // never turn a metadata-only entry into an unnamed task
-    return if (title.isEmpty()) plain else obj("text" to title).patch(out)
+    return if (title.isEmpty()) asTyped else obj("text" to title).patch(out)
 }
 
 /** Names after # that are no list: said in the preview, never saved. */

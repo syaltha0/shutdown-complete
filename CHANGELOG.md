@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Quick add understands dates in words at the end of an entry, in English and Turkish:
+  "Report Friday 5pm", "Rent 5 Jan", "Call in 3 days", "Ödev cumaya kadar", "Toplantı
+  haftaya cuma", and times written with a dot ("yarın 14.30"). In the app too.
 - "I started earlier" on a running focus timer, for one you forgot to start: the
   time gone by is counted and the session is logged from then, never into the one
   before it.

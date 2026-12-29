@@ -69,7 +69,13 @@ const lists = [{ id: 'work', name: 'İş' }, { id: 'home', name: 'Ev işleri' },
 const lines = ['Rapor yarın 14:30 ~45dk', 'Rapor yarın 9 #iş', 'Call Ece tomorrow 10am ~1h15m !1 @phone @phone', 'every day 3 pages', 'every day at 7 stretch', 'every Friday at 2pm review',
   'her pazartesi saat 10 toplantı #"ev işleri"', '4 günde bir çiçek sula', 'her 2 hafta 09:30 fatura', 'every 3 months dentist', 'every 400 days x', 'her elma', 'Teslim 2027-02-29', 'Teslim 2027-03-01 17:45',
   '#yok başlık', '#iş', '~0dk a', '~90m b ~20m', '~2sa 75dk c', 'tomorrow 25 things', 'tomorrow 13pm x', 'bugün 23:59 son', 'Oku ~20 sayfa', 'x #“Editör "A" ekibi”', 'a  b c yarın', 'every monday 2027-01-20 sync', '!5 !9 y', 'mail a@b.c !2',
-  '', '   ', 'today', 'her ay 1 kira', 'her gün 12:00 öğle', 'Plan #Engineering at 5', 'every week 8:15 AM standup', '1 haftada 1 spor'];
+  '', '   ', 'today', 'her ay 1 kira', 'her gün 12:00 öğle', 'Plan #Engineering at 5', 'every week 8:15 AM standup', '1 haftada 1 spor',
+  // a date named in words counts where the entry ends
+  'Rapor cuma', 'Rapor cuma 14.30 #iş ~45m', 'Cuma namazı', '29 Ekim yazısı', 'Report by Friday 5pm', 'FRIDAY', 'Ödev FRIDAY', 'Ödev PERŞEMBE günü', 'Ödev perşembeye kadar', "Ödev 5 Ocak'a kadar",
+  'Ödev 5 ocağa kadar', 'Ödev 12 ekime kadar 9', 'Ödev 13 ocak', 'Ödev 12 ocak 9:30', 'Pay rent Feb 5', 'Pay rent Feb 5, 2028 at 9', 'Pay rent 5. feb 2028', 'Doktor 05.02.2027 14.30', 'Doktor 31.02.2027', 'Vize 3 gün sonra',
+  'Vize 2 hafta sonra saat 10', 'Kira 1 ay sonra', 'Ödev 10 gün içinde', 'Call in 3 days', 'Call in 0 days', 'Call in a week', 'Toplantı haftaya cuma', 'Toplantı haftaya', 'Toplantı gelecek çarşamba', 'Toplantı bu çarşamba',
+  'Toplantı önümüzdeki SALI', 'Meet next week', 'Meet next friday', 'Meet this friday 25', 'Rapor yarına kadar', 'Rapor yarın cuma', 'Report due tomorrow 9', 'every week report friday', 'Temizlik 30 şubat', 'Yaş 29 şubat', 'Oku 5 ara',
+  'Read chapter 5', 'Read march 45', 'her salı 14.30 ders', 'her gün 3.50 lira', 'every day at 3.50 x', 'Call Marta', 'x 3 martta', 'a cuma cuma', 'Pazar', 'sali'];
 const parse = [];
 for (const text of lines) for (const smart of [true, false]) parse.push({ text, smart, value: clone(lib.parseTaskDraft(text, lists, TODAY, smart)), unknown: lib.unknownTaskLists(text, lists) });
 const complete = ['x #', 'x #e', 'x #Ev', 'x #"ev', 'x #“', 'x #İ', 'x #iş', 'x #zz', 'x#e', '#eng'].map((text) => ({ text, value: lib.listCompletions(text, lists).map((c) => [c.name, c.text]) }));
