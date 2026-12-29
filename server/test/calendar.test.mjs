@@ -199,3 +199,29 @@ test('an invitation the person declined is left out, for one date or all of them
   assert.equal(days([...series, ...once], ['someone@example.test']).length, 3);
   assert.deepEqual(days(series, ['other@example.test']), []);
 });
+
+test('extra dates share the series clock, exclusions and overrides without consuming COUNT', () => {
+  const events = feed([
+    'UID:extra', 'DTSTART;TZID=Europe/Istanbul:20261201T100000', 'DURATION:PT1H',
+    'RRULE:FREQ=DAILY;COUNT=2', 'RDATE:20261202T070000Z,20261203T070000Z,20261204T070000Z',
+    'RDATE;TZID=Europe/Istanbul:20261205T100000', 'EXDATE:20261203T070000Z',
+  ], ['UID:extra', 'RECURRENCE-ID:20261204T070000Z', 'DTSTART:20261204T090000Z', 'DURATION:PT1H']);
+  const days = eventsBetween(events, '2026-12-01', '2026-12-05', 'UTC');
+  assert.deepEqual(Object.keys(days).sort().map(d => [d, days[d].map(e => e.start)]), [
+    ['2026-12-01', [420]], ['2026-12-02', [420]], ['2026-12-04', [540]], ['2026-12-05', [420]],
+  ]);
+});
+
+test('all-day extra dates work without a rule, including a shift of this and future dates', () => {
+  const events = feed(['UID:dates', 'DTSTART;VALUE=DATE:20261201', 'RDATE;VALUE=DATE:20261205,20261209'],
+    ['UID:dates', 'RECURRENCE-ID;VALUE=DATE;RANGE=THISANDFUTURE:20261205', 'DTSTART;VALUE=DATE:20261206']);
+  const days = eventsBetween(events, '2026-12-01', '2026-12-12', 'UTC');
+  assert.deepEqual(Object.keys(days).sort(), ['2026-12-01', '2026-12-06', '2026-12-10']);
+});
+
+test('an explicit period supplies its own end or duration even on a regular occurrence', () => {
+  const events = feed(['DTSTART:20261201T090000Z', 'DURATION:PT1H', 'RRULE:FREQ=DAILY;COUNT=2',
+    'RDATE;VALUE=PERIOD:20261202T090000Z/PT30M,20261203T090000Z/20261203T110000Z']);
+  const days = eventsBetween(events, '2026-12-01', '2026-12-03', 'UTC');
+  assert.deepEqual(Object.values(days).map(list => list.map(e => e.end)), [[600], [570], [660]]);
+});

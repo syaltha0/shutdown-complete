@@ -171,7 +171,7 @@ function when(value, params, described) {
   return { wall, tz, unknownZone: !tz && Object.hasOwn(params, 'TZID'), allDay: false };
 }
 
-/** The events of a feed: { uid, title, start, end, rrule, exdates, recurrenceId, cancelled } */
+/** The events of a feed: { uid, title, start, end, rrule, rdates, exdates, recurrenceId, cancelled } */
 export function parseFeed(text) {
   const events = [];
   let zones = null; // read only when an event names a zone that is not a known one
@@ -192,6 +192,20 @@ export function parseFeed(text) {
     else if (name === 'DTEND') ev.end = when(value, params, described);
     else if (name === 'DURATION') ev.duration = value.trim();
     else if (name === 'RRULE') ev.rrule = Object.fromEntries(value.split(';').map((kv) => { const [k, v] = kv.split('='); return [k.toUpperCase(), v]; }));
+    else if (name === 'RDATE') {
+      for (const entry of value.split(',')) {
+        const [date, finish] = entry.split('/');
+        const start = when(date, params, described);
+        if (!start) continue;
+        const extra = { start };
+        if (finish !== undefined) {
+          if (/^P/.test(finish) && parseDuration(finish) > 0) extra.duration = finish;
+          else if (finish && when(finish, params, described)) extra.end = when(finish, params, described);
+          else continue;
+        }
+        (ev.rdates ||= []).push(extra);
+      }
+    }
     else if (name === 'EXDATE') for (const x of value.split(',')) { const w = when(x, params, described); if (w) ev.exdates.push(w); }
     else if (name === 'RECURRENCE-ID') {
       ev.recurrenceId = when(value, params, described);
@@ -306,7 +320,7 @@ export function eventsBetween(feed, from, to, viewerTz, onInstance, mine = []) {
   let incomplete = false;
 
   const masterUids = new Set();
-  for (const ev of feed) if (!ev.recurrenceId && ev.uid && ev.rrule) masterUids.add(ev.uid);
+  for (const ev of feed) if (!ev.recurrenceId && ev.uid && (ev.rrule || ev.rdates)) masterUids.add(ev.uid);
 
   const singleOverrides = new Map(); // uid -> [ev]
   const futureOverrides = new Map(); // uid -> [ev]
@@ -388,7 +402,19 @@ export function eventsBetween(feed, from, to, viewerTz, onInstance, mine = []) {
         .sort((a, b) => a.recWall - b.recWall)
       : null;
 
-    for (const t of occurrences(ev, fromMs, toMs)) {
+    // Explicit dates add to the rule after COUNT. A PERIOD can replace the
+    // length at an existing start without adding a second copy of the event.
+    const starts = new Set(occurrences(ev, fromMs, toMs));
+    const lengths = new Map();
+    for (const extra of ev.rdates ?? []) {
+      if (Date.now() > deadline) { incomplete = true; break; }
+      if (extra.start.allDay !== ev.start.allDay) continue;
+      const t = recurrenceWallMs(extra.start, masterTz);
+      starts.add(t);
+      if (extra.end || extra.duration) lengths.set(t, eventLengthMs(extra, viewerTz));
+    }
+    for (const t of starts) {
+      if (Date.now() > deadline) { incomplete = true; break; }
       if (skip.has(t) || (moved && moved.has(t))) continue;
       let activeFuture = null;
       if (futures) {
@@ -398,7 +424,7 @@ export function eventsBetween(feed, from, to, viewerTz, onInstance, mine = []) {
         if (activeFuture.ev.cancelled || activeFuture.ev.free || declined(activeFuture.ev)) continue;
         emitInstance(activeFuture.ev, t + activeFuture.deltaWall, activeFuture.lengthMs, ev);
       } else if (!declined(ev)) {
-        emitInstance(ev, t, baseLengthMs, null);
+        emitInstance(ev, t, lengths.get(t) ?? baseLengthMs, null);
       }
     }
   }
