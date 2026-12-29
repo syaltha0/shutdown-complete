@@ -47,7 +47,8 @@ fun sittingBlock(e: JsonObject, x: Sitting): JsonObject = newBlock(x.start, x.en
 /** Whether a sitting can still move when the plan is spread again. */
 fun sittingAhead(date: String, b: JsonObject, today: String, now: Int) = date > today || date == today && b.start >= now
 fun topicsLeft(e: JsonObject, today: String, now: Int, days: List<Pair<String, Doc>>): List<String> {
-    val behind = days.flatMap { (d, day) -> activeBlocks(day).filter { it.str("examId") == e.id && !sittingAhead(d, it, today, now) }.map { ", ${it.str("label").orEmpty()}, " } }
+    // of a version the day was redrawn from, what had ended by then; a sitting the redraw cut short goes on in the next one
+    val behind = days.flatMap { (d, day) -> day.rows("columns").flatMap { c -> c.rows("blocks").filter { it.str("examId") == e.id && !sittingAhead(d, it, today, now) && it.end <= (c.int("closedAt") ?: it.end) }.map { ", ${it.str("label").orEmpty()}, " } } }
     // a sitting names one topic, a topic "(again)", or several with commas between; a topic may have either in its own words
     return e.strings("topics").filter { x -> behind.none { ", $x, " in it || ", $x (" in it } }
 }
@@ -78,7 +79,7 @@ fun report(days: List<Pair<String, Doc>>, today: String, now: Int): Report {
         day.rows("columns").firstOrNull()?.let { c -> planned = (planned ?: 0) + c.rows("blocks").sumOf { it.end - it.start } }
         val sessions = day.child("focus")?.rows("sessions").orEmpty()
         focus += sessions.sumOf { it.int("minutes") ?: 0 }
-        for (b in activeBlocks(day)) {
+        for (b in effectivePlan(day)) {
             val end = if (date == today) minOf(b.end, now) else b.end
             if (end > b.start) rows += ReportRow(date, b, end - b.start, sessions.filter { it.str("blockId") == b.id }.sumOf { it.int("minutes") ?: 0 })
         }

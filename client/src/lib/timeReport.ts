@@ -1,4 +1,4 @@
-import { activeColumn, KIND_IDS, type Block, type DayDoc, type Kind } from './model';
+import { effectivePlan, KIND_IDS, type Block, type DayDoc, type Kind } from './model';
 
 export type ReportRange = { from: string; to: string };
 export type ReportNow = { day: string; minutes: number };
@@ -57,8 +57,7 @@ export function aggregate(days: ReadonlyMap<string, DayDoc>, range: ReportRange,
     }
 
     let dayMinutes = 0;
-    const blocks = activeColumn(day)?.blocks ?? [];
-    for (const block of [...blocks].sort((a, b) => a.start - b.start)) {
+    for (const block of effectivePlan(day)) {
       const end = date === now.day ? Math.min(block.end, now.minutes) : block.end;
       if (end <= block.start) continue;
       const row = {

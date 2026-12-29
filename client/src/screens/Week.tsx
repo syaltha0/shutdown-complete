@@ -10,7 +10,7 @@ import {
   addWeeks, clock, duration, monthName, monthOf, quarterOf, rangeLabel, shortDate, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf, weekdayShort,
 } from '../lib/dates';
 import { dayFocus } from '../lib/focus';
-import { activeColumn, emptyWeek, featureOn, minutesOfKind, type DayDoc, type QuarterDoc, type WeekDoc } from '../lib/model';
+import { effectivePlan, emptyWeek, featureOn, minutesOfKind, type DayDoc, type QuarterDoc, type WeekDoc } from '../lib/model';
 import { useT } from '../lib/i18n';
 import { plannedDays } from '../lib/repeat';
 import { onLinkClick } from '../lib/router';
@@ -109,8 +109,7 @@ export function Week({ id }: { id: string }) {
               {daysError && <div className="notice error" style={{ margin: '0 20px 16px' }}>{T.couldntLoadDays} <button className="btn ghost" onClick={retryDays}>{T.retry}</button></div>}
               {days.map((d) => {
                 const doc = dayDocs?.get(`day:${d}`);
-                const col = doc ? activeColumn(doc) : null;
-                const firstBlock = col?.blocks[0];
+                const firstBlock = doc ? effectivePlan(doc)[0] : undefined;
                 const deep = dayFocus(doc, settings).minutes;
                 const at = doc?.shutdown.at ? new Date(doc.shutdown.at) : null;
                 return (

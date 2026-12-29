@@ -74,7 +74,8 @@ export const ahead = (date: string, b: Block) => date > today() || (date === tod
 
 /** Topics studied in sittings that are behind now; spreading again plans only the others. */
 export function topicsLeft(exam: Exam, docs: Map<string, DayDoc>): string[] {
-  const behind = [...docs].flatMap(([k, d]) => activeColumn(d).blocks.filter((b) => b.examId === exam.id && !ahead(k.slice(4), b)).map((b) => `, ${b.label}, `));
+  // of a version the day was redrawn from, what had ended by then; a sitting the redraw cut short goes on in the next one
+  const behind = [...docs].flatMap(([k, d]) => d.columns.flatMap((c) => c.blocks.filter((b) => b.examId === exam.id && !ahead(k.slice(4), b) && (c.closedAt == null || b.end <= c.closedAt)).map((b) => `, ${b.label}, `)));
   // a sitting names one topic, a topic "(again)", or several with commas between; a topic may have either in its own words
   return exam.topics.filter((x) => !behind.some((label) => label.includes(`, ${x}, `) || label.includes(`, ${x} (`)));
 }

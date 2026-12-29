@@ -110,6 +110,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A day redrawn part-way keeps its morning everywhere it is looked back on: the time
+  report, the week, the agenda, the overview's timeline, the published calendar and the
+  downloads had kept only the blocks after the redraw. Study done before it counts when
+  an exam is spread again. In the app too.
 - An evening reminder after midnight, for a day set to begin later, opens that day's
   shutdown instead of the next one's.
 - A task's own reminder reaches a subscribed device when the app is closed; it came only

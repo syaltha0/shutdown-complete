@@ -1,6 +1,7 @@
 // A week in review: what was planned and what got done, figured from the account's documents. The planner shows it
 // (/review/<week>), and with e-mail set up it is sent on the account's review day (Sunday unless chosen) in the evening to those who ask for it.
 import { LISTS } from './chain.mjs';
+import { stoodBlocks } from './repeat.mjs';
 import { planningDay, planningNow, dayStartOf } from './planday.mjs';
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -24,8 +25,6 @@ function weekStart(id) {
 }
 export const WEEK = /^\d{4}-W\d{2}$/;
 
-/** The blocks that stood: a revised column up to where it was revised, the last one whole (as the planner's effectivePlan). */
-const plan = (d) => (d?.columns ?? []).flatMap((c) => (c.blocks ?? []).flatMap((b) => (c.closedAt == null ? [b] : b.start < c.closedAt ? [{ ...b, end: Math.min(b.end, c.closedAt) }] : [])));
 const mins = (bs) => bs.reduce((n, b) => n + Math.max(0, b.end - b.start), 0);
 
 /** The figures of one week. */
@@ -37,7 +36,7 @@ function figures(db, userId, week) {
   const weekDoc = db.docs.get(userId, `week:${week}`)?.value;
   const days = dates.map((date) => {
     const d = docs[date];
-    const p = plan(d), sessions = d?.focus?.sessions ?? [];
+    const p = stoodBlocks(d), sessions = d?.focus?.sessions ?? [];
     const tasks = (d?.tasks ?? []).filter((t) => t.text?.trim());
     return {
       date, planned: mins(p), deep: mins(p.filter((b) => b.kind === 'deep')), focused: sessions.reduce((n, s) => n + (s.minutes || 0), 0),

@@ -146,7 +146,7 @@ private fun hides(o: JsonObject, part: String) = part in o.strings("hide")
 @Composable private fun Strip(ui: Ui, o: JsonObject) {
     val context = LocalContext.current
     val day = ui.planner.day(ui.today)
-    val blocks = activeBlocks(day)
+    val blocks = effectivePlan(day)
     val now = rememberMinute(ui.today)
     val hours = Hours(ui.settings, day)
     val (from, to) = when (o.str("view")) { "day" -> 0 to 1440; "now" -> maxOf(0, now / 60 * 60 - 120) to minOf(1440, now / 60 * 60 + 240); else -> hours.from to hours.to }

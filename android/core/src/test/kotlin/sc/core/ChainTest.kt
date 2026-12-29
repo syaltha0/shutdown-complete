@@ -81,6 +81,10 @@ class ChainTest {
         fun day(label: String) = emptyDay().with("columns" to listOf(obj("from" to null, "closedAt" to null, "blocks" to listOf(newBlock(600, 660, label).with("examId" to "x")))))
         val days = listOf("2027-01-11" to day("Limits (part 1) (again)"), "2027-01-12" to day("Series, sums"), "2027-01-20" to day("Integrals"))
         assertEquals(listOf("Integrals"), topicsLeft(exam, "2027-01-13", 540, days))
+        // studied in the morning of a day that was redrawn at noon; the sitting the redraw cut short is not
+        val redrawn = emptyDay().with("columns" to listOf(obj("from" to null, "closedAt" to 720, "blocks" to listOf(newBlock(540, 600, "Integrals").with("examId" to "x"), newBlock(690, 750, "Series, sums").with("examId" to "x"))), obj("from" to 720, "closedAt" to null, "blocks" to emptyList<Any>())))
+        assertEquals(listOf("Limits (part 1)", "Series, sums"), topicsLeft(exam, "2027-01-13", 540, listOf("2027-01-12" to redrawn)))
+        assertEquals(listOf("Integrals" to 60, "Series, sums" to 30), report(listOf("2027-01-12" to redrawn), "2027-01-13", 540).rows.map { it.block.str("label") to it.minutes })
     }
 
     @Test fun aCalendarsAppointmentKeepsItsHourWhenTheRestIsPushed() {

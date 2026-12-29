@@ -12,9 +12,16 @@ const block = (id, start, end, subject, label = id) => ({ id, start, end, subjec
 const day = (...revisions) => ({ columns: revisions.map((blocks) => ({ blocks })) });
 const report = (days) => aggregate(new Map(days.map(([date, value]) => [`day:${date}`, value])), range, now);
 
-test('uses only the rightmost revision for actual time and the first for planned time', () => {
+test('counts what stood of each revision as actual time and the first as planned time', () => {
+  const redrawn = { columns: [
+    { from: null, closedAt: 600, blocks: [block('morning', 480, 540), block('plan', 570, 660), block('dropped', 660, 720)] },
+    { from: 600, closedAt: null, blocks: [block('later', 600, 690, 'Design')] },
+  ], focus: { sessions: [{ blockId: 'morning', minutes: 25 }] } };
+  const kept = report([['2026-12-16', redrawn]]);
+  assert.deepEqual(kept.rows.map((r) => [r.label, r.minutes, r.focusMinutes]), [['morning', 60, 25], ['plan', 30, 0], ['later', 90, 0]]);
+  assert.deepEqual(kept.plan, { planned: 210, actual: 180, difference: -30 });
   const result = report([
-    ['2026-12-16', day([block('plan', 540, 660)], [block('revised', 540, 570)])],
+    ['2026-12-16', { columns: [{ from: null, closedAt: 540, blocks: [block('plan', 540, 660)] }, { from: 540, closedAt: null, blocks: [block('revised', 540, 570)] }] }],
     ['2026-12-13', day([block('outside', 480, 600)])],
   ]);
   assert.equal(result.total, 30);

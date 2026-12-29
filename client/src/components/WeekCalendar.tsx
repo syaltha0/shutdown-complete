@@ -5,7 +5,7 @@ import { dragBlock } from '../lib/blockDrag';
 import { clock, gridHours, shortDate, weekdayShort } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { executeCrossDayMove, layoutBlocks, moveBlockAcrossDays, undoCrossDayMove } from '../lib/layout';
-import { activeColumn, emptyDay, type Block, type DayDoc, type Settings } from '../lib/model';
+import { activeColumn, effectivePlan, emptyDay, type Block, type DayDoc, type Settings } from '../lib/model';
 import { placeRepeats } from '../lib/repeat';
 import { onLinkClick } from '../lib/router';
 import { reducedMotion } from '../lib/theme';
@@ -66,7 +66,12 @@ export function WeekCalendar({
   const [allHours, setAllHours] = useState(false);
   // the hours reach every block, also one outside the workday or (in a day that starts late) after midnight
   const [h0, h1] = gridHours({ ...settings, wholeDay: true });
-  const used = days.flatMap((d) => [...(dayDocs?.get(`day:${d}`)?.columns.at(-1)?.blocks ?? []), ...(whole ? (calendar?.days[d] ?? []).filter((e) => !e.allDay && !e.declined) : [])]);
+  const drawn = (d: string): Block[] => {
+    const doc = dayDocs?.get(`day:${d}`);
+    // only what is still to come can be moved; a day behind shows what stood before it was redrawn too
+    return !doc ? [] : d > todayDate ? activeColumn(doc).blocks : effectivePlan(doc);
+  };
+  const used = days.flatMap((d) => [...drawn(d), ...(whole ? (calendar?.days[d] ?? []).filter((e) => !e.allDay && !e.declined) : [])]);
   const all = whole && allHours;
   const r0 = all ? h0 * 60 : Math.floor(Math.min(settings.startHour * 60, ...used.map((x) => x.start)) / 60) * 60;
   const r1 = all ? h1 * 60 : Math.min(h1 * 60, Math.ceil(Math.max(settings.endHour * 60, ...used.map((x) => x.end)) / 60) * 60);
@@ -126,10 +131,7 @@ export function WeekCalendar({
   }, [weekKey]);
 
   const blocksFor = (d: string): Block[] => {
-    const ov = overrides.get(d);
-    if (ov) return ov;
-    const doc = dayDocs?.get(`day:${d}`);
-    return doc ? activeColumn(doc).blocks : [];
+    return overrides.get(d) ?? drawn(d);
   };
 
   // the calendars' events, but for those that already have a block of their own; what the hours do not show stands above them

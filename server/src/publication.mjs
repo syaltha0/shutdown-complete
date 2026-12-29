@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { zonedToUtc } from './calendar.mjs';
 import { icsEscape as esc, icsFold as fold } from './vtodo.mjs';
 import { occurrences } from './bill-recur.mjs';
-import { withPlannedDays } from './repeat.mjs';
+import { stoodBlocks, withPlannedDays } from './repeat.mjs';
 const date = (d) => d.replaceAll('-', '');
 const shift = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const clock = (d, min, zone) => {
@@ -46,8 +46,7 @@ export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy =
     if (!v) continue;
     const d = key.slice(4);
     if (key.startsWith('day:') && d >= from && d <= to) {
-      const col = v.columns?.findLast((c) => c.closedAt == null);
-      for (const b of col?.blocks ?? []) {
+      for (const b of stoodBlocks(v)) {
         const internalUid = `${key}-${b.id}@shutdown-complete`;
         const uid = busy ? `${createHmac('sha256', uidSecret).update(internalUid).digest('base64url')}@shutdown-complete` : internalUid;
         const hidden = busy || privateIds.has(b.task?.id);

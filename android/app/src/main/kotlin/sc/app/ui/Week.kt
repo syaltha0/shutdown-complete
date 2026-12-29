@@ -74,7 +74,7 @@ import java.time.LocalDateTime
             days.forEachIndexed { i, d ->
                 if (i > 0) Rule()
                 val day = ui.planner.day(d)
-                val first = activeBlocks(day).firstOrNull()
+                val first = effectivePlan(day).firstOrNull()
                 val tasks = day.rows("tasks")
                 Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { ui.go("day/$d") }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.width(58.dp)) { Text(dateText(context, d, "EEE"), style = MaterialTheme.typography.titleSmall, color = if (d == ui.today) ink.hue else ink.text); Small(dateText(context, d, "dMMM")) }
@@ -135,7 +135,8 @@ import java.time.LocalDateTime
     val context = LocalContext.current
     val events by ui.repo.events.collectAsStateWithLifecycle()
     val s = ui.settings
-    val all = days.map { d -> d to activeBlocks(ui.planner.day(d)) }
+    // only what is still to come can be moved; a day behind shows what stood before it was redrawn too
+    val all = days.map { d -> d to ui.planner.day(d).let { if (d > ui.today) activeBlocks(it) else effectivePlan(it) } }
     val whole = days.any { ui.planner.day(it).bool("wholeDay") ?: s.flag("wholeDay") }
     val from = minOf(if (whole) 0 else (s.int("startHour") ?: 9) * 60, all.minOf { (_, b) -> b.minOfOrNull { it.start } ?: 1440 }) / 60 * 60
     val to = maxOf(if (whole) 1440 else (s.int("endHour") ?: 17) * 60, all.maxOf { (_, b) -> b.maxOfOrNull { it.end } ?: 0 })
@@ -452,7 +453,7 @@ private fun reviewText(context: android.content.Context, ui: Ui, id: String, day
 private class AgendaDay(val said: List<String>, val own: List<JsonObject>, val listed: List<JsonObject>, val times: List<Triple<Int, Int, String>>) { val empty = said.isEmpty() && own.isEmpty() && listed.isEmpty() && times.isEmpty() }
 private fun agendaOf(ui: Ui, d: String, events: List<JsonObject>): AgendaDay {
     val day = ui.planner.day(d)
-    val blocks = activeBlocks(day)
+    val blocks = effectivePlan(day)
     // an event with a block of its own is already on the day
     val planned = blocks.mapNotNull { b -> b.child("source")?.takeIf { it.str("date") == d }?.let { "${it.str("calendar")}|${it.str("uid")}" } }.toSet()
     return AgendaDay(
