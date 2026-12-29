@@ -10,6 +10,8 @@ const shots = 'reports/palette-natural';
 mkdirSync(shots, { recursive: true });
 const now = new Date(), Y = now.getFullYear(), D = iso(now);
 const day = (n) => { const d = new Date(now); d.setDate(d.getDate() + n); return iso(d); };
+// a place written without a year is the nearest one: in May "12 Nov" is as near behind as ahead
+const near = (m, d) => [Y, Y + 1, Y - 1].reduce((a, y) => { const far = (x) => Math.abs(new Date(x, m - 1, d) - new Date(Y, now.getMonth(), now.getDate())); return far(y) < far(a) ? y : a; });
 const nextMonday = day((1 - now.getDay() + 7) % 7 || 7);
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -27,23 +29,23 @@ try {
     const go = async (text, url) => { await open(text); await options.first().waitFor(); assert.match(await first(), lang === 'tr' ? /^Git: / : /^Go: /, `${text}: ${await first()}`); await p.keyboard.press('Enter'); await p.waitForURL('**' + url); await p.locator('.command-palette').waitFor({ state: 'detached' }); };
 
     // go to a date or period, with words of either language whatever the interface language is
-    await go('12 Nov', `/day/${Y}-11-12`);
-    await go('12 Kasım', `/day/${Y}-11-12`);
-    await go('12.11', `/day/${Y}-11-12`);
+    await go('12 Nov', `/day/${near(11, 12)}-11-12`);
+    await go('12 Kasım', `/day/${near(11, 12)}-11-12`);
+    await go('12.11', `/day/${near(11, 12)}-11-12`);
     await go('tomorrow', `/day/${day(1)}`);
     await go('yarın', `/day/${day(1)}`);
     await go('dün', `/day/${day(-1)}`);
     await go('pazartesi', `/day/${nextMonday}`);
     await go('monday', `/day/${nextMonday}`);
-    await go('week 47', `/week/${Y}-W47`);
-    await go('hafta 47', `/week/${Y}-W47`);
+    await go('week 47', `/week/${near(11, 19)}-W47`);
+    await go('hafta 47', `/week/${near(11, 19)}-W47`);
     await go('gelecek hafta', `/week/${weekOf(day(7))}`);
     await go('next week', `/week/${weekOf(day(7))}`);
-    await go('Aralık', `/month/${Y}-12`);
-    await go('December', `/month/${Y}-12`);
+    await go('Aralık', `/month/${near(12, 15)}-12`);
+    await go('December', `/month/${near(12, 15)}-12`);
     await go('2027', '/year/2027');
-    await go('Q1', `/quarter/${Y}-Q1`);
-    await go('çeyrek 2', `/quarter/${Y}-Q2`);
+    await go('Q1', `/quarter/${near(2, 15)}-Q1`);
+    await go('çeyrek 2', `/quarter/${near(5, 15)}-Q2`);
     // what it does not understand it leaves alone
     await open('12'); assert.ok(!/^(Go|Git): /.test(await first().catch(() => '')));
     await p.keyboard.press('Escape');

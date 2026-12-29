@@ -105,6 +105,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A date without a year in the command palette is the nearest one: at the end of
+  December "block 5 Jan 15:00" went to the January gone by.
 - A date that comes back every year on 29 February is on the 28th in a year without one;
   the countdown, the agenda and the overview had lost it.
 - Android: with a large text size the days of the week and month views and the names
