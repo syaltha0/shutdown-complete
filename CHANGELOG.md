@@ -118,6 +118,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- With many features on, the settings at the foot of the side rail stay in sight in a
+  window too short for the whole list, and the list scrolls to the page that is open.
 - The arrow keys go from day to day on the Values page of a narrow window, where one day
   is marked at a time.
 - Tasks from TickTick land on their own day and hour: its files write times in UTC, so a
