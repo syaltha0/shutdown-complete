@@ -272,3 +272,13 @@ test('moved to one list here and to another there: it stays where it was put her
   assert.deepEqual([...f.remote.keys()], ['/home/sc-a/m.ics']);
   assert.deepEqual(f.read().value.items.map(x => x.list), ['a']);
 });
+
+test('deleting what is already gone there is no failure', async t => {
+  const f = await fixture(t, { lists: [{ id: 'a', name: 'A' }], items: [task('m'), task('d')] });
+  assert.deepEqual(await f.sync(), { ok: true });
+  f.write({ ...f.read().value, items: [task('m', 'm', 'a')] });
+  // such a server takes a moved task out of its old list by itself
+  f.answer((method, path) => { if (method === 'DELETE') { f.remote.delete(path); return [404]; } return null; });
+  for (let i = 0; i < 2; i++) assert.deepEqual(await f.sync(), { ok: true });
+  assert.deepEqual([...f.remote.keys()], ['/home/sc-a/m.ics']);
+});

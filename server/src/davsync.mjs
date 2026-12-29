@@ -123,6 +123,11 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
     throw Object.assign(new Error('mkcalendar'), { code: 'mkcalendar' });
   }
 
+  /** Deletes a task there. One that is gone already (some servers take a moved task out of its old list themselves) is as good as deleted. */
+  async function remove(link, href, etag) {
+    try { await call(link, 'DELETE', href, undefined, etag ? { 'if-match': etag } : {}); } catch (e) { if (e.status !== 404 && e.status !== 410) throw e; }
+  }
+
   /** Gives a calendar there another name; false when it may not be (a calendar shared by someone else). */
   async function rename(link, href, name) {
     const r = await call(link, 'PROPPATCH', href, `<?xml version="1.0"?><d:propertyupdate xmlns:d="DAV:"><d:set><d:prop><d:displayname>${escapeXml(name)}</d:displayname></d:prop></d:set></d:propertyupdate>`);
@@ -349,7 +354,7 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
             if (last?.from?.includes(listId) || (s && elsewhere && elsewhere !== listId)) continue;
             // one task in two calendars there: it stays with the list it is in here
             if (elsewhere && elsewhere !== listId && held.get(elsewhere)?.there.has(uid)) { countSyncOperation(current, 'skipped'); continue; }
-            if (s && !rChanged) { await call(link, 'DELETE', R.href, undefined, R.etag ? { 'if-match': R.etag } : {}); countSyncOperation(current, 'deleted'); delete state.items[uid]; delete checkpoint.items[uid]; continue; } // deleted here
+            if (s && !rChanged) { await remove(link, R.href, R.etag); countSyncOperation(current, 'deleted'); delete state.items[uid]; delete checkpoint.items[uid]; continue; } // deleted here
             pulls.push(R);
           } else if (s) delete state.items[uid];
         }
@@ -377,7 +382,7 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
       for (const [uid, s] of Object.entries(state.items)) {
         for (const l of s.from ?? []) {
           const old = held.get(l)?.there.get(uid);
-          if (old) await call(link, 'DELETE', old.href);
+          if (old) await remove(link, old.href);
         }
         delete s.from; delete checkpoint.items[uid]?.from;
       }
