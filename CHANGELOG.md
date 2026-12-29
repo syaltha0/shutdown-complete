@@ -125,6 +125,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- On a short window the Year page opens its quarters at the one under way, with the
+  summary of all four kept in sight. In December the fourth was out of view.
 - Goals settled at a quarter's check-in are not offered once more to the new year, and
   goals carried into it keep their if-then plan and open steps. In the app too.
 - A habit or metric that was put away no longer stands among the shutdown's figures, in

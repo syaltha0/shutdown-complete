@@ -84,7 +84,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
 }
-.year-quarter-strip { padding: 10px var(--card-pad-fit); border-bottom: 1px solid var(--rule); }
+/* the summary of all four stays in sight while the quarters scroll under it */
+.year-quarter-strip { position: sticky; top: 0; z-index: 1; padding: 10px var(--card-pad-fit); border-bottom: 1px solid var(--rule); border-radius: var(--radius-card) var(--radius-card) 0 0; background: var(--surface); }
 .year-quarter-strip h2 { font-size: var(--fs-section); font-weight: 500; }
 .year-quarter-strip > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 3px; gap: 4px; }
 .year-quarter-strip a { padding-block: 2px; font-size: 12px; }
