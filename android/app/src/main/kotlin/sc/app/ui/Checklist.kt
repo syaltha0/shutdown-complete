@@ -167,10 +167,12 @@ private fun openRows(ui: Ui, k: String, list: String) = ui.doc(k).rows(planField
 @Composable fun FromPlans(ui: Ui, key: String, list: String) {
     val above = aboveKeys(key, ui.weekStart).filter { !it.startsWith("year:") }
     LaunchedEffect(above) { above.forEach { ui.repo.need(it) } }
-    val here = planRows(key, ui.doc(key))
     val field = planField(key, list)
-    FromAbove(ui, above.flatMap { k -> openRows(ui, k, list).filter { x -> here.none { serves(it, k, x.id) } }.map { Triple(k, it, list) } }) { x -> ui.repo.edit(key) { d -> d.with(field to d.rows(field) + x) } }
+    FromPlans(ui, above, list, planRows(key, ui.doc(key))) { x -> ui.repo.edit(key) { d -> d.with(field to d.rows(field) + x) } }
 }
+/** What the plans `above` still have open in a list and `here` has not taken. */
+@Composable fun FromPlans(ui: Ui, above: List<String>, list: String, here: List<JsonObject>, onTake: (JsonObject) -> Unit) =
+    FromAbove(ui, above.flatMap { k -> openRows(ui, k, list).filter { x -> here.none { serves(it, k, x.id) } }.map { Triple(k, it, list) } }, onTake)
 
 /** On a day: the open priorities and to-dos of its week. A to-do is on one day of the week only. */
 @Composable fun FromWeek(ui: Ui, date: String) {

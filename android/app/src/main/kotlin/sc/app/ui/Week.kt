@@ -226,9 +226,11 @@ import java.time.LocalDateTime
     val days = weekDays(id, ui.weekStart)
     val last = addWeeks(id, -1)
     val lastDays = weekDays(last, ui.weekStart)
+    // a week can lie in two months: both have a say in it
+    val months = listOf(days[0], days[6]).map { "month:${monthOf(it)}" }.distinct()
     LaunchedEffect(id) {
         ui.repo.need(key); ui.repo.need("week:$last"); ui.repo.need("quarter:${quarterOf(days[3])}")
-        listOf(days[0], days[6]).map(::monthOf).distinct().forEach { ui.repo.need("month:$it") }
+        months.forEach { ui.repo.need(it) }
     }
     NeedDays(ui, lastDays[0], days[6]); NeedDays(ui, days[0], days[6], events = true)
     val events by ui.repo.events.collectAsStateWithLifecycle()
@@ -270,14 +272,15 @@ import java.time.LocalDateTime
                 }
                 1 -> {
                     Muted(stringResource(R.string.w_weekPlan_lookUpBody), Modifier.padding(bottom = 10.dp))
-                    @Composable fun goals(title: Int, list: List<JsonObject>) {
+                    @Composable fun goals(title: Int, keys: List<String>) {
+                        val list = keys.flatMap { k -> planRows(k, ui.doc(k)).filter { !it.str("text").isNullOrBlank() && !it.flag("cancelled") }.map { k to it } }
                         Text(stringResource(title), Modifier.padding(top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
                         if (list.isEmpty()) Muted(stringResource(R.string.w_weekPlan_noGoals))
-                        list.forEach { Text("· " + it.str("text").orEmpty(), Modifier.padding(vertical = 2.dp), color = if (it.flag("done")) ink.muted else ink.text) }
+                        list.forEach { (k, it) -> Text("· " + it.str("text").orEmpty() + if (keys.size > 1) "  (${whereOf(context, k)})" else "", Modifier.padding(vertical = 2.dp), color = if (it.flag("done")) ink.muted else ink.text) }
                     }
-                    goals(R.string.w_weekPlan_monthGoals, ui.doc("month:${monthOf(days[0])}").rows("goals"))
-                    goals(R.string.w_weekPlan_seasonGoals, ui.doc("quarter:${quarterOf(days[3])}").rows("goals"))
-                    val dates = listOf(days[0], days[6]).map(::monthOf).distinct().flatMap { ui.doc("month:$it").rows("dates") }.filter { (it.str("date") ?: "") in days[0]..days[6] }.sortedBy { it.str("date") }
+                    goals(R.string.w_weekPlan_monthGoals, months)
+                    goals(R.string.w_weekPlan_seasonGoals, listOf("quarter:${quarterOf(days[3])}"))
+                    val dates = months.flatMap { ui.doc(it).rows("dates") }.filter { (it.str("date") ?: "") in days[0]..days[6] }.sortedBy { it.str("date") }
                     if (dates.isNotEmpty()) { Text(stringResource(R.string.w_weekPlan_datesThisWeek), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall); dates.forEach { Text("${dateText(context, it.str("date")!!, "dMMM")} · ${it.str("text")}", Modifier.padding(vertical = 2.dp)) } }
                     Text(stringResource(R.string.w_weekPlan_calendarWeek), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall)
                     if (ui.settings.rows("calendars").isEmpty() && days.all { events[it].isNullOrEmpty() }) Muted(stringResource(R.string.w_weekPlan_noCalendar))
@@ -288,6 +291,7 @@ import java.time.LocalDateTime
                     for ((list, title, add) in listOf(Triple("goals", R.string.w_mustDeliver, R.string.w_addToWeek), Triple("priorities", R.string.w_planLists_priorities, R.string.w_planLists_addPriority), Triple("todos", R.string.w_planLists_todos, R.string.w_planLists_addTodo))) {
                         Text(stringResource(title), Modifier.padding(top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
                         Checklist(ui, draft.rows(planField(key, list)), stringResource(add), { f -> change(list, f) })
+                        FromPlans(ui, months, list, items.map { it.second }) { x -> change(list) { it + x } }
                     }
                 }
                 else -> {

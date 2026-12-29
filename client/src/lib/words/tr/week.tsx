@@ -44,7 +44,7 @@ export const week: typeof EnglishArea = {
     statPlan: 'geçen haftanın planında tamamlandı', statShutdowns: 'kapanış', statDeep: 'derin odak',
     carryLabel: 'Bu haftaya devret', allDone: 'Geçen hafta planlanan her şey bitti.', nothingLastWeek: 'Geçen hafta bir şey planlanmamış.',
     lookUpBody: 'Haftanı aylık ve çeyreklik planlara göre düzenle. Hedefleri, bu haftanın önemli tarihlerini ve takvimdeki boş zamanı gözden geçir.',
-    monthGoals: 'Bu ay', seasonGoals: 'Bu sezon', noGoals: 'Henüz hedef yazılmamış.', datesThisWeek: 'Bu haftanın tarihleri',
+    monthGoals: 'Bu ay', seasonGoals: 'Bu çeyrek', noGoals: 'Henüz hedef yazılmamış.', datesThisWeek: 'Bu haftanın tarihleri',
     calendarWeek: 'Bu haftanın etkinlikleri', noCalendar: 'Bu haftanın etkinliklerini burada görmek için bir takvim bağla.',
     meetings: (n) => `${n} etkinlik`,
     writeBody: 'Hafta sonunda ulaşmak istediğin birkaç sonucu yaz. Geçen haftadan yarım kalanlar zaten burada.',

@@ -87,6 +87,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Planning the week shows the goals, priorities and to-dos of the month (of both months,
+  when the week lies in two) and lets you take them into the week with one press, as the
+  week itself does. In the app too.
 - A monthly repeat says which day of the month it comes on ("day 31 of every month"), so
   the last day of February is not taken for it. In the app too.
 - Android: a row of choices begins where the chosen one can be seen.

@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { displayWeekOf as weekOf, monthOf, quarterOf, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import {
-  aboveKeys, belowRange, choicesOf, planItems, PLAN_LISTS, sameLink, servingOf, syncChain, takenFrom, type Choice, type PlanList,
+  aboveKeys, belowRange, choicesOf, offersFrom, planItems, PLAN_LISTS, sameLink, servingOf, syncChain, takenFrom, type Choice, type Offer, type PlanList,
 } from '../lib/links';
 import type { DayDoc, Item } from '../lib/model';
 import { useDoc, useRange } from '../lib/useDoc';
@@ -16,7 +16,7 @@ import { BrokenDown, PartOf, whereOf } from './Links';
 const SHOWN = 4;
 
 /** What a plan above still has open and this one has not taken: one press brings it here. */
-function FromAbove({ offers, onTake }: { offers: { key: string; item: Item; list: PlanList }[]; onTake: (o: { key: string; item: Item; list: PlanList }) => void }) {
+export function FromAbove({ offers, onTake }: { offers: Offer[]; onTake: (o: Offer) => void }) {
   const T = useT();
   const [all, setAll] = useState(false);
   if (!offers.length) return null;
@@ -76,9 +76,7 @@ export function PlanLists<D extends object>({ planKey, doc, setItems, goals, cho
         : above.flatMap((p) => (list === 'goals' ? ['goals' as const] : list === 'priorities' ? ['priorities' as const, 'goals' as const] : PLAN_LISTS)
           .flatMap((l) => choicesOf(p.key, planItems(p.key, p.doc, l), whereOf(p.key, T))));
       const servingFor = (g: Item) => [...(below?.entries() ?? [])].flatMap(([k, d]) => servingOf(planItems(k, d), planKey, g.id).map((item) => ({ key: k, item })));
-      const offers = past ? [] : above.flatMap((p) => planItems(p.key, p.doc, list)
-        .filter((x) => !x.done && !x.cancelled && x.text.trim() && !every.some((y) => sameLink(y.up, { key: p.key, id: x.id })))
-        .map((item) => ({ key: p.key, item, list })));
+      const offers = past ? [] : offersFrom(above, list, every);
       const change = (next: Item[]) => { setItems(list, next); syncChain(planKey, items, next); };
       const setUp = (put: (p: Partial<Item>) => void) => (up: Item['up']) => put({ up, same: undefined });
       return (

@@ -53,6 +53,13 @@ export function carriedInto(key: string, { id: _, done: _done, steps, up, same, 
     ...(up && aboveKeys(key).includes(up.key) ? { up, ...(same ? { same } : {}) } : {}) };
 }
 
+export interface Offer { key: string; item: Item; list: PlanList }
+/** What the plans above still have open in a list that a plan holding `held` has not taken yet. */
+export const offersFrom = (above: { key: string; doc: object | null | undefined }[], list: PlanList, held: Item[]): Offer[] =>
+  above.flatMap((p) => planItems(p.key, p.doc, list)
+    .filter((x) => !x.done && !x.cancelled && x.text.trim() && !held.some((y) => sameLink(y.up, { key: p.key, id: x.id })))
+    .map((item) => ({ key: p.key, item, list })));
+
 /** Adds an item to the scale below that serves `parent` (the same words, to be made smaller there). */
 export async function addBelow(parent: { key: string; item: Item }, list: PlanList = 'goals') {
   const key = belowKey(parent.key);

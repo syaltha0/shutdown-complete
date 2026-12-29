@@ -1984,7 +1984,7 @@
     <string name="w_weekPlan_nudge">Haftaya başlamak için geçen haftayı, aylık planı ve takvimini on dakikada gözden geçir.</string>
     <string name="w_weekPlan_replan">Yeniden planla</string>
     <string name="w_weekPlan_save">Planı kaydet</string>
-    <string name="w_weekPlan_seasonGoals">Bu sezon</string>
+    <string name="w_weekPlan_seasonGoals">Bu çeyrek</string>
     <string name="w_weekPlan_spread">Günlere dağıt</string>
     <string name="w_weekPlan_spreadBody">Her madde için çalışacağın günleri seç. Maddeler o günlerin görev listesine eklenir ve zaman bloğuna dönüştürülebilir.</string>
     <string name="w_weekPlan_start">Haftayı planla</string>
