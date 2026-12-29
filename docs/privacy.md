@@ -44,7 +44,7 @@ Only what you set up:
 - **Calendars** a person links by their iCal address: the server fetches them; nothing is sent back.
 - **Published calendar feeds:** whoever has the link sees the planner's blocks (or only busy times). Tasks, bills
   and assessments are included only when the owner turns each one on.
-- **Push services** of the browser maker (Google, Mozilla, Apple) receive encrypted reminders, without the names of blocks or tasks: the device asks your server for those.
+- **Push services** of the browser maker (Google, Mozilla, Apple, Microsoft) receive encrypted reminders, without the names of blocks or tasks: the device asks your server for those.
 - **Nextcloud**, when a person connects it, receives their tasks and, unless that is turned off, their time blocks; events of the calendars they choose are read from it.
 
 - **Metrics**, only if you set `METRICS_TOKEN`: installation totals (accounts, database size, backups, responses by

@@ -125,6 +125,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Habit and routine reminders set for after midnight arrive when the day begins later
+  than midnight, and habits are quiet once Habits is turned off.
+- Notifications can be turned on in Edge on Windows.
 - A monthly repeat counted from the day a task is done comes a month after that day,
   also when it was tied to a day of the month before. In the app too.
 - On Android, tapping a reminder opens the task or the block's day, even for a

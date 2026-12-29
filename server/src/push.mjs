@@ -39,7 +39,9 @@ export function validSubscription(b) {
   try {
     const u = new URL(b.endpoint);
     if (u.protocol !== 'https:' || u.port || u.username || u.password || u.hash || b.endpoint.length > 2048) return false;
-    if (!['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com'].some((h) => u.hostname === h || (h === 'web.push.apple.com' && u.hostname.endsWith('.' + h)))) return false;
+    // Chrome and most others, Firefox, Safari, and Edge on Windows (whose hosts carry a region: wns2-par02p.notify.windows.com)
+    if (!['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com'].includes(u.hostname)
+      && !['.web.push.apple.com', '.notify.windows.com'].some((h) => u.hostname.endsWith(h))) return false;
     const p = decode(b.keys.p256dh), auth = decode(b.keys.auth);
     if (p.length !== 65 || p[0] !== 4 || auth.length !== 16) return false;
     const e = createECDH('prime256v1'); e.generateKeys(); e.computeSecret(p);
@@ -111,24 +113,24 @@ const addDays = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 8640
 
 /** Habits to remind of now: one entry per habit and reminder time that has come, due on this day, not yet done, skipped or paused (pure; unit tested).
  *  A habit may have several times (remindAt plus reminders); within the window only the latest time that has passed counts, so two close times do not ping twice.
- *  Each entry carries the time it is for as remindAt. Weekday 0 is Monday. A "days" habit is due on its days; a weekly quota is due every day until the week's count is met. */
+ *  Each entry carries the time it is for as remindAt; an hour before the planning day begins belongs to its end. Weekday 0 is Monday. A "days" habit is due on its days; a weekly quota is due every day until the week's count is met. */
 export function habitsDue(settings, date, minute, dayOf) {
-  const out = [];
+  const out = [], ds = dayStartOf(settings);
   for (const h of settings?.metrics ?? []) {
     if (!h || typeof h !== 'object') continue;
-    const now = reminderTimes(h).map((t) => ({ t, d: minute - minutes(t) })).filter((x) => x.d >= 0 && x.d < DAILY_WINDOW).sort((a, b) => a.d - b.d)[0];
+    const now = reminderTimes(h).map((t) => ({ t, d: minute - onPlanningScale(minutes(t), ds) })).filter((x) => x.d >= 0 && x.d < DAILY_WINDOW).sort((a, b) => a.d - b.d)[0];
     if (now && habitDue(h, date, dayOf)) out.push({ ...h, remindAt: now.t });
   }
   return out;
 }
 
 /** Routines to remind of now: suggested for this weekday (Monday = 0) at a time that has just come, not yet done today (pure; unit tested). */
-function routinesDue(doc, date, minute, weekday) {
+function routinesDue(doc, date, minute, weekday, dayStart) {
   const done = new Set(Array.isArray(doc?.log?.[date]) ? doc.log[date] : []);
   return (Array.isArray(doc?.routines) ? doc.routines : []).filter((r) => {
     if (!r || typeof r.time !== 'string' || !/^\d{2}:\d{2}$/.test(r.time) || !Array.isArray(r.days) || !r.days.includes(weekday)) return false;
     if (!Array.isArray(r.steps) || !r.steps.length || done.has(r.id)) return false;
-    const d = minute - minutes(r.time);
+    const d = minute - onPlanningScale(minutes(r.time), dayStart);
     return d >= 0 && d < DAILY_WINDOW;
   });
 }
@@ -305,6 +307,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
 
   /** A habit's own reminder goes out on every day it is due, weekends included: one push per reminder time, only the count leaves the server. */
   async function habits(sub, settings, local, at) {
+    if (settings?.features?.habits === false) return;
     const groups = new Map();
     for (const h of habitsDue(settings, local.date, local.minute, (d) => dayDoc(sub.user_id, d))) groups.set(h.remindAt, (groups.get(h.remindAt) ?? 0) + 1);
     for (const [time, count] of groups) await deliver(sub, `habit:${local.date}:${time}`, { type: 'habit', n: Math.min(count, 99) }, 1800, at);
@@ -313,7 +316,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
   /** Routines with a suggested time: one push per time when their feature is on (only the count leaves the server). */
   async function routines(sub, settings, local, at) {
     if (settings?.features?.routines !== true) return;
-    const due = routinesDue(db.docs.get(sub.user_id, 'routines')?.value, local.date, local.minute, (local.weekday + 6) % 7);
+    const due = routinesDue(db.docs.get(sub.user_id, 'routines')?.value, local.date, local.minute, (local.weekday + 6) % 7, dayStartOf(settings));
     const groups = new Map();
     for (const r of due) groups.set(r.time, (groups.get(r.time) ?? 0) + 1);
     for (const [time, count] of groups) await deliver(sub, `routine:${local.date}:${time}`, { type: 'routine', n: Math.min(count, 99) }, 1800, at);
