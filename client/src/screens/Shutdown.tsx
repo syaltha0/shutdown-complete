@@ -171,7 +171,7 @@ export function Shutdown({ date }: { date: string }) {
 
       {day && (
         <div className="kpis shutdown-summary num" style={{ marginBottom: 'var(--gap)' }} aria-label={T.dayInNumbers}>
-          {settings.metrics.slice(0, 4).map((m) => {
+          {settings.metrics.filter((m) => !m.archived).slice(0, 4).map((m) => {
             const v = day.metrics[m.id];
             return (
               <div className="kpi" key={m.id}>

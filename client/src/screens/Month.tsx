@@ -47,7 +47,7 @@ export function Month({ id }: { id: string }) {
   const exams = [...(settings.exams ?? [])].filter((x) => x.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
   const t = today();
   const days = monthDays(id);
-  const habits = settings.metrics.filter((m) => m.kind === 'check');
+  const habits = settings.metrics.filter((m) => m.kind === 'check' && !m.archived);
   const goals = month?.goals ?? [];
   const mkey = `month:${id}`;
   const [wFrom, wTo] = belowRange(mkey)!;

@@ -125,6 +125,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A habit or metric that was put away no longer stands among the shutdown's figures, in
+  the month's habit bars or in what is still open today.
 - Importing from Todoist or TickTick puts the tasks of their Inbox into the inbox instead
   of a second list of that name, and steps in a list exported here come back as steps.
   In the app too.
