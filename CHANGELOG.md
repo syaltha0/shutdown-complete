@@ -125,6 +125,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A move between lists that the connection cut off half way leaves no second copy of the
+  task in Nextcloud.
 - The published calendar shows only tasks still to be done, and a repeating task that is
   on a day once.
 - The week in review and its e-mail count a repeating task ticked on a day's plan once,

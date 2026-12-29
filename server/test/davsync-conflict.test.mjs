@@ -243,3 +243,32 @@ test('a task whose address holds a # or a % is updated where it is', async t => 
   assert.deepEqual([...f.remote.keys()], [path]);
   assert.equal(parseTodo(f.remote.get(path).ics).text, 'After');
 });
+
+test('a move broken off after the copy leaves no second task behind, wherever it goes next', async t => {
+  const lists = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }];
+  for (const [from, to, then] of [['a', 'inbox', 'inbox'], ['inbox', 'a', 'a'], ['b', 'inbox', 'a'], ['a', 'b', 'a']]) {
+    const f = await fixture(t, { lists, items: [task('m', 'Moved', from === 'inbox' ? undefined : from)] });
+    assert.deepEqual(await f.sync(), { ok: true });
+    const move = (list) => f.write({ ...f.read().value, items: [task('m', 'Moved', list === 'inbox' ? undefined : list)] });
+    move(to);
+    f.answer(method => method === 'DELETE' ? [503] : null);
+    assert.deepEqual(await f.sync(), { ok: false, error: 'failed' });
+    assert.equal(f.remote.size, 2);
+    move(then);
+    if (then !== to) assert.deepEqual(await f.sync(), { ok: false, error: 'failed' });
+    f.answer(null);
+    for (let i = 0; i < 2; i++) assert.deepEqual(await f.sync(), { ok: true });
+    assert.deepEqual([...f.remote.keys()], [`/home/sc-${then}/m.ics`], `${from} > ${to} > ${then}`);
+    assert.deepEqual(f.read().value.items.map(x => x.list ?? 'inbox'), [then]);
+  }
+});
+
+test('moved to one list here and to another there: it stays where it was put here', async t => {
+  const f = await fixture(t, { lists: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], items: [task('m')] });
+  assert.deepEqual(await f.sync(), { ok: true });
+  f.write({ ...f.read().value, items: [task('m', 'm', 'a')] });
+  f.remote.set('/home/sc-b/m.ics', f.remote.get('/home/sc-inbox/m.ics')); f.remote.delete('/home/sc-inbox/m.ics');
+  for (let i = 0; i < 2; i++) assert.deepEqual(await f.sync(), { ok: true });
+  assert.deepEqual([...f.remote.keys()], ['/home/sc-a/m.ics']);
+  assert.deepEqual(f.read().value.items.map(x => x.list), ['a']);
+});
