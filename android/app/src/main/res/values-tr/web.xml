@@ -2133,6 +2133,7 @@
     <plurals name="w_tkDeletedN"><item quantity="one">%1$s görev silindi</item><item quantity="other">%1$s görev silindi</item></plurals>
     <plurals name="w_tkDoneDeleted"><item quantity="one">Tamamlanan %1$s görev silindi</item><item quantity="other">Tamamlanan %1$s görev silindi</item></plurals>
     <plurals name="w_tkDoneTimes"><item quantity="one">%1$s kez yapıldı</item><item quantity="other">%1$s kez yapıldı</item></plurals>
+    <plurals name="w_tkMonthDayRule"><item quantity="one">her ayın %2$s. günü</item><item quantity="other">%1$s ayda bir, ayın %2$s. günü</item></plurals>
     <plurals name="w_tkReopenedN"><item quantity="one">%1$s görev yeniden açıldı</item><item quantity="other">%1$s görev yeniden açıldı</item></plurals>
     <plurals name="w_tkTimeFilter_matches"><item quantity="one">%1$s görev eşleşiyor</item><item quantity="other">%1$s görev eşleşiyor</item></plurals>
     <plurals name="w_tplApplied"><item quantity="one">Şablondan %1$s blok eklendi</item><item quantity="other">Şablondan %1$s blok eklendi</item></plurals>

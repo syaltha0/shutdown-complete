@@ -219,7 +219,7 @@ private fun restore(b: Doc, ids: Set<String>): Doc = b.with("items" to b.rows("i
     val text = line.text
     val lists = lists(ui, stringResource(R.string.inbox))
     val smart = ui.settings.bool("smartTaskSyntax") != false && !literal
-    val parsed = remember(text, lists, smart) { parseTask(text, lists, ui.today, smart) }
+    val parsed = remember(text, lists, smart, ui.today) { parseTask(text, lists, ui.today, smart) }
     val target = lists.find { it.id == (parsed.str("list") ?: list ?: ui.settings.str("defaultCaptureList")) } ?: lists[0]
     val requester = remember { FocusRequester() }
     if (focus) LaunchedEffect(Unit) { requester.requestFocus() }
@@ -271,7 +271,12 @@ private fun repeatWords(context: Context, r: JsonObject): String {
     val every = maxOf(1, r.int("every") ?: 1)
     val days = r.ints("days").sorted().joinToString(", ") { dateText(context, addDays("2024-01-01", it), "EEE") }
     val plural = when (r.str("unit")) { "week" -> R.plurals.every_weeks; "month" -> R.plurals.every_months; "year" -> R.plurals.every_years; else -> R.plurals.every_days }
-    return context.resources.getQuantityString(plural, every, every) + (if (days.isEmpty()) "" else " ($days)") + (if (r.flag("after")) context.getString(R.string.w_tkAfterDone) else "") + (r.int("count")?.let { context.getString(R.string.w_tkTimes, it) } ?: r.str("until")?.let { context.getString(R.string.w_tkUntil, dateText(context, it, "dMMM")) } ?: "")
+    val day = r.int("monthDay")
+    val rule = if (r.str("unit") == "month" && day != null && !r.flag("after")) {
+        context.resources.getQuantityString(R.plurals.w_tkMonthDayRule, every, every, day)
+    } else context.resources.getQuantityString(plural, every, every) + (if (days.isEmpty()) "" else " ($days)")
+    return rule + (if (r.flag("after")) context.getString(R.string.w_tkAfterDone) else "") +
+        (r.int("count")?.let { context.getString(R.string.w_tkTimes, it) } ?: r.str("until")?.let { context.getString(R.string.w_tkUntil, dateText(context, it, "dMMM")) } ?: "")
 }
 
 fun tickListed(ui: Ui, context: Context, t: JsonObject) {

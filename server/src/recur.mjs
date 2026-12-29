@@ -77,8 +77,9 @@ export function onRuleDay(r, s) {
 export function rollOn(t, now = todayIso()) {
   if (t.cancelled) return {};
   const base = t.repeat.after ? now : t.due ?? t.start ?? now;
-  // a monthly or yearly rule keeps the day it began on
-  const r = (t.repeat.unit === 'month' || t.repeat.unit === 'year') && !t.repeat.after && t.repeat.monthDay == null
+  // a monthly or yearly rule keeps the day it began on; one counted from when it is done has no such day
+  const { monthDay, ...free } = t.repeat;
+  const r = t.repeat.after ? (monthDay == null ? t.repeat : free) : (t.repeat.unit === 'month' || t.repeat.unit === 'year') && monthDay == null
     ? { ...t.repeat, monthDay: parse(base).getDate() } : t.repeat;
   const next = nextOutstanding(r, base, now);
   const count = (t.doneCount ?? 0) + 1;

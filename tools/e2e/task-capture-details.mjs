@@ -116,6 +116,7 @@ try {
         tr ? 'Sigorta' : 'Insurance', '2028-01-05', { unit: 'year', every: 1 }],
     ]) {
       await field.fill(line);
+      if (repeat.monthDay) assert((await p.locator('#tk-add-help').innerText()).includes(tr ? 'her ayın 31. günü' : 'day 31 of every month'));
       const written = p.waitForResponse(r => r.request().method() === 'PUT' && r.url().endsWith('/api/doc/inbox')
         && r.request().postDataJSON().value.items.some(t => t.text === name));
       await field.press('Enter');

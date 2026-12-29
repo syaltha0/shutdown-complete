@@ -87,6 +87,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- A monthly repeat says which day of the month it comes on ("day 31 of every month"), so
+  the last day of February is not taken for it. In the app too.
 - Android: a row of choices begins where the chosen one can be seen.
 - The reading shown under a task as you write it names the weekday of its date.
 - Study for an exam is spread around the events of linked calendars too, not only around
@@ -123,6 +125,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A monthly repeat counted from the day a task is done comes a month after that day,
+  also when it was tied to a day of the month before. In the app too.
 - On Android, tapping a reminder opens the task or the block's day, even for a
   reminder that arrives the day before.
 - Completing a long-overdue repeating task now moves it to the first remaining

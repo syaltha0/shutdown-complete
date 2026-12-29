@@ -65,3 +65,9 @@ test('catching up keeps the phase of a rule with several weekdays', () => {
     assert.equal(rollOn(t, now).due, expected, now);
   }
 });
+
+test('counted from when it is done, a monthly rule lets go of the day it once had', () => {
+  const next = rollOn({ due: '2027-01-31', repeat: { unit: 'month', every: 1, monthDay: 31, after: true } }, '2027-02-10');
+  assert.equal(next.due, '2027-03-10');
+  assert.equal(next.repeat.monthDay, undefined);
+});

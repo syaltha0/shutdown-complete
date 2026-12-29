@@ -86,7 +86,7 @@ const complete = ['x #', 'x #e', 'x #Ev', 'x #"ev', 'x #“', 'x #İ', 'x #iş',
 
 // ---- repeating tasks ----
 const roll = [];
-for (const unit of ['day', 'week', 'month', 'year']) for (const every of [1, 2, 5]) for (const extra of [{}, { after: true }, { days: [0, 4] }, { count: 2 }, { until: '2027-02-01' }, { monthDay: 31 }]) for (const dates of [{}, { due: '2027-01-31' }, { due: '2026-11-30', start: '2026-11-28' }, { start: '2027-01-10' }]) {
+for (const unit of ['day', 'week', 'month', 'year']) for (const every of [1, 2, 5]) for (const extra of [{}, { after: true }, { days: [0, 4] }, { count: 2 }, { until: '2027-02-01' }, { monthDay: 31 }, { monthDay: 31, after: true }]) for (const dates of [{}, { due: '2027-01-31' }, { due: '2026-11-30', start: '2026-11-28' }, { start: '2027-01-10' }]) {
   const t = { id: 't', text: 'x', done: false, percent: 40, doneCount: rnd(3), steps: [{ id: 's', text: 's', done: true }], repeat: { every, unit, ...extra }, ...dates };
   const patch = lib.rollOn(t, TODAY), after = clone({ ...t, ...patch });
   roll.push({ task: t, value: after });

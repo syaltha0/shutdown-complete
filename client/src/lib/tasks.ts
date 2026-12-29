@@ -158,9 +158,14 @@ export function dayHeadings(W: Words, tasks: Item[]): Map<string, string> {
 
 /** A rule in words: "every 2 days", "every week on Mon, Thu", "every month, after it is done". */
 export function recurWords(W: Words, r: Recur): string {
-  const names = weekDays(weekOf(today())).map((d) => fmtDay(d, { weekday: 'short' }));
-  const days = r.unit === 'week' && r.days?.length ? r.days.slice().sort().map((d) => names[d]) : [];
-  return W.tkEvery(r.every, r.unit, days) + (r.after ? W.tkAfterDone : '') + (r.count ? W.tkTimes(r.count) : r.until ? W.tkUntil(shortDate(r.until)) : '');
+  const days: string[] = [];
+  if (r.unit === 'week' && r.days?.length) {
+    const week = weekDays(weekOf(today()));
+    for (const index of r.days.slice().sort()) days.push(fmtDay(week[index], { weekday: 'short' }));
+  }
+  const rule = r.unit === 'month' && r.monthDay && !r.after
+    ? W.tkMonthDayRule(r.every, r.monthDay) : W.tkEvery(r.every, r.unit, days);
+  return rule + (r.after ? W.tkAfterDone : '') + (r.count ? W.tkTimes(r.count) : r.until ? W.tkUntil(shortDate(r.until)) : '');
 }
 
 /** When it is due, short: a date (late ones flagged by the caller). */

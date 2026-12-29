@@ -80,8 +80,8 @@ fun rollOn(t: JsonObject, now: String): Map<String, Any?> {
     val due = t.str("due")
     val start = t.str("start")
     val base = if (rule.flag("after")) now else due ?: start ?: now
-    // a monthly or yearly rule keeps the day it began on
-    val r = if (rule.str("unit") in setOf("month", "year") && !rule.flag("after") && rule.int("monthDay") == null) {
+    // a monthly or yearly rule keeps the day it began on; one counted from when it is done has no such day
+    val r = if (rule.flag("after")) rule.with("monthDay" to null) else if (rule.str("unit") in setOf("month", "year") && rule.int("monthDay") == null) {
         rule.with("monthDay" to base.date().dayOfMonth)
     } else rule
     val next = nextOutstanding(r, base, now)
