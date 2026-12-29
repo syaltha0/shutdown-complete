@@ -76,7 +76,7 @@ const lines = ['Rapor yarın 14:30 ~45dk', 'Rapor yarın 9 #iş', 'Call Ece tomo
   'Vize 2 hafta sonra saat 10', 'Kira 1 ay sonra', 'Ödev 10 gün içinde', 'Call in 3 days', 'Call in 0 days', 'Call in a week', 'Toplantı haftaya cuma', 'Toplantı haftaya', 'Toplantı gelecek çarşamba', 'Toplantı bu çarşamba',
   'Toplantı önümüzdeki SALI', 'Meet next week', 'Meet next friday', 'Meet this friday 25', 'Rapor yarına kadar', 'Rapor yarın cuma', 'Report due tomorrow 9', 'every week report friday', 'Temizlik 30 şubat', 'Yaş 29 şubat', 'Oku 5 ara',
   'Read chapter 5', 'Read march 45', 'her salı 14.30 ders', 'her gün 3.50 lira', 'every day at 3.50 x', 'Call Marta', 'x 3 martta', 'a cuma cuma', 'Pazar', 'sali',
-  'her salı ve perşembe spor', 'every monday, friday at 9 gym', 'her pazartesi, çarşamba ve cuma 08.30 ders', 'every monday and gym', 'her hafta içi 07:00 spor', 'spor hafta içi her gün', 'every weekday standup', 'every weekend rest', 'her hafta sonu temizlik', 'her hafta rapor'];
+  'her salı ve perşembe spor', 'every monday, friday at 9 gym', 'her pazartesi, çarşamba ve cuma 08.30 ders', 'every monday and gym', 'her hafta içi 07:00 spor', 'spor hafta içi her gün', 'every weekday standup', 'every weekend rest', 'her hafta sonu temizlik', 'her hafta rapor', 'Gez 2 şube', 'Al 3 maya'];
 const parse = [];
 for (const text of lines) for (const smart of [true, false]) parse.push({ text, smart, value: clone(lib.parseTaskDraft(text, lists, TODAY, smart)), unknown: lib.unknownTaskLists(text, lists) });
 const complete = ['x #', 'x #e', 'x #Ev', 'x #"ev', 'x #“', 'x #İ', 'x #iş', 'x #zz', 'x#e', '#eng'].map((text) => ({ text, value: lib.listCompletions(text, lists).map((c) => [c.name, c.text]) }));

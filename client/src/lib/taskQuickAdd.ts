@@ -51,8 +51,8 @@ const comingDay = (base: string, m: number, d: number) => {
 };
 /** The place of a name, also as Turkish says "to" it: "cumaya kadar", "5 ocağa". */
 const named = (find: (w: string) => number, word: string) => {
-  const w = foldSearch(word), at = find(w);
-  return at >= 0 ? at : find(w.replace(/y?[ea]$/, '').replace(/g$/, 'k'));
+  const w = foldSearch(word), at = find(w), stem = w.replace(/y?[ea]$/, '').replace(/g$/, 'k');
+  return at >= 0 ? at : stem.length > 3 ? find(stem) : -1; // "2 şube" is two branches, not "şub"
 };
 
 /** Deliberately bounded grammar; unsupported text stays in the title. Never creates lists. */

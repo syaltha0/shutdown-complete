@@ -144,7 +144,9 @@ export function tasksDue(listed, planned, at, timeZone) {
   const onDay = (t) => t.repeat && own.some((x) => x.plannedRepeat?.id === t.id && x.plannedRepeat.due === t.due && x.plannedRepeat.start === t.start);
   return [...(listed ?? []).filter((t) => reminds(t) && !onDay(t)), ...own.filter(reminds)].filter((t) => {
     const due = zonedToUtc({ y: +t.due.slice(0, 4), mo: +t.due.slice(5, 7), d: +t.due.slice(8), h: +t.dueTime.slice(0, 2), mi: +t.dueTime.slice(3) }, timeZone);
-    return at >= due - t.remind * 60_000 && at < due + LATE;
+    const first = due - t.remind * 60_000;
+    // what was sent is remembered for two days, so one set a week ahead has its say on its own day only
+    return at >= first && at < Math.min(due + LATE, first + 86400_000 + LATE);
   });
 }
 

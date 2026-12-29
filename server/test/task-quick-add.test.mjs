@@ -162,7 +162,7 @@ test('a date named in words counts where the entry ends, and stays a word anywhe
   assert.deepEqual(parse('Kira 1 ay sonra', '2027-01-31'), { text: 'Kira', due: '2027-02-28' });
   assert.deepEqual(parse('Call in 3 days'), { text: 'Call', due: '2027-01-01' });
   assert.deepEqual(parse('Doktor 05.01.2027 14.30'), { text: 'Doktor', due: '2027-01-05', dueTime: '14:30' });
-  for (const title of ['Cuma namazı', '29 Ekim yazısı', 'cuma', '5 Ocak', 'Temizlik 30 şubat', 'Doktor 31.02.2027', 'Oku 5 ara', 'Read chapter 5', 'Call Marta']) assert.deepEqual(parse(title), { text: title });
+  for (const title of ['Cuma namazı', '29 Ekim yazısı', 'cuma', '5 Ocak', 'Temizlik 30 şubat', 'Doktor 31.02.2027', 'Oku 5 ara', 'Gez 2 şube', 'Al 3 maya', 'Read chapter 5', 'Call Marta']) assert.deepEqual(parse(title), { text: title });
   assert.deepEqual(parse('Rapor yarın cuma'), { text: 'Rapor cuma', due: '2026-12-30' });
   assert.deepEqual(parse('her salı 14.30 ders'), { text: 'ders', repeat: { every: 1, unit: 'week', days: [1] }, due: '2026-12-29', dueTime: '14:30' });
   assert.deepEqual(parse('her gün 3.50 lira'), { text: '3.50 lira', repeat: { every: 1, unit: 'day' }, due: '2026-12-29' });

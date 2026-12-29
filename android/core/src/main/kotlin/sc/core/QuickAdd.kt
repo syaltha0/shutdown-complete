@@ -32,7 +32,8 @@ private val TO = Regex("y?[ea]$")
 /** The place of a name, also as Turkish says "to" it: "cumaya kadar", "5 ocağa". */
 private fun named(names: List<List<String>>, word: String): Int {
     val w = plain(word)
-    return names.indexOfFirst { w in it }.takeIf { it >= 0 } ?: w.replace(TO, "").let { if (it.endsWith("g")) it.dropLast(1) + "k" else it }.let { s -> names.indexOfFirst { s in it } }
+    // "2 şube" is two branches, not "şub"
+    return names.indexOfFirst { w in it }.takeIf { it >= 0 } ?: w.replace(TO, "").let { if (it.endsWith("g")) it.dropLast(1) + "k" else it }.let { s -> if (s.length > 3) names.indexOfFirst { s in it } else -1 }
 }
 private fun realDay(y: Int, m: Int, d: Int): String? = if (y in 1900..2199) runCatching { LocalDate.of(y, m, d).toString() }.getOrNull() else null
 /** A day of a month written without its year is the next one to come (a leap day may take a few years). */

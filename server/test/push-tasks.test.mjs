@@ -16,6 +16,8 @@ test('a task reminds from the chosen minutes before it is due', () => {
   assert.deepEqual(ids([task('a', { remind: 0 })], [], at('14:29')), []);
   assert.deepEqual(ids([task('a', { remind: 0 })], [], at('14:30')), ['a']);
   assert.deepEqual(ids([task('a', { remind: 1440 })], [], at('14:30', '2026-12-28')), ['a'], 'a day before');
+  assert.deepEqual(ids([task('a', { remind: 10080 })], [], at('14:31', '2026-12-22')), ['a'], 'a week before');
+  assert.deepEqual(ids([task('a', { remind: 10080 })], [], at('15:00', '2026-12-24')), [], 'and not again in between');
   assert.deepEqual(ids([task('a')], [], Date.parse('2026-12-29T14:15:00Z'), 'Europe/London'), ['a'], 'in the zone of the device');
 });
 
