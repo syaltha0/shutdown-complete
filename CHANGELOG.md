@@ -128,6 +128,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- What is written without a connection on a page this browser had never loaded shows at once
+  and joins what the server has. It was hidden until a reload, then waited behind "Your
+  changes were kept" as if two devices had clashed.
 - Undoing a deleted list, or several tasks changed at once, puts the tasks back where they
   stood instead of at the end.
 - In the Android app a shutdown streak longer than a month is counted whole on a phone that
