@@ -87,3 +87,13 @@ test('every document surface and calendar period order', () => {
   assert.ok(hits.some(x=>x.href==='/project/p/b/c'));
   assert.ok(hits.every(x=>x.key!=='team:untrusted'));
 });
+
+test('a task of the lists opens by its link, also from a step; a carried block is found once', () => {
+  const db = openDb(':memory:'), user = db.users.create({ email: 'c@test.dev', name: 'C', password: 'hash' }).id;
+  db.docs.put(user, 'inbox', { items: [{ id: 'a/1', text: 'Statics homework', steps: [{ id: 's', text: 'Statics question 2' }] }], lists: [] }, 0);
+  const block = (id, label) => ({ id, label, note: '', start: 540, end: 600, kind: 'deep' });
+  db.docs.put(user, 'day:2026-12-28', { columns: [{ from: null, closedAt: 560, blocks: [block('1', 'Statics'), block('2', 'Statics review')] }, { from: 560, closedAt: null, blocks: [block('3', 'Statics')] }], tasks: [] }, 0);
+  const hits = search(db, user, 'statics');
+  assert.deepEqual(hits.filter((x) => x.kind === 'inbox').map((x) => x.href), ['/tasks/all?task=a%2F1', '/tasks/all?task=a%2F1']);
+  assert.deepEqual(hits.filter((x) => x.kind === 'block').map((x) => x.title), ['Statics', 'Statics review']);
+});

@@ -119,6 +119,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Phones: a countdown with a long name wraps instead of pushing the page wider than the
+  screen.
+- A link to a task opens it: from the focus history, a block or a reminder it was closed
+  again as the page loaded. Search results of the task lists lead to the task itself,
+  and a block carried over when a day was redrawn is found once.
 - Android: a date written into a day's own list stays in the task's words; it was read,
   taken out and forgotten.
 - A task's reminder set further ahead than a day, as other apps allow, is kept in its

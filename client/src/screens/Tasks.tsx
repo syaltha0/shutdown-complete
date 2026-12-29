@@ -161,7 +161,18 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const clearSearchButton = useRef<HTMLButtonElement>(null);
   const matrixFocus = useRef<{ source: HTMLInputElement; headingId: string; nextId?: string; previousId?: string } | null>(null);
   useEffect(() => { if (new URLSearchParams(location.search).has('add')) addInput.current?.focus(); }, [!!doc]);
-  useEffect(() => { setOpenId(null); setCompletionOverride(undefined); }, [view]);
+  // another view closes the open task; the one named in the address (a search result, a notification) opens with the page
+  const seenView = useRef(view);
+  useEffect(() => {
+    if (seenView.current === view) return;
+    seenView.current = view;
+    setOpenId(new URLSearchParams(location.search).get('task')); setCompletionOverride(undefined);
+  }, [view]);
+  useEffect(() => {
+    const read = () => { const id = new URLSearchParams(location.search).get('task'); if (id) setOpenId(id); };
+    window.addEventListener('popstate', read);
+    return () => window.removeEventListener('popstate', read);
+  }, []);
   // single keys on this screen: N writes a task, / searches, X starts or ends picking several (not while typing)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
