@@ -128,6 +128,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A drafted schedule and the day's openings offer a repeating task that is on the day once,
+  not a second time from the lists. In the app too.
 - A name that is one long word, such as a pasted address, breaks into lines instead of
   pushing Metrics, the review, the year and other pages wider than the window.
 - A repeating task planned twice for the same day is put there once. In the app too.

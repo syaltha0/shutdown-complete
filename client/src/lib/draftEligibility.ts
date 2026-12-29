@@ -1,6 +1,6 @@
 import { uid, type Block, type Column, type Item, type Settings } from './model';
 import type { Interval } from './layout';
-import { blockedBy, isOpen } from './tasks';
+import { blockedBy, isOpen, plannedAmong } from './tasks';
 
 export const DRAFT_STEP = 15;
 
@@ -115,7 +115,8 @@ export function collectEligibleDraftTasks(
   const candidates: DraftTaskRef[] = [
     ...dayTasks.filter(isOpen).map((task) => ({ task, list: 'day' as const, day: date })),
     ...inboxItems
-      .filter((task) => isOpen(task) && (picked.has(task.id) || (!!task.due && task.due <= date)))
+      // a repeating task that is on the day is drafted from there, once
+      .filter((task) => isOpen(task) && !plannedAmong(dayTasks as Item[], task) && (picked.has(task.id) || (!!task.due && task.due <= date)))
       .map((task) => ({ task, list: 'inbox' as const })),
   ].filter((ref) => !scheduled.has(ref.task.id));
   const blockers = candidates.map(({ task }) => blockedBy(task, allTasks));

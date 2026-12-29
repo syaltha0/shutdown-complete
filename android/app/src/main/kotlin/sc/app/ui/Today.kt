@@ -682,7 +682,7 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
     val blocks = activeBlocks(day)
     val inbox = if (ui.on("inbox")) ui.planner.inbox.rows("items") else emptyList()
     val placed = blocks.mapNotNull { it.child("task")?.id }.toSet()
-    val tasks = (picked?.map { it to "inbox" } ?: (day.rows("tasks").filter(::isOpen).map { it to "day" } + inbox.filter { isOpen(it) && !it.flag("someday") && !it.flag("waiting") && it.str("due") != null && it.str("due")!! <= date }.map { it to "inbox" })).filter { (t, _) -> t.id !in placed && blocks.none { b -> b.str("label").orEmpty().trim().equals(t.str("text").orEmpty().trim(), true) } }
+    val tasks = (picked?.map { it to "inbox" } ?: (day.rows("tasks").filter(::isOpen).map { it to "day" } + inbox.filter { isOpen(it) && !plannedAmong(day.rows("tasks"), it) && !it.flag("someday") && !it.flag("waiting") && it.str("due") != null && it.str("due")!! <= date }.map { it to "inbox" })).filter { (t, _) -> t.id !in placed && blocks.none { b -> b.str("label").orEmpty().trim().equals(t.str("text").orEmpty().trim(), true) } }
     var out by remember { mutableStateOf(setOf<String>()) }
     var split by remember { mutableStateOf(setOf<String>()) }
     val guess = remember { mutableStateMapOf<String, Int>() }
@@ -734,7 +734,7 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
     val blocks = activeBlocks(day)
     val gaps = freeIntervals(blocks.map { it.span } + events.map { it.span }, if (date == ui.today) maxOf(hours.floor, now) else hours.floor, hours.to)
     val placed = blocks.mapNotNull { it.child("task")?.id }.toSet()
-    val tasks = (day.rows("tasks").filter(::isActive).map { it to "day" } + (if (ui.on("inbox")) ui.planner.inbox.rows("items").filter { isActive(it) && it.str("due") != null && it.str("due")!! <= date } else emptyList()).map { it to "inbox" }).filter { it.first.id !in placed }
+    val tasks = (day.rows("tasks").filter(::isActive).map { it to "day" } + (if (ui.on("inbox")) ui.planner.inbox.rows("items").filter { isActive(it) && !plannedAmong(day.rows("tasks"), it) && it.str("due") != null && it.str("due")!! <= date } else emptyList()).map { it to "inbox" }).filter { it.first.id !in placed }
     Sheet(onClose, stringResource(R.string.w_dayFreeTitle)) {
         Small(stringResource(if (gaps.isEmpty()) R.string.w_dayFull else R.string.w_dayFreeHint))
         gaps.forEach { (a, z) ->

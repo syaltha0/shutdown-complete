@@ -36,6 +36,15 @@ test('single-opening choices respect the clock, grid and last prerequisite finis
   assert.deepEqual(drafted.task, { id: 'day', list: 'day', day: date });
 });
 
+test('a repeating task that is on the day is drafted once, from the day', () => {
+  const own = task('water', 30, { due: date, repeat: { every: 1, unit: 'day' } });
+  const copy = task('copy', 30, { due: date, plannedRepeat: { id: 'water', due: date, doneCount: 0 } });
+  const refs = (dayTasks, picked = []) => collectEligibleDraftTasks(date, dayTasks, [own], [], picked).eligible.map((x) => [x.task.id, x.list]);
+  assert.deepEqual(refs([copy]), [['copy', 'day']]);
+  assert.deepEqual(refs([copy], ['water']), [['copy', 'day']]);
+  assert.deepEqual(refs([]), [['water', 'inbox']]);
+});
+
 test('orders by priority, then due date, then longer first', () => {
   const p = plan({ tasks: [ref(task('low', 30, { priority: 9 })), ref(task('high', 30, { priority: 1 })), ref(task('mid-late', 30, { priority: 5, due: '2026-12-20' })), ref(task('mid-soon', 30, { priority: 5, due: '2026-12-15' }))] });
   assert.deepEqual(p.placed.map((x) => x.task.id), ['high', 'mid-soon', 'mid-late', 'low']);
