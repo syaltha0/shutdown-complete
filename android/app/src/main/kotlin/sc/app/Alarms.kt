@@ -216,7 +216,7 @@ object Notify {
         val time = r.start?.let { clock(context, it) + (r.end?.let { e -> "–" + clock(context, e) }.orEmpty()) }
         val text = when (r.kind) {
             Remind.Block -> time
-            Remind.Task -> context.getString(R.string.due_at, time)
+            Remind.Task -> context.getString(R.string.due_at, if (r.date == null || r.date == context.repo.state.value.today) time else "${dateText(context, r.date!!, "EEEEdMMMM")}, $time")
             Remind.Habit -> context.getString(R.string.tab_habits)
             Remind.Morning -> context.getString(R.string.remind_morning_text)
             Remind.Evening -> context.getString(R.string.remind_evening_text)

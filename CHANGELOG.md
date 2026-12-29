@@ -118,6 +118,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A task's reminder set further ahead than a day, as other apps allow, is kept in its
+  details instead of showing as none, and the app rings it on its day and says which day
+  the task is due.
 - With many features on, the settings at the foot of the side rail stay in sight in a
   window too short for the whole list, and the list scrolls to the page that is open.
 - The arrow keys go from day to day on the Values page of a narrow window, where one day

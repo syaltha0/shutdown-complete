@@ -24,6 +24,14 @@ class RemindersTest {
         assertEquals(emptyList<String>(), ids(obj(), "2027-01-13T09:00:00", "2027-01-13T20:00:00", obj("items" to listOf(task.with("done" to true)))))
     }
 
+    @Test fun aTaskCanRemindDaysAhead() {
+        val task = obj("id" to "1", "text" to "Call", "done" to false, "due" to "2027-01-20", "dueTime" to "14:00", "remind" to 10080)
+        val inbox = obj("items" to listOf(task, task.with("id" to "2", "due" to wed, "remind" to 1440)))
+        assertEquals(listOf("2027-01-13T14:00 Task Call"), ids(obj(), "2027-01-13T09:00:00", "2027-01-13T20:00:00", inbox))
+        assertEquals("the day before", listOf("2027-01-12T14:00 Task Call"), ids(obj(), "2027-01-12T09:00:00", "2027-01-12T20:00:00", inbox))
+        assertEquals("2027-01-20", reminders(t("2027-01-13T09:00:00"), t("2027-01-13T20:00:00"), obj(), inbox, { emptyDay() }).single().date)
+    }
+
     @Test fun habitsAreSilentOnceDone() {
         val s = obj("metrics" to listOf(obj("id" to "h", "name" to "Read", "kind" to "check", "remindAt" to "21:00", "reminders" to listOf("08:00", "bad"))))
         assertEquals(listOf("2027-01-13T08:00 Habit Read", "2027-01-13T21:00 Habit Read"), ids(s, "2027-01-13T00:00:00", "2027-01-13T23:00:00"))

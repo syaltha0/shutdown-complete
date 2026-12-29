@@ -144,7 +144,8 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
         {t.due && t.dueTime && <label className="tk-prop"><Name icon={<IconBell />}>{T.tkRemind}</Name>
           <select className={`input${t.remind == null ? ' unset' : ''}`} aria-label={T.tkRemind} value={t.remind ?? ''} onChange={(e) => set({ remind: e.target.value === '' ? undefined : Number(e.target.value) })}>
             <option value="">{T.tkRemindNone}</option>
-            {REMINDS.map((m) => <option key={m} value={m}>{m === 0 ? T.tkRemindAt : T.tkRemindBefore(m >= 1440 ? T.tkDaysN(m / 1440) : duration(m))}</option>)}
+            {/* one from another app can be any time before */}
+            {[...new Set([...REMINDS, ...(t.remind != null ? [t.remind] : [])])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m === 0 ? T.tkRemindAt : T.tkRemindBefore(m % 1440 ? duration(m) : T.tkDaysN(m / 1440))}</option>)}
           </select>
         </label>}
         {/* coming back: the usual rules in one list, or any "every N days / weeks / months / years" */}

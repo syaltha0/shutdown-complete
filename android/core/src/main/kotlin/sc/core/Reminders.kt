@@ -11,7 +11,8 @@ enum class Remind { Block, Task, Habit, Morning, Evening, Routine, Bills,
     AutoFocus, Break }
 
 /** `id` stays the same while the thing it is about does, so nothing is said twice. */
-data class Reminder(val at: LocalDateTime, val kind: Remind, val id: String, val title: String = "", val start: Int? = null, val end: Int? = null)
+data class Reminder(val at: LocalDateTime, val kind: Remind, val id: String, val title: String = "", val start: Int? = null, val end: Int? = null,
+    /** the day a task is due, which can be days after its reminder */ val date: String? = null)
 
 private val TIME = Regex("([01][0-9]|2[0-3]):[0-5][0-9]")
 private fun minutes(t: String?): Int? = t?.takeIf { TIME.matches(it) }?.let { it.take(2).toInt() * 60 + it.drop(3).toInt() }
@@ -33,6 +34,13 @@ private fun workDays(settings: JsonObject): Set<Int> {
     return sunday0.map { (it + 6) % 7 }.toSet()
 }
 
+private fun taskReminder(t: JsonObject): Reminder? {
+    val date = t.str("due") ?: return null
+    val due = minutes(t.str("dueTime")) ?: return null
+    val before = t.int("remind") ?: return null
+    return if (isActive(t)) Reminder(date.date().atStartOfDay().plusMinutes((due - before).toLong()), Remind.Task, "task:${t.id}:$date:$due:$before", t.str("text").orEmpty(), due, date = date) else null
+}
+
 /** Reminders of one planning day, whatever their hour. */
 private fun remindersOf(date: String, settings: JsonObject, inbox: Doc?, get: (String) -> Doc, extra: (String) -> Doc?): List<Reminder> {
     val day = get(date)
@@ -48,11 +56,7 @@ private fun remindersOf(date: String, settings: JsonObject, inbox: Doc?, get: (S
             out += Reminder(zero.plusMinutes((start - before).toLong()), Remind.Block, "$date:${b.id}:$start", b.str("label").orEmpty(), start, b.int("end"))
         }
     }
-    for (t in day.rows("tasks") + inbox?.rows("items").orEmpty().filter { !plannedAmong(day.rows("tasks"), it) }) {
-        val due = minutes(t.str("dueTime")) ?: continue
-        val before = t.int("remind") ?: continue
-        if (t.str("due") == date && isActive(t)) out += Reminder(zero.plusMinutes((due - before).toLong()), Remind.Task, "task:${t.id}:$date:$due:$before", t.str("text").orEmpty(), due)
-    }
+    for (t in day.rows("tasks") + inbox?.rows("items").orEmpty().filter { !plannedAmong(day.rows("tasks"), it) }) if (t.str("due") == date) taskReminder(t)?.let { out += it }
     if (featureOn(settings, "habits")) for (h in settings.rows("metrics")) {
         val times = (listOfNotNull(h.str("remindAt")) + h.strings("reminders")).mapNotNull(::minutes).distinct()
         if (times.isNotEmpty() && habitDue(h, date) { get(it) }) times.forEach { out += Reminder(at(it), Remind.Habit, "habit:$date:${h.id}:$it", h.str("name").orEmpty()) }
@@ -75,6 +79,9 @@ private fun remindersOf(date: String, settings: JsonObject, inbox: Doc?, get: (S
 fun reminders(from: LocalDateTime, to: LocalDateTime, settings: JsonObject, inbox: Doc?, get: (String) -> Doc, extra: (String) -> Doc? = { null }): List<Reminder> {
     // a reminder can stand up to a day before what it is about
     val first = from.toLocalDate().minusDays(1)
-    return generateSequence(first) { it.plusDays(1) }.takeWhile { it <= to.toLocalDate().plusDays(1) }
-        .flatMap { remindersOf(it.toString(), settings, inbox, get, extra) }.filter { it.at > from && it.at <= to }.sortedBy { it.at }.toList()
+    val last = to.toLocalDate().plusDays(1)
+    // a task's can come from another app and stand days before it
+    val far = inbox?.rows("items").orEmpty().filter { (it.int("remind") ?: 0) > 1440 && it.str("due").orEmpty() > last.toString() }.mapNotNull { runCatching { taskReminder(it) }.getOrNull() }.filter { !inQuietHours(settings, it.at) }
+    return (generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }
+        .flatMap { remindersOf(it.toString(), settings, inbox, get, extra) } + far).filter { it.at > from && it.at <= to }.sortedBy { it.at }.toList()
 }
