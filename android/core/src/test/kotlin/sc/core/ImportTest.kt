@@ -55,4 +55,14 @@ class ImportTest {
         assertEquals(listOf("2026-12-01", "09:00", 1560, null), listOf(b.str("due"), b.str("dueTime"), b.int("remind"), b.child("repeat")))
         assertEquals("a rule without words here stays to read", "RRULE:FREQ=MONTHLY;BYDAY=1MO", b.str("notes"))
     }
+
+    @Test fun aListComesBackAsItWasWritten() {
+        val tasks = listOf(
+            obj("id" to "1", "text" to "Gym", "done" to false, "due" to "2026-12-29", "dueTime" to "18:30", "remind" to 90, "start" to "2026-12-28", "repeat" to obj("every" to 2, "unit" to "week", "days" to listOf(1, 3), "until" to "2027-03-01")),
+            obj("id" to "2", "text" to "Rent", "done" to false, "due" to "2027-01-31", "repeat" to obj("every" to 1, "unit" to "month", "monthDay" to 31, "count" to 4)),
+            obj("id" to "3", "text" to "Call", "done" to false, "due" to "2026-12-30", "dueTime" to "09:00", "remind" to 0, "priority" to 1),
+        )
+        val back = readTasks(tasksCsv(tasks, "Home"), "ticktick", "x.csv", false).tasks.map { it.second }
+        for ((a, b) in tasks.zip(back)) for (k in listOf("text", "due", "dueTime", "remind", "start", "repeat", "priority")) assertEquals("${a.str("text")} $k", a[k], b[k])
+    }
 }

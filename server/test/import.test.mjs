@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {csv,parseImport,mergeImport,fileIdentity} from '../../client/src/lib/import/tasks.ts';
+import { tasksCsv } from '../../client/src/lib/export.ts';
 const fixture=n=>readFileSync(`tools/fixtures/import/${n}.csv`,'utf8');
 test('Todoist BOM, quotes, multiline, dates, priorities, steps, notes and recurrence',()=>{
  const p=parseImport(fixture('todoist'),'todoist','Project.csv');assert.equal(p.tasks.length,2);const t=p.tasks[0];assert.equal(t.text,'Read, then "write"');assert.equal(t.due,'2026-12-01');assert.equal(t.dueTime,'14:30');assert.equal(t.priority,1);assert.equal(t.steps[0].priority,5);assert.match(t.notes,/First line\nSecond line\nKeep sources/);assert.deepEqual(t.tags,['Research']);assert.equal(p.tasks[1].priority,undefined);assert.deepEqual(p.tasks[1].repeat,{every:1,unit:'week',days:[4]});assert.equal(p.skipped[0].reason,'completed');assert.equal(parseImport(fixture('todoist'),'todoist','Project',true).tasks.length,3);
@@ -52,4 +53,15 @@ test('Todoist dates as they were typed', () => {
   assert.deepEqual(read('5 Jan 14:00'), ['2027-01-05', '14:00', undefined, '']);
   assert.deepEqual(read('her hafta içi'), ['2026-12-29', undefined, { every: 1, unit: 'week', days: [0, 1, 2, 3, 4] }, '']);
   assert.deepEqual(read('every last friday of the month'), [undefined, undefined, undefined, 'every last friday of the month']);
+});
+
+test('a list downloaded here comes back with its repeats, starts and reminders', () => {
+  const tasks = [
+    { id: '1', text: 'Gym', done: false, due: '2026-12-29', dueTime: '18:30', remind: 90, start: '2026-12-28', repeat: { every: 2, unit: 'week', days: [1, 3], until: '2027-03-01' } },
+    { id: '2', text: 'Rent', done: false, due: '2027-01-31', repeat: { every: 1, unit: 'month', monthDay: 31, count: 4 } },
+    { id: '3', text: 'Call', done: false, due: '2026-12-30', dueTime: '09:00', remind: 0, priority: 1 },
+    { id: '4', text: 'Someday', done: false },
+  ];
+  const back = parseImport(tasksCsv(tasks, 'Home'), 'ticktick', 'x').tasks;
+  for (const [i, t] of tasks.entries()) for (const k of ['text', 'due', 'dueTime', 'remind', 'start', 'repeat', 'priority']) assert.deepEqual(back[i][k], t[k], `${t.text} ${k}`);
 });

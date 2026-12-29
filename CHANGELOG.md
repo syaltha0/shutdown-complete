@@ -84,6 +84,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Android: a row of choices begins where the chosen one can be seen.
 - The reading shown under a task as you write it names the weekday of its date.
 - Study for an exam is spread around the events of linked calendars too, not only around
   the day's blocks. In the app too.
@@ -119,6 +120,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A list downloaded as CSV keeps the repeat, the start and the reminder of its tasks,
+  and brings them back when it is imported again. In the app too.
 - The overview counts the days your weekly schedule plans among the planned days of the
   week, as the app does.
 - Android rounds halves as the web does, so an average of 1.25 is 1.3 on both.

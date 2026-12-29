@@ -625,9 +625,3 @@ private fun fromPattern(p: JsonObject): JsonObject = p.with("id" to uid(), "done
     }
     if (step == "date" && t != null) DateDialog(addDays(ui.today, 2), { if (step == "date") step = null }) { d -> putOnDay(ui, listOf(t), maxOf(d, ui.today)); next() }
 }
-
-/** A list as TickTick writes it, so another app (or this one) can read it back. */
-private fun tasksCsv(items: List<JsonObject>, list: String): String = csv(listOf(listOf("Folder Name", "List Name", "Title", "Tags", "Content", "Start Date", "Due Date", "Reminder", "Priority", "Status", "Created Time", "Completed Time")) + items.map { t ->
-    listOf("", list, t.str("text"), t.strings("tags").joinToString(", "), (listOfNotNull(t.str("notes")) + t.rows("steps").map { (if (it.flag("done")) "- [x] " else "- [ ] ") + it.str("text") }).joinToString("\n"), t.str("start"), t.str("due")?.let { d -> t.str("dueTime")?.let { "${d}T$it:00" } ?: d }, t.int("remind"),
-        when (t.int("priority")) { 1 -> 5; 5 -> 3; 9 -> 1; else -> 0 }, if (t.flag("done")) 2 else 0, t.str("created"), t.str("doneAt"))
-})

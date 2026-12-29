@@ -122,6 +122,21 @@ fun readTasks(text: String, source: String, file: String, completed: Boolean, to
     return TaskFile(out.map { it.list to if (it.steps.isEmpty()) it.item else it.item.with("steps" to it.steps) }, skipped, identity)
 }
 
+/** A repeat as TickTick writes it. */
+private fun ruleText(r: JsonObject): String = listOfNotNull(
+    "RRULE:FREQ=" + when (r.str("unit")) { "week" -> "WEEKLY"; "month" -> "MONTHLY"; "year" -> "YEARLY"; else -> "DAILY" }, "INTERVAL=${maxOf(1, r.int("every") ?: 1)}",
+    r.ints("days").takeIf { r.str("unit") == "week" && it.isNotEmpty() }?.let { d -> "BYDAY=" + d.joinToString(",") { BYDAY[it] } },
+    r.int("monthDay")?.takeIf { r.str("unit") == "month" }?.let { "BYMONTHDAY=$it" },
+    r.int("count")?.let { "COUNT=$it" } ?: r.str("until")?.let { "UNTIL=" + it.replace("-", "") },
+).joinToString(";")
+/** A list as TickTick writes it, so another app (or this one) can read it back. */
+fun tasksCsv(items: List<JsonObject>, list: String): String = csv(listOf(listOf("Folder Name", "List Name", "Title", "Tags", "Content", "Start Date", "Due Date", "Reminder", "Repeat", "Priority", "Status", "Created Time", "Completed Time", "Timezone", "Is All Day")) + items.map { t ->
+    val time = t.str("dueTime")
+    listOf("", list, t.str("text"), t.strings("tags").joinToString(", "), (listOfNotNull(t.str("notes")) + t.rows("steps").map { (if (it.flag("done")) "- [x] " else "- [ ] ") + it.str("text") }).joinToString("\n"),
+        t.str("start"), t.str("due")?.let { d -> "${d}T${time ?: "00:00"}:00" }, t.int("remind")?.takeIf { time != null }?.let { if (it == 0) "TRIGGER:PT0S" else "TRIGGER:-PT${it}M" }, t.child("repeat")?.let(::ruleText),
+        when (t.int("priority")) { 1 -> 5; 5 -> 3; 9 -> 1; else -> 0 }, if (t.flag("done")) 2 else 0, t.str("created"), t.str("doneAt"), ZoneId.systemDefault().id, if (time == null) "true" else "false")
+})
+
 /** The lists with the file's tasks in them; what came in from the same file before stays as it is. */
 fun mergeTasks(inbox: JsonObject, f: TaskFile): JsonObject {
     val lists = inbox.rows("lists").toMutableList()
