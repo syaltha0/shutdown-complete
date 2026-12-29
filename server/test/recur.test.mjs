@@ -44,3 +44,24 @@ test('a late repeating task ticked today comes back today, and one due today mov
   assert.equal(rollOn({ due: '2026-12-21', repeat: { unit: 'week', every: 1 } }, '2026-12-28').due, '2026-12-28');
   assert.equal(rollOn({ due: '2026-12-27', repeat: { ...daily, after: true } }, '2026-12-28').due, '2026-12-29');
 });
+
+test('an old imported repeat skips all missed dates while counting one completion', () => {
+  const now = '2027-01-13';
+  const old = { due: '2010-01-01', start: '2009-12-29', doneCount: 4 };
+  const daily = rollOn({ ...old, repeat: { unit: 'day', every: 1 } }, now);
+  assert.deepEqual([daily.due, daily.start, daily.doneCount], [now, '2027-01-10', 5]);
+  assert.equal(rollOn({ ...old, repeat: { unit: 'day', every: 1, until: '2022-12-31' } }, now).done, true);
+  assert.equal(rollOn({ start: '2000-01-31', repeat: { unit: 'week', every: 1, days: [0, 2, 4] } }, now).start, now);
+  assert.equal(rollOn({ due: '1900-01-31', repeat: { unit: 'month', every: 1 } }, '2028-02-28').due, '2028-02-29');
+  assert.equal(rollOn({ due: '1996-02-29', repeat: { unit: 'year', every: 1 } }, '2028-02-29').due, '2028-02-29');
+});
+
+test('catching up keeps the phase of a rule with several weekdays', () => {
+  const repeat = { unit: 'week', every: 2, days: [0, 2, 4] };
+  const t = { due: '2000-01-07', repeat };
+  for (const now of ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-15', '2027-01-17', '2027-01-18']) {
+    let expected = nextDate(repeat, t.due);
+    while (expected < now) expected = nextDate(repeat, expected);
+    assert.equal(rollOn(t, now).due, expected, now);
+  }
+});

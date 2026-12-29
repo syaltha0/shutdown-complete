@@ -89,6 +89,12 @@ for (const unit of ['day', 'week', 'month', 'year']) for (const every of [1, 2, 
   roll.push({ task: t, value: after });
 }
 
+// An import can be many thousands of occurrences behind.
+for (const repeat of [{ unit: 'day', every: 3 }, { unit: 'week', every: 2, days: [0, 2, 4] }, { unit: 'month', every: 1 }, { unit: 'year', every: 4 }]) {
+  const task = { id: 'old', text: 'Read', done: false, start: '1900-01-29', due: '1900-01-31', repeat };
+  roll.push({ task, value: clone({ ...task, ...lib.rollOn(task, TODAY) }) });
+}
+
 // ---- the weekly schedule ----
 const rule = (id, extra) => ({ id, label: 'R' + id, note: '', kind: 'deep', start: 600, end: 660, days: [0, 2, 4], since: '2027-01-04', ...extra });
 const schedules = [

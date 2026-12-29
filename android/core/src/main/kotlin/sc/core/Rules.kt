@@ -50,6 +50,29 @@ fun nextDate(r: JsonObject, from: String): String {
     }
 }
 
+/** Skip whole periods while keeping the original weekdays and the preferred day of the month. */
+private fun nextOutstanding(r: JsonObject, base: String, now: String): String {
+    val first = nextDate(r, base)
+    if (first >= now) return first
+    val every = maxOf(1, r.int("every") ?: 1)
+    val unit = r.str("unit")
+    if (unit == "month" || unit == "year") {
+        val step = every * if (unit == "year") 12 else 1
+        val months = ChronoUnit.MONTHS.between(YearMonth.from(first.date()), YearMonth.from(now.date())).toInt()
+        val candidate = addMonthsKeep(first, months - months % step, r.int("monthDay"))
+        return if (candidate < now) nextDate(r, candidate) else candidate
+    }
+    val step = every * if (unit == "week") 7 else 1
+    val gap = daysBetween(first, now)
+    val days = r.ints("days").sorted()
+    if (unit == "week" && days.isNotEmpty()) {
+        val offset = (weekdayOf(first) + gap) % step
+        val target = days.find { it >= offset } ?: (step + days.first())
+        return addDays(now, target - offset)
+    }
+    return addDays(first, ((gap + step - 1) / step) * step)
+}
+
 /** A repeating task done: the fields that bring it back on its next date, today's own included when it was late (null = the field goes). */
 fun rollOn(t: JsonObject, now: String): Map<String, Any?> {
     val rule = t.child("repeat")
@@ -61,9 +84,7 @@ fun rollOn(t: JsonObject, now: String): Map<String, Any?> {
     val r = if (rule.str("unit") in setOf("month", "year") && !rule.flag("after") && rule.int("monthDay") == null) {
         rule.with("monthDay" to base.date().dayOfMonth)
     } else rule
-    var next = nextDate(r, base)
-    var i = 0
-    while (next < now && i++ < 1000) next = nextDate(r, next)
+    val next = nextOutstanding(r, base, now)
     val count = (t.int("doneCount") ?: 0) + 1
     val limit = r.int("count") ?: 0
     if (limit > 0 && count >= limit || r.str("until")?.let { next > it } == true) {
