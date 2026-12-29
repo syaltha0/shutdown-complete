@@ -84,6 +84,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The reading shown under a task as you write it names the weekday of its date.
 - Study for an exam is spread around the events of linked calendars too, not only around
   the day's blocks. In the app too.
 - A block reminder on a subscribed device names the block and its hours. The device asks
@@ -118,6 +119,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Android: a date written into a day's own list stays in the task's words; it was read,
+  taken out and forgotten.
 - A task's reminder set further ahead than a day, as other apps allow, is kept in its
   details instead of showing as none, and the app rings it on its day and says which day
   the task is due.

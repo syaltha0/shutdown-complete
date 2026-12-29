@@ -76,8 +76,9 @@ private fun findList(name: String, lists: List<JsonObject>): JsonObject? =
         ?: lists.find { fold(it.str("name").orEmpty()) == fold(name) }
         ?: lists.find { it.str("name").orEmpty().lowercase(Locale.ROOT) == name.lowercase(Locale.ROOT) }
 
-/** Fields read from the line; `text` is what remains as the title. What is not understood stays in it. */
-fun parseTask(input: String, lists: List<JsonObject>, base: String, smart: Boolean = true): JsonObject {
+/** Fields read from the line; `text` is what remains as the title. What is not understood stays in it, and so do the words
+ *  of a date where there is no place for one (`dates` false: a task written straight onto a day). */
+fun parseTask(input: String, lists: List<JsonObject>, base: String, smart: Boolean = true, dates: Boolean = true): JsonObject {
     val asTyped = obj("text" to input.trim())
     if (!smart) return asTyped
     val out = LinkedHashMap<String, Any?>()
@@ -104,7 +105,7 @@ fun parseTask(input: String, lists: List<JsonObject>, base: String, smart: Boole
     }
 
     // a clock counts only as part of a recognised date or repeat; it is the pattern's last three groups
-    fun takeTimed(re: Regex, apply: (MatchResult) -> Boolean) = take(re) { m ->
+    fun takeTimed(re: Regex, apply: (MatchResult) -> Boolean) = if (!dates) Unit else take(re) { m ->
         val n = m.groups.size
         val hour = m.at(n - 3)?.toInt()
         val period = m.at(n - 1)?.lowercase(Locale.ROOT)

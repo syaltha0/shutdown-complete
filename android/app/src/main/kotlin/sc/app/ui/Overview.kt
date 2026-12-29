@@ -192,7 +192,7 @@ private fun hides(o: JsonObject, part: String) = part in o.strings("hide")
         if (ui.on("grades") && !hides(o, "grades")) ui.doc("courses").rows("courses").filter { !it.flag("archived") }.flatMap { c -> c.rows("parts").filter { it.num("score") == null && (it.str("date") ?: "9") < today && it.str("date")!! >= addDays(today, -14) }.map { c to it } }.take(3).forEach { (c, p) -> Line("${c.str("name")} · ${p.str("name")}", stringResource(R.string.w_homeOptions_todayParts_grades), onClick = { ui.go("grades/${c.id}") }) }
         if (!hides(o, "metrics")) ui.settings.rows("metrics").count { !it.flag("archived") && !isHabit(it) && day.child("metrics")?.get(it.id) == null }.let { if (it > 0) Line(pluralStringResource(R.plurals.w_bento_openMetrics, it, it), icon = Icons.Metrics, onClick = { ui.go("metrics") }) }
         if (!hides(o, "shutdown")) Line(stringResource(if (closed(day)) R.string.w_shutdownComplete else R.string.w_bento_streakRun), icon = Icons.Power, onClick = { ui.go("shutdown") })
-        Adder(stringResource(R.string.w_overviewTasksAdd)) { line -> val p = parseTask(line, emptyList(), today); ui.repo.editDay(today) { d -> d.with("tasks" to d.rows("tasks") + obj("id" to uid(), "text" to (p.str("text") ?: line), "done" to false, "estimate" to p.int("estimate"), "tags" to p["tags"])) } }
+        Adder(stringResource(R.string.w_overviewTasksAdd)) { line -> val p = parseTask(line, emptyList(), today, dates = false); ui.repo.editDay(today) { d -> d.with("tasks" to d.rows("tasks") + obj("id" to uid(), "text" to (p.str("text") ?: line), "done" to false, "estimate" to p.int("estimate"), "tags" to p["tags"])) } }
     }
 }
 

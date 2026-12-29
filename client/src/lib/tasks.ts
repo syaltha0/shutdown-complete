@@ -1,6 +1,6 @@
 // The task lists (screens/Tasks.tsx): lists of one's own and the collections drawn from all of them, the order they
 // are shown in, and tasks that come back (every day, every 2 days, every week on chosen days, every month...).
-import { addDays, clockText, duration, fmtDay, numericDate, parseISODate, shortDate, today, weekDays, weekOf } from './dates';
+import { addDays, clockText, duration, fmtDay, parseISODate, shortDate, today, weekDays, weekOf } from './dates';
 import type { InboxDoc, Item, Recur, TaskList } from './model';
 import type { Words } from './words/en';
 
@@ -170,7 +170,8 @@ export const dueShort = (d: string) => shortDate(d);
 export function taskDraftDetails(W: Words, task: Partial<Item>, lists: TaskList[], missing: string[] = [], defaultList?: string, prefix?: string): string[] {
   const schedule: string[] = [], details: string[] = [];
   if (task.due) {
-    const day = task.due.slice(0, 4) === today().slice(0, 4) ? shortDate(task.due) : numericDate(task.due);
+    // with its weekday, to see that "friday" was read as the one that was meant
+    const day = fmtDay(task.due, { weekday: 'short', day: 'numeric', month: 'short', ...(task.due.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }) });
     schedule.push(task.dueTime ? day + ' ' + clockText(task.dueTime) : day);
   }
   if (task.estimate) schedule.push(duration(task.estimate));

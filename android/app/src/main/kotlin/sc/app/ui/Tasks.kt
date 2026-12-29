@@ -254,7 +254,7 @@ private fun restore(b: Doc, ids: Set<String>): Doc = b.with("items" to b.rows("i
 /** Due, length, repeat and tags in one line. */
 @Composable private fun meta(context: Context, ui: Ui, t: JsonObject, listed: Boolean, named: Boolean = listed): String? = listOfNotNull(
     if (t.flag("cancelled")) stringResource(R.string.w_tkCancelled) else null,
-    t.str("due")?.let { d -> dateText(context, d, if (d.take(4) == ui.today.take(4)) "EEEdMMM" else "dMMMy") + (t.str("dueTime")?.let(::minuteOfTime)?.let { " " + clock(context, it) } ?: "") },
+    t.str("due")?.let { d -> dateText(context, d, if (d.take(4) == ui.today.take(4)) "EEEdMMM" else "EEEdMMMy") + (t.str("dueTime")?.let(::minuteOfTime)?.let { " " + clock(context, it) } ?: "") },
     if (t.str("due") == null) t.str("start")?.let { stringResource(R.string.w_tkStarts, dateText(context, it, "dMMM")) } else null,
     t.int("estimate")?.let { duration(context, it) },
     t.child("repeat")?.let { r -> repeatWords(context, r) },

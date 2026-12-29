@@ -801,7 +801,7 @@ fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
         }
         if (tasks.isNotEmpty()) Rule()
         Adder(stringResource(R.string.add_task_day)) { line ->
-            val parsed = parseTask(line, emptyList(), date)
+            val parsed = parseTask(line, emptyList(), date, dates = false)
             ui.repo.editDay(date) { d -> d.with("tasks" to d.rows("tasks") + obj("id" to uid(), "text" to (parsed.str("text") ?: line), "done" to false, "estimate" to parsed.int("estimate"), "priority" to parsed.int("priority"), "tags" to parsed["tags"])) }
             text = ""
         }

@@ -6,6 +6,11 @@ import org.junit.Test
 import java.time.LocalDateTime
 
 class PlannerTest {
+    @Test fun aLineForADayKeepsTheWordsOfADate() {
+        val t = parseTask("Ödev cuma 14.30 ~45dk @okul", emptyList(), "2027-01-13", dates = false)
+        assertEquals(listOf("Ödev cuma 14.30", null, 45), listOf(t.str("text"), t.str("due"), t.int("estimate")))
+    }
+
     @Test fun unknownFieldsSurviveEdits() {
         val day = emptyDay().with("future" to obj("x" to 1), "tasks" to listOf(obj("id" to "1", "text" to "a", "done" to false, "card" to obj("k" to 2))))
         val next = changeTask(setMetric(day, "deep", 2.0), "tasks", "1") { toggleTask(it, "2027-01-13", false) }
