@@ -6,7 +6,7 @@
 // Its calendars of events are shown beside the plan (read only, asked for by the days on screen), and the time blocks
 // are kept in a calendar of their own there, both ways (plansync.mjs).
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { DEFAULT_LIST, listOf, parseTodo, regainRepeats, removeUid, resources, upsert } from './vtodo.mjs';
+import { DEFAULT_LIST, findUid, listOf, parseTodo, regainRepeats, removeUid, resources, upsert } from './vtodo.mjs';
 import { planningDay, dayStartOf } from './planday.mjs';
 import { TINT_HEX, nearestTint } from './caldav.mjs';
 import { guardedFetch } from './safefetch.mjs';
@@ -288,14 +288,32 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
       checkpoint.cals = Object.fromEntries(Object.entries(state.cals).filter(([id]) => localLists.has(id)));
       checkpoint.ignored = [...state.ignored];
       for (const l of lists()) if (!run.lists.some(x => x.id === l.id)) run.lists.push({ id: l.id, name: l.name, received: 0, sent: 0, deleted: 0, skipped: 0 });
+      // Every list is read before anything is compared: a task that changed lists is in the wrong place in one of them,
+      // and read list by list it would pass for one deleted here and made there.
+      const held = new Map();
       for (const [listId, href] of Object.entries(state.cals)) {
         current = run.lists.find(l => l.id === listId); title = '';
-        const { there, unread } = await tasksOf(link, href);
+        held.set(listId, await tasksOf(link, href));
+      }
+      const listHere = (uid) => { const at = findUid(doc, uid); return at && listOf(at.task); };
+      // Moved there: it goes to that list here, and is compared with it below as any other.
+      for (const [uid, s] of Object.entries(state.items)) {
+        const was = held.get(s.list);
+        if (!was || was.there.has(uid) || was.unread.has(plainPath(s.href)) || listHere(uid) !== s.list) continue;
+        const now = [...held].find(([, h]) => h.there.has(uid));
+        if (!now) continue;
+        const [listId, h] = now;
+        state.items[uid] = { ...s, list: listId, href: h.there.get(uid).href };
+        doc = { ...doc, items: doc.items.map((x) => { if (x.id !== uid) return x; const { list: _, ...rest } = x; return listId === DEFAULT_LIST ? rest : { ...rest, list: listId }; }) };
+      }
+      for (const [listId, href] of Object.entries(state.cals)) {
+        current = run.lists.find(l => l.id === listId); title = '';
+        const { there, unread } = held.get(listId);
         const here = new Map([...resources(doc, listId).values()].map((r) => [r.uid, r]));
         const uids = new Set([...there.keys(), ...here.keys(), ...Object.entries(state.items).filter(([, s]) => s.list === listId).map(([u]) => u)]);
         const pulls = [];
         for (const uid of uids) {
-          const s = state.items[uid], L = here.get(uid), R = there.get(uid);
+          const known = state.items[uid], s = known?.list === listId ? known : undefined, L = here.get(uid), R = there.get(uid);
           // listed there but not handed over this time: it is not deleted, so it waits for the next sync
           if (!R && s && unread.has(plainPath(s.href))) { countSyncOperation(current, 'skipped'); continue; }
           title = parseTodo(L?.ics ?? R?.ics ?? '')?.text ?? '';
@@ -316,10 +334,16 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
             countSyncOperation(current, 'sent');
             state.items[uid] = { list: listId, href: at, etag: put.status < 300 ? put.etag : null, hash: L.etag };
             checkpoint.items[uid] = { ...state.items[uid] };
+            // moved here: it leaves the calendar it was in at once, so no failure further on leaves it in both
+            const left = known && held.get(known.list)?.there;
+            if (left?.has(uid)) { await call(link, 'DELETE', left.get(uid).href); left.delete(uid); }
           } else if (R) {
+            const elsewhere = listHere(uid);
+            // one task in two calendars there: it stays with the list it is in here
+            if (elsewhere && elsewhere !== listId && held.get(elsewhere)?.there.has(uid)) { countSyncOperation(current, 'skipped'); continue; }
             if (s && !rChanged) { await call(link, 'DELETE', R.href, undefined, R.etag ? { 'if-match': R.etag } : {}); countSyncOperation(current, 'deleted'); delete state.items[uid]; delete checkpoint.items[uid]; continue; } // deleted here
             pulls.push(R);
-          } else delete state.items[uid];
+          } else if (s) delete state.items[uid];
         }
         // tasks before their subtasks
         pulls.sort((a, b) => (a.parent ? 1 : 0) - (b.parent ? 1 : 0));

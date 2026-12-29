@@ -169,3 +169,66 @@ test('h: a list whose calendar was really deleted there still goes here', async 
   assert.deepEqual(await f.sync(), { ok: true });
   assert.equal(ids(f), 'one'); assert.equal(f.read().value.lists.length, 0);
 });
+
+// A task moved between lists keeps its uid while its calendar changes, whichever of the two is compared first.
+for (const [from, to] of [['inbox', 'second'], ['second', 'inbox']]) {
+  const lists = [{ id: 'second', name: 'Second' }];
+  const inList = (t, list) => { const { list: _, ...rest } = t; return list === 'inbox' ? rest : { ...rest, list }; };
+  const path = (list, id) => `/home/sc-${list}/${id}.ics`;
+
+  test(`a task moved here from ${from} to ${to} moves there too, with its steps`, async t => {
+    const moved = { ...task('m', 'Moved'), estimate: 30, steps: [{ id: 'm1', text: 'Step', done: true }] };
+    const f = await fixture(t, { lists, items: [inList(moved, from), task('other')] });
+    assert.deepEqual(await f.sync(), { ok: true });
+    assert.ok(f.remote.has(path(from, 'm')) && f.remote.has(path(from, 'm1')));
+    f.write({ ...f.read().value, items: f.read().value.items.map(x => x.id === 'm' ? inList(x, to) : x) });
+    for (let i = 0; i < 2; i++) {
+      assert.deepEqual(await f.sync(), { ok: true });
+      const now = f.read().value.items.filter(x => x.id === 'm');
+      assert.equal(now.length, 1);
+      assert.equal(now[0].list ?? 'inbox', to);
+      assert.equal(now[0].estimate, 30);
+      assert.deepEqual(now[0].steps?.map(x => [x.id, x.done]), [['m1', true]]);
+      assert.ok(f.remote.has(path(to, 'm')) && f.remote.has(path(to, 'm1')), 'it is in the other calendar');
+      assert.ok(!f.remote.has(path(from, 'm')) && !f.remote.has(path(from, 'm1')), 'and no longer in the first');
+    }
+    f.assertEtags();
+  });
+
+  // Nextcloud moves an object as it is, so its etag may stay; an app that copies and deletes gives it a new one
+  for (const same of [true, false]) test(`a task moved there from ${from} to ${to} moves here too (${same ? 'the same' : 'a new'} etag)`, async t => {
+    const f = await fixture(t, { lists, items: [inList({ ...task('m', 'Moved'), steps: [{ id: 'm1', text: 'Step', done: false }] }, from), task('other')] });
+    assert.deepEqual(await f.sync(), { ok: true });
+    for (const id of ['m', 'm1']) { f.remote.set(path(to, id), { ...f.remote.get(path(from, id)), ...(same ? {} : { etag: `"moved-${id}"` }) }); f.remote.delete(path(from, id)); }
+    for (let i = 0; i < 2; i++) {
+      assert.deepEqual(await f.sync(), { ok: true });
+      const now = f.read().value.items.filter(x => x.id === 'm');
+      assert.equal(now.length, 1, 'once');
+      assert.equal(now[0].list ?? 'inbox', to);
+      assert.deepEqual(now[0].steps?.map(x => x.id), ['m1']);
+      assert.ok(f.remote.has(path(to, 'm')) && f.remote.has(path(to, 'm1')));
+      assert.ok(!f.remote.has(path(from, 'm')) && !f.remote.has(path(from, 'm1')));
+    }
+    f.assertEtags();
+  });
+
+  test(`moved there from ${from} to ${to} and renamed here meanwhile: both count`, async t => {
+    const f = await fixture(t, { lists, items: [inList(task('m', 'Before'), from)] });
+    assert.deepEqual(await f.sync(), { ok: true });
+    f.remote.set(path(to, 'm'), f.remote.get(path(from, 'm'))); f.remote.delete(path(from, 'm'));
+    f.write({ ...f.read().value, items: f.read().value.items.map(x => ({ ...x, text: 'After' })) });
+    for (let i = 0; i < 2; i++) assert.deepEqual(await f.sync(), { ok: true });
+    assert.deepEqual(f.read().value.items.map(x => [x.text, x.list ?? 'inbox']), [['After', to]]);
+    assert.deepEqual([...f.remote.keys()], [path(to, 'm')]);
+    assert.equal(parseTodo(f.remote.get(path(to, 'm')).ics).text, 'After');
+  });
+}
+
+test('one task in two calendars there settles in one list here and stays in both there', async t => {
+  const f = await fixture(t, { lists: [{ id: 'second', name: 'Second' }], items: [] });
+  f.store(task('twice')); f.store(task('twice', 'twice', 'second'));
+  for (let i = 0; i < 3; i++) assert.deepEqual(await f.sync(), { ok: true });
+  assert.equal(f.read().value.items.length, 1);
+  assert.equal(f.remote.size, 2);
+  assert.equal(f.requests.filter(r => ['PUT', 'DELETE'].includes(r.method)).length, 0);
+});

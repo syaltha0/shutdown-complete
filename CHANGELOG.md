@@ -125,6 +125,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- With a Nextcloud linked, a task moved to another list stays there. Moving it to the
+  inbox, or to a list whose calendar comes earlier, was undone at the next sync, and a
+  task moved in Nextcloud could jump back the same way.
 - Habit and routine reminders set for after midnight arrive when the day begins later
   than midnight, and habits are quiet once Habits is turned off.
 - Notifications can be turned on in Edge on Windows.
