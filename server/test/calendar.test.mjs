@@ -225,3 +225,24 @@ test('an explicit period supplies its own end or duration even on a regular occu
   const days = eventsBetween(events, '2026-12-01', '2026-12-03', 'UTC');
   assert.deepEqual(Object.values(days).map(list => list.map(e => e.end)), [[600], [570], [660]]);
 });
+
+test('one day of a long series agrees with the same day in a wider view', () => {
+  const events = feed(['UID:trip', 'DTSTART;VALUE=DATE:20260101', 'DURATION:P10D', 'RRULE:FREQ=MONTHLY'],
+    ['UID:shift', 'DTSTART:20260101T220000Z', 'DURATION:P8DT10H', 'RRULE:FREQ=MONTHLY;COUNT=12']);
+  const month = eventsBetween(events, '2026-12-01', '2026-12-31', 'UTC');
+  const day = eventsBetween(events, '2026-12-10', '2026-12-10', 'UTC');
+  assert.deepEqual(day['2026-12-10'], month['2026-12-10']);
+  assert.deepEqual(day['2026-12-10'].map(e => e.end), [1440, 480]);
+  assert.deepEqual(eventsBetween(events, '2026-12-11', '2026-12-11', 'UTC'), {});
+});
+
+test('a range shift into the requested day can come from either side of the window', () => {
+  for (const moved of ['20261203', '20261223']) {
+    const events = feed(['UID:meeting', 'DTSTART:20261201T080000Z', 'DURATION:PT1H', 'RRULE:FREQ=WEEKLY;COUNT=3'],
+      ['UID:meeting', 'RECURRENCE-ID;RANGE=THISANDFUTURE:20261215T080000Z', 'DTSTART:' + moved + 'T110000Z']);
+    const date = '2026-12-' + moved.slice(-2);
+    const day = eventsBetween(events, date, date, 'UTC');
+    assert.deepEqual(day[date]?.map(e => [e.start, e.end]), [[660, 720]]);
+    assert.deepEqual(eventsBetween(events, '2026-12-15', '2026-12-15', 'UTC'), {});
+  }
+});

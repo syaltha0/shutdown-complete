@@ -402,9 +402,16 @@ export function eventsBetween(feed, from, to, viewerTz, onInstance, mine = []) {
         .sort((a, b) => a.recWall - b.recWall)
       : null;
 
+    // Search for the original starts, including events already in progress
+    // and starts moved into view from either side of the requested window.
+    let earliest = fromMs - baseLengthMs, latest = toMs;
+    for (const f of futures ?? []) {
+      earliest = Math.min(earliest, fromMs - f.deltaWall - f.lengthMs);
+      latest = Math.max(latest, toMs - f.deltaWall);
+    }
     // Explicit dates add to the rule after COUNT. A PERIOD can replace the
     // length at an existing start without adding a second copy of the event.
-    const starts = new Set(occurrences(ev, fromMs, toMs));
+    const starts = new Set(occurrences(ev, earliest, latest));
     const lengths = new Map();
     for (const extra of ev.rdates ?? []) {
       if (Date.now() > deadline) { incomplete = true; break; }
