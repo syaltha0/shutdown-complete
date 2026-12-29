@@ -76,7 +76,10 @@ test('keeps due dates from the most recent 18 months', () => {
 
 test('accepts decimal comma and decimal point and defaults currency from the app locale', () => {
   for (const input of ['100,50', ' 100.50 ']) assert.equal(parseBillAmount(input), 100.5);
-  for (const input of ['', '-1', '1,2.3', '1e2', 'NaN']) assert.equal(parseBillAmount(input), undefined);
+  for (const input of ['1.250', '1,250', '1 250', '1250']) assert.equal(parseBillAmount(input), 1250, input);
+  for (const input of ['1.250,50', '1,250.50', '1\u00a0250,5']) assert.equal(parseBillAmount(input), 1250.5, input);
+  assert.deepEqual(['1.234.567', '0.500', '0,125', '12,5', '1250.125', '.5'].map(parseBillAmount), [1234567, 0.5, 0.125, 12.5, 1250.125, 0.5]);
+  for (const input of ['1.25.0', '1.250.5', '1,250,50', '1.250,', '', '-1', '1,2.3', '1e2', 'NaN']) assert.equal(parseBillAmount(input), undefined);
   assert.equal(defaultBillCurrency('tr-TR'), 'TRY');
   assert.equal(defaultBillCurrency('en-GB'), 'EUR');
 });

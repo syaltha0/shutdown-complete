@@ -48,7 +48,21 @@ fun setPaid(doc: Doc, id: String, date: String, paid: Boolean, today: String): D
     val kept = b.strings("paid").filter { it >= paymentCutoff(today) }
     if (b.id != id) (if (kept.size == b.strings("paid").size) b else b.with("paid" to kept)) else b.with("paid" to if (paid) (kept + date).distinct() else kept - date)
 })
-fun parseAmount(text: String): Double? = text.trim().replace(',', '.').takeIf { Regex("[0-9]+([.][0-9]+)?|[.][0-9]+").matches(it) }?.toDoubleOrNull()
+private val NUMBER = Regex("[0-9]+([.][0-9]*)?|[.][0-9]+")
+/** A number as it is typed, "7,5" or "7.5"; with its thousands apart by `mark`, as the language sets them ("10.000" steps in Turkish). */
+fun typedNumber(text: String, mark: Char): Double? {
+    val value = text.trim().replace(APART, "")
+    val (group, decimal) = if (mark == '.') "[.]" to "," else "," to "[.]"
+    val plain = if (Regex("[1-9][0-9]{0,2}($group[0-9]{3})+($decimal[0-9]+)?").matches(value)) value.replace(if (mark == '.') "." else ",", "") else value
+    return plain.replace(',', '.').takeIf { NUMBER.matches(it) }?.toDoubleOrNull()
+}
+
+private val APART = Regex("(?<=[0-9])[ \u00a0\u202f](?=[0-9]{3})")
+private val GROUPED = Regex("([1-9][0-9]{0,2}([.,])[0-9]{3}(?:\\2[0-9]{3})*)((?!\\2)[.,][0-9]+)?")
+/** As typed: "1250,50", "1250.5", "1.250", "1,250.50". Money has no three decimals, so a mark before exactly three digits sets thousands apart. */
+fun parseAmount(text: String): Double? = text.trim().replace(APART, "")
+    .let { t -> GROUPED.matchEntire(t)?.let { m -> m.groupValues[1].replace(m.groupValues[2], "") + m.groupValues[3] } ?: t }
+    .replace(',', '.').takeIf { Regex("[0-9]+([.][0-9]+)?|[.][0-9]+").matches(it) }?.toDoubleOrNull()
 
 // ---- grades ----
 

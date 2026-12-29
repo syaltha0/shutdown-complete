@@ -1,3 +1,4 @@
+import { forInput, typedNumber } from '../lib/numbers';
 import { MetricsEditor } from '../components/MetricsEditor';
 import { useEffect, useState } from 'react';
 import { useSettings } from '../App';
@@ -66,7 +67,7 @@ export function Metrics() {
       <div>
         <h1>{T.metricsTitle}</h1>
         <p className="sub">{docs ? <Finding since={settings.setupAt} m={m} val={val} cur={cur} fmtVal={fmtVal} /> : ' '}</p>
-        {docs && m && m.id !== FOCUS_ID && <TodayEntry m={m} doc={docs.get(`day:${t}`)} day={t} nf1={nf1} />}
+        {docs && m && m.id !== FOCUS_ID && <TodayEntry m={m} doc={docs.get(`day:${t}`)} day={t} />}
       </div>
       <div className="title-actions metric-controls"><button className="btn" type="button" aria-expanded={editing} aria-controls="metrics-editor" onClick={() => setEditing(!editing)}>{T.editMetrics}</button>
         <Segmented className={`sm metric-seg${defs.length > 6 ? ' many' : ''}`} role="group" aria-label={T.metric}>
@@ -236,10 +237,10 @@ function Finding({ m, val, cur, fmtVal, since }: { since?: string; m: MetricDef;
  * Today's value of the chosen metric, entered here: a box for a number, a toggle for a check. It writes the day
  * document like every other screen does (the Day, the habit grid), so the figures above follow at once.
  */
-function TodayEntry({ m, doc, day, nf1 }: { m: MetricDef; doc: DayDoc | undefined; day: string; nf1: Intl.NumberFormat }) {
+function TodayEntry({ m, doc, day }: { m: MetricDef; doc: DayDoc | undefined; day: string }) {
   const T = useT();
   const stored = doc?.metrics[m.id];
-  const shownValue = typeof stored === 'number' ? nf1.format(stored).replace(/ /g, '') : '';
+  const shownValue = typeof stored === 'number' ? forInput(stored, T.locale) : '';
   const [draft, setDraft] = useState(shownValue);
   // follow the stored value when it changes elsewhere (or after our own write)
   useEffect(() => { setDraft(shownValue); }, [shownValue, m.id]);
@@ -249,10 +250,10 @@ function TodayEntry({ m, doc, day, nf1 }: { m: MetricDef; doc: DayDoc | undefine
     return { ...d, metrics: next };
   });
   const commit = () => {
-    const txt = draft.trim().replace(',', '.');
-    if (txt === '') { if (typeof stored === 'number') write(null); return; }
-    const n = Number(txt);
-    if (!Number.isFinite(n) || n < 0) { setDraft(shownValue); return; }
+    if (draft === shownValue) return; // only looked at
+    if (!draft.trim()) { if (typeof stored === 'number') write(null); return; }
+    const n = typedNumber(draft, T.locale);
+    if (n == null) { setDraft(shownValue); return; }
     if (n !== stored) write(Math.round(n * 100) / 100);
     else setDraft(shownValue);
   };

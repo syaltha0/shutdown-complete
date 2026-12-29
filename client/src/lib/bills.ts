@@ -80,8 +80,12 @@ export function trimPayments(items: Bill[], cutoff: string) {
     : bill);
 }
 
+/** An amount as it is typed: "1250,50", "1250.5", and with its thousands apart "1.250", "1,250.50", "1 250". Money has no
+ *  three decimals, so a mark before exactly three digits sets thousands apart, whichever mark a language uses. */
 export function parseBillAmount(input: string) {
-  const value = input.trim();
+  let value = input.trim().replace(/(?<=\d)[ \u00a0\u202f](?=\d{3})/g, '');
+  const grouped = /^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)((?!\2)[.,]\d+)?$/.exec(value);
+  if (grouped) value = grouped[1].replaceAll(grouped[2], '') + (grouped[3] ?? '');
   if (!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value)) return undefined;
   const amount = Number(value.replace(',', '.'));
   return Number.isFinite(amount) && amount >= 0 ? amount : undefined;

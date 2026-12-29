@@ -115,7 +115,7 @@ function BillEditor({ bill, today, currency, onSave, onClose }: {
           placeholder={w.nameHint[kind]} data-overlay-focus />
       </label>
       <label className="bill-field">{w.amount(currency)}
-        <input className="input num" name="amount" inputMode="decimal" defaultValue={bill?.amount}
+        <input className="input num" name="amount" inputMode="decimal" defaultValue={bill ? Number(bill.amount.toFixed(2)) : undefined}
           placeholder={new Intl.NumberFormat(t.locale, { minimumFractionDigits: 2 }).format(0)} required />
       </label>
       <div className="bill-field bills-wide">

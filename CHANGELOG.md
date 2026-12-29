@@ -128,6 +128,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Looking at today's figure on Metrics no longer changes it: leaving the box turned 10,000
+  steps into 10, and 1.25 into 1.3. Numbers may be typed with their thousands apart
+  ("10.000" in Turkish, "10,000" in English), bills in either way. In the app too.
 - A repeating task that is already on the day stands once in the Android widget and on the
   app's Overview, and is not counted again among what waits in the inbox.
 - In the Android app a repeating task ticked on a day shows its next date in the lists at

@@ -56,6 +56,13 @@ class ImportTest {
         assertEquals("a rule without words here stays to read", "RRULE:FREQ=MONTHLY;BYDAY=1MO", b.str("notes"))
     }
 
+    @Test fun numbersWithTheirThousandsApart() {
+        assertEquals(listOf(1250.0, 1250.0, 1250.5, 1250.5, 1234567.0, 0.5, 12.5), listOf("1.250", "1,250", "1.250,50", "1,250.50", "1.234.567", "0.500", "12,5").map(::parseAmount))
+        assertEquals(listOf(null, null), listOf("1.25.0", "-1").map(::parseAmount))
+        assertEquals(listOf(10000.0, 1.25, 1234.5, 7.5, 7.5, null), listOf("10.000", "1,250", "1.234,5", "7,5", "7.5", "x").map { typedNumber(it, '.') })
+        assertEquals(listOf(10000.0, 1.25, 1234.5, 7.5), listOf("10,000", "1.250", "1,234.5", "7,5").map { typedNumber(it, ',') })
+    }
+
     @Test fun theFirstListAndTheStepsComeBack() {
         val tasks = listOf(obj("id" to "1", "text" to "Shop", "done" to false, "notes" to "Two shops", "steps" to listOf(obj("id" to "a", "text" to "Milk", "done" to true), obj("id" to "b", "text" to "Bread", "done" to false))))
         val file = readTasks(tasksCsv(tasks, "Gelen kutusu"), "ticktick", "x.csv", false)

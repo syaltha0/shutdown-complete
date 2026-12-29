@@ -116,8 +116,8 @@ private const val FOCUS = "__focus"
         Stepper("", if (value == null) "–" else "${amount(context, value)} $unit".trim(), { ui.repo.editDay(date) { setMetric(it, m.id, ((value ?: 0.0) - step).takeIf { v -> v >= 0 }) } }, { ui.repo.editDay(date) { setMetric(it, m.id, (value ?: 0.0) + step) } })
     }
     if (typing) Sheet({ typing = false }, m.str("name").orEmpty()) {
-        var text by remember { mutableStateOf(value?.let { if (it % 1 == 0.0) it.toLong().toString() else it.toString() }.orEmpty()) }
-        fun save() { val v = text.trim().replace(',', '.'); if (v.isEmpty()) ui.repo.editDay(date) { setMetric(it, m.id, null) } else v.toDoubleOrNull()?.takeIf { it >= 0 }?.let { x -> ui.repo.editDay(date) { setMetric(it, m.id, x) } }; typing = false }
+        var text by remember { mutableStateOf(value?.let { forInput(context, it) }.orEmpty()) }
+        fun save() { if (text.isBlank()) ui.repo.editDay(date) { setMetric(it, m.id, null) } else typed(context, text)?.let { x -> ui.repo.editDay(date) { setMetric(it, m.id, x) } }; typing = false }
         Field(text, { text = it }, unit.ifEmpty { m.str("name").orEmpty() }, onDone = ::save, type = KeyboardType.Decimal)
         Primary(stringResource(R.string.save), ::save, Modifier.fillMaxWidth())
     }
@@ -211,7 +211,7 @@ private const val FOCUS = "__focus"
     open?.let { first ->
         val known = all.any { it.id == first.id }
         var m by remember(first.id) { mutableStateOf(first) }
-        var target by remember(first.id) { mutableStateOf(first.num("target")?.let { if (it % 1 == 0.0) it.toLong().toString() else it.toString() }.orEmpty()) }
+        var target by remember(first.id) { mutableStateOf(first.num("target")?.let { forInput(context, it) }.orEmpty()) }
         val number = m.str("kind") != "check"
         Sheet({ open = null }, first.str("name").orEmpty().ifEmpty { stringResource(R.string.w_addMetric) }) {
             Field(m.str("name").orEmpty(), { m = m.with("name" to it) }, stringResource(R.string.w_habitName))
@@ -224,7 +224,7 @@ private const val FOCUS = "__focus"
                 if (known) Quiet(stringResource(R.string.delete), { open = null; ui.saveSettings("metrics" to all.filter { it.id != first.id }); ui.undo(context.getString(R.string.deleted, first.str("name"))) { ui.saveSettings("metrics" to all) } }, color = ink.negative)
                 Spacer(Modifier.weight(1f))
                 Primary(stringResource(R.string.save), {
-                    val x = m.with("name" to m.str("name")!!.trim(), "target" to if (number) (target.trim().replace(',', '.').toDoubleOrNull() ?: JsonNull) else JsonNull)
+                    val x = m.with("name" to m.str("name")!!.trim(), "target" to if (number) (typed(context, target) ?: JsonNull) else JsonNull)
                     ui.repo.edit("settings") { s -> val l = s.rows("metrics").ifEmpty { all }; s.with("metrics" to if (known) l.change(x.id) { changeHabitRule(it, x, ui.today) } else l + x) }
                     open = null
                 }, enabled = !m.str("name").isNullOrBlank())
