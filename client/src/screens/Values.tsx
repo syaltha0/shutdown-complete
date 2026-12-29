@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useSettings } from '../App';
 import { IconLeft, IconPencil, IconRight } from '../components/Icons';
 import { OverlayDialog } from '../components/OverlayDialog';
@@ -50,14 +51,17 @@ export function Values({ week }: { week: string }) {
   };
   // Tab reaches the marks once, at today (or the week's last open day); arrows go on from there
   const stop = Math.max(0, days.findLastIndex((d) => d <= t));
-  const [picked, setPicked] = useState(stop);
+  const [chosen, setPicked] = useState(stop), picked = Math.min(chosen, stop);
   const focus = values.length > 1 ? valueOfWeek(values, week) : undefined, next = valueOfWeek(values, addWeeks(week, 1)), current = displayWeekOf(t);
   const link = (id: string) => ({ href: `/values/${id}`, onClick: onLinkClick });
   const arrows = (e: React.KeyboardEvent<HTMLButtonElement>, row: number, col: number) => {
     const [dr, dc] = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }[e.key] ?? [0, 0];
     if (!dr && !dc) return;
     e.preventDefault();
-    e.currentTarget.closest('.vl-list')?.querySelector<HTMLButtonElement>(`[data-cell="${row + dr}:${col + dc}"]:not(:disabled)`)?.focus();
+    const list = e.currentTarget.closest('.vl-list');
+    // one day at a time: the arrows across go to the day beside it
+    if (narrow && dc) { if (col + dc < 0 || col + dc > stop) return; flushSync(() => setPicked(col + dc)); }
+    list?.querySelector<HTMLButtonElement>(`[data-cell="${row + dr}:${col + dc}"]:not(:disabled)`)?.focus();
   };
   const dayName = (d: string) => <><small>{fmtDay(d, { weekday: 'short' })}</small>{' '}<b className="num">{Number(d.slice(8))}</b></>;
   const opened = values.findIndex((v) => v.id === openId);

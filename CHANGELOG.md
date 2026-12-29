@@ -118,6 +118,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The arrow keys go from day to day on the Values page of a narrow window, where one day
+  is marked at a time.
 - Tasks from TickTick land on their own day and hour: its files write times in UTC, so a
   whole day in Istanbul came in as nine in the evening of the day before.
 - Phones: links show their arrow again, the period menu of the time report keeps its
