@@ -119,6 +119,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Boards: the cards due soon keep their names readable on a wide window; a long project
+  name beside them had left one letter a line. On phones the board's menu stays inside
+  the page.
 - On a day redrawn part-way, the shutdown's list of what each block really took and the
   choice of a block for a finished session include the blocks before the redraw. In the
   app too.
