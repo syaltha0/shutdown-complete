@@ -131,8 +131,9 @@ function clock(minutes, meridiem) {
 /** When the block or task is, or null when that is not known. */
 function whenIs(it, today, words, all) {
   if (Number.isFinite(it.start) && Number.isFinite(it.end)) return `${clock(it.start, all.meridiem)}–${clock(it.end, all.meridiem)}`;
-  if (!it.due || !/^\d{2}:\d{2}$/.test(it.time) || !words.at) return null;
+  if (!it.due || !/^\d{2}:\d{2}$/.test(it.time)) return null;
   const at = clock(Number(it.time.slice(0, 2)) * 60 + Number(it.time.slice(3)), all.meridiem);
+  if (!words.at) return at; // the app has not been open since it learned to word this
   if (it.due === today) return words.at.replace('{at}', at);
   return words.on.replace('{at}', `${new Intl.DateTimeFormat(all.locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${it.due}T12:00:00`))}, ${at}`);
 }
@@ -149,9 +150,9 @@ self.addEventListener('push', (e) => {
     const now = new Date(), pad = (n) => String(n).padStart(2, '0');
     const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const it = await about(msg);
-    const body = it ? whenIs(it, date, words, all) ?? words.body : msg.n ? (msg.n === 1 ? words.bodyOne : words.bodyMany)?.replace('{n}', msg.n) || words.body : words.body;
+    const body = it ? whenIs(it, date, words, all || {}) ?? words.body : msg.n ? (msg.n === 1 ? words.bodyOne : words.bodyMany)?.replace('{n}', msg.n) || words.body : words.body;
     await self.registration.showNotification(it?.name || words.title || 'Shutdown Complete', {
-      body: body + (msg.tasks && words.tasks ? ' ' + words.tasks.replace('{n}', msg.tasks) : '') + (msg.bills && words.bills ? ' ' + (msg.bills === 1 ? words.bills.one : words.bills.many.replace('{n}', msg.bills)) : ''), icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: type === 'task' && msg.id ? `task-${msg.id}` : kind.tag, data: { url: kind.url(msg.day || date, msg, it), go: kind.go },
+      body: (body ?? '') + (msg.tasks && words.tasks ? ' ' + words.tasks.replace('{n}', msg.tasks) : '') + (msg.bills && words.bills ? ' ' + (msg.bills === 1 ? words.bills.one : words.bills.many.replace('{n}', msg.bills)) : ''), icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: type === 'task' && msg.id ? `task-${msg.id}` : kind.tag, data: { url: kind.url(msg.day || date, msg, it), go: kind.go },
       // the next phase's button, when it does not start by itself; it opens the app where that phase starts
       ...(msg.act && kind.go && words.action ? { actions: [{ action: 'go', title: words.action }] } : {}),
     });

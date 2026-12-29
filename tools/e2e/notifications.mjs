@@ -193,6 +193,11 @@ try {
   check('one of the day opens there', list.some((x) => x.title === 'Hand in the lab' && x.url === `/tasks/all?task=nd&day=${today}`));
   await clear(); await deliver({ type: 'task', id: 'gone', day: today });
   list = await shown(); check('a task no longer there keeps the general words', list[0].title === 'Task reminder' && list[0].body === 'A task is due soon.' && list[0].url === '/tasks/today');
+  // the worker is new and the app has not been open since: its words are missing, what it is about still shows
+  await sw.evaluate(async () => { for (const k of await caches.keys()) if (k.endsWith('-push')) await caches.delete(k); });
+  await clear(); await deliver({ type: 'task', id: 'nt', day: today }); await deliver({ type: 'block', id: 'nb', day: today }); await deliver({ type: 'task', id: 'gone', day: today });
+  list = await shown();
+  check('without the app\'s words a reminder still says what and when', list.some((x) => x.title === 'Call the dentist' && x.body === '14:30') && list.some((x) => x.title === 'Fluid mechanics' && x.body === '10:00–11:30') && list.every((x) => !/undefined/.test(x.title + x.body)));
   await api.put(key, plan); await api.put('inbox', lists);
 
   // ---- the notification's button opens the app where the phase starts ----
