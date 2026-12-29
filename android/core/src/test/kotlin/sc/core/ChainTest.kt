@@ -70,6 +70,12 @@ class ChainTest {
         assertNull(checkinGoals(listOf(goal), mapOf("g" to "keep"), emptyMap(), "2027-Q1").single().child("up"))
     }
 
+    @Test fun aGoalSettledAtTheCheckInIsNotOfferedAgain() {
+        fun goal(id: String, vararg more: Pair<String, Any?>) = obj("id" to id, "text" to id, "done" to false, *more)
+        val quarter = obj("goals" to listOf(goal("open"), goal("kept"), goal("off", "cancelled" to true), goal("gone")), "checkin" to obj("choices" to obj("kept" to "keep")), "carried" to obj("gone" to "2027-Q1"))
+        assertEquals(listOf("open"), carriable(quarter).map { it.id })
+    }
+
     @Test fun searchFindsTurkishNames() {
         assertTrue(holds("İngilizce çalış", "ing"))
         assertTrue(holds("Işık", "isik"))
