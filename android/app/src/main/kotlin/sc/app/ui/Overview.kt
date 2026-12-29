@@ -240,6 +240,8 @@ private fun hides(o: JsonObject, part: String) = part in o.strings("hide")
     val today = ui.today
     val done = { d: String -> closed(ui.planner.doc("day:$d")) }
     val run = generateSequence(if (done(today)) today else addDays(today, -1)) { addDays(it, -1) }.takeWhile(done).count()
+    // the phone keeps a month at first: a run as long as that may have begun earlier
+    if (run >= 28) NeedDays(ui, addDays(today, -400), today)
     Card(Modifier.fillMaxHeight(), title = stringResource(R.string.w_streak), onClick = { ui.go("shutdown") }) {
         Row(verticalAlignment = Alignment.Bottom) { Text(run.toString(), style = MaterialTheme.typography.displaySmall); Muted(stringResource(R.string.w_bento_streakUnit), Modifier.padding(start = 6.dp, bottom = 6.dp)) }
         Spacer(Modifier.height(8.dp))

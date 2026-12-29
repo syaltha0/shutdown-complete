@@ -128,6 +128,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- In the Android app a shutdown streak longer than a month is counted whole on a phone that
+  was just set up.
 - A drafted schedule and the day's openings offer a repeating task that is on the day once,
   not a second time from the lists. In the app too.
 - A name that is one long word, such as a pasted address, breaks into lines instead of
