@@ -118,7 +118,7 @@ try {
  await api.put('settings',{...settings,schedule:[]});
  for(const [name,columns] of [
   ['full',[{from:null,closedAt:null,blocks:full}]],
-  ['revision',[{from:null,closedAt:700,blocks:[tlBlock('obsolete',540,660,'deep')]},{from:700,closedAt:null,blocks:full.slice(2)}]],
+  ['revision',[{from:null,closedAt:700,blocks:[tlBlock('morning',540,660,'deep'),tlBlock('dropped',720,770,'deep')]},{from:700,closedAt:null,blocks:full.slice(2)}]],
   ['overnight',[{from:null,closedAt:null,blocks:[tlBlock('night-a',1450,1480,'deep'),tlBlock('night-b',1500,1530,'personal')]}]],
   ['empty',[{from:null,closedAt:null,blocks:[]}]],
  ]) {
@@ -126,8 +126,10 @@ try {
   for(const [width,height] of [[1904,1015],[1440,900],[390,844]]) {
    await p.setViewportSize({width,height});await p.goto(s.url+'/');await p.locator('.b-track').waitFor();await p.evaluate(()=>document.fonts.ready);
    const links=p.locator('.b-timeline-block');
-   await p.waitForFunction(count=>document.querySelectorAll('.b-timeline-block').length===count,columns.at(-1).blocks.length);
-   assert.equal(await links.count(),columns.at(-1).blocks.length,'Only active revision blocks');
+   // what stood before a redraw stays, what the redraw dropped does not
+   const stood=columns.flatMap(c=>c.blocks.filter(x=>c.closedAt==null||x.start<c.closedAt)).length;
+   await p.waitForFunction(count=>document.querySelectorAll('.b-timeline-block').length===count,stood);
+   assert.equal(await links.count(),stood,'The blocks that stood');
    assert.ok(await p.locator('.b-track').evaluate(e=>e.getBoundingClientRect().height<=40));
    const ticks=await p.locator('.b-ticks span').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right}}));
    for(let i=1;i<ticks.length;i++)assert.ok(ticks[i-1].right<=ticks[i].left,'Timeline ticks do not overlap');

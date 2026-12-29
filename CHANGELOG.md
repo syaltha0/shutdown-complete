@@ -119,6 +119,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A hover note comes with the keyboard only when a key has moved the focus there:
+  opening a task by its link showed one over its title.
 - Phones: a countdown with a long name wraps instead of pushing the page wider than the
   screen.
 - A link to a task opens it: from the focus history, a block or a reminder it was closed

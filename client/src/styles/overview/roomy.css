@@ -67,7 +67,7 @@
   }
   .b-timeline-scroll:has(.b-timeline-block:is(:hover, :focus-visible)) { padding-bottom: 48px; }
   /* the squares need the whole width, so the focus card beside them takes its row too, ring and figures side by side */
-  .home.bento :is(.b-focus, .b-streak) { grid-column: 1 / -1; min-height: 0; }
+  .home.bento :is(.b-focus, .b-streak) { grid-column: 1 / -1; min-height: 0; padding-inline: 18px; }
   .b-focus-main { flex-direction: row; align-items: center; gap: 14px; }
   .home.bento .b-streak .b-streak-days { grid-template-columns: repeat(7, 24px); justify-content: start; }
   .home.bento .b-streak .b-streak-days a { width: 24px; height: 24px; }

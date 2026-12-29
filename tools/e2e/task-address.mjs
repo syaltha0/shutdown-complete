@@ -9,7 +9,7 @@ const server = await startServer(), browser = await launch();
 try {
   const api = await demoAccount(client(server.url), { lang: 'en', history: 0 });
   const task = (id, text, more) => ({ id, text, done: false, created: '2026-12-01T10:00:00.000Z', ...more });
-  await api.put('inbox', { items: [task('one', 'Statics homework'), task('two', 'Call the dentist'), task('old', 'Handed in', { done: true, doneAt: '2026-12-02' })], lists: [] });
+  await api.put('inbox', { items: [task('one', 'Statics homework', { priority: 1 }), task('two', 'Call the dentist'), task('old', 'Handed in', { done: true, doneAt: '2026-12-02' })], lists: [] });
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     const c = await browser.newContext({ viewport, reducedMotion: 'reduce' });
     await c.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: server.url }]);
@@ -19,6 +19,8 @@ try {
     await detail.waitFor();
     await p.waitForTimeout(500);
     assert.equal(await title(), 'Statics homework');
+    assert.equal(await p.locator('.app-tip.on').count(), 0, 'no hover note over what has just opened');
+    if (viewport.width > 600) { await p.keyboard.press('Tab'); await p.keyboard.press('Shift+Tab'); await p.locator('.app-tip.on').waitFor(); }
     await p.goto(server.url + '/tasks/all?task=old');
     await detail.waitFor();
     assert.equal(await title(), 'Handed in', 'also a finished one');
