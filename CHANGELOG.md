@@ -105,6 +105,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A date that comes back every year on 29 February is on the 28th in a year without one;
+  the countdown, the agenda and the overview had lost it.
 - Android: with a large text size the days of the week and month views and the names
   in the bottom bar are no longer cut.
 - A planner set up less than three days ago is not asked to look back at its week.

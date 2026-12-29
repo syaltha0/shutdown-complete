@@ -458,7 +458,7 @@ private fun agendaOf(ui: Ui, d: String, events: List<JsonObject>): AgendaDay {
     return AgendaDay(
         ui.doc("month:${monthOf(d)}").rows("dates").filter { it.str("date") == d }.map { it.str("text").orEmpty() } +
             (if (ui.on("exams")) ui.settings.rows("exams").filter { it.str("date") == d }.map { it.str("name").orEmpty() } else emptyList()) +
-            (if (ui.on("countdown")) ui.settings.rows("countdowns").filter { it.str("date") == d || it.flag("yearly") && it.str("date")?.drop(5) == d.drop(5) }.map { it.str("name").orEmpty() } else emptyList()),
+            (if (ui.on("countdown")) ui.settings.rows("countdowns").filter { nextCountdown(it, d) == d && it.str("date") != null }.map { it.str("name").orEmpty() } else emptyList()),
         day.rows("tasks").filter { !it.flag("cancelled") },
         if (ui.on("inbox")) ui.planner.inbox.rows("items").filter { it.str("due") == d && !it.flag("cancelled") && !plannedAmong(day.rows("tasks"), it) } else emptyList(),
         (blocks.map { Triple(it.start, it.end, it.str("label").orEmpty()) } + events.filter { !it.flag("declined") && "${it.str("cal")}|${eventId(it)}" !in planned }.map { Triple(if (it.flag("allDay")) -1 else it.start, it.end, it.str("title").orEmpty()) }).sortedBy { it.first },
