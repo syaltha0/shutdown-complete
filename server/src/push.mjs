@@ -134,7 +134,7 @@ function routinesDue(doc, date, minute, weekday) {
 }
 
 /** Whether a task's own reminder may go out at all: open, due at an hour, and a reminder chosen. */
-const reminds = (t) => !!t && typeof t === 'object' && !t.done && !t.cancelled && Number.isFinite(t.remind) && t.remind >= 0
+const reminds = (t) => !!t && typeof t === 'object' && !t.done && !t.cancelled && !t.someday && Number.isFinite(t.remind) && t.remind >= 0
   && typeof t.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.due) && typeof t.dueTime === 'string' && TIME.test(t.dueTime);
 
 /** Tasks whose reminder time has come and that are not due longer ago than a quarter of an hour (pure; unit tested). A
@@ -258,7 +258,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
     if (n.morning && local.minute < 1440 && due(n.morningAt, true)) {
       const count = blocksOf(sub.user_id, settings, local.date).length;
       const tasks = settings.notify?.morningTasks === false ? [] : [...(db.docs.get(sub.user_id, 'inbox')?.value?.items ?? []), ...(day?.tasks ?? [])];
-      const dueTasks = new Set(tasks.filter(t => !t.done && !t.cancelled && t.due === local.date).map(t => t.plannedRepeat?.id ?? t.id)).size;
+      const dueTasks = new Set(tasks.filter(t => !t.done && !t.cancelled && !t.someday && t.due === local.date).map(t => t.plannedRepeat?.id ?? t.id)).size;
       // bills due today that still need paying by hand, when the Bills part is on (it is off unless turned on)
       const bills = settings.features?.bills === true ? billsToPay(db.docs.get(sub.user_id, 'bills')?.value?.items, local.date) : 0;
       await deliver(sub, `morning:${local.date}`, { type: 'morning', ...(count > 0 ? { n: Math.min(count, 99) } : {}), ...(dueTasks > 0 ? { tasks: dueTasks } : {}), ...(bills > 0 ? { bills: Math.min(bills, 99) } : {}) }, 1800, at);

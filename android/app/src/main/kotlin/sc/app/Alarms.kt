@@ -196,6 +196,7 @@ object Notify {
     }
 
     fun phaseEnded(context: Context, result: Finish) {
+        if (inQuietHours(context.repo.state.value.settings, LocalDateTime.now())) return
         val a = context.repo.state.value.let { activeFocus(it.doc("day:${it.focusDay}")) }
         val over = result == Finish.BreakOver
         val text = if (a != null && !over) context.getString(R.string.break_now, a.int("plannedMin") ?: 0) else null
@@ -212,6 +213,10 @@ object Notify {
     fun test(context: Context) = post(context, 3, build(context, REMINDERS, context.getString(R.string.w_notif_test), null, "settings").build(), tag = "test")
 
     fun reminder(context: Context, r: Reminder) {
+        // A delayed alarm or scheduled break may fire after quiet hours have started.
+        val state = context.repo.state.value
+        if (inQuietHours(state.settings, LocalDateTime.now()) ||
+            state.settings.flag("quietAfterShutdown") && state.day(state.today).child("shutdown")?.flag("done") == true) return
         val title = r.title.ifEmpty { context.getString(if (r.kind == Remind.Morning) R.string.remind_morning else if (r.kind == Remind.Break) R.string.phase_long else if (r.kind == Remind.Evening) R.string.remind_evening else R.string.untitled) }
         val time = r.start?.let { clock(context, it) + (r.end?.let { e -> "–" + clock(context, e) }.orEmpty()) }
         val text = when (r.kind) {

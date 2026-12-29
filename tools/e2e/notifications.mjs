@@ -261,10 +261,14 @@ try {
   // The two scheduled task reminders go through the same browser delivery path.
   const Q = await shell('en');
   const date = '2026-11-24';
+  const qSettings = (await Q.api.get('settings')).value;
+  await Q.api.put('settings', { ...qSettings, focus: { ...qSettings.focus, sound: true } });
   await Q.c.addInitScript(() => {
     window.shownNotifications = [];
-    ServiceWorkerRegistration.prototype.showNotification = async (title, { body } = {}) => {
-      window.shownNotifications.push({ title, body });
+    window.chimes = 0;
+    AudioContext.prototype.createOscillator = () => { window.chimes++; throw Error('silent test'); };
+    ServiceWorkerRegistration.prototype.showNotification = async (title, { body, tag, data } = {}) => {
+      window.shownNotifications.push({ title, body, tag, url: data?.url });
     };
     const NativeNotification = window.Notification;
     window.Notification = class extends NativeNotification {
@@ -283,14 +287,28 @@ try {
   await Q.api.put('inbox', { lists: [], items: [
     { id: 'quiet', text: 'Quiet task', due: date, dueTime: '06:00', remind: 0, done: false },
     { id: 'open', text: 'Outside task', due: date, dueTime: '07:00', remind: 0, done: false },
+    { id: 'cancel', text: 'Called off', due: date, dueTime: '07:00', remind: 0, done: false, cancelled: true },
+    { id: 'shelf', text: 'Shelved', due: date, dueTime: '07:00', remind: 0, done: false, someday: true },
+    { id: 'a/b', text: 'Next week', due: '2026-12-01', dueTime: '07:00', remind: 10080, done: false },
   ] });
   await seen(`${date}:due:quiet`);
   await Q.p.clock.fastForward('00:45');
-  await seen(`${date}:remind:quiet:${date}06:00`);
+  await seen(`${date}:remind:quiet:06:00:0`);
+  check('a reminder in quiet hours does not chime', await Q.p.evaluate(() => window.chimes === 0));
   await Q.p.clock.fastForward('01:00:00');
   await Q.p.waitForFunction(() => window.shownNotifications.some(({ title, body }) => title === 'Outside task' && body?.includes('07:00')));
   check('inside quiet hours: due task notification suppressed', !(await Q.p.evaluate(() => window.shownNotifications.some(({ title }) => title === 'Quiet task'))));
   check('outside quiet hours: due task notification shown', await Q.p.evaluate(() => window.shownNotifications.some(({ title, body }) => title === 'Outside task' && body?.includes('07:00'))));
+  await Q.p.waitForFunction(() => window.shownNotifications.some(({ title }) => title === 'Next week'));
+  check('notifications link to individual tasks and keep separate tags', await Q.p.evaluate(() =>
+    window.shownNotifications.some((n) => n.tag === 'task-a/b' && n.url === '/tasks/all?task=a%2Fb') &&
+    window.shownNotifications.some((n) => n.tag === 'task-open' && n.url === '/tasks/all?task=open')));
+  check('only active tasks chime', await Q.p.evaluate(() => window.chimes === 2));
+  await Q.p.clock.fastForward('24:00:00');
+  await Q.p.reload();
+  await Q.p.locator('.notif-panel[data-state="off"]').waitFor();
+  await Q.p.clock.fastForward('00:30');
+  check('a week-ahead reminder does not come back the next day', await Q.p.evaluate(() => !window.shownNotifications.some((n) => n.title === 'Next week')));
   await Q.c.close();
 
   // ---- pictures: the section, light and dark, wide and narrow, English and Turkish ----

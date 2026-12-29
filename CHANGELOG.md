@@ -120,6 +120,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Quiet hours also silence the bell and voice when a focus session ends. Reminders
+  for a later day respect the shutdown of the day they would sound on.
+- In an open tab, task reminders open the task itself. Two reminders can appear
+  side by side and an early reminder no longer repeats each day.
 - Cancelled tasks stay cancelled when a list is imported from CSV. A task with
   only a start date keeps that date and its repeat on both web and Android.
 - A list downloaded as CSV keeps the repeat, the start and the reminder of its tasks,

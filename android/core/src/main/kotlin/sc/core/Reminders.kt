@@ -71,8 +71,7 @@ private fun remindersOf(date: String, settings: JsonObject, inbox: Doc?, get: (S
         val end = settings.int("endHour")?.takeIf { settings.flag("setupDone") && !settings.flag("wholeDay") && it in 12..23 }?.times(60) ?: 1050
         if (n.flag("evening") && day.child("shutdown")?.flag("done") != true) out += Reminder(at(minutes(n.str("eveningAt")) ?: end), Remind.Evening, "evening:$date")
     }
-    val quiet = settings.flag("quietAfterShutdown") && day.child("shutdown")?.flag("done") == true
-    return out.filter { it.kind in ACTS || !quiet && !inQuietHours(settings, it.at) }
+    return out
 }
 
 /** Reminders after `from` up to and including `to`, the earliest first. */
@@ -81,7 +80,13 @@ fun reminders(from: LocalDateTime, to: LocalDateTime, settings: JsonObject, inbo
     val first = from.toLocalDate().minusDays(1)
     val last = to.toLocalDate().plusDays(1)
     // a task's can come from another app and stand days before it
-    val far = inbox?.rows("items").orEmpty().filter { (it.int("remind") ?: 0) > 1440 && it.str("due").orEmpty() > last.toString() }.mapNotNull { runCatching { taskReminder(it) }.getOrNull() }.filter { !inQuietHours(settings, it.at) }
+    val far = inbox?.rows("items").orEmpty().filter { (it.int("remind") ?: 0) > 1440 && it.str("due").orEmpty() > last.toString() }.mapNotNull { runCatching { taskReminder(it) }.getOrNull() }
+    // Quiet after shutdown belongs to the time of the alert, even for a task due days later.
+    val dayStart = settings.int("dayStart") ?: 0
+    fun quiet(at: LocalDateTime) = inQuietHours(settings, at) ||
+        settings.flag("quietAfterShutdown") && get(planningDay(at, dayStart)).child("shutdown")?.flag("done") == true
     return (generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }
-        .flatMap { remindersOf(it.toString(), settings, inbox, get, extra) } + far).filter { it.at > from && it.at <= to }.sortedBy { it.at }.toList()
+        .flatMap { remindersOf(it.toString(), settings, inbox, get, extra) } + far)
+        .filter { it.at > from && it.at <= to && (it.kind in ACTS || !quiet(it.at)) }
+        .sortedBy { it.at }.toList()
 }

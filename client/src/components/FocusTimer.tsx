@@ -1,6 +1,6 @@
 import { FocusRoom } from './FocusRoom';
 import { timerTitle } from '../lib/pageTitle';
-import { showNotification } from '../lib/pwa';
+import { quietNow, showNotification } from '../lib/pwa';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { clock, clockOf, nowMinutes, today } from '../lib/dates';
@@ -162,12 +162,14 @@ export function FocusRunner() {
       const f = settingsFocus(settings);
       finishPhase(settings, false, { key, startedAt: a.startedAt }).then(async (r) => {
         if (r === 'none' || !await claimAnnouncement(`${a.phase}:${a.startedAt}:${a.plannedMin}`)) return;
+        if (r === 'logged') stopAmbient();
+        if (quietNow()) return;
         if (f.voice && 'speechSynthesis' in window) {
           const speech = new SpeechSynthesisUtterance(r === 'logged' ? T.focusOptions.breakVoice : T.focusOptions.focusVoice);
           speech.lang = T.locale; speech.volume = f.volume ?? 1; window.speechSynthesis.speak(speech);
         }
         if (f.sound) chime(f);
-        if (r === 'logged') { notify(T.focusDone, T.takeBreak(f.shortMin)); stopAmbient(); }
+        if (r === 'logged') notify(T.focusDone, T.takeBreak(f.shortMin));
         else notify(T.breakOver, T.backToPlan);
       });
     };

@@ -23,7 +23,7 @@ test('a task reminds from the chosen minutes before it is due', () => {
 
 test('only open tasks with an hour and a reminder, and a repeating one on the day once', () => {
   const now = at('14:20');
-  assert.deepEqual(ids([task('done', { done: true }), task('off', { cancelled: true }), task('none', { remind: undefined }), task('null', { remind: null }), task('day', { dueTime: undefined }), task('bad', { due: 'soon' }), null, task('ok')], undefined, now), ['ok']);
+  assert.deepEqual(ids([task('done', { done: true }), task('off', { cancelled: true }), task('shelf', { someday: true }), task('none', { remind: undefined }), task('null', { remind: null }), task('day', { dueTime: undefined }), task('bad', { due: 'soon' }), null, task('ok')], undefined, now), ['ok']);
   const daily = task('r', { repeat: { every: 1, unit: 'day' } });
   const copy = task('c', { plannedRepeat: { id: 'r', due: '2026-12-29', start: undefined } });
   assert.deepEqual(ids([daily], [copy], now), ['c']);

@@ -32,6 +32,16 @@ class RemindersTest {
         assertEquals("2027-01-20", reminders(t("2027-01-13T09:00:00"), t("2027-01-13T20:00:00"), obj(), inbox, { emptyDay() }).single().date)
     }
 
+    @Test fun quietAfterShutdownUsesTheDayOfTheReminder() {
+        val settings = obj("quietAfterShutdown" to true, "dayStart" to 180)
+        val task = obj("id" to "1", "text" to "Call", "done" to false, "due" to "2027-01-14", "dueTime" to "01:30", "remind" to 0)
+        val inbox = obj("items" to listOf(task, task.with("id" to "2", "due" to "2027-01-21", "remind" to 10080),
+            task.with("id" to "3", "text" to "After reopening", "dueTime" to "03:00")))
+        val closed = day.with("shutdown" to obj("done" to true))
+        assertEquals(listOf("2027-01-14T03:00 Task After reopening"),
+            ids(settings, "2027-01-13T22:00:00", "2027-01-14T04:00:00", inbox, mapOf(wed to closed)))
+    }
+
     @Test fun habitsAreSilentOnceDone() {
         val s = obj("metrics" to listOf(obj("id" to "h", "name" to "Read", "kind" to "check", "remindAt" to "21:00", "reminders" to listOf("08:00", "bad"))))
         assertEquals(listOf("2027-01-13T08:00 Habit Read", "2027-01-13T21:00 Habit Read"), ids(s, "2027-01-13T00:00:00", "2027-01-13T23:00:00"))
