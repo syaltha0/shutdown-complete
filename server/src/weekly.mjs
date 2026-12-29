@@ -37,7 +37,7 @@ function figures(db, userId, week) {
   const days = dates.map((date) => {
     const d = docs[date];
     const p = stoodBlocks(d), sessions = d?.focus?.sessions ?? [];
-    const tasks = (d?.tasks ?? []).filter((t) => t.text?.trim());
+    const tasks = (d?.tasks ?? []).filter((t) => t.text?.trim() && !t.cancelled);
     return {
       date, planned: mins(p), deep: mins(p.filter((b) => b.kind === 'deep')), focused: sessions.reduce((n, s) => n + (s.minutes || 0), 0),
       sessions: sessions.length, shutdown: !!d?.shutdown?.done, tasksDone: tasks.filter((t) => t.done).length, tasksAll: tasks.length,
@@ -45,7 +45,9 @@ function figures(db, userId, week) {
     };
   });
   const inWeek = (s) => !!s && s >= dates[0] && s <= dates[6];
-  const listDone = (inbox.items ?? []).filter((t) => (t.done && inWeek(t.doneAt)) || (!t.done && t.repeat && inWeek(t.lastDone))).length;
+  // a repeating task ticked on a day moves on in the lists too: that is one task done, counted with the day's
+  const onDays = new Set(dates.flatMap((date) => (docs[date]?.tasks ?? []).filter((t) => t.done && t.plannedRepeat).map((t) => `${t.plannedRepeat.id} ${(t.plannedRepeat.doneCount ?? 0) + 1}`)));
+  const listDone = (inbox.items ?? []).filter((t) => ((t.done && inWeek(t.doneAt)) || (!t.done && t.repeat && inWeek(t.lastDone))) && !onDays.has(`${t.id} ${t.doneCount ?? 0}`)).length;
   // where the focused time went: a block's subject, else the task, else the session's label
   const where = new Map(), reasons = {};
   for (const date of dates) for (const s of docs[date]?.focus?.sessions ?? []) {
@@ -54,7 +56,10 @@ function figures(db, userId, week) {
     // why plans changed, as recorded at the end of each day
     if (['interrupted', 'ranLong', 'energy', 'changed'].includes(s.reason)) reasons[s.reason] = (reasons[s.reason] ?? 0) + 1;
   }
-  const habits = (settings.metrics ?? []).filter((m) => m.kind === 'check').map((m) => ({ name: m.name, days: dates.filter((x) => docs[x]?.metrics?.[m.id] === true).length }));
+  // one put away is named only in the weeks it was still kept
+  const habits = settings.features?.habits === false ? [] : (settings.metrics ?? []).filter((m) => m.kind === 'check')
+    .map((m) => ({ archived: m.archived, name: m.name, days: dates.filter((x) => docs[x]?.metrics?.[m.id] === true).length }))
+    .filter((m) => !m.archived || m.days).map(({ name, days }) => ({ name, days }));
   const planned = LISTS.week.flatMap((list) => weekDoc?.[list] ?? []).filter((x) => x.text?.trim() && !x.cancelled);
   const sum = (k) => days.reduce((n, d) => n + d[k], 0);
   return {

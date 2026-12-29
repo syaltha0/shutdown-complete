@@ -125,6 +125,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The week in review and its e-mail count a repeating task ticked on a day's plan once,
+  leave called off tasks out, and no longer list habits that were put away long ago.
 - A list named or renamed in a task app keeps characters such as & in its name, and a
   Nextcloud task whose address holds a # or % is updated where it is.
 - A task put under another one in Nextcloud or a phone's task app becomes its step
