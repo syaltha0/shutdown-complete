@@ -318,6 +318,7 @@ async function flush(key: string, keepalive = false, restore?: { value: unknown;
     saveWorked();
     e.loaded = true;
     e.version = doc.version;
+    if (entries.get(key) === e) for (const k of doc.related ?? []) refreshRelated(k);
     e.base = { value: v, version: doc.version };
     const next = e.pending as PendingWrite | null; // updates can arrive while the PUT is in flight
     if (next) {
@@ -472,6 +473,20 @@ export function refreshKey(key: string, interval = REFRESH_INTERVAL) {
   e.refreshQueued = false;
   e.lastRefresh = Date.now();
   void load(key, true, true);
+}
+
+// A linked tick can affect several siblings, even outside the current week.
+// Invalidate idle copies without fetching them. An older GET may still be on its way.
+function refreshRelated(key: string) {
+  const e = entries.get(key);
+  if (!e) return;
+  if (e.loading) {
+    void e.loading.then(() => { if (entries.get(key) === e) refreshRelated(key); });
+  } else if (observedEntries.has(e) || hasWrite(e)) {
+    refreshKey(key, 0);
+  } else {
+    dropKey(key);
+  }
 }
 
 function refreshOpen() {

@@ -37,7 +37,9 @@ try {
   console.log('PASS a to-do goes from the quarter to the day');
 
   const all = async () => [(await value(Q)).todos[0].done, (await value(M)).todos[0].done, (await value(W)).todos[0].done, (await value(`day:${D}`)).tasks.find((x) => x.same).done];
+  const saved = page.waitForResponse(r => r.request().method() === 'PUT' && decodeURIComponent(new URL(r.url()).pathname) === '/api/doc/day:' + D && r.ok());
   await page.getByRole('checkbox', { name: 'Done: Renew the passport' }).check();
+  assert.deepEqual((await (await saved).json()).related.sort(), [M, Q, W].sort());
   await until(async () => (await all()).every(Boolean), 'ticked on the day, ticked everywhere');
   await page.goto(server.url + pathOf(M));
   const box = page.locator('.plan-todos .check').first();

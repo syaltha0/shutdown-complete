@@ -1,6 +1,7 @@
 import type { ServerStatusData } from './server-status';
 
 export interface Doc<T> {
+  related?: string[];
   key: string;
   value: T | null;
   version: number;

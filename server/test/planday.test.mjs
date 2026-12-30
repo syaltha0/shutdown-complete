@@ -121,7 +121,8 @@ test('planned repeating task completion advances from the account planning date'
   day.tasks = [{ id: 'planned', text: 'Daily', done: false, plannedRepeat: { id: task.id, due: task.due, doneCount: 0 } }];
   db.docs.put(u.id, 'day:2026-11-13', day, 0);
   const cur = db.docs.get(u.id, 'day:2026-11-13');
-  db.docs.put(u.id, 'day:2026-11-13', { ...day, tasks: day.tasks.map(x => ({ ...x, done: true })) }, cur.version);
+  const saved = db.docs.put(u.id, 'day:2026-11-13', { ...day, tasks: day.tasks.map(x => ({ ...x, done: true })) }, cur.version);
+  assert.deepEqual(saved.doc.related, ['inbox']);
   const next = db.docs.get(u.id, 'inbox').value.items[0];
   assert.equal(next.due, '2026-11-14');
   assert.equal(next.lastDone, '2026-11-13');

@@ -62,3 +62,13 @@ test('batch ticks follow exact links even when an imported id needs JSON escapin
   put(week, { todos });
   assert.deepEqual(get(date).tasks.map(t => t.done), [false, false, false, false]);
 });
+
+test('a save reports only the siblings it changed, including days outside the current week', () => {
+  const { get, put, tick, day } = start();
+  const week = 'week:2026-W52', first = 'day:2026-12-23', second = 'day:2027-01-04';
+  put(week, { todos: [todo('a')] });
+  for (const date of [first, second]) put(date, day([todo('copy', [week, 'a'])]));
+  assert.deepEqual(tick(first, 'tasks', 'copy', true).related.sort(), [second, week]);
+  assert.equal(tick(first, 'tasks', 'copy', true).related, undefined);
+  assert.equal(get(second).tasks[0].done, true);
+});
