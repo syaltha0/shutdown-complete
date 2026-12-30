@@ -49,3 +49,16 @@ test('a missing, cancelled or circular copy does no harm', () => {
   assert.deepEqual(get(W).todos.map((x) => x.done), [true, true, false]);
   assert.throws(() => validateDocument(W, { items: [], notes: '', todos: [{ id: 1 }] }, 1));
 });
+
+test('batch ticks follow exact links even when an imported id needs JSON escaping', () => {
+  const { get, put, day } = start();
+  const week = 'week:2026-W52', date = 'day:2026-12-23';
+  const ids = ['a"b', 'c\\d', 'normal'];
+  const todos = ids.map(id => todo(id));
+  put(week, { todos });
+  put(date, day([...ids.map((id, i) => todo(String(i), [week, id])), todo('other', ['week:2026-W51', ids[0]])]));
+  put(week, { todos: todos.map(t => ({ ...t, done: true })) });
+  assert.deepEqual(get(date).tasks.map(t => t.done), [true, true, true, false]);
+  put(week, { todos });
+  assert.deepEqual(get(date).tasks.map(t => t.done), [false, false, false, false]);
+});

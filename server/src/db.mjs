@@ -504,7 +504,7 @@ export function openDb(file) {
         const plans = new Map();
         const plan = (k) => { if (!plans.has(k)) plans.set(k, row(q.docGet.get(u, k))); return plans.get(k)?.value; };
         for (const [k, next] of chainTicks(key, previous, value, {
-          get: plan, find: (kind, id) => q.docMention.all(u, `${kind}:`, `${kind};`, id).map(({ key: k }) => [k, plan(k)]),
+          get: plan, find: (kind, parent) => q.docMention.all(u, `${kind}:`, `${kind};`, parent).map(({ key: k }) => [k, plan(k)]),
         })) q.docUpdate.run(JSON.stringify(next), now(), plans.get(k).fmt, u, k, plans.get(k).version);
         return { doc: row(q.docGet.get(u, key)) };
         }, !!authorize);
