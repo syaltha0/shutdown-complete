@@ -69,6 +69,8 @@ try {
   await api.put('inbox', { ...beforeTrash, trash: [] });
   check('restoring republishes the same UID and subtasks', (await (await dav('GET', school + 'a1.ics')).text()).includes('UID:a1') && (await dav('GET', school + 's1.ics')).status === 200);
   const sub = await (await dav('GET', `${school}s1.ics`)).text();
+  const multi = await text(await dav('REPORT', school, `<c:calendar-multiget xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><d:href>${school}s1.ics</d:href><d:href>${home}inbox/a2.ics</d:href><d:href>${school}missing.ics</d:href></c:calendar-multiget>`));
+  check('a multiget returns only the selected step and stays in its list', multi.includes('UID:s1') && !multi.includes('UID:a1') && !multi.includes('UID:a2') && multi.includes('missing.ics'));
   check('a subtask points at its task', sub.includes('RELATED-TO;RELTYPE=PARENT:a1') && sub.includes('STATUS:COMPLETED'));
   const etag = got.headers.get('etag');
 

@@ -355,15 +355,21 @@ function preserved(t, generated, tz) {
 
 // ---------- a list as resources ----------
 /** A list's tasks and subtasks as calendar objects: name (the last part of its address) -> {uid, ics, etag}. */
-export function resources(doc, list, tz) {
+export function resources(doc, list, tz, names) {
   const out = new Map();
   for (const t of doc?.items ?? []) {
     if (listOf(t) !== list) continue;
-    const ics = taskIcs(t, tz);
-    out.set(t.href ?? `${t.id}.ics`, { uid: t.id, ics, etag: `"${hash(ics)}"` });
+    // A single GET or multiget need not serialize and hash every object in the calendar.
+    const name = t.href ?? `${t.id}.ics`;
+    if (!names || names.has(name)) {
+      const ics = taskIcs(t, tz);
+      out.set(name, { uid: t.id, ics, etag: `"${hash(ics)}"` });
+    }
     for (const s of t.steps ?? []) {
+      const stepName = s.href ?? `${s.id}.ics`;
+      if (names && !names.has(stepName)) continue;
       const sics = stepIcs(s, t);
-      out.set(s.href ?? `${s.id}.ics`, { uid: s.id, ics: sics, etag: `"${hash(sics)}"`, parent: t.id });
+      out.set(stepName, { uid: s.id, ics: sics, etag: `"${hash(sics)}"`, parent: t.id });
     }
   }
   return out;

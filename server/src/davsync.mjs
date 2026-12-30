@@ -329,9 +329,9 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
           doc = upsert(doc, listId, `${v.uid}.ics`, R.ics, today).doc;
           countSyncOperation(current, 'received');
           let etag = R.etag;
-          const rolled = [...resources(doc, listId).values()].find(r => r.uid === v.uid);
+          const rolled = v.done && [...resources(doc, listId).values()].find(r => r.uid === v.uid);
           const next = rolled && parseTodo(rolled.ics);
-          if (v.done && next && (!next.done || next.due !== v.due)) {
+          if (next && (!next.done || next.due !== v.due)) {
             const put = await call(link, 'PUT', R.href, rolled.ics, { 'content-type': 'text/calendar; charset=utf-8', ...(R.etag ? { 'if-match': R.etag } : {}) });
             countSyncOperation(current, 'sent');
             etag = put.etag;

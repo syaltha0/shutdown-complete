@@ -97,6 +97,7 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
 
   // ---- the task lists, read and written ----
   const inboxName = (u) => (u.lang === 'tr' ? 'Gelen kutusu' : 'Inbox');
+  const resourceAt = (doc, list, name) => resources(doc, list, undefined, new Set([name])).get(name);
   const docOf = (u) => db.docs.get(u.id, 'inbox') ?? { value: null, version: 0 };
   const listsOf = (u, doc) => {
     const state = db.davLinks.get(u.id)?.state;
@@ -208,7 +209,7 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
           if (depth !== '0') for (const [name, r] of res) out.push({ href: `${base(u)}${encodeURIComponent(list.id)}/${encodeURIComponent(name)}`, props: itemProps(r, false) });
         }
         if (where.kind === 'item') {
-          const r = resources(doc, list.id).get(where.name);
+          const r = resourceAt(doc, list.id, where.name);
           if (!r) return c.body('Not found', 404);
           out.push({ href: path, props: itemProps(r, false) });
         }
@@ -219,25 +220,29 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
         if (where.kind !== 'list') return c.body('Reports are made on a list', 403);
         const asked = askedProps(body);
         const withData = !asked || asked.some((a) => a.name === 'calendar-data');
-        const res = resources(doc, list.id);
         const at = `${base(u)}${encodeURIComponent(list.id)}/`;
         if (/calendar-multiget/.test(body)) {
-          const out = hrefsOf(body).map((h) => {
+          const requested = hrefsOf(body).map((h) => {
             const target = URL.parse(h, c.req.url);
             const item = target && locate(u, target.pathname);
-            const r = item?.kind === 'item' && item.list === list.id ? res.get(item.name) : null;
+            return { h, name: item?.kind === 'item' && item.list === list.id ? item.name : null };
+          });
+          const res = resources(doc, list.id, undefined, new Set(requested.map(item => item.name)));
+          const out = requested.map(({ h, name }) => {
+            const r = name === null ? null : res.get(name);
             return r ? { href: h, props: itemProps(r, withData) } : { href: h, props: {} };
           });
           return xml(c, 207, multistatus(out, asked));
         }
         // calendar-query: everything here is a VTODO; a filter asking for VEVENTs finds nothing
         if (/name="VEVENT"/i.test(body)) return xml(c, 207, multistatus([], asked));
+        const res = resources(doc, list.id);
         return xml(c, 207, multistatus([...res].map(([name, r]) => ({ href: `${at}${encodeURIComponent(name)}`, props: itemProps(r, withData) })), asked));
       }
 
       case 'GET': case 'HEAD': {
         if (where.kind !== 'item') return c.body('Not a task', 405);
-        const r = resources(doc, list.id).get(where.name);
+        const r = resourceAt(doc, list.id, where.name);
         if (!r) return c.body('Not found', 404);
         return c.body(method === 'HEAD' ? null : r.ics, 200, { 'Content-Type': 'text/calendar; charset=utf-8', ETag: r.etag });
       }
@@ -245,14 +250,14 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
       case 'PUT': {
         if (where.kind !== 'item') return c.body('Tasks are put into a list', 405);
         if (body.length > 256 * 1024) return c.body('Too large', 413);
-        const cur = resources(doc, list.id).get(where.name);
+        const cur = resourceAt(doc, list.id, where.name);
         const ifMatch = c.req.header('if-match'), ifNone = c.req.header('if-none-match');
         if (ifNone === '*' && cur) return c.body('Already there', 412);
         if (ifMatch && (!cur || (ifMatch !== '*' && ifMatch !== cur.etag))) return c.body('Changed since', 412);
         let error = null;
         try {
           write(u, (d) => {
-            const current = resources(d, list.id).get(where.name);
+            const current = resourceAt(d, list.id, where.name);
             if ((ifNone === '*' && current) || (ifMatch && (!current || (ifMatch !== '*' && ifMatch !== current.etag)))) { error = 'stale'; return null; }
             const r = upsert(d, list.id, where.name, body, planningDay(new Date(), dayStartOf(db.docs.get(u.id, 'settings')?.value)));
             if (r.error) { error = r.error; return null; }
@@ -263,14 +268,14 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
         if (error === 'stale') return c.body('Changed since', 412);
         if (error) return c.body('Only VTODOs are kept here', 415);
         const fresh = docOf(u).value;
-        const now = [...resources(fresh, list.id)].find(([n]) => n === where.name)?.[1]
+        const now = resourceAt(fresh, list.id, where.name)
           ?? [...resources(fresh, list.id).values()].find((r) => r.uid === /UID:([^\r\n]+)/.exec(body)?.[1]);
         return c.body(null, cur ? 204 : 201, now ? { ETag: now.etag } : {});
       }
 
       case 'DELETE': {
         if (where.kind === 'item') {
-          const r = resources(doc, list.id).get(where.name);
+          const r = resourceAt(doc, list.id, where.name);
           if (!r) return c.body('Not found', 404);
           const ifMatch = c.req.header('if-match');
           if (ifMatch && ifMatch !== '*' && ifMatch !== r.etag) return c.body('Changed since', 412);

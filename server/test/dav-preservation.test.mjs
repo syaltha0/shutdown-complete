@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseTodo, regainRepeats, upsert, taskIcs, stepIcs, leftOrigins, withOrigin, withoutOrigin } from '../src/vtodo.mjs';
+import { parseTodo, resources, regainRepeats, upsert, taskIcs, stepIcs, leftOrigins, withOrigin, withoutOrigin } from '../src/vtodo.mjs';
 
 // Real Tasks.org export (calendar envelope added): https://github.com/tasks/tasks/issues/2158
 const fixture = readFileSync(new URL('./fixtures/tasks-org.ics', import.meta.url), 'utf8');
@@ -132,4 +132,18 @@ test('retrying a completed PUT does not consume another occurrence or undo local
   assert.equal(edit.text, 'Edited');
   assert.equal(edit.doneCount, 2);
   assert.equal(edit.lastDone, '2026-12-31');
+});
+
+test('a partial calendar read preserves exact bodies, ETags and custom names without serializing siblings', () => {
+  const doc = { items: [
+    { id: 'one', text: 'First', href: 'custom.ics', steps: [{ id: 's', text: 'Call', href: 'call.ics' }] },
+    { id: 'two', text: 'Second' },
+    { id: 'other', text: 'Private', list: 'private' },
+  ] };
+  const all = resources(doc, 'inbox');
+  Object.defineProperty(doc.items[1], 'text', { get() { assert.fail('unrequested task was serialized'); } });
+  for (const names of [[], ['call.ics'], ['custom.ics', 'call.ics', 'other.ics', 'missing.ics']]) {
+    const selected = resources(doc, 'inbox', undefined, new Set(names));
+    assert.deepEqual(selected, new Map([...all].filter(([name]) => names.includes(name))));
+  }
 });
