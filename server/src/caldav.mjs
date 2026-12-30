@@ -257,7 +257,7 @@ export function davRoutes(app, { db, sha256, clientIp, onChange = () => {} }) {
             const r = upsert(d, list.id, where.name, body, planningDay(new Date(), dayStartOf(db.docs.get(u.id, 'settings')?.value)));
             if (r.error) { error = r.error; return null; }
             // a task moved here from another list in the app: it leaves that list
-            return r.doc;
+            return r.doc === d ? null : r.doc;
           });
         } catch { return c.body('Busy, try again', 503); }
         if (error === 'stale') return c.body('Changed since', 412);

@@ -89,9 +89,13 @@ try {
   // done in an app that does not roll repeating tasks on: it comes back on its next date
   const inboxHref = `${home}inbox/`;
   const w = await (await dav('GET', `${inboxHref}a2.ics`)).text();
-  await dav('PUT', `${inboxHref}a2.ics`, w.replace(/STATUS:[A-Z-]+/, 'STATUS:COMPLETED').replace('END:VTODO', `COMPLETED:${D.replace(/-/g, '')}T090000Z\r\nEND:VTODO`), { 'content-type': 'text/calendar' });
+  const completed = w.replace(/STATUS:[A-Z-]+/, 'STATUS:COMPLETED').replace('END:VTODO', `COMPLETED:${D.replace(/-/g, '')}T090000Z\r\nEND:VTODO`);
+  await dav('PUT', `${inboxHref}a2.ics`, completed, { 'content-type': 'text/calendar' });
   t = (await api.get('inbox')).value.items.find((x) => x.id === 'a2');
   check('a repeating task completed in an app comes back in 2 days', !t.done && t.due === addD(D, 2) && t.doneCount === 1, JSON.stringify(t));
+  const beforeRetry = await api.get('inbox');
+  const retry = await dav('PUT', `${inboxHref}a2.ics`, completed, { 'content-type': 'text/calendar' });
+  check('a repeated completion does not advance the task or rewrite the inbox', retry.status === 204 && (await api.get('inbox')).version === beforeRetry.version);
   await dav('PUT', `${school}a1.ics`, (await (await dav('GET', `${school}a1.ics`)).text()).replace(/STATUS:[A-Z-]+/, 'STATUS:COMPLETED'), { 'content-type': 'text/calendar' });
   t = (await api.get('inbox')).value.items.find((x) => x.id === 'a1');
   check('a one-off completed in an app is done', t.done && t.doneAt === D);
