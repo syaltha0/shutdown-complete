@@ -25,6 +25,9 @@ private val DEFAULTS = obj(
 )
 fun focusSettings(settings: JsonObject): JsonObject = JsonObject(DEFAULTS + settings.child("focus").orEmpty())
 
+/** Whether rain, waves and the like are offered to focus by. */
+fun focusSounds(settings: JsonObject): Boolean = focusSettings(settings).bool("ambient") != false
+
 fun activeFocus(day: Doc?): JsonObject? = day?.child("focus")?.child("active")
 fun isPaused(a: JsonObject) = a.num("pausedLeft") != null
 fun isCountUp(a: JsonObject) = a.flag("countUp") && a.str("phase") == "focus"

@@ -349,6 +349,8 @@ export interface FocusSettings {
   fullscreenBreak?: boolean;
   autoBreak?: boolean;
   autoFocus?: boolean;
+  /** rain, waves, a fire to focus by: offered unless turned off */
+  ambient?: boolean;
   focusMin: number;
   shortMin: number;
   longMin: number;
@@ -371,7 +373,7 @@ export interface DayTemplate {
 
 /** The parts of the planner one can turn off (Personalize -> Features); the day, its scales, focus and shutdown stay. */
 export const FEATURE_GROUPS = {
-  core: ['inbox', 'longTerm', 'habits', 'values', 'metrics', 'routines', 'friends', 'sounds'],
+  core: ['inbox', 'longTerm', 'habits', 'values', 'metrics', 'routines', 'friends'],
   study: ['exams', 'grades', 'countdown'],
   work: ['boards', 'timeReport'],
   life: ['bills'],
@@ -390,8 +392,8 @@ export function applyPreset(features: FeatureFlags | undefined, preset: Persona)
   for (const feature of PERSONA_PRESETS[preset]) next[feature] = true;
   return next;
 }
-/** The daily flow profile of a new account: the day, the week, tasks, habits, metrics and the sounds to focus by; the rest can be turned on later. */
-const DAILY_ON = new Set<Feature>(['inbox', 'habits', 'metrics', 'sounds']);
+/** The daily flow profile of a new account: the day, the week, tasks, habits and metrics; the rest can be turned on later. */
+const DAILY_ON = new Set<Feature>(['inbox', 'habits', 'metrics']);
 export const dailyFeatures = (everything = false) => Object.fromEntries(FEATURES.map(f => [f, everything || DAILY_ON.has(f)])) as Record<Feature, boolean>;
 const OPT_IN = new Set<Feature>(['grades', 'timeReport', 'routines', 'bills', 'values']);
 export const featureOn = (s: { features?: FeatureFlags }, f: Feature) => OPT_IN.has(f) ? s.features?.[f] === true : s.features?.[f] !== false;

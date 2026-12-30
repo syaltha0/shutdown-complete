@@ -78,7 +78,7 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
         Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) { if (active != null) Running(ui, day!!, active) { d, id -> stopped = d to id } else Setup(ui) }
         if (active != null && active.str("phase") != "focus") AfterSession(ui, day!!, active)
         TodayFocus(ui, today, total)
-        if (ui.on("sounds")) Sounds()
+        if (focusSounds(ui.settings)) Sounds()
         SessionsCard(ui, ui.today, today, true)
         NextBlocks(ui, today)
         FourWeeks(ui)
@@ -438,7 +438,7 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
                 var stopped by remember { mutableStateOf<Pair<String, String>?>(null) }
                 stopped?.let { (d, id) -> ResumeNote(ui, d, id) { stopped = null } }
                 Row(Modifier.align(Alignment.End)) {
-                    Tool(if (!tasks) Icons.Tasks else if (ui.on("sounds")) Icons.Sound else Icons.Focus, stringResource(if (!tasks) R.string.tasks else if (ui.on("sounds")) R.string.w_ambientLabel else R.string.tab_focus), { tasks = !tasks })
+                    Tool(if (!tasks) Icons.Tasks else if (focusSounds(ui.settings)) Icons.Sound else Icons.Focus, stringResource(if (!tasks) R.string.tasks else if (focusSounds(ui.settings)) R.string.w_ambientLabel else R.string.tab_focus), { tasks = !tasks })
                     Tool(Icons.Close, stringResource(R.string.w_roomLeave), onClose)
                 }
                 val flat = isFlat
@@ -455,10 +455,10 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
                     } else {
                         MainAct(false, stringResource(R.string.start_focus), ink.hue, true) { Focus.startWith(ui.repo, "", usual) }
                     }
-                    if (flat) { if (tasks) RoomTasks(ui, a) else if (ui.on("sounds")) Sounds() }
+                    if (flat) { if (tasks) RoomTasks(ui, a) else if (focusSounds(ui.settings)) Sounds() }
                 }
                 }
-                if (!flat) { if (tasks) RoomTasks(ui, a) else if (ui.on("sounds")) Sounds() }
+                if (!flat) { if (tasks) RoomTasks(ui, a) else if (focusSounds(ui.settings)) Sounds() }
             }
         }
     }
@@ -516,6 +516,7 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.w_focusGroups_audio), style = MaterialTheme.typography.titleSmall)
+            SwitchRow(stringResource(R.string.w_focusOptions_ambient), focusSounds(ui.settings), { set("ambient" to it) }, stringResource(R.string.w_focusGroups_ambient))
             SwitchRow(stringResource(R.string.w_focusOptions_sound), f.bool("sound") != false, { set("sound" to it) })
             Segments(listOf("classic" to stringResource(R.string.w_focusOptions_classic), "soft" to stringResource(R.string.w_focusOptions_soft), "single" to stringResource(R.string.w_focusOptions_single)), f.str("bell") ?: "classic", { set("bell" to it); Bell.ring(f.with("bell" to it)) })
             var v by remember { mutableFloatStateOf((f.num("volume") ?: 1.0).toFloat()) }

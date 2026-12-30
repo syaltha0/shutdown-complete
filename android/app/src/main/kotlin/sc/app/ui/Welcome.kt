@@ -69,7 +69,7 @@ private val USES = listOf(
             val profile = if (ui.planner.local && !skip) old.with("localName" to called) else old
             val base = profile.with("setupDone" to true, "tourDone" to true, "setupAgain" to false, "setupAt" to if (again) old["setupAt"] else ui.today, "lang" to (old.str("lang") ?: locale(context).language))
             if (skip) return@edit base
-            var features: JsonObject = if (again) old.child("features") ?: obj() else obj().patch(FEATURE_IDS.associateWith { it in setOf("inbox", "habits", "metrics", "sounds") })
+            var features: JsonObject = if (again) old.child("features") ?: obj() else obj().patch(FEATURE_IDS.associateWith { it in setOf("inbox", "habits", "metrics") })
             USES.filter { it.id in uses }.forEach { features = withPreset(features, it.preset) }
             val was = old.rows("metrics")
             val metrics = METRIC_WORDS.keys.filter { it in chosen }.map { id -> was.find { it.id == id } ?: METRIC_WORDS.getValue(id).let { (n, u) -> obj("id" to id, "name" to context.getString(n), "unit" to context.getString(u), "kind" to if (id in TARGETS) "number" else "check", "target" to (TARGETS[id] ?: kotlinx.serialization.json.JsonNull)) } } + was.filter { it.id !in METRIC_WORDS }

@@ -552,8 +552,6 @@
     <string name="w_featureNames_metrics_1">Your numbers over the weeks, and plan against reality.</string>
     <string name="w_featureNames_routines_0">Routines</string>
     <string name="w_featureNames_routines_1">Save recurring steps and follow them in order.</string>
-    <string name="w_featureNames_sounds_0">Focus sounds</string>
-    <string name="w_featureNames_sounds_1">Rain, waves, a fire or brown noise while you focus. The bell at the end is not affected.</string>
     <string name="w_featureNames_timeReport_0">Time report</string>
     <string name="w_featureNames_timeReport_1">Review time spent on blocks and focus sessions.</string>
     <string name="w_featureNames_values_0">Values</string>
@@ -569,6 +567,7 @@
     <string name="w_focusByHour">When you focus</string>
     <string name="w_focusByHourNote">last 28 days · timer sessions, in hours</string>
     <string name="w_focusFourWeeks">Focus per day, last four weeks</string>
+    <string name="w_focusGroups_ambient">Rain, waves, a fire or brown noise while you focus.</string>
     <string name="w_focusGroups_audio">Sound</string>
     <string name="w_focusGroups_autoBreak">Begin a break when a focus session ends.</string>
     <string name="w_focusGroups_autoFocus">Begin focusing when a break ends.</string>
@@ -583,6 +582,7 @@
     <string name="w_focusModeFixed">Fixed</string>
     <string name="w_focusModeFlowtime">Flowtime</string>
     <string name="w_focusOptions_addBreak">Add break</string>
+    <string name="w_focusOptions_ambient">Focus sounds</string>
     <string name="w_focusOptions_autoBreak">Start breaks automatically</string>
     <string name="w_focusOptions_autoFocus">Start focus automatically</string>
     <string name="w_focusOptions_breakName">Break name</string>

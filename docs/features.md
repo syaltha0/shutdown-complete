@@ -67,7 +67,7 @@
 - **Boards** — Planka-style projects and kanban boards for work that runs over several days: personal projects and team projects shared with friends on the same server (title, optional description, members), each holding boards as tabs, lists you drag by their header, cards with labels, due dates, estimates, tasks, a description and a stopwatch, a filter by label or text, a colour per project (a few tones or any colour of your own), board templates of your own (made from scratch or saved from a board, with or without its cards); any card can go to today's tasks or the inbox.
 - **Countdown** — the days left to the dates that matter (exams, deadlines, trips, birthdays that come back every year); the nearest one shows its days as a small calendar, exams planned in Month count down by themselves, and an exam can be prepared for straight from its countdown.
 - **Focus room** — the whole screen for one session, with rain, waves, a fire or brown noise made in the browser
-  (Settings → Features turns the sounds off).
+  (the focus settings turn the sounds off).
 - **Focus together** — friends on the same server see when each other is focusing (if they share it) and can start a
   session together that ends for everyone at the same moment.
 - **Exam planner** — an exam's topics spread over the days before it, in the free time between your blocks, with

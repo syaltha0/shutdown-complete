@@ -302,6 +302,18 @@ try {
     check('Esc closes the sound disclosure first', await sound.getAttribute('open') === null);
     await page.keyboard.press('Escape');
     check('Esc leaves the room', await page.locator('.focus-room').waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false));
+    for (const on of [false, true]) {
+      await page.goto(`${srv.url}/focus#s-focus`);
+      await page.getByRole('switch', { name: /^Focus sounds/ }).setChecked(on);
+      await saveSettings(page);
+      await wait(1200);
+      const kept = (await doc('settings')).focus?.ambient;
+      await page.goto(`${srv.url}/focus`);
+      await page.getByRole('button', { name: 'Focus room' }).first().click();
+      await page.locator('.focus-room .room-tasks').waitFor({ timeout: 4000 });
+      check(`focus sounds turned ${on ? 'on come back to' : 'off leave'} the room`, kept === on && (await page.locator('.room-sound').count()) === (on ? 1 : 0), String(kept));
+      await page.goto(`${srv.url}/focus`);
+    }
 
     const td = (await api.get(`day:${D}`)).value;
     await api.put(`day:${D}`, { ...td, shutdown: { ...td.shutdown, done: true, at: new Date().toISOString() } });

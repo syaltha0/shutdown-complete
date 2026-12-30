@@ -6,7 +6,7 @@ import { today } from '../lib/dates';
 import { StartedEarlier } from './StartedEarlier';
 import { cycleDone, cancelFocus, extendFocus, findResumeNote, finishPhase, MAX_PLANNED, mmss, pauseFocus, resumeFocus, resetFocus, secondsLeft, setBlockResumeNote, settingsFocus, startFocus, useFocusDay } from '../lib/focus';
 import { useT } from '../lib/i18n';
-import { emptyDay, featureOn, uid, type DayDoc, type FocusActive } from '../lib/model';
+import { emptyDay, uid, type DayDoc, type FocusActive } from '../lib/model';
 import { useDoc } from '../lib/useDoc';
 import { FocusPhaseLabel, RingLive, TimeLeft, useWatch } from './FocusTimer';
 import { SkipChoice, useSkip } from './SkipChoice';
@@ -30,7 +30,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   const T = useT();
   const { settings } = useSettings();
   const f = settingsFocus(settings);
-  const sounds = featureOn(settings, 'sounds');
+  const sounds = f.ambient !== false;
   const { value: todayDoc, update } = useDoc<DayDoc>(`day:${today()}`, emptyDay);
   // a session begun before midnight lives in yesterday's journal: its block, cycle and notes come from there
   const { active: a, key, holder } = useFocusDay();

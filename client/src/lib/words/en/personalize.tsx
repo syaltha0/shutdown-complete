@@ -76,7 +76,6 @@ export const personalize = {
     habits: ['Habits', 'Daily ticks, as a month grid.'],
     metrics: ['Metrics', 'Your numbers over the weeks, and plan against reality.'],
     friends: ['Focusing together', 'Friends see when you focus, and you can focus at the same time.'],
-    sounds: ['Focus sounds', 'Rain, waves, a fire or brown noise while you focus. The bell at the end is not affected.'],
     exams: ['Exam planner', 'Study sittings spread over the days before an exam.'],
   } as Record<string, [string, string]>,
   featureGroups: {

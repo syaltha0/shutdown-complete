@@ -77,7 +77,6 @@ export const personalize: typeof EnglishArea = {
     habits: ['Alışkanlıklar', 'Günlük alışkanlıklarını ay boyunca bir tabloda işaretle.'],
     metrics: ['Metrikler', 'Metriklerini haftalık izle. Planlananı ve gerçekleşeni yan yana gör.'],
     friends: ['Birlikte odaklanma', 'Arkadaşların ne zaman odaklandığını görebilir. İsterseniz birlikte odaklanabilirsiniz.'],
-    sounds: ['Odak sesleri', 'Odaklanırken yağmur, dalga, şömine ya da kahverengi gürültü. Oturum sonundaki zili etkilemez.'],
     exams: ['Sınav planlayıcı', 'Sınavdan önceki günlere yayılan çalışma oturumları.'],
   },
   featureGroups: {

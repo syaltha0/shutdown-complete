@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sc.core.activeFocus
 import sc.core.featureOn
+import sc.core.focusSounds
 import sc.core.obj
 import java.util.concurrent.TimeUnit
 
@@ -43,7 +44,7 @@ class App : Application() {
         // whatever changed a document (this screen, another device, a widget), the alarms and the widget follow
         scope.launch {
             repo.state.distinctUntilChanged { a, b -> a.docs === b.docs && a.available == b.available }.debounce(250).collect {
-                if (Ambient.playing.value != null && !featureOn(repo.state.value.settings, "sounds")) Ambient.stop(this@App)
+                if (Ambient.playing.value != null && !focusSounds(repo.state.value.settings)) Ambient.stop(this@App)
                 Alarms.refresh(this@App)
                 PlanWidget().updateAll(this@App)
                 HabitsWidget().updateAll(this@App)

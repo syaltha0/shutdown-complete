@@ -102,7 +102,7 @@ import java.time.LocalDateTime
     Sheet(onClose, stringResource(R.string.tiles_title)) {
         Muted(stringResource(R.string.tiles_how))
         Column {
-            Button.entries.filter { it.feature == null || ui.on(it.feature) }.forEach { b ->
+            Button.entries.filter { it.shown(ui.settings) }.forEach { b ->
                 val name = stringResource(b.label)
                 Line(name, stringResource(said[b] ?: b.about), icon = ImageVector.vectorResource(b.icon), end = {
                     if (Build.VERSION.SDK_INT >= 33 && b !in said) Quiet(stringResource(R.string.add), {

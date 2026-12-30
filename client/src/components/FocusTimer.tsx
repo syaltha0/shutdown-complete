@@ -193,7 +193,7 @@ export function FocusRunner() {
   useEffect(() => { if (!a && ambientPlaying()) stopAmbient(); }, [a]);
   useEffect(() => { if (a && a.phase !== 'focus' && ambientPlaying()) stopAmbient(); }, [a?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sounds = featureOn(settings, 'sounds');
+  const sounds = settings.focus?.ambient !== false;
   useEffect(() => { if (!sounds && ambientPlaying()) stopAmbient(); }, [sounds]);
 
   // the tab title keeps the clock: written straight to the document once a second, not through a render

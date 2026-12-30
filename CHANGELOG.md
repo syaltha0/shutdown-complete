@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- Settings → Features can turn the focus sounds off, on the web and in the Android app.
+- The focus settings can turn the focus sounds off, on the web and in the Android app.
 - Android: reminders can be answered where they stand: done, in an hour, start focus,
   skip the break, with a way to take a tick back. They say more (the note, the streak,
   the day ahead in the morning and what is left in the evening), go away once the

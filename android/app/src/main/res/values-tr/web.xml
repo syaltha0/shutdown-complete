@@ -552,8 +552,6 @@
     <string name="w_featureNames_metrics_1">Metriklerini haftalık izle. Planlananı ve gerçekleşeni yan yana gör.</string>
     <string name="w_featureNames_routines_0">Rutinler</string>
     <string name="w_featureNames_routines_1">Tekrarladığın işleri kaydet ve adım adım uygula.</string>
-    <string name="w_featureNames_sounds_0">Odak sesleri</string>
-    <string name="w_featureNames_sounds_1">Odaklanırken yağmur, dalga, şömine ya da kahverengi gürültü. Oturum sonundaki zili etkilemez.</string>
     <string name="w_featureNames_timeReport_0">Zaman raporu</string>
     <string name="w_featureNames_timeReport_1">Zaman bloklarına ve odak oturumlarına ne kadar süre ayırdığını gör.</string>
     <string name="w_featureNames_values_0">Değerler</string>
@@ -569,6 +567,7 @@
     <string name="w_focusByHour">Ne zaman odaklanıyorsun</string>
     <string name="w_focusByHourNote">son 28 gün · zamanlayıcı oturumları, saat</string>
     <string name="w_focusFourWeeks">Son dört haftanın günlük odak süresi</string>
+    <string name="w_focusGroups_ambient">Odaklanırken yağmur, dalga, şömine ya da kahverengi gürültü.</string>
     <string name="w_focusGroups_audio">Ses</string>
     <string name="w_focusGroups_autoBreak">Odak oturumu bitince molayı başlatır.</string>
     <string name="w_focusGroups_autoFocus">Mola bitince odak oturumunu başlatır.</string>
@@ -583,6 +582,7 @@
     <string name="w_focusModeFixed">Sabit</string>
     <string name="w_focusModeFlowtime">Flowtime</string>
     <string name="w_focusOptions_addBreak">Mola ekle</string>
+    <string name="w_focusOptions_ambient">Odak sesleri</string>
     <string name="w_focusOptions_autoBreak">Molaları otomatik başlat</string>
     <string name="w_focusOptions_autoFocus">Odağı otomatik başlat</string>
     <string name="w_focusOptions_breakName">Mola adı</string>

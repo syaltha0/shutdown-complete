@@ -14,6 +14,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import sc.app.ui.timeText
 import sc.core.*
 import java.time.LocalDateTime
@@ -26,8 +27,10 @@ enum class Button(val service: Class<out PlanTile>, val label: Int, val about: I
     Habits(HabitsTile::class.java, R.string.w_nav_habits, R.string.tile_habits_about, R.drawable.ic_tile_habits, "habits"),
     Note(NoteTile::class.java, R.string.tile_note, R.string.tile_note_about, R.drawable.ic_tile_note),
     Now(NowTile::class.java, R.string.widget_name, R.string.tile_plan_about, R.drawable.ic_tile_plan),
-    Sound(SoundTile::class.java, R.string.w_ambientLabel, R.string.tile_sound_about, R.drawable.ic_tile_sound, "sounds"),
-    Shutdown(ShutdownTile::class.java, R.string.w_nav_shutdown, R.string.tile_shutdown_about, R.drawable.ic_tile_shutdown),
+    Sound(SoundTile::class.java, R.string.w_ambientLabel, R.string.tile_sound_about, R.drawable.ic_tile_sound, "focus"),
+    Shutdown(ShutdownTile::class.java, R.string.w_nav_shutdown, R.string.tile_shutdown_about, R.drawable.ic_tile_shutdown);
+
+    fun shown(settings: JsonObject) = (feature == null || featureOn(settings, feature)) && (this != Sound || focusSounds(settings))
 }
 
 /** What a tile shows: a second line, whether it is lit, and a name of its own in place of the button's. */
@@ -49,7 +52,7 @@ abstract class PlanTile(private val button: Button) : TileService() {
     override fun onStopListening() { listening?.cancel() }
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
 
-    private fun off(p: Planner) = button.feature != null && !featureOn(p.settings, button.feature)
+    private fun off(p: Planner) = !button.shown(p.settings)
 
     private fun show(p: Planner) {
         val tile = qsTile ?: return

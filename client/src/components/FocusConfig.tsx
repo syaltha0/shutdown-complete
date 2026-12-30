@@ -53,9 +53,9 @@ export function FocusConfig() {
   const f = settingsFocus(settings);
   const id = useId();
   const { active } = useFocusDay();
-  const toggle = (key: 'autoBreak' | 'autoFocus' | 'fullscreenBreak' | 'strict' | 'scheduled' | 'voice' | 'sound') => <label className="focus-switch-row" key={key}>
-    <span>{T.focusOptions[key]}{key in T.focusGroups && <small>{T.focusGroups[key as 'autoBreak' | 'autoFocus' | 'fullscreenBreak' | 'strict']}</small>}</span>
-    <input type="checkbox" role="switch" checked={key === 'autoBreak' ? f[key] !== false : !!f[key]} onChange={e => update(s => ({...s, focus: {...settingsFocus(s), [key]: e.target.checked}}))} />
+  const toggle = (key: 'autoBreak' | 'autoFocus' | 'fullscreenBreak' | 'strict' | 'scheduled' | 'voice' | 'sound' | 'ambient') => <label className="focus-switch-row" key={key}>
+    <span>{T.focusOptions[key]}{key in T.focusGroups && <small>{T.focusGroups[key as 'autoBreak' | 'autoFocus' | 'fullscreenBreak' | 'strict' | 'ambient']}</small>}</span>
+    <input type="checkbox" role="switch" checked={key === 'autoBreak' || key === 'ambient' ? f[key] !== false : !!f[key]} onChange={e => update(s => ({...s, focus: {...settingsFocus(s), [key]: e.target.checked}}))} />
   </label>;
   // the sections, as tabs that stay at the top while the settings scroll; the one in view is marked
   const sections = [['durations', T.focusGroups.durations], ['flow', T.focusGroups.flow], ['audio', T.focusGroups.audio], ['breaks', T.focusGroups.breaks]] as const;
@@ -119,7 +119,7 @@ export function FocusConfig() {
       describedBy={active ? `${id}-hint` : undefined} format={(v) => `${v} ${T.minutesUnit}`}
       onCommit={(value) => update((s) => { const g = settingsFocus(s); return { ...s, focus: { ...g, flowBreakMax: value, flowBreakMin: Math.min(value, g.flowBreakMin ?? 5) } }; })} /></>}
     </section><section id={`${id}-flow`}><h3>{T.focusGroups.flow}</h3>{(['autoBreak', 'autoFocus', 'fullscreenBreak', 'strict'] as const).map(toggle)}<SwitchRow id="s-autofocus" title={T.scheduledFocus} about={T.autoFocusLbl} checked={settings.reminders?.autoFocus ?? false} onChange={v => update(s => ({ ...s, reminders: { before: s.reminders?.before ?? null, autoFocus: v } }))} /></section>
-    <section id={`${id}-audio`}><h3>{T.focusGroups.audio}</h3>{toggle('sound')}<div className="field"><label htmlFor={id+'-metric'}>{T.metricFor}</label><select id={id+'-metric'} className="input" value={f.metricId ?? ''} onChange={e => update(s => ({...s, focus:{...settingsFocus(s),metricId:e.target.value || null}}))}><option value="">{T.noneOpt}</option>{settings.metrics.filter(m => m.kind === 'number').map(m => <option key={m.id} value={m.id}>{m.name}{m.unit ? ' ('+m.unit+')' : ''}</option>)}</select></div>
+    <section id={`${id}-audio`}><h3>{T.focusGroups.audio}</h3>{toggle('ambient')}{toggle('sound')}<div className="field"><label htmlFor={id+'-metric'}>{T.metricFor}</label><select id={id+'-metric'} className="input" value={f.metricId ?? ''} onChange={e => update(s => ({...s, focus:{...settingsFocus(s),metricId:e.target.value || null}}))}><option value="">{T.noneOpt}</option>{settings.metrics.filter(m => m.kind === 'number').map(m => <option key={m.id} value={m.id}>{m.name}{m.unit ? ' ('+m.unit+')' : ''}</option>)}</select></div>
     <div className="focus-bell-row"><label htmlFor={`${id}-bell`}>{T.focusOptions.bell}</label><span className="focus-bell-pick"><select id={`${id}-bell`} className="input" value={f.bell ?? 'classic'} onChange={e => update(s => ({...s, focus: {...settingsFocus(s), bell: e.target.value}}))}>{(['classic','soft','single'] as const).map(x => <option key={x} value={x}>{T.focusOptions[x]}</option>)}</select><button type="button" className="btn" onClick={() => chime({...f, sound: true})}>{T.focusGroups.preview}</button></span></div>
     <Slider id={`${id}-volume`} label={T.volume} min={0} max={1} step={0.05} value={f.volume ?? 1} format={(v) => `${Math.round(v * 100)}%`}
       onCommit={(value) => update(s => ({...s, focus: {...settingsFocus(s), volume: value}}))} />
