@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ground">#161616</color>
+    <color name="icon_words">#E6E6E6</color>
     <color name="icon_tick">#5B93EF</color>
     <style name="App" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@color/ground</item>

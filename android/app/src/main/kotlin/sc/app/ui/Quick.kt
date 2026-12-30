@@ -1,7 +1,10 @@
 package sc.app.ui
 
 import android.app.StatusBarManager
+import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Intent
+import android.provider.Settings
 import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.compose.foundation.layout.*
@@ -14,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.serialization.json.JsonObject
 import sc.app.*
 import sc.app.R
@@ -111,4 +115,30 @@ import java.time.LocalDateTime
             }
         }
     }
+}
+
+/** The widgets there are, each put on the home screen by the launcher itself. */
+@Composable fun WidgetsSheet(ui: Ui, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val widgets = remember { AppWidgetManager.getInstance(context) }
+    @Composable fun one(name: Int, about: Int, icon: ImageVector, receiver: Class<*>) = Line(stringResource(name), stringResource(about), icon = icon, end = { Quiet(stringResource(R.string.add), { widgets.requestPinAppWidget(ComponentName(context, receiver), null, null) }) })
+    Sheet(onClose, stringResource(R.string.widgets_title)) {
+        Column {
+            one(R.string.widget_name, R.string.widget_about, Icons.Day, PlanWidgetReceiver::class.java)
+            if (ui.on("habits")) one(R.string.widget_habits, R.string.widget_habits_about, Icons.Habits, HabitsWidgetReceiver::class.java)
+            if (ui.on("focus")) one(R.string.widget_focus, R.string.widget_focus_about, Icons.Focus, FocusWidgetReceiver::class.java)
+        }
+    }
+}
+
+/** Do Not Disturb while focusing. The phone wants to be asked for it on a page of its own, once. */
+@Composable fun HushRow() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(Hush.on(context)) }
+    LifecycleResumeEffect(Unit) { on = Hush.on(context); onPauseOrDispose {} }
+    SwitchRow(stringResource(R.string.hush_title), on, { want ->
+        Hush.want(context, want)
+        on = Hush.on(context)
+        if (want && !on) runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+    }, stringResource(R.string.hush_about))
 }

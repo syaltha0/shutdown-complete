@@ -157,14 +157,12 @@
 
     <string name="channel_timer">Running timer</string>
     <string name="channel_ended">End of a session or break</string>
-    <string name="channel_reminders">Reminders</string>
     <string name="due_at">Due at %1$s</string>
     <string name="remind_morning">Plan your day</string>
     <string name="remind_morning_text">Give the hours ahead a purpose.</string>
     <string name="remind_evening">Time to shut down</string>
     <string name="remind_evening_text">Go through the ritual and close the day.</string>
 
-    <string name="add_widget">Add today’s plan to the home screen</string>
     <string name="widget_name">Today’s plan</string>
     <string name="widget_about">The blocks ahead and the tasks of today</string>
     <string name="widget_empty">Nothing left for today.</string>
@@ -234,4 +232,34 @@
     <string name="tile_plan_about">Shows the current or next block</string>
     <string name="tile_sound_about">Turns on the sound you played last</string>
     <string name="tile_shutdown_about">Opens the ritual and shows whether the day is closed</string>
+
+    <string name="channel_blocks">Blocks and breaks</string>
+    <string name="channel_tasks">Tasks</string>
+    <string name="channel_habits">Habits and routines</string>
+    <string name="channel_day">Morning, evening and bills</string>
+    <string name="act_focus">Start focus</string>
+    <string name="act_done">Done</string>
+    <string name="act_did">Did it</string>
+    <string name="act_plus">Add one</string>
+    <string name="act_paid">Paid</string>
+    <string name="later_ten">In 10 min</string>
+    <string name="later_hour">In 1 hour</string>
+    <string name="start_break">Start break</string>
+    <string name="skip_break">Skip break</string>
+    <string name="streak_n">%1$d in a row</string>
+    <string name="focused_for">focused for %1$s</string>
+    <string name="late_title">Reminders come late?</string>
+    <string name="late_about">Your phone may be putting the app to sleep. Set its battery use to “No restrictions” and allow it to start by itself.</string>
+    <string name="hush_title">Do Not Disturb while focusing</string>
+    <string name="hush_about">Turns on with the session and off in breaks. Alarms still ring.</string>
+    <string name="speak_task">Say a task</string>
+    <string name="widgets_title">Home screen widgets</string>
+    <string name="widgets_about">Today’s plan, habits and the focus timer</string>
+    <string name="widget_habits">Habits</string>
+    <string name="widget_habits_about">Today’s habits, ticked in place</string>
+    <string name="widget_focus">Focus timer</string>
+    <string name="widget_focus_about">Start, pause and finish from the home screen</string>
+    <plurals name="blocks_n"><item quantity="one">%1$d block</item><item quantity="other">%1$d blocks</item></plurals>
+    <plurals name="tasks_today"><item quantity="one">%1$d task today</item><item quantity="other">%1$d tasks today</item></plurals>
+    <plurals name="tasks_left"><item quantity="one">%1$d task still open</item><item quantity="other">%1$d tasks still open</item></plurals>
 </resources>

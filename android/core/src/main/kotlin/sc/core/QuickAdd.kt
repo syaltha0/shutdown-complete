@@ -42,6 +42,10 @@ private fun findList(name: String, lists: List<JsonObject>): JsonObject? =
         ?: lists.find { fold(it.str("name").orEmpty()) == fold(name) }
         ?: lists.find { it.str("name").orEmpty().lowercase(Locale.ROOT) == name.lowercase(Locale.ROOT) }
 
+private val SPOKEN_TIME = Regex("(?<![0-9.])([01]?[0-9]|2[0-3])\\.([0-5][0-9])(?![0-9.])")
+/** A dictated line as one would type it: the recognizer writes half past two as "14.30". */
+fun spokenLine(words: String): String = words.trim().replace(SPOKEN_TIME, "$1:$2")
+
 /** Fields read from the line; `text` is what remains as the title. What is not understood stays in it. */
 fun parseTask(input: String, lists: List<JsonObject>, base: String, smart: Boolean = true): JsonObject {
     val plain = obj("text" to input.trim())

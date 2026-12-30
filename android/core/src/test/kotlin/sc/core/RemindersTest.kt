@@ -51,5 +51,37 @@ class RemindersTest {
         assertEquals(listOf("2027-01-14T01:00 Evening"), ids(s, "2027-01-13T12:00:00", "2027-01-14T12:00:00"))
     }
 
+    @Test fun aReminderIsMootOnceItsThingIsDone() {
+        val task = obj("id" to "1", "text" to "Call", "done" to false, "due" to wed, "dueTime" to "14:00", "remind" to 30)
+        fun first(s: kotlinx.serialization.json.JsonObject, inbox: Doc? = null) = reminders(t("2027-01-13T00:00:00"), t("2027-01-13T23:00:00"), s, inbox, { if (it == wed) day else emptyDay() }).first()
+        fun stands(r: Reminder, at: String, s: kotlinx.serialization.json.JsonObject = obj(), inbox: Doc? = null, d: Doc = day) = stillStands(r, t(at), s, inbox, { if (it == wed) d else emptyDay() })
+        val call = first(obj(), obj("items" to listOf(task)))
+        assertTrue(stands(call, "2027-01-13T18:00:00", inbox = obj("items" to listOf(task))))
+        assertFalse("done", stands(call, "2027-01-13T18:00:00", inbox = obj("items" to listOf(task.with("done" to true)))))
+        assertFalse("moved", stands(call, "2027-01-13T18:00:00", inbox = obj("items" to listOf(task.with("due" to "2027-01-14")))))
+        assertFalse("deleted", stands(call, "2027-01-13T18:00:00", inbox = obj("items" to emptyList<Any>())))
+        val write = first(obj("reminders" to obj("before" to 10)))
+        assertTrue(stands(write, "2027-01-13T10:59:00"))
+        assertFalse("over", stands(write, "2027-01-13T11:00:00"))
+        assertFalse("moved", stands(write, "2027-01-13T10:00:00", d = changeBlocks(day) { l -> l.map { it.with("start" to 630) } }))
+        val s = obj("metrics" to listOf(obj("id" to "h", "name" to "Read", "kind" to "check", "remindAt" to "21:00")))
+        val read = first(s)
+        assertTrue(stands(read, "2027-01-13T22:00:00", s))
+        assertFalse("done", stands(read, "2027-01-13T22:00:00", s, d = setMetric(day, "h", true)))
+        assertFalse("yesterday's", stands(read, "2027-01-14T08:00:00", s))
+    }
+
+    @Test fun aReminderPutOffComesBackWhole() {
+        val r = Reminder(t("2027-01-13T09:50:00"), Remind.Block, "2027-01-13:b:600", "Write", 600, 660, wed, "b")
+        assertEquals(r, reminderOf(r.toJson()))
+        assertNull(reminderOf(obj("kind" to "Nothing")))
+    }
+
+    @Test fun aSpokenTimeIsReadAsOne() {
+        val p = parseTask(spokenLine("Kargoyu al yarın 14.30"), emptyList(), wed)
+        assertEquals("Kargoyu al 2027-01-14 14:30", "${p.str("text")} ${p.str("due")} ${p.str("dueTime")}")
+        assertEquals("Oku 3.5 sayfa, 1.12.2027", spokenLine("Oku 3.5 sayfa, 1.12.2027"))
+    }
+
     private fun JsonPlus(o: kotlinx.serialization.json.JsonObject, vararg p: Pair<String, Any?>) = o.with(*p)
 }

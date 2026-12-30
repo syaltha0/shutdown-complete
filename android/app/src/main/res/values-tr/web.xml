@@ -552,6 +552,8 @@
     <string name="w_featureNames_metrics_1">Metriklerini haftalık izle. Planlananı ve gerçekleşeni yan yana gör.</string>
     <string name="w_featureNames_routines_0">Rutinler</string>
     <string name="w_featureNames_routines_1">Tekrarladığın işleri kaydet ve adım adım uygula.</string>
+    <string name="w_featureNames_sounds_0">Odak sesleri</string>
+    <string name="w_featureNames_sounds_1">Odaklanırken yağmur, dalga, şömine ya da kahverengi gürültü. Oturum sonundaki zili etkilemez.</string>
     <string name="w_featureNames_timeReport_0">Zaman raporu</string>
     <string name="w_featureNames_timeReport_1">Zaman bloklarına ve odak oturumlarına ne kadar süre ayırdığını gör.</string>
     <string name="w_featureNames_values_0">Değerler</string>

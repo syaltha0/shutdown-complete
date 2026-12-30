@@ -17,8 +17,11 @@ report, search and the shutdown, and every setting of the planner, the account a
 - **Focus timer.** The phase ends on time with the screen off, and a phase started on the web can be paused or ended
   here.
 - **Reminders** for blocks, tasks, habits, the morning and the evening follow the account's choices. They are set on
-  the phone itself, so they need no push service. If the web planner also sends push messages to the same phone,
+  the phone itself, so they need no push service. Each says what it is about and can be answered in place: done, in an
+  hour, start focus; a tick can be taken back, and one done elsewhere goes away by itself. Every kind has a channel of its own. If the web planner also sends push messages to the same phone,
   turn those off in the browser to avoid hearing everything twice.
+- **Do Not Disturb while focusing**, for whoever turns it on: silent with the session, back in the breaks.
+- **Widgets** for today's plan, the habits and the focus timer, and tasks added by voice.
 - **Buttons in the Quick Settings panel.** Add a task, a block or a note in a small sheet over the app you are in, tick
   habits, start or pause focus and its sound in place, and see the current block and whether the day is closed. Add
   them from Settings → Navigation (Android 13 or later) or with the panel's own edit button.
@@ -42,7 +45,8 @@ updates an installed app with the same one.
 - `core/` holds the rules as plain Kotlin: merging, the task line, repeats, habits, the timer, reminders. Documents
   stay JSON, so fields this version does not know survive an edit. `tools/android-vectors.mjs` computes the test cases
   from the web client's code; run it when one of those rules changes.
-- `app/` holds storage and the exchange with the server (`Repo.kt`), alarms and notifications (`Alarms.kt`), the widget,
+- `app/` holds storage and the exchange with the server (`Repo.kt`), alarms (`Alarms.kt`), notifications and their
+  buttons (`Notify.kt`), the widgets (`Widget.kt`, `SmallWidgets.kt`),
   the Quick Settings buttons (`Tiles.kt`, their sheets in `QuickActivity.kt`) and the screens (`ui/`). It uses the same HTTP API and session as the web client.
 - Words the app shares with the web client are named after their place in the web's dictionaries
   (`R.string.w_weekPlan_title` is `weekPlan.title`). `tools/android-words.mjs` writes `values/web.xml` and

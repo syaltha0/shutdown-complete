@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- a launcher shows the first four or five -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-    <shortcut android:shortcutId="add" android:icon="@drawable/ic_plus" android:shortcutShortLabel="@string/add_task">
-        <intent android:action="sc.app.OPEN.add" android:targetPackage="io.github.syaltha0.shutdowncomplete" android:targetClass="sc.app.MainActivity" />
+    <shortcut android:shortcutId="add" android:icon="@drawable/ic_shortcut_task" android:shortcutShortLabel="@string/add_task">
+        <intent android:action="sc.app.QUICK.add" android:targetPackage="io.github.syaltha0.shutdowncomplete" android:targetClass="sc.app.QuickActivity" />
     </shortcut>
-    <shortcut android:shortcutId="focus" android:icon="@drawable/ic_mark" android:shortcutShortLabel="@string/tab_focus">
+    <shortcut android:shortcutId="focus" android:icon="@drawable/ic_shortcut_focus" android:shortcutShortLabel="@string/tab_focus">
         <intent android:action="sc.app.OPEN.focus" android:targetPackage="io.github.syaltha0.shutdowncomplete" android:targetClass="sc.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="block" android:icon="@drawable/ic_shortcut_block" android:shortcutShortLabel="@string/w_addBlock">
+        <intent android:action="sc.app.QUICK.block" android:targetPackage="io.github.syaltha0.shutdowncomplete" android:targetClass="sc.app.QuickActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="note" android:icon="@drawable/ic_shortcut_note" android:shortcutShortLabel="@string/tile_note">
+        <intent android:action="sc.app.QUICK.note" android:targetPackage="io.github.syaltha0.shutdowncomplete" android:targetClass="sc.app.QuickActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="habits" android:icon="@drawable/ic_shortcut_habits" android:shortcutShortLabel="@string/w_nav_habits">
+        <intent android:action="sc.app.QUICK.habits" android:targetPackage="io.github.syaltha0.shutdowncomplete" android:targetClass="sc.app.QuickActivity" />
     </shortcut>
 </shortcuts>

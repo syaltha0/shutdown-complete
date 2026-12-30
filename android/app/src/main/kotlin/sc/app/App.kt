@@ -38,13 +38,16 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Look.open(this)
-        Notify.channels(this)
+        Notify.channels(Look.spoken(this))
         if (repo.state.value.signedIn) SyncWorker.regularly(this)
         // whatever changed a document (this screen, another device, a widget), the alarms and the widget follow
         scope.launch {
             repo.state.distinctUntilChanged { a, b -> a.docs === b.docs && a.available == b.available }.debounce(250).collect {
+                if (Ambient.playing.value != null && !featureOn(repo.state.value.settings, "sounds")) Ambient.stop(this@App)
                 Alarms.refresh(this@App)
                 PlanWidget().updateAll(this@App)
+                HabitsWidget().updateAll(this@App)
+                FocusWidget().updateAll(this@App)
             }
         }
         // friends who may see it learn that a session began, was paused or ended

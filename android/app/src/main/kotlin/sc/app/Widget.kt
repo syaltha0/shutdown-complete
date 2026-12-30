@@ -50,10 +50,12 @@ import sc.app.ui.timeText
 import sc.core.*
 import java.time.LocalDateTime
 
-private val Surface = ColorProvider(Color.White, Color(0xFF1E1E1E))
-private val Words = ColorProvider(Color(0xFF0A0A0A), Color(0xFFE6E6E6))
-private val Faint = ColorProvider(Color(0xFF6B6B6B), Color(0xFFA3A3A3))
-private val Hue = ColorProvider(Color(0xFF1D5FBF), Color(0xFF5B93EF))
+internal val Surface = ColorProvider(Color.White, Color(0xFF1E1E1E))
+internal val Words = ColorProvider(Color(0xFF0A0A0A), Color(0xFFE6E6E6))
+internal val Faint = ColorProvider(Color(0xFF6B6B6B), Color(0xFFA3A3A3))
+internal val Hue = ColorProvider(Color(0xFF1D5FBF), Color(0xFF5B93EF))
+
+internal fun open(context: Context, screen: String): Action = actionStartActivity(Intent(context, MainActivity::class.java).setAction(MainActivity.OPEN + screen))
 
 /** What is still to do today, with the document each task lives in. */
 fun todaysTasks(planner: Planner): List<Pair<JsonObject, String>> = planner.day(planner.today).rows("tasks").filter(::isActive).map { it to "day" } +
@@ -71,10 +73,8 @@ class PlanWidget : GlanceAppWidget() {
         }
     }
 
-    private fun open(context: Context, screen: String): Action = actionStartActivity(Intent(context, MainActivity::class.java).setAction(MainActivity.OPEN + screen))
-
     @Composable private fun Content(planner: Planner) {
-        val context = LocalContext.current
+        val context = Look.spoken(LocalContext.current)
         // a running timer takes the first line; the tasks and blocks share the rest
         val timer = if (planner.available) activeFocus(planner.doc("day:${planner.focusDay}")) else null
         val rows = when { LocalSize.current.height < 150.dp -> 2; LocalSize.current.height < 240.dp -> 4; else -> 7 } - if (timer != null) 1 else 0

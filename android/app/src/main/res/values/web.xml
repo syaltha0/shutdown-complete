@@ -552,6 +552,8 @@
     <string name="w_featureNames_metrics_1">Your numbers over the weeks, and plan against reality.</string>
     <string name="w_featureNames_routines_0">Routines</string>
     <string name="w_featureNames_routines_1">Save recurring steps and follow them in order.</string>
+    <string name="w_featureNames_sounds_0">Focus sounds</string>
+    <string name="w_featureNames_sounds_1">Rain, waves, a fire or brown noise while you focus. The bell at the end is not affected.</string>
     <string name="w_featureNames_timeReport_0">Time report</string>
     <string name="w_featureNames_timeReport_1">Review time spent on blocks and focus sessions.</string>
     <string name="w_featureNames_values_0">Values</string>

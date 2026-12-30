@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Settings → Features can turn the focus sounds off, on the web and in the Android app.
+- Android: reminders can be answered where they stand: done, in an hour, start focus,
+  skip the break, with a way to take a tick back. They say more (the note, the streak,
+  the day ahead in the morning and what is left in the evening), go away once the
+  thing is done elsewhere, and each kind has a notification channel of its own.
+- Android: eight buttons for the Quick Settings panel, widgets for habits and the
+  focus timer, more shortcuts on the app's icon, tasks added by voice, and Do Not
+  Disturb while a focus session runs.
 - "I started earlier" on a running focus timer, for one you forgot to start: the
   time gone by is counted and the session is logged from then, never into the one
   before it.

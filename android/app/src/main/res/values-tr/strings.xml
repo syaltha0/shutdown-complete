@@ -156,14 +156,12 @@
 
     <string name="channel_timer">Çalışan zamanlayıcı</string>
     <string name="channel_ended">Oturum ve mola bitişi</string>
-    <string name="channel_reminders">Hatırlatmalar</string>
     <string name="due_at">Bitiş: %1$s</string>
     <string name="remind_morning">Gününü planla</string>
     <string name="remind_morning_text">Önündeki saatlere bir amaç ver.</string>
     <string name="remind_evening">Günü kapatma vakti</string>
     <string name="remind_evening_text">Ritüeli tamamla ve günü kapat.</string>
 
-    <string name="add_widget">Bugünün planını ana ekrana ekle</string>
     <string name="widget_name">Bugünün planı</string>
     <string name="widget_about">Sıradaki bloklar ve bugünün görevleri</string>
     <string name="widget_empty">Bugün için bir şey kalmadı.</string>
@@ -233,4 +231,34 @@
     <string name="tile_plan_about">Şu anki ya da sıradaki bloğu gösterir</string>
     <string name="tile_sound_about">En son çaldığın sesi açar</string>
     <string name="tile_shutdown_about">Ritüeli açar, günün kapanıp kapanmadığını gösterir</string>
+
+    <string name="channel_blocks">Bloklar ve molalar</string>
+    <string name="channel_tasks">Görevler</string>
+    <string name="channel_habits">Alışkanlıklar ve rutinler</string>
+    <string name="channel_day">Sabah, akşam ve faturalar</string>
+    <string name="act_focus">Odaklan</string>
+    <string name="act_done">Tamamlandı</string>
+    <string name="act_did">Yaptım</string>
+    <string name="act_plus">Bir artır</string>
+    <string name="act_paid">Ödendi</string>
+    <string name="later_ten">10 dk sonra</string>
+    <string name="later_hour">1 saat sonra</string>
+    <string name="start_break">Molayı başlat</string>
+    <string name="skip_break">Molayı atla</string>
+    <string name="streak_n">%1$d kez üst üste</string>
+    <string name="focused_for">%1$s odak</string>
+    <string name="late_title">Bildirimler gecikiyor mu?</string>
+    <string name="late_about">Telefon uygulamayı uyutuyor olabilir. Pil kullanımını “Kısıtlama yok” yap ve otomatik başlatmaya izin ver.</string>
+    <string name="hush_title">Odaklanırken Rahatsız Etme</string>
+    <string name="hush_about">Oturumla açılır, molada kapanır. Alarmlar yine çalar.</string>
+    <string name="speak_task">Görevi söyle</string>
+    <string name="widgets_title">Ana ekran widget’ları</string>
+    <string name="widgets_about">Bugünün planı, alışkanlıklar ve odak zamanlayıcısı</string>
+    <string name="widget_habits">Alışkanlıklar</string>
+    <string name="widget_habits_about">Bugünün alışkanlıkları, yerinde işaretlenir</string>
+    <string name="widget_focus">Odak zamanlayıcısı</string>
+    <string name="widget_focus_about">Ana ekrandan başlat, duraklat, bitir</string>
+    <plurals name="blocks_n"><item quantity="one">%1$d blok</item><item quantity="other">%1$d blok</item></plurals>
+    <plurals name="tasks_today"><item quantity="one">bugün %1$d görev</item><item quantity="other">bugün %1$d görev</item></plurals>
+    <plurals name="tasks_left"><item quantity="one">%1$d açık görev</item><item quantity="other">%1$d açık görev</item></plurals>
 </resources>

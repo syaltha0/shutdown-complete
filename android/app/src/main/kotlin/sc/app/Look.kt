@@ -55,6 +55,7 @@ object Look {
     // ---- answers given once ----
     fun said(key: String): Boolean = prefs.getBoolean("said.$key", false)
     fun say(key: String) = prefs.edit { putBoolean("said.$key", true) }
+    fun mark(key: String, on: Boolean) = prefs.edit { putBoolean("said.$key", on) }
     fun text(key: String): String = prefs.getString("text.$key", "").orEmpty()
     fun keep(key: String, value: String) = prefs.edit { putString("text.$key", value) }
 

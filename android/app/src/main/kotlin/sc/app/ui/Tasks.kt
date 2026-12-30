@@ -1,5 +1,8 @@
 package sc.app.ui
 
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.animateContentSize
@@ -233,9 +236,16 @@ private fun restore(b: Doc, ids: Set<String>): Doc = b.with("items" to b.rows("i
         ui.undo(context.getString(R.string.added_to, task.str("text"), target.str("name"))) { ui.repo.edit("inbox") { d -> d.with("items" to d.rows("items").filter { it.id != task.id }) } }
         onSaved()
     }
+    // what was said lands in the line, to be read over and saved with a tap
+    val said = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { words -> spokenLine(words).let { line = TextFieldValue(it, TextRange(it.length)) } }
+    }
+    val listen = remember { Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale(context).toLanguageTag()) }
+    val hears = remember { listen.resolveActivity(context.packageManager) != null }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Field(line, { line = it.copy(text = it.text.replace("\n", " ")) }, stringResource(R.string.add_task), Modifier.weight(1f).focusRequester(requester), onDone = ::save, placeholder = stringResource(R.string.add_task_example))
-        FilledIconButton(::save, enabled = text.isNotBlank(), colors = IconButtonDefaults.filledIconButtonColors(ink.primary, ink.onPrimary, ink.raised, ink.muted)) { Icon(Icons.Plus, stringResource(R.string.add)) }
+        if (text.isBlank() && hears) Tool(Icons.Mic, stringResource(R.string.speak_task), { runCatching { said.launch(listen) } })
+        else FilledIconButton(::save, enabled = text.isNotBlank(), colors = IconButtonDefaults.filledIconButtonColors(ink.primary, ink.onPrimary, ink.raised, ink.muted)) { Icon(Icons.Plus, stringResource(R.string.add)) }
     }
     if (text.isNotBlank()) {
         val completions = if (smart) listCompletions(text, lists) else emptyList()

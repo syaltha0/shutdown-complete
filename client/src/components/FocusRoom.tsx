@@ -6,7 +6,7 @@ import { today } from '../lib/dates';
 import { StartedEarlier } from './StartedEarlier';
 import { cycleDone, cancelFocus, extendFocus, findResumeNote, finishPhase, MAX_PLANNED, mmss, pauseFocus, resumeFocus, resetFocus, secondsLeft, setBlockResumeNote, settingsFocus, startFocus, useFocusDay } from '../lib/focus';
 import { useT } from '../lib/i18n';
-import { emptyDay, uid, type DayDoc, type FocusActive } from '../lib/model';
+import { emptyDay, featureOn, uid, type DayDoc, type FocusActive } from '../lib/model';
 import { useDoc } from '../lib/useDoc';
 import { FocusPhaseLabel, RingLive, TimeLeft, useWatch } from './FocusTimer';
 import { SkipChoice, useSkip } from './SkipChoice';
@@ -30,6 +30,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   const T = useT();
   const { settings } = useSettings();
   const f = settingsFocus(settings);
+  const sounds = featureOn(settings, 'sounds');
   const { value: todayDoc, update } = useDoc<DayDoc>(`day:${today()}`, emptyDay);
   // a session begun before midnight lives in yesterday's journal: its block, cycle and notes come from there
   const { active: a, key, holder } = useFocusDay();
@@ -131,7 +132,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
   }
   function begin() {
     startFocus({...start, label: pickedTask?.text ?? start.label, task: pickedTask});
-    if (sound && !ambientPlaying()) playAmbient(sound, volume);
+    if (sounds && sound && !ambientPlaying()) playAmbient(sound, volume);
   }
   function toggleTimer() {
     if (locked) return;
@@ -261,7 +262,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
         <button type="button" className="btn ghost room-leave" onClick={leave}><IconX />{T.roomLeave}</button>
       </div>
       <footer className="room-footer">
-        <details ref={soundMenu} className="room-sound" onToggle={e => { if (e.currentTarget.open) setTasksOpen(false); }}>
+        {sounds && <details ref={soundMenu} className="room-sound" onToggle={e => { if (e.currentTarget.open) setTasksOpen(false); }}>
           <summary className="btn ghost">{T.ambientLabel}{sound && ` · ${T.ambient[sound]}`}</summary>
           <div className="room-sound-panel">
             <div className="room-sound-pick" role="group" aria-label={T.ambientLabel}>
@@ -274,7 +275,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
                 onChange={e => { const v = Number(e.target.value); setVolume(v); setAmbientVolume(v); }} /></span>
             </label>
           </div>
-        </details>
+        </details>}
         <p className="room-hint">{locked ? T.roomHintLocked : a ? T.roomHint : T.roomHintIdle}</p>
         <section className={`room-tasks${tasksOpen ? ' open' : ''}`} onPointerEnter={e => {if (e.pointerType === 'mouse' && !soundMenu.current?.open) hoverTasks(true);}} onPointerLeave={e => {if (e.pointerType === 'mouse' && !e.currentTarget.contains(document.activeElement)) hoverTasks(false);}}
           onBlur={e => {

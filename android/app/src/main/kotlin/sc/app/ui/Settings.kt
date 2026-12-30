@@ -1,11 +1,16 @@
 package sc.app.ui
 
+import android.Manifest
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
 import android.provider.Settings.EXTRA_APP_PACKAGE
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -28,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.serialization.json.JsonObject
@@ -214,11 +220,14 @@ private val RITUAL_WORDS = listOf(R.string.ritual_inbox, R.string.ritual_capture
 @Composable private fun Navigation(ui: Ui) {
     val s = ui.settings
     var tiles by remember { mutableStateOf(false) }
+    var widgets by remember { mutableStateOf(false) }
     if (tiles) TilesSheet(ui) { tiles = false }
+    if (widgets) WidgetsSheet(ui) { widgets = false }
     Card {
         Few(stringResource(R.string.w_startScreen), stringResource(R.string.w_settingDescriptions_startScreen), words("home" to R.string.w_nav_home, "day" to R.string.w_nav_today), s.str("startScreen") ?: "home") { ui.saveSettings("startScreen" to it) }
         SwitchRow(stringResource(R.string.w_quickCapture_preference), s.bool("phoneQuickCapture") != false, { ui.saveSettings("phoneQuickCapture" to it) }, stringResource(R.string.w_captureAbout))
         Line(stringResource(R.string.tiles_title), stringResource(R.string.tiles_about), onClick = { tiles = true })
+        if (AppWidgetManager.getInstance(LocalContext.current).isRequestPinAppWidgetSupported) Line(stringResource(R.string.widgets_title), stringResource(R.string.widgets_about), onClick = { widgets = true })
     }
     Card(title = stringResource(R.string.w_personalize_phone)) {
         Small(stringResource(R.string.w_personalize_phoneAbout), Modifier.padding(bottom = 8.dp))
@@ -325,7 +334,7 @@ private val RITUAL_WORDS = listOf(R.string.ritual_inbox, R.string.ritual_capture
 /** What each feature is called, by the group it stands in. */
 private val FEATURES = listOf(
     Triple("core", R.string.w_featureGroups_core_title to R.string.w_featureGroups_core_about, listOf("inbox" to (R.string.w_featureNames_inbox_0 to R.string.w_featureNames_inbox_1), "longTerm" to (R.string.w_featureNames_longTerm_0 to R.string.w_featureNames_longTerm_1), "habits" to (R.string.w_featureNames_habits_0 to R.string.w_featureNames_habits_1), "values" to (R.string.w_featureNames_values_0 to R.string.w_featureNames_values_1),
-        "metrics" to (R.string.w_featureNames_metrics_0 to R.string.w_featureNames_metrics_1), "routines" to (R.string.w_featureNames_routines_0 to R.string.w_featureNames_routines_1), "friends" to (R.string.w_featureNames_friends_0 to R.string.w_featureNames_friends_1))),
+        "metrics" to (R.string.w_featureNames_metrics_0 to R.string.w_featureNames_metrics_1), "routines" to (R.string.w_featureNames_routines_0 to R.string.w_featureNames_routines_1), "friends" to (R.string.w_featureNames_friends_0 to R.string.w_featureNames_friends_1), "sounds" to (R.string.w_featureNames_sounds_0 to R.string.w_featureNames_sounds_1))),
     Triple("study", R.string.w_featureGroups_study_title to R.string.w_featureGroups_study_about, listOf("exams" to (R.string.w_featureNames_exams_0 to R.string.w_featureNames_exams_1), "grades" to (R.string.w_featureNames_grades_0 to R.string.w_featureNames_grades_1), "countdown" to (R.string.w_featureNames_countdown_0 to R.string.w_featureNames_countdown_1))),
     Triple("work", R.string.w_featureGroups_work_title to R.string.w_featureGroups_work_about, listOf("boards" to (R.string.w_featureNames_boards_0 to R.string.w_featureNames_boards_1), "timeReport" to (R.string.w_featureNames_timeReport_0 to R.string.w_featureNames_timeReport_1))),
     Triple("life", R.string.w_featureGroups_life_title to R.string.w_featureGroups_life_about, listOf("bills" to (R.string.w_featureNames_bills_0 to R.string.w_featureNames_bills_1))),
@@ -389,15 +398,22 @@ fun withPreset(features: JsonObject?, preset: String): JsonObject = (features ?:
     val context = LocalContext.current
     val n = s.child("notify") ?: obj()
     var allowed by remember { mutableStateOf(Notify.allowed(context)) }
-    LifecycleResumeEffect(Unit) { allowed = Notify.allowed(context); onPauseOrDispose {} }
+    fun unbound() = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+    var free by remember { mutableStateOf(unbound()) }
+    LifecycleResumeEffect(Unit) { allowed = Notify.allowed(context); free = unbound(); onPauseOrDispose {} }
     fun note(vararg f: Pair<String, Any?>) = ui.repo.edit("settings") { it.with("notify" to (it.child("notify") ?: obj()).with(*f)) }
-    Card { Line(stringResource(R.string.w_settingsUi_pushTitle), stringResource(if (allowed) R.string.w_settingsUi_pushOn else R.string.notify_off), stringResource(if (allowed) R.string.w_settingsUi_on else R.string.w_settingsUi_off), onClick = { context.startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, context.packageName)) })
+    fun system() = context.startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, context.packageName))
+    // refused twice, the system asks no more: its own page is the way then
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> allowed = ok; if (!ok) system() }
+    Card { Line(stringResource(R.string.w_settingsUi_pushTitle), stringResource(if (allowed) R.string.w_settingsUi_pushOn else R.string.notify_off), stringResource(if (allowed) R.string.w_settingsUi_on else R.string.w_settingsUi_off), onClick = { if (allowed || Build.VERSION.SDK_INT < 33) system() else ask.launch(Manifest.permission.POST_NOTIFICATIONS) })
         if (allowed) Quiet(stringResource(R.string.w_settingsUi_pushTest), { Notify.test(context) }, color = ink.muted)
+        if (!free) Line(stringResource(R.string.late_title), stringResource(R.string.late_about), onClick = { context.startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())) })
     }
     Card {
         val before = listOf<Pair<Int?, String>>(null to stringResource(R.string.w_remindOff), 0 to stringResource(R.string.w_remindAt)) + listOf(5, 10, 15, 30).map { it to stringResource(R.string.w_remindBefore, it) }
         Many(stringResource(R.string.w_remindTitle), stringResource(R.string.remind_blocks_about), before, s.child("reminders")?.int("before")) { v -> ui.repo.edit("settings") { it.with("reminders" to (it.child("reminders") ?: obj("autoFocus" to false)).patch(mapOf("before" to v))) } }
         SwitchRow(stringResource(R.string.w_settingsUi_focusEndsTitle), n.bool("focus") != false, { note("focus" to it) }, stringResource(R.string.w_notif_focusEnds))
+        HushRow()
         SwitchRow(stringResource(R.string.w_settingsUi_morningTitle), n.flag("morning"), { note("morning" to it) }, stringResource(R.string.w_notif_morning))
         if (n.flag("morning")) {
             TimeField(stringResource(R.string.w_notif_at), minuteOfTime(n.str("morningAt") ?: "08:30"), { m -> note("morningAt" to m?.let(::timeOf)) })
@@ -518,8 +534,6 @@ private val PREFERENCES = listOf("smartTaskSyntax", "newTaskPosition", "dateForm
     Card {
         Line(stringResource(R.string.w_showTour), stringResource(R.string.w_tourAbout), onClick = { touring = true })
         Line(stringResource(R.string.w_reviewSetup), onClick = { ui.saveSettings("setupDone" to false, "tourDone" to false, "setupAgain" to true) })
-        val widgets = remember { AppWidgetManager.getInstance(context) }
-        if (widgets.isRequestPinAppWidgetSupported) Line(stringResource(R.string.add_widget), onClick = { widgets.requestPinAppWidget(ComponentName(context, PlanWidgetReceiver::class.java), null, null) })
         Line(stringResource(R.string.w_auth_source), stringResource(R.string.w_auth_sourceAbout), onClick = { uri.openUri(SOURCE) })
         Line(stringResource(R.string.w_settingsSuggestions_reset), stringResource(R.string.w_settingsSuggestions_resetAbout), danger = true, onClick = { resetting = true })
     }

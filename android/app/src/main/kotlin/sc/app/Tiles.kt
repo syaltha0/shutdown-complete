@@ -26,7 +26,7 @@ enum class Button(val service: Class<out PlanTile>, val label: Int, val about: I
     Habits(HabitsTile::class.java, R.string.w_nav_habits, R.string.tile_habits_about, R.drawable.ic_tile_habits, "habits"),
     Note(NoteTile::class.java, R.string.tile_note, R.string.tile_note_about, R.drawable.ic_tile_note),
     Now(NowTile::class.java, R.string.widget_name, R.string.tile_plan_about, R.drawable.ic_tile_plan),
-    Sound(SoundTile::class.java, R.string.w_ambientLabel, R.string.tile_sound_about, R.drawable.ic_tile_sound, "focus"),
+    Sound(SoundTile::class.java, R.string.w_ambientLabel, R.string.tile_sound_about, R.drawable.ic_tile_sound, "sounds"),
     Shutdown(ShutdownTile::class.java, R.string.w_nav_shutdown, R.string.tile_shutdown_about, R.drawable.ic_tile_shutdown),
 }
 
@@ -97,7 +97,6 @@ class NoteTile : PlanTile(Button.Note) {
     override fun tap(p: Planner) = sheet("note")
 }
 
-/** Starts on the block that is on now, or on nothing in particular; then pauses and resumes. */
 class FocusTile : PlanTile(Button.Focus) {
     private fun usual(p: Planner) = focusSettings(p.settings).int("focusMin") ?: 25
 
@@ -110,12 +109,8 @@ class FocusTile : PlanTile(Button.Focus) {
     override fun tap(p: Planner) {
         val a = activeFocus(p.doc("day:${p.focusDay}"))
         // a phase shared with friends, or a strict one, is not stopped by a stray tap
-        if (a != null && (a.str("roomId") != null || focusSettings(p.settings).flag("strict") && a.str("phase") == "focus")) return open("focus")
-        val now = minuteOf(LocalDateTime.now(), p.today)
-        val block = activeBlocks(p.day(p.today)).find { it.str("kind") != "personal" && now >= (it.int("start") ?: 0) && now < (it.int("end") ?: 0) }
-        if (a != null) Focus.toggle(repo)
-        else if (block != null) Focus.start(repo, block.id, block.str("label").orEmpty(), usual(p), false)
-        else Focus.startWith(repo, "", usual(p))
+        if (a != null && Focus.fixed(p.settings, a)) return open("focus")
+        Focus.press(repo)
         // at once: the panel may let go of the app before its own watch on the documents comes round
         Alarms.refresh(this)
     }

@@ -72,8 +72,8 @@ dialog.focus-room {
 .focus-room :is(button, summary, input):focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 .room-footer { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
 .room-footer .room-sound { justify-self: start; min-width: 0; }
-.room-footer .room-tasks { justify-self: end; }
-.room-hint { margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
+.room-footer .room-tasks { grid-column: -2 / -1; justify-self: end; }
+.room-hint { grid-column: 2; margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
 .room-sound, .room-tasks { position: relative; }
 .room-sound summary { list-style: none; max-width: 100%; cursor: pointer; }
 .room-sound summary::-webkit-details-marker { display: none; }

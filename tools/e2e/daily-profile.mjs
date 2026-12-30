@@ -46,7 +46,7 @@ try {
   await page.locator('.welcome-foot .btn.primary').click();
   await page.waitForTimeout(1800);
   const profile=(await api.get('settings')).value.features;
-  assert.deepEqual(profile,{ inbox:true,longTerm:false,habits:true,values:false,metrics:true,routines:false,friends:false,exams:false,grades:false,countdown:false,boards:true,timeReport:true,bills:false });
+  assert.deepEqual(profile,{ inbox:true,longTerm:false,habits:true,values:false,metrics:true,routines:false,friends:false,sounds:true,exams:false,grades:false,countdown:false,boards:true,timeReport:true,bills:false });
   console.log('PASS '+lang+' first-run daily setup applies the Work preset');
   await page.goto(srv.url);
   await page.locator('nav a[href^="/week"]').first().waitFor({ state: 'attached', timeout: 8000 }); // the week stays in the daily profile
@@ -63,6 +63,20 @@ try {
     await page.waitForTimeout(1200);
     assert.equal((await api.get('settings')).value.features[feature],true);
   }
+  const sounds = page.locator('#s-features-editor [data-feature="sounds"] input');
+  for (const on of [false,true]) {
+    await sounds.setChecked(on);
+    await saveSettings(page);
+    await page.waitForTimeout(1200);
+    assert.equal((await api.get('settings')).value.features.sounds,on);
+    await page.goto(srv.url+'/focus');
+    await page.getByRole('button',{name:lang==='tr'?/^Odak odası/:/^Focus room/}).first().click();
+    await page.locator('.focus-room .room-tasks').waitFor();
+    assert.equal(await page.locator('.focus-room .room-sound').count(),on?1:0);
+    await page.goto(srv.url+'/personalize#s-features');
+    if (!await sounds.isVisible()) await page.locator('section.set-row').filter({ has: page.locator('#s-features') }).locator('button.set-toggle').click();
+  }
+  console.log('PASS '+lang+' focus sounds leave the room when turned off');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
   console.log('PASS '+lang+' individual features restored from Settings without mobile overflow');
   assert.equal(await page.locator('.rail a[href="/boards"], .rail a[href="/metrics"]').count(),2);
@@ -76,9 +90,9 @@ try {
     await page.locator('.welcome-foot .btn.primary').click();
     await page.waitForTimeout(1800);
     const flags = Object.values((await api.get('settings')).value.features);
-    assert.equal(flags.length, 13);
+    assert.equal(flags.length, 14);
     assert(flags.every(flag => flag === true));
-    console.log('PASS Everything explicitly enables all thirteen features');
+    console.log('PASS Everything explicitly enables every feature');
   }
   await ctx.close();
  }
