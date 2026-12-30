@@ -72,3 +72,16 @@ test('a save reports only the siblings it changed, including days outside the cu
   assert.equal(tick(first, 'tasks', 'copy', true).related, undefined);
   assert.equal(get(second).tasks[0].done, true);
 });
+
+test('a batch can check and uncheck links in different lists of the same destination', () => {
+  const { get, put, day } = start();
+  const week = 'week:2026-W52', date = 'day:2026-12-23';
+  put(week, { todos: [todo('a')], priorities: [todo('b', null, { done: true })] });
+  const a = todo('first', [week, 'a']);
+  const b = todo('second', [week, 'b'], { done: true });
+  put(date, day([a, b]));
+  const result = put(date, day([{ ...a, done: true }, { ...b, done: false }]));
+  assert.deepEqual(result.related, [week]);
+  assert.equal(get(week).todos[0].done, true);
+  assert.equal(get(week).priorities[0].done, false);
+});
