@@ -45,7 +45,8 @@ dialog.focus-room {
 @keyframes room-in { from { opacity: 0; } }
 .room-top, .room-footer { align-items: center; padding-inline: clamp(0px, 1.8vw, 24px); }
 .room-top { grid-row: 1; display: flex; justify-content: space-between; gap: 12px; }
-.room-top .room-cycle { padding-inline: 12px; color: var(--muted); font-size: 14px; }
+.room-clock { padding-inline-start: 12px; font-size: 22px; line-height: 1; color: var(--muted); }
+.room-top .room-cycle { margin-inline-end: auto; padding-inline: 4px 12px; color: var(--muted); font-size: 14px; }
 .room-top .room-leave, .room-footer .btn.ghost { color: var(--muted); }
 .room-top .room-leave:hover, .room-footer .btn.ghost:hover { color: var(--text); }
 .room-stage { grid-row: 2; display: grid; justify-items: center; align-self: center; justify-self: center; width: min(100%, 40rem); min-width: 0; }

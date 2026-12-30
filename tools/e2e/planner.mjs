@@ -293,6 +293,7 @@ try {
     await page.goto(`${srv.url}/focus`);
     await page.getByRole('button', { name: 'Focus room' }).first().click();
     await page.locator('.focus-room').waitFor({ timeout: 4000 });
+    check('the focus room shows the time of day', /^\d{1,2}:\d{2}/.test(await page.locator('.focus-room .room-clock').innerText()));
     const sound = page.locator('.room-sound');
     await sound.locator('summary').click();
     const rain = sound.getByRole('button', { name: 'Rain', exact: true });

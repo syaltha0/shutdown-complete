@@ -2,7 +2,7 @@ import { containOverlayTab, useModalSurface } from './OverlayDialog';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useSettings } from '../App';
 import { AMBIENTS, ambientPlaying, ambientPref, onAmbient, playAmbient, setAmbientVolume, type Ambient } from '../lib/ambient';
-import { today } from '../lib/dates';
+import { clockOf, today } from '../lib/dates';
 import { StartedEarlier } from './StartedEarlier';
 import { cycleDone, cancelFocus, extendFocus, findResumeNote, finishPhase, MAX_PLANNED, mmss, pauseFocus, resumeFocus, resetFocus, secondsLeft, setBlockResumeNote, settingsFocus, startFocus, useFocusDay } from '../lib/focus';
 import { useT } from '../lib/i18n';
@@ -26,6 +26,16 @@ function StopPrompt({ active }: { active: FocusActive }) {
  * The focus room: the whole screen for one session, nothing else on it. The ring, the time and the block; a
  * background sound if wanted. Space pauses or resumes, Esc leaves (the session goes on outside the room).
  */
+/** What time it is: in full screen the clock of the device is out of sight. */
+function TimeOfDay() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setTimeout(() => setNow(new Date()), 60_000 - Date.now() % 60_000 + 20);
+    return () => window.clearTimeout(t);
+  }, [now]);
+  return <time className="room-clock num">{clockOf(now)}</time>;
+}
+
 export function FocusRoom({ start, onClose }: { start: { blockId: string | null; label: string; minutes: number; task?: { id: string; text: string; day?: boolean }; intent?: string; breakMin?: number; countUp?: true }; onClose: () => void }) {
   const T = useT();
   const { settings } = useSettings();
@@ -258,6 +268,7 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
         {skip.asking && a && <SkipChoice a={a} skip={skip} />}
       </div>
       <div className="room-top">
+        <TimeOfDay />
         <span className="room-cycle num">{T.sessionN(cycleNo, f.longEvery)}</span>
         <button type="button" className="btn ghost room-leave" onClick={leave}><IconX />{T.roomLeave}</button>
       </div>

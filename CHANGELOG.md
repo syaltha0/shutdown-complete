@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The focus room shows the time of day.
 - The focus settings can turn the focus sounds off, on the web and in the Android app.
 - Android: reminders can be answered where they stand: done, in an hour, start focus,
   skip the break, with a way to take a tick back. They say more (the note, the streak,
@@ -113,6 +114,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Android: the focus room stays in full screen; a swipe from the edge or the
+  notification panel no longer leaves the status bar in it.
 - Android: with a large text size the days of the week and month views and the names
   in the bottom bar are no longer cut.
 - A planner set up less than three days ago is not asked to look back at its week.

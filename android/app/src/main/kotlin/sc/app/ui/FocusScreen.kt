@@ -36,6 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -429,15 +430,23 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         DisposableEffect(window) {
             window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            window?.let { WindowInsetsControllerCompat(it, it.decorView) }?.hide(WindowInsetsCompat.Type.systemBars())
+            // up into the strip beside the camera too, not a black band there
+            if (Build.VERSION.SDK_INT >= 28) window?.let { w -> w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES } }
             onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        }
+        // Hidden again each time the room comes back to the front: a window that is not there yet may not hide them, and a
+        // sheet, the notification panel or a locked phone brings them back. A swipe from the edge shows them for a moment only.
+        val front = LocalWindowInfo.current.isWindowFocused
+        LaunchedEffect(window, front) {
+            if (front) window?.let { WindowInsetsControllerCompat(it, it.decorView) }?.run { systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(WindowInsetsCompat.Type.systemBars()) }
         }
         Surface(Modifier.fillMaxSize(), color = ink.ground) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
                 var tasks by rememberSaveable { mutableStateOf(false) }
                 var stopped by remember { mutableStateOf<Pair<String, String>?>(null) }
                 stopped?.let { (d, id) -> ResumeNote(ui, d, id) { stopped = null } }
-                Row(Modifier.align(Alignment.End)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TimeOfDay(Modifier.weight(1f).padding(start = 4.dp))
                     Tool(if (!tasks) Icons.Tasks else if (focusSounds(ui.settings)) Icons.Sound else Icons.Focus, stringResource(if (!tasks) R.string.tasks else if (focusSounds(ui.settings)) R.string.w_ambientLabel else R.string.tab_focus), { tasks = !tasks })
                     Tool(Icons.Close, stringResource(R.string.w_roomLeave), onClose)
                 }
@@ -462,6 +471,13 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
             }
         }
     }
+}
+
+/** What time it is, now that the phone's own clock is out of sight. */
+@Composable private fun TimeOfDay(modifier: Modifier) {
+    fun minute() = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+    val now by produceState(minute()) { while (true) { delay(60_000 - System.currentTimeMillis() % 60_000 + 20); value = minute() } }
+    Text(clock(LocalContext.current, now), modifier, color = ink.muted, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"))
 }
 
 /** The day's open tasks inside the room: tick one, add one, or give the running session to it. */
