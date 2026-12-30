@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.window.DialogWindowProvider
@@ -263,9 +264,10 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
 
 /** The timer's face above what belongs to it, or beside it on a phone lying on its side. */
 @Composable private fun ColumnScope.Beside(face: @Composable (androidx.compose.ui.unit.Dp) -> Unit, rest: @Composable ColumnScope.() -> Unit) {
-    if (isFlat) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-        face(196.dp)
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, content = rest)
+    // two halves of one width, as in the room
+    if (isFlat) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { face(196.dp) }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Column(Modifier.widthIn(max = 380.dp), horizontalAlignment = Alignment.CenterHorizontally) { rest() } }
     } else { face(288.dp); rest() }
 }
 
@@ -441,33 +443,41 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
             if (front) window?.let { WindowInsetsControllerCompat(it, it.decorView) }?.run { systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(WindowInsetsCompat.Type.systemBars()) }
         }
         Surface(Modifier.fillMaxSize(), color = ink.ground) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
-                var tasks by rememberSaveable { mutableStateOf(false) }
-                var stopped by remember { mutableStateOf<Pair<String, String>?>(null) }
-                stopped?.let { (d, id) -> ResumeNote(ui, d, id) { stopped = null } }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TimeOfDay(Modifier.weight(1f).padding(start = 4.dp))
-                    Tool(if (!tasks) Icons.Tasks else if (focusSounds(ui.settings)) Icons.Sound else Icons.Focus, stringResource(if (!tasks) R.string.tasks else if (focusSounds(ui.settings)) R.string.w_ambientLabel else R.string.tab_focus), { tasks = !tasks })
-                    Tool(Icons.Close, stringResource(R.string.w_roomLeave), onClose)
+            // the camera takes its strip from one side only: the other gives as much, so the middle stays the middle
+            val safe = WindowInsets.safeDrawing.asPaddingValues()
+            val way = LocalLayoutDirection.current
+            val side = maxOf(safe.calculateLeftPadding(way), safe.calculateRightPadding(way), 20.dp)
+            var tasks by rememberSaveable { mutableStateOf(false) }
+            var stopped by remember { mutableStateOf<Pair<String, String>?>(null) }
+            stopped?.let { (d, id) -> ResumeNote(ui, d, id) { stopped = null } }
+            val usual = focusSettings(ui.settings).int("focusMin") ?: 25
+            val sounds = focusSounds(ui.settings)
+            @Composable fun face(size: androidx.compose.ui.unit.Dp) { if (a != null) Clock(a, size) else Face(1f, size, ink.hue, stringResource(R.string.phase_focus), clockOf(usual * 60), "") }
+            @Composable fun act() {
+                if (a != null) {
+                    a.str("label")?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                    Cycle(ui, day, a)
+                    Controls(ui, a) { date, id -> stopped = date to id }
+                } else MainAct(false, stringResource(R.string.start_focus), ink.hue, true) { Focus.startWith(ui.repo, "", usual) }
+            }
+            @Composable fun more() { if (tasks) RoomTasks(ui, a) else if (sounds) Sounds() }
+            Column(Modifier.fillMaxSize().imePadding().padding(top = safe.calculateTopPadding(), bottom = maxOf(safe.calculateBottomPadding(), 12.dp)).padding(horizontal = side)) {
+                // one thing on either side, the time between them
+                Box(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Tool(if (!tasks) Icons.Tasks else if (sounds) Icons.Sound else Icons.Focus, stringResource(if (!tasks) R.string.tasks else if (sounds) R.string.w_ambientLabel else R.string.tab_focus), { tasks = !tasks }, Modifier.align(Alignment.CenterStart))
+                    TimeOfDay(Modifier.align(Alignment.Center))
+                    Tool(Icons.Close, stringResource(R.string.w_roomLeave), onClose, Modifier.align(Alignment.CenterEnd))
                 }
-                val flat = isFlat
-                val usual = focusSettings(ui.settings).int("focusMin") ?: 25
-                @Composable fun face() { if (a != null) Clock(a, 280.dp) else Face(1f, 280.dp, ink.hue, stringResource(R.string.phase_focus), clockOf(usual * 60), "") }
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                if (flat) face()
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = if (flat) 28.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically)) {
-                    if (!flat) face()
-                    if (a != null) {
-                        a.str("label")?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) }
-                        Cycle(ui, day, a)
-                        Controls(ui, a) { date, id -> stopped = date to id }
-                    } else {
-                        MainAct(false, stringResource(R.string.start_focus), ink.hue, true) { Focus.startWith(ui.repo, "", usual) }
+                // on its side: two halves of one width, each with its own in the middle
+                if (isFlat) Row(Modifier.weight(1f).padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { face(minOf(280.dp, maxHeight, maxWidth)) }
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        Column(Modifier.widthIn(max = 380.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) { act(); more() }
                     }
-                    if (flat) { if (tasks) RoomTasks(ui, a) else if (focusSounds(ui.settings)) Sounds() }
+                } else {
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically)) { face(280.dp); act() }
+                    more()
                 }
-                }
-                if (!flat) { if (tasks) RoomTasks(ui, a) else if (focusSounds(ui.settings)) Sounds() }
             }
         }
     }
@@ -477,7 +487,7 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
 @Composable private fun TimeOfDay(modifier: Modifier) {
     fun minute() = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
     val now by produceState(minute()) { while (true) { delay(60_000 - System.currentTimeMillis() % 60_000 + 20); value = minute() } }
-    Text(clock(LocalContext.current, now), modifier, color = ink.muted, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"))
+    Text(clock(LocalContext.current, now), modifier, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
 }
 
 /** The day's open tasks inside the room: tick one, add one, or give the running session to it. */

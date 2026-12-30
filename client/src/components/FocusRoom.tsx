@@ -268,8 +268,8 @@ export function FocusRoom({ start, onClose }: { start: { blockId: string | null;
         {skip.asking && a && <SkipChoice a={a} skip={skip} />}
       </div>
       <div className="room-top">
-        <TimeOfDay />
         <span className="room-cycle num">{T.sessionN(cycleNo, f.longEvery)}</span>
+        <TimeOfDay />
         <button type="button" className="btn ghost room-leave" onClick={leave}><IconX />{T.roomLeave}</button>
       </div>
       <footer className="room-footer">
