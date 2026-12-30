@@ -23,6 +23,8 @@ export function SettingsDrafts({ children }: { children: ReactNode }) {
   const T = useT(), W = T.settingsDraft;
   const edits = useRef(new Map<string, Edit>());
   const [count, setCount] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(false);
+  // An optimistic store update can unregister the last edit before its PUT settles.
+  const active = count > 0 || busy;
   const [warning, setWarning] = useState(0);
   const warned = useRef(false);
   const confirming = useRef(false);
@@ -56,16 +58,16 @@ export function SettingsDrafts({ children }: { children: ReactNode }) {
     finally { setBusy(false); }
   };
   useEffect(() => {
-    if (!count) { warned.current = false; discardApproved.current = false; return; }
+    if (!active) { warned.current = false; discardApproved.current = false; return; }
     return setNavigationGuard(retry => {
       if (discardApproved.current) return true;
       if (busy) return false;
       if (!warned.current) { warned.current = true; setWarning(n => n + 1); return false; }
       void discard(retry); return false;
     });
-  }, [count, busy, W.discard]);
+  }, [active, busy, W.discard]);
   useEffect(() => {
-    if (!count) return;
+    if (!active) return;
     const unload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' || e.key === 'Enter' && !(e.target as HTMLElement).closest('input,textarea,select,button,form,[contenteditable]')) { e.preventDefault(); void save(); }
@@ -73,8 +75,8 @@ export function SettingsDrafts({ children }: { children: ReactNode }) {
     };
     window.addEventListener('beforeunload', unload); window.addEventListener('keydown', key);
     return () => { window.removeEventListener('beforeunload', unload); window.removeEventListener('keydown', key); };
-  }, [count, busy, W.discard]);
-  return <Context.Provider value={register}><StatusContext.Provider value={{ dirty: count > 0, busy }}>{children}</StatusContext.Provider>{count > 0 && <div key={warning} className={'settings-draft-bar' + (warning ? ' attention' : '')} role="region" aria-label={W.unsaved}>
+  }, [active, busy, W.discard]);
+  return <Context.Provider value={register}><StatusContext.Provider value={{ dirty: active, busy }}>{children}</StatusContext.Provider>{active && <div key={warning} className={'settings-draft-bar' + (warning ? ' attention' : '')} role="region" aria-label={W.unsaved}>
     <span role="status" aria-live="polite">{error ? T.save.error : W.unsaved}</span>
     <div className="row-actions"><button className="btn" disabled={busy} onClick={reset}>{W.reset}</button><button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? T.save.saving : W.save}</button></div>
   </div>}</Context.Provider>;

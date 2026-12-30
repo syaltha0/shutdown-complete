@@ -41,7 +41,10 @@ function SettingsDraftBody({ children, previewAppearance = false }: { children: 
   };
   useSettingsDraft('planner', dirty, async () => {
     if (draft) { await saved.update(() => draft); await saveKey('settings'); }
-    initialDevice.current = device; sessionStorage.setItem('sc-settings-preview', JSON.stringify(device)); setDraft(null); setDevice({ ...device });
+    initialDevice.current = device; sessionStorage.setItem('sc-settings-preview', JSON.stringify(device));
+    // A change made during the request belongs to the next save.
+    setDraft(current => current === draft ? null : current);
+    setDevice(current => current === device ? { ...device } : current);
   }, reset);
   useEffect(() => {
     const preview = () => setDevice({ theme: getThemePref(), motion: getMotionPref(), lang: getLang() });
