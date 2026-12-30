@@ -138,3 +138,14 @@ test('a new frequency keeps the weeks before the edited day and still comes on t
   assert.equal(late.since, '2099-11-25');
   assert(comes(late, '2099-11-25'));
 });
+
+test('alternating weeks start on Monday across a year boundary and leap day', () => {
+  const rule = { ...r, since: '2099-12-31', every: 2 };
+  const due = date => Boolean(placeRepeats(day(), date, [rule]));
+  assert.equal(due('2100-01-03'), true);
+  assert.equal(due('2100-01-04'), false);
+  assert.equal(due('2100-01-11'), true);
+  const leap = { ...r, since: '2104-02-25', every: 2 };
+  assert.ok(placeRepeats(day(), '2104-02-29', [leap]));
+  assert.equal(placeRepeats(day(), '2104-03-03', [leap]), null);
+});

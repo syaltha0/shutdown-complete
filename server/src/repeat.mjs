@@ -5,18 +5,19 @@
 // calendar must know the blocks of a day nobody has opened yet.
 import { addDaysIso, weekdayOf } from './recur.mjs';
 
-const mondayOf = (date) => Date.parse(`${addDaysIso(date, -weekdayOf(date))}T12:00:00Z`);
+// ISO date strings parse at UTC midnight. The epoch was Thursday, three days after Monday.
+const weekNumber = (date) => Math.floor((Date.parse(date) / 86_400_000 + 3) / 7);
 
 /** In which of a rule's `every` weeks a date falls (0: one it comes in). */
 export function weekPhase(rule, date) {
   const every = rule.every ?? 1;
   if (every <= 1) return 0;
-  return Math.round((mondayOf(date) - mondayOf(rule.since)) / (7 * 86_400_000)) % every;
+  return (weekNumber(date) - weekNumber(rule.since)) % every;
 }
 /** Whether a repeat that comes every few weeks falls in the week of `date`. */
 export const onItsWeek = (rule, date) => weekPhase(rule, date) === 0;
-export const occursOn = (rule, date) =>
-  date >= rule.since && (!rule.until || date <= rule.until) && rule.days.includes(weekdayOf(date)) && onItsWeek(rule, date);
+export const occursOn = (rule, date, weekday = weekdayOf(date)) =>
+  date >= rule.since && (!rule.until || date <= rule.until) && rule.days.includes(weekday) && onItsWeek(rule, date);
 
 /** The day off (or other exception) that keeps a rule away from a date. */
 export const exceptionOn = (exceptions, date, id) =>
@@ -33,26 +34,28 @@ const same = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].ever
 /** The day with the repeating blocks it does not have yet, or null when nothing is due. `today` is the planning day. */
 export function placeRepeats(day, date, schedule, exceptions, today) {
   if (!schedule?.length || date < today) return null;
+  const weekday = weekdayOf(date);
+  const active = exceptions?.filter(e => e.from <= date && date <= e.to);
+  const skipped = active?.length ? new Set(schedule.filter(r => isExcepted(active, date, r.id)).map(r => r.id)) : null;
   let changed = false;
   if (date > today) {
-    const blocked = new Set(schedule.filter((r) => isExcepted(exceptions, date, r.id)).map((r) => r.id));
     // A later end-date edit may affect a day opened in advance. Preserve revisions,
     // personal edits and the markers for deliberately deleted occurrences.
     const expired = new Map(schedule.filter((r) => r.until && date > r.until).map((r) => [r.id, r]));
     const removed = new Set();
-    const columns = day.columns.map((c) => ({ ...c, blocks: c.blocks.filter((b) => {
+    const columns = (skipped?.size || expired.size) ? day.columns.map((c) => ({ ...c, blocks: c.blocks.filter((b) => {
       if (!b.repeatId) return true;
       const rule = expired.get(b.repeatId);
       const untouched = rule && day.columns.length === 1 && same(b, occurrence(rule, date));
-      if (!blocked.has(b.repeatId) && !untouched) return true;
+      if (!skipped?.has(b.repeatId) && !untouched) return true;
       removed.add(b.repeatId);
       return false;
-    }) }));
+    }) })) : day.columns;
     changed = removed.size > 0;
     if (changed) day = { ...day, columns, repeats: day.repeats?.filter((id) => !removed.has(id)) };
   }
   const seen = new Set(day.repeats ?? []);
-  const due = schedule.filter((r) => !seen.has(r.id) && occursOn(r, date) && !isExcepted(exceptions, date, r.id));
+  const due = schedule.filter((r) => !seen.has(r.id) && occursOn(r, date, weekday) && !skipped?.has(r.id));
   if (!due.length) return changed ? day : null;
   const last = day.columns.length - 1;
   const floor = day.columns[last].from ?? 0;
