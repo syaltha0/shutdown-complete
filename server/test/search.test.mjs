@@ -87,3 +87,17 @@ test('every document surface and calendar period order', () => {
   assert.ok(hits.some(x=>x.href==='/project/p/b/c'));
   assert.ok(hits.every(x=>x.key!=='team:untrusted'));
 });
+
+test('snippets use the same contextual lowercase as the full search and preserve original offsets', () => {
+  const prefix = '😀e\u0301İ'.repeat(1100);
+  const text = prefix + ' ΟΣ ' + 'x'.repeat(120);
+  const expected = '…' + [...prefix].slice(-29).join('') + ' ΟΣ ' + 'x'.repeat(47) + '…';
+  assert.equal(snippet(text, [normalize('ΟΣ')]), expected);
+  const db = { docs: { all: () => [{ key: 'day:2026-01-01', value: { notes: text } }] }, teams: { of: () => [] } };
+  assert.equal(search(db, 'u', 'ΟΣ xx')[0].snippet, expected);
+});
+
+test('long ASCII snippets center on the first match regardless of query order', () => {
+  const text = 'x'.repeat(8000) + 'first second' + 'y'.repeat(200);
+  assert.equal(snippet(text, ['second', 'first']), '…' + 'x'.repeat(30) + 'first second' + 'y'.repeat(38) + '…');
+});
