@@ -211,4 +211,26 @@
     <string name="local_connect">Sunucuya bağlan</string>
     <string name="local_switch_hint">Yerel planların sunucuya yüklenmez. Giriş ekranından planlarına geri dönebilirsin.</string>
     <string name="local_switch">Sunucuya geç</string>
+
+    <string name="tile_note">Not ekle</string>
+    <string name="tile_off">Uygulamada kapalı</string>
+    <string name="tile_open_day">Gün henüz açık</string>
+    <string name="tile_no_habits">Bugün yok</string>
+    <string name="tile_off_sound">Kapalı</string>
+    <string name="note_today">Bugünün notlarına bir satır</string>
+    <string name="note_added">Bugünün notlarına eklendi</string>
+    <string name="block_added">%1$s: %2$s</string>
+    <string name="tiles_title">Hızlı ayarlar panelindeki düğmeler</string>
+    <string name="tiles_about">Her ekrandan görev ekle, odağı başlat, alışkanlık işaretle</string>
+    <string name="tiles_how">Düğme görünmezse paneli sonuna kadar indir, düzenleme düğmesine dokun ve oradan sürükle.</string>
+    <string name="tiles_there">Zaten panelde</string>
+    <string name="tiles_added">Panele eklendi</string>
+    <string name="tile_task_about">Bulunduğun uygulamanın üstünde küçük bir pencere açar</string>
+    <string name="tile_block_about">Bugünün ilk boş zamanını önerir</string>
+    <string name="tile_note_about">Bugünün notlarına gider</string>
+    <string name="tile_focus_about">Uygulamayı açmadan başlatır, duraklatır, sürdürür</string>
+    <string name="tile_habits_about">Kaçının tamamlandığını gösterir; küçük pencerede işaretlersin</string>
+    <string name="tile_plan_about">Şu anki ya da sıradaki bloğu gösterir</string>
+    <string name="tile_sound_about">En son çaldığın sesi açar</string>
+    <string name="tile_shutdown_about">Ritüeli açar, günün kapanıp kapanmadığını gösterir</string>
 </resources>

@@ -19,6 +19,9 @@ report, search and the shutdown, and every setting of the planner, the account a
 - **Reminders** for blocks, tasks, habits, the morning and the evening follow the account's choices. They are set on
   the phone itself, so they need no push service. If the web planner also sends push messages to the same phone,
   turn those off in the browser to avoid hearing everything twice.
+- **Buttons in the Quick Settings panel.** Add a task, a block or a note in a small sheet over the app you are in, tick
+  habits, start or pause focus and its sound in place, and see the current block and whether the day is closed. Add
+  them from Settings → Navigation (Android 13 or later) or with the panel's own edit button.
 
 ## Build
 
@@ -39,8 +42,8 @@ updates an installed app with the same one.
 - `core/` holds the rules as plain Kotlin: merging, the task line, repeats, habits, the timer, reminders. Documents
   stay JSON, so fields this version does not know survive an edit. `tools/android-vectors.mjs` computes the test cases
   from the web client's code; run it when one of those rules changes.
-- `app/` holds storage and the exchange with the server (`Repo.kt`), alarms and notifications (`Alarms.kt`), the widget
-  and the screens (`ui/`). It uses the same HTTP API and session as the web client.
+- `app/` holds storage and the exchange with the server (`Repo.kt`), alarms and notifications (`Alarms.kt`), the widget,
+  the Quick Settings buttons (`Tiles.kt`, their sheets in `QuickActivity.kt`) and the screens (`ui/`). It uses the same HTTP API and session as the web client.
 - Words the app shares with the web client are named after their place in the web's dictionaries
   (`R.string.w_weekPlan_title` is `weekPlan.title`). `tools/android-words.mjs` writes `values/web.xml` and
   `values-tr/web.xml` from the names the code uses; run it after using a new one.

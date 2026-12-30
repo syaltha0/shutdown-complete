@@ -49,6 +49,59 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- a sheet over whatever is open, for the buttons of the Quick Settings panel -->
+        <activity
+            android:name=".QuickActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/Quick"
+            android:windowSoftInputMode="adjustResize" />
+
+        <service android:name=".TaskTile" android:exported="true" android:icon="@drawable/ic_tile_task" android:label="@string/add_task" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service android:name=".BlockTile" android:exported="true" android:icon="@drawable/ic_tile_block" android:label="@string/w_addBlock" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service android:name=".NoteTile" android:exported="true" android:icon="@drawable/ic_tile_note" android:label="@string/tile_note" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service android:name=".FocusTile" android:exported="true" android:icon="@drawable/ic_tile_focus" android:label="@string/tab_focus" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name=".HabitsTile" android:exported="true" android:icon="@drawable/ic_tile_habits" android:label="@string/w_nav_habits" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service android:name=".NowTile" android:exported="true" android:icon="@drawable/ic_tile_plan" android:label="@string/widget_name" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service android:name=".SoundTile" android:exported="true" android:icon="@drawable/ic_tile_sound" android:label="@string/w_ambientLabel" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name=".ShutdownTile" android:exported="true" android:icon="@drawable/ic_tile_shutdown" android:label="@string/w_nav_shutdown" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- rain, waves, a fire: only while the person has it playing -->
         <service android:name=".SoundService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
 

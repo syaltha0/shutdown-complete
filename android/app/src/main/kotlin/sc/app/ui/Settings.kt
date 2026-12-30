@@ -213,9 +213,12 @@ private val RITUAL_WORDS = listOf(R.string.ritual_inbox, R.string.ritual_capture
 
 @Composable private fun Navigation(ui: Ui) {
     val s = ui.settings
+    var tiles by remember { mutableStateOf(false) }
+    if (tiles) TilesSheet(ui) { tiles = false }
     Card {
         Few(stringResource(R.string.w_startScreen), stringResource(R.string.w_settingDescriptions_startScreen), words("home" to R.string.w_nav_home, "day" to R.string.w_nav_today), s.str("startScreen") ?: "home") { ui.saveSettings("startScreen" to it) }
         SwitchRow(stringResource(R.string.w_quickCapture_preference), s.bool("phoneQuickCapture") != false, { ui.saveSettings("phoneQuickCapture" to it) }, stringResource(R.string.w_captureAbout))
+        Line(stringResource(R.string.tiles_title), stringResource(R.string.tiles_about), onClick = { tiles = true })
     }
     Card(title = stringResource(R.string.w_personalize_phone)) {
         Small(stringResource(R.string.w_personalize_phoneAbout), Modifier.padding(bottom = 8.dp))

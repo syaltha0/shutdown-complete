@@ -212,4 +212,26 @@
     <string name="local_connect">Connect to a server</string>
     <string name="local_switch_hint">Local plans are not uploaded. You can return to them from the sign-in screen.</string>
     <string name="local_switch">Use a server</string>
+
+    <string name="tile_note">Add a note</string>
+    <string name="tile_off">Turned off in the app</string>
+    <string name="tile_open_day">Day still open</string>
+    <string name="tile_no_habits">None today</string>
+    <string name="tile_off_sound">Off</string>
+    <string name="note_today">A line for today’s notes</string>
+    <string name="note_added">Added to today’s notes</string>
+    <string name="block_added">%1$s: %2$s</string>
+    <string name="tiles_title">Buttons in the Quick Settings panel</string>
+    <string name="tiles_about">Add a task, start focus or tick a habit from any screen</string>
+    <string name="tiles_how">If a button does not appear, pull the panel down fully, tap its edit button and drag it in from there.</string>
+    <string name="tiles_there">Already in the panel</string>
+    <string name="tiles_added">Added to the panel</string>
+    <string name="tile_task_about">Opens a small sheet over the app you are in</string>
+    <string name="tile_block_about">Offers the next free time of today</string>
+    <string name="tile_note_about">Goes to today’s notes</string>
+    <string name="tile_focus_about">Starts, pauses and resumes without opening the app</string>
+    <string name="tile_habits_about">Shows how many are done; tick them in a small sheet</string>
+    <string name="tile_plan_about">Shows the current or next block</string>
+    <string name="tile_sound_about">Turns on the sound you played last</string>
+    <string name="tile_shutdown_about">Opens the ritual and shows whether the day is closed</string>
 </resources>

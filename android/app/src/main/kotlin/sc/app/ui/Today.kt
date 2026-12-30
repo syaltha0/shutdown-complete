@@ -485,7 +485,7 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
     }).drawBehind { if (running || deep) drawRect(if (running) c.hue else c.text, size = size.copy(width = 4.dp.toPx())) }
 }
 
-@Composable private fun BlockSheet(ui: Ui, date: String, day: Doc, block: JsonObject, hours: Hours, onClose: () -> Unit) {
+@Composable fun BlockSheet(ui: Ui, date: String, day: Doc, block: JsonObject, hours: Hours, onClose: () -> Unit) {
     val context = LocalContext.current
     val existing = activeBlocks(day).any { it.id == block.id }
     val s = ui.settings

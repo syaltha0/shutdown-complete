@@ -350,7 +350,7 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
     Card(title = stringResource(R.string.w_ambientLabel)) {
         ChipRow {
             Choice(stringResource(R.string.w_ambient_off), playing == null) { Ambient.stop(context) }
-            listOf("rain" to R.string.w_ambient_rain, "waves" to R.string.w_ambient_waves, "fire" to R.string.w_ambient_fire, "brown" to R.string.w_ambient_brown).forEach { (k, n) -> Choice(stringResource(n), playing == k) { Ambient.play(context, if (playing == k) null else k) } }
+            Ambient.KINDS.forEach { k -> Choice(stringResource(Ambient.name(k)), playing == k) { Ambient.play(context, if (playing == k) null else k) } }
         }
         if (playing != null) LevelSlider(stringResource(R.string.w_volume), volume) { volume = it; Ambient.setVolume(it) }
     }

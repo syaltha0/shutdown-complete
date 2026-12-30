@@ -78,7 +78,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 /** What every screen needs: the documents as they are now, where edits go, the way to other screens, and a way to say "done" with an undo. */
-class Ui(val repo: Repo, val planner: Planner, private val nav: Nav, private val snackbar: SnackbarHostState, val scope: CoroutineScope, private val undoLabel: String) {
+open class Ui(val repo: Repo, val planner: Planner, private val nav: Nav, private val snackbar: SnackbarHostState, val scope: CoroutineScope, private val undoLabel: String) {
     val settings: JsonObject get() = planner.settings
     val today: String get() = planner.today
     /** The first day of the week as it is shown: 1 Monday, 0 Sunday, 6 Saturday. */
@@ -95,13 +95,13 @@ class Ui(val repo: Repo, val planner: Planner, private val nav: Nav, private val
     fun saveSettings(vararg fields: Pair<String, Any?>) { repo.edit("settings") { it.with(*fields) } }
     fun saveView(page: String, vararg fields: Pair<String, Any?>) { repo.edit("settings") { s -> (s.child("views") ?: obj()).let { v -> s.with("views" to v.with(page to (v.child(page) ?: obj()).with(*fields))) } } }
 
-    fun undo(message: String, action: () -> Unit) {
+    open fun undo(message: String, action: () -> Unit) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
             if (snackbar.showSnackbar(message, undoLabel, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) action()
         }
     }
-    fun say(message: String) { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(message, duration = SnackbarDuration.Short) } }
+    open fun say(message: String) { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(message, duration = SnackbarDuration.Short) } }
     fun say(id: Int) = say(repo.words(id))
 }
 

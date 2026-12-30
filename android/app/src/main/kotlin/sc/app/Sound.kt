@@ -29,6 +29,9 @@ import kotlin.random.Random
 /** Sounds to focus by, made here from shaped noise as in the web client: nothing is downloaded and nothing loops audibly. */
 object Ambient {
     val KINDS = listOf("rain", "waves", "fire", "brown")
+    fun name(kind: String) = when (kind) { "waves" -> R.string.w_ambient_waves; "fire" -> R.string.w_ambient_fire; "brown" -> R.string.w_ambient_brown; else -> R.string.w_ambient_rain }
+    /** The one played last, for the button that only says "on". */
+    val usual: String get() = Look.text("ambient").takeIf { it in KINDS } ?: KINDS[0]
     private const val RATE = 32_000
     private val _playing = MutableStateFlow<String?>(null)
     val playing: StateFlow<String?> = _playing
@@ -41,6 +44,7 @@ object Ambient {
     fun play(context: Context, kind: String?) {
         if (kind == null) return stop(context)
         volume = Look.text("volume").toFloatOrNull() ?: .5f
+        Look.keep("ambient", kind)
         _playing.value = kind
         val mine = ++turn
         context.startForegroundService(Intent(context, SoundService::class.java))

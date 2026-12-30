@@ -32,6 +32,16 @@ object Look {
         Locale.setDefault(locale)
         return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(locale) })
     }
+    /**
+     * The same for what speaks without a screen, a tile or a notification: a process the system starts for one of
+     * these has the phone's language, whatever was chosen for the app.
+     */
+    fun spoken(base: Context): Context {
+        if (Build.VERSION.SDK_INT < 33) return inLanguage(base)
+        val chosen = base.getSystemService(LocaleManager::class.java).applicationLocales
+        if (chosen.isEmpty || chosen[0].language == base.resources.configuration.locales[0].language) return base
+        return base.createConfigurationContext(Configuration().apply { fontScale = 0f; setLocales(chosen) })
+    }
     /** True when the screen has to be made again to show it. */
     fun setLanguage(context: Context, lang: String): Boolean {
         if (prefs.getString("lang", null) == lang) return false

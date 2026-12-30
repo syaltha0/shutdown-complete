@@ -68,7 +68,8 @@ object Alarms {
     }
 
     /** Sets the timer's end and the next reminder, and keeps the timer's notification true. */
-    @Synchronized fun refresh(context: Context) {
+    @Synchronized fun refresh(from: Context) {
+        val context = Look.spoken(from)
         val s = context.repo.state.value
         val a = activeFocus(s.doc("day:${s.focusDay}"))?.takeIf { s.available }
         val end = a?.let(::phaseEnd)
@@ -100,7 +101,8 @@ object Alarms {
         return result != Finish.None
     }
 
-    fun fired(context: Context) {
+    fun fired(by: Context) {
+        val context = Look.spoken(by)
         val now = LocalDateTime.now()
         val from = maxOf(said(context), now.minusMinutes(LATE_MIN))
         for (r in next(context, from, now)) when (r.kind) {

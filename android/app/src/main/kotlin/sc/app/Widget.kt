@@ -55,6 +55,10 @@ private val Words = ColorProvider(Color(0xFF0A0A0A), Color(0xFFE6E6E6))
 private val Faint = ColorProvider(Color(0xFF6B6B6B), Color(0xFFA3A3A3))
 private val Hue = ColorProvider(Color(0xFF1D5FBF), Color(0xFF5B93EF))
 
+/** What is still to do today, with the document each task lives in. */
+fun todaysTasks(planner: Planner): List<Pair<JsonObject, String>> = planner.day(planner.today).rows("tasks").filter(::isActive).map { it to "day" } +
+    planner.inbox.rows("items").filter { featureOn(planner.settings, "inbox") && inView(it, "today", planner.inbox.rows("items"), planner.today) }.map { it to "inbox" }
+
 /** Today at a glance: what is on, what comes next, and the tasks, ticked in place. */
 class PlanWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(DpSize(180.dp, 100.dp), DpSize(250.dp, 180.dp), DpSize(250.dp, 280.dp)))
@@ -89,7 +93,7 @@ class PlanWidget : GlanceAppWidget() {
             val day = planner.day(planner.today)
             val now = minuteOf(LocalDateTime.now(), planner.today)
             val blocks = activeBlocks(day).filter { (it.int("end") ?: 0) > now }
-            val tasks = day.rows("tasks").filter(::isActive).map { it to "day" } + planner.inbox.rows("items").filter { featureOn(planner.settings, "inbox") && inView(it, "today", planner.inbox.rows("items"), planner.today) }.map { it to "inbox" }
+            val tasks = todaysTasks(planner)
             val shownBlocks = blocks.take(if (tasks.isEmpty()) rows else maxOf(1, rows / 2))
             shownBlocks.forEach { BlockLine(context, it, now) }
             tasks.take(maxOf(0, rows - shownBlocks.size)).forEach { (t, list) ->

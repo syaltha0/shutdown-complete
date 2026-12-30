@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
 @Composable private fun Root(repo: Repo, planner: Planner, request: Pair<String, String>?, code: String?, onCode: () -> Unit, onTaken: () -> Unit) {
     if (!planner.available) return Surface(Modifier.fillMaxSize(), color = ink.ground) { Login(repo, planner.expired, code, onCode) }
     val s = planner.settings
-    val nav = rememberSaveable(saver = Nav.Saver) { Nav(listOf(if (s.str("startScreen") == "day") "day" else "home")) }
+    val nav = rememberSaveable(saver = Nav.Saver) { Nav(listOf(request?.first?.takeIf { Place.of(it) != null } ?: if (s.str("startScreen") == "day") "day" else "home")) }
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
     var more by remember { mutableStateOf(false) }
     var toured by remember { mutableStateOf(Look.said("tour")) }

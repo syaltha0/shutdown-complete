@@ -7,4 +7,10 @@
         <item name="android:windowBackground">@color/ground</item>
         <item name="android:colorAccent">@color/icon_tick</item>
     </style>
+    <!-- a sheet over whatever is on the screen -->
+    <style name="Quick" parent="App">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>
