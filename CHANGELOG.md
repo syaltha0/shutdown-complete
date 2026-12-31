@@ -114,6 +114,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The month fills the window: the calendar and the notes beside it reach the foot of the
+  page and end on one line, with their heads, rules and dates lined up.
 - Android: the focus room stays in full screen; a swipe from the edge or the
   notification panel no longer leaves the status bar in it.
 - Android: with a large text size the days of the week and month views and the names

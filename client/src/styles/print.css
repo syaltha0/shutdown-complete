@@ -42,6 +42,7 @@
   .canvas:has(:is(.week-screen, .quarter-screen)) { zoom: .62 !important; }
   .canvas:not(.canvas-day) .week-layout .week-summary { display: grid !important; grid-column: 1 / -1 !important; grid-template-columns: 1fr 1fr; gap: 4mm; }
   .month-layout .cal-row:not(.head) { min-height: 15mm !important; }
+  .month-layout :is(.month-cal, .month-notes) > header { min-height: 0; padding-block: 2mm; }
   .quarter-notes textarea { height: 40mm !important; }
   .plan-list .check-row { min-height: 0; padding-block: 1mm; }
   .week-layout #wk-notes { height: 18mm !important; min-height: 0 !important; }

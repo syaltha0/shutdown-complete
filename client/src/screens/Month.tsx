@@ -122,13 +122,13 @@ export function Month({ id }: { id: string }) {
         <section className="panel flush span-8 month-cal" aria-labelledby="cal-h" data-anim>
           <header>
             <h2 id="cal-h">{T.monthCalendar}</h2>
-            <button type="button" className="card-link" onClick={e => { exceptionTrigger.current = e.currentTarget; const r = e.currentTarget.getBoundingClientRect(); setSelection(undefined); setOffPop({ left: r.left, top: r.bottom, list: true }); }}>{T.dayOff.summary((settings.exceptions ?? []).filter(e => e.from <= `${id}-31` && e.to >= `${id}-01`).length)}</button>
-            <button type="button" className="btn" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setAnchor(undefined); }}>{T.dayOff.select}</button>
             <div className="legend">
               <span><i className="lg-shut" />{T.legendShutdown}</span>
               {habits.length > 0 && <span><i className="lg-habit" />{T.legendHabits}</span>}
               <span><i className="lg-date" />{T.legendDate}</span>
             </div>
+            <button type="button" className="card-link" onClick={e => { exceptionTrigger.current = e.currentTarget; const r = e.currentTarget.getBoundingClientRect(); setSelection(undefined); setOffPop({ left: r.left, top: r.bottom, list: true }); }}>{T.dayOff.summary((settings.exceptions ?? []).filter(e => e.from <= `${id}-31` && e.to >= `${id}-01`).length)}</button>
+            <button type="button" className="btn" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setAnchor(undefined); }}>{T.dayOff.select}</button>
           </header>
           <div className="cal" aria-label={monthTitle(id)}>
             <div className="cal-row head" aria-hidden="true">
@@ -222,12 +222,10 @@ export function Month({ id }: { id: string }) {
             </div>
           </section>}
 
-          {settings.views?.month?.notes !== false && <section className="panel" aria-labelledby="mn-h" data-anim>
-            <div className="field">
-              <label id="mn-h" htmlFor="m-notes" style={{ fontSize: 16 }}>{T.monthNotes}</label>
-              {month ? <ProseArea id="m-notes" className="input" rows={5} value={month.notes} placeholder={T.monthNotesPh}
-                onChange={(e) => update((m) => ({ ...m, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
-            </div>
+          {settings.views?.month?.notes !== false && <section className="panel flush month-notes" aria-labelledby="mn-h" data-anim>
+            <header><h2 id="mn-h"><label htmlFor="m-notes">{T.monthNotes}</label></h2></header>
+            {month ? <ProseArea id="m-notes" className="input" rows={5} value={month.notes} placeholder={T.monthNotesPh}
+              onChange={(e) => update((m) => ({ ...m, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
           </section>}
         </div>
 

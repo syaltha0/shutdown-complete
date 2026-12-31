@@ -32,8 +32,8 @@ try {
       ...settings, exceptions: [{ id: 'off', from: '2026-08-19', to: '2026-08-19', label: 'Day off', applies: 'all' }],
     });
     const cases = [
-      [1920, 1080], [1536, 730], [1440, 900], [1366, 768], [1366, 657],
-      [1280, 650], [1024, 700], [861, 600], [390, 844], [1366, 768, 'tr'],
+      [2000, 1300], [1920, 1080], [1536, 730], [1440, 900], [1366, 768], [1366, 657],
+      [1280, 650], [1140, 1300], [1024, 700], [861, 600], [390, 844], [1366, 768, 'tr'],
       [861, 600, 'en', 'light', 'crowded'], [1024, 700, 'en', 'light', 'crowded'],
     ];
     if (shots) cases.push([1536, 730, 'en', 'dark'], [1366, 768, 'en', 'dark']);
@@ -69,12 +69,18 @@ try {
             return {
               weeks, overflow, lang: document.documentElement.lang, theme: document.documentElement.dataset.theme,
               notes: bounds(layout.querySelector('#m-notes')).height,
+              foot: innerHeight - bounds(layout).bottom, page: document.documentElement.scrollHeight - innerHeight,
+              ends: Math.abs(bounds(layout.querySelector('.month-cal')).bottom - bounds(layout.querySelector('.month-notes')).bottom),
             };
           });
           const m = await measure();
           assert.ok(m.lang.startsWith(lang) && m.theme === theme, label);
           assert.ok(m.notes >= 79, `${label}: notes height ${m.notes}`);
           assert.equal(m.weeks.length, 6, label);
+          // the month reaches the foot of the window, and the calendar and the notes beside it end on one line
+          assert.ok(m.foot <= 33, `${label}: ${m.foot}px left empty under the month`);
+          if (width > 1180) assert.ok(m.ends <= 1, `${label}: calendar and notes end ${m.ends}px apart`);
+          if (width > 1180 && height >= 1200) assert.ok(m.page <= 0, `${label}: page scrolls by ${m.page}px`);
           // a day with more to name than a cell holds makes its own week taller
           if (account !== 'crowded') assert.ok(Math.max(...m.weeks) - Math.min(...m.weeks) <= 1, `${label}: unequal weeks`);
           assert.deepEqual(m.overflow, [], `${label}: clipped calendar chips`);
