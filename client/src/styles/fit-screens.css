@@ -111,3 +111,55 @@
   .home.bento .b-habits .b-chip { grid-column: 1; }
   .home.bento .b-habit-run { grid-column: 9; }
 }
+
+/* Plans and the shutdown reach the foot of the window; with more to show than fits, the page grows and scrolls. */
+@media screen and (width > 860px) {
+  .canvas:has(> :is(.month-screen, .week-screen, .quarter-screen, .shutdown-screen, .time-report)) { display: flex; flex-direction: column; min-height: 100dvh; }
+  .canvas:has(> :is(.month-screen, .week-screen, .quarter-screen, .shutdown-screen, .time-report)) > :not(.month-screen, .week-screen, .quarter-screen, .shutdown-screen, .time-report) { flex: none; }
+  .canvas > :is(.month-screen, .week-screen, .quarter-screen, .shutdown-screen, .time-report) { display: flex; flex-direction: column; flex: 1 0 auto; min-width: 0; }
+  :is(.month-screen, .week-screen, .quarter-screen, .shutdown-screen) > :not(.grid) { flex: none; }
+  .canvas .grid:is(.month-layout, .week-layout, .quarter-layout, .shutdown-grid) { flex: 1 0 auto; align-items: stretch; }
+
+  /* the three lists take a row each up to 1100px, then share one; the row after them takes what is left */
+  .grid:is(.month-layout, .week-layout, .quarter-layout) { grid-template-rows: repeat(3, auto) minmax(0, 1fr); }
+
+  .quarter-agenda { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+  .quarter-weeks { height: 100%; }
+  .quarter-weeks th { height: 36px; }
+
+  .week-days-panel { display: flex; flex-direction: column; }
+  .week-days-panel .daylist { flex: 1; display: grid; grid-template-rows: auto; grid-auto-rows: 1fr; border-top: 1px solid var(--border); }
+  .week-summary { display: flex; flex-direction: column; }
+  .week-summary .notes-card { flex: 1; }
+
+  .shutdown-grid { grid-template-rows: minmax(0, 1fr); }
+  .shutdown-grid > .panel.fill { display: flex; flex-direction: column; }
+  .shutdown-grid .ritual-foot { margin-top: auto; }
+  .shutdown-summary-panels, .shutdown-summary-panels > .stack { display: flex; flex-direction: column; }
+  .shutdown-summary-panels > .stack:last-child, .shutdown-summary-panels > .stack > .panel:last-child { flex: 1; }
+}
+@media screen and (width > 1100px) {
+  .grid:is(.month-layout, .week-layout, .quarter-layout) { grid-template-rows: auto minmax(0, 1fr); }
+}
+/* three equal columns: the ritual, what is still open, what was done */
+@media screen and (width >= 1500px) {
+  .shutdown-grid > .panel.fill, .shutdown-summary-panels > .stack { grid-column: span 4; }
+  .shutdown-summary-panels { display: contents; }
+  .shutdown-grid > .day-card { order: 1; }
+}
+@media screen and (width >= 1400px) {
+  .time-report .tr-report { flex: 1 0 auto; grid-template-rows: auto auto minmax(0, 1fr); }
+}
+/* The week under its calendar: four equal columns, so that calendar, lists, days and notes are seen at once. */
+@media screen and (width >= 1500px) {
+  .canvas .grid.week-layout { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(min-content, 1fr)); }
+  .week-layout > :is(.plan-list, .week-days-panel, .week-summary) { grid-column: auto; }
+  .week-layout > :is(.plan-goals, .week-days-panel, .week-summary) { grid-row: 1 / 3; }
+  .week-layout > :is(.plan-priorities, .plan-todos) { grid-column: 2; }
+  .week-layout > .week-days-panel { grid-column: 3; }
+  .week-layout > .week-summary { grid-column: 4; }
+  /* the calendar above already names the first block of each day */
+  .week-layout .dayrow { grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 1fr)); }
+  .week-layout .dayrow .first { display: none; }
+}
+.shutdown-grid .panel > header { align-items: center; min-height: 36px; }

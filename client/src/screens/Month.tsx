@@ -222,7 +222,7 @@ export function Month({ id }: { id: string }) {
             </div>
           </section>}
 
-          {settings.views?.month?.notes !== false && <section className="panel flush month-notes" aria-labelledby="mn-h" data-anim>
+          {settings.views?.month?.notes !== false && <section className="panel flush notes-card" aria-labelledby="mn-h" data-anim>
             <header><h2 id="mn-h"><label htmlFor="m-notes">{T.monthNotes}</label></h2></header>
             {month ? <ProseArea id="m-notes" className="input" rows={5} value={month.notes} placeholder={T.monthNotesPh}
               onChange={(e) => update((m) => ({ ...m, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}

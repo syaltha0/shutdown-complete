@@ -531,7 +531,7 @@ dialog.shutdown-confirm .foot { justify-content: flex-end; margin-top: 16px; }
 }
 
 /* Day templates screen: one card, one row per template (name, blocks, weekdays) */
-.tpl-page { max-width: 900px; }
+.tpl-page { width: min(100%, 900px); margin-inline: auto; }
 .tpl-page .screen-editor { padding: 4px var(--card-pad); }
 .tpl-page .tpl-set { gap: 10px; padding: 16px 0; }
 .tpl-page .tpl-set:last-child { border-bottom: 0; }

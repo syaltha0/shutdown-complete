@@ -231,6 +231,7 @@ export function Shutdown({ date }: { date: string }) {
         {day?.shutdown.done && <DayCard date={date} day={day} settings={settings} />}
 
         <div className="stack span-5 shutdown-summary-panels">
+          <div className="stack">
           <section className="panel" aria-labelledby="open-h" ref={openPanel}>
             <header>
               <h2 id="open-h" tabIndex={-1}>{T.stillOpen}</h2>
@@ -279,17 +280,6 @@ export function Shutdown({ date }: { date: string }) {
             </section>
           )}
 
-          {day && (
-            <section className="panel" aria-labelledby="fo-h">
-              <header><h2 id="fo-h" className="focus-heading">{T.focusMetric}{dayFocus(day, settings).manual && <small className="manual-chip">{T.focusManual}</small>}</h2><a className="card-link" style={{ fontWeight: 400 }} href={date < today() ? focusLogHref(date) : '/focus'} onClick={onLinkClick}>{date < today() ? T.focusJournal : T.openFocus}</a></header>
-              {(day.focus?.sessions.length ?? 0) === 0 ? <div className="empty">{T.noSessions}</div> : (
-                <><FocusLog day={day} date={date} /><p className="focus-line num"><b>{duration(dayFocus(day, settings).minutes)}</b> · {T.focusRow(day.focus!.sessions.length, duration(dayFocus(day, settings).minutes))}</p></>
-              )}
-              {(minutesOfKind(day, 'deep') > 0 || dayFocus(day, settings).minutes > 0) && <p className="focus-plan muted num">{T.planVsActual(duration(minutesOfKind(day, 'deep')), duration(dayFocus(day, settings).minutes))}</p>}
-              <WorkLedger day={day} update={update} />
-            </section>
-          )}
-
           <section className="panel" aria-labelledby="wk-h">
             <header>
               <h2 id="wk-h">{T.leftInWeek}</h2>
@@ -301,6 +291,19 @@ export function Shutdown({ date }: { date: string }) {
               </div>
             ) : <div className="empty">{planItems(`week:${weekOf(date)}`, week).length ? T.weekAllDone : T.noWeeklyPlan}</div>}
           </section>
+          </div>
+          <div className="stack">
+          {day && (
+            <section className="panel" aria-labelledby="fo-h">
+              <header><h2 id="fo-h" className="focus-heading">{T.focusMetric}{dayFocus(day, settings).manual && <small className="manual-chip">{T.focusManual}</small>}</h2><a className="card-link" style={{ fontWeight: 400 }} href={date < today() ? focusLogHref(date) : '/focus'} onClick={onLinkClick}>{date < today() ? T.focusJournal : T.openFocus}</a></header>
+              {(day.focus?.sessions.length ?? 0) === 0 ? <div className="empty">{T.noSessions}</div> : (
+                <><FocusLog day={day} date={date} /><p className="focus-line num"><b>{duration(dayFocus(day, settings).minutes)}</b> · {T.focusRow(day.focus!.sessions.length, duration(dayFocus(day, settings).minutes))}</p></>
+              )}
+              {(minutesOfKind(day, 'deep') > 0 || dayFocus(day, settings).minutes > 0) && <p className="focus-plan muted num">{T.planVsActual(duration(minutesOfKind(day, 'deep')), duration(dayFocus(day, settings).minutes))}</p>}
+              <WorkLedger day={day} update={update} />
+            </section>
+          )}
+          </div>
         </div>
       </div>
     </div>

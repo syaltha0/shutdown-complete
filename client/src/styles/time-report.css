@@ -67,3 +67,15 @@
 @media (pointer: coarse) {
   .time-report :is(.btn, .input, .segmented button, .tr-list button) { min-height: 44px; }
 }
+
+/* a wide window: the days and the labels side by side, down to its foot */
+@media screen and (width >= 1400px) {
+  .time-report { max-width: none; }
+  .tr-breakdowns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tr-report { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tr-days { display: flex; flex-direction: column; }
+  /* drawn as tall as its card; out of the flow, so that it never holds the card open */
+  .tr-days .chart { flex: 1; min-height: 164px; }
+  .tr-days .chart > svg { position: absolute; inset: 0; }
+  .tr-report > :is(.tr-summary, .tr-breakdowns, .tr-empty) { grid-column: 1 / -1; }
+}

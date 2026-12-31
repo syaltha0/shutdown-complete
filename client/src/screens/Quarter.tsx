@@ -395,12 +395,10 @@ export function Quarter({ id }: { id: string }) {
           </table>
         </section>
 
-        <section className="panel span-4 quarter-notes" aria-labelledby="qn-h">
-          <div className="field">
-            <label id="qn-h" htmlFor="q-notes" style={{ fontSize: 16 }}>{T.strategy}</label>
+        <section className="panel flush span-4 quarter-notes notes-card" aria-labelledby="qn-h">
+            <header><h2 id="qn-h"><label htmlFor="q-notes">{T.strategy}</label></h2></header>
             {q ? <ProseArea id="q-notes" className="input" rows={8} value={q.notes} placeholder={T.strategyPh}
               onChange={(e) => update((x) => ({ ...x, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 120 }} />}
-          </div>
         </section>
       </div>
       {summaryOpen && dayDocs && <QuarterSummary id={id} today={t} docs={dayDocs} onClose={() => setSummaryOpen(false)} />}

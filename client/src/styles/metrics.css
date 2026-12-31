@@ -125,6 +125,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 2fr) minmax(0, 1fr);
     align-content: stretch;
+    align-items: stretch;
   }
   .metric-kpis { grid-column: 1 / -1; }
   .metric-kpis .kpi { padding-block: 8px; overflow-wrap: anywhere; }
@@ -144,7 +145,8 @@
     min-height: 0;
   }
   .metric-breakdown > * { min-height: 0; overflow: auto; overflow-wrap: anywhere; }
-  .metric-breakdown .empty-line { align-self: start; max-height: 100%; }
+  /* nothing to show yet is still one of the row's cards */
+  .metric-breakdown .empty-line { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
   .metric-breakdown .wd-strip, .metric-breakdown .fh-strip { margin-top: 4px; }
-  .metric-breakdown .wd-track, .metric-breakdown .fh-track { height: clamp(20px, 5dvh, 54px); }
+  .metric-breakdown .wd-track, .metric-breakdown .fh-track { height: clamp(20px, calc(16dvh - 105px), 110px); }
 }

@@ -167,8 +167,9 @@ try {
   const task = await page.locator('.check-row.grabbable .text').first().inputValue();
   await grip.scrollIntoViewIfNeeded();
   await grip.click({ trial: true });
-  const offset = (14 * 60 - 540) * 1.2;
-  const hour = page.locator(`.col.active .col-body .line.hour[style="top: ${offset}px;"]`);
+  // hour lines start at 10:00 in a day from 9:00; how tall an hour is follows the window
+  const hour = page.locator('.col.active .col-body .line.hour').nth(14 - 10);
+  const offset = await hour.evaluate((el) => parseFloat(el.style.top));
   await hour.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const target = await (await page.waitForFunction((offset) => {
     const body = document.querySelector('.col.active .col-body');

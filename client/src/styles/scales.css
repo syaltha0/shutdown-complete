@@ -19,12 +19,12 @@
 .date-add { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
 .month-cal .cal-row:last-child .cal-day:last-child { border-bottom-right-radius: var(--radius-card); }
 .month-cal .cal-row:last-child .wk { border-bottom-left-radius: var(--radius-card); }
-/* the calendar and the notes beside it: one head height, one rule under both */
-.month-layout :is(.month-cal, .month-notes) > header { align-items: center; min-height: 56px; padding: 8px var(--card-pad); margin: 0; }
+/* a plan's card and the notes beside it: one head height, one rule under both */
+:is(.month-cal, .quarter-agenda, .week-days-panel, .notes-card) > header { align-items: center; min-height: 56px; padding: 8px var(--card-pad); margin: 0; }
 .month-cal > header { flex-wrap: wrap; gap: 8px 16px; }
 .month-cal > header h2 { margin-right: auto; }
-.month-notes { display: flex; flex-direction: column; }
-.month-notes #m-notes { display: block; flex: 1; width: 100%; padding: 12px var(--card-pad) var(--card-pad); border: 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-card) var(--radius-card); background: transparent; resize: none; }
+.notes-card { display: flex; flex-direction: column; }
+.notes-card > textarea.input { display: block; flex: 1 0 auto; width: 100%; padding: 12px var(--card-pad) var(--card-pad); border: 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-card) var(--radius-card); background: transparent; resize: none; }
 .legend i.lg-shut { width: 10px; height: 10px; border-radius: 2px; background: var(--text); }
 .legend i.lg-habit { width: 16px; height: 3px; border-radius: 2px; background: var(--text); }
 .legend i.lg-date { width: 14px; height: 10px; border-radius: 2px; background: var(--raised); }
@@ -144,14 +144,12 @@
   .month-layout .cal-day-meta { display: flex; align-items: center; gap: 4px; }
 }
 @media screen and (width > 860px) {
-  /* The month reaches the foot of the window; with more to show than fits, the page grows and scrolls. */
-  .canvas:has(> .month-screen) { display: flex; flex-direction: column; min-height: 100dvh; }
-  .canvas:has(> .month-screen) > :not(.month-screen) { flex: none; }
-  .month-screen { display: flex; flex-direction: column; flex: 1 0 auto; min-width: 0; }
-  .month-layout { flex: 1 0 auto; align-items: stretch; grid-template-rows: repeat(3, auto) minmax(0, 1fr); }
+  .month-side { display: flex; flex-direction: column; }
+  .month-side .notes-card { flex: 1; }
+  .month-cal:has(+ .month-side:empty) { grid-column: 1 / -1; }
+  .month-side:empty { display: none; }
   /* equal weeks, never shorter than what their days name */
   .month-layout .cal { display: grid; grid-template-rows: 32px; grid-auto-rows: 1fr; }
-  .month-side { display: flex; flex-direction: column; }
   .month-side .month-notes { flex: 1; }
   .month-cal:has(+ .month-side:empty) { grid-column: 1 / -1; }
   .month-side:empty { display: none; }
@@ -165,9 +163,6 @@
   .month-layout .cal-chips .rem { min-width: 0; padding-inline: 4px; }
   .month-layout .cal-day .hb { left: 8px; right: 8px; bottom: 4px; }
   .month-layout .cal-day .shut { top: 11px; right: 8px; width: 7px; height: 7px; }
-}
-@media screen and (width > 1100px) {
-  .month-layout { grid-template-rows: auto minmax(0, 1fr); }
 }
 @media (pointer: coarse) {
   .month-layout .date-row .btn.icon { min-height: 44px; }

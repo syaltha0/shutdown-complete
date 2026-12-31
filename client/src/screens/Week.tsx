@@ -102,7 +102,7 @@ export function Week({ id }: { id: string }) {
 
         <section className="panel flush span-7 week-days-panel" aria-labelledby="days-h">
             <header><h2 id="days-h">{T.theDays}</h2><a className="card-link" style={{ fontWeight: 400 }} href="/metrics" onClick={onLinkClick}>{T.nav.metrics}</a></header>
-            <div className="daylist" style={{ marginTop: 8 }}>
+            <div className="daylist">
               <div className="dayrow head" aria-hidden="true">
                 <span>{T.dayCol}</span><span className="first">{T.firstBlock}</span><span className="n">{T.focusMetric}</span><span className="n">{T.tasks}</span><span className="n">{T.shutdownCol}</span>
               </div>
@@ -130,12 +130,10 @@ export function Week({ id }: { id: string }) {
           </section>
 
         <div className="stack span-5 week-summary">
-          {settings.views?.week?.notes !== false && <section className="panel" aria-labelledby="wn-h">
-            <div className="field">
-              <label id="wn-h" htmlFor="wk-notes" style={{ fontSize: 16 }}>{T.weekNotes}</label>
-              {week ? <ProseArea id="wk-notes" className="input" rows={4} value={week.notes} placeholder={T.weekNotesPh}
-                onChange={(e) => update((w) => ({ ...w, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
-            </div>
+          {settings.views?.week?.notes !== false && <section className="panel flush notes-card" aria-labelledby="wn-h">
+            <header><h2 id="wn-h"><label htmlFor="wk-notes">{T.weekNotes}</label></h2></header>
+            {week ? <ProseArea id="wk-notes" className="input" rows={4} value={week.notes} placeholder={T.weekNotesPh}
+              onChange={(e) => update((w) => ({ ...w, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
           </section>}
 
           {settings.views?.week?.seasonGoals !== false && <section className="panel" aria-labelledby="qg-h">

@@ -70,7 +70,7 @@ try {
               weeks, overflow, lang: document.documentElement.lang, theme: document.documentElement.dataset.theme,
               notes: bounds(layout.querySelector('#m-notes')).height,
               foot: innerHeight - bounds(layout).bottom, page: document.documentElement.scrollHeight - innerHeight,
-              ends: Math.abs(bounds(layout.querySelector('.month-cal')).bottom - bounds(layout.querySelector('.month-notes')).bottom),
+              ends: Math.abs(bounds(layout.querySelector('.month-cal')).bottom - bounds(layout.querySelector('.notes-card')).bottom),
             };
           });
           const m = await measure();

@@ -14,14 +14,15 @@ try {
   for (const [width, theme] of [[1440, 'light'], [1440, 'dark'], [390, 'light']]) {
     await api.put('settings', { ...settings, startHour: 9, endHour: 17, wholeDay: false, schedule: [{ ...base, id: 'drag-repeat', days: [5], since: '2026-11-20' }] });
     await api.put(key, { columns: [{ from: null, closedAt: null, blocks: [base, { ...base, repeatId: undefined, id: 'drag-b', start: 660, end: 720, label: 'Overlapping review' }] }], repeats: ['drag-repeat'], tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} } });
-    const scale = width <= 600 ? 1.5 : 1; // the distances below are for 1.2 px a minute; a phone's grid is 1.8
     const c = await browser.newContext({ timezoneId: 'Europe/Istanbul', viewport: { width, height: 1000 }, hasTouch: width === 390, isMobile: width === 390, reducedMotion: 'reduce' });
     await c.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: s.url }]);
     await c.addInitScript(t => localStorage.setItem('sc-theme', t), theme);
     const p = await c.newPage(); await p.clock.install({ time: new Date('2026-11-20T07:37:00Z') });
     await p.goto(s.url + '/day/2026-11-20');
     const a = p.locator('.col.active .block', { hasText: 'Review proposal' });
-    await a.waitFor(); await a.scrollIntoViewIfNeeded();
+    await a.waitFor(); await a.scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
+    // the distances below are for 1.2 px a minute; a phone's grid is 1.8, and a tall window stretches the hours
+    const scale = ((await a.boundingBox()).height + 2) / (base.end - base.start) / 1.2;
     const current = async () => (await api.get(key)).value.columns.at(-1).blocks.find(b => b.id === base.id);
     const saved = async (start, end) => {
       await p.waitForFunction(({ start, end }) => {

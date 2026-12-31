@@ -55,13 +55,15 @@ try {
   const strips = p.locator('.col.active .actual');
   check(await strips.count() === 2, 'today shows both logged sessions (one in a block, one with no block)');
   const r0 = 540; // the grid opens at the chosen start hour (9:00)
+  // how tall a minute is follows the window: read it off the first hour line, 10:00
+  const ppm = await p.locator('.col.active .col-body .line.hour').first().evaluate((el) => parseFloat(el.style.top)) / 60;
   const want = [{ start: 9 * 60 + 10, min: 25, label: 'Chapter draft' }, { start: 14 * 60 + 5, min: 25, label: 'Reading' }];
   const boxes = [];
   for (let i = 0; i < 2; i++) boxes.push(await strips.nth(i).boundingBox());
   boxes.sort((a, z) => a.y - z.y);
   for (let i = 0; i < 2; i++) {
-    near(boxes[i].y - body.y, (want[i].start - r0) * 1.2, 2, `strip ${i} top matches the session start`);
-    near(boxes[i].height, want[i].min * 1.2, 2, `strip ${i} length matches the session`);
+    near(boxes[i].y - body.y, (want[i].start - r0) * ppm, 2, `strip ${i} top matches the session start`);
+    near(boxes[i].height, want[i].min * ppm, 2, `strip ${i} length matches the session`);
     check(boxes[i].x + boxes[i].width >= body.x + body.width - 1 && boxes[i].width <= 7, `strip ${i} sits on the edge of the column, ${boxes[i].width}px wide`);
   }
   const color = await strips.first().evaluate((e) => getComputedStyle(e).backgroundColor);

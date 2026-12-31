@@ -31,7 +31,7 @@ function columnLayout(blocks: Block[]) {
 }
 
 export function TimeGrid({
-  day, range, pixelsPerMinute, isToday, onColumns, onOpen, onChange, shownCol, preview, events = [], buffer = 0, onEvent, focusAt = null, fitFocusAt = null, focusKey, sessions = [], drifts,
+  day, range, pixelsPerMinute, scaleRef, isToday, onColumns, onOpen, onChange, shownCol, preview, events = [], buffer = 0, onEvent, focusAt = null, fitFocusAt = null, focusKey, sessions = [], drifts,
 }: {
   /** blocks whose calendar event changed since they were made (by block id): marked, and told of when opened */
   drifts?: Map<string, 'moved' | 'gone'>;
@@ -50,6 +50,8 @@ export function TimeGrid({
   day: DayDoc;
   range: [number, number];
   pixelsPerMinute: number;
+  /** the scrolling grid, for whoever sizes the hours to it */
+  scaleRef?: (el: HTMLElement | null) => void;
   isToday: boolean;
   onColumns: (fn: (cols: Column[]) => Column[]) => void;
   onOpen: (blockId: string) => void;
@@ -68,6 +70,10 @@ export function TimeGrid({
   const focusRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const hoursRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    scaleRef?.(gridRef.current);
+    return () => scaleRef?.(null);
+  }, [scaleRef]);
   useLayoutEffect(() => {
     const grid = gridRef.current, body = bodyRef.current;
     if (fitFocusAt == null || !grid || !body) return;

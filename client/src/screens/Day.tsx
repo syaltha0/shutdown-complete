@@ -30,6 +30,7 @@ import {  settingsFocus, sourceDayTask } from '../lib/focus';
 import { CapacityNote } from '../components/CapacityNote';
 import { BlockEditor, ReviseDialog } from './BlockDialogs';
 import { usePhone } from '../components/MiniTimerPrefs';
+import { useHourScale } from '../lib/useHourScale';
 import { kindSwatch, revise, TimeGrid, undoRevision, useDayClock } from './TimeGrid';
 import { TemplatesDialog } from '../components/TemplatesDialog';
 import type { DraftReview } from '../components/ScheduleDraftDialog';
@@ -57,7 +58,7 @@ const FIT_DAY = 'screen and (width > 860px) and (min-height: 600px)';
 
 export function Day({ date }: { date: string }) {
   const T = useT();
-  const pixelsPerMinute = usePhone() ? 1.8 : 1.2;
+  const phone = usePhone();
   const { settings: defaults, update: updateSettings } = useSettings();
   const { value: day, update, status, error, retry } = useDoc<DayDoc>(`day:${date}`, emptyDay);
   const settings = daySettings(defaults, day);
@@ -93,6 +94,9 @@ export function Day({ date }: { date: string }) {
     const hour = Math.floor(now / 60) * 60;
     return hour < planStart || hour + 60 > planEnd ? hour : null;
   });
+  const r0 = Math.min(planStart, extraHour ?? Infinity);
+  const r1 = Math.max(planEnd, extraHour == null ? -Infinity : extraHour + 60);
+  const [pixelsPerMinute, scaleRef] = useHourScale(phone ? 1.8 : 1.2, r1 - r0);
   const [draftDays, setDraftDays] = useState<number[]>([]);
   const [draftEvery, setDraftEvery] = useState(1);
   const [draftUntil, setDraftUntil] = useState<string>();
@@ -184,8 +188,6 @@ export function Day({ date }: { date: string }) {
 
   const col = activeColumn(day);
   const activeIndex = day.columns.length - 1;
-  const r0 = Math.min(planStart, extraHour ?? Infinity);
-  const r1 = Math.max(planEnd, extraHour == null ? -Infinity : extraHour + 60);
   // a whole day is taller than the screen: it opens at now (today), the first block, or the usual start of the day
   const focusAt = settings.wholeDay ? (isToday ? nowMinutes() : blocks.length ? Math.min(...blocks.map((b) => b.start)) : settings.startHour * 60) : null;
   const fitFocusAt = fitDay ? (isToday ? nowMinutes() : blocks.length ? Math.min(...blocks.map((b) => b.start)) : Math.min(r1, Math.max(r0, settings.startHour * 60 + 120))) : null; // an empty day opens on the workday, not at midnight
@@ -641,7 +643,7 @@ export function Day({ date }: { date: string }) {
               {allDayEvents.map((e, k) => <span key={k} className="chip">{e.title}</span>)}
             </div>
           )}
-          <TimeGrid day={day} pixelsPerMinute={pixelsPerMinute} range={[r0, r1]} isToday={isToday} onColumns={setCols} onOpen={setOpenId} onChange={patchBlock} shownCol={shownCol}
+          <TimeGrid day={day} pixelsPerMinute={pixelsPerMinute} scaleRef={scaleRef} range={[r0, r1]} isToday={isToday} onColumns={setCols} onOpen={setOpenId} onChange={patchBlock} shownCol={shownCol}
             focusAt={focusAt} fitFocusAt={fitFocusAt} focusKey={date} sessions={actual} drifts={driftKinds}
             preview={drag?.slot ? { ...drag.slot, label: drag.item.text } : null} events={timedEvents} buffer={settings.appointmentBuffer ?? 0} onEvent={blockOutEvent} />
         </section>

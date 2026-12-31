@@ -187,13 +187,13 @@ function DailyChart({ byDay, range, day }: { byDay: ReadonlyMap<string, number>;
   if (!compact) for (let date = range.from; date <= to; date = addDays(date, 1)) dates.push(date);
   const values = dates.map((date) => (byDay.get(date) ?? 0) / 60);
   const nf = new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 });
-  return <section className="panel" aria-labelledby="tr-days">
+  return <section className="panel tr-days" aria-labelledby="tr-days">
     <h2 id="tr-days">{W.byDay}</h2>
     {compact && <p className="meta">{W.activeDays}</p>}
     <Chart label={W.byDay} deps={[dates.join(), values.join()]} draw={(el, C) => {
       const step = Math.ceil(dates.length / Math.max(1, Math.floor(el.clientWidth / 68)));
       C.bars(el, {
-        labels: dates.map(shortDate), values, height: 164, colour: themeColor('--chart-1'),
+        labels: dates.map(shortDate), values, height: Math.max(164, el.clientHeight), colour: themeColor('--chart-1'),
         format: (value: number) => W.hoursValue(nf.format(value)),
         axisFormat: (value: number) => nf.format(value),
         xAt: dates.flatMap((_, i) => i % step === 0 ? [i] : []),
