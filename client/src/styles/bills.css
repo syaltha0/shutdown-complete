@@ -19,7 +19,7 @@
 }
 .bills-summary dd {
   margin: 4px 0 0;
-  font-size: 20px;
+  font-size: clamp(15px, 14cqi, 20px);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;

@@ -315,10 +315,12 @@ dialog.overlay-surface.confirm-dialog .overlay-footer .btn { min-height: 38px; p
 
 /* Compact planner controls still need a full pointer target on narrow screens. Panels and dialogs keep their own, larger one. */
 @media (max-width: 600px) {
-  main :is(.card-link, .agenda-day h2 a, .byweek td:first-child a, .year-quarter h2 a, .month-layout .date-list a.num, .week-focus-notes a, p > a, .about > a):not(.overlay-surface *) {
+  main :is(.agenda-day h2 a, .byweek td:first-child a, .year-quarter h2 a, .month-layout .date-list a.num, .week-focus-notes a, p > a, .about > a):not(.overlay-surface *) {
     display: inline-block;
     min-block-size: 24px;
   }
+  /* these stay flex boxes: in an inline-block their chevron has no width and is gone */
+  main .card-link:not(.overlay-surface *) { min-block-size: 24px; }
   main :is(p, .about) > a { min-inline-size: 24px; }
   main :is(.goal-ifthen-toggle, .goal-ifthen-text, .goal-checkpoints summary, .week-focus-notes summary, .season-select, .day-screen button.now) {
     min-block-size: 24px;
@@ -331,3 +333,10 @@ dialog.overlay-surface.confirm-dialog .overlay-footer .btn { min-height: 38px; p
   .check-row .grip { margin-right: -4px; }
   .week-cal-dayhead a { min-block-size: 24px; }
 }
+
+/* A name can be one long word, most often a pasted address: it breaks where it must instead of pushing the page wide. */
+main :is(.title-row .sub, .title-row h1, .wr-list span, .chart-head h2, .routine-steps-line li, .hv-next, .kpi-label, .carry span,
+  .open-loop label span, .tk-pick, .cd-hero, .cd-row, .year-intention, .year-link, .goal-ifthen-text, .panel > header h2) { overflow-wrap: anywhere; min-width: 0; }
+main :is(.goal-row-notes, .goal-ifthen, .title-row > div, .year-plan, .wr-list li, .hv-summary > *, .chart-head > *, .kpi, .carry, .open-loop) { min-width: 0; max-width: 100%; }
+main .metric-controls .segmented button { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+main .tk-pick select { max-width: 100%; }

@@ -2,6 +2,7 @@ import { OverlayDialog } from '../components/OverlayDialog';
 import { useEffect, useMemo, useState } from 'react';
 import { useSettings } from '../App';
 import { addDays, clock, duration, fmtDay, getTimeFormat, nowMinutes, today } from '../lib/dates';
+import { useCalendar } from '../lib/calendar';
 import { ahead, markExam, planExam, sittingBlock, topicsLeft, type Exam } from '../lib/exam';
 import { emptyGrades, gradeCourseHref, gradeTotals, linkedAssessments } from '../lib/grades';
 import { useT } from '../lib/i18n';
@@ -11,6 +12,8 @@ import { onLinkClick } from '../lib/router';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
 import { DayChips } from '../components/TemplatesDialog';
 
+/** How far ahead the calendars are asked for at once (the server's limit is a little more). */
+const CALENDAR_DAYS = 60;
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 function LinkedExamScore({ examId }: { examId: string }) {
@@ -54,14 +57,16 @@ export function ExamPlanner({ open, exam, onClose, start }: { open: boolean; exa
   // an exam brought forward leaves sittings after its new date, which go too; what was studied before today counts as done
   const last = exam && exam.date > e.date ? exam.date : e.date;
   const { docs } = useRange<DayDoc>(`day:${exam ? addDays(today(), -180) : today()}`, `day:${valid ? last : today()}`);
+  const until = addDays(e.date, -1), far = addDays(today(), CALENDAR_DAYS);
+  const calendar = useCalendar(today(), valid && until < far ? until : far, open && valid);
   const topics = topicsText.split('\n').map((x) => x.trim()).filter(Boolean);
   const plan = useMemo(() => {
     if (!valid || !docs) return null;
     // spreading again: this exam's sittings still ahead are planned anew, the topics already studied are left out
     const clean = new Map([...docs].map(([k, d]) => [k, { ...d, columns: d.columns.map((c) => ({ ...c, blocks: c.blocks.filter((b) => !(b.examId === e.id && ahead(k.slice(4), b))) })) }]));
     const left = exam ? topicsLeft({ ...e, topics }, docs) : topics;
-    return planExam(e, left, clean, settings.schedule, T.examReviewLabel, T.examAgain, settings.exceptions);
-  }, [valid, docs, e, topicsText, settings.schedule, settings.exceptions]); // eslint-disable-line react-hooks/exhaustive-deps
+    return planExam(e, left, clean, settings.schedule, T.examReviewLabel, T.examAgain, settings.exceptions, calendar?.days);
+  }, [valid, docs, e, topicsText, settings.schedule, settings.exceptions, calendar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function save() {
     if (!plan || !valid) return;

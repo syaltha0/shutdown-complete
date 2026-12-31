@@ -4,7 +4,7 @@ import { useSettings } from '../App';
 import { TimeSelect } from '../components/TimeSelect';
 import { IconPlus, IconX } from '../components/Icons';
 import { addDays, clock, fmtDay, longDate, parseISODate, timeValue, today } from '../lib/dates';
-import { nextCountdownDate } from '../lib/countdown';
+import { lastCountdownDate, nextCountdownDate } from '../lib/countdown';
 import { useT } from '../lib/i18n';
 import { featureOn, uid, type Countdown, type CountdownKind } from '../lib/model';
 import { onLinkClick } from '../lib/router';
@@ -131,7 +131,7 @@ function Card({ row: r, lead = false, onEdit, onPrepare }: { row: Row; lead?: bo
   const hours = Math.max(0, Math.round((at - Date.now()) / 3600000));
   const soon = r.time != null && n <= 1;
   // the wait behind: since it was added, or, for a date that comes every year, since its last return
-  const prev = r.yearly ? `${Number(r.next.slice(0, 4)) - 1}${r.next.slice(4)}` : undefined;
+  const prev = r.yearly ? lastCountdownDate(r.date, r.next) : undefined;
   const since = prev && (!r.created || prev > r.created) ? prev : r.created;
   const span = since ? daysBetween(since, r.next) : 0;
   const gone = span > 0 ? Math.min(1, Math.max(0, daysBetween(since!, t) / span)) : null;

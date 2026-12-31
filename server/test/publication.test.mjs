@@ -14,12 +14,13 @@ test('RFC 5545 escaping, UTF-8 octet folding, CRLF and account timezone', () => 
   assert.ok(s.includes('DTSTART:20261113T060000Z'));
   assert.ok(s.includes('CATEGORIES:deep'));
 });
-test('only active column, inclusive date bounds and optional top-level tasks', () => {
-  const d = day([block]); d.columns.unshift({ closedAt: 600, blocks: [{ ...block, label: 'old' }] });
+test('what stood of a redrawn day, inclusive date bounds and optional top-level tasks', () => {
+  const d = day([block]); d.columns.unshift({ closedAt: 540, blocks: [{ ...block, id: 'cut', label: 'morning', start: 480, end: 570 }, { ...block, id: 'gone', label: 'old', start: 600, end: 660 }] });
   d.tasks = [{ id: 't', text: 'task', due: '2026-11-13', steps: [{ id: 's', text: 'subtask', due: '2026-11-13' }] }];
   const docs = ['2026-11-05', '2026-11-06', '2026-12-13', '2026-12-14'].map((x) => ({ key: 'day:' + x, value: d }));
   const s = plannerIcs(docs, 'Europe/Istanbul', true, now);
-  assert.equal((s.match(/BEGIN:VEVENT/g) ?? []).length, 3);
+  assert.equal((s.match(/BEGIN:VEVENT/g) ?? []).length, 5);
+  assert.ok(s.includes('SUMMARY:morning')); assert.ok(s.includes('DTEND:20261106T060000Z'), 'up to where the day was redrawn');
   assert.ok(!s.includes('SUMMARY:old')); assert.ok(!s.includes('subtask'));
   assert.ok(s.includes('DTEND;VALUE=DATE:20261114'));
   assert.ok(!plannerIcs(docs, 'Europe/Istanbul', false, now).includes('SUMMARY:task'));
@@ -139,4 +140,14 @@ test('bills and assessments require independent feed opt-ins and never appear in
   assert.doesNotMatch(off, /Rent|Calculus/);
   const busy = plannerIcs(data({ bills: true, grades: true }), 'Europe/Istanbul', false, now, { busy: true, bills: true, assessments: true, uidSecret: 'x' });
   assert.doesNotMatch(busy, /Rent|Calculus/);
+});
+
+test('only what is still to do is published, a repeating task on a day once', () => {
+  const due = '2026-11-13', repeat = { every: 1, unit: 'week' };
+  const docs = [
+    { key: 'day:2026-11-13', value: { ...day([]), tasks: [{ id: 'copy', text: 'Water', due, plannedRepeat: { id: 'water', due, doneCount: 0 } }, { id: 'ticked', text: 'Ticked', due, done: true }] } },
+    { key: 'inbox', value: { items: [{ id: 'water', text: 'Water', due, repeat }, { id: 'open', text: 'Open', due }, { id: 'done', text: 'Done', due, done: true }, { id: 'off', text: 'Called off', due, cancelled: true }, { id: 'maybe', text: 'Maybe', due, someday: true }] } },
+  ];
+  const s = plannerIcs(docs, 'Europe/Istanbul', true, now);
+  assert.deepEqual([...s.matchAll(/SUMMARY:(.*)\r/g)].map((m) => m[1]), ['Water', 'Open']);
 });

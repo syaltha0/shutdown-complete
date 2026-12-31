@@ -32,3 +32,20 @@ test('CalDAV reads a percent-encoded task name in GET and multiget', async (t) =
   assert.ok(xml.includes(`<d:href>${href}</d:href>`));
   assert.match(xml, /SUMMARY:Plan the meeting/);
 });
+
+test('a list made or renamed from an app is called what was typed there', async (t) => {
+  const db = openDb(':memory:');
+  t.after(() => db.close());
+  const user = db.users.create({ email: 'planner@example.test', name: 'Planner', password: 'unused' });
+  const app = new Hono();
+  const dav = davRoutes(app, { db, sha256, clientIp: () => 'loopback' });
+  const headers = { authorization: 'Basic ' + Buffer.from(`${user.email}:${dav.create(user.id, 'Phone')}`).toString('base64') };
+  const send = (method, name) => app.request(`/dav/calendars/${user.id}/rd/`, { method, headers, body: `<x xmlns:d="DAV:"><d:set><d:prop><d:displayname>${name}</d:displayname></d:prop></d:set></x>` });
+  const names = () => db.docs.get(user.id, 'inbox').value.lists.map((l) => l.name);
+  assert.equal((await send('MKCALENDAR', 'R&amp;D &lt;lab&gt;')).status, 201);
+  assert.deepEqual(names(), ['R&D <lab>']);
+  assert.equal((await send('PROPPATCH', '<![CDATA[Ev & bahçe]]>')).status, 207);
+  assert.deepEqual(names(), ['Ev & bahçe']);
+  assert.equal((await send('PROPPATCH', 'Caf&#233; &amp;amp;')).status, 207);
+  assert.deepEqual(names(), ['Café &amp;']);
+});

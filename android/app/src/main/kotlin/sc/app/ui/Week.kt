@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import sc.app.*
 import sc.app.R
@@ -74,7 +73,7 @@ import java.time.LocalDateTime
             days.forEachIndexed { i, d ->
                 if (i > 0) Rule()
                 val day = ui.planner.day(d)
-                val first = activeBlocks(day).firstOrNull()
+                val first = effectivePlan(day).firstOrNull()
                 val tasks = day.rows("tasks")
                 Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { ui.go("day/$d") }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.width(58.dp)) { Text(dateText(context, d, "EEE"), style = MaterialTheme.typography.titleSmall, color = if (d == ui.today) ink.hue else ink.text); Small(dateText(context, d, "dMMM")) }
@@ -135,7 +134,8 @@ import java.time.LocalDateTime
     val context = LocalContext.current
     val events by ui.repo.events.collectAsStateWithLifecycle()
     val s = ui.settings
-    val all = days.map { d -> d to activeBlocks(ui.planner.day(d)) }
+    // only what is still to come can be moved; a day behind shows what stood before it was redrawn too
+    val all = days.map { d -> d to ui.planner.day(d).let { if (d > ui.today) activeBlocks(it) else effectivePlan(it) } }
     val whole = days.any { ui.planner.day(it).bool("wholeDay") ?: s.flag("wholeDay") }
     val from = minOf(if (whole) 0 else (s.int("startHour") ?: 9) * 60, all.minOf { (_, b) -> b.minOfOrNull { it.start } ?: 1440 }) / 60 * 60
     val to = maxOf(if (whole) 1440 else (s.int("endHour") ?: 17) * 60, all.maxOf { (_, b) -> b.maxOfOrNull { it.end } ?: 0 })
@@ -226,9 +226,11 @@ import java.time.LocalDateTime
     val days = weekDays(id, ui.weekStart)
     val last = addWeeks(id, -1)
     val lastDays = weekDays(last, ui.weekStart)
+    // a week can lie in two months: both have a say in it
+    val months = listOf(days[0], days[6]).map { "month:${monthOf(it)}" }.distinct()
     LaunchedEffect(id) {
         ui.repo.need(key); ui.repo.need("week:$last"); ui.repo.need("quarter:${quarterOf(days[3])}")
-        listOf(days[0], days[6]).map(::monthOf).distinct().forEach { ui.repo.need("month:$it") }
+        months.forEach { ui.repo.need(it) }
     }
     NeedDays(ui, lastDays[0], days[6]); NeedDays(ui, days[0], days[6], events = true)
     val events by ui.repo.events.collectAsStateWithLifecycle()
@@ -270,14 +272,15 @@ import java.time.LocalDateTime
                 }
                 1 -> {
                     Muted(stringResource(R.string.w_weekPlan_lookUpBody), Modifier.padding(bottom = 10.dp))
-                    @Composable fun goals(title: Int, list: List<JsonObject>) {
+                    @Composable fun goals(title: Int, keys: List<String>) {
+                        val list = keys.flatMap { k -> planRows(k, ui.doc(k)).filter { !it.str("text").isNullOrBlank() && !it.flag("cancelled") }.map { k to it } }
                         Text(stringResource(title), Modifier.padding(top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
                         if (list.isEmpty()) Muted(stringResource(R.string.w_weekPlan_noGoals))
-                        list.forEach { Text("· " + it.str("text").orEmpty(), Modifier.padding(vertical = 2.dp), color = if (it.flag("done")) ink.muted else ink.text) }
+                        list.forEach { (k, it) -> Text("· " + it.str("text").orEmpty() + if (keys.size > 1) "  (${whereOf(context, k)})" else "", Modifier.padding(vertical = 2.dp), color = if (it.flag("done")) ink.muted else ink.text) }
                     }
-                    goals(R.string.w_weekPlan_monthGoals, ui.doc("month:${monthOf(days[0])}").rows("goals"))
-                    goals(R.string.w_weekPlan_seasonGoals, ui.doc("quarter:${quarterOf(days[3])}").rows("goals"))
-                    val dates = listOf(days[0], days[6]).map(::monthOf).distinct().flatMap { ui.doc("month:$it").rows("dates") }.filter { (it.str("date") ?: "") in days[0]..days[6] }.sortedBy { it.str("date") }
+                    goals(R.string.w_weekPlan_monthGoals, months)
+                    goals(R.string.w_weekPlan_seasonGoals, listOf("quarter:${quarterOf(days[3])}"))
+                    val dates = months.flatMap { ui.doc(it).rows("dates") }.filter { (it.str("date") ?: "") in days[0]..days[6] }.sortedBy { it.str("date") }
                     if (dates.isNotEmpty()) { Text(stringResource(R.string.w_weekPlan_datesThisWeek), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall); dates.forEach { Text("${dateText(context, it.str("date")!!, "dMMM")} · ${it.str("text")}", Modifier.padding(vertical = 2.dp)) } }
                     Text(stringResource(R.string.w_weekPlan_calendarWeek), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall)
                     if (ui.settings.rows("calendars").isEmpty() && days.all { events[it].isNullOrEmpty() }) Muted(stringResource(R.string.w_weekPlan_noCalendar))
@@ -288,6 +291,7 @@ import java.time.LocalDateTime
                     for ((list, title, add) in listOf(Triple("goals", R.string.w_mustDeliver, R.string.w_addToWeek), Triple("priorities", R.string.w_planLists_priorities, R.string.w_planLists_addPriority), Triple("todos", R.string.w_planLists_todos, R.string.w_planLists_addTodo))) {
                         Text(stringResource(title), Modifier.padding(top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
                         Checklist(ui, draft.rows(planField(key, list)), stringResource(add), { f -> change(list, f) })
+                        FromPlans(ui, months, list, items.map { it.second }) { x -> change(list) { it + x } }
                     }
                 }
                 else -> {
@@ -452,13 +456,13 @@ private fun reviewText(context: android.content.Context, ui: Ui, id: String, day
 private class AgendaDay(val said: List<String>, val own: List<JsonObject>, val listed: List<JsonObject>, val times: List<Triple<Int, Int, String>>) { val empty = said.isEmpty() && own.isEmpty() && listed.isEmpty() && times.isEmpty() }
 private fun agendaOf(ui: Ui, d: String, events: List<JsonObject>): AgendaDay {
     val day = ui.planner.day(d)
-    val blocks = activeBlocks(day)
+    val blocks = effectivePlan(day)
     // an event with a block of its own is already on the day
     val planned = blocks.mapNotNull { b -> b.child("source")?.takeIf { it.str("date") == d }?.let { "${it.str("calendar")}|${it.str("uid")}" } }.toSet()
     return AgendaDay(
         ui.doc("month:${monthOf(d)}").rows("dates").filter { it.str("date") == d }.map { it.str("text").orEmpty() } +
             (if (ui.on("exams")) ui.settings.rows("exams").filter { it.str("date") == d }.map { it.str("name").orEmpty() } else emptyList()) +
-            (if (ui.on("countdown")) ui.settings.rows("countdowns").filter { it.str("date") == d || it.flag("yearly") && it.str("date")?.drop(5) == d.drop(5) }.map { it.str("name").orEmpty() } else emptyList()),
+            (if (ui.on("countdown")) ui.settings.rows("countdowns").filter { nextCountdown(it, d) == d && it.str("date") != null }.map { it.str("name").orEmpty() } else emptyList()),
         day.rows("tasks").filter { !it.flag("cancelled") },
         if (ui.on("inbox")) ui.planner.inbox.rows("items").filter { it.str("due") == d && !it.flag("cancelled") && !plannedAmong(day.rows("tasks"), it) } else emptyList(),
         (blocks.map { Triple(it.start, it.end, it.str("label").orEmpty()) } + events.filter { !it.flag("declined") && "${it.str("cal")}|${eventId(it)}" !in planned }.map { Triple(if (it.flag("allDay")) -1 else it.start, it.end, it.str("title").orEmpty()) }).sortedBy { it.first },
@@ -472,6 +476,3 @@ private fun agendaOf(ui: Ui, d: String, events: List<JsonObject>): AgendaDay {
         Choices { days.forEach { d -> Choice(dateText(context, d, "EEEd"), false) { ui.go("day/$d") } } }
     }
 }
-
-/** How a calendar's event is known across the web client and here. */
-fun eventId(e: JsonObject): String = e.str("uid")?.ifEmpty { null } ?: JsonArray(listOf(json(e.str("title")), json(e.start), json(e.end))).toString()

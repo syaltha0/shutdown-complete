@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useSettings } from "../../App";
 import { addDays, today, displayWeekOf, displayWeekStart } from "../../lib/dates";
 import { useT } from "../../lib/i18n";
-import { activeColumn, emptyDay, type DayDoc } from "../../lib/model";
+import { effectivePlan, emptyDay, type DayDoc } from "../../lib/model";
 import { placeRepeats, plannedDays } from "../../lib/repeat";
 import { useDoc, useRange } from "../../lib/useDoc";
 import { useNow } from "../../screens/TimeGrid";
@@ -23,11 +23,11 @@ export function useOverviewData() {
     `day:${addDays(t, -90)}`,
     `day:${addDays(t, 14)}`,
   );
-  // tomorrow with its repeating blocks, opened yet or not
-  const upcoming = useMemo(() => docs && plannedDays(docs, [addDays(t, 1)], settings.schedule, settings.exceptions),
+  // the days ahead with their repeating blocks, opened yet or not
+  const upcoming = useMemo(() => docs && plannedDays(docs, Array.from({ length: 6 }, (_, i) => addDays(t, i + 1)), settings.schedule, settings.exceptions),
     [docs, t, settings.schedule, settings.exceptions]);
   const plan = day
-    ? [...activeColumn(day).blocks].sort((a, b) => a.start - b.start)
+    ? effectivePlan(day)
     : [];
   const tasks = day?.tasks.filter((x) => !x.done && x.text.trim()) ?? [];
   const docOf = (d: string) => (d === t ? day : docs?.get(`day:${d}`));

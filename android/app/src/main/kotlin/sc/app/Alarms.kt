@@ -84,7 +84,11 @@ object Alarms {
 
     private fun next(context: Context, from: LocalDateTime, to: LocalDateTime): List<Reminder> {
         val s = context.repo.state.value
-        return if (!s.available) emptyList() else reminders(from, to, s.settings, if (featureOn(s.settings, "inbox")) s.inbox else null, s::day, s::doc)
+        if (!s.available) return emptyList()
+        val plans = s.docs.asSequence().filter { it.key.startsWith("day:") }.mapNotNull { (key, entry) ->
+            entry.value?.let { key.drop(4) to it }
+        }
+        return reminders(from, to, s.settings, if (featureOn(s.settings, "inbox")) s.inbox else null, s::day, s::doc, plans)
     }
 
     /** Sets the timer's end and the next reminder, and keeps the timer's notification true. */
@@ -132,6 +136,8 @@ object Alarms {
         val now = LocalDateTime.now()
         val from = maxOf(said(context), now.minusMinutes(LATE_MIN))
         // of those due at one moment the block and the task go last, so they stand on top
+        // an alarm the system held back may come after quiet hours have begun; one put off by hand still rings
+        val quiet = Notify.quiet(context.repo.state.value)
         for (r in next(context, from, now).sortedWith(compareBy({ it.at }, { -it.kind.ordinal }))) when (r.kind) {
             Remind.AutoFocus -> context.repo.state.value.let { s -> activeBlocks(s.day(s.today)).find { it.id == r.title }?.takeIf { activeFocus(s.doc("day:${s.focusDay}")) == null }?.let { Focus.start(context.repo, it.id, it.str("label").orEmpty(), focusSettings(s.settings).int("focusMin") ?: 25, false) } }
             Remind.Break -> context.repo.state.value.let { s ->
@@ -139,10 +145,10 @@ object Alarms {
                 if (a?.str("roomId") == null) {
                     if (a != null) Focus.finish(context.repo, early = true)
                     Focus.startWith(context.repo, r.title.ifEmpty { context.getString(R.string.phase_long) }, r.end ?: 15, phase = "long")
-                    Notify.reminder(context, r)
+                    if (!quiet) Notify.reminder(context, r)
                 }
             }
-            else -> Notify.reminder(context, r)
+            else -> if (!quiet) Notify.reminder(context, r)
         }
         for (r in Later.take(context)) if (stands(context, r)) Notify.reminder(context, r)
         prefs(context).edit(commit = true) { putLong("said", ms(now)) }

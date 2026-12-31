@@ -88,6 +88,7 @@ export const tasks = {
   /** the custom repeat row reads "Every [4] [days]": the word before the number, and the unit after it */
   tkEveryLead: 'Every', tkEveryUnits: { day: (n: number) => s(n, 'day', 'days'), week: (n: number) => s(n, 'week', 'weeks'), month: (n: number) => s(n, 'month', 'months'), year: (n: number) => s(n, 'year', 'years') },
   tkUnits: { day: (n: number) => s(n, 'day', 'days'), week: (n: number) => s(n, 'week', 'weeks'), month: (n: number) => s(n, 'month', 'months'), year: (n: number) => s(n, 'year', 'years') },
+  tkMonthDayRule: (n: number, day: number) => n === 1 ? `day ${day} of every month` : `every ${n} months on day ${day}`,
   tkEvery: (n: number, unit: 'day' | 'week' | 'month' | 'year', days: string[]) => {
     const u = { day: ['day', 'days'], week: ['week', 'weeks'], month: ['month', 'months'], year: ['year', 'years'] }[unit];
     const base = n === 1 ? `every ${u[0]}` : `every ${n} ${u[1]}`;

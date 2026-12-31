@@ -306,12 +306,14 @@ Run `node tools/e2e/backup-restore.mjs` after `npm run build` for an isolated re
 
 ### Mobile reminders and offline edits
 
-Settings → Notifications → **Even when the app is closed** subscribes this device to block reminders.
+Settings → Notifications → **Even when the app is closed** subscribes this device to block and task reminders.
 Choose a reminder time too. HTTPS and browser notification permission are required; on iPhone install the app
 on the Home Screen first. The server generates and retains VAPID keys in its database, checks reminders every
-minute in the subscription's time zone and removes expired subscriptions. Push carries only an encrypted generic
-reminder signal, never block titles or schedule details. Tapping opens today's plan; delivery depends on the OS
-and push service. Active subscriptions replace in-page block notifications, while automatic focus still works.
+minute in the subscription's time zone and removes expired subscriptions. Push carries only an encrypted
+reminder signal with the block's or task's id, never its title or schedule details: the device asks your server for the
+name when the reminder arrives, and shows general words when it cannot (signed out, no connection). Tapping opens the
+day's plan or the task; delivery depends on the OS and push service. Active subscriptions replace in-page block and
+task notifications, while automatic focus still works. A task reminds at the time chosen in its details.
 Signing out unsubscribes this browser. Set `VAPID_SUBJECT` to a real contact URI before enabling push.
 
 Settings → Notifications also covers a subscribed device while the app is closed: a push when a focus session or a

@@ -490,7 +490,7 @@
     <string name="w_estimateRatio">Median time ÷ estimate</string>
     <string name="w_everyOtherWeek">Every other week</string>
     <string name="w_everyWeek">Every week</string>
-    <string name="w_examAbout">The sittings go into the free time between your blocks on the days before the exam, within the hours below; the last days are for review. Spreading again later keeps what is already behind you.</string>
+    <string name="w_examAbout">The sittings go into the free time between your blocks and calendar events on the days before the exam, within the hours below; the last days are for review. Spreading again later keeps what is already behind you.</string>
     <string name="w_examAgain">again</string>
     <string name="w_examCreate">Put it on the days</string>
     <string name="w_examDaily">Study a day</string>
@@ -2135,6 +2135,7 @@
     <plurals name="w_tkDeletedN"><item quantity="one">Deleted %1$s task</item><item quantity="other">Deleted %1$s tasks</item></plurals>
     <plurals name="w_tkDoneDeleted"><item quantity="one">Deleted %1$s completed task</item><item quantity="other">Deleted %1$s completed tasks</item></plurals>
     <plurals name="w_tkDoneTimes"><item quantity="one">done %1$s time</item><item quantity="other">done %1$s times</item></plurals>
+    <plurals name="w_tkMonthDayRule"><item quantity="one">day %2$s of every month</item><item quantity="other">every %1$s months on day %2$s</item></plurals>
     <plurals name="w_tkReopenedN"><item quantity="one">Reopened %1$s task</item><item quantity="other">Reopened %1$s tasks</item></plurals>
     <plurals name="w_tkTimeFilter_matches"><item quantity="one">%1$s matching task</item><item quantity="other">%1$s matching tasks</item></plurals>
     <plurals name="w_tplApplied"><item quantity="one">%1$s block added from the template</item><item quantity="other">%1$s blocks added from the template</item></plurals>

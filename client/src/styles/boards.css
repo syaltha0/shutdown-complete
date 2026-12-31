@@ -13,13 +13,10 @@ button.lbl[aria-pressed="true"] { opacity: 1; outline: 1.5px solid currentColor;
 
 /* ======================= the boards index ======================= */
 .kb-soon { margin-bottom: var(--gap); }
-.kb-soon .home-list li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.kb-soon .home-list li { grid-template-columns: auto minmax(0, 1fr); row-gap: 2px; }
 .kb-soon .kb-soon-title { min-width: 0; white-space: normal; text-decoration: none; }
 .kb-soon-title span, .kb-soon li small { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 600px) {
-  .kb-soon .home-list li { grid-template-columns: auto minmax(0, 1fr); }
-  .kb-soon li small { grid-column: 2; }
-}
+.kb-soon li small { grid-column: 2; } /* under the name: beside it, a long project left the name no room */
 .kb-due-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--raised); color: var(--muted); font-size: 11px; white-space: nowrap; }
 .kb-due-chip.today { background: color-mix(in srgb, var(--hue) 14%, var(--surface)); color: var(--hue); }
 .kb-due-chip.late { background: var(--pill-negative-bg); color: var(--pill-negative-ink); }
@@ -430,7 +427,7 @@ dialog.kb-board-sheet .kb-sketch-list i:nth-of-type(n+3) { display: none; }
  .kb-board:has(.kanban) .kb-proj-end > :not(:has(.kb-members-btn)) { display: none; }
  .kb-board:has(.kanban) .kb-members-btn > span:not(.kb-faces) { display: none; }
  .kb-board:has(.kanban) .kb-bar-btn { min-height: var(--control-height); }
- .kb-board:has(.kanban) .kb-bar-end { position: absolute; top: 0; right: 0; }
+ .kb-board:has(.kanban) .kb-bar-end { position: absolute; top: 8px; right: 16px; }
  .kb-bar-end .kb-bar-btn { width: 36px; padding: 0; }
  .kb-bar-end .kb-bar-btn > span { display: none; }
  .kb-mobile-project { display: block; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
@@ -466,7 +463,9 @@ dialog.kb-board-sheet .kb-sketch-list i:nth-of-type(n+3) { display: none; }
     background: var(--text);
   }
   .kb-card-sheet .checklist .check::after { grid-area: 1 / 1; }
+  .kb-card-sheet .checklist .adder { align-items: center; }
   .kb-card-sheet .checklist .adder .plus { width: 32px; }
+  .kb-card-sheet .checklist .adder .plus svg { width: 18px; height: 18px; }
 }
 
 @media screen and (width > 860px) and (min-height: 600px) {

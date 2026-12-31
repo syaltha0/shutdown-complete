@@ -1,6 +1,6 @@
 // The task lists (screens/Tasks.tsx): lists of one's own and the collections drawn from all of them, the order they
 // are shown in, and tasks that come back (every day, every 2 days, every week on chosen days, every month...).
-import { addDays, clockText, duration, fmtDay, numericDate, parseISODate, shortDate, today, weekDays, weekOf } from './dates';
+import { addDays, clockText, duration, fmtDay, parseISODate, shortDate, today, weekDays, weekOf } from './dates';
 import type { InboxDoc, Item, Recur, TaskList } from './model';
 import type { Words } from './words/en';
 
@@ -158,9 +158,14 @@ export function dayHeadings(W: Words, tasks: Item[]): Map<string, string> {
 
 /** A rule in words: "every 2 days", "every week on Mon, Thu", "every month, after it is done". */
 export function recurWords(W: Words, r: Recur): string {
-  const names = weekDays(weekOf(today())).map((d) => fmtDay(d, { weekday: 'short' }));
-  const days = r.unit === 'week' && r.days?.length ? r.days.slice().sort().map((d) => names[d]) : [];
-  return W.tkEvery(r.every, r.unit, days) + (r.after ? W.tkAfterDone : '') + (r.count ? W.tkTimes(r.count) : r.until ? W.tkUntil(shortDate(r.until)) : '');
+  const days: string[] = [];
+  if (r.unit === 'week' && r.days?.length) {
+    const week = weekDays(weekOf(today()));
+    for (const index of r.days.slice().sort()) days.push(fmtDay(week[index], { weekday: 'short' }));
+  }
+  const rule = r.unit === 'month' && r.monthDay && !r.after
+    ? W.tkMonthDayRule(r.every, r.monthDay) : W.tkEvery(r.every, r.unit, days);
+  return rule + (r.after ? W.tkAfterDone : '') + (r.count ? W.tkTimes(r.count) : r.until ? W.tkUntil(shortDate(r.until)) : '');
 }
 
 /** When it is due, short: a date (late ones flagged by the caller). */
@@ -170,7 +175,8 @@ export const dueShort = (d: string) => shortDate(d);
 export function taskDraftDetails(W: Words, task: Partial<Item>, lists: TaskList[], missing: string[] = [], defaultList?: string, prefix?: string): string[] {
   const schedule: string[] = [], details: string[] = [];
   if (task.due) {
-    const day = task.due.slice(0, 4) === today().slice(0, 4) ? shortDate(task.due) : numericDate(task.due);
+    // with its weekday, to see that "friday" was read as the one that was meant
+    const day = fmtDay(task.due, { weekday: 'short', day: 'numeric', month: 'short', ...(task.due.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }) });
     schedule.push(task.dueTime ? day + ' ' + clockText(task.dueTime) : day);
   }
   if (task.estimate) schedule.push(duration(task.estimate));

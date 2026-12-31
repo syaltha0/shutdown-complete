@@ -111,8 +111,9 @@
   .metrics-screen .metric-breakdown, .metrics-screen .metric-breakdown > * { order: 3; }
 }
 
-/* one window where it is tall enough to show the cards whole; a shorter one scrolls the page, not the cards */
-@media screen and (width > 860px) and (min-height: 940px) {
+/* one window where it is tall and wide enough to show the cards whole (four small ones in a row); any other scrolls the
+   page, not the cards */
+@media screen and (width >= 1180px) and (min-height: 940px) {
   .metrics-screen { display: flex; flex-direction: column; height: calc(100dvh - 52px); }
   .metrics-screen > .metric-title { flex: none; margin-bottom: 12px; }
   .metric-title .today-entry { margin-top: 4px; min-height: 0; padding-block: 4px; }

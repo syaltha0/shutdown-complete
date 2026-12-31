@@ -47,7 +47,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -234,7 +237,7 @@ val floatEdge: androidx.compose.foundation.BorderStroke? @Composable get() = if 
 }
 
 @Composable fun Choice(label: String, selected: Boolean, onClick: () -> Unit) = FilterChip(
-    selected, onClick, { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }, Modifier.heightIn(min = 40.dp).widthIn(max = 260.dp), shape = CircleShape,
+    selected, onClick, { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }, Modifier.inSight(selected).heightIn(min = 40.dp).widthIn(max = 260.dp), shape = CircleShape,
     colors = FilterChipDefaults.filterChipColors(containerColor = ink.raised, labelColor = ink.text, selectedContainerColor = ink.primary, selectedLabelColor = ink.onPrimary), border = null,
 )
 
@@ -242,9 +245,28 @@ val floatEdge: androidx.compose.foundation.BorderStroke? @Composable get() = if 
 @Composable fun Choices(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() -> Unit) =
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
 
-/** Chips that run off to the side instead of wrapping. */
-@Composable fun ChipRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) =
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+private val LocalChips = staticCompositionLocalOf<ScrollState?> { null }
+/** Chips that run off to the side instead of wrapping. The row begins where the chosen one can be seen. */
+@Composable fun ChipRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val scroll = rememberScrollState()
+    CompositionLocalProvider(LocalChips provides scroll) {
+        Row(modifier.fillMaxWidth().horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+@Composable private fun Modifier.inSight(selected: Boolean): Modifier {
+    val row = LocalChips.current ?: return this
+    // only the one that is chosen as the row appears: a tap must not move the row under the finger
+    val waiting = remember { booleanArrayOf(selected) }
+    val scope = rememberCoroutineScope()
+    val next = with(LocalDensity.current) { 32.dp.toPx() }
+    return if (!waiting[0]) this else onPlaced { at ->
+        val end = at.positionInParent().x + at.size.width
+        if (waiting[0] && row.viewportSize > 0) {
+            waiting[0] = false
+            if (end > row.viewportSize) scope.launch { row.scrollTo((end - row.viewportSize + next).toInt().coerceAtMost(row.maxValue)) }
+        }
+    }
+}
 
 /** Weekdays to choose from, in the order the week is shown; Monday = 0. */
 @Composable fun DayChips(ui: Ui, days: List<Int>, onChange: (List<Int>) -> Unit) {

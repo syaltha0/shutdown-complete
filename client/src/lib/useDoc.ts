@@ -440,6 +440,10 @@ export async function updateKey<T>(key: string, fallback: () => T, fn: (v: T) =>
   try {
     if (!e.loaded) await load(key);
     if (!isActiveAccount(owner)) return;
+    // a document this browser never saw (opened first without a connection) is edited as an empty one: that is what the
+    // edit is measured against when the server turns out to have it, so the two are joined
+    if (!e.loaded && !e.base && e.value == null) e.base = { value: fallback(), version: e.version };
+    e.loaded = true; // what is written shows at once, as it does after a reload
     const current = (e.value as T | null) ?? fallback();
     const next = fn(current);
     if (field && same((current as Record<string, unknown>)[field], (next as Record<string, unknown>)[field])) return;

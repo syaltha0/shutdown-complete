@@ -3,6 +3,7 @@ export interface RecurRule { every: number; unit: 'day' | 'week' | 'month' | 'ye
 interface Rollable { repeat?: RecurRule; due?: string; start?: string; steps?: { id: string; text: string; done: boolean }[]; doneCount?: number }
 export function todayIso(): string;
 export function addDaysIso(s: string, n: number): string;
+export function addMonthsKeep(s: string, n: number, keep?: number): string;
 export function weekdayOf(s: string): number;
 export function nextDate(r: RecurRule, from: string): string;
 export function onRuleDay(r: RecurRule, s: string): string;

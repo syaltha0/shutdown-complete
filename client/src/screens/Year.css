@@ -84,7 +84,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
 }
-.year-quarter-strip { padding: 10px var(--card-pad-fit); border-bottom: 1px solid var(--rule); }
+/* the summary of all four stays in sight while the quarters scroll under it */
+.year-quarter-strip { position: sticky; top: 0; z-index: 1; padding: 10px var(--card-pad-fit); border-bottom: 1px solid var(--rule); border-radius: var(--radius-card) var(--radius-card) 0 0; background: var(--surface); }
 .year-quarter-strip h2 { font-size: var(--fs-section); font-weight: 500; }
 .year-quarter-strip > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 3px; gap: 4px; }
 .year-quarter-strip a { padding-block: 2px; font-size: 12px; }
@@ -118,6 +119,7 @@
   .year-scroll, .year-date-readout { display: none; }
   .year-section-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; font-size: 13px; }
   .year-section-links .card-link { min-block-size: 44px; text-decoration: none; }
+  .year-section-links .card-link::after { display: none; } /* they jump within the page */
   .year-mobile-months { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); gap: 8px; margin-top: 8px; }
   .year-mobile-month { display: block; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-card); text-decoration: none; color: inherit; }
   .year-mobile-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 6px; }

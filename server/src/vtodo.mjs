@@ -142,7 +142,7 @@ export function parseTodo(ics, tz) {
       case 'PERCENT-COMPLETE': t.percent = Math.max(0, Math.min(100, Number(v) || 0)) || undefined; break;
       case 'STATUS': t.status = v.toUpperCase(); break;
       case 'COMPLETED': t.completed = day(v, zone); break;
-      case 'CATEGORIES': t.categories.push(...v.split(/(?<!\\),/).map((x) => unescape(x).trim()).filter(Boolean)); break;
+      case 'CATEGORIES': t.categories.push(...(v.match(/(?:\\.|[^,\\])+/g) ?? []).map((x) => unescape(x).trim()).filter(Boolean)); break;
       case 'CREATED': t.created = /^\d{8}T\d{6}/.test(v) ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}T${v.slice(9, 11)}:${v.slice(11, 13)}:${v.slice(13, 15)}Z` : undefined; break;
       case 'RELATED-TO': {
         const rel = l.params.RELTYPE?.toUpperCase();
@@ -378,6 +378,9 @@ export function findUid(doc, uid) {
   return null;
 }
 
+/** What a task can hold and a step cannot. */
+const BEYOND_STEP = ['due', 'start', 'notes', 'steps', 'priority', 'tags', 'repeat', 'estimate', 'spent', 'location', 'url', 'waiting', 'someday', 'review', 'pinned', 'after', 'cancelled'];
+
 /**
  * A calendar object written into a list: a new task or subtask, or a change to one. A repeating task sent back as
  * completed by an app that does not roll it on itself comes back on its next date instead. Returns the new document
@@ -386,13 +389,21 @@ export function findUid(doc, uid) {
 export function upsert(doc, list, name, ics, today, tz) {
   const v = parseTodo(ics, tz);
   if (!v) return { doc, error: 'no-vtodo' };
-  const items = [...(doc.items ?? [])];
+  let items = [...(doc.items ?? [])];
   const at = findUid(doc, v.uid);
   const href = name === `${v.uid}.ics` ? undefined : name;
   // a subtask: its own object, pointing at a task of this list
-  const parent = v.parent && items.find((x) => x.id === v.parent && listOf(x) === list);
-  if (parent || at?.step) {
-    const owner = at?.step ? at.task : parent;
+  const parent = v.parent && v.parent !== v.uid && items.find((x) => x.id === v.parent && listOf(x) === list);
+  // A task put under another one becomes its step, unless it holds what a step has no place for: then it goes on as a
+  // task here, still pointing at the other in its object.
+  const owner = at?.task && !at.step && BEYOND_STEP.some((k) => (Array.isArray(at.task[k]) ? at.task[k].length : at.task[k])) ? null
+    // one whose task is not (or not yet) in this list stays where it is
+    : parent || (at?.step && v.parent ? at.task : null);
+  // it leaves where it was: another task, or the top of the list
+  if (at && (at.step ? owner?.id !== at.task.id : owner)) {
+    items = at.step ? items.map((x) => (x.id === at.task.id ? { ...x, steps: x.steps.filter((s) => s.id !== v.uid) } : x)) : items.filter((x) => x.id !== v.uid);
+  }
+  if (owner) {
     const done = v.status || v.completed ? v.done : at?.step?.done ?? v.done;
     const step = { id: v.uid, text: v.text ?? '', done, ...(href ? { href } : {}) };
     step.davRaw = ics;
@@ -401,9 +412,9 @@ export function upsert(doc, list, name, ics, today, tz) {
     const steps = owner.steps?.some((s) => s.id === v.uid) ? owner.steps.map((s) => (s.id === v.uid ? step : s)) : [...(owner.steps ?? []), step];
     return { doc: { ...doc, items: items.map((x) => (x.id === owner.id ? { ...x, steps } : x)) } };
   }
-  const old = at?.task;
+  const old = at?.step ? null : at?.task;
   const hasStatus = v.status || v.completed;
-  const done = hasStatus ? v.done : old?.done ?? v.done;
+  const done = hasStatus ? v.done : (at?.step ?? old)?.done ?? v.done;
   const repeat = v.repeat && v.repeatAfter === undefined && old?.repeat?.after ? { ...v.repeat, after: true } : v.repeat;
   let t = {
     ...(old ?? {}),

@@ -146,7 +146,7 @@ private fun hides(o: JsonObject, part: String) = part in o.strings("hide")
 @Composable private fun Strip(ui: Ui, o: JsonObject) {
     val context = LocalContext.current
     val day = ui.planner.day(ui.today)
-    val blocks = activeBlocks(day)
+    val blocks = effectivePlan(day)
     val now = rememberMinute(ui.today)
     val hours = Hours(ui.settings, day)
     val (from, to) = when (o.str("view")) { "day" -> 0 to 1440; "now" -> maxOf(0, now / 60 * 60 - 120) to minOf(1440, now / 60 * 60 + 240); else -> hours.from to hours.to }
@@ -178,7 +178,7 @@ private fun hides(o: JsonObject, part: String) = part in o.strings("hide")
     val today = ui.today
     val day = ui.planner.day(today)
     val own = day.rows("tasks").filter { !it.flag("cancelled") }
-    val listed = if (ui.on("inbox") && !hides(o, "inbox")) ui.planner.inbox.rows("items").let { l -> l.filter { inView(it, "today", l, today) } } else emptyList()
+    val listed = if (ui.on("inbox") && !hides(o, "inbox")) ui.planner.inbox.rows("items").let { l -> l.filter { inView(it, "today", l, today) && !plannedAmong(day.rows("tasks"), it) } } else emptyList()
     val open = own.filter { !it.flag("done") }
     val done = own.size - open.size
     Card(title = stringResource(R.string.w_bento_today), trailing = if (own.isEmpty()) null else "$done/${own.size}") {
@@ -192,7 +192,7 @@ private fun hides(o: JsonObject, part: String) = part in o.strings("hide")
         if (ui.on("grades") && !hides(o, "grades")) ui.doc("courses").rows("courses").filter { !it.flag("archived") }.flatMap { c -> c.rows("parts").filter { it.num("score") == null && (it.str("date") ?: "9") < today && it.str("date")!! >= addDays(today, -14) }.map { c to it } }.take(3).forEach { (c, p) -> Line("${c.str("name")} · ${p.str("name")}", stringResource(R.string.w_homeOptions_todayParts_grades), onClick = { ui.go("grades/${c.id}") }) }
         if (!hides(o, "metrics")) ui.settings.rows("metrics").count { !it.flag("archived") && !isHabit(it) && day.child("metrics")?.get(it.id) == null }.let { if (it > 0) Line(pluralStringResource(R.plurals.w_bento_openMetrics, it, it), icon = Icons.Metrics, onClick = { ui.go("metrics") }) }
         if (!hides(o, "shutdown")) Line(stringResource(if (closed(day)) R.string.w_shutdownComplete else R.string.w_bento_streakRun), icon = Icons.Power, onClick = { ui.go("shutdown") })
-        Adder(stringResource(R.string.w_overviewTasksAdd)) { line -> val p = parseTask(line, emptyList(), today); ui.repo.editDay(today) { d -> d.with("tasks" to d.rows("tasks") + obj("id" to uid(), "text" to (p.str("text") ?: line), "done" to false, "estimate" to p.int("estimate"), "tags" to p["tags"])) } }
+        Adder(stringResource(R.string.w_overviewTasksAdd)) { line -> val p = parseTask(line, emptyList(), today, dates = false); ui.repo.editDay(today) { d -> d.with("tasks" to d.rows("tasks") + obj("id" to uid(), "text" to (p.str("text") ?: line), "done" to false, "estimate" to p.int("estimate"), "tags" to p["tags"])) } }
     }
 }
 
@@ -240,6 +240,8 @@ private fun hides(o: JsonObject, part: String) = part in o.strings("hide")
     val today = ui.today
     val done = { d: String -> closed(ui.planner.doc("day:$d")) }
     val run = generateSequence(if (done(today)) today else addDays(today, -1)) { addDays(it, -1) }.takeWhile(done).count()
+    // the phone keeps a month at first: a run as long as that may have begun earlier
+    if (run >= 28) NeedDays(ui, addDays(today, -400), today)
     Card(Modifier.fillMaxHeight(), title = stringResource(R.string.w_streak), onClick = { ui.go("shutdown") }) {
         Row(verticalAlignment = Alignment.Bottom) { Text(run.toString(), style = MaterialTheme.typography.displaySmall); Muted(stringResource(R.string.w_bento_streakUnit), Modifier.padding(start = 6.dp, bottom = 6.dp)) }
         Spacer(Modifier.height(8.dp))

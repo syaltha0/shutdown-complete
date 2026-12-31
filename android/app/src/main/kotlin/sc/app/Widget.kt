@@ -59,7 +59,7 @@ internal fun open(context: Context, screen: String): Action = actionStartActivit
 
 /** What is still to do today, with the document each task lives in. */
 fun todaysTasks(planner: Planner): List<Pair<JsonObject, String>> = planner.day(planner.today).rows("tasks").filter(::isActive).map { it to "day" } +
-    planner.inbox.rows("items").filter { featureOn(planner.settings, "inbox") && inView(it, "today", planner.inbox.rows("items"), planner.today) }.map { it to "inbox" }
+    planner.inbox.rows("items").filter { featureOn(planner.settings, "inbox") && inView(it, "today", planner.inbox.rows("items"), planner.today) && !plannedAmong(planner.day(planner.today).rows("tasks"), it) }.map { it to "inbox" }
 
 /** Today at a glance: what is on, what comes next, and the tasks, ticked in place. */
 class PlanWidget : GlanceAppWidget() {

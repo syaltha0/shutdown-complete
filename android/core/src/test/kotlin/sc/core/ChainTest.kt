@@ -1,5 +1,6 @@
 package sc.core
 
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -70,6 +71,27 @@ class ChainTest {
         assertNull(checkinGoals(listOf(goal), mapOf("g" to "keep"), emptyMap(), "2027-Q1").single().child("up"))
     }
 
+    @Test fun aRepeatingTaskGoesBackToTheListsWithoutASecondOne() {
+        val own = obj("id" to "water", "text" to "Water", "done" to false, "due" to "2026-12-22", "repeat" to obj("every" to 3, "unit" to "day"), "doneCount" to 2)
+        val copy = forDay(own).with("id" to "copy")
+        val inbox = obj("items" to listOf(own))
+        fun after(shaped: JsonObject, how: String?) = intoLists(inbox, copy, shaped, how, "2026-12-22").rows("items").single()
+        assertEquals(own, receiveListed(inbox, copy, "2026-12-22").rows("items").single())
+        assertEquals(true, after(copy, "someday").flag("someday"))
+        assertEquals("2026-12-25" to 2, after(copy, "drop").let { it.str("due") to it.int("doneCount") })
+        assertEquals("2026-12-30", after(copy.with("due" to "2026-12-30"), null).str("due"))
+        val gone = settle(inbox, emptyList(), listOf(copy, obj("id" to "p", "text" to "P", "done" to false)), "2026-12-22", "now")
+        assertEquals(listOf("2026-12-25") to listOf("p"), gone.rows("items").map { it.str("due") } to gone.rows("trash").map { it.child("item")!!.id })
+        assertEquals(inbox, outOfLists(intoLists(inbox, copy, copy, "drop", "2026-12-22"), copy, own))
+        assertEquals(listOf("copy"), intoLists(obj("items" to emptyList<Any>()), copy, copy, "list", "2026-12-22").rows("items").map { it.id })
+    }
+
+    @Test fun aGoalSettledAtTheCheckInIsNotOfferedAgain() {
+        fun goal(id: String, vararg more: Pair<String, Any?>) = obj("id" to id, "text" to id, "done" to false, *more)
+        val quarter = obj("goals" to listOf(goal("open"), goal("kept"), goal("off", "cancelled" to true), goal("gone")), "checkin" to obj("choices" to obj("kept" to "keep")), "carried" to obj("gone" to "2027-Q1"))
+        assertEquals(listOf("open"), carriable(quarter).map { it.id })
+    }
+
     @Test fun searchFindsTurkishNames() {
         assertTrue(holds("İngilizce çalış", "ing"))
         assertTrue(holds("Işık", "isik"))
@@ -81,6 +103,10 @@ class ChainTest {
         fun day(label: String) = emptyDay().with("columns" to listOf(obj("from" to null, "closedAt" to null, "blocks" to listOf(newBlock(600, 660, label).with("examId" to "x")))))
         val days = listOf("2027-01-11" to day("Limits (part 1) (again)"), "2027-01-12" to day("Series, sums"), "2027-01-20" to day("Integrals"))
         assertEquals(listOf("Integrals"), topicsLeft(exam, "2027-01-13", 540, days))
+        // studied in the morning of a day that was redrawn at noon; the sitting the redraw cut short is not
+        val redrawn = emptyDay().with("columns" to listOf(obj("from" to null, "closedAt" to 720, "blocks" to listOf(newBlock(540, 600, "Integrals").with("examId" to "x"), newBlock(690, 750, "Series, sums").with("examId" to "x"))), obj("from" to 720, "closedAt" to null, "blocks" to emptyList<Any>())))
+        assertEquals(listOf("Limits (part 1)", "Series, sums"), topicsLeft(exam, "2027-01-13", 540, listOf("2027-01-12" to redrawn)))
+        assertEquals(listOf("Integrals" to 60, "Series, sums" to 30), report(listOf("2027-01-12" to redrawn), "2027-01-13", 540).rows.map { it.block.str("label") to it.minutes })
     }
 
     @Test fun aCalendarsAppointmentKeepsItsHourWhenTheRestIsPushed() {

@@ -68,3 +68,15 @@ export function useUndoOffer() {
 
 /** Puts an item back at the place it had in a list (or at the end, if the list got shorter). */
 export const insertAt = <T,>(list: T[], at: number, item: T) => [...list.slice(0, at), item, ...list.slice(at)];
+
+/** Puts rows back as they were, each after the row it stood behind; what was added or changed meanwhile stays. */
+export function backInPlace<X extends { id: string }>(now: X[], before: X[], ids: ReadonlySet<string>): X[] {
+  const out = now.filter((x) => !ids.has(x.id));
+  before.forEach((x, i) => {
+    if (!ids.has(x.id)) return;
+    let at = 0;
+    for (let k = i - 1; k >= 0 && !at; k--) at = out.findIndex((y) => y.id === before[k].id) + 1;
+    out.splice(at, 0, x);
+  });
+  return out;
+}

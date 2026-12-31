@@ -86,8 +86,12 @@ fun goalProgress(goalKey: String, goalId: String, weeks: List<String>, currentWe
     return GoalProgress(linked.count { it.flag("done") }, linked.size, week, maxOf(1, weeks.size))
 }
 
-/** Goals of a quarter left open, offered once to the next year. */
-fun carriable(doc: Doc?): List<JsonObject> = doc?.rows("goals").orEmpty().filter { !it.flag("done") && !it.str("text").isNullOrBlank() && doc?.child("carried")?.str(it.id) == null }
+/** Goals of a quarter left open, offered once to the next year. One settled at the check-in (kept, changed or dropped) is not asked about again. */
+fun carriable(doc: Doc?): List<JsonObject> = doc?.rows("goals").orEmpty().filter {
+    !it.flag("done") && !it.flag("cancelled") && !it.str("text").isNullOrBlank() && doc?.child("carried")?.str(it.id) == null && doc?.child("checkin")?.child("choices")?.str(it.id) == null
+}
+/** A goal as it goes on in a later quarter: with its if-then plan and open steps; the checkpoints were for the one that ends. */
+fun intoQuarter(goal: JsonObject, quarter: String): JsonObject = carriedInto(goal, listOf("year:${quarter.take(4)}")).with("checkpoints" to null)
 
 fun markCarried(doc: Doc, went: Map<String, String?>): Doc = doc.with("carried" to (doc.child("carried") ?: obj()).patch(went))
 
@@ -95,8 +99,7 @@ fun markCarried(doc: Doc, went: Map<String, String?>): Doc = doc.with("carried" 
 fun checkinGoals(goals: List<JsonObject>, choices: Map<String, String>, steps: Map<String, String>, next: String): List<JsonObject> = goals.mapNotNull { g ->
     val step = steps[g.id]?.trim().orEmpty()
     when (choices[g.id]) {
-        // kept, it goes on with its if-then plan and open steps; the checkpoints were for the quarter that ends
-        "keep" -> carriedInto(g, listOf("year:${next.take(4)}")).let { k -> k.with("checkpoints" to null, "steps" to if (step.isEmpty()) k["steps"] else k.rows("steps") + obj("id" to uid(), "text" to step, "done" to false)) }
+        "keep" -> intoQuarter(g, next).let { k -> k.with("steps" to if (step.isEmpty()) k["steps"] else k.rows("steps") + obj("id" to uid(), "text" to step, "done" to false)) }
         "change" -> obj("id" to uid(), "text" to step.ifEmpty { g.str("text").orEmpty() }, "done" to false)
         else -> null
     }

@@ -1,4 +1,5 @@
-﻿import type { DayDoc, InboxDoc, Item, Settings, WeekDoc, MonthDoc } from './model';
+﻿import type { DayDoc, InboxDoc, Item, Recur, Settings, WeekDoc, MonthDoc } from './model';
+import { stoodBlocks } from '../../../server/src/repeat.mjs';
 import type { Words } from './words/en';
 type ExportDoc = { key: string; value: unknown };
 const time = (n: number) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
@@ -21,7 +22,7 @@ export function exportText(docs: ExportDoc[], format: 'markdown' | 'blocks' | 'm
     if (key.startsWith('day:')) {
       const d = value as DayDoc, date = key.slice(4);
       out.push(`## ${date}`, '');
-      for (const b of d.columns?.findLast((c) => c.closedAt == null)?.blocks ?? []) {
+      for (const b of stoodBlocks(d)) {
         blocks.push([date, time(b.start), time(b.end), b.kind, b.label, b.subject]);
         out.push(`- ${time(b.start)}–${time(b.end)} ${md(b.label)} (${b.kind})${b.subject ? ' — ' + md(b.subject) : ''}`);
         if (b.note) out.push(`  ${md(b.note)}`);
@@ -144,6 +145,13 @@ export function billsCsv(doc: { currency?: string; items?: { name?: string; amou
 
 /** One task list as a TickTick-style CSV: the columns TickTick's own export has, so the file can go back into TickTick
  * or into this planner's importer (Tasks → Import → TickTick). Steps go into the content as a check list. */
+/** A repeat as TickTick writes it. */
+function ruleText(r: Recur | undefined) {
+  if (!r) return '';
+  const freq = { day: 'DAILY', week: 'WEEKLY', month: 'MONTHLY', year: 'YEARLY' }[r.unit];
+  return [`RRULE:FREQ=${freq}`, `INTERVAL=${Math.max(1, r.every || 1)}`, ...(r.unit === 'week' && r.days?.length ? [`BYDAY=${r.days.map((d) => ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'][d]).join(',')}`] : []),
+    ...(r.unit === 'month' && r.monthDay ? [`BYMONTHDAY=${r.monthDay}`] : []), ...(r.count ? [`COUNT=${r.count}`] : r.until ? [`UNTIL=${r.until.replaceAll('-', '')}`] : [])].join(';');
+}
 export function tasksCsv(items: readonly Item[], listName: string) {
   const header = ['Folder Name', 'List Name', 'Title', 'Kind', 'Tags', 'Content', 'Is Check list', 'Start Date', 'Due Date', 'Reminder', 'Repeat', 'Priority', 'Status', 'Created Time', 'Completed Time', 'Order', 'Timezone', 'Is All Day', 'Is Floating', 'Column Name', 'Column Order', 'View Mode', 'taskId', 'parentId'];
   const priority = (p?: number) => p == null ? '0' : p <= 4 ? '5' : p <= 6 ? '3' : '1';
@@ -152,7 +160,7 @@ export function tasksCsv(items: readonly Item[], listName: string) {
   const rows = items.map((t, i) => [
     '', listName, t.text, 'TEXT', (t.tags ?? []).join(','),
     [t.notes ?? '', ...(t.steps ?? []).map((s) => `${s.done ? '[x]' : '[ ]'} ${s.text}`)].filter(Boolean).join('\n'),
-    'N', when(t.start), when(t.due, t.dueTime), '', '', priority(t.priority),
+    'N', when(t.start), when(t.due, t.dueTime), t.remind != null && t.dueTime ? `TRIGGER:${t.remind ? `-PT${t.remind}M` : 'PT0S'}` : '', ruleText(t.repeat), priority(t.priority),
     t.cancelled ? '-1' : t.done ? '2' : '0', '', '', String(i), zone, t.dueTime ? 'false' : 'true', 'false', '', '', 'list', t.id, '',
   ]);
   return csv([header, ...rows]);

@@ -16,6 +16,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Android: eight buttons for the Quick Settings panel, widgets for habits and the
   focus timer, more shortcuts on the app's icon, tasks added by voice, and Do Not
   Disturb while a focus session runs.
+- Quick add understands monthly dates and yearly repeats on the web and Android.
+  Try "Rent every month on the 31st" or "Insurance every year on Jan 5".
+  A short month uses its last day without changing the chosen day for later months.
+- Importing from TickTick brings a task's repeat, start and reminder along, and from
+  Todoist the dates and repeats written in words ("every monday at 9am"). What the
+  planner has no words for stays in the notes.
+- A repeat on several weekdays in quick add: "every monday and thursday gym", "her salı,
+  perşembe 08.30 ders", "every weekday", "hafta içi her gün", "every weekend". In the
+  app too.
+- Quick add understands dates in words at the end of an entry, in English and Turkish:
+  "Report Friday 5pm", "Rent 5 Jan", "Call in 3 days", "Ödev cumaya kadar", "Toplantı
+  haftaya cuma", and times written with a dot ("yarın 14.30"). In the app too.
 - "I started earlier" on a running focus timer, for one you forgot to start: the
   time gone by is counted and the session is logged from then, never into the one
   before it.
@@ -84,6 +96,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Planning the week shows the goals, priorities and to-dos of the month (of both months,
+  when the week lies in two) and lets you take them into the week with one press, as the
+  week itself does. In the app too.
+- A monthly repeat says which day of the month it comes on ("day 31 of every month"), so
+  the last day of February is not taken for it. In the app too.
+- Android: a row of choices begins where the chosen one can be seen.
+- The reading shown under a task as you write it names the weekday of its date.
+- Study for an exam is spread around the events of linked calendars too, not only around
+  the day's blocks. In the app too.
+- A block reminder on a subscribed device names the block and its hours. The device asks
+  your own server for the name, so it still never goes through a push service.
 - A linked Nextcloud is synced every 15 minutes in the background instead of every 5.
   A change made here is still sent within seconds.
 - Task lists synced with other apps are sent to the browser and the phone without the
@@ -121,6 +144,122 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   The agenda and the day templates stand in the middle, and settings use the whole width.
 - Android: the focus room stays in full screen; a swipe from the edge or the
   notification panel no longer leaves the status bar in it.
+- What is written without a connection on a page this browser had never loaded shows at once
+  and joins what the server has. It was hidden until a reload, then waited behind "Your
+  changes were kept" as if two devices had clashed.
+- Undoing a deleted list, or several tasks changed at once, puts the tasks back where they
+  stood instead of at the end.
+- In the Android app a shutdown streak longer than a month is counted whole on a phone that
+  was just set up.
+- A drafted schedule and the day's openings offer a repeating task that is on the day once,
+  not a second time from the lists. In the app too.
+- A name that is one long word, such as a pasted address, breaks into lines instead of
+  pushing Metrics, the review, the year and other pages wider than the window.
+- A repeating task planned twice for the same day is put there once. In the app too.
+- A repeating task that was put on a day and is given back to the lists, laid aside, let go
+  or put off at the shutdown or the next morning no longer leaves a second, plain task in
+  the lists. Letting one go moves it to its next date without counting it as done. In the
+  app too.
+- Scrolling the page while a number field is selected no longer turns the number up or down.
+- Looking at today's figure on Metrics no longer changes it: leaving the box turned 10,000
+  steps into 10, and 1.25 into 1.3. Numbers may be typed with their thousands apart
+  ("10.000" in Turkish, "10,000" in English), bills in either way. In the app too.
+- A repeating task that is already on the day stands once in the Android widget and on the
+  app's Overview, and is not counted again among what waits in the inbox.
+- In the Android app a repeating task ticked on a day shows its next date in the lists at
+  once, and the other plans that hold the same to-do follow a tick at once, not after up
+  to a minute.
+- On a short window the Year page opens its quarters at the one under way, with the
+  summary of all four kept in sight. In December the fourth was out of view.
+- Goals settled at a quarter's check-in are not offered once more to the new year, and
+  goals carried into it keep their if-then plan and open steps. In the app too.
+- A habit or metric that was put away no longer stands among the shutdown's figures, in
+  the month's habit bars or in what is still open today.
+- Importing from Todoist or TickTick puts the tasks of their Inbox into the inbox instead
+  of a second list of that name, and steps in a list exported here come back as steps.
+  In the app too.
+- A move between lists that the connection cut off half way leaves no second copy of the
+  task in Nextcloud.
+- The published calendar shows only tasks still to be done, and a repeating task that is
+  on a day once.
+- The week in review and its e-mail count a repeating task ticked on a day's plan once,
+  leave called off tasks out, and no longer list habits that were put away long ago.
+- A list named or renamed in a task app keeps characters such as & in its name, and a
+  Nextcloud task whose address holds a # or % is updated where it is.
+- A task put under another one in Nextcloud or a phone's task app becomes its step
+  instead of standing there twice, and a step taken out again is a task. One with a
+  date, notes or steps of its own stays a task here.
+- With a Nextcloud linked, a task moved to another list stays there. Moving it to the
+  inbox, or to a list whose calendar comes earlier, was undone at the next sync, and a
+  task moved in Nextcloud could jump back the same way.
+- Habit and routine reminders set for after midnight arrive when the day begins later
+  than midnight, and habits are quiet once Habits is turned off.
+- Notifications can be turned on in Edge on Windows.
+- A monthly repeat counted from the day a task is done comes a month after that day,
+  also when it was tied to a day of the month before. In the app too.
+- On Android, tapping a reminder opens the task or the block's day, even for a
+  reminder that arrives the day before.
+- Completing a long-overdue repeating task now moves it to the first remaining
+  date, even if thousands of occurrences have passed.
+- Server and Android reminders follow tasks moved to a day, even when the plan,
+  reminder and due date are on three different days.
+- A block near the start of the planning day can send its reminder the evening
+  before, even if you have yet to open that day.
+- Quiet hours also silence the bell and voice when a focus session ends. Reminders
+  for a later day respect the shutdown of the day they would sound on.
+- In an open tab, task reminders open the task itself. Two reminders can appear
+  side by side and an early reminder no longer repeats each day.
+- Cancelled tasks stay cancelled when a list is imported from CSV. A task with
+  only a start date keeps that date and its repeat on both web and Android.
+- A list downloaded as CSV keeps the repeat, the start and the reminder of its tasks,
+  and brings them back when it is imported again. In the app too.
+- The overview counts the days your weekly schedule plans among the planned days of the
+  week, as the app does.
+- Android rounds halves as the web does, so an average of 1.25 is 1.3 on both.
+- Metrics: on a narrow window its small cards no longer break numbers in two, and the
+  hours you focus at are written as every other time is, also on the 12-hour clock.
+- Boards: the cards due soon keep their names readable on a wide window; a long project
+  name beside them had left one letter a line. On phones the board's menu stays inside
+  the page.
+- On a day redrawn part-way, the shutdown's list of what each block really took and the
+  choice of a block for a finished session include the blocks before the redraw. In the
+  app too.
+- A hover note comes with the keyboard only when a key has moved the focus there:
+  opening a task by its link showed one over its title.
+- Phones: a countdown with a long name wraps instead of pushing the page wider than the
+  screen.
+- A link to a task opens it: from the focus history, a block or a reminder it was closed
+  again as the page loaded. Search results of the task lists lead to the task itself,
+  and a block carried over when a day was redrawn is found once.
+- Android: a date written into a day's own list stays in the task's words; it was read,
+  taken out and forgotten.
+- A task's reminder set further ahead than a day, as other apps allow, is kept in its
+  details instead of showing as none, and the app rings it on its day and says which day
+  the task is due.
+- With many features on, the settings at the foot of the side rail stay in sight in a
+  window too short for the whole list, and the list scrolls to the page that is open.
+- The arrow keys go from day to day on the Values page of a narrow window, where one day
+  is marked at a time.
+- Tasks from TickTick land on their own day and hour: its files write times in UTC, so a
+  whole day in Istanbul came in as nine in the evening of the day before.
+- Phones: links show their arrow again, the period menu of the time report keeps its
+  arrow beside its text, and the time limit beside the task search looks like part of
+  that field.
+- The time report compares today up to now on both sides. It took the whole day's plan
+  against the hours so far, so every report that held today seemed to fall behind. In
+  the app too.
+- A day redrawn part-way keeps its morning everywhere it is looked back on: the time
+  report, the week, the agenda, the overview's timeline, the published calendar and the
+  downloads had kept only the blocks after the redraw. Study done before it counts when
+  an exam is spread again. In the app too.
+- An evening reminder after midnight, for a day set to begin later, opens that day's
+  shutdown instead of the next one's.
+- A task's own reminder reaches a subscribed device when the app is closed; it came only
+  while the planner was open. Each names its task and opens it.
+- A date without a year in the command palette is the nearest one: at the end of
+  December "block 5 Jan 15:00" went to the January gone by.
+- A date that comes back every year on 29 February is on the 28th in a year without one;
+  the countdown, the agenda and the overview had lost it.
 - Android: with a large text size the days of the week and month views and the names
   in the bottom bar are no longer cut.
 - A planner set up less than three days ago is not asked to look back at its week.

@@ -328,7 +328,7 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
         Column { found.forEach { (q, g) -> TickRow(g.str("text").orEmpty(), g.id in picked, { picked = if (g.id in picked) picked - g.id else picked + g.id }, picks = true, meta = stringResource(R.string.w_year_carryFrom, quarterName(context, q))) } }
         Primary(pluralStringResource(R.plurals.w_year_carryConfirm, picked.size, picked.size), {
             val chosen = found.filter { it.second.id in picked }
-            ui.repo.edit("quarter:$to") { d -> d.with("goals" to d.rows("goals") + chosen.map { (_, g) -> obj("id" to uid(), "text" to g.str("text").orEmpty().trim(), "done" to false) }) }
+            ui.repo.edit("quarter:$to") { d -> d.with("goals" to d.rows("goals") + chosen.map { (_, g) -> intoQuarter(g, to) }) }
             chosen.groupBy({ it.first }, { it.second.id }).forEach { (q, ids) -> ui.repo.edit("quarter:$q") { markCarried(it, ids.associateWith { to }) } }
             open = false
         }, Modifier.fillMaxWidth(), enabled = picked.isNotEmpty())

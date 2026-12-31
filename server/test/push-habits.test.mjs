@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { habitsDue } from '../src/push.mjs';
+import { createECDH } from 'node:crypto';
+import { habitsDue, pushService } from '../src/push.mjs';
+import { openDb } from '../src/db.mjs';
 
 // 2026-11-18 is a Wednesday (weekday 2, Monday = 0)
 const date = '2026-11-18', at = 21 * 60 + 5;
@@ -59,4 +61,27 @@ test('later reminders stop once the habit is done, skipped or paused, and an avo
   assert.equal(habitsDue(avoid, date, 21 * 60 + 2, days({})).length, 1, 'nothing logged yet: still open');
   assert.equal(habitsDue(avoid, date, 21 * 60 + 2, days({ [date]: { metrics: { coffee: 2 } } })).length, 0, 'logged within the limit');
   assert.equal(habitsDue(avoid, date, 21 * 60 + 2, days({ [date]: { metrics: { coffee: 3 } } })).length, 1, 'over the limit is not done');
+});
+
+test('an hour before the day begins belongs to the end of the day, for habits and routines alike', async () => {
+  const settings = { dayStart: 180, metrics: [habit('wind-down', { remindAt: '01:00' })] };
+  assert.equal(habitsDue(settings, date, 25 * 60 + 5, days({})).length, 1, 'five past one, still on the day before');
+  assert.equal(habitsDue(settings, date, 9 * 60, days({})).length, 0);
+  assert.equal(habitsDue({ ...settings, dayStart: 0 }, date, 65, days({})).length, 1, 'a day that begins at midnight has its own 01:00');
+
+  const db = openDb(':memory:');
+  const u = db.users.create({ email: 'late@example.org', name: 'Late', password: 'not-used' });
+  const e = createECDH('prime256v1'); e.generateKeys();
+  db.push.put(u.id, { endpoint: 'https://fcm.googleapis.com/send/late', keys: { p256dh: e.getPublicKey().toString('base64url'), auth: Buffer.alloc(16, 1).toString('base64url') }, timeZone: 'Europe/Istanbul' });
+  db.docs.put(u.id, 'settings', { ...settings, features: { routines: true } }, 0);
+  // Wednesday's routine at 01:30, which the clock already calls Thursday
+  db.docs.put(u.id, 'routines', { routines: [{ id: 'r', name: 'Evening', time: '01:30', days: [2], steps: [{ id: 's', text: 'Lights out' }] }], log: {} }, 0);
+  let sends = 0;
+  const push = pushService(db, { send: async () => { sends++; return new Response(null, { status: 201 }); }, timers: false });
+  await push.tick(new Date('2026-11-18T22:05:00Z')); assert.equal(sends, 1, 'the habit at 01:05');
+  await push.tick(new Date('2026-11-18T22:32:00Z')); assert.equal(sends, 2, 'the routine at 01:32');
+
+  const later = db.docs.get(u.id, 'settings');
+  db.docs.put(u.id, 'settings', { ...later.value, features: { habits: false } }, later.version);
+  await push.tick(new Date('2026-11-19T22:05:00Z')); assert.equal(sends, 2, 'with Habits turned off nothing is said of them');
 });

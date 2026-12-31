@@ -14,7 +14,7 @@
 .auth-form .field > label, .label-row label { font-weight: 500; }
 .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .card-link.quiet { font-weight: 400; color: var(--muted); justify-self: start; }
-.card-link.quiet::after { display: none; }
+.card-link:is(.quiet, [aria-pressed])::after { display: none; } /* these do something here instead of leading on */
 .card-link.quiet:hover { color: var(--text); }
 .auth-form .card-link:hover, .auth .how-link:hover, .welcome .card-link:hover { text-decoration-line: none; }
 .check-line { display: flex; align-items: center; gap: 10px; cursor: pointer; }

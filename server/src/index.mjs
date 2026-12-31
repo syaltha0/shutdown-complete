@@ -290,6 +290,8 @@ const uid = (c) => me(c).user.id;
 const push = pushService(db);
 push.start();
 app.get('/api/push', (c) => c.json({ publicKey: push.publicKey, subscribed: db.push.has(uid(c), c.req.query('endpoint') || '') }));
+// the service worker asks what the reminder it just got is about
+app.get('/api/push/about', (c) => c.json(push.about(uid(c), c.req.query('type'), c.req.query('id'), c.req.query('day') || '') ?? {}));
 app.post('/api/push', async (c) => {
   if (limited(`push:${uid(c)}`, 30, 3600_000)) return fail(c, 'too-many', 429);
   const b = await body(c);

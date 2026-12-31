@@ -495,12 +495,20 @@ function Shell() {
   const phoneMore = [search, plan[0], plan[1], work[0], agenda, boards, countdown, inbox, ...plan.slice(2), work[1], work[2], ...personaItems, work[3], settingsItem]
     .filter(item => on(item.id) && !phoneMain.includes(item.id));
   const moreActive = phoneMore.some((x) => x.id === r?.nav);
+  // a rail longer than the window scrolls to the page that is open
+  const rail = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const bar = rail.current, at = bar?.querySelector<HTMLElement>('.rail-group [aria-current="page"]'), foot = bar?.querySelector<HTMLElement>('.bottom');
+    if (!bar || !at || !foot || bar.scrollHeight <= bar.clientHeight) return;
+    const over = at.getBoundingClientRect().bottom - foot.getBoundingClientRect().top, under = bar.getBoundingClientRect().top - at.getBoundingClientRect().top;
+    if (over > 0) bar.scrollTop += over + 4; else if (under > 0) bar.scrollTop -= under + 12;
+  }, [r?.nav, personaItems.length]);
 
   return (
     <div className={`app app-rail-${railMode(settings) === 'open' ? 'labels' : railMode(settings)}`}>
       {/* first stop for the keyboard: past the menu straight to the screen (WCAG 2.4.1) */}
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>{T.skipToMain}</a>
-      <nav className={`rail${personaItems.length ? ' rail-expanded' : ''}${railRest ? ' rail-rest' : ''}`} aria-label="Shutdown Complete"
+      <nav ref={rail} className={`rail${personaItems.length ? ' rail-expanded' : ''}${railRest ? ' rail-rest' : ''}`} aria-label="Shutdown Complete"
         onClick={event => { if (railMode(settings) === 'hover' && (event.target as Element).closest('a, button')) setRailRest(true); }}
         onPointerLeave={() => setRailRest(false)}>
         <a href="/" className="mark" onClick={onLinkClick} title="Shutdown Complete">

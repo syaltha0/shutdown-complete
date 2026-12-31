@@ -29,12 +29,17 @@ export function search(db, user, query, limit = 50) {
     if (dated) {
       if (v.notes) add(scale === 'day' ? 'day-note' : 'note', '', v.notes);
       items(v.tasks, 'task'); items(v.items, 'goal'); items(v.goals, 'goal'); items(v.priorities, 'goal'); items(v.todos, 'goal');
-      for (const c of v.columns ?? []) for (const b of c.blocks ?? []) add('block', b.label, b.note);
+      // a redrawn day has the blocks it carried over in every version: each is found once
+      const seen = new Set();
+      for (const c of v.columns ?? []) for (const b of c.blocks ?? []) {
+        const words = JSON.stringify([b.label, b.note ?? '']);
+        if (!seen.has(words)) { seen.add(words); add('block', b.label, b.note); }
+      }
       for (const d of v.dates ?? []) add('goal', d.text, '', href, d.date);
       if (v.experiment) add('note', '', v.experiment);
       for (const field of ['good', 'change']) if (v[field]) add('note', '', v[field]);
     }
-    if (key === 'inbox') { items(v.items, 'inbox'); for (const l of v.lists ?? []) add('list', l.name, '', `/tasks/${encodeURIComponent(l.id)}`); }
+    if (key === 'inbox') { for (const t of v.items ?? []) items([t], 'inbox', t.id ? `/tasks/all?task=${encodeURIComponent(t.id)}` : href); for (const l of v.lists ?? []) add('list', l.name, '', `/tasks/${encodeURIComponent(l.id)}`); }
     if (key === 'settings') {
       for (const c of v.countdowns ?? []) add('countdown', c.name, '', '/countdown', c.date);
       for (const e of v.exams ?? []) add('exam', e.name, [e.subject, ...(e.topics ?? [])].filter(Boolean).join(' '), '/countdown', e.date);

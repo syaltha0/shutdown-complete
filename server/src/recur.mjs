@@ -12,7 +12,7 @@ export const weekdayOf = (s) => (parse(s).getDay() + 6) % 7;
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
 
 /** A month further on the same day, or on `keep` (the 31st becomes a shorter month's last day). */
-function addMonthsKeep(s, n, keep) {
+export function addMonthsKeep(s, n, keep) {
   const x = parse(s), day = keep ?? x.getDate();
   const y = new Date(x.getFullYear(), x.getMonth() + n, 1, 12);
   y.setDate(Math.min(day, new Date(y.getFullYear(), y.getMonth() + 1, 0).getDate()));
@@ -37,6 +37,30 @@ export function nextDate(r, from) {
   }
 }
 
+/** Jump whole periods instead of walking every missed occurrence of an imported task. */
+function nextOutstanding(r, base, now) {
+  const first = nextDate(r, base);
+  if (first >= now) return first;
+  const every = Math.max(1, r.every || 1);
+  if (r.unit === 'month' || r.unit === 'year') {
+    const step = every * (r.unit === 'year' ? 12 : 1);
+    const a = parse(first), b = parse(now);
+    const months = 12 * (b.getFullYear() - a.getFullYear()) + b.getMonth() - a.getMonth();
+    const candidate = addMonthsKeep(first, months - months % step, r.monthDay);
+    return candidate < now ? nextDate(r, candidate) : candidate;
+  }
+  const step = every * (r.unit === 'week' ? 7 : 1);
+  const gap = daysBetween(first, now);
+  if (r.unit === 'week' && r.days?.length) {
+    // Count from Monday of the first active week. The first date need not be its first chosen day.
+    const offset = (weekdayOf(first) + gap) % step;
+    const days = [...r.days].sort();
+    const target = days.find((d) => d >= offset) ?? step + days[0];
+    return addDaysIso(now, target - offset);
+  }
+  return addDaysIso(first, Math.ceil(gap / step) * step);
+}
+
 /** A date moved to the first of a weekly rule's days on or after it (unchanged when it already is one). */
 export function onRuleDay(r, s) {
   if (r.unit !== 'week' || !r.days?.length) return s;
@@ -53,11 +77,11 @@ export function onRuleDay(r, s) {
 export function rollOn(t, now = todayIso()) {
   if (t.cancelled) return {};
   const base = t.repeat.after ? now : t.due ?? t.start ?? now;
-  // a monthly or yearly rule keeps the day it began on
-  const r = (t.repeat.unit === 'month' || t.repeat.unit === 'year') && !t.repeat.after && t.repeat.monthDay == null
+  // a monthly or yearly rule keeps the day it began on; one counted from when it is done has no such day
+  const { monthDay, ...free } = t.repeat;
+  const r = t.repeat.after ? (monthDay == null ? t.repeat : free) : (t.repeat.unit === 'month' || t.repeat.unit === 'year') && monthDay == null
     ? { ...t.repeat, monthDay: parse(base).getDate() } : t.repeat;
-  let next = nextDate(r, base);
-  for (let i = 0; next < now && i < 1000; i++) next = nextDate(r, next);
+  const next = nextOutstanding(r, base, now);
   const count = (t.doneCount ?? 0) + 1;
   if ((r.count && count >= r.count) || (r.until && next > r.until)) return { repeat: r, done: true, doneAt: now, doneCount: count, lastDone: now };
   const gap = t.start && t.due ? daysBetween(t.start, t.due) : null;

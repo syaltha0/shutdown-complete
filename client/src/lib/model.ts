@@ -1,5 +1,6 @@
 import { dict, getLang, type Lang } from './i18n';
 import { unionMinutes } from './intervals';
+import { stoodBlocks } from '../../../server/src/repeat.mjs';
 import type { HomeLayout } from './homeLayout';
 import type { FocusMode } from './focus';
 import type { Collection, Sort } from './tasks';
@@ -663,16 +664,9 @@ export function plannedByKind(col: Column): Record<Kind, number> {
 }
 
 /** Blocks of the plan as it stood at the end: each column's blocks up to where it was revised, then the last column. */
-export function effectivePlan(d: DayDoc): Block[] {
-  const out: Block[] = [];
-  for (const col of d.columns) {
-    for (const b of col.blocks) {
-      if (col.closedAt == null) out.push(b);
-      else if (b.start < col.closedAt) out.push({ ...b, end: Math.min(b.end, col.closedAt) });
-    }
-  }
-  return out.sort((a, b) => a.start - b.start);
-}
+/** The day as it stood: each version's blocks up to where it was redrawn, then the last version. What looks back on a day,
+ *  or counts it, reads this; the last column alone has lost the hours before the redraw. */
+export const effectivePlan = (d: DayDoc): Block[] => stoodBlocks(d).sort((a, b) => a.start - b.start);
 
 export function minutesOfKind(d: DayDoc, kind: Kind): number {
   return unionMinutes(effectivePlan(d).filter((b) => b.kind === kind)); // overlapping blocks count a minute once

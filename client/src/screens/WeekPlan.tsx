@@ -3,12 +3,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Segmented } from '../components/Segmented';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
+import { whereOf } from '../components/Links';
+import { FromAbove } from '../components/PlanLists';
 import { TaskMeta } from '../components/TaskMeta';
 import { addWeeks, clock, duration, monthOf, nowMinutes, quarterOf, rangeLabel, shortDate, today, displayWeekDays as weekDays, weekNumber, weekdayShort } from '../lib/dates';
 import { useCalendar } from '../lib/calendar';
 import { dayCapacity, type DayCapacity } from '../lib/dayCapacity';
 import { useT } from '../lib/i18n';
-import { carriedInto, fieldOf, leftOpen, planItems, PLAN_LISTS, sameLink, takenFrom, type PlanList } from '../lib/links';
+import { carriedInto, fieldOf, leftOpen, offersFrom, planItems, PLAN_LISTS, sameLink, takenFrom, type PlanList } from '../lib/links';
 import { emptyDay, emptyMonth, emptyQuarter, emptyWeek, type DayDoc, type Item, type MonthDoc, type QuarterDoc, type WeekDoc } from '../lib/model';
 import { navigate, onLinkClick } from '../lib/router';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
@@ -81,7 +83,10 @@ export function WeekPlan({ id }: { id: string }) {
   const deepHours = prevDays.reduce((s, d) => { const v = prevDocs?.get(`day:${d}`)?.metrics.deep; return s + (typeof v === 'number' ? v : 0); }, 0);
   const datesThisWeek = [...(monthA?.dates ?? []), ...(monthB && monthOf(days[6]) !== monthOf(days[0]) ? monthB.dates : [])]
     .filter((d) => d.date >= days[0] && d.date <= days[6]).sort((a, z) => a.date.localeCompare(z.date));
-  const monthGoals = monthA?.goals ?? [];
+  // a week can lie in two months: both have a say in it
+  const months = [...new Set([monthOf(days[0]), monthOf(days[6])])].map((m, i) => ({ key: `month:${m}`, doc: i ? monthB : monthA }));
+  const written = (key: string, doc: object | null) => planItems(key, doc).filter((x) => x.text.trim() && !x.cancelled).map((item) => ({ key, item }));
+  const ofMonth = months.flatMap((m) => written(m.key, m.doc)), ofQuarter = written(`quarter:${quarterOf(days[3])}`, quarter);
 
   const steps = [P.lookBack, P.lookUp, P.write, P.spread];
   const last = step === steps.length - 1;
@@ -152,12 +157,12 @@ export function WeekPlan({ id }: { id: string }) {
               <div className="pw-two">
                 <div>
                   <span className="label">{P.monthGoals}</span>
-                  {monthGoals.length ? <ul className="pw-goals">{monthGoals.map((g) => <li key={g.id} className={g.done ? 'done' : ''}>{g.text}</li>)}</ul>
+                  {ofMonth.length ? <ul className="pw-goals">{ofMonth.map(({ key: k, item: g }) => <li key={`${k}/${g.id}`} className={g.done ? 'done' : ''}>{g.text}{months.length > 1 && <>{' '}<small className="muted">{whereOf(k, T)}</small></>}</li>)}</ul>
                     : <p className="muted">{P.noGoals}</p>}
                 </div>
                 <div>
                   <span className="label">{P.seasonGoals}</span>
-                  {quarter?.goals.length ? <ul className="pw-goals">{quarter.goals.map((g) => <li key={g.id} className={g.done ? 'done' : ''}>{g.text}</li>)}</ul>
+                  {ofQuarter.length ? <ul className="pw-goals">{ofQuarter.map(({ item: g }) => <li key={g.id} className={g.done ? 'done' : ''}>{g.text}</li>)}</ul>
                     : <p className="muted">{P.noGoals}</p>}
                 </div>
               </div>
@@ -196,6 +201,7 @@ export function WeekPlan({ id }: { id: string }) {
                   <span className="label">{list === 'goals' ? T.mustDeliver : T.planLists[list]}</span>
                   <Checklist label={list === 'goals' ? T.weeklyPlan : T.planLists[list]} items={plan[list]} onChange={(next) => setLists({ ...plan, [list]: next })}
                     placeholder={list === 'goals' ? T.addToWeek : list === 'priorities' ? T.planLists.addPriority : T.planLists.addTodo} />
+                  <FromAbove offers={offersFrom(months, list, PLAN_LISTS.flatMap((l) => plan[l]))} onTake={(o) => setLists({ ...plan, [list]: [...plan[list], takenFrom(o.key, o.item, list)] })} />
                 </div>
               ))}
             </>

@@ -53,9 +53,9 @@ export function Hello({ T, settings, t, now, plan, B, day, upcoming, docOf, mond
       navigate('/focus');
     } catch { setFailed(true); } finally { setStarting(false); }
   }
-  // this week so far, Monday to today: days with a plan, minutes focused, days closed
+  // this week: days with a plan (the weekly schedule plans days nobody has opened yet), minutes focused, days closed
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  const sofar = weekDays.reduce((w, d) => { const doc = docOf(d); return { days: w.days, planned: w.planned + (doc && doc.columns.some(c => c.blocks.length) ? 1 : 0), focus: w.focus + dayFocus(doc, settings).minutes, closed: w.closed + (doc?.shutdown?.done ? 1 : 0) }; }, { days: 7, planned: 0, focus: 0, closed: 0 });
+  const sofar = weekDays.reduce((w, d) => { const doc = docOf(d), plan = d > t ? upcoming?.get(`day:${d}`) : doc; return { days: w.days, planned: w.planned + (plan?.columns.some(c => c.blocks.length) ? 1 : 0), focus: w.focus + dayFocus(doc, settings).minutes, closed: w.closed + (doc?.shutdown?.done ? 1 : 0) }; }, { days: 7, planned: 0, focus: 0, closed: 0 });
   return <section className={`panel b-hello${aside ? " has-side" : ""}`}>
     <div className="b-hello-main">
     <CardHead title={<>{B.greeting(Math.floor(now / 60), user.name.trim())}</>} />

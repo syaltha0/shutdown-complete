@@ -45,6 +45,12 @@ export function IntentionDialog({ value, onSave, onClose }: {
   </OverlayDialog>;
 }
 
+/** A goal as it goes on in a later quarter: with its if-then plan and open steps; the checkpoints were for the one that ends. */
+function intoNext(quarter: string, goal: Item): Item {
+  const { checkpoints: _, ...kept } = carriedInto(`quarter:${quarter}`, goal);
+  return { ...kept, ...(goal.up?.key === `year:${quarter.slice(0, 4)}` ? { up: goal.up } : {}) };
+}
+
 /** Quarter-end steering: keep / change / drop for each goal, with an optional next step; adds goals only on confirm. */
 export function CheckinDialog({ quarter, goals, onClose }: { quarter: string; goals: Item[]; onClose: () => void }) {
   const T = useT(), Y = T.year;
@@ -55,10 +61,8 @@ export function CheckinDialog({ quarter, goals, onClose }: { quarter: string; go
   const made = (): Item[] => rows.flatMap(goal => {
     const choice = choices[goal.id], step = steps[goal.id]?.trim();
     if (choice === 'keep') {
-      // kept, it goes on with its if-then plan and open steps; the checkpoints were for the quarter that ends
-      const { checkpoints: _, ...kept } = carriedInto(`quarter:${next}`, goal);
-      return [{ ...kept, ...(goal.up?.key === `year:${next.slice(0, 4)}` ? { up: goal.up } : {}),
-        ...(step ? { steps: [...(kept.steps ?? []), { id: uid(), text: step, done: false }] } : {}) }];
+      const kept = intoNext(next, goal);
+      return [{ ...kept, ...(step ? { steps: [...(kept.steps ?? []), { id: uid(), text: step, done: false }] } : {}) }];
     }
     if (choice === 'change') return [{ id: uid(), text: step || goal.text, done: false }];
     return [];
@@ -109,7 +113,8 @@ export function CarryForward({ year, defaultQuarter, className = '' }: { year: n
   const found = [1, 2, 3, 4].flatMap(number => {
     const key = `${before}-Q${number}`;
     const doc = docs?.get(`quarter:${key}`);
-    return (doc?.goals ?? []).filter(goal => !goal.done && goal.text.trim() && !doc?.carried?.[goal.id])
+    // one settled at the quarter's check-in (kept, changed or dropped) is not asked about again
+    return (doc?.goals ?? []).filter(goal => !goal.done && !goal.cancelled && goal.text.trim() && !doc?.carried?.[goal.id] && !doc?.checkin?.choices?.[goal.id])
       .map(goal => ({ key, goal }));
   });
   if (!found.length) return null;
@@ -129,7 +134,7 @@ function CarryDialog({ year, defaultQuarter, found, triggerRef, onClose }: {
   const [target, setTarget] = useState(defaultQuarter);
   const chosen = found.filter(({ key, goal }) => picked[`${key}/${goal.id}`] && texts[goal.id].trim());
   const confirm = async () => {
-    const added: Item[] = chosen.map(({ goal }) => ({ id: uid(), text: texts[goal.id].trim(), done: false }));
+    const added: Item[] = chosen.map(({ goal }) => intoNext(target, { ...goal, text: texts[goal.id] }));
     await updateKey<QuarterDoc>(`quarter:${target}`, emptyQuarter, doc => ({ ...doc, goals: [...doc.goals, ...added] }));
     for (const origin of new Set(chosen.map(({ key }) => key))) {
       await updateKey<QuarterDoc>(`quarter:${origin}`, emptyQuarter, doc => ({ ...doc, carried: {

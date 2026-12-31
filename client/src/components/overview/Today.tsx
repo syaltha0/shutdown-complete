@@ -84,8 +84,8 @@ function TodayCard({ T, settings, t, day, update, tasks: dayTasks, B, now, plan,
   const incoming = unified ? (inbox?.items ?? []).filter(x => inView(x, 'today') && !plannedAmong(day?.tasks, x)) : [];
   const tasks = [...dayTasks, ...incoming];
   const [adding, setAdding] = useState(false);
-  const metrics = off.includes("metrics") ? [] : settings.metrics.filter(m => m.kind === "number" && featureOn(settings, "metrics") && day?.metrics[m.id] == null);
-  const inboxCount = !unified && featureOn(settings, "inbox") && !off.includes("inbox") ? (inbox?.items.filter(x => inView(x, "today")).length ?? 0) : 0;
+  const metrics = off.includes("metrics") ? [] : settings.metrics.filter(m => m.kind === "number" && !m.archived && featureOn(settings, "metrics") && day?.metrics[m.id] == null);
+  const inboxCount = !unified && featureOn(settings, "inbox") && !off.includes("inbox") ? (inbox?.items.filter(x => inView(x, "today") && !plannedAmong(day?.tasks, x)).length ?? 0) : 0;
   const shutdown = !day?.shutdown.done && !off.includes('shutdown');
   const ended = now >= 1080 || (plan.length > 0 && plan.every(b => b.end <= now));
   const doneToday = day?.tasks.filter(x => x.done && x.text.trim()) ?? [];

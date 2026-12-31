@@ -129,6 +129,7 @@ export const settings = {
       breakTitle: 'Break is over', breakBody: 'Back to the plan.', breakAction: 'Start focus',
       morningTitle: 'Plan your day', morningBody: 'Take a few minutes to plan today.', morningOne: 'One block is planned today.', morningMany: '{n} blocks are planned today.',
       eveningTitle: 'Time to shut down', eveningBody: 'Close your open loops with the shutdown ritual.',
+      taskTitle: 'Task reminder', taskBody: 'A task is due soon.', taskAt: 'Due at {at}', taskOn: 'Due {at}',
       habitTitle: 'Habit reminder', habitBody: 'A habit is still open today.', habitOne: 'One habit is still open today.', habitMany: '{n} habits are still open today.',
     },
   },

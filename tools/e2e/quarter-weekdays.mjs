@@ -68,7 +68,9 @@ try {
     assert.deepEqual(issues, []);
     if (tr) {
       await page.setViewportSize({ width: 320, height: 640 });
-      assert(await summary.locator('.overlay-body').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      const fits = () => summary.locator('.overlay-body').evaluate(el => innerWidth === 320 && el.scrollWidth <= el.clientWidth + 1);
+      for (let i = 0; i < 40 && !await fits(); i++) await page.waitForTimeout(50); // the new size is laid out a frame or two later
+      assert(await fits(), 'the table fits a small phone');
     }
     await leap.click();
     await page.waitForURL('**/day/2024-02-29');

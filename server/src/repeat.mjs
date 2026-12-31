@@ -65,6 +65,9 @@ export function placeRepeats(day, date, schedule, exceptions, today) {
   };
 }
 
+/** The blocks that stood: a revised column up to where it was revised, the last one whole (as the planner's effectivePlan). */
+export const stoodBlocks = (d) => (d?.columns ?? []).flatMap((c) => (c.blocks ?? []).flatMap((b) => (c.closedAt == null ? [b] : b.start < c.closedAt ? [{ ...b, end: Math.min(b.end, c.closedAt) }] : [])));
+
 export const blankDay = () => ({ columns: [{ from: null, closedAt: null, blocks: [] }], tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} } });
 
 /**

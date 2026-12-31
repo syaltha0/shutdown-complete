@@ -1,12 +1,15 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { api, ApiError } from './api';
+import { getTimeFormat } from './dates';
 import type { Words } from './words/en';
 
 /** What the service worker needs to word each notification, in the language of the app (it cannot load the app's words). */
 function pushWords(T: Words) {
   const p = T.notif.push;
   return {
+    locale: T.locale, meridiem: getTimeFormat() === '12h' ? T.meridiem : null,
     block: { title: T.remindTitle, body: T.pushBody },
+    task: { title: p.taskTitle, body: p.taskBody, at: p.taskAt, on: p.taskOn },
     'focus-end': { title: p.focusTitle, body: p.focusBody, action: p.focusAction },
     'break-end': { title: p.breakTitle, body: p.breakBody, action: p.breakAction },
     morning: { title: p.morningTitle, body: p.morningBody, bodyOne: p.morningOne, bodyMany: p.morningMany, tasks: T.morningTasks.body, bills: T.bills.morningPush },

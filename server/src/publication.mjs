@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { zonedToUtc } from './calendar.mjs';
 import { icsEscape as esc, icsFold as fold } from './vtodo.mjs';
 import { occurrences } from './bill-recur.mjs';
-import { withPlannedDays } from './repeat.mjs';
+import { stoodBlocks, withPlannedDays } from './repeat.mjs';
 const date = (d) => d.replaceAll('-', '');
 const shift = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const clock = (d, min, zone) => {
@@ -42,12 +42,13 @@ export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy =
   const event = (uid, title, fields) => lines.push('BEGIN:VEVENT', `UID:${esc(uid)}`, `DTSTAMP:${stamp}`, `SUMMARY:${esc(title)}`, ...fields, 'END:VEVENT');
   const privateIds = busy ? new Set() : privateTaskIds(docs);
   const seen = new Set();
+  // the lists' own of a repeating task that is on a day stands there already
+  const onDays = new Set(docs.flatMap(({ key, value }) => (key.startsWith('day:') ? (value?.tasks ?? []).filter((t) => t.plannedRepeat).map((t) => `${t.plannedRepeat.id} ${t.plannedRepeat.due}`) : [])));
   for (const { key, value: v } of docs) {
     if (!v) continue;
     const d = key.slice(4);
     if (key.startsWith('day:') && d >= from && d <= to) {
-      const col = v.columns?.findLast((c) => c.closedAt == null);
-      for (const b of col?.blocks ?? []) {
+      for (const b of stoodBlocks(v)) {
         const internalUid = `${key}-${b.id}@shutdown-complete`;
         const uid = busy ? `${createHmac('sha256', uidSecret).update(internalUid).digest('base64url')}@shutdown-complete` : internalUid;
         const hidden = busy || privateIds.has(b.task?.id);
@@ -58,6 +59,7 @@ export function plannerIcs(docs, zone, tasks = false, now = new Date(), { busy =
       }
     }
     if (!busy && tasks && (key === 'inbox' || key.startsWith('day:'))) for (const t of v.tasks ?? v.items ?? []) {
+      if (t.done || t.cancelled || t.someday || (key === 'inbox' && t.repeat && onDays.has(`${t.id} ${t.due}`))) continue;
       if (privateIds.has(t.id) || !t.due || t.due < from || t.due > to || seen.has(t.id)) continue;
       seen.add(t.id);
       event(`task-${t.id}@shutdown-complete`, t.text, [`DTSTART;VALUE=DATE:${date(t.due)}`, `DTEND;VALUE=DATE:${date(shift(t.due, 1))}`]);

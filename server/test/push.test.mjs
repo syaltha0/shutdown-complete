@@ -30,6 +30,8 @@ const subscription = () => {
 test('subscription rejects private URLs, lookalike hosts and invalid keys', () => {
   const s = subscription(); assert.ok(validSubscription(s));
   for (const endpoint of ['http://fcm.googleapis.com/send/x', 'https://127.0.0.1/push', 'https://fcm.googleapis.com.attacker.test/push']) assert.equal(validSubscription({ ...s, endpoint }), false);
+  for (const endpoint of ['https://wns2-par02p.notify.windows.com/w/?token=x', 'https://web.push.apple.com/x']) assert.ok(validSubscription({ ...s, endpoint }), endpoint);
+  for (const endpoint of ['https://notify.windows.com.attacker.test/w', 'https://evilnotify.windows.com/w']) assert.equal(validSubscription({ ...s, endpoint }), false);
   assert.equal(validSubscription({ ...s, keys: { ...s.keys, p256dh: 'bad' } }), false);
 });
 

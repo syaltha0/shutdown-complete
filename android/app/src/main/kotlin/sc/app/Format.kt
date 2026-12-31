@@ -4,6 +4,7 @@ import android.content.Context
 import android.icu.text.DateIntervalFormat
 import android.icu.util.DateInterval
 import android.text.format.DateFormat
+import sc.core.typedNumber
 import sc.core.date
 import sc.core.str
 import java.time.LocalTime
@@ -31,7 +32,13 @@ fun duration(context: Context, minutes: Int): String {
 fun dateText(context: Context, date: String, skeleton: String): String =
     date.date().format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale(context), skeleton), locale(context)))
 
-fun amount(context: Context, v: Double): String = java.text.NumberFormat.getInstance(locale(context)).apply { maximumFractionDigits = 2 }.format(v)
+// halves go up, as the web rounds them (Java would take the even neighbour: 1.25 as 1.2)
+fun amount(context: Context, v: Double): String = java.text.NumberFormat.getInstance(locale(context)).apply { maximumFractionDigits = 2; roundingMode = java.math.RoundingMode.HALF_UP }.format(v)
+
+/** A number for a field it is edited in: whole, with its thousands together. */
+fun forInput(context: Context, v: Double): String = java.text.NumberFormat.getInstance(locale(context)).apply { isGroupingUsed = false; maximumFractionDigits = 12 }.format(v)
+/** A number as it is typed in the app's language; null when it is none. */
+fun typed(context: Context, text: String): Double? = typedNumber(text, java.text.DecimalFormatSymbols.getInstance(locale(context)).groupingSeparator)
 
 /** "40%", in Turkish "%40". */
 fun percent(context: Context, n: Int): String = if (locale(context).language == "tr") "%$n" else "$n%"
@@ -42,4 +49,4 @@ fun rangeText(context: Context, from: String, to: String): String {
     return DateIntervalFormat.getInstance("dMMMMy", locale(context)).format(DateInterval(noon(from), noon(to)))
 }
 
-fun money(context: Context, v: Double, currency: String): String = java.text.NumberFormat.getCurrencyInstance(locale(context)).apply { runCatching { this.currency = java.util.Currency.getInstance(currency) } }.format(v)
+fun money(context: Context, v: Double, currency: String): String = java.text.NumberFormat.getCurrencyInstance(locale(context)).apply { roundingMode = java.math.RoundingMode.HALF_UP; runCatching { this.currency = java.util.Currency.getInstance(currency) } }.format(v)

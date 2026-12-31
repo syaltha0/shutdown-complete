@@ -169,3 +169,116 @@ test('h: a list whose calendar was really deleted there still goes here', async 
   assert.deepEqual(await f.sync(), { ok: true });
   assert.equal(ids(f), 'one'); assert.equal(f.read().value.lists.length, 0);
 });
+
+// A task moved between lists keeps its uid while its calendar changes, whichever of the two is compared first.
+for (const [from, to] of [['inbox', 'second'], ['second', 'inbox']]) {
+  const lists = [{ id: 'second', name: 'Second' }];
+  const inList = (t, list) => { const { list: _, ...rest } = t; return list === 'inbox' ? rest : { ...rest, list }; };
+  const path = (list, id) => `/home/sc-${list}/${id}.ics`;
+
+  test(`a task moved here from ${from} to ${to} moves there too, with its steps`, async t => {
+    const moved = { ...task('m', 'Moved'), estimate: 30, steps: [{ id: 'm1', text: 'Step', done: true }] };
+    const f = await fixture(t, { lists, items: [inList(moved, from), task('other')] });
+    assert.deepEqual(await f.sync(), { ok: true });
+    assert.ok(f.remote.has(path(from, 'm')) && f.remote.has(path(from, 'm1')));
+    f.write({ ...f.read().value, items: f.read().value.items.map(x => x.id === 'm' ? inList(x, to) : x) });
+    for (let i = 0; i < 2; i++) {
+      assert.deepEqual(await f.sync(), { ok: true });
+      const now = f.read().value.items.filter(x => x.id === 'm');
+      assert.equal(now.length, 1);
+      assert.equal(now[0].list ?? 'inbox', to);
+      assert.equal(now[0].estimate, 30);
+      assert.deepEqual(now[0].steps?.map(x => [x.id, x.done]), [['m1', true]]);
+      assert.ok(f.remote.has(path(to, 'm')) && f.remote.has(path(to, 'm1')), 'it is in the other calendar');
+      assert.ok(!f.remote.has(path(from, 'm')) && !f.remote.has(path(from, 'm1')), 'and no longer in the first');
+    }
+    f.assertEtags();
+  });
+
+  // Nextcloud moves an object as it is, so its etag may stay; an app that copies and deletes gives it a new one
+  for (const same of [true, false]) test(`a task moved there from ${from} to ${to} moves here too (${same ? 'the same' : 'a new'} etag)`, async t => {
+    const f = await fixture(t, { lists, items: [inList({ ...task('m', 'Moved'), steps: [{ id: 'm1', text: 'Step', done: false }] }, from), task('other')] });
+    assert.deepEqual(await f.sync(), { ok: true });
+    for (const id of ['m', 'm1']) { f.remote.set(path(to, id), { ...f.remote.get(path(from, id)), ...(same ? {} : { etag: `"moved-${id}"` }) }); f.remote.delete(path(from, id)); }
+    for (let i = 0; i < 2; i++) {
+      assert.deepEqual(await f.sync(), { ok: true });
+      const now = f.read().value.items.filter(x => x.id === 'm');
+      assert.equal(now.length, 1, 'once');
+      assert.equal(now[0].list ?? 'inbox', to);
+      assert.deepEqual(now[0].steps?.map(x => x.id), ['m1']);
+      assert.ok(f.remote.has(path(to, 'm')) && f.remote.has(path(to, 'm1')));
+      assert.ok(!f.remote.has(path(from, 'm')) && !f.remote.has(path(from, 'm1')));
+    }
+    f.assertEtags();
+  });
+
+  test(`moved there from ${from} to ${to} and renamed here meanwhile: both count`, async t => {
+    const f = await fixture(t, { lists, items: [inList(task('m', 'Before'), from)] });
+    assert.deepEqual(await f.sync(), { ok: true });
+    f.remote.set(path(to, 'm'), f.remote.get(path(from, 'm'))); f.remote.delete(path(from, 'm'));
+    f.write({ ...f.read().value, items: f.read().value.items.map(x => ({ ...x, text: 'After' })) });
+    for (let i = 0; i < 2; i++) assert.deepEqual(await f.sync(), { ok: true });
+    assert.deepEqual(f.read().value.items.map(x => [x.text, x.list ?? 'inbox']), [['After', to]]);
+    assert.deepEqual([...f.remote.keys()], [path(to, 'm')]);
+    assert.equal(parseTodo(f.remote.get(path(to, 'm')).ics).text, 'After');
+  });
+}
+
+test('one task in two calendars there settles in one list here and stays in both there', async t => {
+  const f = await fixture(t, { lists: [{ id: 'second', name: 'Second' }], items: [] });
+  f.store(task('twice')); f.store(task('twice', 'twice', 'second'));
+  for (let i = 0; i < 3; i++) assert.deepEqual(await f.sync(), { ok: true });
+  assert.equal(f.read().value.items.length, 1);
+  assert.equal(f.remote.size, 2);
+  assert.equal(f.requests.filter(r => ['PUT', 'DELETE'].includes(r.method)).length, 0);
+});
+
+test('a task whose address holds a # or a % is updated where it is', async t => {
+  const f = await fixture(t, { items: [] });
+  const path = '/home/sc-inbox/50%25%20%23one.ics';
+  f.remote.set(path, { ics: resource(task('odd', 'Before')).ics, etag: '"1"' });
+  assert.deepEqual(await f.sync(), { ok: true });
+  f.write({ items: f.read().value.items.map(x => ({ ...x, text: 'After' })) });
+  assert.deepEqual(await f.sync(), { ok: true });
+  assert.deepEqual([...f.remote.keys()], [path]);
+  assert.equal(parseTodo(f.remote.get(path).ics).text, 'After');
+});
+
+test('a move broken off after the copy leaves no second task behind, wherever it goes next', async t => {
+  const lists = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }];
+  for (const [from, to, then] of [['a', 'inbox', 'inbox'], ['inbox', 'a', 'a'], ['b', 'inbox', 'a'], ['a', 'b', 'a']]) {
+    const f = await fixture(t, { lists, items: [task('m', 'Moved', from === 'inbox' ? undefined : from)] });
+    assert.deepEqual(await f.sync(), { ok: true });
+    const move = (list) => f.write({ ...f.read().value, items: [task('m', 'Moved', list === 'inbox' ? undefined : list)] });
+    move(to);
+    f.answer(method => method === 'DELETE' ? [503] : null);
+    assert.deepEqual(await f.sync(), { ok: false, error: 'failed' });
+    assert.equal(f.remote.size, 2);
+    move(then);
+    if (then !== to) assert.deepEqual(await f.sync(), { ok: false, error: 'failed' });
+    f.answer(null);
+    for (let i = 0; i < 2; i++) assert.deepEqual(await f.sync(), { ok: true });
+    assert.deepEqual([...f.remote.keys()], [`/home/sc-${then}/m.ics`], `${from} > ${to} > ${then}`);
+    assert.deepEqual(f.read().value.items.map(x => x.list ?? 'inbox'), [then]);
+  }
+});
+
+test('moved to one list here and to another there: it stays where it was put here', async t => {
+  const f = await fixture(t, { lists: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], items: [task('m')] });
+  assert.deepEqual(await f.sync(), { ok: true });
+  f.write({ ...f.read().value, items: [task('m', 'm', 'a')] });
+  f.remote.set('/home/sc-b/m.ics', f.remote.get('/home/sc-inbox/m.ics')); f.remote.delete('/home/sc-inbox/m.ics');
+  for (let i = 0; i < 2; i++) assert.deepEqual(await f.sync(), { ok: true });
+  assert.deepEqual([...f.remote.keys()], ['/home/sc-a/m.ics']);
+  assert.deepEqual(f.read().value.items.map(x => x.list), ['a']);
+});
+
+test('deleting what is already gone there is no failure', async t => {
+  const f = await fixture(t, { lists: [{ id: 'a', name: 'A' }], items: [task('m'), task('d')] });
+  assert.deepEqual(await f.sync(), { ok: true });
+  f.write({ ...f.read().value, items: [task('m', 'm', 'a')] });
+  // such a server takes a moved task out of its old list by itself
+  f.answer((method, path) => { if (method === 'DELETE') { f.remote.delete(path); return [404]; } return null; });
+  for (let i = 0; i < 2; i++) assert.deepEqual(await f.sync(), { ok: true });
+  assert.deepEqual([...f.remote.keys()], ['/home/sc-a/m.ics']);
+});

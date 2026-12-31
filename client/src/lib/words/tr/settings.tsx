@@ -128,6 +128,7 @@ export const settings: typeof EnglishArea = {
       breakTitle: 'Mola bitti', breakBody: 'Plana dön.', breakAction: 'Odağı başlat',
       morningTitle: 'Günü planla', morningBody: 'Bugünü planlamak için birkaç dakika ayır.', morningOne: 'Bugün 1 blok planlı.', morningMany: 'Bugün {n} blok planlı.',
       eveningTitle: 'Kapanış zamanı', eveningBody: 'Açık kalanları kapanış ritüeliyle kapat.',
+      taskTitle: 'Görev hatırlatması', taskBody: 'Bir görevin süresi dolmak üzere.', taskAt: 'Bitiş: {at}', taskOn: 'Bitiş: {at}',
       habitTitle: 'Alışkanlık hatırlatması', habitBody: 'Bugün açık bir alışkanlığın var.', habitOne: 'Bugün bir alışkanlığın hâlâ açık.', habitMany: 'Bugün {n} alışkanlığın hâlâ açık.',
     },
   },

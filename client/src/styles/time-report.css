@@ -61,7 +61,7 @@
 
 @media (width <= 520px) {
   .tr-controls .tr-segments { display: none; }
-  .tr-controls .tr-period-select { display: block; }
+  .tr-controls .tr-period-select { display: inline-flex; }
 }
 
 @media (pointer: coarse) {

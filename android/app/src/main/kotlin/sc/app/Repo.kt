@@ -198,11 +198,14 @@ class Repo(private val context: Context) {
 
     private suspend fun push(): Boolean = guarded {
         var refused: Refused? = null
+        // what the server changes along with a tick (other copies of a to-do, a repeating task in the lists) is brought at once
+        val followed = LinkedHashSet<String>()
         for ((key, _) in _state.value.docs.filterValues { it.dirty && it.theirs == null }) {
             for (attempt in 0 until 4) {
                 val e = _state.value.docs[key]?.takeIf { it.dirty && it.theirs == null } ?: break
                 try {
                     sent(key, e.value!!, api.put(key, e.value, e.version, e.fmt))
+                    e.base?.let { from -> followed += followTicks(key, from, e.value, _state.value.docs.mapNotNull { (k, v) -> v.value?.let { k to it } }.toMap(), _state.value.today).keys }
                 } catch (x: Refused) {
                     // 409: another device was first; its version comes with the answer
                     if (x.status == 409 && x.current != null) receive(x.current)
@@ -211,6 +214,7 @@ class Repo(private val context: Context) {
                 }
             }
         }
+        followed.forEach { receive(api.get(it)) }
         refused?.let { throw it }
     }
 

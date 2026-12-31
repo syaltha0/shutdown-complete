@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { withHistoryFixture, range, history } from './history-scale-fixture.mjs';
 
 test('large history preserves complete scoped ranges and ordered Turkish search results', async () => {
-  // Exact HTTP response digests captured before the optimization, including snippets and tie order.
+  // Exact HTTP response digests captured before the optimization, including snippets and tie order (tasks of the lists
+  // have since got links of their own).
   const expected = [
     [range, 'c9937da307bec135be1f2bcfa02864ee66c2811c66eaa767080bdcf665efeb61'],
     [history('sisli calisma'), '7c69f91d87fc11ccf164ec0d9e3b35debcd34f0e2e9b8d1fd93c9fee31fc6d31'],
@@ -18,7 +19,7 @@ test('large history preserves complete scoped ranges and ordered Turkish search 
     for (const [path, digest] of expected) {
       const [{ body }, probe] = await Promise.all([request(path), request('/api/doc/day:2025-12-31', 1)]);
       assert.equal(JSON.parse(probe.body).value.notes, 'Foreign account sentinel');
-      assert.equal(createHash('sha256').update(body).digest('hex'), digest, path);
+      assert.equal(createHash('sha256').update(String(body).replace(/"\/tasks\/all\?task=[^"]+"/g, '"/tasks"')).digest('hex'), digest, path);
     }
     assert.deepEqual(JSON.parse((await request(history('Foreign account sentinel'))).body), []);
     assert.deepEqual(JSON.parse((await request('/api/docs?from=day:2026-01-01&to=day:2026-12-31')).body), []);

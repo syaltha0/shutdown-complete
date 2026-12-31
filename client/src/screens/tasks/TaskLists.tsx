@@ -7,7 +7,7 @@ import {  uid, type InboxDoc, type TaskList } from '../../lib/model';
 import {
   DEFAULT_LIST, listOf,
 } from '../../lib/tasks';
-import {  offerUndo } from '../../lib/undo';
+import { backInPlace, offerUndo } from '../../lib/undo';
 import {  trashTasks, restoreTasks } from '../../lib/taskTrash';
 import { downloadText, tasksCsv } from '../../lib/export';
 
@@ -27,7 +27,8 @@ export function ListsPart({ lists, view, count, go, doc, update, target }: {
     update((d) => ({ ...trashTasks(d, d.items.filter((t) => listOf(t) === l.id).map((t) => t.id)), lists: (d.lists ?? []).filter((x) => x.id !== l.id) }));
     setMenu(null);
     if (view === l.id) go('all');
-    offerUndo(T.tkListDeleted(l.name), () => update((d) => ({ ...d, ...restoreTasks(d, before.items.filter((t) => listOf(t) === l.id).map((t) => t.id)), lists: before.lists, items: [...d.items, ...before.items.filter((t) => listOf(t) === l.id)] })));
+    const gone = new Set(before.items.filter((t) => listOf(t) === l.id).map((t) => t.id));
+    offerUndo(T.tkListDeleted(l.name), () => update((d) => ({ ...d, ...restoreTasks(d, [...gone]), lists: backInPlace(d.lists ?? [], before.lists ?? [], new Set([l.id])), items: backInPlace(d.items, before.items, gone) })));
   };
   return (
     <>

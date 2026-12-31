@@ -181,6 +181,24 @@ try {
   check('no button when the next phase starts by itself', (await shown())[0].actions.length === 0);
   await clear(); await deliver({ type: 'block' });
   check('block reminders keep their words', (await shown())[0].title === 'Block reminders');
+  // a block's or a task's reminder says which: its name is asked of the planner's own server
+  const today = iso(new Date()), plan = (await api.get(key)).value, lists = (await api.get('inbox')).value ?? { items: [], lists: [] };
+  await api.put(key, { ...plan, columns: plan.columns.map((x, i) => (i === plan.columns.length - 1 ? { ...x, blocks: [{ id: 'nb', start: 600, end: 690, label: 'Fluid mechanics', note: '', kind: 'deep' }] } : x)), tasks: [...(plan.tasks ?? []), { id: 'nd', text: 'Hand in the lab', done: false, due: today, dueTime: '17:00', remind: 15 }] });
+  await api.put('inbox', { ...lists, items: [...lists.items, { id: 'nt', text: 'Call the dentist', done: false, due: today, dueTime: '14:30', remind: 15 }] });
+  await clear(); await deliver({ type: 'block', id: 'nb', day: today });
+  list = await shown(); check('a block reminder names the block and its hours', list[0].title === 'Fluid mechanics' && list[0].body === '10:00–11:30' && list[0].url === `/day/${today}`);
+  await clear(); await deliver({ type: 'task', id: 'nt', day: today }); await deliver({ type: 'task', id: 'nd', day: today });
+  list = await shown(); check('two task reminders stand beside each other', list.length === 2);
+  check('a task reminder names the task, says when and opens it', list.some((x) => x.title === 'Call the dentist' && x.body === 'Due at 14:30' && x.url === '/tasks/all?task=nt'));
+  check('one of the day opens there', list.some((x) => x.title === 'Hand in the lab' && x.url === `/tasks/all?task=nd&day=${today}`));
+  await clear(); await deliver({ type: 'task', id: 'gone', day: today });
+  list = await shown(); check('a task no longer there keeps the general words', list[0].title === 'Task reminder' && list[0].body === 'A task is due soon.' && list[0].url === '/tasks/today');
+  // the worker is new and the app has not been open since: its words are missing, what it is about still shows
+  await sw.evaluate(async () => { for (const k of await caches.keys()) if (k.endsWith('-push')) await caches.delete(k); });
+  await clear(); await deliver({ type: 'task', id: 'nt', day: today }); await deliver({ type: 'block', id: 'nb', day: today }); await deliver({ type: 'task', id: 'gone', day: today });
+  list = await shown();
+  check('without the app\'s words a reminder still says what and when', list.some((x) => x.title === 'Call the dentist' && x.body === '14:30') && list.some((x) => x.title === 'Fluid mechanics' && x.body === '10:00–11:30') && list.every((x) => !/undefined/.test(x.title + x.body)));
+  await api.put(key, plan); await api.put('inbox', lists);
 
   // ---- the notification's button opens the app where the phase starts ----
   const settingsNow = (await api.get('settings')).value;
@@ -243,10 +261,14 @@ try {
   // The two scheduled task reminders go through the same browser delivery path.
   const Q = await shell('en');
   const date = '2026-11-24';
+  const qSettings = (await Q.api.get('settings')).value;
+  await Q.api.put('settings', { ...qSettings, focus: { ...qSettings.focus, sound: true } });
   await Q.c.addInitScript(() => {
     window.shownNotifications = [];
-    ServiceWorkerRegistration.prototype.showNotification = async (title, { body } = {}) => {
-      window.shownNotifications.push({ title, body });
+    window.chimes = 0;
+    AudioContext.prototype.createOscillator = () => { window.chimes++; throw Error('silent test'); };
+    ServiceWorkerRegistration.prototype.showNotification = async (title, { body, tag, data } = {}) => {
+      window.shownNotifications.push({ title, body, tag, url: data?.url });
     };
     const NativeNotification = window.Notification;
     window.Notification = class extends NativeNotification {
@@ -265,14 +287,40 @@ try {
   await Q.api.put('inbox', { lists: [], items: [
     { id: 'quiet', text: 'Quiet task', due: date, dueTime: '06:00', remind: 0, done: false },
     { id: 'open', text: 'Outside task', due: date, dueTime: '07:00', remind: 0, done: false },
+    { id: 'cancel', text: 'Called off', due: date, dueTime: '07:00', remind: 0, done: false, cancelled: true },
+    { id: 'shelf', text: 'Shelved', due: date, dueTime: '07:00', remind: 0, done: false, someday: true },
+    { id: 'a/b', text: 'Next week', due: '2026-12-01', dueTime: '07:00', remind: 10080, done: false },
   ] });
   await seen(`${date}:due:quiet`);
   await Q.p.clock.fastForward('00:45');
-  await seen(`${date}:remind:quiet:${date}06:00`);
+  await seen(`${date}:remind:quiet:06:00:0`);
+  check('a reminder in quiet hours does not chime', await Q.p.evaluate(() => window.chimes === 0));
   await Q.p.clock.fastForward('01:00:00');
   await Q.p.waitForFunction(() => window.shownNotifications.some(({ title, body }) => title === 'Outside task' && body?.includes('07:00')));
   check('inside quiet hours: due task notification suppressed', !(await Q.p.evaluate(() => window.shownNotifications.some(({ title }) => title === 'Quiet task'))));
   check('outside quiet hours: due task notification shown', await Q.p.evaluate(() => window.shownNotifications.some(({ title, body }) => title === 'Outside task' && body?.includes('07:00'))));
+  await Q.p.waitForFunction(() => window.shownNotifications.some(({ title }) => title === 'Next week'));
+  check('notifications link to individual tasks and keep separate tags', await Q.p.evaluate(() =>
+    window.shownNotifications.some((n) => n.tag === 'task-a/b' && n.url === '/tasks/all?task=a%2Fb') &&
+    window.shownNotifications.some((n) => n.tag === 'task-open' && n.url === '/tasks/all?task=open')));
+  check('only active tasks chime', await Q.p.evaluate(() => window.chimes === 2));
+  await Q.p.clock.fastForward('24:00:00');
+  await Q.p.reload();
+  await Q.p.locator('.notif-panel[data-state="off"]').waitFor();
+  await Q.p.clock.fastForward('00:30');
+  check('a week-ahead reminder does not come back the next day', await Q.p.evaluate(() => !window.shownNotifications.some((n) => n.title === 'Next week')));
+  // The first block of the next planning day can be due for a reminder before the day begins.
+  await Q.api.put('settings', { ...qSettings, dayStart: 240, reminders: { before: 30 }, schedule: [
+    { id: 'trip', label: 'Early train', kind: 'meeting', note: '', start: 250, end: 280, days: [3], since: '2026-11-26' },
+  ] });
+  await Q.p.clock.setSystemTime(new Date('2026-11-26T03:41:00+03:00'));
+  await Q.p.reload();
+  await Q.p.waitForFunction(() => window.shownNotifications.some((n) => n.title === 'Early train'));
+  check('an early reminder opens the upcoming day', await Q.p.evaluate(() =>
+    window.shownNotifications.some((n) => n.url === '/day/2026-11-26' && n.body.includes('04:10'))));
+  await Q.p.clock.fastForward('00:30:00');
+  check('the planning day change does not repeat the reminder', await Q.p.evaluate(() =>
+    window.shownNotifications.filter((n) => n.title === 'Early train').length === 1));
   await Q.c.close();
 
   // ---- pictures: the section, light and dark, wide and narrow, English and Turkish ----

@@ -43,7 +43,7 @@ test('go to a week, month, quarter or year', () => {
   assert.equal(go('hafta 47'), '/week/2026-W47');
   assert.equal(go('week 47'), '/week/2026-W47');
   assert.equal(go('47. hafta'), '/week/2026-W47');
-  assert.equal(go('w5'), '/week/2026-W05');
+  assert.equal(go('w5'), '/week/2027-W05'); // nearer than the February gone by
   assert.equal(go('2026-W47'), '/week/2026-W47');
   assert.equal(go('week 3 2027'), '/week/2027-W03');
   assert.equal(go('Aralık'), '/month/2026-12');
@@ -53,9 +53,9 @@ test('go to a week, month, quarter or year', () => {
   assert.equal(go('gelecek ay'), '/month/2026-12');
   assert.equal(go('next month'), '/month/2026-12');
   assert.equal(go('last month'), '/month/2026-10');
-  assert.equal(go('Q1'), '/quarter/2026-Q1');
+  assert.equal(go('Q1'), '/quarter/2027-Q1');
   assert.equal(go('q4 2027'), '/quarter/2027-Q4');
-  assert.equal(go('çeyrek 2'), '/quarter/2026-Q2');
+  assert.equal(go('çeyrek 2'), '/quarter/2027-Q2');
   assert.equal(go('3. çeyrek'), '/quarter/2026-Q3');
   assert.equal(go('next quarter'), '/quarter/2027-Q1');
   assert.equal(go('2026'), '/year/2026');
@@ -75,6 +75,21 @@ test('go: a leap day exists only in a leap year', () => {
   assert.equal(go('29 Şubat 2028'), '/day/2028-02-29');
   assert.equal(go('29 Şubat 2027'), null);
   assert.equal(go('week 53 2026'), '/week/2026-W53');
+});
+
+test('a place without a year is the nearest one, across the turn of the year', () => {
+  const near = (s, base) => parseGo(s, base)?.id ?? null;
+  assert.equal(near('5 Ocak', '2026-12-29'), '2027-01-05');
+  assert.equal(near('jan 5', '2026-12-29'), '2027-01-05');
+  assert.equal(near('5.1', '2026-12-29'), '2027-01-05');
+  assert.equal(near('28 Aralık', '2027-01-03'), '2026-12-28');
+  assert.equal(near('week 1', '2026-12-29'), '2027-W01');
+  assert.equal(near('hafta 53', '2027-01-02'), '2026-W53'); // the week that Saturday is in
+  assert.equal(near('Ocak', '2026-12-29'), '2027-01');
+  assert.equal(near('Q1', '2026-12-29'), '2027-Q1');
+  assert.equal(near('29 Şubat', '2027-03-10'), '2028-02-29');
+  assert.equal(near('5 Ocak 2026', '2026-12-29'), '2026-01-05');
+  assert.equal(parseBlock('block 5 Jan 15:00 Dentist', '2026-12-29').date, '2027-01-05');
 });
 
 test('block: time, length, kind and name in Turkish and English', () => {

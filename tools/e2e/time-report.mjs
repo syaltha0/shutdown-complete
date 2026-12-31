@@ -148,7 +148,8 @@ try {
   const reviewFrom = date(-3), reviewTo = date(3);
   const reviewRows = expected(reviewFrom, reviewTo);
   const reviewDocs = [...docs].filter(([day]) => day >= reviewFrom && day <= today).map(([, value]) => value);
-  const planned = reviewDocs.flatMap(value => value.columns[0]?.blocks ?? []).reduce((n, block) => n + block.end - block.start, 0);
+  const planned = [...docs].filter(([, value]) => reviewDocs.includes(value))
+    .flatMap(([day, value]) => (value.columns[0]?.blocks ?? []).map(block => Math.max(0, (day === today ? Math.min(720, block.end) : block.end) - block.start))).reduce((n, minutes) => n + minutes, 0);
   const focus = reviewDocs.flatMap(value => value.focus?.sessions ?? []).reduce((n, session) => n + session.minutes, 0);
   const actual = sum(reviewRows);
   assert.deepEqual(await summary.locator('dl dd').allTextContents(), [

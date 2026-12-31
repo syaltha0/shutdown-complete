@@ -108,6 +108,23 @@ try {
     await expectPreview(p.locator('.command-palette [role=option]').first());
     await save(command, 'C ' + title);
     console.log('PASS', lang, 'estimates, time, spaced lists and tags in quick capture, Tasks and both palette forms');
+    await p.locator('.command-palette').waitFor({ state: 'detached' });
+    for (const [line, name, due, repeat] of [
+      [tr ? "Kira her ayın 31'inde 09:00 2028-02-01" : 'Rent every month on the 31st at 9am 2028-02-01',
+        tr ? 'Kira' : 'Rent', '2028-02-29', { unit: 'month', every: 1, monthDay: 31 }],
+      [tr ? 'Sigorta her yıl 5 Ocak 2028 09:00' : 'Insurance every year on Jan 5, 2028 at 9am',
+        tr ? 'Sigorta' : 'Insurance', '2028-01-05', { unit: 'year', every: 1 }],
+    ]) {
+      await field.fill(line);
+      if (repeat.monthDay) assert((await p.locator('#tk-add-help').innerText()).includes(tr ? 'her ayın 31. günü' : 'day 31 of every month'));
+      const written = p.waitForResponse(r => r.request().method() === 'PUT' && r.url().endsWith('/api/doc/inbox')
+        && r.request().postDataJSON().value.items.some(t => t.text === name));
+      await field.press('Enter');
+      assert((await written).ok());
+      const saved = (await api.get('inbox')).value.items.find(t => t.text === name);
+      assert.deepEqual([saved.due, saved.dueTime, saved.repeat], [due, '09:00', repeat]);
+    }
+    console.log('PASS', lang, 'monthly and yearly quick entry keeps the first date, time and recurrence');
     await ctx.close();
   }
 } finally {

@@ -114,9 +114,13 @@ export function installTooltips() {
     const to = e.relatedTarget;
     if (!(to instanceof Node) || !target.contains(to)) release();
   });
+  // the keyboard asked for it only when a key has just moved the focus: a page or a panel that puts the focus somewhere
+  // as it opens is no question, and the note would cover what was opened
+  let keyAt = -Infinity;
+  document.addEventListener('keydown', (e) => { if (/^(Tab|Arrow|Home$|End$)/.test(e.key)) keyAt = performance.now(); }, true);
   document.addEventListener('focusin', (e) => {
     const el = owner(e.target);
-    if (el && el === e.target && el.matches(':focus-visible')) start(el, false);
+    if (el && el === e.target && performance.now() - keyAt < 300 && el.matches(':focus-visible')) start(el, false);
   });
   document.addEventListener('focusout', (e) => { if (e.target === target) release(); });
   document.addEventListener('pointerdown', release, true);

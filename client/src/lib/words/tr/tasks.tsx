@@ -87,6 +87,7 @@ export const tasks: typeof EnglishArea = {
   tkEveryWord: 'Her', tkUnitLabel: 'Birim', tkOnDays: 'Şu günlerde',
   tkEveryLead: '', tkEveryUnits: { day: () => 'günde bir', week: () => 'haftada bir', month: () => 'ayda bir', year: () => 'yılda bir' },
   tkUnits: { day: () => 'gün', week: () => 'hafta', month: () => 'ay', year: () => 'yıl' },
+  tkMonthDayRule: (n, day) => n === 1 ? `her ayın ${day}. günü` : `${n} ayda bir, ayın ${day}. günü`,
   tkEvery: (n, unit, days) => {
     const one = { day: 'her gün', week: 'her hafta', month: 'her ay', year: 'her yıl' }[unit];
     const many = { day: 'günde', week: 'haftada', month: 'ayda', year: 'yılda' }[unit];

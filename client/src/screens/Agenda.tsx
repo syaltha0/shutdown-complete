@@ -7,10 +7,11 @@ import { eventUid, useCalendar } from '../lib/calendar';
 import { addDays, clock, duration, longDate, monthOf, nowMinutes, rangeLabel, today, weekdayShort } from '../lib/dates';
 import { IconLeft, IconRight } from '../components/Icons';
 import { useT } from '../lib/i18n';
-import { activeColumn, emptyDay, emptyInbox, featureOn, type DayDoc, type Item, type Kind, type MonthDoc, type InboxDoc } from '../lib/model';
+import { effectivePlan, emptyDay, emptyInbox, featureOn, type DayDoc, type Item, type Kind, type MonthDoc, type InboxDoc } from '../lib/model';
 import { cardDone } from '../lib/links';
 import { plannedAmong, rollOn, tickOf } from '../lib/tasks';
 import { offerUndo } from '../lib/undo';
+import { nextCountdownDate } from '../lib/countdown';
 import { plannedDays } from '../lib/repeat';
 import { onLinkClick } from '../lib/router';
 import { updateKey, useDoc, useRange } from '../lib/useDoc';
@@ -59,7 +60,7 @@ export function Agenda({ date }: {date: string}) {
   const t = today();
   const entriesOf = (d: string): Entry[] => {
     const day = docs?.get(`day:${d}`);
-    const blocks = day ? activeColumn(day).blocks : [];
+    const blocks = day ? effectivePlan(day) : [];
     // an event with a block of its own is already on the day
     const planned = new Set(blocks.flatMap(b => b.source?.date === d ? [`${b.source.calendar}|${b.source.uid}`] : []));
     const entries: Entry[] = [
@@ -69,7 +70,7 @@ export function Agenda({ date }: {date: string}) {
       ...(featureOn(settings, 'inbox') ? inbox?.items ?? [] : []).filter(t => t.due === d && !t.cancelled && !plannedAmong(day?.tasks, t)).map(t => ({text: t.text, done: t.done, task: true, source: {src: 'inbox' as const, date: d, item: t}})),
       ...(months.docs?.get(`month:${monthOf(d)}`)?.dates ?? []).filter(t => t.date === d).map(t => ({text: t.text})),
       ...(featureOn(settings, 'exams') ? settings.exams ?? [] : []).filter(e => e.date === d).map(e => ({text: e.name})),
-      ...(featureOn(settings, 'countdown') ? settings.countdowns ?? [] : []).filter(e => e.date === d || (e.yearly && e.date.slice(5) === d.slice(5))).map(e => ({text: e.name, time: e.time ?? undefined})),
+      ...(featureOn(settings, 'countdown') ? settings.countdowns ?? [] : []).filter(e => nextCountdownDate(e, d) === d).map(e => ({text: e.name, time: e.time ?? undefined})),
     ];
     return entries.sort((a,b) => (a.time ?? -1) - (b.time ?? -1));
   };

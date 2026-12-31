@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { activeColumn, uid, type DayDoc, type FocusReason } from '../lib/model';
+import { effectivePlan, uid, type DayDoc, type FocusReason } from '../lib/model';
 import { clock, duration } from '../lib/dates';
 import { useT } from '../lib/i18n';
 
@@ -14,13 +14,13 @@ export function WorkLedger({ day, update }: { day: DayDoc; update: (fn: (d: DayD
   const T = useT(), W = T.ledger;
   const [reason, setReason] = useState<Record<string, FocusReason | undefined>>({});
   const [editing, setEditing] = useState<{ id: string; minutes: string } | null>(null);
-  const blocks = activeColumn(day).blocks.filter((b) => b.end > b.start);
+  const blocks = effectivePlan(day).filter((b) => b.end > b.start);
   if (!blocks.length) return null;
   const sessions = day.focus?.sessions ?? [];
   const logged = (id: string) => sessions.filter((s) => s.blockId === id).reduce((n, s) => n + s.minutes, 0);
   const manualFor = (id: string) => sessions.filter((s) => s.blockId === id && s.source === 'manual');
   const add = (blockId: string, minutes: number) => update((d) => {
-    const b = activeColumn(d).blocks.find((x) => x.id === blockId);
+    const b = effectivePlan(d).find((x) => x.id === blockId);
     if (!b || !(minutes > 0)) return d;
     const now = new Date().toISOString();
     const session = {

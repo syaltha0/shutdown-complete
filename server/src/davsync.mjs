@@ -6,9 +6,9 @@
 // Its calendars of events are shown beside the plan (read only, asked for by the days on screen), and the time blocks
 // are kept in a calendar of their own there, both ways (plansync.mjs).
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { DEFAULT_LIST, listOf, parseTodo, regainRepeats, removeUid, resources, upsert } from './vtodo.mjs';
+import { DEFAULT_LIST, findUid, listOf, parseTodo, regainRepeats, removeUid, resources, upsert } from './vtodo.mjs';
 import { planningDay, dayStartOf } from './planday.mjs';
-import { TINT_HEX, nearestTint } from './caldav.mjs';
+import { TINT_HEX, nearestTint, unxml } from './caldav.mjs';
 import { guardedFetch } from './safefetch.mjs';
 import { newSyncRun, countSyncOperation, finishSyncRun } from './sync-log.mjs';
 import { privateAllowed } from './calendar.mjs';
@@ -16,8 +16,6 @@ import { PLAN_SLUG, syncPlan } from './plansync.mjs';
 
 const MAX_REPLY = 16 * 1024 * 1024; // what another server may answer with, at most
 const TIMEOUT = 15_000, EVERY = 15 * 60_000, SOON = 15_000;
-const unxml = (s) => String(s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-  .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 // The text of the first <name>…</name>. The patterns are bounded: a reply made of endless opening tags must not make this slow.
 export const xmlTag = (block, name) => {
   const open = new RegExp(`<(?:[\\w-]+:)?${name}\\b[^>]{0,300}>`).exec(block);
@@ -28,10 +26,12 @@ export const xmlTag = (block, name) => {
   return end ? unxml(block.slice(from, end.index).trim()) : null;
 };
 const tag = xmlTag;
+/** An address with its escapes read, all but those of characters that would change where it points (# ? % /). */
+const readable = (href) => href.split(/(%(?:23|3f|25|2f))/i).map((x, i) => { if (i % 2) return x; try { return decodeURIComponent(x); } catch { return x; } }).join('');
 /** The responses of a multistatus, each with its address and its (found) properties' raw text. */
 const responses = (xml) => String(xml).split(/<(?:[\w-]+:)?response[\s>]/).slice(1).map((r) => {
   const ok = r.split(/<(?:[\w-]+:)?propstat[\s>]/).slice(1).filter((p) => /HTTP\/1\.\d 2\d\d/.test(tag(p, 'status') ?? 'HTTP/1.1 200')).join('');
-  return { href: decodeURIComponent(tag(r, 'href') ?? ''), props: ok || r };
+  return { href: readable(tag(r, 'href') ?? ''), props: ok || r };
 });
 // Nextcloud answers for a calendar with nothing in it with one self-closed element, which is whole.
 const EMPTY_LISTING = /^\s*(?:<\?xml[^>]{0,200}\?>\s*)?<(?:[\w-]+:)?multistatus\b[^<>]{0,2000}\/>\s*$/;
@@ -121,6 +121,11 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
       if (made.status !== 405) break;
     }
     throw Object.assign(new Error('mkcalendar'), { code: 'mkcalendar' });
+  }
+
+  /** Deletes a task there. One that is gone already (some servers take a moved task out of its old list themselves) is as good as deleted. */
+  async function remove(link, href, etag) {
+    try { await call(link, 'DELETE', href, undefined, etag ? { 'if-match': etag } : {}); } catch (e) { if (e.status !== 404 && e.status !== 410) throw e; }
   }
 
   /** Gives a calendar there another name; false when it may not be (a calendar shared by someone else). */
@@ -288,25 +293,52 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
       checkpoint.cals = Object.fromEntries(Object.entries(state.cals).filter(([id]) => localLists.has(id)));
       checkpoint.ignored = [...state.ignored];
       for (const l of lists()) if (!run.lists.some(x => x.id === l.id)) run.lists.push({ id: l.id, name: l.name, received: 0, sent: 0, deleted: 0, skipped: 0 });
+      // Every list is read before anything is compared: a task that changed lists is in the wrong place in one of them,
+      // and read list by list it would pass for one deleted here and made there.
+      const held = new Map();
       for (const [listId, href] of Object.entries(state.cals)) {
         current = run.lists.find(l => l.id === listId); title = '';
-        const { there, unread } = await tasksOf(link, href);
+        held.set(listId, await tasksOf(link, href));
+      }
+      const listHere = (uid) => { const at = findUid(doc, uid); return at && listOf(at.task); };
+      // Moved there: it goes to that list here, and is compared with it below as any other. One moved here as well stays
+      // where it was put here, and is taken from its new place there.
+      for (const [uid, s] of Object.entries(state.items)) {
+        const was = held.get(s.list);
+        if (!was || was.there.has(uid) || was.unread.has(plainPath(s.href)) || !listHere(uid)) continue;
+        const now = [...held].find(([, h]) => h.there.has(uid));
+        if (!now) continue;
+        const [listId, h] = now;
+        state.items[uid] = { ...s, list: listId, href: h.there.get(uid).href };
+        if (s.from) state.items[uid].from = s.from.filter((l) => l !== listId);
+        if (listHere(uid) === s.list) doc = { ...doc, items: doc.items.map((x) => { if (x.id !== uid) return x; const { list: _, ...rest } = x; return listId === DEFAULT_LIST ? rest : { ...rest, list: listId }; }) };
+      }
+      // What is known of a task after a step. Until it is taken out of the calendars it was moved from (`from`), which is
+      // done last, they are remembered: a sync broken off in between must not leave it in two places.
+      const known = (uid, item) => {
+        const was = state.items[uid], from = [...new Set([...(was?.from ?? []), ...(was ? [was.list] : [])])].filter((l) => l !== item.list && held.get(l)?.there.has(uid));
+        return { ...item, ...(from.length ? { from } : {}) };
+      };
+      for (const [listId, href] of Object.entries(state.cals)) {
+        current = run.lists.find(l => l.id === listId); title = '';
+        const { there, unread } = held.get(listId);
         const here = new Map([...resources(doc, listId).values()].map((r) => [r.uid, r]));
         const uids = new Set([...there.keys(), ...here.keys(), ...Object.entries(state.items).filter(([, s]) => s.list === listId).map(([u]) => u)]);
         const pulls = [];
         for (const uid of uids) {
-          const s = state.items[uid], L = here.get(uid), R = there.get(uid);
+          const last = state.items[uid], s = last?.list === listId ? last : undefined, L = here.get(uid), R = there.get(uid);
           // listed there but not handed over this time: it is not deleted, so it waits for the next sync
           if (!R && s && unread.has(plainPath(s.href))) { countSyncOperation(current, 'skipped'); continue; }
           title = parseTodo(L?.ics ?? R?.ics ?? '')?.text ?? '';
           const lChanged = !s || !L || L.etag !== s.hash, rChanged = !s || !R || R.etag !== s.etag;
           if (L && R) {
             if (s && !lChanged && !rChanged) { countSyncOperation(current, 'skipped'); continue; }
-            if (!s || (rChanged && !lChanged)) pulls.push(R);
+            // one moved back to a calendar that still holds it is this planner's to say, as any other move
+            if (s ? rChanged && !lChanged : !(last && held.get(last.list)?.there.has(uid))) pulls.push(R);
             else {
               const put = await call(link, 'PUT', R.href, L.ics, { 'content-type': 'text/calendar; charset=utf-8', ...(R.etag ? { 'if-match': R.etag } : {}) });
               countSyncOperation(current, 'sent');
-              state.items[uid] = { list: listId, href: R.href, etag: put.status < 300 ? put.etag : null, hash: L.etag };
+              state.items[uid] = known(uid, { list: listId, href: R.href, etag: put.status < 300 ? put.etag : null, hash: L.etag });
               checkpoint.items[uid] = { ...state.items[uid] };
             }
           } else if (L) {
@@ -314,12 +346,17 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
             const at = `${href.replace(/\/?$/, '/')}${encodeURIComponent(uid)}.ics`;
             const put = await call(link, 'PUT', at, L.ics, { 'content-type': 'text/calendar; charset=utf-8', 'if-none-match': '*' });
             countSyncOperation(current, 'sent');
-            state.items[uid] = { list: listId, href: at, etag: put.status < 300 ? put.etag : null, hash: L.etag };
+            state.items[uid] = known(uid, { list: listId, href: at, etag: put.status < 300 ? put.etag : null, hash: L.etag });
             checkpoint.items[uid] = { ...state.items[uid] };
           } else if (R) {
-            if (s && !rChanged) { await call(link, 'DELETE', R.href, undefined, R.etag ? { 'if-match': R.etag } : {}); countSyncOperation(current, 'deleted'); delete state.items[uid]; delete checkpoint.items[uid]; continue; } // deleted here
+            const elsewhere = listHere(uid);
+            // moved away here: it is sent to its new calendar first, and taken out of this one at the end
+            if (last?.from?.includes(listId) || (s && elsewhere && elsewhere !== listId)) continue;
+            // one task in two calendars there: it stays with the list it is in here
+            if (elsewhere && elsewhere !== listId && held.get(elsewhere)?.there.has(uid)) { countSyncOperation(current, 'skipped'); continue; }
+            if (s && !rChanged) { await remove(link, R.href, R.etag); countSyncOperation(current, 'deleted'); delete state.items[uid]; delete checkpoint.items[uid]; continue; } // deleted here
             pulls.push(R);
-          } else delete state.items[uid];
+          } else if (s) delete state.items[uid];
         }
         // tasks before their subtasks
         pulls.sort((a, b) => (a.parent ? 1 : 0) - (b.parent ? 1 : 0));
@@ -336,11 +373,18 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
             countSyncOperation(current, 'sent');
             etag = put.etag;
           }
-          state.items[v.uid] = { list: listId, href: R.href, etag, hash: null };
+          state.items[v.uid] = known(v.uid, { list: listId, href: R.href, etag, hash: null });
         }
         // what each task reads as here now, for the next comparison
         const after = new Map([...resources(doc, listId).values()].map((r) => [r.uid, r.etag]));
         for (const [u, s] of Object.entries(state.items)) if (s.list === listId && after.has(u)) s.hash = after.get(u);
+      }
+      for (const [uid, s] of Object.entries(state.items)) {
+        for (const l of s.from ?? []) {
+          const old = held.get(l)?.there.get(uid);
+          if (old) await remove(link, old.href);
+        }
+        delete s.from; delete checkpoint.items[uid]?.from;
       }
 
       if (JSON.stringify(doc) !== JSON.stringify(cur.value ?? { items: [] })) {

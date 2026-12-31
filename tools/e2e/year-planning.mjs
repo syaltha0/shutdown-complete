@@ -198,8 +198,9 @@ try {
     // ---- carry forward ----
     {
       await reset();
-      await api.put(`quarter:${Y}-Q1`, { goals: [goal('f1', 'Finished item', true), goal('o1', 'Open item B')], notes: '' });
-      await api.put(`quarter:${Y}-Q3`, { goals: [goal('o2', 'Open item C')], notes: '' });
+      await api.put(`quarter:${Y}-Q1`, { goals: [goal('f1', 'Finished item', true), { ...goal('o1', 'Open item B'), ifThen: 'If it is Monday', steps: [goal('s1', 'First step')], checkpoints: [{ id: 'cp', text: 'Half', date: `${Y}-02-15`, done: false }] }], notes: '' });
+      // of the third quarter, two were settled when it was checked in
+      await api.put(`quarter:${Y}-Q3`, { goals: [goal('o2', 'Open item C'), goal('k1', 'Kept item'), goal('k2', 'Dropped item')], notes: '', checkin: { at: `${Y}-09-30`, choices: { k1: 'keep', k2: 'drop' }, added: 1 } });
       const unfinished = ['Open item B', 'Open item C', 'Draft the plan', 'Read the papers'];
       const { context, tab } = await page(api, lang, 'light');
       await go(tab, `/year/${N}`, '.year-quarter');
@@ -223,6 +224,7 @@ try {
       const copied = await until(async () => { const d = await doc(api, `quarter:${N}-Q2`); return d.goals.length === 1 && d; }, 'goal copied');
       assert.equal(copied.goals[0].text, 'Open item B again');
       assert.equal(copied.goals[0].done, false);
+      assert.deepEqual([copied.goals[0].ifThen, copied.goals[0].steps.map(x => x.text), copied.goals[0].checkpoints], ['If it is Monday', ['First step'], undefined], 'with its plan and steps');
       for (const q of [1, 3, 4]) assert.equal((await doc(api, `quarter:${N}-Q${q}`)).goals.length, 0, 'only the chosen quarter changed');
       assert.equal((await doc(api, `quarter:${Y}-Q1`)).carried.o1, `${N}-Q2`);
       assert.equal((await doc(api, `quarter:${Y}-Q1`)).goals.length, 2, 'origin goals stay');

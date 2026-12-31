@@ -4,7 +4,7 @@ import { s } from '../plural';
 export const exams = {
   examSessions: 'View study sessions',
   examPlan: 'Plan an exam', examTitle: 'Study for an exam', examReplanTitle: (n: string) => `Spread again: ${n}`,
-  examAbout: 'The sittings go into the free time between your blocks on the days before the exam, within the hours below; the last days are for review. Spreading again later keeps what is already behind you.',
+  examAbout: 'The sittings go into the free time between your blocks and calendar events on the days before the exam, within the hours below; the last days are for review. Spreading again later keeps what is already behind you.',
   examName: 'Exam', examNamePh: 'Physics final', examDate: 'Date',
   examTopics: 'Topics, one per line', examTopicsPh: 'Limits\nDerivatives\nIntegrals',
   examDaily: 'Study a day', examSession: 'One sitting', examFrom: 'Not before', examTo: 'Not after',

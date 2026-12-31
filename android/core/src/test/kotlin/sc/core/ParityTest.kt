@@ -104,7 +104,7 @@ class ParityTest {
     @Test fun plansAndReality() = cases("plans", 30).forEach { c ->
         val i = insights(c.rows("docs"))
         fun half(p: Pair<Int, Int>) = obj("kept" to p.first, "total" to p.second)
-        check(c["docs"], c["value"], obj("days" to i.days, "revised" to i.revised, "breakWindow" to i.breaks?.toList(), "overruns" to i.overruns.map { listOf(it.key, it.name, it.count) }, "morning" to half(i.morning), "afternoon" to half(i.afternoon), "deep" to obj("planned" to i.deepPlanned, "done" to i.deepDone)))
+        check(c["docs"], c.child("value")!!.let { if (it.ints("breakWindow").isEmpty()) it.with("breakWindow" to null) else it }, obj("days" to i.days, "revised" to i.revised, "breakWindow" to i.breaks?.toList(), "overruns" to i.overruns.map { listOf(it.key, it.name, it.count) }, "morning" to half(i.morning), "afternoon" to half(i.afternoon), "deep" to obj("planned" to i.deepPlanned, "done" to i.deepDone)))
         check(c["docs"], c["suggested"], json(listOf("Essay", "Mail", "Thesis").map { i.estimateFor(newBlock(600, 660, it))?.second }))
     }
 

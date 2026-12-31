@@ -17,7 +17,7 @@ import {
   resetCycle, setBlockResumeNote, settingsFocus, startFocus, resetFocus, useFocusDay, type FocusMode,
 } from '../lib/focus';
 import { useT } from '../lib/i18n';
-import { activeColumn, type DayDoc, type FocusActive, featureOn, setPageView } from '../lib/model';
+import { activeColumn, effectivePlan, type DayDoc, type FocusActive, featureOn, setPageView } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { useRange } from '../lib/useDoc';
 import { FocusRoom } from '../components/FocusRoom';
@@ -472,7 +472,7 @@ export function Focus() {
             <h2 id="fs-h" ref={sessionsHeading} tabIndex={-1}>{T.sessionsToday} <small className="session-count num">{T.sessionCount(sessions.length, duration(total))}</small></h2>
             <a className="card-link" href={`/day/${today()}`} onClick={onLinkClick}>{T.nav.today}</a>
           </header>
-          {linking && <BlockSheet blocks={blocks} value={sessions.find((x) => x.id === linking)?.blockId ?? null} nowMin={now} focusedMin={byBlock} title={T.linkSessionTitle}
+          {linking && <BlockSheet blocks={day ? effectivePlan(day) : []} value={sessions.find((x) => x.id === linking)?.blockId ?? null} nowMin={now} focusedMin={byBlock} title={T.linkSessionTitle}
             onChoose={(id) => { closeSessionPicker(false); sessionsHeading.current?.focus({ preventScroll: true }); void linkSession(settings, linking, id, T.freeFocus, key); }} onClose={closeSessionPicker} />}
           {sessions.length === 0 ? <div className="empty fs-empty">
             <div className="fs-empty-copy"><b>{T.noSessions}</b><span>{T.noSessionsHint}</span></div>

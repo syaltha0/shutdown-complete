@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { ProseArea } from '../components/ProseArea';
 import { DocNotice, SaveStamp } from '../components/Common';
 import { IconLeft, IconPlus, IconRight } from '../components/Icons';
@@ -51,6 +51,14 @@ export function Year({ id }: { id: string }) {
   const quartersPanel = useRef<HTMLDivElement>(null);
   useWholeRows(reviewPanel, '.field');
   useWholeRows(quartersPanel, '.year-quarter-strip, .year-quarter-head, li');
+  // on a short window the quarters scroll inside their card: it opens at the one under way, not at January
+  const quartersReady = !!quarters.docs;
+  useLayoutEffect(() => {
+    const panel = quartersPanel.current, now = panel?.querySelector('[aria-current="date"]')?.closest('section');
+    if (!quartersReady || !panel || !now) return;
+    const below = now.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom;
+    if (below > 0) panel.scrollTop += Math.min(below + 1, now.getBoundingClientRect().top - panel.querySelector('.year-quarter-strip')!.getBoundingClientRect().bottom);
+  }, [quartersReady, id]);
   const weekStart = settings.weekStart ?? 1;
   const format = (options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(T.locale, { ...options, timeZone: 'UTC' });

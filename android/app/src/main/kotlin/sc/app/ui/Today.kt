@@ -209,7 +209,7 @@ class Hours(settings: JsonObject, day: Doc) {
     var deciding by remember { mutableStateOf(false) }
     val all = left.reversed().flatMap { (d, l) -> l.map { it.with("since" to (it.str("since") ?: d)) } }
     fun bring(moving: List<JsonObject>, back: List<JsonObject> = emptyList(), gone: List<JsonObject> = emptyList()) {
-        if (back.isNotEmpty() || gone.isNotEmpty()) ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items") + back, "trash" to b.rows("trash") + gone.map { obj("item" to it, "deletedAt" to iso(System.currentTimeMillis())) }) }
+        if (back.isNotEmpty() || gone.isNotEmpty()) ui.repo.edit("inbox") { b -> settle(b, back, gone, ui.today, iso(System.currentTimeMillis())) }
         ui.repo.editDay(today) { d -> d.with("tasks" to moving.filterIndexed { i, m -> !alreadyOn(d.rows("tasks"), m) && !alreadyOn(moving.take(i), m) }.map { it.with("deferCount" to (it.int("deferCount") ?: 0) + 1) } + d.rows("tasks")) }
         left.forEach { (d, l) -> ui.repo.editDay(d) { x -> x.with("tasks" to x.rows("tasks").filter { t -> l.none { it.id == t.id } }) } }
     }
@@ -682,7 +682,7 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
     val blocks = activeBlocks(day)
     val inbox = if (ui.on("inbox")) ui.planner.inbox.rows("items") else emptyList()
     val placed = blocks.mapNotNull { it.child("task")?.id }.toSet()
-    val tasks = (picked?.map { it to "inbox" } ?: (day.rows("tasks").filter(::isOpen).map { it to "day" } + inbox.filter { isOpen(it) && !it.flag("someday") && !it.flag("waiting") && it.str("due") != null && it.str("due")!! <= date }.map { it to "inbox" })).filter { (t, _) -> t.id !in placed && blocks.none { b -> b.str("label").orEmpty().trim().equals(t.str("text").orEmpty().trim(), true) } }
+    val tasks = (picked?.map { it to "inbox" } ?: (day.rows("tasks").filter(::isOpen).map { it to "day" } + inbox.filter { isOpen(it) && !plannedAmong(day.rows("tasks"), it) && !it.flag("someday") && !it.flag("waiting") && it.str("due") != null && it.str("due")!! <= date }.map { it to "inbox" })).filter { (t, _) -> t.id !in placed && blocks.none { b -> b.str("label").orEmpty().trim().equals(t.str("text").orEmpty().trim(), true) } }
     var out by remember { mutableStateOf(setOf<String>()) }
     var split by remember { mutableStateOf(setOf<String>()) }
     val guess = remember { mutableStateMapOf<String, Int>() }
@@ -734,7 +734,7 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
     val blocks = activeBlocks(day)
     val gaps = freeIntervals(blocks.map { it.span } + events.map { it.span }, if (date == ui.today) maxOf(hours.floor, now) else hours.floor, hours.to)
     val placed = blocks.mapNotNull { it.child("task")?.id }.toSet()
-    val tasks = (day.rows("tasks").filter(::isActive).map { it to "day" } + (if (ui.on("inbox")) ui.planner.inbox.rows("items").filter { isActive(it) && it.str("due") != null && it.str("due")!! <= date } else emptyList()).map { it to "inbox" }).filter { it.first.id !in placed }
+    val tasks = (day.rows("tasks").filter(::isActive).map { it to "day" } + (if (ui.on("inbox")) ui.planner.inbox.rows("items").filter { isActive(it) && !plannedAmong(day.rows("tasks"), it) && it.str("due") != null && it.str("due")!! <= date } else emptyList()).map { it to "inbox" }).filter { it.first.id !in placed }
     Sheet(onClose, stringResource(R.string.w_dayFreeTitle)) {
         Small(stringResource(if (gaps.isEmpty()) R.string.w_dayFull else R.string.w_dayFreeHint))
         gaps.forEach { (a, z) ->
@@ -789,9 +789,10 @@ fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
                         if (!t.flag("done")) stringResource(R.string.give_time) to { giveTime(ui, context, date, t, "day") } else null,
                         if (!t.flag("done")) stringResource(R.string.to_tomorrow) to { move(t, tomorrow) } else null,
                         if (!t.flag("done") && ui.on("inbox")) stringResource(R.string.to_lists) to {
-                            ui.repo.edit("inbox") { receiveListed(it, t) }
+                            val own = ownOf(ui.planner.inbox, t)
+                            ui.repo.edit("inbox") { receiveListed(it, t, ui.today) }
                             ui.repo.editDay(date) { removeTask(it, t.id) }
-                            ui.undo(context.getString(R.string.moved_to, t.str("text"), context.getString(R.string.inbox))) { ui.repo.editDay(date) { d -> d.with("tasks" to d.rows("tasks") + t) }; ui.repo.edit("inbox") { d -> d.with("items" to d.rows("items").filter { it.id != t.id }) } }
+                            ui.undo(context.getString(R.string.moved_to, t.str("text"), context.getString(R.string.inbox))) { ui.repo.editDay(date) { d -> d.with("tasks" to d.rows("tasks") + t) }; ui.repo.edit("inbox") { d -> outOfLists(d, t, own) } }
                         } else null,
                         stringResource(R.string.w_keyTask) to { ui.repo.editDay(date) { d -> d.with("keyTaskId" to if (d.str("keyTaskId") == t.id) null else t.id) } },
                         stringResource(R.string.delete) to { ui.repo.editDay(date) { removeTask(it, t.id) }; ui.undo(context.getString(R.string.deleted, t.str("text"))) { ui.repo.editDay(date) { d -> d.with("tasks" to d.rows("tasks") + t) } } },
@@ -801,7 +802,7 @@ fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
         }
         if (tasks.isNotEmpty()) Rule()
         Adder(stringResource(R.string.add_task_day)) { line ->
-            val parsed = parseTask(line, emptyList(), date)
+            val parsed = parseTask(line, emptyList(), date, dates = false)
             ui.repo.editDay(date) { d -> d.with("tasks" to d.rows("tasks") + obj("id" to uid(), "text" to (parsed.str("text") ?: line), "done" to false, "estimate" to parsed.int("estimate"), "priority" to parsed.int("priority"), "tags" to parsed["tags"])) }
             text = ""
         }
@@ -812,19 +813,21 @@ fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
     if (picking) PickSheet(ui, date, listed.filter(::isOpen)) { picking = false }
     deferring?.let { t -> DeferDialog(listOf(t), { deferring = null }) { back, gone ->
         ui.repo.editDay(date) { removeTask(it, t.id) }
-        ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items") + back, "trash" to b.rows("trash") + gone.map { obj("item" to it, "deletedAt" to iso(System.currentTimeMillis())) }) }
+        ui.repo.edit("inbox") { b -> settle(b, back, gone, ui.today, iso(System.currentTimeMillis())) }
     } }
-    day.rows("tasks").find { it.id == open }?.let { t ->
-        fun change(f: JsonObject.() -> JsonObject) = ui.repo.editDay(date) { d -> changeTask(d, "tasks", t.id, f) }
-        Sheet({ open = null }, stringResource(R.string.edit_task)) {
-            var words by remember(t.id) { mutableStateOf(t.str("text").orEmpty()) }
-            Field(words, { words = it.replace("\n", " "); if (words.isNotBlank()) change { with("text" to words.trim()) } }, stringResource(R.string.task))
-            Column { Small(stringResource(R.string.estimate), Modifier.padding(bottom = 4.dp)); EstimateChips(t.int("estimate")) { m -> change { with("estimate" to m) } } }
-            StepsEditor(t.rows("steps")) { next -> change { with("steps" to next.ifEmpty { null }) } }
-            PartOfField(ui, "day:$date", t, ::change)
-            Column { Small(stringResource(R.string.note), Modifier.padding(bottom = 4.dp)); Notes(t.str("notes").orEmpty(), { n -> change { with("notes" to n.ifBlank { null }) } }, stringResource(R.string.w_tkNotesPh), lines = 2) }
-            t.child("card")?.let { c -> Secondary(stringResource(R.string.w_linkCard), { open = null; ui.go(c.str("project").orEmpty().let { p -> if (p.startsWith("t:")) "team/${p.drop(2)}" else "project/${p.drop(2)}" } + "/${c.str("board")}/${c.str("card")}") }) }
-        }
+    day.rows("tasks").find { it.id == open }?.let { t -> DayTaskSheet(ui, date, t) { open = null } }
+}
+
+@Composable internal fun DayTaskSheet(ui: Ui, date: String, t: JsonObject, onClose: () -> Unit) {
+    fun change(f: JsonObject.() -> JsonObject) = ui.repo.editDay(date) { d -> changeTask(d, "tasks", t.id, f) }
+    Sheet(onClose, stringResource(R.string.edit_task)) {
+        var words by remember(t.id) { mutableStateOf(t.str("text").orEmpty()) }
+        Field(words, { words = it.replace("\n", " "); if (words.isNotBlank()) change { with("text" to words.trim()) } }, stringResource(R.string.task))
+        Column { Small(stringResource(R.string.estimate), Modifier.padding(bottom = 4.dp)); EstimateChips(t.int("estimate")) { m -> change { with("estimate" to m) } } }
+        StepsEditor(t.rows("steps")) { next -> change { with("steps" to next.ifEmpty { null }) } }
+        PartOfField(ui, "day:$date", t, ::change)
+        Column { Small(stringResource(R.string.note), Modifier.padding(bottom = 4.dp)); Notes(t.str("notes").orEmpty(), { n -> change { with("notes" to n.ifBlank { null }) } }, stringResource(R.string.w_tkNotesPh), lines = 2) }
+        t.child("card")?.let { c -> Secondary(stringResource(R.string.w_linkCard), { onClose(); ui.go(c.str("project").orEmpty().let { p -> if (p.startsWith("t:")) "team/${p.drop(2)}" else "project/${p.drop(2)}" } + "/${c.str("board")}/${c.str("card")}") }) }
     }
 }
 
@@ -843,7 +846,8 @@ fun tickDayTask(ui: Ui, date: String, t: JsonObject) {
 /** Tasks of the lists put on a day: a one-off one moves there, a repeating one is copied and comes back on its date. */
 fun putOnDay(ui: Ui, tasks: List<JsonObject>, date: String): List<JsonObject> {
     val copies = tasks.map(::forDay)
-    ui.repo.editDay(date) { d -> d.with("tasks" to d.rows("tasks") + copies) }
+    // a repeating task that is on the day already is not put there a second time
+    ui.repo.editDay(date) { d -> d.with("tasks" to d.rows("tasks") + copies.filterIndexed { i, _ -> !plannedAmong(d.rows("tasks"), tasks[i]) }) }
     val gone = tasks.filter { it.child("repeat") == null }.map { it.id }.toSet()
     ui.repo.edit("inbox") { b -> b.with("items" to b.rows("items").filter { it.id !in gone }) }
     return copies

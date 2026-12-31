@@ -33,14 +33,15 @@ try {
   check('reconnection writes offline change to server');
   await until(() => page.locator('.offline-queue').count().then((n) => n === 0));
   await context.setOffline(true);
-  await page.locator('#tk-new').fill('Losing concurrent version'); await page.locator('#tk-new').press('Enter');
+  await page.locator('#tk-new').fill('Offline concurrent version'); await page.locator('#tk-new').press('Enter');
   await until(() => page.locator('.offline-queue').textContent().then((s) => s.includes('1 change')));
   const inbox = (await api.get('inbox')).value;
   await api.put('inbox', { ...inbox, items: [...inbox.items, { id: 'remote', text: 'Newer remote version', done: false }] });
   await context.setOffline(false); await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await page.getByText('Newer remote version', { exact: true }).waitFor();
-  assert.equal((await api.get('inbox')).value.items.some((x) => x.text === 'Losing concurrent version'), false);
-  check('409 preserves newer server version');
+  // two tasks added apart do not clash: the refused edit is merged with the newer version and sent again
+  await until(async () => { const texts = (await api.get('inbox')).value.items.map((x) => x.text); return ['Newer remote version', 'Offline concurrent version'].every((x) => texts.includes(x)); });
+  check('409 keeps the newer server version and the offline edit');
 
   const cdp = await context.newCDPSession(page);
   let registrationId;

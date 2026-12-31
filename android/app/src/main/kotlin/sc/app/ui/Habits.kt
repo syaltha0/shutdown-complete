@@ -202,8 +202,8 @@ private fun mark(ui: Ui, h: JsonObject, date: String, change: (Doc) -> Doc) {
         }
         if (number) {
             key(date) {
-                var text by remember { mutableStateOf(value?.let { amount(context, it) }.orEmpty()) }
-                Field(text, { t -> text = t; val v = t.trim().replace(',', '.'); if (v.isEmpty()) ui.repo.editDay(date) { setMetric(it, h.id, null) } else v.toDoubleOrNull()?.let { x -> ui.repo.editDay(date) { setMetric(it, h.id, x) } } }, listOf(stringResource(R.string.w_habitA_value), h.str("unit").orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "), type = KeyboardType.Decimal)
+                var text by remember { mutableStateOf(value?.let { forInput(context, it) }.orEmpty()) }
+                Field(text, { t -> text = t; if (t.isBlank()) ui.repo.editDay(date) { setMetric(it, h.id, null) } else typed(context, t)?.let { x -> ui.repo.editDay(date) { setMetric(it, h.id, x) } } }, listOf(stringResource(R.string.w_habitA_value), h.str("unit").orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "), type = KeyboardType.Decimal)
             }
         } else Segments(listOf(HabitState.Done to stringResource(R.string.w_habitCompleted), HabitState.Empty to stringResource(R.string.w_habitEmptyDay), HabitState.Skipped to stringResource(R.string.w_habitSkipped)), state, { s ->
             ui.repo.editDay(date) { if (s == HabitState.Skipped) skipHabit(it, h.id, true) else setMetric(skipHabit(it, h.id, false), h.id, if (s == HabitState.Done) true else null) }
@@ -287,7 +287,7 @@ private fun mark(ui: Ui, h: JsonObject, date: String, change: (Doc) -> Doc) {
 @Composable private fun HabitForm(ui: Ui, first: JsonObject, fresh: Boolean, onClose: () -> Unit) {
     val context = LocalContext.current
     var h by remember { mutableStateOf(first) }
-    var target by remember { mutableStateOf(first.num("target")?.let { if (it % 1 == 0.0) it.toLong().toString() else it.toString() } ?: "") }
+    var target by remember { mutableStateOf(first.num("target")?.let { forInput(context, it) } ?: "") }
     val f = h.child("frequency")
     val mode = f?.str("mode") ?: "daily"
     val number = h.str("kind") == "number"
@@ -295,7 +295,7 @@ private fun mark(ui: Ui, h: JsonObject, date: String, change: (Doc) -> Doc) {
     var picking by remember { mutableStateOf(false) }
     fun set(vararg x: Pair<String, Any?>) { h = h.with(*x) }
     fun save() {
-        val goal = target.trim().replace(',', '.').toDoubleOrNull()
+        val goal = typed(context, target)
         val x = h.with("name" to h.str("name").orEmpty().trim(), "target" to if (number) (goal ?: if (avoid) 0.0 else 1.0) else JsonNull, "trackAsHabit" to if (number) true else h["trackAsHabit"])
         if (fresh) ui.saveSettings("metrics" to ui.settings.rows("metrics") + x) else changeHabit(ui, h.id) { x }
         onClose()

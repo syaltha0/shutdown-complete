@@ -75,9 +75,10 @@ private object Done {
         if (!Alarms.stands(context, r)) return Notify.drop(context, r.id)
         val was: JsonObject = when (r.kind) {
             Remind.Task -> {
-                val own = s.day(r.date).rows("tasks").find { it.id == r.ref }
+                val plan = r.plan ?: r.date
+                val own = s.day(plan).rows("tasks").find { it.id == r.ref }
                 val t = own ?: s.inbox.rows("items").find { it.id == r.ref } ?: return
-                if (own != null) repo.editDay(r.date) { d -> changeTask(d, "tasks", t.id) { toggleTask(it, s.today, false) } } else repo.edit("inbox") { d -> changeTask(d, "items", t.id) { toggleTask(it, s.today, true) } }
+                if (own != null) repo.editDay(plan) { d -> changeTask(d, "tasks", t.id) { toggleTask(it, s.today, false) } } else repo.edit("inbox") { d -> changeTask(d, "items", t.id) { toggleTask(it, s.today, true) } }
                 own?.child("card")?.let { cardDone(repo, it) }
                 obj("task" to t, "own" to (own != null))
             }
@@ -99,7 +100,7 @@ private object Done {
     fun undo(context: Context, r: Reminder, was: JsonObject?) {
         val repo = context.repo
         if (was != null) when (r.kind) {
-            Remind.Task -> was.child("task")?.let { t -> if (was.flag("own")) repo.editDay(r.date) { d -> changeTask(d, "tasks", t.id) { t } } else repo.edit("inbox") { d -> changeTask(d, "items", t.id) { t } } }
+            Remind.Task -> was.child("task")?.let { t -> if (was.flag("own")) repo.editDay(r.plan ?: r.date) { d -> changeTask(d, "tasks", t.id) { t } } else repo.edit("inbox") { d -> changeTask(d, "items", t.id) { t } } }
             Remind.Habit -> repo.editDay(r.date) { setMetric(it, r.ref, was["value"]) }
             Remind.Routine -> repo.edit("routines") { d -> val log = d.child("log") ?: obj(); d.with("log" to log.with(r.date to log.strings(r.date) - r.ref)) }
             Remind.Bills -> was.str("bill")?.let { id -> repo.edit("bills") { setPaid(it, id, r.date, false, repo.state.value.today) } }
@@ -145,11 +146,15 @@ object Notify {
 
     fun allowed(context: Context) = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    private fun open(context: Context, screen: String): PendingIntent = PendingIntent.getActivity(context, screen.hashCode(),
-        Intent(context, MainActivity::class.java).setAction(MainActivity.OPEN + screen).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun open(context: Context, screen: String, taskId: String? = null): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).setAction(MainActivity.OPEN + screen).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        // Extras alone do not distinguish two pending intents. Keep each task's tap bound to its own id.
+        if (taskId != null) intent.data = android.net.Uri.Builder().scheme("sc").authority("task").appendPath(taskId).build()
+        return PendingIntent.getActivity(context, screen.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
 
-    private fun build(context: Context, channel: String, title: String, text: String?, screen: String) = NotificationCompat.Builder(context, channel)
-        .setSmallIcon(R.drawable.ic_mark).setColor(context.getColor(R.color.icon_tick)).setContentTitle(title).setContentText(text).setContentIntent(open(context, screen)).setAutoCancel(true)
+    private fun build(context: Context, channel: String, title: String, text: String?, screen: String, taskId: String? = null) = NotificationCompat.Builder(context, channel)
+        .setSmallIcon(R.drawable.ic_mark).setColor(context.getColor(R.color.icon_tick)).setContentTitle(title).setContentText(text).setContentIntent(open(context, screen, taskId)).setAutoCancel(true)
 
     private fun post(context: Context, id: Int, n: Notification, tag: String? = null) {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
@@ -189,8 +194,12 @@ object Notify {
         post(context, TIMER_ID, n.build())
     }
 
+    /** Whether the person asked for silence at this moment. */
+    fun quiet(s: Planner) = inQuietHours(s.settings, LocalDateTime.now()) || s.settings.flag("quietAfterShutdown") && s.day(s.today).child("shutdown")?.flag("done") == true
+
     /** `was` is the phase that ended. */
     fun phaseEnded(context: Context, result: Finish, was: JsonObject) {
+        if (inQuietHours(context.repo.state.value.settings, LocalDateTime.now())) return
         val a = context.repo.state.value.let { activeFocus(it.doc("day:${it.focusDay}")) }
         val over = result == Finish.BreakOver
         val label = was.str("label").orEmpty()
@@ -221,10 +230,9 @@ object Notify {
         val s = context.repo.state.value
         val title = r.title.ifEmpty { context.getString(if (r.kind == Remind.Morning) R.string.remind_morning else if (r.kind == Remind.Break) R.string.phase_long else if (r.kind == Remind.Evening) R.string.remind_evening else R.string.untitled) }
         val (text, more) = words(context, r)
-        val screen = when (r.kind) { Remind.Habit -> "habits"; Remind.Evening -> "shutdown"; Remind.Task -> "inbox"; Remind.Routine -> "routines"; Remind.Bills -> "bills"; Remind.Break -> "focus"; else -> "today" }
         val channel = when (r.kind) { Remind.Block, Remind.Break -> BLOCKS; Remind.Task -> TASKS; Remind.Habit, Remind.Routine -> HABITS; else -> DAY }
         val data = r.toJson().toString()
-        val n = build(context, channel, title, text, screen).setCategory(NotificationCompat.CATEGORY_REMINDER).setSilent(again).addExtras(Bundle().apply { putString(AlarmReceiver.REMINDER, data) })
+        val n = build(context, channel, title, text, r.screen(), r.ref.takeIf { r.kind == Remind.Task }).setCategory(NotificationCompat.CATEGORY_REMINDER).setSilent(again).addExtras(Bundle().apply { putString(AlarmReceiver.REMINDER, data) })
         if (more.isNotEmpty()) n.setStyle(NotificationCompat.BigTextStyle().bigText((listOfNotNull(text) + more).joinToString("\n")))
         fun act(label: Int, action: String) = n.addAction(0, context.getString(label), button(context, action, r.id, AlarmReceiver.REMINDER to data))
         when (r.kind) {
@@ -257,9 +265,9 @@ object Notify {
                 line(time, context.getString(kindName(b?.str("kind")))) to listOfNotNull(findResumeNote(day, b), b?.str("note")).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
             }
             Remind.Task -> {
-                val t = (day.rows("tasks") + s.inbox.rows("items")).find { it.id == r.ref }
+                val t = taskOf(r, s.inbox, s::day)
                 val list = t?.str("list")?.let { id -> s.inbox.rows("lists").find { it.id == id }?.str("name") }?.let { "#$it" }
-                line(context.getString(R.string.due_at, time), t?.int("estimate")?.let { duration(context, it) }, list) to listOfNotNull(t?.str("notes")?.trim()?.take(300)?.ifEmpty { null })
+                line(context.getString(R.string.due_at, if (r.date == s.today) time else "${dateText(context, r.date, "EEEEdMMMM")}, $time"), t?.int("estimate")?.let { duration(context, it) }, list) to listOfNotNull(t?.str("notes")?.trim()?.take(300)?.ifEmpty { null })
             }
             Remind.Habit -> {
                 val h = s.settings.rows("metrics").find { it.id == r.ref }
@@ -318,4 +326,15 @@ object Hush {
         manager.setInterruptionFilter(if (wanted) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
         Look.mark("hushed", wanted)
     }
+}
+
+internal fun Reminder.screen(): String = when (kind) {
+    Remind.Habit -> "habits"
+    Remind.Evening -> "shutdown"
+    Remind.Task -> plan?.let { "day/$it" } ?: "inbox"
+    Remind.Block -> plan?.let { "day/$it" } ?: "today"
+    Remind.Routine -> "routines"
+    Remind.Bills -> "bills"
+    Remind.Break -> "focus"
+    else -> "today"
 }

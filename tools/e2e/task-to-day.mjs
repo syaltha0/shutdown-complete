@@ -27,5 +27,25 @@ try {
   await p.getByRole('button', { name: 'Plan today', exact: true }).click();
   await p.waitForTimeout(1500);
   same(await onDay('Sign the form'));
+
+  // a repeating task ticked on its day has moved on in the lists by the time they are opened
+  await api.put('inbox', { items: [{ id: 'w', text: 'Water plants', done: false, due: '2027-01-13', repeat: { every: 1, unit: 'week' } }] });
+  await p.goto(server.url + '/day/2027-01-13');
+  await p.locator('.from-lists li', { hasText: 'Water plants' }).locator('button').last().click();
+  const copy = p.locator('.checklist .check-row').filter({ has: p.locator('textarea', { hasText: 'Water plants' }) });
+  await copy.locator('input.check').click();
+  await p.waitForTimeout(1500);
+  await p.locator('nav a[href^="/tasks"]').first().click();
+  await p.locator('.tk-row', { hasText: 'Water plants' }).getByText(/20 Jan/).waitFor();
+
+  // planned twice for one day, it is there once
+  await api.put('day:2027-01-14', { columns: [{ from: null, closedAt: null, blocks: [] }], tasks: [], notes: '', metrics: {}, shutdown: { done: false, at: null, steps: {} } });
+  for (let i = 0; i < 2; i++) {
+    await p.goto(server.url + '/tasks/all');
+    await p.locator('.tk-row', { hasText: 'Water plants' }).locator('.tk-open').click({ modifiers: ['Control'] });
+    await p.getByRole('button', { name: 'Plan tomorrow', exact: true }).click();
+    await p.waitForTimeout(1500);
+  }
+  assert.equal((await api.get('day:2027-01-14')).value.tasks.length, 1);
   console.log('PASS task to day');
 } finally { await browser.close(); server.stop(); }

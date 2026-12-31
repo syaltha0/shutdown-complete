@@ -75,15 +75,31 @@ test('reminders follow the planning day', async () => {
   s.put('day:2026-11-14', blocks([{ id: 'early', start: 120, end: 180, label: '', note: '', kind: 'deep' }]));
   // 01:30 on the 14th: the evening reminder of the 13th (its shutdown is not done)
   await s.svc.tick(new Date('2026-11-13T22:30:00Z'));
-  assert.deepEqual(s.log, [{ type: 'evening' }]);
+  assert.deepEqual(s.log, [{ type: 'evening', day: '2026-11-13' }]); // it opens that day's shutdown
   // 02:00: the block at 26:00 of the 13th, not the one at 02:00 of the 14th
   s.log.length = 0;
   await s.svc.tick(new Date('2026-11-13T23:00:00Z'));
-  assert.deepEqual(s.log, [{ type: 'block' }]);
+  assert.deepEqual(s.log, [{ type: 'block', id: 'late', day: '2026-11-13' }]);
   // the morning reminder at 08:30 counts the 14th's blocks, after the day has started
   s.log.length = 0;
   await s.svc.tick(new Date('2026-11-14T05:30:00Z'));
   assert.deepEqual(s.log, [{ type: 'morning', n: 1 }]);
+});
+
+test('an early block can remind on the previous planning day, once and with the right link', async () => {
+  for (const start of [0, 240]) {
+    const s = setup({ dayStart: start, reminders: { before: 30 } });
+    s.put('day:2027-01-01', blocks([{ id: 'train', start: start + 10, end: start + 40, label: 'Train', note: '', kind: 'other' }]));
+    const boundary = Date.parse('2027-01-01T00:00:00+03:00') + start * 60000;
+    const tick = (minutes) => s.svc.tick(new Date(boundary + minutes * 60000));
+    await tick(-21);
+    assert.deepEqual(s.log, []);
+    await tick(-20);
+    assert.deepEqual(s.log, [{ type: 'block', id: 'train', day: '2027-01-01' }]);
+    await tick(0);
+    await tick(10);
+    assert.equal(s.log.length, 1);
+  }
 });
 
 test('a morning reminder set before the day start waits for the day start', async () => {
