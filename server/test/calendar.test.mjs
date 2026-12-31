@@ -199,3 +199,64 @@ test('an invitation the person declined is left out, for one date or all of them
   assert.equal(days([...series, ...once], ['someone@example.test']).length, 3);
   assert.deepEqual(days(series, ['other@example.test']), []);
 });
+
+test('extra dates share the series clock, exclusions and overrides without consuming COUNT', () => {
+  const events = feed([
+    'UID:extra', 'DTSTART;TZID=Europe/Istanbul:20261201T100000', 'DURATION:PT1H',
+    'RRULE:FREQ=DAILY;COUNT=2', 'RDATE:20261202T070000Z,20261203T070000Z,20261204T070000Z',
+    'RDATE;TZID=Europe/Istanbul:20261205T100000', 'EXDATE:20261203T070000Z',
+  ], ['UID:extra', 'RECURRENCE-ID:20261204T070000Z', 'DTSTART:20261204T090000Z', 'DURATION:PT1H']);
+  const days = eventsBetween(events, '2026-12-01', '2026-12-05', 'UTC');
+  assert.deepEqual(Object.keys(days).sort().map(d => [d, days[d].map(e => e.start)]), [
+    ['2026-12-01', [420]], ['2026-12-02', [420]], ['2026-12-04', [540]], ['2026-12-05', [420]],
+  ]);
+});
+
+test('all-day extra dates work without a rule, including a shift of this and future dates', () => {
+  const events = feed(['UID:dates', 'DTSTART;VALUE=DATE:20261201', 'RDATE;VALUE=DATE:20261205,20261209'],
+    ['UID:dates', 'RECURRENCE-ID;VALUE=DATE;RANGE=THISANDFUTURE:20261205', 'DTSTART;VALUE=DATE:20261206']);
+  const days = eventsBetween(events, '2026-12-01', '2026-12-12', 'UTC');
+  assert.deepEqual(Object.keys(days).sort(), ['2026-12-01', '2026-12-06', '2026-12-10']);
+});
+
+test('an explicit period supplies its own end or duration even on a regular occurrence', () => {
+  const events = feed(['DTSTART:20261201T090000Z', 'DURATION:PT1H', 'RRULE:FREQ=DAILY;COUNT=2',
+    'RDATE;VALUE=PERIOD:20261202T090000Z/PT30M,20261203T090000Z/20261203T110000Z']);
+  const days = eventsBetween(events, '2026-12-01', '2026-12-03', 'UTC');
+  assert.deepEqual(Object.values(days).map(list => list.map(e => e.end)), [[600], [570], [660]]);
+});
+
+test('one day of a long series agrees with the same day in a wider view', () => {
+  const events = feed(['UID:trip', 'DTSTART;VALUE=DATE:20260101', 'DURATION:P10D', 'RRULE:FREQ=MONTHLY'],
+    ['UID:shift', 'DTSTART:20260101T220000Z', 'DURATION:P8DT10H', 'RRULE:FREQ=MONTHLY;COUNT=12']);
+  const month = eventsBetween(events, '2026-12-01', '2026-12-31', 'UTC');
+  const day = eventsBetween(events, '2026-12-10', '2026-12-10', 'UTC');
+  assert.deepEqual(day['2026-12-10'], month['2026-12-10']);
+  assert.deepEqual(day['2026-12-10'].map(e => e.end), [1440, 480]);
+  assert.deepEqual(eventsBetween(events, '2026-12-11', '2026-12-11', 'UTC'), {});
+});
+
+test('a range shift into the requested day can come from either side of the window', () => {
+  for (const moved of ['20261203', '20261223']) {
+    const events = feed(['UID:meeting', 'DTSTART:20261201T080000Z', 'DURATION:PT1H', 'RRULE:FREQ=WEEKLY;COUNT=3'],
+      ['UID:meeting', 'RECURRENCE-ID;RANGE=THISANDFUTURE:20261215T080000Z', 'DTSTART:' + moved + 'T110000Z']);
+    const date = '2026-12-' + moved.slice(-2);
+    const day = eventsBetween(events, date, date, 'UTC');
+    assert.deepEqual(day[date]?.map(e => [e.start, e.end]), [[660, 720]]);
+    assert.deepEqual(eventsBetween(events, '2026-12-15', '2026-12-15', 'UTC'), {});
+  }
+});
+
+test('long counted series reach their last day without walking every earlier period', () => {
+  const events = feed(['DTSTART:20000101T090000Z', 'RRULE:FREQ=DAILY;COUNT=10000']);
+  assert.deepEqual(Object.keys(eventsBetween(events, '2027-05-18', '2027-05-20', 'UTC')), ['2027-05-18']);
+  const weekdays = feed(['DTSTART:20000103T090000Z', 'RRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;COUNT=7000']);
+  assert.deepEqual(Object.keys(eventsBetween(weekdays, '2026-10-30', '2026-11-03', 'UTC')), ['2026-10-30']);
+});
+
+test('the partial first week counts only weekdays on or after the original start', () => {
+  const events = feed(['DTSTART:19691231T090000Z', 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=11']);
+  const days = eventsBetween(events, '1970-03-01', '1970-03-31', 'UTC');
+  assert.deepEqual(Object.keys(days), ['1970-03-09', '1970-03-11']);
+  assert.equal(days['1970-03-11'][0].start, 540);
+});

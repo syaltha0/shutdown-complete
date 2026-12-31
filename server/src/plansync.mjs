@@ -64,7 +64,7 @@ export function eventBlock(ics, tz, dayStart = 0) {
   };
   const category = raw('CATEGORIES').toLowerCase();
   const out = { uid: ev.uid, date: null, label: (ev.title ?? '').slice(0, 500), note: raw('DESCRIPTION').slice(0, 10_000), kind: KINDS.includes(category) ? category : null };
-  const span = events.length === 1 && !ev.rrule && !ev.cancelled ? eventSpan(ev, tz) : null;
+  const span = events.length === 1 && !ev.rrule && !ev.rdates && !ev.cancelled ? eventSpan(ev, tz) : null;
   if (!span) return out;
   const p = zoneParts(span.start, tz);
   let date = isoOf(p), start = p.h * 60 + p.mi;

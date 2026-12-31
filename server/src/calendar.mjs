@@ -171,7 +171,7 @@ function when(value, params, described) {
   return { wall, tz, unknownZone: !tz && Object.hasOwn(params, 'TZID'), allDay: false };
 }
 
-/** The events of a feed: { uid, title, start, end, rrule, exdates, recurrenceId, cancelled } */
+/** The events of a feed: { uid, title, start, end, rrule, rdates, exdates, recurrenceId, cancelled } */
 export function parseFeed(text) {
   const events = [];
   let zones = null; // read only when an event names a zone that is not a known one
@@ -192,6 +192,20 @@ export function parseFeed(text) {
     else if (name === 'DTEND') ev.end = when(value, params, described);
     else if (name === 'DURATION') ev.duration = value.trim();
     else if (name === 'RRULE') ev.rrule = Object.fromEntries(value.split(';').map((kv) => { const [k, v] = kv.split('='); return [k.toUpperCase(), v]; }));
+    else if (name === 'RDATE') {
+      for (const entry of value.split(',')) {
+        const [date, finish] = entry.split('/');
+        const start = when(date, params, described);
+        if (!start) continue;
+        const extra = { start };
+        if (finish !== undefined) {
+          if (/^P/.test(finish) && parseDuration(finish) > 0) extra.duration = finish;
+          else if (finish && when(finish, params, described)) extra.end = when(finish, params, described);
+          else continue;
+        }
+        (ev.rdates ||= []).push(extra);
+      }
+    }
     else if (name === 'EXDATE') for (const x of value.split(',')) { const w = when(x, params, described); if (w) ev.exdates.push(w); }
     else if (name === 'RECURRENCE-ID') {
       ev.recurrenceId = when(value, params, described);
@@ -229,7 +243,7 @@ function occurrences(ev, fromWall, toWall) {
   const numbers = (v) => (v ? v.split(',').map(Number).filter((n) => Number.isInteger(n) && n !== 0) : null);
   const byDay = r.BYDAY ? r.BYDAY.split(',').map((x) => { const m = /^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(x.trim()); return m ? { n: m[1] ? +m[1] : 0, dow: DOW.indexOf(m[2]) } : null; }).filter(Boolean) : null;
   const byMonth = numbers(r.BYMONTH), byMonthDay = numbers(r.BYMONTHDAY), byYearDay = numbers(r.BYYEARDAY), bySetPos = numbers(r.BYSETPOS);
-  const start = new Date(first), hms = first % DAY, day0 = first - hms;
+  const start = new Date(first), hms = ((first % DAY) + DAY) % DAY, day0 = first - hms;
   const y0 = start.getUTCFullYear(), m0 = start.getUTCMonth(), dow0 = start.getUTCDay();
   const weekFrom = day0 - ((dow0 - Math.max(0, r.WKST ? DOW.indexOf(r.WKST) : 1) + 7) % 7) * DAY;
   // the parts of the rule that only keep days (a day of the month counted from its end when negative)
@@ -257,9 +271,26 @@ function occurrences(ev, fromWall, toWall) {
   if (!['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(freq)) return [first];
   const out = [];
   let n = 0;
-  // without COUNT nothing depends on the occurrences before the window, so start near it (steps are days, weeks, months, years)
+  // Start near the window unless COUNT requires counting earlier occurrences.
   const unit = { DAILY: DAY, WEEKLY: 7 * DAY, MONTHLY: 31 * DAY, YEARLY: 366 * DAY }[freq];
-  const skip = r.COUNT ? 0 : Math.max(0, Math.floor((fromWall - first) / (unit * interval)) - 2) * interval;
+  let skip = Math.max(0, Math.floor((fromWall - first) / (unit * interval)) - 2) * interval;
+  if (r.COUNT && skip) {
+    // Without month filters, seven daily steps or one weekly step repeat
+    // the same weekdays. Count full cycles, excluding days before DTSTART.
+    const cycle = freq === 'DAILY' ? 7 : freq === 'WEEKLY' ? 1 : 0;
+    if (!cycle || byMonth || byMonthDay || bySetPos) skip = 0;
+    else {
+      const cycles = Math.floor(skip / (cycle * interval));
+      skip = cycles * cycle * interval;
+      if (cycles) {
+        for (let i = 0; i < cycle; i++) {
+          const days = period(i * interval)[1];
+          n += cycles * days.length - days.filter(day => day < day0).length;
+        }
+        if (n >= count) return [];
+      }
+    }
+  }
   for (let step = skip, guard = 0; guard < 5000; step += interval, guard++) {
     const [from, named] = period(step);
     if (from > toWall || from > until) break;
@@ -306,7 +337,7 @@ export function eventsBetween(feed, from, to, viewerTz, onInstance, mine = []) {
   let incomplete = false;
 
   const masterUids = new Set();
-  for (const ev of feed) if (!ev.recurrenceId && ev.uid && ev.rrule) masterUids.add(ev.uid);
+  for (const ev of feed) if (!ev.recurrenceId && ev.uid && (ev.rrule || ev.rdates)) masterUids.add(ev.uid);
 
   const singleOverrides = new Map(); // uid -> [ev]
   const futureOverrides = new Map(); // uid -> [ev]
@@ -388,7 +419,26 @@ export function eventsBetween(feed, from, to, viewerTz, onInstance, mine = []) {
         .sort((a, b) => a.recWall - b.recWall)
       : null;
 
-    for (const t of occurrences(ev, fromMs, toMs)) {
+    // Search for the original starts, including events already in progress
+    // and starts moved into view from either side of the requested window.
+    let earliest = fromMs - baseLengthMs, latest = toMs;
+    for (const f of futures ?? []) {
+      earliest = Math.min(earliest, fromMs - f.deltaWall - f.lengthMs);
+      latest = Math.max(latest, toMs - f.deltaWall);
+    }
+    // Explicit dates add to the rule after COUNT. A PERIOD can replace the
+    // length at an existing start without adding a second copy of the event.
+    const starts = new Set(occurrences(ev, earliest, latest));
+    const lengths = new Map();
+    for (const extra of ev.rdates ?? []) {
+      if (Date.now() > deadline) { incomplete = true; break; }
+      if (extra.start.allDay !== ev.start.allDay) continue;
+      const t = recurrenceWallMs(extra.start, masterTz);
+      starts.add(t);
+      if (extra.end || extra.duration) lengths.set(t, eventLengthMs(extra, viewerTz));
+    }
+    for (const t of starts) {
+      if (Date.now() > deadline) { incomplete = true; break; }
       if (skip.has(t) || (moved && moved.has(t))) continue;
       let activeFuture = null;
       if (futures) {
@@ -398,7 +448,7 @@ export function eventsBetween(feed, from, to, viewerTz, onInstance, mine = []) {
         if (activeFuture.ev.cancelled || activeFuture.ev.free || declined(activeFuture.ev)) continue;
         emitInstance(activeFuture.ev, t + activeFuture.deltaWall, activeFuture.lengthMs, ev);
       } else if (!declined(ev)) {
-        emitInstance(ev, t, baseLengthMs, null);
+        emitInstance(ev, t, lengths.get(t) ?? baseLengthMs, null);
       }
     }
   }

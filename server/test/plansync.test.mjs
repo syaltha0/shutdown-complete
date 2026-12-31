@@ -248,3 +248,8 @@ test('a list and its calendar take each other\'s new name; linking renames nothi
   assert.deepEqual([name(), f.names.get(P)], ['Mine', 'Here']);
   assert.ok(!f.requests.some((r) => r.startsWith('PROPPATCH')), 'a name that may not be changed there is not tried again and again');
 });
+
+test('a series with explicit dates cannot become one editable block', () => {
+  const series = vevent('extra', ['DTSTART:20261201T090000Z', 'DURATION:PT1H', 'RDATE:20261203T090000Z']);
+  assert.equal(eventBlock(series, TZ).date, null);
+});
