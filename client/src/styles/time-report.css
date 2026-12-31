@@ -37,6 +37,8 @@
 .tr-label-table th { color: var(--muted); font-size: var(--fs-small); font-weight: 500; }
 .tr-label-table td { border-top: 1px solid var(--border); }
 .tr-label-table :is(th, td):first-child { width: 42%; padding-inline-start: 0; }
+/* tables keep their first column on one line; a label may be long and breaks */
+.tr-label-table td:first-child { white-space: normal; }
 .tr-label-table :is(th, td):nth-child(2) { width: 30%; }
 .tr-label-table :is(th, td):nth-child(n + 3) { width: 14%; text-align: end; }
 .tr-label-table :is(th, td):last-child { padding-inline-end: 0; }
