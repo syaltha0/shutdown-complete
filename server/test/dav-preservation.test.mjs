@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseTodo, regainRepeats, upsert, taskIcs, stepIcs, leftOrigins, withOrigin, withoutOrigin } from '../src/vtodo.mjs';
+import { parseTodo, resources, regainRepeats, upsert, taskIcs, stepIcs, leftOrigins, withOrigin, withoutOrigin } from '../src/vtodo.mjs';
 
 // Real Tasks.org export (calendar envelope added): https://github.com/tasks/tasks/issues/2158
 const fixture = readFileSync(new URL('./fixtures/tasks-org.ics', import.meta.url), 'utf8');
@@ -114,4 +114,36 @@ test('a task put on a day and back again keeps what it came with, for an hour', 
   assert.equal(left.of('a').size, 0, 'back in the lists, it is no longer kept aside');
   left.note('a', stored, away); clock += 61 * 60_000;
   assert.equal(left.of('a').size, 0);
+});
+
+test('retrying a completed PUT does not consume another occurrence or undo local progress', () => {
+  const body = wrap('DUE;VALUE=DATE:20261230\nRRULE:FREQ=DAILY;COUNT=2\nSTATUS:COMPLETED');
+  const put = (doc, ics, today) => upsert(doc, 'inbox', 'opaque.ics', ics, today).doc;
+  const first = put({ items: [] }, body, '2026-12-30');
+  assert.equal(first.items[0].due, '2026-12-31');
+  first.items[0].percent = 25;
+  const retry = put(first, body, '2026-12-31');
+  assert.deepEqual(retry, first);
+  const next = taskIcs(retry.items[0]).replace('STATUS:IN-PROCESS', 'STATUS:COMPLETED').replace('STATUS:NEEDS-ACTION', 'STATUS:COMPLETED');
+  const last = put(retry, next, '2026-12-31');
+  assert.equal(last.items[0].done, true);
+  assert.equal(last.items[0].doneCount, 2);
+  const edit = put(last, taskIcs(last.items[0]).replace('SUMMARY:Original', 'SUMMARY:Edited'), '2027-01-01').items[0];
+  assert.equal(edit.text, 'Edited');
+  assert.equal(edit.doneCount, 2);
+  assert.equal(edit.lastDone, '2026-12-31');
+});
+
+test('a partial calendar read preserves exact bodies, ETags and custom names without serializing siblings', () => {
+  const doc = { items: [
+    { id: 'one', text: 'First', href: 'custom.ics', steps: [{ id: 's', text: 'Call', href: 'call.ics' }] },
+    { id: 'two', text: 'Second' },
+    { id: 'other', text: 'Private', list: 'private' },
+  ] };
+  const all = resources(doc, 'inbox');
+  Object.defineProperty(doc.items[1], 'text', { get() { assert.fail('unrequested task was serialized'); } });
+  for (const names of [[], ['call.ics'], ['custom.ics', 'call.ics', 'other.ics', 'missing.ics']]) {
+    const selected = resources(doc, 'inbox', undefined, new Set(names));
+    assert.deepEqual(selected, new Map([...all].filter(([name]) => names.includes(name))));
+  }
 });

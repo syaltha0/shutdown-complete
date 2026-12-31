@@ -355,15 +355,21 @@ function preserved(t, generated, tz) {
 
 // ---------- a list as resources ----------
 /** A list's tasks and subtasks as calendar objects: name (the last part of its address) -> {uid, ics, etag}. */
-export function resources(doc, list, tz) {
+export function resources(doc, list, tz, names) {
   const out = new Map();
   for (const t of doc?.items ?? []) {
     if (listOf(t) !== list) continue;
-    const ics = taskIcs(t, tz);
-    out.set(t.href ?? `${t.id}.ics`, { uid: t.id, ics, etag: `"${hash(ics)}"` });
+    // A single GET or multiget need not serialize and hash every object in the calendar.
+    const name = t.href ?? `${t.id}.ics`;
+    if (!names || names.has(name)) {
+      const ics = taskIcs(t, tz);
+      out.set(name, { uid: t.id, ics, etag: `"${hash(ics)}"` });
+    }
     for (const s of t.steps ?? []) {
+      const stepName = s.href ?? `${s.id}.ics`;
+      if (names && !names.has(stepName)) continue;
       const sics = stepIcs(s, t);
-      out.set(s.href ?? `${s.id}.ics`, { uid: s.id, ics: sics, etag: `"${hash(sics)}"`, parent: t.id });
+      out.set(stepName, { uid: s.id, ics: sics, etag: `"${hash(sics)}"`, parent: t.id });
     }
   }
   return out;
@@ -413,6 +419,11 @@ export function upsert(doc, list, name, ics, today, tz) {
     return { doc: { ...doc, items: items.map((x) => (x.id === owner.id ? { ...x, steps } : x)) } };
   }
   const old = at?.step ? null : at?.task;
+  // A client may retry the same completed PUT after losing the response.
+  // Keep the next occurrence (including any progress since then) untouched.
+  const alreadyDone = v.done && old?.repeat && old.done && old.due === v.due && old.start === v.start;
+  if (v.done && old?.repeat && old.lastDone && old.davRaw === ics && listOf(old) === list &&
+      (old.href ?? `${old.id}.ics`) === name && (old.done || old.due !== v.due || old.start !== v.start)) return { doc };
   const hasStatus = v.status || v.completed;
   const done = hasStatus ? v.done : (at?.step ?? old)?.done ?? v.done;
   const repeat = v.repeat && v.repeatAfter === undefined && old?.repeat?.after ? { ...v.repeat, after: true } : v.repeat;
@@ -435,7 +446,7 @@ export function upsert(doc, list, name, ics, today, tz) {
   const complex = beyondUs(ics, t.repeat?.unit);
   // Do not expose a lossy approximation to the UI's recurrence calculator either.
   if (complex) t.repeat = undefined;
-  if (v.done && t.repeat && !complex) { const p = rollOn(t, today); t = { ...t, ...p, done: !!p.done, doneAt: p.done ? today : undefined }; }
+  if (v.done && !alreadyDone && t.repeat && !complex) { const p = rollOn(t, today); t = { ...t, ...p, done: !!p.done, doneAt: p.done ? today : undefined }; }
   t.davRaw = ics;
   t.davBase = { ...t, ...incomingPlannerFields, due: v.due, dueTime: v.dueTime, start: v.start, done: v.done, cancelled: v.cancelled, percent: v.done ? undefined : v.percent, doneAt: v.done ? v.completed ?? today : undefined, repeat: complex ? undefined : v.repeat };
   delete t.davBase.davRaw;

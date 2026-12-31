@@ -1,10 +1,36 @@
 import { foldSearch as normalize } from './search-text.mjs';
 export { normalize };
+function firstHit(folded, terms) {
+  let first = Infinity;
+  for (const term of terms) {
+    const at = folded.indexOf(term);
+    if (at < 0) return -1;
+    first = Math.min(first, at);
+  }
+  return first;
+}
+
 export function snippet(text, terms) {
-  const chars = [...text], folded = chars.map(normalize), flat = folded.join('');
-  const hit = Math.min(...terms.map(t => flat.indexOf(t)).filter(i => i >= 0));
+  return excerpt(text, firstHit(normalize(text), terms));
+}
+
+function excerpt(text, hit) {
+  if (/^[\x00-\x7f]*$/.test(text)) {
+    const start = Math.max(0, hit - 30), end = start + 80;
+    return (start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+  }
+  // Fold chunks to locate the original code point without a locale conversion
+  // per character of a long note. Only the last chunk needs a precise walk.
+  const chars = [...text];
   let offset = 0, index = 0;
-  while (index < chars.length && offset < hit) offset += folded[index++].length;
+  const size = 512;
+  while (index + size <= chars.length && offset < hit) {
+    const length = normalize(chars.slice(index, index + size).join('')).length;
+    if (offset + length >= hit) break;
+    index += size;
+    offset += length;
+  }
+  while (index < chars.length && offset < hit) offset += normalize(chars[index++]).length;
   const start = Math.max(0, index - 30), end = Math.min(chars.length, start + 80);
   return (start ? '…' : '') + chars.slice(start, end).join('') + (end < chars.length ? '…' : '');
 }
@@ -22,8 +48,10 @@ export function search(db, user, query, limit = 50) {
     const [scale, id] = key.split(':'), dated = /^(day|week|month|quarter|year)$/.test(scale);
     const href = dated ? `/${scale}/${id}` : key === 'inbox' ? '/tasks' : '/countdown';
     const add = (kind, title, body = '', url = href, date = dated ? id : undefined) => {
-      const text = [title, body].filter(Boolean).join(' · '), folded = normalize(text);
-      if (text && terms.every(t => folded.includes(t))) results.push({ key, kind, date, title: title || body.slice(0, 80), text, href: url });
+      const text = [title, body].filter(Boolean).join(' · ');
+      if (!text) return;
+      const hit = firstHit(normalize(text), terms);
+      if (hit >= 0) results.push({ key, kind, date, hit, title: title || body.slice(0, 80), text, href: url });
     };
     const items = (list, kind, url = href) => { for (const x of list ?? []) { add(kind, x.text, [x.notes, x.waitingNote, x.review].filter(Boolean).join(' '), url, dated ? id : x.due || x.created?.slice(0, 10)); items(x.steps, kind, url); } };
     if (dated) {
@@ -76,7 +104,7 @@ export function search(db, user, query, limit = 50) {
   const rank = result => (result.rank ??= sortDate(result.date));
   return results.sort((a,b) => rank(b).localeCompare(rank(a)) || a.key.localeCompare(b.key))
     .slice(0, Math.max(1, Math.min(100, Number(limit) || 50)))
-    .map(({ key, kind, date, title, text, href }) => ({
-      key, kind, ...(date ? { date } : {}), title, snippet: snippet(text, terms), href,
+    .map(({ key, kind, date, title, text, hit, href }) => ({
+      key, kind, ...(date ? { date } : {}), title, snippet: excerpt(text, hit), href,
     }));
 }

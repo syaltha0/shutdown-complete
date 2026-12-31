@@ -7,7 +7,7 @@ import { monthDays, monthOf, displayMonthWeeks as monthWeeks, quarterMonths, qua
 import {
   emptyBoards, emptyDay, emptyTeam, uid, type Board, type BoardsDoc, type CardLink, type DayDoc, type Item, type ItemLink, type ProjectData, type TeamDoc,
 } from './model';
-import { refreshKey, saveKey, updateKey } from './useDoc';
+import { saveKey, updateKey } from './useDoc';
 
 /** The items of `items` that serve the item `id` of the document `key`. */
 export const servingOf = (items: Item[], key: string, id: string) => items.filter((x) => x.up?.key === key && x.up.id === id);
@@ -88,15 +88,12 @@ export function aboveKeys(key: string): string[] {
   return [];
 }
 
-/** A tick on a plan may have ticked the same to-do elsewhere (on the server): once it is saved, the plans around it are read again. */
+/** Send linked ticks promptly. The PUT response identifies the other plans to refresh. */
 export function syncChain(key: string, before: Item[], after: Item[]) {
   const was = new Map(before.map((x) => [x.id, !!x.done]));
-  if (!after.some((x) => was.has(x.id) && was.get(x.id) !== !!x.done)) return;
-  const near = new Set<string>();
-  for (let up = [key]; up.length;) { up = up.flatMap(aboveKeys); up.forEach((k) => near.add(k)); }
-  for (let down = belowKey(key); down; down = belowKey(down)) near.add(down);
-  // the tick is in the store only after this change has run
-  window.setTimeout(() => { void saveKey(key).then(() => near.forEach((k) => refreshKey(k, 0))).catch(() => {}); }, 0);
+  const day = key.startsWith('day:');
+  if (!after.some((x) => (!day || x.same || x.plannedRepeat) && was.has(x.id) && was.get(x.id) !== !!x.done)) return;
+  window.setTimeout(() => { void saveKey(key).catch(() => {}); }, 0);
 }
 
 // ---------------- board cards and the tasks made from them ----------------

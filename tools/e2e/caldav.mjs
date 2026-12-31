@@ -69,6 +69,8 @@ try {
   await api.put('inbox', { ...beforeTrash, trash: [] });
   check('restoring republishes the same UID and subtasks', (await (await dav('GET', school + 'a1.ics')).text()).includes('UID:a1') && (await dav('GET', school + 's1.ics')).status === 200);
   const sub = await (await dav('GET', `${school}s1.ics`)).text();
+  const multi = await text(await dav('REPORT', school, `<c:calendar-multiget xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><d:href>${school}s1.ics</d:href><d:href>${home}inbox/a2.ics</d:href><d:href>${school}missing.ics</d:href></c:calendar-multiget>`));
+  check('a multiget returns only the selected step and stays in its list', multi.includes('UID:s1') && !multi.includes('UID:a1') && !multi.includes('UID:a2') && multi.includes('missing.ics'));
   check('a subtask points at its task', sub.includes('RELATED-TO;RELTYPE=PARENT:a1') && sub.includes('STATUS:COMPLETED'));
   const etag = got.headers.get('etag');
 
@@ -89,9 +91,13 @@ try {
   // done in an app that does not roll repeating tasks on: it comes back on its next date
   const inboxHref = `${home}inbox/`;
   const w = await (await dav('GET', `${inboxHref}a2.ics`)).text();
-  await dav('PUT', `${inboxHref}a2.ics`, w.replace(/STATUS:[A-Z-]+/, 'STATUS:COMPLETED').replace('END:VTODO', `COMPLETED:${D.replace(/-/g, '')}T090000Z\r\nEND:VTODO`), { 'content-type': 'text/calendar' });
+  const completed = w.replace(/STATUS:[A-Z-]+/, 'STATUS:COMPLETED').replace('END:VTODO', `COMPLETED:${D.replace(/-/g, '')}T090000Z\r\nEND:VTODO`);
+  await dav('PUT', `${inboxHref}a2.ics`, completed, { 'content-type': 'text/calendar' });
   t = (await api.get('inbox')).value.items.find((x) => x.id === 'a2');
   check('a repeating task completed in an app comes back in 2 days', !t.done && t.due === addD(D, 2) && t.doneCount === 1, JSON.stringify(t));
+  const beforeRetry = await api.get('inbox');
+  const retry = await dav('PUT', `${inboxHref}a2.ics`, completed, { 'content-type': 'text/calendar' });
+  check('a repeated completion does not advance the task or rewrite the inbox', retry.status === 204 && (await api.get('inbox')).version === beforeRetry.version);
   await dav('PUT', `${school}a1.ics`, (await (await dav('GET', `${school}a1.ics`)).text()).replace(/STATUS:[A-Z-]+/, 'STATUS:COMPLETED'), { 'content-type': 'text/calendar' });
   t = (await api.get('inbox')).value.items.find((x) => x.id === 'a1');
   check('a one-off completed in an app is done', t.done && t.doneAt === D);

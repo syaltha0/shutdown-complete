@@ -484,6 +484,8 @@ export function openDb(file) {
         } else if (q.docUpdate.run(json, now(), fmt, u, key, version).changes === 0) {
           return { conflict: row(q.docGet.get(u, key)) };
         }
+        // Tell the writer which other documents changed in this transaction.
+        const related = [];
         if (key.startsWith('day:')) {
           // a repeating task planned on a day is one with its task in the lists: ticked here it moves on there, and
           // unticked it comes back, unless it has been done again or given another date since
@@ -502,16 +504,24 @@ export function openDb(file) {
               const moved = { ...before, ...rollOn(before, t.lastDone) };
               return moved.due === t.due && moved.start === t.start && !!moved.done === !!t.done ? before : t;
             });
-            if (items.some((t, n) => t !== inbox.value.items[n])) q.docUpdate.run(JSON.stringify({ ...inbox.value, items }), now(), inbox.fmt, u, 'inbox', inbox.version);
+            if (items.some((t, n) => t !== inbox.value.items[n])) {
+              q.docUpdate.run(JSON.stringify({ ...inbox.value, items }), now(), inbox.fmt, u, 'inbox', inbox.version);
+              related.push('inbox');
+            }
           }
         }
         // a to-do handed down the plans is one to-do: its other copies follow
         const plans = new Map();
         const plan = (k) => { if (!plans.has(k)) plans.set(k, row(q.docGet.get(u, k))); return plans.get(k)?.value; };
         for (const [k, next] of chainTicks(key, previous, value, {
-          get: plan, find: (kind, id) => q.docMention.all(u, `${kind}:`, `${kind};`, id).map(({ key: k }) => [k, plan(k)]),
-        })) q.docUpdate.run(JSON.stringify(next), now(), plans.get(k).fmt, u, k, plans.get(k).version);
-        return { doc: row(q.docGet.get(u, key)) };
+          get: plan, find: (kind, parent) => q.docMention.all(u, `${kind}:`, `${kind};`, parent).map(({ key: k }) => [k, plan(k)]),
+        })) {
+          q.docUpdate.run(JSON.stringify(next), now(), plans.get(k).fmt, u, k, plans.get(k).version);
+          related.push(k);
+        }
+        const doc = row(q.docGet.get(u, key));
+        if (related.length) doc.related = related;
+        return { doc };
         }, !!authorize);
       },
       importAll: (u, docs) => tx(() => {

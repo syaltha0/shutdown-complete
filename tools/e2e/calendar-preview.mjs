@@ -4,7 +4,6 @@ import { createServer } from 'node:http';
 import { launch } from '../lib/browser.mjs';
 import { demoAccount } from '../lib/demo.mjs';
 import { startServer, client } from '../lib/server.mjs';
-import { saveSettings } from '../lib/settings.mjs';
 
 const timezoneId = 'Europe/Istanbul';
 const date = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
@@ -72,8 +71,29 @@ try {
       console.log(`PASS ${lang} unsaved preview with local times and five time-zone treatments`);
 
       await page.getByRole('button', { name: addLabel, exact: true }).click();
-      await page.locator('.settings-draft-bar').waitFor();
-      await saveSettings(page);
+      // Hold the PUT after the optimistic update: the user must still see
+      // the saving state until the server accepts the calendar.
+      const bar = page.locator('.settings-draft-bar');
+      const release = Promise.withResolvers();
+      await page.route('**/api/doc/settings', async route => {
+        if (route.request().method() === 'PUT') await release.promise;
+        await route.continue();
+      });
+      const sent = page.waitForRequest(r => r.method() === 'PUT' && new URL(r.url()).pathname === '/api/doc/settings');
+      await bar.locator('button').last().click();
+      await sent;
+      try {
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+        assert.equal(await bar.locator('button:disabled').count(), 2);
+        if (lang === 'en') await page.locator('.feed-item button.icon').click();
+      } finally { release.resolve(); }
+      if (lang === 'en') {
+        // A removal made while adding the calendar is still an unsaved edit.
+        await bar.locator('button:enabled').first().waitFor();
+        assert.equal(await page.locator('.feed-item').count(), 0);
+        await bar.locator('button').first().click();
+      }
+      await bar.waitFor({state: 'hidden'});
       const linked = await api.get('settings');
       assert.equal(linked.value.calendars[0].url, address);
       await page.reload();

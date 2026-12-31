@@ -75,11 +75,18 @@ export async function openOutbox(user: string): Promise<PendingWrite[]> {
   } catch { /* unavailable in some private contexts */ }
   try {
     for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i)!;
-      if (k.startsWith(prefix)) {
-        const doc = JSON.parse(localStorage.getItem(k)!);
-        if (doc) result.set(k, { ...doc, id: k, owner: user }); else result.delete(k);
-      }
+      const k = localStorage.key(i);
+      if (!k?.startsWith(prefix)) continue;
+      const raw = localStorage.getItem(k);
+      if (raw === null) continue;
+      // A damaged journal entry must not mask its IndexedDB copy or later writes.
+      try {
+        const doc = JSON.parse(raw);
+        if (doc === null) result.delete(k);
+        else if (typeof doc.key === 'string' && Number.isInteger(doc.version) && 'value' in doc) {
+          result.set(k, { ...doc, id: k, owner: user });
+        }
+      } catch { /* keep the mirror */ }
     }
   } catch { /* storage disabled */ }
   return [...result.values()];

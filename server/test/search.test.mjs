@@ -97,3 +97,17 @@ test('a task of the lists opens by its link, also from a step; a carried block i
   assert.deepEqual(hits.filter((x) => x.kind === 'inbox').map((x) => x.href), ['/tasks/all?task=a%2F1', '/tasks/all?task=a%2F1']);
   assert.deepEqual(hits.filter((x) => x.kind === 'block').map((x) => x.title), ['Statics', 'Statics review']);
 });
+
+test('snippets use the same contextual lowercase as the full search and preserve original offsets', () => {
+  const prefix = '😀e\u0301İ'.repeat(1100);
+  const text = prefix + ' ΟΣ ' + 'x'.repeat(120);
+  const expected = '…' + [...prefix].slice(-29).join('') + ' ΟΣ ' + 'x'.repeat(47) + '…';
+  assert.equal(snippet(text, [normalize('ΟΣ')]), expected);
+  const db = { docs: { all: () => [{ key: 'day:2026-01-01', value: { notes: text } }] }, teams: { of: () => [] } };
+  assert.equal(search(db, 'u', 'ΟΣ xx')[0].snippet, expected);
+});
+
+test('long ASCII snippets center on the first match regardless of query order', () => {
+  const text = 'x'.repeat(8000) + 'first second' + 'y'.repeat(200);
+  assert.equal(snippet(text, ['second', 'first']), '…' + 'x'.repeat(30) + 'first second' + 'y'.repeat(38) + '…');
+});
