@@ -119,14 +119,26 @@ export function collectEligibleDraftTasks(
       .filter((task) => isOpen(task) && !plannedAmong(dayTasks as Item[], task) && (picked.has(task.id) || (!!task.due && task.due <= date)))
       .map((task) => ({ task, list: 'inbox' as const })),
   ].filter((ref) => !scheduled.has(ref.task.id));
-  const blockers = candidates.map(({ task }) => blockedBy(task, allTasks));
+  const byId = new Map(allTasks.map(task => [task.id, task]));
+  const waiting = new Map<string, number[]>();
+  const remaining: number[] = [];
   const eligibleIds = new Set(scheduled);
-  let previousSize = -1;
-  while (eligibleIds.size !== previousSize) {
-    previousSize = eligibleIds.size;
-    candidates.forEach(({ task }, i) => {
-      if (blockers[i].every((blocker) => eligibleIds.has(blocker.id))) eligibleIds.add(task.id);
-    });
+  for (const [i, { task }] of candidates.entries()) {
+    const blockers = blockedBy(task, byId);
+    remaining.push(blockers.length);
+    if (!blockers.length) eligibleIds.add(task.id);
+    for (const blocker of blockers) {
+      const dependents = waiting.get(blocker.id);
+      if (dependents) dependents.push(i);
+      else waiting.set(blocker.id, [i]);
+    }
+  }
+  // Set iteration visits newly added IDs exactly once. A cycle or an unavailable
+  // blocker never reaches zero. Keep the original candidate order for the preview.
+  for (const id of eligibleIds) {
+    for (const i of waiting.get(id) ?? []) {
+      if (--remaining[i] === 0) eligibleIds.add(candidates[i].task.id);
+    }
   }
   const eligible = candidates.filter(({ task }) => eligibleIds.has(task.id));
   return { eligible, allTasks };

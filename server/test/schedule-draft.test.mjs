@@ -90,6 +90,19 @@ test('eligibility includes chains with eligible or picked prerequisites and excl
   assert.deepEqual(plan({ tasks: eligible, allTasks }).placed.map((x) => x.task.id), ['pre', 'mid', 'last']);
 });
 
+test('eligibility resolves a reversed chain without reordering it or releasing cycles', () => {
+  const chain = Array.from({ length: 5000 }, (_, i) =>
+    task(String(i), 15, { due: date, after: i ? [String(i - 1), String(i - 1)] : [] })).reverse();
+  const rest = [
+    task('loop', 15, { due: date, after: ['cycle'] }),
+    task('cycle', 15, { due: date, after: ['loop'] }),
+    task('waiting', 15, { due: date, after: ['loop', '0'] }),
+    task('both', 15, { due: date, after: ['1', '4999', 'missing'] }),
+  ];
+  const { eligible } = collectEligibleDraftTasks(date, [], [...chain, ...rest], []);
+  assert.deepEqual(eligible.map(ref => ref.task.id), [...chain.map(t => t.id), 'both']);
+});
+
 test('a retained prerequisite block allows an unselected prerequisite and sets the earliest start', () => {
   const pre = task('pre', 30);
   const dep = task('dep', 30, { due: date, after: ['pre'] });

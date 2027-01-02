@@ -215,6 +215,7 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
   // Blocks that remain part of the day (past blocks + kept fixed anchors) count as already scheduled.
   const retainedBlocks = blocks.filter((b) => b.end <= windowStart || isFixedAnchor(b, keepExisting));
   const allTasks = input.allTasks ?? tasks.map((r) => r.task);
+  const byId = new Map(allTasks.map(task => [task.id, task]));
   const selectedIds = new Set(openRefs.map((r) => r.task.id));
   const placedEndById = new Map<string, number>();
   for (const task of allTasks) {
@@ -239,7 +240,7 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
       continue;
     }
 
-    const blockers = blockedBy(task, allTasks);
+    const blockers = blockedBy(task, byId);
     const unselectedBlockers = blockers.filter((b) => !selectedIds.has(b.id) && !placedEndById.has(b.id));
     if (unselectedBlockers.length > 0) {
       unplacedIds.add(task.id);
