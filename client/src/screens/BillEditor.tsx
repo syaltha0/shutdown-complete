@@ -121,14 +121,14 @@ export function BillEditor({ bill, start, taken, today, currency, onSave, onClos
       </Segmented>
 
       <Field id="bill-name" label={w.name} error={shown.name}>
-        <input className="input" id="bill-name" ref={nameBox} value={name} maxLength={120} autoComplete="off" required aria-invalid={!!shown.name || undefined}
+        <input className="input" id="bill-name" name="name" ref={nameBox} value={name} maxLength={120} autoComplete="off" required aria-invalid={!!shown.name || undefined}
           aria-describedby={shown.name ? 'bill-name-error' : undefined} placeholder={w.nameHint[kind]} data-overlay-focus={start ? undefined : true}
           onChange={e => setName(e.target.value)} />
       </Field>
       <Field id="bill-amount" label={w.amountShort} error={shown.amount}>
         <span className={`bill-money${parts[0].type === 'currency' ? '' : ' after'}`} style={{ '--symbol': `${Math.max(1, symbol.length)}ch` } as CSSProperties}>
           <span aria-hidden="true">{symbol}</span>
-          <input className="input num" id="bill-amount" ref={amountBox} inputMode="decimal" autoComplete="off" required aria-label={w.amount(currency)} value={amount}
+          <input className="input num" id="bill-amount" name="amount" ref={amountBox} inputMode="decimal" autoComplete="off" required aria-label={w.amount(currency)} value={amount}
             aria-invalid={!!shown.amount || undefined} aria-describedby={shown.amount ? 'bill-amount-error' : undefined} data-overlay-focus={start ? true : undefined}
             placeholder={new Intl.NumberFormat(t.locale, { minimumFractionDigits: 2 }).format(0)} onChange={e => setAmount(e.target.value)} />
         </span>
