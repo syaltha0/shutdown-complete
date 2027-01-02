@@ -16,7 +16,7 @@ suite.push('settings-timetable');
 suite.push('allpages-visual', 'overlays');
 suite.push('interaction-states');
 suite.push('motion');
-suite.push('load-flash');
+suite.push('load-flash', 'skeleton');
 suite.push('day-tick');
 suite.push('time-report');
 // Added later: real assertion suites that were missing from the full run.
@@ -29,7 +29,7 @@ suite.push('bills', 'personalize', 'week-hours', 'week-carry', 'plan-flow', 'day
 suite.push('first-use');
 suite.push('typed-numbers', 'long-names', 'first-offline');
 suite.push('home-layout', 'home-edit', 'home-card-options');
-suite.push('day-breaks', 'draft-split', 'day-open-tasks', 'quarter-weekdays', 'task-capture-details', 'task-capture-lists');
+suite.push('day-breaks', 'draft-split', 'day-open-tasks', 'quarter-weekdays', 'quarter-map', 'task-capture-details', 'task-capture-lists');
 suite.push('uiux-2026-12-19');
 suite.push('lang-split', 'pwa-update', 'narrow-tour', 'keyboard-tour');
 // Deliberately NOT in the suite (screenshot capture only, or live external service): focus-card-shots focus-css-snapshot focus-sessions-shots focus-shots pomatez-shots room-shots widget-today-shots (write images, nothing meaningful to assert); nextcloud-live (needs a real Nextcloud account and credentials).

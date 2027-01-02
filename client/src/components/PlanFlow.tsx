@@ -1,6 +1,7 @@
 // The planning flow shared by the day, week, month, quarter and year: one question at a time, steps one can jump
 // between, what the plan holds so far beside the steps that gather it, and a board to put its items on days, weeks,
 // months or free hours by dragging or with one press.
+import { SkRows } from './Skeleton';
 import { useRef, useState, type ReactNode } from 'react';
 import { useT } from '../lib/i18n';
 import { offersFrom, PLAN_LISTS, sameLink, type Offer, type PlanList } from '../lib/links';
@@ -47,7 +48,7 @@ export function PlanFlow({ title, sub, back, steps, step, onStep, ready, saving,
         <div className={`welcome-step${step < from ? ' back' : ''}`} key={step}>
           {resumed && ready && <p className="pw-resumed muted" role="status">{F.resumed} <button type="button" className="card-link" onClick={onRestart}>{F.restart}</button></p>}
           <h2 id="pw-h" className="pw-title">{steps[step]}</h2>
-          {!ready ? <div className="skeleton" style={{ height: 180 }} />
+          {!ready ? <SkRows n={4} check />
             : beside ? <div className="pw-beside"><div className="pw-main">{children}</div><aside className="pw-sofar" aria-label={F.soFar}>{beside}</aside></div>
               : children}
         </div>

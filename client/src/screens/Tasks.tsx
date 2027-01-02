@@ -1,3 +1,4 @@
+import { SkRows, SkText } from '../components/Skeleton';
 import { typing } from '../lib/typing';
 import { FirstUse } from '../components/FirstUse';
 import { TasksSample } from '../components/firstUseSamples';
@@ -620,7 +621,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
       <div className="title-row">
         <div>
           <h1>{T.tkTitle}</h1>
-          {view !== 'trash' && <p className="sub num">{doc ? T.tkSummary(openCount, count('today')) : ' '}</p>}
+          {view !== 'trash' && <p className="sub num">{doc ? T.tkSummary(openCount, count('today')) : <SkText w={150} />}</p>}
         </div>
         <div className="title-actions"><SaveStamp status={status} /></div>
       </div>
@@ -741,6 +742,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
           {editingFilter && <TaskFilterDialog initial={editingFilter} editing={editingFilter.id === filter?.id}
             items={items} lists={lists} tags={allTags} date={date} onSave={saveFilter} onClose={() => setEditingFilter(null)} />}
           <div className="tk-rows m-list" ref={taskRows}>
+          {!doc && status === 'loading' && <><span className="sr-only" role="status">{T.save.loading}</span><SkRows n={8} check two end /></>}
           {view === 'trash' && doc && (doc.trash?.length ? <>
             <div className="tk-trash-actions">
               <p className="muted">{T.tkTrashHelp}</p>

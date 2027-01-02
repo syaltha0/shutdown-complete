@@ -71,19 +71,84 @@ class GoalProgress(val done: Int, val total: Int, val week: Int, val weeks: Int)
     val elapsedPct = (week * 100.0 / weeks).roundToInt()
 }
 
-/** How far a goal is, by what serves it in the documents below (`docs`: months first, then weeks, then days). */
-fun goalProgress(goalKey: String, goalId: String, weeks: List<String>, currentWeek: String, docs: List<Pair<String, Doc>>): GoalProgress? {
+/** The items that serve a goal, straight or through others, each with the document it is in (`docs`: months first, then weeks, then days). */
+fun linkedItems(goalKey: String, goalId: String, docs: List<Pair<String, Doc>>): List<Pair<String, JsonObject>> {
     val parents = hashSetOf("$goalKey#$goalId")
-    val linked = ArrayList<JsonObject>()
+    val linked = ArrayList<Pair<String, JsonObject>>()
     for ((key, doc) in docs) for (item in planRows(key, doc)) {
         val up = item.child("up") ?: continue
         if ("${up.str("key")}#${up.id}" !in parents || !parents.add("$key#${item.id}")) continue
-        if (!item.flag("cancelled")) linked += item
+        if (!item.flag("cancelled")) linked += key to item
     }
+    return linked
+}
+
+/** How far a goal is, by what serves it in the documents below. */
+fun goalProgress(goalKey: String, goalId: String, weeks: List<String>, currentWeek: String, docs: List<Pair<String, Doc>>): GoalProgress? {
+    val linked = linkedItems(goalKey, goalId, docs)
     if (linked.isEmpty()) return null
     val at = weeks.indexOf(currentWeek)
     val week = if (at >= 0) at + 1 else if (weeks.isNotEmpty() && currentWeek > weeks.last()) weeks.size else 0
-    return GoalProgress(linked.count { it.flag("done") }, linked.size, week, maxOf(1, weeks.size))
+    return GoalProgress(linked.count { it.second.flag("done") }, linked.size, week, maxOf(1, weeks.size))
+}
+
+// ---- what a quarter says about its goals (client/src/lib/quarter.ts) ----
+
+class GoalWork(val linked: List<Pair<String, JsonObject>>, val months: List<Pair<String, JsonObject>>, val weeks: Map<String, List<Pair<String, JsonObject>>>) {
+    val done: Int get() = linked.count { it.second.flag("done") }
+}
+/** A goal's work by week. A to-do taken into a day is the same one as in its week: there it counts once. */
+fun goalWork(goalKey: String, goalId: String, docs: List<Pair<String, Doc>>, start: Int): GoalWork {
+    val linked = linkedItems(goalKey, goalId, docs)
+    val refs = linked.map { (k, x) -> "$k#${x.id}" }.toSet()
+    val (months, rest) = linked.partition { it.first.startsWith("month:") }
+    val weeks = rest.filterNot { (k, x) -> k.startsWith("day:") && x.flag("same") && x.child("up")?.let { "${it.str("key")}#${it.id}" } in refs }
+        .groupBy { (k, _) -> k.substringAfter(':').let { if (k.startsWith("day:")) weekOf(it, start) else it } }
+    return GoalWork(linked, months, weeks.toSortedMap())
+}
+
+enum class Gap { Unplanned, MonthOnly, Idle }
+/** What holds an open goal back: nothing serves it, it is in a month but in no week, or the last weeks (so many) had no work for it and no later one has any. */
+fun goalGap(done: Boolean, work: GoalWork, own: List<String>, current: String): Pair<Gap, Int>? {
+    if (done) return null
+    if (work.linked.isEmpty()) return Gap.Unplanned to 0
+    if (work.weeks.isEmpty()) return Gap.MonthOnly to 0
+    if (current > own.last() || work.weeks.keys.any { it > current }) return null
+    val gone = own.filter { it <= current }
+    val idle = gone.size - 1 - gone.indexOfLast { it in work.weeks }
+    return if (idle >= 2) Gap.Idle to idle else null
+}
+
+data class Mark(val from: String, val to: String, val text: String)
+/** What a stretch of days has to be planned around: exams, days off, countdowns and the dates kept with its months. */
+fun marksIn(from: String, to: String, settings: JsonObject, months: List<Doc>, dayOff: String): List<Mark> {
+    fun on(x: JsonObject, name: String) = x.str("date").orEmpty().let { Mark(it, it, x.str(name).orEmpty()) }
+    return ((if (featureOn(settings, "exams")) settings.rows("exams").map { on(it, "name") } else emptyList()) +
+        settings.rows("exceptions").map { Mark(it.str("from").orEmpty(), it.str("to").orEmpty(), it.str("label").orEmpty().ifEmpty { dayOff }) } +
+        (if (featureOn(settings, "countdown")) settings.rows("countdowns").map { c -> nextCountdown(c, from).let { Mark(it, it, c.str("name").orEmpty()) } } else emptyList()) +
+        months.flatMap { m -> m.rows("dates").map { on(it, "text") } })
+        .distinctBy { it.from to it.text.trim() }.filter { it.text.isNotBlank() && it.to >= from && it.from <= to }.sortedBy { it.from }
+}
+
+/** Goals the check-in still has to ask about: those already taken into the next quarter are settled. */
+fun unsettled(doc: Doc): List<JsonObject> = doc.rows("goals").filter { !it.str("text").isNullOrBlank() && !it.flag("cancelled") && doc.child("carried")?.str(it.id) == null }
+
+/** What the goals ask for today: a look at them on the day chosen for it ("middle"), or the check-in from the last day on, through the next quarter ("end"). */
+fun quarterDue(id: String, doc: Doc, today: String): String? {
+    val (from, to) = quarterRange(id)
+    if (doc.child("checkin") != null || today < from || unsettled(doc).none { !it.flag("done") }) return null
+    if (today >= to) return if (today <= quarterRange(addQuarters(id, 1)).second) "end" else null
+    return if (doc.str("nextReview")?.let { it.isNotEmpty() && it <= today } == true) "middle" else null
+}
+
+/** The goals looked over: dropped ones leave the list, others may be reworded, and the next look is at the quarter's end. */
+fun reviewGoals(doc: Doc, choices: Map<String, String>, texts: Map<String, String>, today: String): Doc = doc.with("reviewed" to today, "nextReview" to null,
+    "goals" to doc.rows("goals").filter { choices[it.id] != "drop" }.map { g -> texts[g.id]?.trim()?.takeIf { choices[g.id] == "change" && it.isNotEmpty() }?.let { g.with("text" to it) } ?: g })
+/** Puts a review back; what was added or changed meanwhile stays. */
+fun undoReview(now: Doc, was: Doc, choices: Map<String, String>, texts: Map<String, String>): Doc {
+    val goals = now.rows("goals").map { g -> if (choices[g.id] == "change" && g.str("text") == texts[g.id]?.trim()) g.with("text" to was.rows("goals").find { it.id == g.id }?.str("text")) else g }.toMutableList()
+    was.rows("goals").forEachIndexed { i, g -> if (choices[g.id] == "drop" && goals.none { it.id == g.id }) goals.add(minOf(i, goals.size), g) }
+    return now.with("reviewed" to was.str("reviewed"), "nextReview" to was.str("nextReview"), "goals" to goals)
 }
 
 /** Goals of a quarter left open, offered once to the next year. One settled at the check-in (kept, changed or dropped) is not asked about again. */

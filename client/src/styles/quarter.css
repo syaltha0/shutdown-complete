@@ -33,7 +33,7 @@
 @container (max-width: 580px) {
   .q-dates { display: none; }
   .quarter-weeks td:first-child a { flex-wrap: wrap; align-content: center; padding-block: 6px; }
-  .q-mobile-dates { display: block; flex-basis: 100%; color: var(--muted); font-weight: 400; font-size: 12px; }
+  .q-mobile-dates { display: block; flex-basis: 100%; white-space: normal; color: var(--muted); font-weight: 400; font-size: 12px; }
   .quarter-weeks th, .quarter-weeks td { padding-inline: 8px; }
   .quarter-weeks th:first-child, .quarter-weeks td:first-child { padding-left: 12px; }
   .quarter-weeks th:last-child, .quarter-weeks td:last-child { padding-right: 12px; }
@@ -47,8 +47,73 @@
 }
 
 .quarter-layout { align-items: start; }
-/* the quarter's review date sits in the title meta row as a quiet chip */
-.quarter-review input { height: 24px; padding: 0 2px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-small); cursor: pointer; }
+/* goals as wide as the weeks below them; beside them priorities and to-dos, as tall as what they hold, then the notes */
+@media (width > 1100px) {
+  .quarter-layout > .plan-goals { grid-column: 1 / span 8; grid-row: 1 / span 3; }
+  .quarter-layout > :is(.plan-priorities, .plan-todos) { grid-column: 9 / -1; }
+  .quarter-layout > .quarter-agenda { grid-column: 1 / span 8; grid-row: 4; }
+  .quarter-layout > .quarter-notes { grid-column: 9 / -1; grid-row: 3 / span 2; }
+}
+.goal-unplanned { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: var(--fs-small); color: var(--muted); }
+.goal-unplanned button { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
+.goal-unplanned svg { width: 14px; height: 14px; }
+
+.quarter-due { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--gap); }
+.quarter-due :is(h2, p) { margin: 0; }
+
+.title-meta > .quarter-settings { padding: 0; }
+.quarter-settings-open { display: inline-flex; align-items: center; gap: 4px; height: 100%; padding: 0 10px; border: 0; background: none; color: var(--text); font: inherit; white-space: nowrap; cursor: pointer; }
+.quarter-settings-open svg { width: 14px; height: 14px; }
+.quarter-settings-pop .overlay-body { display: grid; gap: 12px; }
+.quarter-settings-pop label { display: grid; gap: 4px; font-size: var(--fs-small); color: var(--muted); }
+.quarter-settings-pop p { margin: 0; font-size: var(--fs-small); }
+.quarter-settings-pop .btn { justify-self: start; }
+
+.q-view { padding: 0 var(--card-pad) 12px; }
+.q-by-goal { border-top: 1px solid var(--border); }
+.q-by-goal > .sk { padding: 8px var(--card-pad); }
+.q-map ul { margin: 0; padding: 0; list-style: none; }
+.q-map-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 4px 16px; width: 100%; padding: 8px var(--card-pad); border: 0; background: none; color: var(--text); font: inherit; text-align: start; }
+button.q-map-row { min-height: 56px; cursor: pointer; }
+button.q-map-row:hover { background: var(--raised); }
+.q-map > ul > li { border-bottom: 1px solid var(--rule); }
+.q-map-head { padding-block: 8px 0; font-size: 12px; color: var(--muted); text-align: center; }
+.q-map-head .is-current { color: var(--hue); font-weight: 500; }
+.q-map button .is-edge:not(.is-current) { opacity: .5; }
+.q-map-goal { display: flex; align-items: flex-start; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.q-map-goal > span { min-width: 0; }
+.q-map-goal svg { flex: none; width: 14px; height: 14px; margin-top: 4px; color: var(--muted); }
+.q-map-row[aria-expanded="true"] svg { transform: rotate(90deg); }
+.q-map-goal small { display: block; color: var(--muted); font-size: var(--fs-small); }
+.q-map-goal small.is-warn { color: var(--text); font-weight: 500; }
+.q-map s { color: var(--muted); }
+.q-map-cells { display: grid; gap: 3px; }
+.q-map-cells > span { min-width: 0; }
+.q-map-row > .q-map-cells i, .q-map-legend i { position: relative; display: block; height: 24px; overflow: hidden; border-radius: 3px; background: var(--rule); }
+.q-map i.has-work { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--hue); }
+.q-map i b { position: absolute; inset: auto 0 0; background: var(--hue); }
+.q-map-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 12px var(--card-pad); font-size: 12px; color: var(--muted); }
+.q-map-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.q-map-legend i { width: 12px; height: 12px; }
+.q-map-work { display: grid; gap: 8px; padding: 4px var(--card-pad) 16px calc(var(--card-pad) + 18px); font-size: var(--fs-small); overflow-wrap: anywhere; }
+.q-map-work p { margin: 0; }
+.q-map-work li { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 28px; }
+.q-dates-list { padding: 4px var(--card-pad) 16px; }
+.q-dates-list h3 { margin: 0 0 4px; font-size: var(--fs-small); font-weight: 500; }
+.q-dates-list ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 16px; margin: 0; padding: 0; list-style: none; }
+.q-dates-list a { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: var(--fs-small); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.q-dates-list a:hover { text-decoration: underline; }
+.q-dates-list .num { flex: none; color: var(--muted); }
+.q-marks { margin: 0; padding: 0 0 6px; list-style: none; font-size: 12px; line-height: 1.4; white-space: normal; color: var(--text); overflow-wrap: anywhere; }
+.q-marks .num { color: var(--muted); }
+.quarter-weeks .is-edge td { color: var(--muted); }
+.quarter-weeks .is-edge b { font-weight: 400; }
+@container (max-width: 580px) {
+  .q-map-row { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; }
+  .q-map-head > :first-child { display: none; }
+  .q-map-cells { gap: 2px; }
+  .q-map-work { padding-inline: 12px; }
+}
 
 .q-jump.btn { display: none; }
 @media (max-width: 860px) {
@@ -60,10 +125,9 @@
 }
 @media (max-width: 600px) {
   .quarter-screen .title-row { gap: 8px; margin-bottom: 12px; }
-  .quarter-screen .quarter-plan { width: 100%; gap: 2px 8px; }
-  .quarter-screen .quarter-plan > * { padding-inline: 4px; }
-  .quarter-screen .quarter-review { order: 1; }
-  .quarter-screen .quarter-review input { min-width: 0; }
+  .quarter-screen .quarter-plan { flex: 1; order: -2; gap: 2px 8px; }
+  .quarter-screen .quarter-plan:has(.year-link) { flex-basis: 100%; }
+  .quarter-screen .q-jump.btn { order: -1; }
   .quarter-screen .title-actions { row-gap: 4px; }
 }
 

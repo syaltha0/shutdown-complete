@@ -111,7 +111,7 @@ class Hours(settings: JsonObject, day: Doc) {
     fun add() { val slot = freeSlot(blocks + timed, if (date == today) maxOf(hours.floor, now) else hours.floor, hours.to, s.int("defaultBlockMinutes") ?: 60); editing = if (slot != null) newBlock(slot.first, slot.second) else blank(hours.floor) }
     fun to(d: String) = ui.swap(if (d == today) "day" else "day/$d")
 
-    Screen(ui, if (date == today) stringResource(R.string.today) else dateText(context, date, "dMMMM"), listOf(dateText(context, date, if (date == today) "EEEEdMMMM" else "EEEE"), sub).filter { it.isNotEmpty() }.joinToString(" · "), actions = {
+    Screen(ui, if (date == today) stringResource(R.string.today) else dateText(context, date, "dMMMM"), listOf(dateText(context, date, if (date == today) "EEEEdMMMM" else "EEEE"), sub).filter { it.isNotEmpty() }.joinToString(" · "), bones = Bones.Hours, needs = "day:$date|day:$date", actions = {
         ViewMenu(ui, "day", date)
         val off = daysOff(s, date).isNotEmpty()
         Menu(stringResource(R.string.w_dayActions), listOfNotNull(

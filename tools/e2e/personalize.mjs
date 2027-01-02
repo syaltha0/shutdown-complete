@@ -261,7 +261,7 @@ try {
   await open('personalize-pages');
   for (const [id, checked] of Object.entries(switches)) await row(id).getByRole('switch').setChecked(checked);
   for (const [id, choice] of [
-    ['s-view-month-layout', 'Bottom strip'], ['s-view-tasks-start', 'Inbox'], ['s-view-tasks-sort', 'Title'], ['s-view-focus-mode', 'Flowtime'],
+    ['s-view-month-layout', 'Bottom strip'], ['s-view-quarter-weeks', 'Week list'], ['s-view-tasks-start', 'Inbox'], ['s-view-tasks-sort', 'Title'], ['s-view-focus-mode', 'Flowtime'],
     ['s-view-habits-layout', 'List'], ['s-view-habits-period', 'Month'], ['s-view-projects-sort', 'Name'],
   ]) await press(id, choice);
   await saveSettings(page);
@@ -284,6 +284,8 @@ try {
   await has('.focus-history', false);
   assert.equal((await page.getByRole('timer').innerText()).trim(), '00:00');
   await visit('/habits', '.hv-layout-list.hv-view-month');
+  // the order of projects comes with the first one
+  await api.put('boards', { projects: [{ id: 'first', name: 'First project', boards: [], created: '2026-01-01' }] });
   await visit('/boards', '.kb-sort select');
   assert.equal(await page.locator('.kb-sort select').inputValue(), 'name');
   await visit('/habits', '.hv-layout-list.hv-view-month');

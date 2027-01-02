@@ -564,7 +564,7 @@ function Shell() {
       <main ref={main} id="main" tabIndex={-1} className={dayCanvas ? 'canvas canvas-day' : 'canvas'} key={r?.nav}>
         <SyncDetailsProvider>
           <CanvasNotices path={path} grouped={dayCanvas} />
-          <ScreenBoundary path={path}><Suspense fallback={<ScreenLoading />}>{r && on(r.nav) && r.el}<Stagger key={path} /></Suspense></ScreenBoundary>
+          <ScreenBoundary path={path}><Suspense fallback={<ScreenLoading path={path} />}>{r && on(r.nav) && r.el}<Stagger key={path} /></Suspense></ScreenBoundary>
         </SyncDetailsProvider>
       </main>
       <FocusRunner />

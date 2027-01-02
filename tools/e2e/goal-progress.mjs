@@ -18,6 +18,8 @@ async function addCheckpoint(history, date, note) {
 }
 
 try {
+  const account = (await api.get('settings')).value;
+  await api.put('settings', { ...account, views: { ...account.views, quarter: { weeks: 'table' } } });
   const monthKey = 'month:2026-12';
   const quarterKey = 'quarter:2026-Q4';
   const weekKey = 'week:2026-W50';

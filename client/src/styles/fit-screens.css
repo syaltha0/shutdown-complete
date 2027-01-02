@@ -123,8 +123,9 @@
   /* the three lists take a row each up to 1100px, then share one; the row after them takes what is left */
   .grid:is(.week-layout, .quarter-layout) { grid-template-rows: repeat(3, auto) minmax(0, 1fr); }
 
-  .quarter-agenda { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
-  .quarter-weeks { height: 100%; }
+  .quarter-agenda { display: flex; flex-direction: column; }
+  .quarter-agenda > * { flex: none; }
+  .quarter-agenda > :is(.quarter-weeks, .q-by-goal) { flex: 1 0 auto; }
   .quarter-weeks th { height: 36px; }
 
   .week-days-panel { display: flex; flex-direction: column; }
@@ -139,7 +140,8 @@
   .shutdown-summary-panels > .stack:last-child, .shutdown-summary-panels > .stack > .panel:last-child { flex: 1; }
 }
 @media screen and (width > 1100px) {
-  .grid:is(.week-layout, .quarter-layout) { grid-template-rows: auto minmax(0, 1fr); }
+  .grid.week-layout { grid-template-rows: auto minmax(0, 1fr); }
+  .grid.quarter-layout { grid-template-rows: auto auto 1fr auto; }
 }
 /* three equal columns: the ritual, what is still open, what was done */
 @media screen and (width >= 1500px) {

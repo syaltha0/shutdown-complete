@@ -64,8 +64,8 @@ try {
       assert.ok(seen.wide <= 0, `${key} ${width}: ${seen.wide}px too wide`);
       assert.deepEqual(seen.inner, [], `${key} ${width}: a card scrolls on its own`);
       assert.equal(seen.lists.length, 3);
-      // the week puts its priorities over its to-dos in a wide window, so that the days and notes stand beside them
-      assert.equal(new Set(seen.lists).size, key === M || width <= 1100 ? 3 : key === W && width >= 1500 ? 2 : 1, `${key} ${width}: the three lists stand side by side only where they fit`);
+      // the week (in a wide window) and the quarter put priorities over to-dos, so that what follows stands beside them
+      assert.equal(new Set(seen.lists).size, key === M || width <= 1100 ? 3 : key === Q || width >= 1500 ? 2 : 1, `${key} ${width}: the three lists stand side by side only where they fit`);
     }
     await view.context().close();
   }

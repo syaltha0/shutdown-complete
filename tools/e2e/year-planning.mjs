@@ -176,7 +176,8 @@ try {
       assert.equal(added.every(g => !g.done), true);
       await tab.locator('.year-checkin-open').waitFor({ state: 'detached' });
       // next review date: editable on the quarter, shown on the year
-      await go(tab, `/quarter/${Y}-Q4`, '.quarter-review input');
+      await go(tab, `/quarter/${Y}-Q4`, '.quarter-settings-open');
+      await tab.locator('.quarter-settings-open').click();
       assert.equal(await tab.locator('.quarter-review input').inputValue(), `${Y}-12-31`);
       await tab.locator('.quarter-review input').fill(`${Y}-12-20`);
       await until(async () => (await doc(api, `quarter:${Y}-Q4`)).nextReview === `${Y}-12-20`, 'review date saved');
@@ -270,7 +271,8 @@ try {
       await tab.locator('.year-quarter').nth(1).locator('.season-select').selectOption('');
       await until(async () => !(await doc(api, `quarter:${Y}-Q2`)).season, 'season cleared');
       // from the quarter screen
-      await go(tab, `/quarter/${Y}-Q2`, '.quarter-plan .season-select');
+      await go(tab, `/quarter/${Y}-Q2`, '.quarter-settings-open');
+      await tab.locator('.quarter-settings-open').click();
       await tab.locator('.quarter-plan .season-select').selectOption('rest');
       await until(async () => (await doc(api, `quarter:${Y}-Q2`)).season === 'rest', 'season set on quarter');
       await go(tab, `/year/${Y}`, '.season-select');

@@ -1,3 +1,4 @@
+import { SkRows } from '../../components/Skeleton';
 import { useMemo, useState } from 'react';
 import { useAccount, useSettings } from '../../App';
 import { Checklist } from '../../components/Checklist';
@@ -189,7 +190,7 @@ export function DayPlan({ date }: { date: string }) {
         </div>
         <div>
           <span className="label">{W.events}</span>
-          {!hasCalendars ? <p className="muted">{W.noCalendar}</p> : cal == null ? <div className="skeleton" style={{ height: 40 }} />
+          {!hasCalendars ? <p className="muted">{W.noCalendar}</p> : cal == null ? <SkRows n={2} />
             : cal.failed ? <p className="muted">{T.draftCalendarFailed} <button type="button" className="card-link" onClick={refreshCalendars}>{T.draftCalendarRetry}</button></p>
               : events.length ? <ul className="pw-goals">{[...events].sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start).map((e, i) => <li key={i}><span><span className="num">{e.allDay ? T.allDay : `${clock(e.start)}–${clock(e.end)}`}</span> · {e.title}</span></li>)}</ul>
                 : <p className="muted">{W.noEvents}</p>}

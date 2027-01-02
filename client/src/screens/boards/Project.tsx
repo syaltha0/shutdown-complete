@@ -1,3 +1,4 @@
+import { SkBoard, SkRows } from '../../components/Skeleton';
 import { ProseArea } from '../../components/ProseArea';
 // A project open: its head, members, board tabs and the board picked; old board links.
 import { useEffect, useId, useState } from 'react';
@@ -27,7 +28,7 @@ export function PersonalProject({ pid, bid, card }: { pid: string; bid?: string;
   const project = projects.find((p) => p.id === pid) ?? null;
   useEffect(() => { if (doc?.projects && !project) navigate('/boards', true); }, [doc, project]);
   useEffect(() => { markOpened(pid); }, [pid]);
-  if (!project) return <><div className="title-row"><div><h1>{T.nav.boards}</h1></div></div><DocNotice status={status} error={error} retry={retry} /></>;
+  if (!project) return <><div className="title-row"><div><h1>{T.nav.boards}</h1></div></div><DocNotice status={status} error={error} retry={retry} />{status === 'loading' && <SkBoard />}</>;
   const set = (fn: (p: ProjectData) => ProjectData) => update((d) => ({ ...d, projects: (d.projects ?? []).map((p) => (p.id === pid ? { ...p, ...fn(p) } : p)) }));
   return <ProjectView data={project} set={set} base={`/project/${pid}`} bid={bid} card={card} status={status} error={error} retry={retry} />;
 }
@@ -46,7 +47,7 @@ export function TeamProject({ tid, bid, card }: { tid: string; bid?: string; car
     const t = window.setInterval(() => { if (document.visibilityState === 'visible') refreshKey(key, 4000); }, 4000);
     return () => window.clearInterval(t);
   }, [key]);
-  if (!value || !team || !value.name && !value.boards) return <><div className="title-row"><div><h1>{T.nav.boards}</h1></div></div><DocNotice status={status} error={error} retry={retry} /></>;
+  if (!value || !team || !value.name && !value.boards) return <><div className="title-row"><div><h1>{T.nav.boards}</h1></div></div><DocNotice status={status} error={error} retry={retry} />{status === 'loading' && <SkBoard />}</>;
   return <ProjectView data={value} set={update} base={`/team/${tid}`} bid={bid} card={card} status={status} error={error} retry={retry} team={team} />;
 }
 
@@ -214,7 +215,7 @@ function HistoryEntries({ teamId }: { teamId: string }) {
     return () => { current = false; };
   }, [teamId]);
   if (failed) return <p role="status">{T.kbCouldNot}</p>;
-  if (!entries) return <p role="status">{T.save.loading}</p>;
+  if (!entries) return <><span className="sr-only" role="status">{T.save.loading}</span><SkRows n={5} two /></>;
   if (!entries.length) return <p role="status">{T.kbHistory.empty}</p>;
   const date = new Intl.DateTimeFormat(T.locale, { dateStyle: 'medium', timeStyle: 'short' });
   return <ol className="kb-history">

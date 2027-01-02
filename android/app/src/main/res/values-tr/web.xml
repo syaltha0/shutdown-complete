@@ -560,24 +560,23 @@
     <string name="w_featuresTitle">Özellikler</string>
     <string name="w_firstBlocks">%1$s · İlk bloklar</string>
     <string name="w_firstDayOfWeek">Haftanın ilk günü</string>
-    <string name="w_firstUse_bills_internet">İnternet</string>
-    <string name="w_firstUse_bills_music">Müzik aboneliği</string>
-    <string name="w_firstUse_bills_power">Elektrik</string>
-    <string name="w_firstUse_bills_rent">Kira</string>
     <string name="w_firstUse_bills_starters_0_name">Kira</string>
     <string name="w_firstUse_bills_starters_1_name">Elektrik</string>
     <string name="w_firstUse_bills_starters_2_name">İnternet</string>
     <string name="w_firstUse_bills_starters_3_name">Telefon</string>
     <string name="w_firstUse_bills_starters_4_name">Müzik aboneliği</string>
     <string name="w_firstUse_bills_title">Ödemelerini günü gelmeden gör</string>
-    <string name="w_firstUse_boards_lists_0_cards_0">Girişi yaz</string>
-    <string name="w_firstUse_boards_lists_0_cards_1">Şekilleri çiz</string>
-    <string name="w_firstUse_boards_lists_0_name">Yapılacak</string>
+    <string name="w_firstUse_boards_labels_0">Yazım</string>
+    <string name="w_firstUse_boards_labels_1">Araştırma</string>
     <string name="w_firstUse_boards_lists_1_cards_0">Kaynakları topla</string>
+    <string name="w_firstUse_boards_lists_1_cards_1">İkinci bölümün taslağını yaz</string>
     <string name="w_firstUse_boards_lists_1_name">Yapılıyor</string>
     <string name="w_firstUse_boards_lists_2_cards_0">Konuyu seç</string>
     <string name="w_firstUse_boards_lists_2_cards_1">Danışmanla görüş</string>
     <string name="w_firstUse_boards_lists_2_name">Bitti</string>
+    <string name="w_firstUse_boards_project">Tez</string>
+    <string name="w_firstUse_boards_text">Her iş bir kart olur, bitene kadar listeden listeye ilerler.</string>
+    <string name="w_firstUse_boards_title">Büyük işi kartlara böl</string>
     <string name="w_firstUse_countdown_sample">Matematik sınavı</string>
     <string name="w_firstUse_example">Örnek</string>
     <string name="w_firstUse_grades_course">İstatistik</string>
@@ -595,9 +594,6 @@
     <string name="w_firstUse_grades_starters_2_parts_0_0">Ödev</string>
     <string name="w_firstUse_grades_starters_2_parts_1_0">Final</string>
     <string name="w_firstUse_grades_title">Kaç alman gerektiğini gör</string>
-    <string name="w_firstUse_habits_rows_0">20 sayfa oku</string>
-    <string name="w_firstUse_habits_rows_1">Yürüyüşe çık</string>
-    <string name="w_firstUse_habits_rows_2">Su iç</string>
     <string name="w_firstUse_routines_title">Aynı adımları her seferinde düşünme</string>
     <string name="w_firstUse_tasks_book">Kütüphane kitabını geri ver</string>
     <string name="w_firstUse_tasks_call">Dişçiyi ara</string>
@@ -862,7 +858,6 @@
     <string name="w_historySearch_kinds_note">Not</string>
     <string name="w_historySearch_kinds_routines">Rutinler</string>
     <string name="w_historySearch_kinds_task">Günün görevi</string>
-    <string name="w_historySearch_loading">Aranıyor…</string>
     <string name="w_historySearch_none">Sonuç yok. Başka bir kelime dene.</string>
     <string name="w_historySearch_placeholder">Geçmişte ara</string>
     <string name="w_historySearch_sub">Notlarında, planlarında, görevlerinde ve kartlarında ara.</string>
@@ -1011,6 +1006,7 @@
     <string name="w_kbNewBoard">Yeni pano</string>
     <string name="w_kbNoFriends">Odak ekranında eklediğin arkadaşları projeye ekleyebilirsin.</string>
     <string name="w_kbOwner">sahibi</string>
+    <string name="w_kbPersonalAbout">Bunları yalnızca sen görürsün.</string>
     <string name="w_kbPersonalNote">Bir ders, tez veya yan projeyle ilgili panoları aynı projede topla.</string>
     <string name="w_kbPlannedOn">%1$s gününde</string>
     <string name="w_kbProgress">%1$s/%2$s bitti</string>
@@ -1042,6 +1038,7 @@
     <string name="w_kbTeam">Takım</string>
     <string name="w_kbTeamAbout">Bu sunucudaki arkadaşlarınla proje paylaşabilirsin. Projedeki herkes panoları görebilir ve düzenleyebilir.</string>
     <string name="w_kbTeamNote">Takım projesini oluşturduktan sonra arkadaşlarını proje ekranından ekleyebilirsin.</string>
+    <string name="w_kbTemplatesAbout">Yeni panolar için oluşturduğun liste şablonlarını her projede kullanabilirsin.</string>
     <string name="w_kbTemplates_empty_name">Boş</string>
     <string name="w_kbTemplates_flow_lists_0">Yapılacak</string>
     <string name="w_kbTemplates_flow_lists_1">Yapılıyor</string>
@@ -1239,6 +1236,8 @@
     <string name="w_personalize_pageViews_monthNotes_1">Not kartını ay görünümünde göster.</string>
     <string name="w_personalize_pageViews_projectSort_0">Proje sırası</string>
     <string name="w_personalize_pageViews_projectSort_1">Panolar sayfasında projelerin hangi sırada görüneceğini seç.</string>
+    <string name="w_personalize_pageViews_quarterWeeks_0">Çeyreğin haftaları</string>
+    <string name="w_personalize_pageViews_quarterWeeks_1">Her hedef için hangi haftalarda iş olduğunu ya da hafta listesini göster.</string>
     <string name="w_personalize_pageViews_taskSortLabels_created">En yeni</string>
     <string name="w_personalize_pageViews_taskSortLabels_due">Bitiş</string>
     <string name="w_personalize_pageViews_taskSortLabels_manual">Kendi sıran</string>
@@ -1317,7 +1316,29 @@
     <string name="w_quarterAverage">Günlük ortalama</string>
     <string name="w_quarterByMonth">Aylara göre</string>
     <string name="w_quarterByWeekday">Haftanın günleri</string>
+    <string name="w_quarterCheck_body">Her hedef için karar ver: sürdür, değiştir ya da bırak.</string>
+    <string name="w_quarterCheck_dialog">Hedefleri gözden geçir</string>
+    <string name="w_quarterCheck_endBody">Hangi hedeflerin sonraki çeyrekte süreceğine karar ver.</string>
+    <string name="w_quarterCheck_endTitle">Çeyreği kapat</string>
+    <string name="w_quarterCheck_help">Kaydedene kadar hiçbir şey değişmez. Bıraktığın hedef listeden çıkar, sonraki gözden geçirme çeyreğin son gününe alınır.</string>
+    <string name="w_quarterCheck_save">Kaydet</string>
+    <string name="w_quarterCheck_saved">Hedefler gözden geçirildi</string>
+    <string name="w_quarterCheck_start">Hedefleri gözden geçir</string>
+    <string name="w_quarterCheck_title">Hedeflerine yeniden bakma zamanı</string>
+    <string name="w_quarterDates">Önemli tarihler</string>
+    <string name="w_quarterMap_idle">%1$s haftadır iş yok</string>
+    <string name="w_quarterMap_legend_done">Bitti</string>
+    <string name="w_quarterMap_legend_part">Bir kısmı bitti</string>
+    <string name="w_quarterMap_legend_planned">Planlandı</string>
+    <string name="w_quarterMap_linked">Bağlı %2$s işin %1$s tanesi bitti</string>
+    <string name="w_quarterMap_monthOnly">Ay planında var, haftaya girmedi</string>
+    <string name="w_quarterMap_none">Henüz hiçbir haftada bu hedefe bağlı iş yok. Önce bir ayın planına, oradan haftaya al.</string>
+    <string name="w_quarterMap_unplanned">Henüz plana girmedi</string>
+    <string name="w_quarterMap_views_goals">Hedeflere göre</string>
+    <string name="w_quarterMap_views_table">Hafta listesi</string>
+    <string name="w_quarterMidpoint">Dönem ortası: %1$s</string>
     <string name="w_quarterNoFocus">Bu dönemde henüz odak kaydı yok.</string>
+    <string name="w_quarterReviewed">Son gözden geçirme: %1$s</string>
     <string name="w_quarterSummary">Dönem özeti</string>
     <string name="w_quarterTitle">%2$s, %1$s. çeyrek</string>
     <string name="w_quickCapture_add">Ekle</string>
@@ -1447,7 +1468,6 @@
     <string name="w_routines_totalMinutes">%1$s dk</string>
     <string name="w_routines_totalTime">Toplam süre</string>
     <string name="w_sameAsLastWeek">geçen haftayla aynı</string>
-    <string name="w_save_loading">Yükleniyor…</string>
     <string name="w_schedImport_add">%1$s dersi haftalık programa ekle</string>
     <string name="w_schedImport_added">%1$s ders haftalık programa eklendi</string>
     <string name="w_schedImport_failed">Dosya okunamadı.</string>
@@ -1514,7 +1534,6 @@
     <string name="w_serverStatus_available">%1$s yayımlandı</string>
     <string name="w_serverStatus_backup">Yedekler</string>
     <string name="w_serverStatus_calendarFeeds">Takvim abonelikleri</string>
-    <string name="w_serverStatus_checking">Denetleniyor…</string>
     <string name="w_serverStatus_connections">Bağlantılar</string>
     <string name="w_serverStatus_dataFolder">Planlayıcı verileri (yedekler dâhil)</string>
     <string name="w_serverStatus_databaseFiles">Veritabanı</string>
@@ -1903,6 +1922,7 @@
     <string name="w_tkTints_grey">Gri</string>
     <string name="w_tkTints_red">Kırmızı</string>
     <string name="w_tkTints_violet">Mor</string>
+    <string name="w_tkTitle">Görevler</string>
     <string name="w_tkTools">Görünüm ve ayarlar</string>
     <string name="w_tkTrash">Çöp kutusu</string>
     <string name="w_tkTrashEmpty">Çöp kutusu boş.</string>
@@ -2212,6 +2232,8 @@
     <plurals name="w_monthCarry_done"><item quantity="one">%1$s madde devralındı</item><item quantity="other">%1$s madde devralındı</item></plurals>
     <plurals name="w_monthCarry_offer"><item quantity="one">%1$s ayından %2$s madde</item><item quantity="other">%1$s ayından %2$s madde</item></plurals>
     <plurals name="w_monthFinding"><item quantity="one">%1$s/%2$s hedef tamam · %3$s kapanış · %4$s derin odak</item><item quantity="other">%1$s/%2$s hedef tamam · %3$s kapanış · %4$s derin odak</item></plurals>
+    <plurals name="w_quarterEdge"><item quantity="one">%1$s günü bu çeyrekte</item><item quantity="other">%1$s günü bu çeyrekte</item></plurals>
+    <plurals name="w_quarterMap_inWeeks"><item quantity="one">%1$s haftada iş var</item><item quantity="other">%1$s haftada iş var</item></plurals>
     <plurals name="w_quarterStarts"><item quantity="one">%1$s gün sonra başlıyor</item><item quantity="other">%1$s gün sonra başlıyor</item></plurals>
     <plurals name="w_quarterTime"><item quantity="one">%1$s gün kaldı</item><item quantity="other">%1$s gün kaldı</item></plurals>
     <plurals name="w_review_revisions"><item quantity="one">Plan bu hafta %1$s kez revize edildi.</item><item quantity="other">Plan bu hafta %1$s kez revize edildi.</item></plurals>

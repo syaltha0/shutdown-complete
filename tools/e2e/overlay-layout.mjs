@@ -16,6 +16,8 @@ async function makePage(viewport, lang = 'en') {
 }
 
 try {
+  // the list's tools come with the first task
+  await api.put('inbox', { items: [{ id: 'first', text: 'First task', done: false, created: '2026-01-01T09:00:00.000Z' }] });
   // 1. Popover fitting at 1366x768 and 390x844
   for (const vp of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
     const { c, p } = await makePage(vp, 'en');

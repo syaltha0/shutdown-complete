@@ -45,5 +45,8 @@ fun quarterWeeks(q: String): List<String> {
     return generateSequence(first) { addWeeks(it, 1) }.takeWhile { addDays(weekStart(it), 3) <= to }.toList()
 }
 
+/** A quarter's own weeks, and before and after them the ones it shares with its neighbours. */
+fun shownQuarterWeeks(q: String, start: Int = 1): List<String> = quarterRange(q).let { (from, to) -> (listOf(weekOf(from, start)) + quarterWeeks(q) + weekOf(to, start)).distinct() }
+
 fun yearDays(year: String): List<String> = LocalDate.of(year.toInt(), 1, 1).let { d -> (0 until d.lengthOfYear()).map { d.plusDays(it.toLong()).toString() } }
 fun weeksBetween(a: String, b: String): Int = (ChronoUnit.DAYS.between(a.date(), b.date()) / 7).toInt()

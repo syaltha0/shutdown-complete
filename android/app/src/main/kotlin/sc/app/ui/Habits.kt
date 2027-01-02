@@ -72,7 +72,7 @@ private fun changeHabit(ui: Ui, id: String, change: (JsonObject) -> JsonObject) 
     var exporting by remember { mutableStateOf(false) }
     var old by rememberSaveable { mutableStateOf(false) }
     fun blank(name: String = "") = obj("id" to uid(), "since" to today, "name" to name, "kind" to "check", "unit" to "", "target" to JsonNull)
-    Screen(ui, stringResource(R.string.w_nav_habits), stringResource(R.string.w_habitDesign_subtitle), actions = {
+    Screen(ui, stringResource(R.string.w_nav_habits), stringResource(R.string.w_habitDesign_subtitle), bones = Bones.Rows, actions = {
         Tool(Icons.Plus, stringResource(R.string.w_addHabit), { adding = blank() })
         if (all.isNotEmpty()) Menu(stringResource(R.string.w_habitB_exportMore), listOf(stringResource(R.string.w_habitB_exportTitle) to { exporting = true }))
     }) {

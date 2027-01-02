@@ -1,3 +1,4 @@
+import { SkRows, SkText } from '../components/Skeleton';
 import { useState } from 'react';
 import { habitChain, habitLongest, habitState, planned, shift, type ChainDay } from '../lib/habits';
 import { fmtDay, longDate } from '../lib/dates';
@@ -89,14 +90,14 @@ export function HabitChain({ habits, chosen, onChoose, style, onStyle, today: t,
     </div>
     {error && <div className="notice error"><span role="alert">{T.couldntLoadDays}</span> <button className="btn" onClick={retry}>{T.retry}</button></div>}
     <div className="hc-summary">
-      <div className="hc-figure"><strong className="num">{thisYear && docs ? current(h) : '—'}</strong><span>{C.current}{thisYear && docs ? ' · ' + units(h, current(h)) : ''}</span></div>
-      <div className="hc-figure"><strong className="num">{docs ? longest : '—'}</strong><span>{C.longest}</span></div>
-      <div className="hc-figure"><strong className="num">{docs ? marks : '—'}</strong><span>{C.marks}</span></div>
+      <div className="hc-figure"><strong className="num">{!docs && !error ? <SkText w={32} /> : thisYear && docs ? current(h) : '—'}</strong><span>{C.current}{thisYear && docs ? ' · ' + units(h, current(h)) : ''}</span></div>
+      <div className="hc-figure"><strong className="num">{docs ? longest : error ? '—' : <SkText w={32} i={1} />}</strong><span>{C.longest}</span></div>
+      <div className="hc-figure"><strong className="num">{docs ? marks : error ? '—' : <SkText w={32} i={2} />}</strong><span>{C.marks}</span></div>
       {thisYear && <button className={`btn hc-today${todayState === 'done' ? ' on' : ''}`} aria-pressed={todayState === 'done'} disabled={!docs || !planned(h, t)} onClick={() => onToday(h)}>
         {style !== 'links' && <ChainX />}{!planned(h, t) ? C.notToday : todayState === 'done' ? C.markedToday : style === 'links' ? C.addLink : C.markToday}</button>}
     </div>
     <p className="meta hc-rule">{C.rule}</p>
-    {style === 'links' ? getRecent && <ChainLinks key={h.id} h={h} history={history} get={getRecent} today={t} onDay={onDay} onEdit={onEdit} /> : <>
+    {style === 'links' ? !getRecent ? !error && <SkRows n={8} end /> : <ChainLinks key={h.id} h={h} history={history} get={getRecent} today={t} onDay={onDay} onEdit={onEdit} /> : <>
     {style === 'months' ? <div className="hm m-view" onFocus={rove}>
       {byMonth.map((month, m) => <span key={'m' + m} className="hm-month" aria-hidden="true" data-now={month[0].date.slice(0, 7) === t.slice(0, 7) || undefined} style={{ gridColumn: m + 2, gridRow: 1 }}>{fmtDay(month[0].date, { month: 'short' })}</span>)}
       {Array.from({ length: 31 }, (_, i) => <span key={'d' + i} className="hm-n num" aria-hidden="true" style={{ gridColumn: 1, gridRow: i + 2 }}>{i + 1}</span>)}

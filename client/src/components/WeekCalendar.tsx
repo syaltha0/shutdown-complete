@@ -1,3 +1,4 @@
+import { Sk } from './Skeleton';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { eventUid, useCalendar } from '../lib/calendar';
@@ -14,6 +15,8 @@ import { Pop } from './Pop';
 import { usePhone } from './MiniTimerPrefs';
 
 const HOLD_MS = 320;
+/** Where the shapes of a day still loading stand, in per cent of its column. */
+const GHOST_BLOCKS = [[4, 20], [32, 9], [47, 16], [73, 12]];
 
 interface DragState {
   block: Block;
@@ -47,11 +50,14 @@ function replaceActiveBlocks(doc: DayDoc, blocks: Block[]): DayDoc {
 export function WeekCalendar({
   days,
   dayDocs,
+  loading,
   todayDate,
   settings,
 }: {
   days: string[];
   dayDocs: Map<string, DayDoc> | null;
+  /** the days are on their way: shapes stand where their blocks will */
+  loading?: boolean;
   todayDate: string;
   settings: Settings;
 }) {
@@ -475,6 +481,8 @@ export function WeekCalendar({
                 {hours.map((m) => (
                   <div key={m} className="week-cal-line" style={{ top: (m - r0) * pixelsPerMinute }} aria-hidden="true" />
                 ))}
+                {loading && GHOST_BLOCKS.map(([top, height], n) => <Sk key={n} className="sk-block" i={n + days.indexOf(d) / 2}
+                  style={{ top: `${top + (days.indexOf(d) * 5) % 8}%`, height: `${height}%` }} />)}
 
                 {isTarget && drag && (
                   <div

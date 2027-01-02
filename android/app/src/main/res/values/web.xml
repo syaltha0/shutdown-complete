@@ -560,24 +560,23 @@
     <string name="w_featuresTitle">Features</string>
     <string name="w_firstBlocks">%1$s, first blocks</string>
     <string name="w_firstDayOfWeek">First day of week</string>
-    <string name="w_firstUse_bills_internet">Internet</string>
-    <string name="w_firstUse_bills_music">Music subscription</string>
-    <string name="w_firstUse_bills_power">Electricity</string>
-    <string name="w_firstUse_bills_rent">Rent</string>
     <string name="w_firstUse_bills_starters_0_name">Rent</string>
     <string name="w_firstUse_bills_starters_1_name">Electricity</string>
     <string name="w_firstUse_bills_starters_2_name">Internet</string>
     <string name="w_firstUse_bills_starters_3_name">Phone</string>
     <string name="w_firstUse_bills_starters_4_name">Music subscription</string>
     <string name="w_firstUse_bills_title">Know what is due before it is</string>
-    <string name="w_firstUse_boards_lists_0_cards_0">Write the introduction</string>
-    <string name="w_firstUse_boards_lists_0_cards_1">Draw the figures</string>
-    <string name="w_firstUse_boards_lists_0_name">To do</string>
+    <string name="w_firstUse_boards_labels_0">Writing</string>
+    <string name="w_firstUse_boards_labels_1">Research</string>
     <string name="w_firstUse_boards_lists_1_cards_0">Collect sources</string>
+    <string name="w_firstUse_boards_lists_1_cards_1">Draft the second chapter</string>
     <string name="w_firstUse_boards_lists_1_name">Doing</string>
     <string name="w_firstUse_boards_lists_2_cards_0">Choose a topic</string>
     <string name="w_firstUse_boards_lists_2_cards_1">Meet the adviser</string>
     <string name="w_firstUse_boards_lists_2_name">Done</string>
+    <string name="w_firstUse_boards_project">Thesis</string>
+    <string name="w_firstUse_boards_text">Each piece of work is a card. It moves from list to list until it is done.</string>
+    <string name="w_firstUse_boards_title">Break big work into cards</string>
     <string name="w_firstUse_countdown_sample">Maths exam</string>
     <string name="w_firstUse_example">Example</string>
     <string name="w_firstUse_grades_course">Statistics</string>
@@ -595,9 +594,6 @@
     <string name="w_firstUse_grades_starters_2_parts_0_0">Homework</string>
     <string name="w_firstUse_grades_starters_2_parts_1_0">Final</string>
     <string name="w_firstUse_grades_title">See the grade you still need</string>
-    <string name="w_firstUse_habits_rows_0">Read 20 pages</string>
-    <string name="w_firstUse_habits_rows_1">Go for a walk</string>
-    <string name="w_firstUse_habits_rows_2">Drink water</string>
     <string name="w_firstUse_routines_title">The same steps, without thinking about them</string>
     <string name="w_firstUse_tasks_book">Return the library book</string>
     <string name="w_firstUse_tasks_call">Call the dentist</string>
@@ -862,7 +858,6 @@
     <string name="w_historySearch_kinds_note">Note</string>
     <string name="w_historySearch_kinds_routines">Routines</string>
     <string name="w_historySearch_kinds_task">Day task</string>
-    <string name="w_historySearch_loading">Searching...</string>
     <string name="w_historySearch_none">No results. Try another word.</string>
     <string name="w_historySearch_placeholder">Search your history</string>
     <string name="w_historySearch_sub">Find notes, plans, tasks and cards across your planner.</string>
@@ -1011,6 +1006,7 @@
     <string name="w_kbNewBoard">New board</string>
     <string name="w_kbNoFriends">Friends you add on the Focus screen can be brought in here.</string>
     <string name="w_kbOwner">owner</string>
+    <string name="w_kbPersonalAbout">Only you see these.</string>
     <string name="w_kbPersonalNote">A project holds boards that belong together: a course, a thesis, a side project.</string>
     <string name="w_kbPlannedOn">on %1$s</string>
     <string name="w_kbProgress">%1$s/%2$s done</string>
@@ -1042,6 +1038,7 @@
     <string name="w_kbTeam">Team</string>
     <string name="w_kbTeamAbout">Shared with friends on this server: everyone in a project sees and edits its boards.</string>
     <string name="w_kbTeamNote">A team project is shared: once it is made, add friends to it from the project.</string>
+    <string name="w_kbTemplatesAbout">Your own sets of lists for new boards, in any project.</string>
     <string name="w_kbTemplates_empty_name">Empty</string>
     <string name="w_kbTemplates_flow_lists_0">To do</string>
     <string name="w_kbTemplates_flow_lists_1">Doing</string>
@@ -1239,6 +1236,8 @@
     <string name="w_personalize_pageViews_monthNotes_1">Show the notes card in the month view.</string>
     <string name="w_personalize_pageViews_projectSort_0">Project order</string>
     <string name="w_personalize_pageViews_projectSort_1">Choose how projects are ordered on the Boards page.</string>
+    <string name="w_personalize_pageViews_quarterWeeks_0">Weeks of the quarter</string>
+    <string name="w_personalize_pageViews_quarterWeeks_1">Show which weeks each goal had work in, or the list of weeks.</string>
     <string name="w_personalize_pageViews_taskSortLabels_created">Newest</string>
     <string name="w_personalize_pageViews_taskSortLabels_due">Due date</string>
     <string name="w_personalize_pageViews_taskSortLabels_manual">Manual</string>
@@ -1317,7 +1316,29 @@
     <string name="w_quarterAverage">Daily average</string>
     <string name="w_quarterByMonth">By month</string>
     <string name="w_quarterByWeekday">By weekday</string>
+    <string name="w_quarterCheck_body">For each goal: keep it, change it, or drop it.</string>
+    <string name="w_quarterCheck_dialog">Goals review</string>
+    <string name="w_quarterCheck_endBody">Decide which goals go on into the next quarter.</string>
+    <string name="w_quarterCheck_endTitle">Close the quarter</string>
+    <string name="w_quarterCheck_help">Nothing changes until you save. A dropped goal leaves the list, and the next review moves to the last day of the quarter.</string>
+    <string name="w_quarterCheck_save">Save review</string>
+    <string name="w_quarterCheck_saved">Goals reviewed</string>
+    <string name="w_quarterCheck_start">Review goals</string>
+    <string name="w_quarterCheck_title">Time to look at your goals again</string>
+    <string name="w_quarterDates">Dates to plan around</string>
+    <string name="w_quarterMap_idle">No work for %1$s weeks</string>
+    <string name="w_quarterMap_legend_done">Done</string>
+    <string name="w_quarterMap_legend_part">Partly done</string>
+    <string name="w_quarterMap_legend_planned">Planned</string>
+    <string name="w_quarterMap_linked">%1$s of %2$s linked items done</string>
+    <string name="w_quarterMap_monthOnly">In a month plan, not in a week yet</string>
+    <string name="w_quarterMap_none">No work in any week is linked to this goal yet. Put it in a month’s plan, then take it into a week.</string>
+    <string name="w_quarterMap_unplanned">Not in any plan yet</string>
+    <string name="w_quarterMap_views_goals">By goal</string>
+    <string name="w_quarterMap_views_table">Week list</string>
+    <string name="w_quarterMidpoint">Halfway: %1$s</string>
     <string name="w_quarterNoFocus">No focus time recorded this quarter.</string>
+    <string name="w_quarterReviewed">Last reviewed %1$s</string>
     <string name="w_quarterSummary">Quarter summary</string>
     <string name="w_quarterTitle">Quarter %1$s, %2$s</string>
     <string name="w_quickCapture_add">Add</string>
@@ -1447,7 +1468,6 @@
     <string name="w_routines_totalMinutes">%1$s min</string>
     <string name="w_routines_totalTime">Total time</string>
     <string name="w_sameAsLastWeek">same as last week</string>
-    <string name="w_save_loading">Loading…</string>
     <string name="w_schedImport_add">Add %1$s to the weekly schedule</string>
     <string name="w_schedImport_added">Added %1$s to the weekly schedule</string>
     <string name="w_schedImport_failed">The file could not be read.</string>
@@ -1514,7 +1534,6 @@
     <string name="w_serverStatus_available">%1$s available</string>
     <string name="w_serverStatus_backup">Backups</string>
     <string name="w_serverStatus_calendarFeeds">Calendar subscriptions</string>
-    <string name="w_serverStatus_checking">Checking…</string>
     <string name="w_serverStatus_connections">Connections</string>
     <string name="w_serverStatus_dataFolder">Planner data, backups included</string>
     <string name="w_serverStatus_databaseFiles">Database</string>
@@ -1903,6 +1922,7 @@
     <string name="w_tkTints_grey">Grey</string>
     <string name="w_tkTints_red">Red</string>
     <string name="w_tkTints_violet">Violet</string>
+    <string name="w_tkTitle">Tasks</string>
     <string name="w_tkTools">View and settings</string>
     <string name="w_tkTrash">Trash</string>
     <string name="w_tkTrashEmpty">The trash is empty.</string>
@@ -2212,6 +2232,8 @@
     <plurals name="w_monthCarry_done"><item quantity="one">%1$s item carried over</item><item quantity="other">%1$s items carried over</item></plurals>
     <plurals name="w_monthCarry_offer"><item quantity="one">%2$s item left from %1$s</item><item quantity="other">%2$s items left from %1$s</item></plurals>
     <plurals name="w_monthFinding"><item quantity="one">%1$s of %2$s goals done · %3$s shutdown · %4$s of deep focus</item><item quantity="other">%1$s of %2$s goals done · %3$s shutdowns · %4$s of deep focus</item></plurals>
+    <plurals name="w_quarterEdge"><item quantity="one">%1$s day in this quarter</item><item quantity="other">%1$s days in this quarter</item></plurals>
+    <plurals name="w_quarterMap_inWeeks"><item quantity="one">work in %1$s week</item><item quantity="other">work in %1$s weeks</item></plurals>
     <plurals name="w_quarterStarts"><item quantity="one">Starts in %1$s day</item><item quantity="other">Starts in %1$s days</item></plurals>
     <plurals name="w_quarterTime"><item quantity="one">%1$s day left</item><item quantity="other">%1$s days left</item></plurals>
     <plurals name="w_review_revisions"><item quantity="one">The plan was revised %1$s time this week.</item><item quantity="other">The plan was revised %1$s times this week.</item></plurals>

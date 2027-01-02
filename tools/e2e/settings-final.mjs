@@ -7,6 +7,7 @@ const srv=await startServer(), browser=await launch();
 const dir=(process.env.TEMP ?? '/tmp')+'/087b-visual'; mkdirSync(dir,{recursive:true});
 try {
  const api=await demoAccount(client(srv.url),{lang:'tr',history:0});
+ await api.put('inbox', { items: [{ id: 'first', text: 'İlk görev', done: false, created: '2026-01-01T09:00:00.000Z' }] }); // the list's tools come with the first task
  const ctx=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
  await ctx.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:srv.url}]);
  const p=await ctx.newPage();

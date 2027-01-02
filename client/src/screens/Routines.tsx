@@ -1,3 +1,4 @@
+import { SkCard, SkRows } from '../components/Skeleton';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { FirstUse } from '../components/FirstUse';
 import { RoutineSample } from '../components/firstUseSamples';
@@ -113,7 +114,7 @@ export function Routines() {
     </div>}
     {!value && (status === 'error'
       ? <div className="notice error">{R.loadError} <button type="button" className="btn sm" onClick={retry}>{T.retry}</button></div>
-      : <p className="empty" role="status">{R.loading}</p>)}
+      : <div className="sk-page sk-pair"><span className="sr-only" role="status">{R.loading}</span><SkCard><SkRows n={5} two end /></SkCard><SkCard><SkRows n={4} check /></SkCard></div>)}
     {value && (value.routines.length === 0 ? (
       <FirstUse title={T.firstUse.routines.title} text={R.empty}
         starters={R.templates.map(template => ({

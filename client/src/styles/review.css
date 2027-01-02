@@ -20,9 +20,6 @@
 .wr .wr-cols i.pl, .wr .wr-legend i.pl { background: var(--line-strong); }
 .wr .wr-cols i[hidden] { visibility: hidden; }
 .wr-breakdown > .muted { padding: 8px 12px; border-radius: var(--radius-control); background: var(--ground); }
-.wr-loading { display: grid; gap: 16px; max-height: 320px; }
-.wr-loading .skeleton:first-child { width: min(144px, 40%); height: 14px; }
-.wr-loading .skeleton:last-child { height: 228px; background: var(--ground); border: 1px solid var(--rule); }
 
 .wr-time > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .wr-time > header a { flex-shrink: 0; }

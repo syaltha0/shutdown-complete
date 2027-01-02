@@ -65,11 +65,12 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
     ui.repo.editDay(day) { d -> changeTask(d, "tasks", id) { it.with("done" to done, "doneAt" to if (done) ui.today else null) } }
 }
 
-@Composable private fun rememberTeams(ui: Ui): Pair<List<JsonObject>, () -> Unit> {
+/** The team projects, null until the server has answered. */
+@Composable private fun rememberTeams(ui: Ui): Pair<List<JsonObject>?, () -> Unit> {
     var again by remember { mutableIntStateOf(0) }
     if (ui.planner.local) return emptyList<JsonObject>() to {}
     LaunchedEffect(Unit) { while (true) { delay(20_000); again++ } }
-    return (rememberCall(ui, "api/teams", again = again) as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty() to { again++ }
+    return (rememberCall(ui, "api/teams", again = again) as? JsonArray)?.filterIsInstance<JsonObject>() to { again++ }
 }
 
 @Composable fun Boards(ui: Ui) {
@@ -77,7 +78,13 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
     LaunchedEffect(Unit) { ui.repo.need("boards") }
     val doc = ui.doc("boards")
     val own = ownProjects(context, doc)
-    val (teams, refresh) = rememberTeams(ui)
+    val (answered, refresh) = rememberTeams(ui)
+    val teams = answered.orEmpty()
+    // without an answer (offline) it does not wait for long
+    var waited by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(1200); waited = true }
+    val bare = own.isEmpty() && teams.isEmpty()
+    var template by remember { mutableStateOf<JsonObject?>(null) }
     var show by rememberSaveable { mutableStateOf("all") }
     var query by rememberSaveable { mutableStateOf("") }
     var starred by rememberSaveable { mutableStateOf(false) }
@@ -107,10 +114,16 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
             }
         }
     }
-    Screen(ui, stringResource(R.string.w_nav_boards), pluralStringResource(R.plurals.w_kbProjectsLine, shared.size, own.size, shared.size, due.size), actions = {
-        Menu(stringResource(R.string.w_kbSort), listOf("recent" to R.string.w_kbSorts_recent, "name" to R.string.w_kbSorts_name, "created" to R.string.w_kbSorts_created).map { (k, n) -> (if (sort == k) "✓ " else "") + stringResource(n) to { ui.saveView("projects", "sort" to k) } })
+    Screen(ui, stringResource(R.string.w_nav_boards), if (bare) null else pluralStringResource(R.plurals.w_kbProjectsLine, shared.size, own.size, shared.size, due.size), bones = Bones.Rows, needs = "boards|boards", actions = {
+        if (!bare) Menu(stringResource(R.string.w_kbSort), listOf("recent" to R.string.w_kbSorts_recent, "name" to R.string.w_kbSorts_name, "created" to R.string.w_kbSorts_created).map { (k, n) -> (if (sort == k) "✓ " else "") + stringResource(n) to { ui.saveView("projects", "sort" to k) } })
         Tool(Icons.Plus, stringResource(R.string.w_kbCreateProject), { making = false })
     }) {
+        if (bare && answered == null && !waited) return@Screen
+        if (bare) return@Screen FirstUse(stringResource(R.string.w_firstUse_boards_title), stringResource(R.string.w_firstUse_boards_text), listOfNotNull(
+            Starter(stringResource(R.string.w_kbCreateProject), stringResource(R.string.w_kbPersonalAbout)) { making = false },
+            if (ui.planner.local) null else Starter(stringResource(R.string.w_kbCreateTeamProject), stringResource(R.string.w_kbTeamAbout)) { making = true },
+            Starter(stringResource(R.string.w_kbTplMake), stringResource(R.string.w_kbTemplatesAbout)) { template = newTemplate(context, ui.today) },
+        )) { BoardSample() }
         if (own.size + shared.size > 3) SearchField(query, { query = it }, stringResource(R.string.w_kbSearchProjects))
         ChipRow(Modifier.padding(bottom = 12.dp)) { if (!ui.planner.local) listOf("all" to R.string.w_kbShow_all, "personal" to R.string.w_kbShow_personal, "team" to R.string.w_kbShow_team).forEach { (k, n) -> Choice(stringResource(n), show == k) { show = k } }; Choice(stringResource(R.string.w_kbFavOnly), starred) { starred = !starred } }
         if (due.isNotEmpty()) Card(title = stringResource(R.string.w_kbSoon)) { due.take(6).forEach { (route, c, where) -> Line(c.str("title").orEmpty(), where, dateText(context, c.str("due")!!, "dMMM"), onClick = { ui.go(route) }, end = {}) } }
@@ -121,8 +134,8 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
             order(shared.filter(::match)).forEach { tile(it, true) }
             Secondary("+  " + stringResource(R.string.w_kbCreateTeamProject), { making = true }, Modifier.fillMaxWidth().padding(bottom = 18.dp))
         }
-        if (own.isEmpty() && shared.isEmpty() && !starred) Sample { BoardSample() }
     }
+    template?.let { t -> TemplateSheet(t, false, { template = null }) { x -> template = null; ui.repo.edit("boards") { d -> d.with("templates" to d.rows("templates") + x) }; ui.say(context.getString(R.string.w_kbTplSaved, x.str("name").orEmpty())) } }
     making?.let { team ->
         var name by remember { mutableStateOf("") }
         var about by remember { mutableStateOf("") }
@@ -144,7 +157,7 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
     val key = if (team) "team:$id" else "boards"
     // others change a shared project: it is asked for again while it is open
     LaunchedEffect(key) { ui.repo.need(key); while (team) { delay(6000); ui.repo.refresh(key) } }
-    val project = (if (team) ui.planner.doc(key) else ownProjects(context, ui.doc("boards")).find { it.id == id }) ?: return Screen(ui, stringResource(R.string.w_kbProject)) { Muted(stringResource(R.string.w_save_loading)) }
+    val project = (if (team) ui.planner.doc(key) else ownProjects(context, ui.doc("boards")).find { it.id == id }) ?: return Screen(ui, stringResource(R.string.w_kbProject)) { Loading { Card { BoneRows(4) }; Card { BoneRows(3) } } }
     val boards = project.rows("boards")
     var chosen by rememberSaveable { mutableStateOf(board) }
     var open by rememberSaveable { mutableStateOf(card) }
@@ -323,6 +336,8 @@ private val STARTS = listOf(
     "empty" to (R.string.w_kbTemplates_empty_name to emptyList()),
 )
 
+private fun newTemplate(context: Context, today: String) = obj("id" to uid(), "name" to "", "created" to today, "labels" to emptyList<Any>(), "lists" to STARTS[0].second.second.map { obj("name" to context.getString(it)) })
+
 @Composable private fun NewBoard(ui: Ui, onClose: () -> Unit, onMake: (JsonObject) -> Unit) {
     val context = LocalContext.current
     val mine = ui.doc("boards").rows("templates")
@@ -347,7 +362,7 @@ private val STARTS = listOf(
             STARTS.forEach { (id, x) -> val (n, lists) = x; Line(stringResource(n), lists.map { stringResource(it) }.joinToString(" → ").ifEmpty { stringResource(R.string.w_kbEmptyLists) }, onClick = { kind = id }, end = { if (kind == id) Icon(Icons.Check, null) }) }
             mine.forEach { t -> Line(t.str("name").orEmpty(), t.rows("lists").joinToString(" → ") { it.str("name").orEmpty() }, onClick = { kind = t.id }, end = { if (kind == t.id) Icon(Icons.Check, null); Tool(Icons.Pencil, stringResource(R.string.w_kbTplEdit), { editing = t }, tint = ink.muted); Tool(Icons.Close, stringResource(R.string.w_kbTplDelete), { if (kind == t.id) kind = "flow"; ui.repo.edit("boards") { d -> d.with("templates" to d.rows("templates").filter { it.id != t.id }) }; ui.undo(context.getString(R.string.deleted, t.str("name"))) { ui.repo.edit("boards") { d -> d.with("templates" to d.rows("templates") + t) } } }, tint = ink.muted) }) }
             Line(stringResource(R.string.w_kbTplMake), icon = Icons.Plus, onClick = {
-                editing = obj("id" to uid(), "name" to "", "created" to ui.today, "labels" to emptyList<Any>(), "lists" to STARTS[0].second.second.map { obj("name" to context.getString(it)) })
+                editing = newTemplate(context, ui.today)
             }, end = {})
         }
         Primary(stringResource(R.string.w_kbNew), { onMake(make()); onClose() }, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
@@ -411,7 +426,8 @@ private val STARTS = listOf(
 
 @Composable private fun Members(ui: Ui, id: String, onClose: () -> Unit) {
     val context = LocalContext.current
-    val (teams, refresh) = rememberTeams(ui)
+    val (answered, refresh) = rememberTeams(ui)
+    val teams = answered.orEmpty()
     val team = teams.find { it.id == id }
     val members = team?.rows("members").orEmpty()
     val friends = rememberCall(ui, "api/friends").obj().rows("friends").filter { f -> members.none { it.id == f.id } }

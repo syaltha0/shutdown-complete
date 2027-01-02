@@ -7,9 +7,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- While a screen loads, quiet placeholders stand where its content will be, in the shape of that screen.
+  Figures not known yet are no longer shown as zero or "none".
+- Android: the same placeholders while an account's planner arrives for the first time and while older
+  days, boards, search results and the server's pages are fetched, instead of screens that looked empty.
 - Step-by-step planning for the day, month, quarter and year, next to the week's. Each looks
   back at the plan before, takes items in from the plan above, and puts them on free hours,
   weeks, months or quarters by dragging or with a press.
+- The quarter shows its goals against its weeks: where each goal had work, how much is done, and
+  which goals have been idle or are in no plan yet, with a press to put them into the month. The list
+  of weeks is one press away.
+- The quarter names its exams, days off, countdowns and kept dates, and shows the weeks it shares
+  with the quarters beside it.
+- On the quarter's review date you can keep, reword or drop each goal. Season and review date now
+  sit in one menu.
+- The Android app has all of this too, with the same rules.
 - Every planning flow shows the plan as it grows, lets you jump between its steps, and keeps
   a plan you left half-way in that tab. The week can spread its items over the days with room.
 - The bill form says what a bill comes to in a month and a year, suggests common names,
@@ -147,6 +159,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- "This quarter" on Metrics no longer stops the screen in the first days of a quarter.
+- The shutdown tick in the day's planning flow is no longer drawn across its whole box.
 - Every screen makes use of the window it is given. Week, month, quarter, shutdown, metrics
   and the time report reach its foot, with cards that start and end on the same lines; a
   short day has taller hours instead of an empty strip under them; in a wide window the

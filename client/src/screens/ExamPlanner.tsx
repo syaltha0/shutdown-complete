@@ -1,3 +1,4 @@
+import { SkRows } from '../components/Skeleton';
 import { OverlayDialog } from '../components/OverlayDialog';
 import { useEffect, useMemo, useState } from 'react';
 import { useSettings } from '../App';
@@ -168,7 +169,7 @@ export function ExamPlanner({ open, exam, onClose, start }: { open: boolean; exa
         </div>
 
         <div className="exam-preview" aria-live="polite">
-          {!valid ? <p className="muted">{T.examFill}</p> : !plan ? <div className="skeleton" style={{ height: 80 }} /> : plan.sittings.length === 0 ? <p className="muted">{T.examNone}</p> : (
+          {!valid ? <p className="muted">{T.examFill}</p> : !plan ? <SkRows n={2} end /> : plan.sittings.length === 0 ? <p className="muted">{T.examNone}</p> : (
             <>
               <p><b>{T.examPreview(plan.sittings.length, plan.days)}</b>{plan.crowded ? <span className="muted"> · {T.examTight}</span> : null}</p>
               <details className="exam-details" open><summary>{T.examSessions}</summary><ol className="exam-list">

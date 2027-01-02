@@ -149,13 +149,7 @@ private val KIND = listOf("exam" to R.string.w_cdKinds_exam, "due" to R.string.w
     fun add(kind: String? = null) { editing = obj("id" to uid(), "name" to "", "created" to today, "kind" to kind, "yearly" to if (kind == "birthday") true else null) }
     Screen(ui, stringResource(R.string.w_cdTitle), ahead.firstOrNull()?.let { (c, d) -> pluralStringResource(R.plurals.w_cdNext, daysBetween(today, d), c.str("name").orEmpty(), daysBetween(today, d)) }, actions = { Tool(Icons.Plus, stringResource(R.string.w_cdNew), { add() }) }) {
         if (rows.isEmpty()) FirstUse(stringResource(R.string.w_cdFirst), stringResource(R.string.w_cdFirstBody), KIND.map { (k, n) -> Starter(stringResource(n)) { add(k) } }, stringResource(R.string.w_cdNew) to { add() }) {
-            Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.w_firstUse_countdown_sample), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge); Chip(stringResource(R.string.w_cdKinds_exam)) }
-            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("23", style = MaterialTheme.typography.displayLarge, color = ink.hue)
-                Muted(stringResource(R.string.w_cdDays), Modifier.padding(bottom = 10.dp))
-            }
-            Muted(dateText(context, addDays(today, 23), "EEEEdMMMM") + " · " + clock(context, 600))
-            Dots(ui, 23)
+            CountdownSample(ui)
         }
         ahead.forEachIndexed { i, (c, d) ->
             val lead = i == 0
@@ -208,7 +202,7 @@ private val KIND = listOf("exam" to R.string.w_cdKinds_exam, "due" to R.string.w
 }
 
 /** The days left, one dot each, a row to a week; the day itself is the ring at the end. */
-@Composable private fun Dots(ui: Ui, n: Int) {
+@Composable internal fun Dots(ui: Ui, n: Int) {
     val context = LocalContext.current
     val lead = Math.floorMod(weekdayOf(ui.today) + 1 - ui.weekStart, 7)
     Column(Modifier.padding(top = 16.dp).clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -265,7 +259,7 @@ private val GRADE_STARTERS = listOf(
             Need(c, t, max, ::f)
         }
     }
-    Screen(ui, stringResource(R.string.w_grades_title), actions = {
+    Screen(ui, stringResource(R.string.w_grades_title), bones = Bones.Rows, needs = "courses|courses", actions = {
         if (exams.isNotEmpty()) Tool(Icons.Day, stringResource(R.string.w_grades_addFromExams), { importing = true })
         Tool(Icons.Plus, stringResource(R.string.w_grades_addCourse), { add() })
     }) {
