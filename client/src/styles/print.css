@@ -35,7 +35,7 @@
 
   /* one landscape A4 each, for a working day of usual length */
   .canvas:not(.canvas-day, :has(.hc)) { zoom: .74; }
-  .canvas:has(.month-screen) { zoom: .84; }
+  .canvas:has(.month-screen) { zoom: .78; }
   :is(.week-screen, .month-screen, .quarter-screen, .shutdown-screen) { display: block !important; height: auto !important; }
   /* the week: its plan and its purpose; the table of past figures stays on screen */
   .week-layout .week-days-panel { display: none !important; }
