@@ -1,3 +1,4 @@
+import { SkCard, SkRows, SkStats } from '../components/Skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { FirstUse } from '../components/FirstUse';
@@ -266,7 +267,7 @@ export function Grades() {
     {status === 'error' && <div className="notice error" role="status">
       {value ? T.save.error : W.loadError} <button className="btn ghost sm" type="button" onClick={retry}>{T.retry}</button>
     </div>}
-    {status === 'loading' && <p className="empty" role="status">{T.save.loading}</p>}
+    {status === 'loading' && <div className="sk-page"><span className="sr-only" role="status">{T.save.loading}</span><div className="panel"><SkStats n={3} /></div><SkCard><SkRows n={5} two end /></SkCard></div>}
     {value && scale && <>
       {value.courses.length > 0 && <dl className="panel grades-summary">
         <div className="grades-overall"><dt>{W.overall}</dt><dd>{format(overallGrade(active))}</dd></div>

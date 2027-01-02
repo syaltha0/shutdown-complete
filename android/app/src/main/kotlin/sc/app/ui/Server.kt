@@ -45,7 +45,7 @@ private fun size(context: Context, v: Double?): String {
     var shown by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var acting by remember { mutableStateOf<Pair<JsonObject, String>?>(null) }
     val s = rememberCall(ui, "api/admin/state", again = again).obj()
-    if (s.isEmpty()) return Muted(stringResource(R.string.w_auth_loading), Modifier.padding(4.dp))
+    if (s.isEmpty()) return Unanswered(ui)
     fun act(path: String, method: String, body: JsonObject? = null, then: (JsonObject) -> Unit = {}) = ui.ask(context) { val r = ui.repo.call("api/admin/$path", method, body).obj(); again++; then(r); ui.repo.refreshMe() }
     val users = s.rows("users")
     val waiting = users.filter { !it.flag("approved") && !it.flag("isAdmin") }
@@ -154,6 +154,7 @@ private fun size(context: Context, v: Double?): String {
     var again by remember { mutableIntStateOf(0) }
     var sure by remember { mutableStateOf<JsonObject?>(null) }
     val b = rememberCall(ui, "api/admin/backups", again = again).obj()
+    if (b.isEmpty()) return Unanswered(ui)
     val words = mapOf("restore-pending" to R.string.w_backup_errors_restore_pending, "wrong" to R.string.w_emailChange_errors_wrong, "damaged" to R.string.w_backup_errors_damaged, "not-found" to R.string.w_backup_errors_not_found, "too-large" to R.string.w_backup_errors_too_large)
     val upload = rememberFile(arrayOf("*/*")) { _, bytes -> ui.ask(context, words) { ui.repo.file("api/admin/backups/upload", bytes); again++ } }
     Card(title = stringResource(R.string.w_settingsUi_backupTitle)) {
@@ -185,7 +186,7 @@ private fun whenText(context: Context, iso: String?): String = millis(iso)?.let 
 @Composable private fun State(ui: Ui, context: Context) {
     var again by remember { mutableIntStateOf(0) }
     val d = rememberCall(ui, "api/admin/server-status", again = again).obj()
-    if (d.isEmpty()) return Muted(stringResource(R.string.w_serverStatus_checking), Modifier.padding(4.dp))
+    if (d.isEmpty()) return Unanswered(ui)
     val warnings = d.strings("warnings")
     val config = d.child("config") ?: obj()
     Card(title = if (warnings.isEmpty()) stringResource(R.string.w_serverStatus_allGood) else pluralStringResource(R.plurals.w_serverStatus_attentionCount, warnings.size, warnings.size), action = stringResource(R.string.w_serverStatus_refresh) to { again++ }) {
@@ -242,11 +243,12 @@ private val EVENTS = mapOf(
     var group by remember { mutableStateOf("") }
     var items by remember { mutableStateOf(emptyList<JsonObject>()) }
     var more by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf(true) }
     suspend fun load(before: Int?) { val r = ui.repo.call("api/admin/security-log", query = mapOf("limit" to "50", "group" to group) + (before?.let { mapOf("before" to it.toString()) } ?: emptyMap())).obj().rows("items"); items = if (before == null) r else items + r; more = r.size == 50 }
-    LaunchedEffect(group) { items = emptyList(); try { load(null) } catch (_: sc.app.Refused) { ui.say(R.string.w_securityLog_error) } catch (_: java.io.IOException) { ui.say(R.string.w_securityLog_error) } }
+    LaunchedEffect(group) { items = emptyList(); asking = true; try { load(null) } catch (_: sc.app.Refused) { ui.say(R.string.w_securityLog_error) } catch (_: java.io.IOException) { ui.say(R.string.w_securityLog_error) }; asking = false }
     ChipRow(Modifier.padding(bottom = 12.dp)) { listOf("" to R.string.w_securityLog_all, "login." to R.string.w_securityLog_login, "admin." to R.string.w_securityLog_admin, "settings." to R.string.w_securityLog_settings).forEach { (k, n) -> Choice(stringResource(n), group == k) { group = k } } }
     Card {
-        if (items.isEmpty()) Muted(stringResource(R.string.w_securityLog_empty))
+        if (asking) Loading { BoneRows(6) } else if (items.isEmpty()) Muted(stringResource(R.string.w_securityLog_empty))
         items.forEach { e ->
             val gone = stringResource(R.string.w_securityLog_deleted)
             val who = listOfNotNull(e.str("actor_id")?.let { e.str("actor_name") ?: gone }, e.str("target_id")?.takeIf { it != e.str("actor_id") }?.let { "→ " + (e.str("target_name") ?: gone) }).joinToString(" ")

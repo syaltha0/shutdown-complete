@@ -1,3 +1,4 @@
+import { SkCard, SkRows } from '../../components/Skeleton';
 import { settingMetadata } from '../../lib/settingMetadata';
 import { SettingDisclosure, SettingRow as Row } from '../../components/SettingRow';
 import { SettingsGroup } from '../../components/SettingsGroup';
@@ -36,7 +37,7 @@ export function ServerSettings({ focusStatus = false }: { focusStatus?: boolean 
     return () => window.clearTimeout(t);
   }, [focusStatus, !!state]);
   const groups = [{ id: 'server-signups', label: T.settingGroups.signups }, { id: 'server-users', label: T.settingGroups.users }, { id: 'server-log', label: T.securityLog.title }, { id: 'server-backups', label: W.backup }, { id: 'server-status', label: S.statusTitle }];
-  if (!state) return <div className="settings-layout"><SettingsIndex label={W.management} groups={groups} /><div className="settings" tabIndex={0}><div className="skeleton" style={{ height: 160 }} /></div></div>;
+  if (!state) return <div className="settings-layout"><SettingsIndex label={W.management} groups={groups} /><div className="settings" tabIndex={0}><SkCard><SkRows n={6} two end /></SkCard></div></div>;
   const setMode = (mode: SignupMode) => setState({ ...state, mode });
   const waiting = state.users.filter((u) => !u.approved && !u.isAdmin);
   return (

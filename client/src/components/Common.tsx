@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useT } from '../lib/i18n';
 import type { SaveStatus } from '../lib/useDoc';
+import { SkForm, SkScreen } from './Skeleton';
 import { SyncDetailsButton } from './SyncDetails';
 
-/** Quiet placeholder for a lazy-loaded screen while its chunk arrives. */
-export function ScreenLoading({ label, full }: { label?: string; full?: boolean }) {
+/** Quiet placeholder for a lazy-loaded screen while its chunk arrives, in the shape of the screen at `path`. */
+export function ScreenLoading({ label, full, path = '/plan' }: { label?: string; full?: boolean; path?: string }) {
   const T = useT();
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -15,10 +16,7 @@ export function ScreenLoading({ label, full }: { label?: string; full?: boolean 
     <div className={full ? 'loading-screen screen-loading' : 'screen-wait screen-loading'} role="status" aria-live="polite" aria-busy="true">
       <span className="sr-only">{label ?? T.save.loading}</span>
       {shown && (
-        <div className="screen-loading-body" aria-hidden="true">
-          <div className="skeleton screen-loading-title" />
-          <div className="skeleton screen-loading-card" />
-        </div>
+        <div className="screen-loading-body">{full ? <SkForm /> : <SkScreen path={path} />}</div>
       )}
     </div>
   );

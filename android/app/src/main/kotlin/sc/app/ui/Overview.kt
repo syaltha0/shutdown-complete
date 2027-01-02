@@ -67,7 +67,7 @@ private fun layoutOf(settings: JsonObject): List<JsonObject> = settings.child("h
     val hour = LocalDateTime.now().hour
     val name = ui.repo.displayName.substringBefore(' ')
     val greeting = stringResource(if (hour < 5 || hour >= 18) R.string.good_evening else if (hour < 12) R.string.good_morning else R.string.good_afternoon)
-    Screen(ui, if (name.isEmpty()) greeting else "$greeting, $name", dateText(context, today, "EEEEdMMMM"), actions = {
+    Screen(ui, if (name.isEmpty()) greeting else "$greeting, $name", dateText(context, today, "EEEEdMMMM"), bones = Bones.Cards, actions = {
         Tool(Icons.Search, stringResource(R.string.w_historySearch_title), { ui.go("search") })
         Menu(stringResource(R.string.w_dayActions), listOf(stringResource(R.string.w_homeEdit_customize) to { editing = true }, stringResource(R.string.w_nav_settings) to { ui.go("settings") }), tint = ink.text)
     }) {
@@ -450,7 +450,7 @@ private val KINDS_FOUND = listOf("day-note" to R.string.w_historySearch_kinds_da
         if (!searching) return@Screen Muted(stringResource(R.string.w_historySearch_sub), Modifier.padding(4.dp))
         val kinds = KINDS_FOUND.filter { (k, _) -> found.any { it.str("kind") == k } }
         if (kinds.size > 1) ChipRow(Modifier.padding(bottom = 12.dp)) { Choice(stringResource(R.string.w_historySearch_all), kind == null) { kind = null }; kinds.forEach { (k, n) -> Choice("${stringResource(n)}  ${found.count { it.str("kind") == k }}", kind == k) { kind = if (kind == k) null else k } } }
-        if (answer == null) return@Screen Muted(stringResource(R.string.w_historySearch_loading), Modifier.padding(4.dp))
+        if (answer == null) return@Screen Unanswered(ui, 6)
         val shown = found.filter { kind == null || it.str("kind") == kind }
         if (shown.isEmpty()) Card { Empty(stringResource(R.string.w_historySearch_none)) }
         shown.groupBy { it.str("date").orEmpty() }.forEach { (d, list) ->

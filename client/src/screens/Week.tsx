@@ -1,3 +1,4 @@
+import { SkLines, SkRows, SkText } from '../components/Skeleton';
 import { ProseArea } from '../components/ProseArea';
 import { CalendarView } from '../components/CalendarView';
 import { WeekCalendar } from '../components/WeekCalendar';
@@ -93,7 +94,7 @@ export function Week({ id }: { id: string }) {
       {id >= thisWeek && dayDocs && <CapacityNote scope="week" id={id} from={days[0]} thisOne={id === thisWeek}
         planned={days.reduce((n, d) => { const doc = dayDocs.get(`day:${d}`); return n + (doc ? minutesOfKind(doc, 'deep') : 0); }, 0)} />}
 
-      <WeekCalendar days={days} dayDocs={dayDocs} todayDate={t} settings={settings} />
+      <WeekCalendar days={days} loading={!dayDocs && !daysError} dayDocs={dayDocs} todayDate={t} settings={settings} />
 
       <div className="grid week-layout">
         <PlanLists planKey={wkey} doc={week} below={dayDocs}
@@ -115,13 +116,13 @@ export function Week({ id }: { id: string }) {
                 return (
                   <a key={d} href={`/day/${d}`} onClick={onLinkClick} className={`dayrow${d === t ? ' is-today' : ''}`}>
                     <span className="d"><b>{weekdayShort(d)}</b><small>{shortDate(d)}</small></span>
-                    <span className="first">{firstBlock ? <><b>{clock(firstBlock.start)}</b> {firstBlock.label || T.untitled}</> : <span className="dash">{dayDocs ? '—' : ''}</span>}</span>
+                    <span className="first">{firstBlock ? <><b>{clock(firstBlock.start)}</b> {firstBlock.label || T.untitled}</> : dayDocs || daysError ? <span className="dash">—</span> : <SkText w="60%" i={days.indexOf(d)} />}</span>
                     <span className="n">
-                      {!dayDocs ? <span className="skeleton" style={{ display: 'inline-block', width: 40, height: 14 }} />
+                      {!dayDocs ? daysError ? <span className="dash">—</span> : <SkText w={40} i={days.indexOf(d)} />
                         : duration(deep)}
                     </span>
-                    <span className="n">{doc?.tasks.length ? `${doc.tasks.filter((x) => x.done).length}/${doc.tasks.length}` : <span className="dash">—</span>}</span>
-                    <span className="n">{doc?.shutdown.done ? (at ? clock(at.getHours() * 60 + at.getMinutes()) : T.doneShort) : <span className="dash">—</span>}</span>
+                    <span className="n">{doc?.tasks.length ? `${doc.tasks.filter((x) => x.done).length}/${doc.tasks.length}` : dayDocs || daysError ? <span className="dash">—</span> : <SkText w={24} i={days.indexOf(d)} />}</span>
+                    <span className="n">{doc?.shutdown.done ? (at ? clock(at.getHours() * 60 + at.getMinutes()) : T.doneShort) : dayDocs || daysError ? <span className="dash">—</span> : <SkText w={32} i={days.indexOf(d)} />}</span>
                   </a>
                 );
               })}
@@ -132,7 +133,7 @@ export function Week({ id }: { id: string }) {
           {settings.views?.week?.notes !== false && <section className="panel flush notes-card" aria-labelledby="wn-h">
             <header><h2 id="wn-h"><label htmlFor="wk-notes">{T.weekNotes}</label></h2></header>
             {week ? <ProseArea id="wk-notes" className="input" rows={4} value={week.notes} placeholder={T.weekNotesPh}
-              onChange={(e) => update((w) => ({ ...w, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
+              onChange={(e) => update((w) => ({ ...w, notes: e.target.value }))} /> : <SkLines n={3} />}
           </section>}
 
           {settings.views?.week?.seasonGoals !== false && <section className="panel" aria-labelledby="qg-h">
@@ -149,7 +150,7 @@ export function Week({ id }: { id: string }) {
                   </li>
                 ))}
               </ul>
-            ) : quarter ? <div className="empty">{T.noGoalsFor(T.quarterShort(q))}</div> : <div className="skeleton" style={{ height: 120 }} />}
+            ) : quarter ? <div className="empty">{T.noGoalsFor(T.quarterShort(q))}</div> : <SkRows n={3} check />}
           </section>}
         </div>
       </div>

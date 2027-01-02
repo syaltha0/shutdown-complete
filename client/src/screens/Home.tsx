@@ -1,3 +1,4 @@
+import { SkHome } from '../components/Skeleton';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flip, measure } from '../lib/motion';
 import { useWholeRows } from './useWholeRows';
@@ -101,8 +102,8 @@ export function Home() {
         {held.map(card => {
           const order = cards.indexOf(card);
           const def = homeRegistry[card.id];
-          const content = data.ready ? <def.Render key={card.id} {...data} options={def.normalizeOptions(card.options)} size={layout || session ? card.size : undefined} /> : null;
-          if (!layout && !session) return content ?? <section key={card.id} className={`panel ${def.className}`} />;
+          const content = data.ready ? <def.Render key={card.id} {...data} options={def.normalizeOptions(card.options)} size={layout || session ? card.size : undefined} /> : <SkHome key={card.id} id={card.id} />;
+          if (!layout && !session) return data.ready ? content : <section key={card.id} className={`panel ${card.id === 'today' ? 'b-open b-today' : def.className}`}>{content}</section>;
           const place = places?.get(card.id);
           return <CardShell key={card.id} card={card} title={def.title(T, card.options)} scrollLabel={layout ? def.title(T, card.options) : undefined}
             style={place || slots || session ? { ...(place && { gridColumn: `${place.at ? `${place.at.col} / ` : ''}span ${place.span}`, gridRow: `${place.at ? `${place.at.row} / ` : ''}span ${place.rows}` }), ...(slots && { gridArea: slots.get(card.id) }),

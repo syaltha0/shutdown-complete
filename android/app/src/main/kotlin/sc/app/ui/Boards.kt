@@ -107,7 +107,7 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
             }
         }
     }
-    Screen(ui, stringResource(R.string.w_nav_boards), pluralStringResource(R.plurals.w_kbProjectsLine, shared.size, own.size, shared.size, due.size), actions = {
+    Screen(ui, stringResource(R.string.w_nav_boards), pluralStringResource(R.plurals.w_kbProjectsLine, shared.size, own.size, shared.size, due.size), bones = Bones.Rows, needs = "boards|boards", actions = {
         Menu(stringResource(R.string.w_kbSort), listOf("recent" to R.string.w_kbSorts_recent, "name" to R.string.w_kbSorts_name, "created" to R.string.w_kbSorts_created).map { (k, n) -> (if (sort == k) "✓ " else "") + stringResource(n) to { ui.saveView("projects", "sort" to k) } })
         Tool(Icons.Plus, stringResource(R.string.w_kbCreateProject), { making = false })
     }) {
@@ -144,7 +144,7 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
     val key = if (team) "team:$id" else "boards"
     // others change a shared project: it is asked for again while it is open
     LaunchedEffect(key) { ui.repo.need(key); while (team) { delay(6000); ui.repo.refresh(key) } }
-    val project = (if (team) ui.planner.doc(key) else ownProjects(context, ui.doc("boards")).find { it.id == id }) ?: return Screen(ui, stringResource(R.string.w_kbProject)) { Muted(stringResource(R.string.w_save_loading)) }
+    val project = (if (team) ui.planner.doc(key) else ownProjects(context, ui.doc("boards")).find { it.id == id }) ?: return Screen(ui, stringResource(R.string.w_kbProject)) { Loading { Card { BoneRows(4) }; Card { BoneRows(3) } } }
     val boards = project.rows("boards")
     var chosen by rememberSaveable { mutableStateOf(board) }
     var open by rememberSaveable { mutableStateOf(card) }

@@ -384,7 +384,7 @@ private fun deviceName(context: Context, name: String): String = Regex("(Browser
             Primary(stringResource(R.string.w_auth_newCodes), { ui.ask(context) { codes = ui.repo.call("api/account/totp/recovery", "POST", obj("password" to password)).obj().strings("recoveryCodes"); ui.repo.refreshMe() } }, Modifier.fillMaxWidth(), enabled = password.isNotEmpty())
             Danger(stringResource(R.string.w_auth_turnOff), { ui.ask(context) { ui.repo.call("api/account/totp/disable", "POST", obj("password" to password)); ui.repo.refreshMe(); onClose() } }, Modifier.fillMaxWidth(), enabled = password.isNotEmpty())
         } else {
-            val s = setup ?: return@Sheet Muted(stringResource(R.string.w_auth_loading))
+            val s = setup ?: return@Sheet Loading { BoneRows(3, mark = false) }
             // the authenticator is on this phone: its app takes the key by itself
             Text(stringResource(R.string.two_step_here))
             Primary(stringResource(R.string.two_step_open), { runCatching { uri.openUri(s.str("uri").orEmpty()) }.onFailure { ui.say(R.string.two_step_none) } }, Modifier.fillMaxWidth())

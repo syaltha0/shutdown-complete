@@ -1,3 +1,4 @@
+import { SkText } from './Skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { useT } from '../lib/i18n';
@@ -40,7 +41,7 @@ export function FocusWidgets({ day }: { day: DayDoc | null }) {
         <circle cx="18" cy="18" r="15" fill="none" stroke="var(--border)" strokeWidth="3" />
         <circle className={ratio >= 1 ? 'complete' : ''} cx="18" cy="18" r="15" fill="none" strokeWidth="3" pathLength="1" strokeDasharray={`${ratio} 1`} transform="rotate(-90 18 18)" />
       </svg>}
-      <div className="fw-goal-copy"><span className="fw-caption">{T.fwGoal}{manual && <> <small>{T.focusManual}</small></>}</span><span className="fw-value num">{duration(minutes)}{target && <span className="fw-target"> / {duration(target)}</span>}</span>{target && <span className="fw-caption fw-left">{minutes >= target ? T.fwGoalMet : T.fwGoalLeft(duration(target - minutes))}</span>}</div>
+      <div className="fw-goal-copy"><span className="fw-caption">{T.fwGoal}{manual && <> <small>{T.focusManual}</small></>}</span><span className="fw-value num">{day ? duration(minutes) : <SkText w={44} />}{target && <span className="fw-target"> / {duration(target)}</span>}</span>{target && <span className="fw-caption fw-left">{!day ? <SkText w={64} /> : minutes >= target ? T.fwGoalMet : T.fwGoalLeft(duration(target - minutes))}</span>}</div>
     </div>
     <div className="fw-day">
       <div className="fw-strip" role="img" aria-label={T.fwStrip(clock(from), clock(to), blocks.length)}>
@@ -49,13 +50,13 @@ export function FocusWidgets({ day }: { day: DayDoc | null }) {
       </div>
       <div className="fw-strip-scale num" aria-hidden="true"><span>{clock(from)}</span><span>{clock(to)}</span></div>
       <dl className="fw-stats">
-        <div><dt>{T.fwDeepPlanned}</dt><dd className="num">{duration(deepPlanned)}</dd></div>
-        <div><dt>{T.fwBlocksLeft}</dt><dd className="num">{blocksLeft}</dd></div>
+        <div><dt>{T.fwDeepPlanned}</dt><dd className="num">{day ? duration(deepPlanned) : <SkText />}</dd></div>
+        <div><dt>{T.fwBlocksLeft}</dt><dd className="num">{day ? blocksLeft : <SkText w={20} />}</dd></div>
         <div><dt>{T.fwDayLeft}</dt><dd className="num">{duration(dayLeft)}</dd></div>
       </dl>
     </div>
     <a className="fw-next" href={`/day/${today()}`} onClick={onLinkClick}>
-      <span className="fw-next-copy">{current && <span className="fw-caption">{T.fwEnds(clock(current.end))}</span>}<span>{nextText}</span>{!next && !current && <span className="fw-caption">{T.fwPlanDay}</span>}</span>
+      <span className="fw-next-copy">{current && <span className="fw-caption">{T.fwEnds(clock(current.end))}</span>}<span>{day ? nextText : <SkText w={170} />}</span>{day && !next && !current && <span className="fw-caption">{T.fwPlanDay}</span>}</span>
       <svg className="fw-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
     </a>
     {featureOn(settings, 'inbox') && <form className="fw-capture" onSubmit={async (e) => {

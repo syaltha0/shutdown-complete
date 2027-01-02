@@ -1,3 +1,4 @@
+import { SkLines, SkRows, SkText } from '../components/Skeleton';
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { OverlayDialog } from '../components/OverlayDialog';
@@ -406,7 +407,7 @@ export function Quarter({ id }: { id: string }) {
           </Segmented></div>}
           {view === 'goals' ? <div className="q-by-goal">
             {ready ? <GoalMap goalKey={qkey} goals={named} weeks={shown} own={weeks} current={cur} docs={{ monthDocs, weekDocs, dayDocs }} />
-              : !weekError && !dayError && <div className="skeleton" style={{ height: 160 }} />}
+              : !weekError && !dayError && <SkRows n={4} two end />}
             {marks.length > 0 && <div className="q-dates-list">
               <h3>{T.quarterDates}</h3>
               <ul>{marks.map((m) => <li key={m.from + m.text}><a href={`/day/${m.from}`} onClick={onLinkClick}><span className="num">{markDates(m)}</span><span>{m.text}</span></a></li>)}</ul>
@@ -444,13 +445,13 @@ export function Quarter({ id }: { id: string }) {
                         <a className="q-preview" href={`/plan/${w}`} onClick={onLinkClick} aria-label={`${T.quarterPlan} · ${label}`}>
                           {T.year.plan}<IconRight />
                         </a>
-                      ) : '—'}
+                      ) : weekDocs || weekError ? '—' : <SkText w={44} i={shown.indexOf(w)} />}
                     </td>
                     <td className="n">
                       {w <= cur && dayDocs ? <div className="q-shutdowns">
                         <span aria-hidden="true">{marks.map((done, i) => <i key={days[i]} className={done ? 'done' : undefined} />)}</span>
                         {T.of(marks.filter(Boolean).length, 7)}
-                      </div> : '—'}
+                      </div> : w > cur || dayDocs || dayError ? '—' : <SkText w={72} i={shown.indexOf(w)} />}
                     </td>
                   </tr>
                   {unfolded && items.length > 0 && <tr className="q-expanded"><td colSpan={4}>
@@ -468,7 +469,7 @@ export function Quarter({ id }: { id: string }) {
         <section className="panel flush span-4 quarter-notes notes-card" aria-labelledby="qn-h">
             <header><h2 id="qn-h"><label htmlFor="q-notes">{T.strategy}</label></h2></header>
             {q ? <ProseArea id="q-notes" className="input" rows={8} value={q.notes} placeholder={T.strategyPh}
-              onChange={(e) => update((x) => ({ ...x, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 120 }} />}
+              onChange={(e) => update((x) => ({ ...x, notes: e.target.value }))} /> : <SkLines n={4} />}
         </section>
       </div>
       {summaryOpen && dayDocs && <QuarterSummary id={id} today={t} docs={dayDocs} onClose={() => setSummaryOpen(false)} />}

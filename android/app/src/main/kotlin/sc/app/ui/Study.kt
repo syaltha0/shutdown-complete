@@ -265,7 +265,7 @@ private val GRADE_STARTERS = listOf(
             Need(c, t, max, ::f)
         }
     }
-    Screen(ui, stringResource(R.string.w_grades_title), actions = {
+    Screen(ui, stringResource(R.string.w_grades_title), bones = Bones.Rows, needs = "courses|courses", actions = {
         if (exams.isNotEmpty()) Tool(Icons.Day, stringResource(R.string.w_grades_addFromExams), { importing = true })
         Tool(Icons.Plus, stringResource(R.string.w_grades_addCourse), { add() })
     }) {

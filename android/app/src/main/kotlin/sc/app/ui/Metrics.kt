@@ -51,7 +51,7 @@ private const val FOCUS = "__focus"
     val weeks = (if (quarter) quarterWeeks(quarterOf(today)).filter { it <= ui.thisWeek } else (7 downTo 0).map { addWeeks(ui.thisWeek, -it) }).ifEmpty { listOf(ui.thisWeek) }
     if (quarter) NeedDays(ui, weekDays(weeks.first(), ui.weekStart)[0], today)
     val finding = if (check) stringResource(R.string.w_checkFinding, m.str("name").orEmpty(), now.v.count { it == 1.0 }, week.size) else "${stringResource(R.string.w_thisWeekKpi)}: ${f(now.sum)}"
-    Screen(ui, stringResource(R.string.w_metricsTitle), finding, actions = { Tool(Icons.Pencil, stringResource(R.string.w_editMetrics), { editing = true }) }) {
+    Screen(ui, stringResource(R.string.w_metricsTitle), finding, bones = Bones.Chart, needs = "day:${addDays(today, -98)}|day:$today", actions = { Tool(Icons.Pencil, stringResource(R.string.w_editMetrics), { editing = true }) }) {
         ChipRow(Modifier.padding(bottom = 12.dp)) { defs.forEach { d -> Choice(d.str("name").orEmpty(), d.id == m.id) { chosen = d.id } } }
         if (m.id != FOCUS) Card { MetricRow(ui, m, today, stringResource(R.string.w_logToday)) }
         Card {

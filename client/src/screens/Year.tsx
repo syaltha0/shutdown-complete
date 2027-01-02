@@ -1,3 +1,4 @@
+import { Sk, SkText } from '../components/Skeleton';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { ProseArea } from '../components/ProseArea';
 import { DocNotice, SaveStamp } from '../components/Common';
@@ -115,6 +116,7 @@ export function Year({ id }: { id: string }) {
     [Y.streak, Y.dayCount(longestStreak(minutes))],
     [Y.shutdowns, totals.shutdowns],
   ];
+  const daysLoading = !daily.docs && !daily.error, quartersLoading = !quarters.docs && !quarters.error;
   const quarterRows = [1, 2, 3, 4].map(number => {
     const key = `${id}-Q${number}`;
     const goals = quarters.docs?.get(`quarter:${key}`)?.goals ?? [];
@@ -158,7 +160,7 @@ export function Year({ id }: { id: string }) {
     <div className="title-row">
       <div>
         <h1>{Y.title} {id}</h1>
-        {headline && <p className="sub year-headline">{headline}</p>}
+        {headline ? <p className="sub year-headline">{headline}</p> : daysLoading && date >= start && <p className="sub"><SkText w={320} /></p>}
       </div>
       <div className="title-actions">
         <div className="title-meta year-plan">
@@ -215,7 +217,7 @@ export function Year({ id }: { id: string }) {
         <div className="year-mobile-months">
           {calendar.map(month => <a className="year-mobile-month" key={month.key} href={`/month/${month.key}`} onClick={onLinkClick}>
             <strong>{longMonth.format(month.first)}</strong>
-            <span className="year-month-detail">{describeMonth(month)}</span>
+            <span className="year-month-detail">{daysLoading && month.state !== 'future' ? <SkText w="70%" /> : describeMonth(month)}</span>
             <span className="year-mobile-days" aria-hidden="true">
               {weekdays.map((day, index) => <span className="year-mini-weekday" key={index}>{narrowWeekday.format(day)}</span>)}
               {month.days.map((day, index) => <span key={day.date}
@@ -229,15 +231,15 @@ export function Year({ id }: { id: string }) {
           {Y.legend.map((label, index) => <span key={label}><i className={`year-swatch heat-${index}`} aria-hidden="true"/>{label}</span>)}
           <span><i className="year-swatch year-future" aria-hidden="true"/>{Y.future}</span>
           <span><i className="year-swatch year-today" aria-hidden="true"/>{T.todayBtn}</span>
-          <p className="year-date-readout" role="status">{describeDay(readoutDay, minutes[days.indexOf(readoutDay)])}</p>
+          <p className="year-date-readout" role="status">{daysLoading ? fullDate.format(utcDate(readoutDay)) : describeDay(readoutDay, minutes[days.indexOf(readoutDay)])}</p>
         </div>
         <span id="year-heat-keys" hidden>{Y.keys}</span>
       </section>
       <section className="panel year-summary" aria-labelledby="year-statistics">
         <h2 className="year-period" id="year-statistics" tabIndex={-1}>{date < start ? Y.planning : reportingWindow}</h2>
-        {date >= start && (daily.docs ? <dl className="year-stats">
-          {stats.map(([label, amount]) => <div key={label}><dt className="meta">{label}</dt><dd className="num">{amount}</dd></div>)}
-        </dl> : <p className="meta">{daily.error ? T.couldntLoadDays : T.save.loading}</p>)}
+        {date >= start && (daily.docs || daysLoading ? <dl className="year-stats">
+          {stats.map(([label, amount]) => <div key={label}><dt className="meta">{label}</dt><dd className="num">{daysLoading ? <SkText w={72} /> : amount}</dd></div>)}
+        </dl> : <p className="meta">{T.couldntLoadDays}</p>)}
         {date >= start && previous.docs && (prior.days > 0 || prior.shutdowns > 0) &&
           <p className="year-baseline meta">{Y.baseline(priorYear, duration(prior.minutes), prior.days, prior.shutdowns)}</p>}
         <div className="year-chart">
@@ -252,14 +254,14 @@ export function Year({ id }: { id: string }) {
                 return <button type="button" key={month.key} className="year-bar" aria-label={label}
                   data-state={month.state} data-minutes={month.minutes} data-days={month.focused}
                   onFocus={() => setActiveMonth(index)} onPointerEnter={() => setActiveMonth(index)} onClick={() => setActiveMonth(index)}>
-                  <span aria-hidden="true"><i style={{ height: `${month.minutes / (tick * 120) * 100}%` }}/></span>
+                  <span aria-hidden="true">{daysLoading ? <Sk className="sk-year-bar" h={`${30 + (index * 23) % 50}%`} i={index / 2} /> : <i style={{ height: `${month.minutes / (tick * 120) * 100}%` }}/>}</span>
                   {month.label}
                 </button>;
               })}
             </div>
           </div>
           <div className="year-chart-detail meta">
-            <span aria-live="polite">{`${selectedMonth.label} · ${describeMonth(selectedMonth)}`}</span>{' '}
+            <span aria-live="polite">{daysLoading ? <>{selectedMonth.label} · <SkText w={110} /></> : `${selectedMonth.label} · ${describeMonth(selectedMonth)}`}</span>{' '}
             <a className="card-link" href={`/month/${selectedMonth.key}`} onClick={onLinkClick}>{Y.openMonth}</a>
           </div>
         </div>
@@ -276,12 +278,12 @@ export function Year({ id }: { id: string }) {
       <div className="year-quarters" ref={quartersPanel}>
         <div className="year-quarter-strip">
           <div className="year-quarter-title">
-            <h2 id="year-quarters" tabIndex={-1}>{Y.quarters} <small className="meta">{goals ? Y.progress(done, goals) : Y.noGoalsYet}</small></h2>
+            <h2 id="year-quarters" tabIndex={-1}>{Y.quarters} <small className="meta">{quartersLoading ? <SkText w={110} /> : goals ? Y.progress(done, goals) : Y.noGoalsYet}</small></h2>
             <CarryForward year={Number(id)} defaultQuarter={nextQuarterOfYear}/>
           </div>
           <div>{quarterRows.map(row => <a key={row.key} href={`/quarter/${row.key}`} onClick={onLinkClick}
             aria-label={`${T.quarterShort(row.key).split(' ').at(-1)} ${row.done}/${row.goals.length} · ${T.quarterTitle(String(row.number), id)} · ${Y.progress(row.done, row.goals.length)}`}>
-            {T.quarterShort(row.key).split(' ').at(-1)} <span className="num">{row.done}/{row.goals.length}</span>
+            {T.quarterShort(row.key).split(' ').at(-1)} <span className="num">{quartersLoading ? <SkText w={18} /> : <>{row.done}/{row.goals.length}</>}</span>
           </a>)}</div>
         </div>
         {quarterRows.map(({ key, number, goals, done, season, checked }) => <section className="year-quarter" key={key}>
@@ -291,7 +293,7 @@ export function Year({ id }: { id: string }) {
             </a>{key === currentQuarter && <small className="meta"> {T.thisQuarter}</small>}</h2>
             <p className="meta">{goals.length ? <>{Y.progress(done, goals.length)}{' '}
               <a className="year-quarter-plan card-link" href={`/quarter/${key}`} onClick={onLinkClick}>{Y.openQuarter}</a>
-            </> : <>{Y.noGoals}{' '}{key > currentQuarter && <small>{Y.future} </small>}
+            </> : <>{quartersLoading ? <SkText w={64} i={number} /> : Y.noGoals}{' '}{key > currentQuarter && <small>{Y.future} </small>}
               <a className="year-quarter-plan card-link" href={`/quarter/${key}`} onClick={onLinkClick}>{Y.plan}</a>
             </>}
               {goals.length > 0 && !checked && key < currentQuarter &&
@@ -308,6 +310,9 @@ export function Year({ id }: { id: string }) {
       </div>
       <section className="panel year-notes" ref={reviewPanel}>
         <h2 id="year-review" tabIndex={-1}>{Y.review}</h2>
+        {!value && status === 'loading' && (['good', 'change', 'less'] as const).map((field, i) => <div className="field" key={field}>
+          <span className="label">{Y[field]}</span><Sk h="100%" i={i} className="sk-soft" style={{ minHeight: 72 }} />
+        </div>)}
         {value && (['good', 'change', 'less'] as const).map(field => <div className="field" key={field}>
           <label htmlFor={`year-${field}`}>{Y[field]}</label>
           <ProseArea className="input" id={`year-${field}`} rows={2} value={value[field] ?? ''} placeholder={Y.cues[field]}

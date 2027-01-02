@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- While a screen loads, quiet placeholders stand where its content will be, in the shape of that screen.
+  Figures not known yet are no longer shown as zero or "none".
+- Android: the same placeholders while an account's planner arrives for the first time and while older
+  days, boards, search results and the server's pages are fetched, instead of screens that looked empty.
 - Step-by-step planning for the day, month, quarter and year, next to the week's. Each looks
   back at the plan before, takes items in from the plan above, and puts them on free hours,
   weeks, months or quarters by dragging or with a press.
@@ -155,6 +159,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- "This quarter" on Metrics no longer stops the screen in the first days of a quarter.
+- The shutdown tick in the day's planning flow is no longer drawn across its whole box.
 - Every screen makes use of the window it is given. Week, month, quarter, shutdown, metrics
   and the time report reach its foot, with cards that start and end on the same lines; a
   short day has taller hours instead of an empty strip under them; in a wide window the

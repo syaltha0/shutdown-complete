@@ -1,3 +1,4 @@
+import { SkBars, SkCard, SkRows, SkStats } from '../components/Skeleton';
 import { useEffect, useState } from 'react';
 import { useSettings } from '../App';
 import { FirstUse } from '../components/FirstUse';
@@ -91,7 +92,8 @@ function Report({ range, now }: { range: ReportRange; now: ReportNow }) {
   const T = useT();
   const { docs, error, retry } = useRange<DayDoc>(`day:${range.from}`, `day:${range.to}`);
   if (error) return <div className="notice error">{T.couldntLoadDays} <button type="button" className="btn ghost sm" onClick={retry}>{T.retry}</button></div>;
-  if (!docs) return <p className="empty" role="status">{T.save.loading}</p>;
+  if (!docs) return <div className="sk-page"><span className="sr-only" role="status">{T.save.loading}</span><div className="panel"><SkStats n={3} /></div><div className="sk-pair">
+    <SkCard><SkRows n={4} end /></SkCard><SkCard><SkRows n={4} end /></SkCard><SkCard><SkBars n={7} height={220} /></SkCard><SkCard><SkRows n={6} end /></SkCard></div></div>;
   return <ReportBody report={aggregate(docs, range, now)} range={range} day={now.day} />;
 }
 

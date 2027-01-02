@@ -71,6 +71,7 @@
 
 .q-view { padding: 0 var(--card-pad) 12px; }
 .q-by-goal { border-top: 1px solid var(--border); }
+.q-by-goal > .sk { padding: 8px var(--card-pad); }
 .q-map ul { margin: 0; padding: 0; list-style: none; }
 .q-map-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 4px 16px; width: 100%; padding: 8px var(--card-pad); border: 0; background: none; color: var(--text); font: inherit; text-align: start; }
 button.q-map-row { min-height: 56px; cursor: pointer; }

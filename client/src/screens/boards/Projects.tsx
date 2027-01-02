@@ -1,3 +1,4 @@
+import { SkLines, SkText } from '../../components/Skeleton';
 import { foldSearch } from '../../../../server/src/search-text.mjs';
 import { OverlayDialog } from '../../components/OverlayDialog';
 import { ProseArea } from '../../components/ProseArea';
@@ -154,6 +155,7 @@ export function Boards() {
         </header>
         <div className="kb-tiles">
           {shown.map(tile)}
+          {(kind === 'personal' ? !doc && status === 'loading' : !teams && !!doc) && [0, 1].map((i) => <div className="kb-tile sk-tile" aria-hidden="true" key={i}><SkLines n={2} /><SkText w={90} i={i + 2} /></div>)}
           {!filtering && (
             <button type="button" className={`kb-tile kb-new${kind === 'personal' ? ' kb-first-project' : ''}`} onClick={() => setDialog({ kind })}>
               <IconPlus /><span>{kind === 'personal' ? T.kbCreateProject : T.kbCreateTeamProject}</span>
@@ -169,7 +171,7 @@ export function Boards() {
       <div className="title-row">
         <div>
           <h1>{T.nav.boards}</h1>
-          <p className="sub num">{doc ? T.kbProjectsLine(mine.length, ours.length, due.length) : ' '}</p>
+          <p className="sub num">{doc ? T.kbProjectsLine(mine.length, ours.length, due.length) : <SkText w={170} />}</p>
         </div>
         <div className="title-actions"><SaveStamp status={status} /></div>
       </div>

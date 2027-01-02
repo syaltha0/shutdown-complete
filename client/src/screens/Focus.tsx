@@ -1,3 +1,4 @@
+import { SkBars, SkRows, SkText } from '../components/Skeleton';
 import { useWholeRows } from './useWholeRows';
 import { containOverlayTab } from '../components/OverlayDialog';
 import { FocusWidgets } from '../components/FocusWidgets';
@@ -311,7 +312,7 @@ export function Focus() {
       <div className="title-row focus-title">
         <div>
           <h1>{T.focusTitle}</h1>
-          <p className="sub num">{day ? <>{T.focusSummary(sessions.length, duration(total))}{dayFocus(day, settings).manual && <> ({T.focusManual})</>}{a || mode === 'flowtime' ? null : <>{' · '}{T.nextLong(untilLong)}</>}</> : ' '}</p>
+          <p className="sub num">{day ? <>{T.focusSummary(sessions.length, duration(total))}{dayFocus(day, settings).manual && <> ({T.focusManual})</>}{a || mode === 'flowtime' ? null : <>{' · '}{T.nextLong(untilLong)}</>}</> : <SkText w={260} />}</p>
         </div>
         <div className="title-actions"><SaveStamp status={status} /></div>
       </div>
@@ -427,7 +428,7 @@ export function Focus() {
           <div className="chart-head">
             <h2 id="f4-h">{T.focusFourWeeks}</h2>
           </div>
-          {!past && <dl className="focus-stats" aria-hidden="true">{[T.focusStats.week, T.focusStats.avg, T.focusStats.best].map(label => <div key={label}><dt>{label}</dt><dd>—</dd></div>)}</dl>}
+          {!past && <dl className="focus-stats" aria-hidden="true">{[T.focusStats.week, T.focusStats.avg, T.focusStats.best].map(label => <div key={label}><dt>{label}</dt><dd><SkText w={56} /></dd></div>)}</dl>}
           {past && (() => {
             // three figures above the chart: a card that stretches with the timer card is not just a tall chart
             const mins = vals.map((v) => v ?? 0);
@@ -461,7 +462,7 @@ export function Focus() {
               format: (v: number) => duration(v * unit), tickFormat: (v: number) => hours ? duration(v * 60) : T.minShort(v),
               xAt: days28.map((_, i) => (i % (el.clientWidth < 640 ? 14 : 7) === 0 ? i : -1)).filter((i) => i >= 0),
             }); }} />
-          ) : <div className="chart skeleton" />}
+          ) : <div className="chart"><SkBars n={28} height="100%" /></div>}
         </section>}
         </div>
 
@@ -469,12 +470,12 @@ export function Focus() {
         <FocusWidgets day={day} />
         <section className="panel focus-sessions" aria-labelledby="fs-h" data-anim>
           <header>
-            <h2 id="fs-h" ref={sessionsHeading} tabIndex={-1}>{T.sessionsToday} <small className="session-count num">{T.sessionCount(sessions.length, duration(total))}</small></h2>
+            <h2 id="fs-h" ref={sessionsHeading} tabIndex={-1}>{T.sessionsToday} <small className="session-count num">{day && T.sessionCount(sessions.length, duration(total))}</small></h2>
             <a className="card-link" href={`/day/${today()}`} onClick={onLinkClick}>{T.nav.today}</a>
           </header>
           {linking && <BlockSheet blocks={day ? effectivePlan(day) : []} value={sessions.find((x) => x.id === linking)?.blockId ?? null} nowMin={now} focusedMin={byBlock} title={T.linkSessionTitle}
             onChoose={(id) => { closeSessionPicker(false); sessionsHeading.current?.focus({ preventScroll: true }); void linkSession(settings, linking, id, T.freeFocus, key); }} onClose={closeSessionPicker} />}
-          {sessions.length === 0 ? <div className="empty fs-empty">
+          {!day && status === 'loading' ? <SkRows n={3} end /> : sessions.length === 0 ? <div className="empty fs-empty">
             <div className="fs-empty-copy"><b>{T.noSessions}</b><span>{T.noSessionsHint}</span></div>
             {upcoming.length > 0 && <div className="fs-plan" aria-label={T.planNext}>
               <small>{T.planNext}</small>

@@ -32,6 +32,10 @@ data class Planner(
     /** the server ended the session: edits stay here until the person signs in again */
     val expired: Boolean = false,
     val link: Link = Link.Ok,
+    /** signed in, and the account's documents are on their way for the first time: nothing is known yet, which is not "nothing there" */
+    val filling: Boolean = false,
+    /** documents asked for of which this phone has none yet, as "from|to" */
+    val arriving: Set<String> = emptySet(),
     /** the account's settings, with the web's defaults for what is missing */
     val settings: JsonObject = obj(),
 ) {
@@ -85,8 +89,8 @@ class Repo(private val context: Context) {
         return Planner(docs = initial, local = true).withSettings()
     }
 
-    private fun loginPlanner() = Planner(docs = store.all(), signedIn = token != null,
-        expired = token == null && account.userId.isNotEmpty()).withSettings()
+    private fun loginPlanner() = store.all().let { docs -> Planner(docs = docs, signedIn = token != null,
+        expired = token == null && account.userId.isNotEmpty(), filling = token != null && "inbox" !in docs) }.withSettings()
 
     /** Only the login screen switches stores. No local document becomes an outgoing edit. */
     suspend fun openLocal() = exchange.withLock {
@@ -194,7 +198,10 @@ class Repo(private val context: Context) {
     fun syncSoon() { if (token != null) scope.launch { sync() } }
 
     /** Sends what is waiting, then brings the recent and coming days. False when it should be tried again. */
-    suspend fun sync(): Boolean = if (state.value.local) true else (push() && pull()).also { if (it) refreshMe() }
+    suspend fun sync(): Boolean = if (state.value.local) true else try { push() && pull() } finally {
+        // brought or not: without a connection the screens show what there is, not a wait without an end
+        _state.update { it.copy(filling = false) }
+    }.also { if (it) refreshMe() }
 
     private suspend fun push(): Boolean = guarded {
         var refused: Refused? = null
@@ -237,7 +244,11 @@ class Repo(private val context: Context) {
         val now = System.currentTimeMillis()
         if (token == null || now - (fetched["$from|$to"] ?: 0) < 60_000) return
         fetched["$from|$to"] = now
-        scope.launch { if (!guarded { if (from == to) receive(api.get(from)) else receiveAll(api.range(from, to)) }) fetched.remove("$from|$to") }
+        if (_state.value.docs.keys.none { it in from..to }) _state.update { it.copy(arriving = it.arriving + "$from|$to") }
+        scope.launch {
+            try { if (!guarded { if (from == to) receive(api.get(from)) else receiveAll(api.range(from, to)) }) fetched.remove("$from|$to") }
+            finally { _state.update { it.copy(arriving = it.arriving - "$from|$to") } }
+        }
     }
 
     /** Whatever is no document: the account, friends, calendars, the server. Throws Refused or IOException. */
@@ -362,7 +373,7 @@ class Repo(private val context: Context) {
             account.save(url.toString(), user.str("email").orEmpty(), user.str("name").orEmpty(), user.id, newToken)
             token = newToken
         }
-        _state.update { it.copy(signedIn = true, expired = false) }
+        _state.update { it.copy(signedIn = true, expired = false, filling = "inbox" !in it.docs) }
         SyncWorker.regularly(context)
         sync()
     }

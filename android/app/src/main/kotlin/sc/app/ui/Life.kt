@@ -72,7 +72,7 @@ fun payBill(ui: Ui, context: android.content.Context, due: Due, paid: Boolean) {
     val live = liveBills(items, today)
     val next = soon.find { !it.paid(today) }
     fun add(name: String = "", kind: String = "bill") { editing = obj("id" to uid(), "name" to name, "cycle" to "monthly", "anchor" to today, "kind" to kind, "paid" to emptyList<String>()) }
-    Screen(ui, stringResource(R.string.w_bills_title), next?.let { stringResource(R.string.w_bills_nextPayment, dateText(context, it.date, "dMMM"), it.bill.str("name").orEmpty(), m(it.bill.num("amount") ?: 0.0)) }, actions = {
+    Screen(ui, stringResource(R.string.w_bills_title), next?.let { stringResource(R.string.w_bills_nextPayment, dateText(context, it.date, "dMMM"), it.bill.str("name").orEmpty(), m(it.bill.num("amount") ?: 0.0)) }, bones = Bones.Rows, needs = "bills|bills", actions = {
         Quiet(currency, { choosing = true })
         Tool(Icons.Plus, stringResource(R.string.w_bills_addBill), { add() })
     }) {
@@ -197,7 +197,7 @@ fun payBill(ui: Ui, context: android.content.Context, due: Due, paid: Boolean) {
     fun late(r: JsonObject) = r.str("time")?.let(::minuteOfTime)?.let { it + 60 <= now } == true
     fun blank() = obj("id" to uid(), "name" to "", "steps" to listOf(obj("id" to uid(), "text" to "")))
     all.find { it.id == running && it.rows("steps").isNotEmpty() }?.let { r -> return RoutineRun(ui, r, { running = null }) { ui.repo.edit("routines") { completeRoutine(it, r.id, today) } } }
-    Screen(ui, stringResource(R.string.w_routines_title), if (due.isEmpty()) null else stringResource(R.string.w_routines_todayProgress, due.count { routineDone(doc, it.id, today) }, due.size), actions = { Tool(Icons.Plus, stringResource(R.string.w_routines_newRoutine), { editing = blank() }) }) {
+    Screen(ui, stringResource(R.string.w_routines_title), if (due.isEmpty()) null else stringResource(R.string.w_routines_todayProgress, due.count { routineDone(doc, it.id, today) }, due.size), bones = Bones.Rows, needs = "routines|routines", actions = { Tool(Icons.Plus, stringResource(R.string.w_routines_newRoutine), { editing = blank() }) }) {
         if (all.isEmpty()) {
             val starters = listOf(
                 R.string.w_routines_templates_0_name to listOf(R.string.w_routines_templates_0_steps_0_text to 2, R.string.w_routines_templates_0_steps_1_text to 5, R.string.w_routines_templates_0_steps_2_text to 3),
@@ -373,7 +373,7 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
         ui.undo(context.getString(R.string.w_values_focusNow, v.str("name"))) { ui.repo.edit("settings") { it.with("valueWeeks" to was) } }
     }
     val haptics = LocalHapticFeedback.current
-    Screen(ui, stringResource(R.string.w_values_title), rangeText(context, days[0], days[6]), actions = { Stepper2(stringResource(R.string.w_prevWeek), stringResource(R.string.w_nextWeek), { to(-1) }, { to(1) }) }, swipe = { to(-1) } to { to(1) }) {
+    Screen(ui, stringResource(R.string.w_values_title), rangeText(context, days[0], days[6]), bones = Bones.Rows, needs = "day:${weeks[0][0]}|day:${days[6]}", actions = { Stepper2(stringResource(R.string.w_prevWeek), stringResource(R.string.w_nextWeek), { to(-1) }, { to(1) }) }, swipe = { to(-1) } to { to(1) }) {
         if (values.isEmpty()) FirstUse(stringResource(R.string.w_firstUse_values_title), stringResource(R.string.w_values_empty),
             listOf(R.string.w_values_useStarters to STARTERS, R.string.w_values_useFranklin to FRANKLIN).map { (n, names) -> names.map { context.getString(it) }.let { l -> Starter(stringResource(n), l.joinToString(" · ")) { add(l) } } },
             more = { Rule(); Adder(stringResource(R.string.w_values_placeholder)) { add(listOf(it)) } }) { ValuesSample(ui) }
@@ -507,7 +507,7 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
     val r = remember(ui.planner.docs, a, z, now) { report(days.mapNotNull { d -> ui.planner.doc("day:$d")?.let { d to it } }, today, now) }
     var project by rememberSaveable(a, z) { mutableStateOf<String?>(null) }
     val none = stringResource(R.string.w_timeReport_noProject)
-    Screen(ui, stringResource(R.string.w_timeReport_title), rangeText(context, a, z), actions = {
+    Screen(ui, stringResource(R.string.w_timeReport_title), rangeText(context, a, z), bones = Bones.Chart, needs = "day:$a|day:$z", actions = {
         if (r.rows.isNotEmpty()) Share(ui, stringResource(R.string.w_timeReport_export), "time-report-$a-$z.csv", "text/csv") {
             csv(listOf(listOf(R.string.w_timeReport_csvColumns_0, R.string.w_timeReport_csvColumns_1, R.string.w_timeReport_csvColumns_2, R.string.w_timeReport_csvColumns_3, R.string.w_timeReport_csvColumns_4, R.string.w_timeReport_csvColumns_5, R.string.w_timeReport_csvColumns_6, R.string.w_timeReport_csvColumns_7, R.string.w_timeReport_csvColumns_8).map { context.getString(it) }) +
                 r.rows.map { x -> listOf(x.date, timeOf(x.block.start), timeOf(x.block.start + x.minutes), x.minutes, "%.2f".format(java.util.Locale.ROOT, x.minutes / 60.0), context.getString(kindName(x.block.str("kind"))), x.block.str("subject").orEmpty().ifBlank { none }, x.block.str("label"), x.focus) })

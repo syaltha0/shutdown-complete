@@ -1,3 +1,4 @@
+import { SkCard, SkRows, SkStats } from '../components/Skeleton';
 import { foldSearch } from '../../../server/src/search-text.mjs';
 import { useMemo, useRef, useState } from 'react';
 import { FirstUse } from '../components/FirstUse';
@@ -215,7 +216,7 @@ export function Bills() {
         {items.length > 0 && <button id="bills-add" type="button" className="btn primary" onClick={openAdd}><IconPlus />{w.add}</button>}
       </div>}
     </div>
-    {status === 'loading' && <p className="empty" role="status">{t.save.loading}</p>}
+    {status === 'loading' && <div className="sk-page"><span className="sr-only" role="status">{t.save.loading}</span><div className="panel"><SkStats /></div><div className="sk-pair"><SkCard><SkRows n={6} two end /></SkCard><SkCard><SkRows n={6} two end /></SkCard></div></div>}
     {status === 'error' && <div className="notice error" role="status">
       {value ? t.save.error : w.loadError} <button type="button" className="btn ghost sm" onClick={retry}>{t.retry}</button>
     </div>}
