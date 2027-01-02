@@ -282,3 +282,26 @@ test('deleting what is already gone there is no failure', async t => {
   for (let i = 0; i < 2; i++) assert.deepEqual(await f.sync(), { ok: true });
   assert.deepEqual([...f.remote.keys()], ['/home/sc-a/m.ics']);
 });
+
+test('a batch of completions only writes the next occurrence back, once', async t => {
+  const repeating = { ...task('weekly'), href: 'custom-name.ics', due: '2099-04-03', repeat: { unit: 'week', every: 1 } };
+  const f = await fixture(t, { items: [repeating] });
+  assert.deepEqual(await f.sync(), { ok: true });
+  f.requests.length = 0;
+  const path = f.store({ ...repeating, done: true });
+  for (let i = 0; i < 12; i++) f.store({ ...task('finished-' + i), done: true });
+  const parent = { ...task('parent'), steps: [{ id: 'child', text: 'Step', done: true }] };
+  for (const [name, r] of resources({ items: [parent] }, 'inbox')) {
+    f.remote.set('/home/sc-inbox/' + name, { ics: r.ics, etag: '"new"' });
+  }
+  for (let i = 0; i < 2; i++) assert.deepEqual(await f.sync(), { ok: true });
+  assert.deepEqual(f.requests.filter(r => r.method === 'PUT').map(r => r.path), [path]);
+  const rolled = parseTodo(f.remote.get(path).ics);
+  assert.equal(rolled.done, false);
+  assert.equal(rolled.due, '2099-04-10');
+  const items = f.read().value.items;
+  assert.equal(items.find(x => x.id === 'weekly').due, rolled.due);
+  assert.equal(items.find(x => x.id === 'parent').steps[0].done, true);
+  assert.equal(items.filter(x => x.done).length, 12);
+  f.assertEtags();
+});

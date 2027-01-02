@@ -6,7 +6,7 @@
 // Its calendars of events are shown beside the plan (read only, asked for by the days on screen), and the time blocks
 // are kept in a calendar of their own there, both ways (plansync.mjs).
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { DEFAULT_LIST, findUid, listOf, parseTodo, regainRepeats, removeUid, resources, upsert } from './vtodo.mjs';
+import { DEFAULT_LIST, findUid, listOf, parseTodo, regainRepeats, removeUid, resources, stepIcs, taskIcs, upsert } from './vtodo.mjs';
 import { planningDay, dayStartOf } from './planday.mjs';
 import { TINT_HEX, nearestTint, unxml } from './caldav.mjs';
 import { guardedFetch } from './safefetch.mjs';
@@ -48,6 +48,15 @@ function listing(r, what) {
 /** One address however it is escaped. */
 const plainPath = (href) => { const { pathname } = new URL(href); try { return decodeURIComponent(pathname); } catch { return pathname; } };
 const isPlan = (href) => slug(href).replace(/-\d$/, '') === PLAN_SLUG;
+const byUid = (doc, list) => new Map([...resources(doc, list).values()].map(r => [r.uid, r]));
+
+// A completion can advance a repeating task. Check only the object just imported,
+// even when its local filename differs from the UID or it became a subtask.
+function importedIcs(doc, list, uid) {
+  const at = findUid(doc, uid);
+  if (!at || listOf(at.task) !== list) return null;
+  return at.step ? stepIcs(at.step, at.task) : taskIcs(at.task);
+}
 const escapeXml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const slug = (s) => String(s).replace(/\/+$/, '').split('/').pop().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || 'list';
 
@@ -322,17 +331,18 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
       for (const [listId, href] of Object.entries(state.cals)) {
         current = run.lists.find(l => l.id === listId); title = '';
         const { there, unread } = held.get(listId);
-        const here = new Map([...resources(doc, listId).values()].map((r) => [r.uid, r]));
+        const before = doc;
+        const here = byUid(doc, listId);
         const uids = new Set([...there.keys(), ...here.keys(), ...Object.entries(state.items).filter(([, s]) => s.list === listId).map(([u]) => u)]);
         const pulls = [];
         for (const uid of uids) {
           const last = state.items[uid], s = last?.list === listId ? last : undefined, L = here.get(uid), R = there.get(uid);
           // listed there but not handed over this time: it is not deleted, so it waits for the next sync
           if (!R && s && unread.has(plainPath(s.href))) { countSyncOperation(current, 'skipped'); continue; }
-          title = parseTodo(L?.ics ?? R?.ics ?? '')?.text ?? '';
           const lChanged = !s || !L || L.etag !== s.hash, rChanged = !s || !R || R.etag !== s.etag;
+          if (!lChanged && !rChanged) { countSyncOperation(current, 'skipped'); continue; }
+          title = parseTodo(L?.ics ?? R?.ics ?? '')?.text ?? '';
           if (L && R) {
-            if (s && !lChanged && !rChanged) { countSyncOperation(current, 'skipped'); continue; }
             // one moved back to a calendar that still holds it is this planner's to say, as any other move
             if (s ? rChanged && !lChanged : !(last && held.get(last.list)?.there.has(uid))) pulls.push(R);
             else {
@@ -366,18 +376,18 @@ export function davSync({ db, feedProblem, log = () => {}, onDays = () => {} }) 
           doc = upsert(doc, listId, `${v.uid}.ics`, R.ics, today).doc;
           countSyncOperation(current, 'received');
           let etag = R.etag;
-          const rolled = v.done && [...resources(doc, listId).values()].find(r => r.uid === v.uid);
-          const next = rolled && parseTodo(rolled.ics);
+          const rolled = v.done && importedIcs(doc, listId, v.uid);
+          const next = rolled && parseTodo(rolled);
           if (next && (!next.done || next.due !== v.due)) {
-            const put = await call(link, 'PUT', R.href, rolled.ics, { 'content-type': 'text/calendar; charset=utf-8', ...(R.etag ? { 'if-match': R.etag } : {}) });
+            const put = await call(link, 'PUT', R.href, rolled, { 'content-type': 'text/calendar; charset=utf-8', ...(R.etag ? { 'if-match': R.etag } : {}) });
             countSyncOperation(current, 'sent');
             etag = put.etag;
           }
           state.items[v.uid] = known(v.uid, { list: listId, href: R.href, etag, hash: null });
         }
         // what each task reads as here now, for the next comparison
-        const after = new Map([...resources(doc, listId).values()].map((r) => [r.uid, r.etag]));
-        for (const [u, s] of Object.entries(state.items)) if (s.list === listId && after.has(u)) s.hash = after.get(u);
+        const after = doc === before ? here : byUid(doc, listId);
+        for (const [u, s] of Object.entries(state.items)) if (s.list === listId && after.has(u)) s.hash = after.get(u).etag;
       }
       for (const [uid, s] of Object.entries(state.items)) {
         for (const l of s.from ?? []) {
