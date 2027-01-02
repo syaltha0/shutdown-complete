@@ -29,7 +29,7 @@ try {
     });
     const settings = (await accounts.crowded.get('settings')).value;
     await accounts.crowded.put('settings', {
-      ...settings, exceptions: [{ id: 'off', from: '2026-08-19', to: '2026-08-19', label: 'Day off', applies: 'all' }],
+      ...settings, weekStart: 0, exceptions: [{ id: 'off', from: '2026-08-19', to: '2026-08-19', label: 'Day off', applies: 'all' }],
     });
     const cases = [
       [2000, 1300], [1920, 1080], [1536, 730], [1440, 900], [1366, 768], [1366, 657],
@@ -57,6 +57,10 @@ try {
         }
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}: horizontal overflow`);
+        const [fri, sat, sun] = await Promise.all(['14', '15', '16'].map(day =>
+          page.locator(`.cal-day[href="/day/2026-08-${day}"]`).evaluate(el => getComputedStyle(el).backgroundColor)));
+        assert.notEqual(sat, fri, `${label}: Saturday should stand out from Friday`);
+        assert.equal(sun, sat, `${label}: both weekend days should share a shade`);
         if (width > 860) {
           const measure = () => page.locator('.month-layout').evaluate(layout => {
             const bounds = el => el.getBoundingClientRect();

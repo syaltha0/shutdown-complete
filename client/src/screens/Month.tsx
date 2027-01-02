@@ -28,6 +28,7 @@ import { markExam } from '../lib/exam';
 import { ExamPlanner } from './ExamPlanner';
 import type { Exam } from '../lib/exam';
 import { parseISODate } from '../lib/dates';
+import { weekdayIndex } from '../lib/templates';
 
 export function Month({ id }: { id: string }) {
   const T = useT();
@@ -148,7 +149,7 @@ export function Month({ id }: { id: string }) {
                     all.findIndex(x => x.from === e.from && x.to === e.to && x.label === e.label && JSON.stringify(x.applies) === JSON.stringify(e.applies)) === i);
                   return (
                     <a key={d} href={`/day/${d}`} onClick={e => { if (!selecting) { onLinkClick(e); return; } e.preventDefault(); exceptionTrigger.current = e.currentTarget; const r = e.currentTarget.getBoundingClientRect(); setOffPop({ left: r.left, top: r.bottom }); if (!anchor) { setAnchor(d); setSelection({ from: d, to: d }); } else { setSelection({ from: anchor < d ? anchor : d, to: anchor > d ? anchor : d }); setAnchor(undefined); } }}
-                      className={`cal-day${inMonth ? '' : ' out'}${d === t ? ' is-today' : ''}${selecting && selection && selection.from <= d && d <= selection.to ? ' day-off-selected' : ''}`}>
+                      className={`cal-day${weekdayIndex(d) >= 5 ? ' weekend' : ''}${inMonth ? '' : ' out'}${d === t ? ' is-today' : ''}${selecting && selection && selection.from <= d && d <= selection.to ? ' day-off-selected' : ''}`}>
                       <span className="cal-day-meta">
                         <span className="dn num" aria-hidden="true">{Number(d.slice(8))}</span>
                         <span className="sr-only">{longDate(d)}{remember.length > 0 && `, ${T.monthReminderCount(remember.length)}`}</span>
