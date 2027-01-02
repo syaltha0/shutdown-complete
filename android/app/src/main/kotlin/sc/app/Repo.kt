@@ -198,10 +198,12 @@ class Repo(private val context: Context) {
     fun syncSoon() { if (token != null) scope.launch { sync() } }
 
     /** Sends what is waiting, then brings the recent and coming days. False when it should be tried again. */
-    suspend fun sync(): Boolean = if (state.value.local) true else try { push() && pull() } finally {
-        // brought or not: without a connection the screens show what there is, not a wait without an end
-        _state.update { it.copy(filling = false) }
-    }.also { if (it) refreshMe() }
+    suspend fun sync(): Boolean = if (state.value.local) true else (push() && pull()).also {
+        // brought or not: without a connection the screens show what there is, not a wait without an end. An exchange
+        // that was cancelled (the sign-in screen closed) does not get here: the next one is already bringing them.
+        _state.update { s -> s.copy(filling = false) }
+        if (it) refreshMe()
+    }
 
     private suspend fun push(): Boolean = guarded {
         var refused: Refused? = null
