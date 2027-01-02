@@ -72,7 +72,7 @@ private val Numerals: TextStyle @Composable get() = MaterialTheme.typography.dis
     val f = focusSettings(ui.settings)
     // a quieter break: the room opens by itself when one begins, and closes with it
     LaunchedEffect(active?.str("phase")) { if (f.flag("fullscreenBreak")) { if (active != null && active.str("phase") != "focus") room = true else if (active == null) room = false } }
-    Screen(ui, stringResource(R.string.tab_focus), if (total > 0) stringResource(R.string.focused_today, duration(context, total), sessions.size) else stringResource(R.string.no_focus_today), actions = {
+    Screen(ui, stringResource(R.string.tab_focus), if (total > 0) stringResource(R.string.focused_today, duration(context, total), sessions.size) else stringResource(R.string.no_focus_today), bones = Bones.Dial, actions = {
         Tool(Icons.Expand, stringResource(R.string.w_roomOpen), { room = true })
         Tool(Icons.Settings, stringResource(R.string.w_focusSettings), { config = true })
     }) {
