@@ -18,6 +18,7 @@ import { metrics } from './tr/metrics';
 import { month } from './tr/month';
 import { overview } from './tr/overview';
 import { personalize } from './tr/personalize';
+import { planFlow } from './tr/planFlow';
 import { quarter } from './tr/quarter';
 import { routines } from './tr/routines';
 import { settings } from './tr/settings';
@@ -49,6 +50,7 @@ export const tr: Words = {
   ...month,
   ...overview,
   ...personalize,
+  ...planFlow,
   ...quarter,
   ...routines,
   ...values,

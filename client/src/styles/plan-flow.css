@@ -1,0 +1,85 @@
+/* The planning flow: day, week, month, quarter, year (components/PlanFlow.tsx). The week's first rules are in planning.css. */
+.week-plan-screen { max-width: 1040px; }
+.plan-steps button span { overflow-wrap: anywhere; line-height: 16px; }
+.plan-steps button { align-content: start; height: 100%; }
+.pw-title { overflow-wrap: anywhere; }
+.pw-resumed { margin: 0; font-size: 13px; }
+
+/* what the plan holds so far stands beside the steps that gather it */
+.pw-beside { display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: 32px; align-items: start; }
+.pw-main { display: grid; gap: 20px; min-width: 0; }
+.pw-sofar { position: sticky; top: 0; display: grid; gap: 12px; min-width: 0; padding-left: 24px; border-left: 1px solid var(--rule); font-size: 14px; }
+.pw-sofar h3 { margin: 0; font-size: 14px; font-weight: 500; }
+.pw-sofar p { margin: 0; font-size: 13px; }
+.pw-sofar div > span { font-size: 12px; }
+.pw-sofar ul { margin: 0; padding: 0; list-style: none; }
+.pw-sofar li { padding: 5px 0; overflow-wrap: anywhere; animation: fade-in 200ms ease both; }
+.pw-sofar li.done { color: var(--muted); text-decoration: line-through; }
+
+.pw-carry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pw-carry .check-line > span { min-width: 0; overflow-wrap: anywhere; }
+.pw-two > div { min-width: 0; }
+.pw-goals li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 4px 0; }
+.pw-goals li > span { min-width: 0; overflow-wrap: anywhere; }
+.pw-goals li.done { text-decoration: none; }
+.pw-goals li.done > span { text-decoration: line-through; text-decoration-color: var(--line-strong); }
+.pw-take { flex: none; width: 32px; height: 32px; min-height: 32px; }
+.pw-take[aria-pressed="true"] { background: var(--raised); }
+.pw-take:disabled { opacity: 0.5; }
+.pw-intention { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* the board: one column for each place, which takes what is dragged onto it */
+.pw-cap-days { grid-template-columns: repeat(var(--places, 7), minmax(0, 1fr)); }
+.pw-cap-day { transition: background-color 120ms ease; }
+.pw-cap-day > * { min-width: 0; overflow-wrap: anywhere; }
+.pw-cap-day.drop-on { background: var(--raised); box-shadow: inset 0 0 0 1px var(--text); } /* taste-skill-ignore: the outline marks where a dragged item lands */
+.pw-cap-day.drop-no { opacity: 0.5; }
+.pw-cap-day .season-select { max-width: 100%; }
+.pw-here { display: grid; gap: 4px; margin: 2px 0 0; padding: 0; list-style: none; }
+.pw-here button { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 28px; padding: 3px 4px 3px 8px; border: 1px solid var(--control); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; line-height: 16px; text-align: left; cursor: grab; touch-action: none; }
+.pw-here button span { flex: 1; min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pw-here button b { flex: none; color: var(--muted); font-weight: 400; }
+.pw-here button svg { flex: none; width: 12px; height: 12px; color: var(--muted); }
+.pw-here button:hover { border-color: var(--text); }
+.pw-here .held { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.pw-here .held.done { text-decoration: line-through; }
+.pw-auto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 14px; }
+
+.pw-spread-row { padding: 8px 0; }
+@media (min-width: 861px) { .pw-spread-row.no-meta { grid-template-columns: minmax(0, 1fr) auto; } }
+.pw-spread-row.dragging { opacity: 0.5; }
+.pw-spread-row .day-chips { justify-content: flex-end; }
+.pw-spread-row .day-chips button:disabled { opacity: 0.5; cursor: default; }
+.pw-what { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.pw-what > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.pw-what.done { text-decoration: line-through; }
+.pw-grip { flex: none; display: grid; place-items: center; width: 20px; height: 22px; color: var(--line-strong); cursor: grab; touch-action: none; }
+.pw-grip:hover { color: var(--text); }
+.pw-grip svg { width: 14px; height: 14px; }
+.pw-key button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the working day as a strip: what stands, and what this plan adds */
+.pw-strip-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; color: var(--muted); font-size: 12px; }
+.pw-strip-wrap > span:last-child { text-align: right; }
+.pw-strip { grid-column: 1 / -1; position: relative; height: 24px; overflow: hidden; border-radius: var(--radius-control); background: var(--raised); }
+.pw-strip i { position: absolute; top: 0; bottom: 0; border-right: 1px solid var(--surface); }
+.pw-strip .stands { background: var(--line-strong); }
+.pw-strip .event { background: var(--line-soft); }
+.pw-strip .new { background: var(--hue); }
+
+@media (hover: none) { .pw-drag-hint { display: none; } }
+@media (max-width: 1100px) { .pw-beside { grid-template-columns: minmax(0, 1fr); } .pw-sofar { position: static; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--rule); } }
+@media (max-width: 860px) {
+  .pw-cap-days { grid-template-columns: 1fr; }
+  .pw-cap-day { grid-template-columns: minmax(64px, auto) minmax(0, 1fr) auto; }
+  .pw-cap-day .pw-here { grid-column: 1 / -1; }
+  [data-testid="plan-board"] .pw-cap-day { grid-template-columns: minmax(0, 1fr) auto; }
+  [data-testid="plan-board"] .pw-cap-day .pw-bar { display: none; }
+  .pw-spread-row .day-chips { justify-content: flex-start; }
+  .pw-grip, .pw-drag-hint { display: none; }
+  .pw-take { width: 44px; height: 44px; }
+  .pw-here button { min-height: 36px; }
+  /* only the bars fit: the step's name is its title below, and stays for screen readers */
+  .plan-steps button { position: relative; min-height: 24px; align-content: center; }
+  .plan-steps button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

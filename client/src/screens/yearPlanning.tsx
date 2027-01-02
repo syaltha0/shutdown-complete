@@ -12,7 +12,7 @@ import { useRange, updateKey } from '../lib/useDoc';
 
 type Season = NonNullable<QuarterDoc['season']>;
 type Choice = 'keep' | 'change' | 'drop';
-const SEASONS: Season[] = ['light', 'normal', 'heavy', 'rest'];
+export const SEASONS: Season[] = ['light', 'normal', 'heavy', 'rest'];
 
 /** The season marker: a quiet label that can be set, changed or cleared. It never scores or warns. */
 export function SeasonSelect({ quarter, value, className = '' }: { quarter: string; value?: Season; className?: string }) {
@@ -46,7 +46,7 @@ export function IntentionDialog({ value, onSave, onClose }: {
 }
 
 /** A goal as it goes on in a later quarter: with its if-then plan and open steps; the checkpoints were for the one that ends. */
-function intoNext(quarter: string, goal: Item): Item {
+export function intoNext(quarter: string, goal: Item): Item {
   const { checkpoints: _, ...kept } = carriedInto(`quarter:${quarter}`, goal);
   return { ...kept, ...(goal.up?.key === `year:${quarter.slice(0, 4)}` ? { up: goal.up } : {}) };
 }

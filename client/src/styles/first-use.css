@@ -8,7 +8,7 @@
 /* the whole row is the button's: its ::after covers the row, so the detail is clickable but not part of its name */
 .fu-starters li { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; column-gap: 12px; min-height: 52px; padding-block: 8px; border-bottom: 1px solid var(--border); }
 .fu-starters svg { width: 18px; height: 18px; color: var(--muted); transition: color var(--t-hover) var(--ease-out); }
-.fu-starters button { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 500; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.fu-starters button { min-height: 24px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 500; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
 .fu-starters button::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-chip); }
 .fu-starters button:focus-visible { outline: none; }
 .fu-starters button:focus-visible::after { outline: 2px solid var(--text); outline-offset: -2px; }

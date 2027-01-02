@@ -140,7 +140,7 @@ try {
   await page.goto(`${srv.url}/week/${week}`);
   await page.getByRole('link', { name: 'Plan the week' }).click();
   await page.waitForURL(`**/plan/${week}`);
-  await page.getByText('Finish chapter 4').waitFor();
+  await page.getByRole('checkbox', { name: 'Finish chapter 4' }).waitFor();
   check('step one shows last week and offers to carry what was left', await page.getByRole('checkbox', { name: 'Finish chapter 4' }).isChecked() && (await page.locator('.pw-stats').textContent()).includes('1/2'));
   await shot(page, 'plan-1');
   await page.getByRole('button', { name: 'Next' }).click();
