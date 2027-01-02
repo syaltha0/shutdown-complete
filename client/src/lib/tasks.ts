@@ -50,21 +50,29 @@ export function blockedBy(t: Item, items: TaskLookup): Item[] {
 
 export const isBlocked = (t: Item, items: TaskLookup): boolean => isOpen(t) && blockedBy(t, items).length > 0;
 
-/** True if making `taskId` wait for `prereqId` would introduce a direct or indirect dependency cycle. */
-export function wouldCycle(taskId: string, prereqId: string, items: readonly Item[]): boolean {
-  if (taskId === prereqId) return true;
-  const byId = new Map(items.map((x) => [x.id, x]));
-  const seen = new Set<string>();
-  const stack = [prereqId];
+/** A task cannot wait for itself or for any of its dependents. Walk the reverse
+ * edges once for the whole picker, including paths through closed tasks. */
+export function cyclicPrerequisites(taskId: string, items: readonly Item[]): Set<string> {
+  const dependents = new Map<string, string[]>();
+  const byId = new Map(items.map(t => [t.id, t]));
+  for (const task of byId.values()) {
+    for (const id of task.after ?? []) {
+      const list = dependents.get(id);
+      if (list) list.push(task.id);
+      else dependents.set(id, [task.id]);
+    }
+  }
+  const seen = new Set([taskId]);
+  const stack = [taskId];
   while (stack.length) {
     const cur = stack.pop()!;
-    if (cur === taskId) return true;
-    if (seen.has(cur)) continue;
-    seen.add(cur);
-    const next = byId.get(cur)?.after;
-    if (next) for (const id of next) stack.push(id);
+    for (const id of dependents.get(cur) ?? []) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      stack.push(id);
+    }
   }
-  return false;
+  return seen;
 }
 
 /** Whether a task belongs in a collection (or a list, by its id). */

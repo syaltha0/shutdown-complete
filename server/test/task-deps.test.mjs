@@ -20,7 +20,7 @@ const raw = readFileSync('client/src/lib/tasks.ts', 'utf8')
 const code = ts.transpileModule(raw, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { blockedBy, isBlocked, wouldCycle, inView } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { blockedBy, isBlocked, cyclicPrerequisites, inView } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
 test('blockedBy and isBlocked derive from open prerequisites only', () => {
   const a = { id: 'a', text: 'Prereq A', done: false };
@@ -45,19 +45,31 @@ test('blockedBy and isBlocked derive from open prerequisites only', () => {
   assert.equal(isBlocked(c, [c]), false);
 });
 
-test('wouldCycle refuses self, direct, and transitive cycles', () => {
+test('the picker refuses self, direct, and transitive cycles', () => {
   const a = { id: 'a', text: 'A', done: false };
   const b = { id: 'b', text: 'B', done: false, after: ['a'] };
   const c = { id: 'c', text: 'C', done: false, after: ['b'] };
   const d = { id: 'd', text: 'D', done: false };
   const items = [a, b, c, d];
 
-  assert.equal(wouldCycle('a', 'a', items), true);
-  assert.equal(wouldCycle('a', 'b', items), true);
-  assert.equal(wouldCycle('a', 'c', items), true);
-  assert.equal(wouldCycle('b', 'c', items), true);
-  assert.equal(wouldCycle('c', 'd', items), false);
-  assert.equal(wouldCycle('a', 'd', items), false);
+  assert.deepEqual(cyclicPrerequisites('a', items), new Set(['a', 'b', 'c']));
+  assert.deepEqual(cyclicPrerequisites('b', items), new Set(['b', 'c']));
+  assert.deepEqual(cyclicPrerequisites('c', items), new Set(['c']));
+});
+
+test('the picker follows closed intermediates, tolerates cycles and uses the last duplicate ID', () => {
+  const items = [
+    { id: 'a', after: ['b'], done: true },
+    { id: 'b', after: ['a', 'root', 'root'], cancelled: true },
+    { id: 'c', after: ['a', 'missing'] },
+    { id: 'd', after: ['root'] }, { id: 'd', after: ['e'] }, { id: 'e', after: ['d'] },
+  ];
+  assert.deepEqual(cyclicPrerequisites('root', items), new Set(['root', 'a', 'b', 'c']));
+});
+
+test('long prerequisite chains do not need recursion', () => {
+  const items = Array.from({ length: 5000 }, (_, i) => ({ id: String(i + 1), after: [String(i)] }));
+  assert.equal(cyclicPrerequisites('0', items.reverse()).size, 5001);
 });
 
 test('blocked tasks are excluded from today/week and included in blocked collection', () => {

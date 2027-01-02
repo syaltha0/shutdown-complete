@@ -42,6 +42,15 @@ try {
     const detail = page.locator('.tk-detail');
     await detail.waitFor();
     assert.equal(await detail.locator('.tk-d-title').inputValue(), 'Task 0064');
+    await detail.locator('.tk-advanced summary').click();
+    const deps = detail.locator('#tk-deps-search');
+    const choices = detail.locator('.tk-deps-opt');
+    await deps.focus();
+    await choices.first().waitFor();
+    assert.deepEqual(await choices.allTextContents(), Array.from({ length: 8 }, (_, i) => `Task ${total - i - 1}`));
+    await deps.fill('Task 0001');
+    await choices.filter({ hasText: 'Task 0001' }).waitFor();
+    assert.deepEqual(await choices.allTextContents(), ['Task 0001']);
     await detail.getByRole('button', { name: 'Close', exact: true }).click();
     assert.ok(await open.evaluate((button) => document.activeElement === button));
 

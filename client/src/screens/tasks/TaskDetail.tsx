@@ -3,7 +3,7 @@ import { foldSearch } from '../../../../server/src/search-text.mjs';
 import { focusOverlay, OverlayDialog } from '../../components/OverlayDialog';
 import { ProseArea } from '../../components/ProseArea';
 import { PlannedBlocks } from '../../components/TaskBlockLink';
-import {  useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { TimeSelect } from '../../components/TimeSelect';
 import { Checklist } from '../../components/Checklist';
 import { IconBell, IconBlocked, IconBranch, IconEnds, IconExternal, IconEye, IconFocus, IconHourglass, IconLink, IconMapPin, IconPin, IconProgress, IconRepeat, IconSomeday, IconStar, IconStarts, IconStopwatch, IconTag, IconX } from '../../components/Icons';
@@ -17,7 +17,7 @@ import { navigate } from '../../lib/router';
 import { useSettings } from '../../App';
 import { settingsFocus, startFocus } from '../../lib/focus';
 import {
-  DEFAULT_LIST, PRESETS, isOpen, listOf, listsOf, onRuleDay, presetOf, recurWords, tickOf, wouldCycle,
+  DEFAULT_LIST, PRESETS, cyclicPrerequisites, isOpen, listOf, listsOf, onRuleDay, presetOf, recurWords, tickOf,
 } from '../../lib/tasks';
 import { DayChips } from '../../components/TemplatesDialog';
 import {  useDoc, useRange } from '../../lib/useDoc';
@@ -41,7 +41,8 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
   const date = today();
   const { value: inbox } = useDoc<InboxDoc>('inbox', emptyInbox);
   const { docs } = useRange<DayDoc>(`day:${calibrationStart(date)}`, `day:${date}`);
-  const sample = inbox && docs && estimateCalibration(calibrateEstimates(inbox.items, docs, date), t.tags?.[0], lists.length ? listOf(t) : t.list);
+  const calibration = useMemo(() => inbox && docs && calibrateEstimates(inbox.items, docs, date), [inbox, docs, date]);
+  const sample = calibration && estimateCalibration(calibration, t.tags?.[0], lists.length ? listOf(t) : t.list);
   let estimateHint: string | undefined;
   if (inbox && sample) {
     const ratio = new Intl.NumberFormat(T.locale, { maximumFractionDigits: 1 }).format(sample.ratio);
@@ -56,14 +57,33 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
   const [depQ, setDepQ] = useState('');
   const [depOpen, setDepOpen] = useState(false);
   const depPool = allItems ?? inbox?.items ?? [];
-  const selectedDeps = (t.after ?? []).map((id) => depPool.find((x) => x.id === id)).filter((x): x is Item => !!x);
+  const selectedDeps = useMemo(() => {
+    if (!t.after?.length) return [];
+    const byId = new Map<string, Item>();
+    for (const item of depPool) if (!byId.has(item.id)) byId.set(item.id, item);
+    return t.after.map(id => byId.get(id)).filter((x): x is Item => !!x);
+  }, [t.after, depPool]);
   const depQuery = foldSearch(depQ.trim());
-  const depCandidates = depPool.filter((cand) =>
-    isOpen(cand) && cand.id !== t.id && !(t.after ?? []).includes(cand.id) && !wouldCycle(t.id, cand.id, depPool)
-    && (!depQuery || foldSearch(cand.text).includes(depQuery))
-  );
+  const showDeps = depOpen || depQuery.length > 0;
+  const excluded = useMemo(() => {
+    if (!showDeps) return null;
+    const ids = cyclicPrerequisites(t.id, depPool);
+    for (const id of t.after ?? []) ids.add(id);
+    return ids;
+  }, [showDeps, t.id, t.after, depPool]);
+  const depCandidates = useMemo(() => {
+    const matches: Item[] = [];
+    if (!excluded) return matches;
+    for (const candidate of depPool) {
+      if (!isOpen(candidate) || excluded.has(candidate.id)) continue;
+      if (depQuery && !foldSearch(candidate.text).includes(depQuery)) continue;
+      matches.push(candidate);
+      if (matches.length === 8) break;
+    }
+    return matches;
+  }, [depPool, excluded, depQuery]);
   const addDep = (id: string) => {
-    if (wouldCycle(t.id, id, depPool) || t.after?.includes(id)) return;
+    if (!excluded || excluded.has(id)) return;
     set({ after: [...(t.after ?? []), id] });
     setDepQ('');
     setDepOpen(false);
@@ -291,9 +311,9 @@ export function Detail({ t, lists, tags, allItems, set, tick, remove, close }: {
                 onBlur={() => setTimeout(() => setDepOpen(false), 150)}
                 onChange={(e) => { setDepQ(e.target.value); setDepOpen(true); }}
               />
-              {(depOpen || depQuery.length > 0) && (
+              {showDeps && (
                 <div className="tk-deps-list" role="listbox" aria-label={T.tkWaitsFor}>
-                  {depCandidates.length > 0 ? depCandidates.slice(0, 8).map((cand) => (
+                  {depCandidates.length > 0 ? depCandidates.map((cand) => (
                     <button key={cand.id} type="button" role="option" className="tk-deps-opt" onMouseDown={(e) => e.preventDefault()} onClick={() => addDep(cand.id)}>
                       {cand.text}
                     </button>
