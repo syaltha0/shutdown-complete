@@ -72,7 +72,7 @@ try {
   }
 
   async function add({ name, amount, date, cycle = 'monthly', kind = 'bill' }) {
-    const form = dialog('Add a bill');
+    const form = page.locator('.bills-dialog'); // its title follows the chosen type
     await form.getByLabel('Name', { exact: true }).fill(name);
     await form.getByLabel('Amount (EUR)').fill(amount);
     await form.getByLabel('Next due date').fill(date);
@@ -98,8 +98,27 @@ try {
   await addSheet.getByLabel('End date (optional)').fill('2026-06-30');
   assert.equal(await preview.count(), 2);
   console.log('PASS upcoming dates respect month ends and the last payment date');
+  await addSheet.getByLabel('End date (optional)').fill('2026-01-01');
+  await addSheet.getByText('The end date cannot come before the first payment.').waitFor();
+  await addSheet.getByLabel('End date (optional)').fill('');
+  await addSheet.getByText('4 past payments will show as overdue.').waitFor();
+  await addSheet.getByText('In shorter months the payment falls on the last day.').waitFor();
+  await addSheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await addSheet.getByText('Enter a name.').waitFor();
+  await page.waitForFunction(() => document.activeElement?.id === 'bill-name');
+  await addSheet.getByRole('button', { name: 'Water', exact: true }).click();
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'bill-amount', 'a suggested name leads on to the amount');
+  await page.keyboard.type('12x');
+  await addSheet.getByText('Enter a valid amount using a dot or comma for decimals.').waitFor();
+  await addSheet.getByLabel('Amount (EUR)').fill('12,50');
+  assert.equal(await addSheet.locator('.bill-preview-head b').innerText(), `${eur(150)} a year`);
+  assert.equal(await addSheet.locator('.bills-error').count(), 0);
+  await capture('add-sheet-filled');
+  await addSheet.getByRole('group', { name: 'Type' }).getByRole('button', { name: 'Subscription' }).click();
+  await dialog('Add a subscription').waitFor();
+  console.log('PASS the form names each problem beside its field and says what the bill comes to');
   await page.keyboard.press('Escape');
-  await addSheet.waitFor({ state: 'hidden' });
+  await page.locator('.bills-dialog').waitFor({ state: 'hidden' });
   assert.ok(await button('Add your first bill').evaluate(el => el === document.activeElement));
   await button('Add your first bill').click();
   await add({ name: 'Rent', amount: '100,50', date: '2026-05-18' });
@@ -277,6 +296,20 @@ try {
     assert.ok(await list.evaluate(el => el.scrollTop > 0));
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0);
+  await button('Ekle').click();
+  const sheet = page.locator('.bills-dialog');
+  await sheet.getByLabel('Ad', { exact: true }).fill('Aidat');
+  await sheet.getByLabel('Tutar (TRY)').fill('300');
+  await sheet.getByRole('button', { name: 'Kaydet ve yenisini ekle' }).click();
+  await sheet.getByText('Aidat eklendi.').waitFor();
+  assert.deepEqual([await sheet.getByLabel('Ad', { exact: true }).inputValue(), await page.evaluate(() => document.activeElement?.id)], ['', 'bill-name']);
+  await capture('add-another');
+  await page.setViewportSize({ width: 861, height: 600 });
+  await sheet.getByLabel('Ad', { exact: true }).fill('Su'); await sheet.getByLabel('Tutar (TRY)').fill('90');
+  await page.keyboard.press('Enter');
+  await sheet.waitFor({ state: 'hidden' });
+  await saved(value => ['Aidat', 'Su'].every(name => value.items.filter(bill => bill.name === name).length === 1));
+  console.log('PASS several bills can be added in a row, and Enter saves and closes');
   console.log('PASS long bill names and 45 same-day payments stay inside the two desktop lists');
 
   await api.put('bills', { ...bills, currency: 'EUR', items: [...bills.items,
