@@ -215,6 +215,34 @@ try {
     }
     assert.equal(headings.length, 3);
     assert.ok(headings.every(h => h.height <= h.line + 1 && h.arrow >= 12 && h.arrow <= 20), JSON.stringify(headings));
+    // A long month should scroll inside its rail, with a reachable heading and room for the thumb.
+    const items = (prefix, count) => Array.from({ length: count }, (_, i) => ({
+      id: prefix + i, text: prefix + ' ' + (i + 1), done: false,
+    }));
+    await empty.put('month:2027-02', { goals: items('Hedef', 5), priorities: items('Öncelik', 7), dates: [], notes: '' });
+    await january.setViewportSize({ width: 1680, height: 840 });
+    await january.locator('.month-picker').selectOption('side');
+    await january.locator('.stepper a').last().click();
+    await january.locator('.plan-priorities .check-row:not(.adder)').nth(6).waitFor();
+    const rail = january.locator('.month-panels');
+    if (shots) await rail.screenshot({ path: join(shots, 'month-rail.png') });
+    assert.equal(await rail.locator('.goal-row-notes:visible').count(), 0);
+    await rail.getByRole('button', { name: 'Ayrıntılar', exact: true }).click();
+    assert.equal(await rail.locator('.goal-row-notes:visible').count(), 5);
+    await rail.evaluate(el => { el.scrollTop = 132; });
+    const scrolled = await rail.evaluate(el => {
+      const card = el.querySelector('.plan-goals');
+      return {
+        top: card.querySelector('header').getBoundingClientRect().top - el.getBoundingClientRect().top,
+        gap: el.clientWidth - card.offsetWidth,
+        offset: el.scrollTop, page: scrollY, overflow: el.scrollWidth - el.clientWidth,
+      };
+    });
+    assert.ok(Math.abs(scrolled.top) <= 1 && scrolled.offset === 132, JSON.stringify(scrolled));
+    assert.ok(scrolled.gap >= 8 && scrolled.overflow === 0 && scrolled.page === 0, JSON.stringify(scrolled));
+    if (shots) await rail.screenshot({ path: join(shots, 'month-rail-scrolled.png') });
+    await rail.locator('.plan-goals .plan-fold').click();
+    assert.equal(await rail.locator('.plan-goals .check-row:visible').count(), 0);
     await desktop.close();
     console.log('ok empty month headings, bottom cards and floating timer');
   } finally {

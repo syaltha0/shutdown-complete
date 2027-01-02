@@ -52,6 +52,9 @@ try {
   check(await linkedRow.locator('.goal-pace').count() === 1, 'pace bar renders for linked goal');
   check(await unlinkedRow.locator('.goal-progress').count() === 0, 'unlinked goal shows no progress line');
 
+  check(!await unlinkedRow.locator('.goal-row-notes').isVisible(), 'month hides empty goal tools');
+  await p.getByRole('button', { name: 'Details', exact: true }).click();
+  check(await unlinkedRow.locator('.goal-row-notes').isVisible(), 'month can show all goal tools');
   // Add an if-then plan
   await linkedRow.getByRole('button', { name: 'Add an if-then plan' }).click();
   const input = linkedRow.locator('.goal-ifthen-input');
