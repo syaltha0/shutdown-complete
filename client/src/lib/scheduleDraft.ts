@@ -108,6 +108,51 @@ interface Candidate {
   blockers: Item[];
 }
 
+// Newly released tasks can outrank everything already waiting. A min-heap
+// keeps the next choice at the root, with arrival order breaking exact ties
+// just as the previous stable sort did.
+type ReadyEntry = { candidate: Candidate; sequence: number };
+const compareReady = (a: ReadyEntry, b: ReadyEntry) =>
+  compareCandidates(a.candidate, b.candidate) || a.sequence - b.sequence;
+
+class ReadyTasks {
+  private heap: ReadyEntry[] = [];
+  private sequence = 0;
+
+  get length() { return this.heap.length; }
+
+  push(candidate: Candidate) {
+    const entry = { candidate, sequence: this.sequence++ };
+    const heap = this.heap;
+    let i = heap.length;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (compareReady(heap[parent], entry) <= 0) break;
+      heap[i] = heap[parent];
+      i = parent;
+    }
+    heap[i] = entry;
+  }
+
+  take(): Candidate {
+    const heap = this.heap;
+    const first = heap[0];
+    const last = heap.pop()!;
+    if (heap.length) {
+      let i = 0;
+      while (2 * i + 1 < heap.length) {
+        let child = 2 * i + 1;
+        if (child + 1 < heap.length && compareReady(heap[child + 1], heap[child]) < 0) child++;
+        if (compareReady(last, heap[child]) <= 0) break;
+        heap[i] = heap[child];
+        i = child;
+      }
+      heap[i] = last;
+    }
+    return first.candidate;
+  }
+}
+
 function isFixedAnchor(b: Block, keepExisting: boolean): boolean {
   return keepExisting || b.kind === 'meeting' || Boolean(b.source);
 }
@@ -294,14 +339,13 @@ export function planScheduleDraft(input: ScheduleDraftInput): ScheduleDraftPlan 
     }
   }
 
-  const ready: Candidate[] = [];
+  const ready = new ReadyTasks();
   for (const c of candidates) {
     if (inDegree.get(c.ref.task.id) === 0) ready.push(c);
   }
   const ordered: Candidate[] = [];
   while (ready.length > 0) {
-    ready.sort(compareCandidates);
-    const next = ready.shift()!;
+    const next = ready.take();
     ordered.push(next);
     for (const depId of dependents.get(next.ref.task.id) ?? []) {
       const deg = (inDegree.get(depId) ?? 1) - 1;

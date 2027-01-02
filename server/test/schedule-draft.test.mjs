@@ -80,6 +80,17 @@ test('places a selected prerequisite before its dependent', () => {
   assert.ok(a && b && b.start >= a.end);
 });
 
+test('each newly eligible task competes with the existing queue and stable ties keep arrival order', () => {
+  const pre = task('pre', 15, { priority: 1 });
+  const released = task('new', 15, { priority: 1, after: ['pre'] });
+  // Different IDs with canonically equivalent spellings compare equal in the locale.
+  const waiting = task('é', 15, { priority: 5, created: pre.created });
+  const tied = task('e\u0301', 15, { priority: 5, created: pre.created, after: ['pre'] });
+  const tail = task('last', 15, { priority: 9 });
+  const p = plan({ tasks: [tied, waiting, tail, released, pre].map(ref) });
+  assert.deepEqual(p.placed.map(x => x.task.id), [pre.id, released.id, waiting.id, tied.id, tail.id]);
+});
+
 test('eligibility includes chains with eligible or picked prerequisites and excludes chains with unavailable prerequisites', () => {
   const pre = task('pre', 30);
   const mid = task('mid', 30, { due: date, after: ['pre'] });
