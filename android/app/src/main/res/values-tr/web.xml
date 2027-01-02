@@ -1928,7 +1928,9 @@
     <string name="w_values_franklin_7">Adalet</string>
     <string name="w_values_franklin_8">İtidal</string>
     <string name="w_values_franklin_9">Temizlik</string>
+    <string name="w_values_lastWeeks">Son %1$s hafta</string>
     <string name="w_values_name">Değer</string>
+    <string name="w_values_nextWeek">Gelecek hafta: %1$s</string>
     <string name="w_values_note">Senin için anlamı</string>
     <string name="w_values_placeholder">Örneğin: Konuşmadan önce dinledim</string>
     <string name="w_values_precepts_0">Uyuşana kadar yeme, kendinden geçene kadar içme.</string>
@@ -2147,6 +2149,7 @@
     <plurals name="w_tplBlocks"><item quantity="one">%1$s blok</item><item quantity="other">%1$s blok</item></plurals>
     <plurals name="w_tplConfirmApply"><item quantity="one">%1$s blok ekle</item><item quantity="other">%1$s blok ekle</item></plurals>
     <plurals name="w_tplPreviewSummary"><item quantity="one">%1$s blok eklenecek, %2$s atlanacak.</item><item quantity="other">%1$s blok eklenecek, %2$s atlanacak.</item></plurals>
+    <plurals name="w_values_keptDays"><item quantity="one">%1$s gün işaretli</item><item quantity="other">%1$s gün işaretli</item></plurals>
     <plurals name="w_waitingDays"><item quantity="one">%1$s gündür</item><item quantity="other">%1$s gündür</item></plurals>
     <plurals name="w_weekPlan_meetings"><item quantity="one">%1$s etkinlik</item><item quantity="other">%1$s etkinlik</item></plurals>
     <plurals name="w_year_carryConfirm"><item quantity="one">%1$s hedefi devret</item><item quantity="other">%1$s hedefi devret</item></plurals>

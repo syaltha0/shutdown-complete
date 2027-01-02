@@ -378,6 +378,13 @@ import java.time.LocalDateTime
             val done = tasks(days).count { it.flag("done") } + (totals?.int("listDone") ?: 0)
             Facts(done.toString() to stringResource(R.string.w_review_tasksDone), (if (plan.isEmpty()) "—" else "${plan.count { it.flag("done") }}/${plan.size}") to stringResource(R.string.w_review_weekPlan))
         }
+        if (ui.on("values")) valueOfWeek(ui.settings, id, ui.weekStart, ui.thisWeek)?.let { v ->
+            val kept = days.count { v.id in get(it)?.strings("values").orEmpty() }
+            Card(title = stringResource(R.string.w_values_thisWeek), onClick = { ui.go("values/$id") }) {
+                Text(v.str("name").orEmpty(), style = MaterialTheme.typography.titleMedium)
+                Small(listOfNotNull(pluralStringResource(R.plurals.w_values_keptDays, kept, kept), valueOfWeek(ui.settings, addWeeks(id, 1), ui.weekStart, ui.thisWeek)?.let { stringResource(R.string.w_values_nextWeek, it.str("name").orEmpty()) }).joinToString(" · "))
+            }
+        }
         Card(title = stringResource(R.string.w_review_byDay)) {
             val planned = days.map { d -> unionMinutes(effectivePlan(get(d)).filter { it.str("kind") != "personal" }.map { it.span }) }
             val sessions = days.map { dayFocus(get(it), ui.settings) }

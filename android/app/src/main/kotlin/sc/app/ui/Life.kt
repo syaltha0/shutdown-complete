@@ -2,9 +2,11 @@ package sc.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -334,7 +336,8 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
     val values = activeValues(ui.settings)
     val archived = ui.settings.rows("values").filter { it.flag("archived") }
     val days = weekDays(week, ui.weekStart)
-    NeedDays(ui, days[0], days[6])
+    val weeks = (-11..0).map { weekDays(addWeeks(week, it), ui.weekStart) }
+    NeedDays(ui, weeks[0][0], days[6])
     fun change(f: (List<JsonObject>) -> List<JsonObject>) = ui.repo.edit("settings") { changeValues(it, ui.weekStart, ui.thisWeek, f) }
     fun add(names: List<String>) = change { l -> l + names.take((30 - l.count { !it.flag("archived") }).coerceAtLeast(0)).map { obj("id" to uid(), "name" to it) } }
     // undo also gives the week its value back
@@ -365,7 +368,7 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
                 key(v.id) {
                     if (i > 0) Rule()
                     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(v.str("name").orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = if (v.id == focus?.id) ink.hue else ink.text)
+                        Text(v.str("name").orEmpty(), Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { renaming = v }.padding(vertical = 12.dp), style = MaterialTheme.typography.titleSmall, color = if (v.id == focus?.id) ink.hue else ink.text)
                         Menu(stringResource(R.string.more_for, v.str("name").orEmpty()), listOfNotNull(
                             stringResource(R.string.w_bills_edit) to { renaming = v },
                             if (i > 0) stringResource(R.string.w_habitUp) to { change { l -> moveValue(l, v.id, -1) } } else null,
@@ -395,7 +398,7 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
                 key(v.id) {
                     if (i > 0) Rule()
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(v.str("name").orEmpty(), Modifier.weight(1f))
+                        Text(v.str("name").orEmpty(), Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { renaming = v }.padding(vertical = 12.dp))
                         Menu(stringResource(R.string.more_for, v.str("name").orEmpty()), listOfNotNull(
                             if (values.size < 30) stringResource(R.string.w_values_restore) to { change(archive(v.id, false)) } else null,
                             stringResource(R.string.w_values_remove) to { remove(v) },
@@ -410,8 +413,24 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
         var name by remember(v.id) { mutableStateOf(v.str("name").orEmpty()) }
         val given = noteOf(context, v)
         var note by remember(v.id) { mutableStateOf(given) }
-        Sheet({ renaming = null }, v.str("name").orEmpty()) { Field(name, { name = it }, stringResource(R.string.w_values_name)); Field(note, { note = it }, stringResource(R.string.w_values_note), lines = 3); Primary(stringResource(R.string.save), { change { l -> l.change(v.id) { x -> x.with("name" to name.trim()).let { if (note.trim() == given) it else it.with("note" to note.trim()) } } }; renaming = null }, Modifier.fillMaxWidth(), enabled = name.isNotBlank()) }
+        Sheet({ renaming = null }, v.str("name").orEmpty()) { ValueHistory(ui, v.id, weeks); Field(name, { name = it }, stringResource(R.string.w_values_name)); Field(note, { note = it }, stringResource(R.string.w_values_note), lines = 3); Primary(stringResource(R.string.save), { change { l -> l.change(v.id) { x -> x.with("name" to name.trim()).let { if (note.trim() == given) it else it.with("note" to note.trim()) } } }; renaming = null }, Modifier.fillMaxWidth(), enabled = name.isNotBlank()) }
     }
+}
+
+/** The last weeks of one value, a column a week. */
+@Composable private fun ValueHistory(ui: Ui, id: String, weeks: List<List<String>>) {
+    val context = LocalContext.current
+    fun on(d: String) = id in ui.planner.doc("day:$d")?.strings("values").orEmpty()
+    val total = weeks.flatten().count(::on)
+    Row(Modifier.fillMaxWidth()) { Small(stringResource(R.string.w_values_lastWeeks, weeks.size), Modifier.weight(1f)); Small(pluralStringResource(R.plurals.w_values_keptDays, total, total)) }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        weeks.forEach { w ->
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                w.forEach { d -> Box(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(3.dp)).background(if (on(d)) ink.hue else if (d > ui.today) Color.Transparent else ink.rule)) }
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp)) { Small(dateText(context, weeks.first().first(), "dMMM"), Modifier.weight(1f)); Small(dateText(context, weeks.last().last(), "dMMM")) }
 }
 
 // ---- the time report ----
