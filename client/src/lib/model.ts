@@ -306,6 +306,8 @@ export interface QuarterDoc extends PlanDoc {
   checkin?: { at: string; choices: Record<string, 'keep' | 'change' | 'drop'>; added: number };
   /** when to look at this quarter again (the quarter's last day when not set) */
   nextReview?: string;
+  /** the day its goals were last looked over before the quarter's end */
+  reviewed?: string;
   /** goal id -> the quarter it was carried forward to */
   carried?: Record<string, string>;
   /** when the quarter was planned with the planning steps */
@@ -495,10 +497,14 @@ export function phoneSlots(settings: Settings) {
 export const MONTH_LAYOUTS = ['side', 'bottom', 'weeks'] as const;
 export type MonthLayout = typeof MONTH_LAYOUTS[number];
 
+export const QUARTER_WEEKS = ['goals', 'table'] as const;
+export type QuarterWeeksView = typeof QUARTER_WEEKS[number];
+
 export interface PageViews {
   day?: { notes?: boolean; metrics?: boolean };
   week?: { notes?: boolean; seasonGoals?: boolean };
   month?: { notes?: boolean; layout?: MonthLayout };
+  quarter?: { weeks?: QuarterWeeksView };
   tasks?: { collection?: Collection | 'inbox'; sort?: Sort; showCompleted?: boolean };
   focus?: { mode?: FocusMode; history?: boolean };
   habits?: { layout?: 'grid' | 'list'; period?: 'recent' | 'month' | 'chain'; chain?: string; chainStyle?: 'calendar' | 'months' | 'links' };

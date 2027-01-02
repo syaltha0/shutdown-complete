@@ -10,6 +10,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Step-by-step planning for the day, month, quarter and year, next to the week's. Each looks
   back at the plan before, takes items in from the plan above, and puts them on free hours,
   weeks, months or quarters by dragging or with a press.
+- The quarter shows its goals against its weeks: where each goal had work, how much is done, and
+  which goals have been idle or are in no plan yet, with a press to put them into the month. The list
+  of weeks is one press away.
+- The quarter names its exams, days off, countdowns and kept dates, and shows the weeks it shares
+  with the quarters beside it.
+- On the quarter's review date you can keep, reword or drop each goal. Season and review date now
+  sit in one menu.
 - Every planning flow shows the plan as it grows, lets you jump between its steps, and keeps
   a plan you left half-way in that tab. The week can spread its items over the days with room.
 - The bill form says what a bill comes to in a month and a year, suggests common names,

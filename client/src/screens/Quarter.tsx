@@ -1,23 +1,27 @@
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { OverlayDialog } from '../components/OverlayDialog';
 import { Segmented } from '../components/Segmented';
 import { dayFocus } from '../lib/focus';
 import { ProseArea } from '../components/ProseArea';
 import { DocNotice, SaveStamp } from '../components/Common';
-import { IconLeft, IconRight } from '../components/Icons';
+import { IconCaret, IconLeft, IconPlus, IconRight } from '../components/Icons';
+import { Pop } from '../components/Pop';
 import {
-  addQuarters, duration, monthDays, monthName, monthRange, parseISODate, quarterMonths, quarterOf, quarterRange, quarterWeeks, rangeLabel, shortDate, today, weekdayLong, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
+  addDays, addQuarters, duration, monthDays, monthName, monthRange, parseISODate, quarterMonths, quarterOf, quarterRange, quarterWeeks, rangeLabel, shortDate, shownQuarterWeeks, today, weekdayLong, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
-import { emptyQuarter, YEAR_INTENTION, type DayDoc, type Item, type QuarterDoc, type WeekDoc, type YearDoc } from '../lib/model';
+import { emptyQuarter, setPageView, QUARTER_WEEKS, YEAR_INTENTION, type DayDoc, type Item, type QuarterDoc, type WeekDoc, type YearDoc } from '../lib/model';
 import { computeGoalProgress, type GoalProgress } from '../lib/goalProgress';
 import { useT } from '../lib/i18n';
 import { onLinkClick } from '../lib/router';
 import { useDoc, useRange } from '../lib/useDoc';
 import { PlanLists } from '../components/PlanLists';
-import { belowRange, type Choice } from '../lib/links';
+import { addBelow, belowKey, belowRange, type Choice } from '../lib/links';
 import { CarryForward, CheckinDialog, SeasonSelect } from './yearPlanning';
 import type { MonthDoc } from '../lib/model';
+import { GoalMap } from './quarter/GoalMap';
+import { GoalReview } from './quarter/GoalReview';
+import { marksIn, type Mark } from './quarter/marks';
 import '../styles/quarter.css';
 
 export function GoalIfThen({ value, onSave }: { value?: string; onSave: (value?: string) => void }) {
@@ -231,13 +235,43 @@ function QuarterSummary({ id, today, docs, onClose }: {
   </OverlayDialog>;
 }
 
+/** The season and the review date: set a few times in a quarter, so they wait behind one button that says them. */
+function QuarterSettings({ id, doc, end, change }: { id: string; doc: QuarterDoc; end: string; change: (patch: Partial<QuarterDoc>) => void }) {
+  const T = useT();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const middle = `${quarterMonths(id)[1]}-15`, review = doc.nextReview ?? end;
+  return <span className="kb-pop-wrap quarter-settings">
+    <button type="button" ref={trigger} className="quarter-settings-open" aria-expanded={open} onClick={() => setOpen(!open)}>
+      {doc.season && `${T.year.seasons[doc.season]} · `}{T.quarterReviewOn(shortDate(review))}<IconCaret />
+    </button>
+    <Pop open={open} onClose={() => setOpen(false)} title={T.quarterSettings} triggerRef={trigger} floating className="quarter-settings-pop">
+      <label>{T.year.season}<SeasonSelect quarter={id} value={doc.season} className="input" /></label>
+      <label className="quarter-review">{T.year.reviewDate}
+        <input type="date" className="input" value={review} aria-label={T.year.reviewDateFor(T.quarterShort(id))}
+          onChange={(e) => change({ nextReview: e.target.value || undefined })} />
+      </label>
+      {middle > today() && review !== middle && <button type="button" className="btn sm" onClick={() => change({ nextReview: middle })}>{T.quarterMidpoint(shortDate(middle))}</button>}
+      {doc.reviewed && <p className="muted">{T.quarterReviewed(shortDate(doc.reviewed))}</p>}
+    </Pop>
+  </span>;
+}
+
+/** The dates of a week, under it in the list. */
+function WeekMarks({ marks, className }: { marks: Mark[]; className: string }) {
+  if (!marks.length) return null;
+  return <ul className={`q-marks ${className}`}>{marks.map((m) => <li key={m.from + m.text}><span className="num">{markDates(m)}</span> {m.text}</li>)}</ul>;
+}
+const markDates = (m: Mark) => (m.from === m.to ? shortDate(m.from) : `${shortDate(m.from)} – ${shortDate(m.to)}`);
+
 export function Quarter({ id }: { id: string }) {
   const T = useT();
   const { value: q, update, status, error, retry } = useDoc<QuarterDoc>(`quarter:${id}`, emptyQuarter);
-  const weeks = quarterWeeks(id);
+  const { settings, update: updateSettings } = useSettings();
+  const weeks = quarterWeeks(id), shown = shownQuarterWeeks(id);
   const [from, to] = quarterRange(id);
-  const firstDay = weekDays(weeks[0])[0], lastDay = weekDays(weeks[weeks.length - 1])[6];
-  const { docs: weekDocs, error: weekError, retry: retryWeeks } = useRange<WeekDoc>(`week:${weeks[0]}`, `week:${weeks[weeks.length - 1]}`);
+  const firstDay = weekDays(shown[0])[0], lastDay = weekDays(shown[shown.length - 1])[6];
+  const { docs: weekDocs, error: weekError, retry: retryWeeks } = useRange<WeekDoc>(`week:${shown[0]}`, `week:${shown[shown.length - 1]}`);
   const { docs: dayDocs, error: dayError, retry: retryDays } = useRange<DayDoc>(
     `day:${firstDay < from ? firstDay : from}`, `day:${lastDay > to ? lastDay : to}`,
   );
@@ -260,8 +294,19 @@ export function Quarter({ id }: { id: string }) {
   const [checkin, setCheckin] = useState(false);
   const intention = yearDoc?.intention?.trim();
   const yearChoices: Choice[] = intention ? [{ key: `year:${yy}`, id: YEAR_INTENTION, text: intention, done: false, where: `${T.year.title} ${yy}` }] : [];
-  const shortDate = new Intl.DateTimeFormat(T.locale, { day: 'numeric', month: 'short', year: 'numeric' });
-  const dateOf = (day: string) => shortDate.format(new Date(day + 'T12:00:00Z'));
+  const fullDate = new Intl.DateTimeFormat(T.locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  const dateOf = (day: string) => fullDate.format(new Date(day + 'T12:00:00Z'));
+  const named = goals.filter((g) => g.text.trim() && !g.cancelled);
+  const view = named.length ? settings.views?.quarter?.weeks ?? 'goals' : 'table';
+  const marks = useMemo(() => marksIn(firstDay, lastDay, settings, monthDocs, T.dayOff.title), [firstDay, lastDay, settings, monthDocs, T]);
+  const marksOf = (days: string[]) => marks.filter((m) => m.to >= days[0] && m.from <= days[6]);
+  // what the goals ask for now: a look at them on the day chosen for it, or the check-in as the quarter ends
+  const open = named.some((g) => !g.done), ending = t >= to;
+  const due = !q || q.checkin ? null
+    : ending ? (named.length && t <= quarterRange(addQuarters(id, 1))[1] ? 'end' : null)
+      : t >= from && open && q.nextReview && q.nextReview <= t ? 'middle' : null;
+  const [reviewing, setReviewing] = useState(false);
+  const ready = !!(monthDocs && weekDocs && dayDocs);
 
   return (
     <div className="quarter-screen">
@@ -276,13 +321,9 @@ export function Quarter({ id }: { id: string }) {
         </div>
         <div className="title-actions">
           {q && <div className="title-meta quarter-plan">
-          <SeasonSelect quarter={id} value={q.season} />
-          <label className="quarter-review">{T.year.reviewDate}
-            <input type="date" value={q.nextReview ?? to} aria-label={T.year.reviewDateFor(T.quarterShort(id))}
-              onChange={(e) => update((x) => ({ ...x, nextReview: e.target.value || undefined }))} />
-          </label>
+          <QuarterSettings id={id} doc={q} end={to} change={(patch) => update((x) => ({ ...x, ...patch }))} />
           {q.checkin ? <span className="meta">{T.year.checkinDone(dateOf(q.checkin.at))}</span>
-            : goals.some((g) => g.text.trim()) && <button type="button" className="year-link" onClick={() => setCheckin(true)}>{T.year.checkin}</button>}
+            : named.length > 0 && t >= addDays(to, -30) && <button type="button" className="year-link" onClick={() => setCheckin(true)}>{T.year.checkin}</button>}
           {qq === '1' && <CarryForward year={Number(yy)} defaultQuarter={id} />}
         </div>}
           <SaveStamp status={status} />
@@ -299,6 +340,11 @@ export function Quarter({ id }: { id: string }) {
         </div>
       </div>
       <DocNotice status={status} error={error} retry={retry} />
+      {due && <section className="panel quarter-due" aria-labelledby="q-due-h">
+        <div><h2 id="q-due-h">{due === 'end' ? T.quarterCheck.endTitle : T.quarterCheck.title}</h2>
+          <p className="muted">{due === 'end' ? T.quarterCheck.endBody : T.quarterCheck.body}</p></div>
+        <button type="button" className="btn" onClick={() => (due === 'end' ? setCheckin(true) : setReviewing(true))}>{T.quarterCheck.start}</button>
+      </section>}
 
       <div className="grid quarter-layout">
         <PlanLists planKey={qkey} doc={q} below={monthDocs} choices={yearChoices}
@@ -315,6 +361,11 @@ export function Quarter({ id }: { id: string }) {
                   </div>
                 </div>
               )}
+              {!prog && ready && !g.done && g.text.trim() && t <= to && <div className="goal-unplanned">
+                <span>{T.quarterMap.unplanned}</span>
+                <button type="button" className="goal-ifthen-toggle" aria-label={`${T.linkAddTo(monthName(belowKey(qkey)!.slice(6)))}: ${g.text}`}
+                  onClick={() => void addBelow({ key: qkey, item: g })}><IconPlus />{T.linkAddTo(monthName(belowKey(qkey)!.slice(6)))}</button>
+              </div>}
               <div className="goal-row-notes">
                 <GoalIfThen value={g.ifThen} onSave={ifThen => change({ ifThen })} />
                 <GoalCheckpoints goal={g} progress={prog} change={change} />
@@ -344,32 +395,45 @@ export function Quarter({ id }: { id: string }) {
           {(weekError || dayError) && <div className="notice error">{T.quarterLoadError}
             <button type="button" className="btn sm" onClick={() => { if (weekError) retryWeeks(); if (dayError) retryDays(); }}>{T.retry}</button>
           </div>}
-          <table className="quarter-weeks" aria-labelledby="weeks-h">
+          {named.length > 0 && <div className="q-view"><Segmented className="sm" role="group" aria-label={T.theWeeks}>
+            {QUARTER_WEEKS.map((key) => <button key={key} type="button" aria-pressed={view === key}
+              onClick={() => updateSettings((x) => setPageView(x, 'quarter', { weeks: key }))}>{T.quarterMap.views[key]}</button>)}
+          </Segmented></div>}
+          {view === 'goals' ? <div className="q-by-goal">
+            {ready ? <GoalMap goalKey={qkey} goals={named} weeks={shown} own={weeks} current={cur} docs={{ monthDocs, weekDocs, dayDocs }} />
+              : !weekError && !dayError && <div className="skeleton" style={{ height: 160 }} />}
+            {marks.length > 0 && <div className="q-dates-list">
+              <h3>{T.quarterDates}</h3>
+              <ul>{marks.map((m) => <li key={m.from + m.text}><a href={`/day/${m.from}`} onClick={onLinkClick}><span className="num">{markDates(m)}</span><span>{m.text}</span></a></li>)}</ul>
+            </div>}
+          </div> : <table className="quarter-weeks" aria-labelledby="weeks-h">
             <thead>
               <tr><th>{T.weekCol}</th><th className="q-dates">{T.datesCol}</th><th className="n">{T.planDoneCol}</th><th className="n">{T.shutdownsCol}</th></tr>
             </thead>
             <tbody>
-              {weeks.map(w => {
+              {shown.map(w => {
                 const items = weekDocs?.get(`week:${w}`)?.items.filter(i => i.text.trim()) ?? [];
                 const days = weekDays(w);
                 const marks = days.map(d => !!dayDocs?.get(`day:${d}`)?.shutdown.done);
                 const dates = weekDates.formatRange(parseISODate(days[0]), parseISODate(days[6]));
-                const label = T.weekN(weekNumber(w));
-                const open = expanded === w;
+                const label = T.weekN(weekNumber(w)), noted = marksOf(days);
+                const edge = weeks.includes(w) ? null : T.quarterEdge(days.filter((d) => d >= from && d <= to).length);
+                const unfolded = expanded === w;
                 const count = T.of(items.filter(i => i.done).length, items.length);
                 return <Fragment key={w}>
-                  <tr className={w === cur ? 'is-current' : w < cur ? 'is-past' : 'is-future'}>
+                  <tr className={`${w === cur ? 'is-current' : w < cur ? 'is-past' : 'is-future'}${edge ? ' is-edge' : ''}`}>
                     <td>
                       <a href={`/week/${w}`} onClick={onLinkClick} aria-current={w === cur ? 'date' : undefined}>
                         <b>{label}</b>{w === cur && <span>{T.thisWeekSuffix}</span>}
-                        <small className="q-mobile-dates">{dates}</small>
+                        <small className="q-mobile-dates">{dates}{edge && ` · ${edge}`}</small>
                       </a>
+                      <WeekMarks marks={noted} className="q-mobile-dates" />
                     </td>
-                    <td className="q-dates muted num">{dates}</td>
+                    <td className="q-dates muted num">{dates}{edge && <small> · {edge}</small>}<WeekMarks marks={noted} className="" /></td>
                     <td className="n">
                       {items.length ? <button type="button" className="q-preview"
-                        aria-expanded={open} aria-label={`${T.quarterPreview(label)}, ${count}`}
-                        onClick={() => setExpanded(open ? null : w)}>
+                        aria-expanded={unfolded} aria-label={`${T.quarterPreview(label)}, ${count}`}
+                        onClick={() => setExpanded(unfolded ? null : w)}>
                         {count}<IconRight />
                       </button> : weekDocs && w >= cur ? (
                         <a className="q-preview" href={`/plan/${w}`} onClick={onLinkClick} aria-label={`${T.quarterPlan} · ${label}`}>
@@ -384,7 +448,7 @@ export function Quarter({ id }: { id: string }) {
                       </div> : '—'}
                     </td>
                   </tr>
-                  {open && items.length > 0 && <tr className="q-expanded"><td colSpan={4}>
+                  {unfolded && items.length > 0 && <tr className="q-expanded"><td colSpan={4}>
                     <ul>{items.map(item => <li key={item.id}>
                       {item.done ? <s>{item.text}</s> : item.text}
                     </li>)}</ul>
@@ -393,7 +457,7 @@ export function Quarter({ id }: { id: string }) {
                 </Fragment>;
               })}
             </tbody>
-          </table>
+          </table>}
         </section>
 
         <section className="panel flush span-4 quarter-notes notes-card" aria-labelledby="qn-h">
@@ -404,6 +468,7 @@ export function Quarter({ id }: { id: string }) {
       </div>
       {summaryOpen && dayDocs && <QuarterSummary id={id} today={t} docs={dayDocs} onClose={() => setSummaryOpen(false)} />}
       {checkin && <CheckinDialog quarter={id} goals={goals} onClose={() => setCheckin(false)} />}
+      {reviewing && <GoalReview quarter={id} goals={goals} onClose={() => setReviewing(false)} />}
     </div>
   );
 }

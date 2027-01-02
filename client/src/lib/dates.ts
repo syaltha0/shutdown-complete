@@ -228,6 +228,11 @@ export function canonicalDateId(section: string, id: string, now: string): strin
 export const displayWeekOf = (date: string) => weekOf(date, firstWeekday);
 export const displayWeekStart = (id: string) => weekStart(id, firstWeekday);
 export const displayWeekDays = (id: string) => weekDays(id, firstWeekday);
+/** A quarter's own weeks, and before and after them the ones it shares with its neighbours (each week is counted in one quarter). */
+export function shownQuarterWeeks(id: string): string[] {
+  const [from, to] = quarterRange(id);
+  return [...new Set([displayWeekOf(from), ...quarterWeeks(id), displayWeekOf(to)])];
+}
 export function displayMonthWeeks(id: string): string[] {
   const [from, to] = monthRange(id), out: string[] = [];
   for (let w = displayWeekOf(from); displayWeekStart(w) <= to; w = addWeeks(w, 1)) out.push(w);

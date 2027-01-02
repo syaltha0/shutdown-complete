@@ -1,6 +1,9 @@
 interface LinkableItem {
   id: string;
+  text?: string;
   done: boolean;
+  /** the same to-do as the one it serves, taken one scale closer */
+  same?: true;
   cancelled?: boolean;
   up?: { key: string; id: string };
 }
@@ -24,16 +27,17 @@ interface GoalProgressInput {
   dayDocs?: Map<string, { tasks?: LinkableItem[] }> | null;
 }
 
+type GoalDocs = Pick<GoalProgressInput, 'goalKey' | 'goalId' | 'monthDocs' | 'weekDocs' | 'dayDocs'>;
+export interface LinkedItem { key: string; item: LinkableItem }
+
 /**
- * Computes goal progress from linked items across the period's month, week, and day documents.
+ * The items that serve a goal across the period's month, week, and day documents, each with the document it is in.
  * Supports both direct links to the goal and transitive links (e.g. day task -> week item -> month goal -> quarter goal).
- * Returns null when no items are linked to the goal.
  */
-export function computeGoalProgress(input: GoalProgressInput): GoalProgress | null {
-  const { goalKey, goalId, weeks, currentWeek, monthDocs, weekDocs, dayDocs } = input;
+export function linkedItems({ goalKey, goalId, monthDocs, weekDocs, dayDocs }: GoalDocs): LinkedItem[] {
   const matchedParents = new Set<string>([`${goalKey}#${goalId}`]);
   const seen = new Set<string>();
-  const linked: LinkableItem[] = [];
+  const linked: LinkedItem[] = [];
 
   const collect = (
     docs: Map<string, Record<string, LinkableItem[] | undefined>> | undefined,
@@ -49,7 +53,7 @@ export function computeGoalProgress(input: GoalProgressInput): GoalProgress | nu
         const itemRef = `${docKey}#${item.id}`;
         if (seen.has(itemRef)) continue;
         seen.add(itemRef);
-        if (!item.cancelled) linked.push(item);
+        if (!item.cancelled) linked.push({ key: docKey, item });
         matchedParents.add(itemRef);
       }
     }
@@ -58,11 +62,17 @@ export function computeGoalProgress(input: GoalProgressInput): GoalProgress | nu
   collect(monthDocs as Map<string, Record<string, LinkableItem[] | undefined>> | undefined, 'goals', 'priorities', 'todos');
   collect(weekDocs as Map<string, Record<string, LinkableItem[] | undefined>> | undefined, 'items', 'priorities', 'todos');
   collect(dayDocs as Map<string, Record<string, LinkableItem[] | undefined>> | undefined, 'tasks');
+  return linked;
+}
 
+/** Computes goal progress from its linked items. Returns null when no items are linked to the goal. */
+export function computeGoalProgress(input: GoalProgressInput): GoalProgress | null {
+  const { weeks, currentWeek } = input;
+  const linked = linkedItems(input);
   if (linked.length === 0) return null;
 
   const total = linked.length;
-  const done = linked.filter((item) => item.done).length;
+  const done = linked.filter(({ item }) => item.done).length;
   const donePct = Math.round((done / total) * 100);
 
   const totalWeeks = Math.max(1, weeks.length);

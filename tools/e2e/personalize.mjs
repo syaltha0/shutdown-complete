@@ -261,7 +261,7 @@ try {
   await open('personalize-pages');
   for (const [id, checked] of Object.entries(switches)) await row(id).getByRole('switch').setChecked(checked);
   for (const [id, choice] of [
-    ['s-view-month-layout', 'Bottom strip'], ['s-view-tasks-start', 'Inbox'], ['s-view-tasks-sort', 'Title'], ['s-view-focus-mode', 'Flowtime'],
+    ['s-view-month-layout', 'Bottom strip'], ['s-view-quarter-weeks', 'Week list'], ['s-view-tasks-start', 'Inbox'], ['s-view-tasks-sort', 'Title'], ['s-view-focus-mode', 'Flowtime'],
     ['s-view-habits-layout', 'List'], ['s-view-habits-period', 'Month'], ['s-view-projects-sort', 'Name'],
   ]) await press(id, choice);
   await saveSettings(page);

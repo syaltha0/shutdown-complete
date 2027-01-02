@@ -3,7 +3,7 @@ import { Segmented } from '../../components/Segmented';
 import { SettingRow, SwitchRow } from '../../components/SettingRow';
 import { readFocusMode } from '../../lib/focus';
 import { useT } from '../../lib/i18n';
-import { featureOn, MONTH_LAYOUTS, PROJECT_SORTS, readLegacyChoice, readLegacyView, setPageView, type PageViews } from '../../lib/model';
+import { featureOn, MONTH_LAYOUTS, PROJECT_SORTS, QUARTER_WEEKS, readLegacyChoice, readLegacyView, setPageView, type PageViews } from '../../lib/model';
 import { pageViewMetadata } from '../../lib/settingMetadata';
 import { SORTS } from '../../lib/tasks';
 
@@ -40,6 +40,9 @@ export function PageViewSettings() {
     { id: 'month', title: T.nav.month, options: [
       choose('s-view-month-layout', views?.month?.layout ?? 'side', MONTH_LAYOUTS, key => T.monthLayout[key], layout => change('month', { layout })),
       toggle('s-view-month-notes', views?.month?.notes !== false, notes => change('month', { notes })),
+    ] },
+    { id: 'quarter', title: T.nav.quarter, options: [
+      choose('s-view-quarter-weeks', views?.quarter?.weeks ?? 'goals', QUARTER_WEEKS, key => T.quarterMap.views[key], weeks => change('quarter', { weeks })),
     ] },
     { id: 'tasks', title: T.nav.inbox, options: [
       choose('s-view-tasks-start', views?.tasks?.collection ?? 'all', ['all', 'inbox', 'today'] as const, key => key === 'inbox' ? T.tkInbox : T.tkViews[key], collection => change('tasks', { collection })),
