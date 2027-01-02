@@ -1,4 +1,6 @@
 import { typing } from '../lib/typing';
+import { FirstUse } from '../components/FirstUse';
+import { TasksSample } from '../components/firstUseSamples';
 import {  OverlayDialog } from '../components/OverlayDialog';
 import { RoundAction } from '../components/overview/RoundAction';
 import { confirmAction } from '../components/ConfirmDialog';
@@ -615,6 +617,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
       return { ...b, filters };
     });
   }
+  // nothing has ever been written down: the list shows how to begin instead of one line
+  const firstTask = !!doc && !items.length && !doc.trash?.length && !searching && view !== 'trash' && view !== 'completed';
   // the collections a task can be dropped on (into "all" or "next 7 days" means nothing)
   const DROPS = ['today', 'important', 'current', 'completed'];
 
@@ -780,7 +784,10 @@ function InboxTasks({ view: asked }: { view?: string }) {
             </div>}
           </>) : <>
           {shown.length > 0 && <TasksRows key={JSON.stringify([view, q])} items={shown} row={dayRow} />}
-          {view !== 'trash' && doc && shown.length === 0 && <div className="empty tk-empty">
+          {firstTask && <FirstUse className="tk-first" title={T.firstUse.tasks.title} text={T.firstUse.tasks.hint}
+            starters={T.firstUse.tasks.starters.map(([text, detail]) => ({ label: text, detail, onPick: () => { setDraft(text); addInput.current?.focus(); } }))}
+            sample={<TasksSample />} />}
+          {view !== 'trash' && doc && shown.length === 0 && !firstTask && <div className="empty tk-empty">
             {searching ? T.tkNoMatch : T.tkEmpty[view as keyof typeof T.tkEmpty] ?? T.tkEmpty.list}
             {searching && <button type="button" className="btn ghost" onClick={() => { clearSearch(); searchInput.current?.focus(); }}>{T.historySearch.clear}</button>}
           </div>}

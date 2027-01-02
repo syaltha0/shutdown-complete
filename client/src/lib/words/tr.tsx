@@ -7,6 +7,7 @@ import { calendars } from './tr/calendars';
 import { countdown } from './tr/countdown';
 import { day } from './tr/day';
 import { exams } from './tr/exams';
+import { firstUse } from './tr/firstUse';
 import { focus } from './tr/focus';
 import { grades } from './tr/grades';
 import { habits } from './tr/habits';
@@ -37,6 +38,7 @@ export const tr: Words = {
   ...countdown,
   ...day,
   ...exams,
+  ...firstUse,
   ...focus,
   ...grades,
   ...habits,

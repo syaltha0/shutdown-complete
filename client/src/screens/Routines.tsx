@@ -1,4 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { FirstUse } from '../components/FirstUse';
+import { RoutineSample } from '../components/firstUseSamples';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DocNotice } from '../components/Common';
 import { IconCaret, IconGrip, IconOk, IconPlus, IconTrash } from '../components/Icons';
@@ -113,17 +115,13 @@ export function Routines() {
       ? <div className="notice error">{R.loadError} <button type="button" className="btn sm" onClick={retry}>{T.retry}</button></div>
       : <p className="empty" role="status">{R.loading}</p>)}
     {value && (value.routines.length === 0 ? (
-      <div className="empty routines-empty">
-        <p>{R.empty}</p>
-        <div className="routines-starters">
-          {R.templates.map(template => (
-            <button type="button" className="btn sm" key={template.name} onClick={() => save({
-              id: uid(), name: template.name, steps: template.steps.map(step => ({ ...step, id: uid() })),
-            }, false)}>{template.name}</button>
-          ))}
-          <button type="button" className="btn ghost sm" onClick={create}>{R.scratch}</button>
-        </div>
-      </div>
+      <FirstUse title={T.firstUse.routines.title} text={R.empty}
+        starters={R.templates.map(template => ({
+          label: template.name, detail: template.steps.map(step => step.text).join(' · '),
+          onPick: () => save({ id: uid(), name: template.name, steps: template.steps.map(step => ({ ...step, id: uid() })) }, false),
+        }))}
+        actions={<button type="button" className="btn" onClick={create}>{R.scratch}</button>}
+        sample={<RoutineSample />} />
     ) : (
       <div className="routines-layout">
       <section className="panel routine-today" aria-labelledby="routine-today-title">

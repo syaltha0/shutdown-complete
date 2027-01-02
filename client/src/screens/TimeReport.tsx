@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSettings } from '../App';
+import { FirstUse } from '../components/FirstUse';
+import { TimeSample } from '../components/firstUseSamples';
 import { Chart, themeColor } from '../components/Chart';
 import { Segmented } from '../components/Segmented';
 import { addDays, addMonths, duration, monthOf, monthRange, nowMinutes, rangeLabel, shortDate, today, weekOf, weekStart } from '../lib/dates';
@@ -110,11 +112,6 @@ function ReportBody({ report, range, day }: { report: ReturnType<typeof aggregat
       (r.minutes / 60).toFixed(2), T.kinds[r.kind].name, projectName(r.subject), r.label, r.focusMinutes]);
     downloadText(`time-report-${range.from}-${range.to}.csv`, csv([W.csvColumns, ...rows]), 'text/csv;charset=utf-8');
   };
-  const empty = <div className="empty tr-empty">
-    <p>{W.empty}</p>
-    <a className="btn ghost sm" href={`/day/${day}`} onClick={onLinkClick}>{T.nav.today}</a>
-  </div>;
-
   return (
     <div className="tr-report">
       {(report.total > 0 || report.focusMinutes > 0) && <div className="panel tr-summary">
@@ -128,7 +125,7 @@ function ReportBody({ report, range, day }: { report: ReturnType<typeof aggregat
         </dl>
         {report.total > 0 && <button type="button" className="btn sm" onClick={exportReport}>{W.export}</button>}
       </div>}
-      {report.total === 0 ? empty : <>
+      {report.total === 0 ? <EmptyReport day={day} /> : <>
         <div className="tr-breakdowns">
           <section className="panel" aria-labelledby="tr-projects">
             <h2 id="tr-projects">{W.byProject}</h2>
@@ -176,6 +173,18 @@ function ReportBody({ report, range, day }: { report: ReturnType<typeof aggregat
       </>}
     </div>
   );
+}
+
+/** A period without blocks: one line for someone who plans, the first-use page for someone who has not begun. */
+function EmptyReport({ day }: { day: string }) {
+  const T = useT(), W = T.timeReport;
+  const { docs, error } = useRange<DayDoc>(`day:${addDays(day, -90)}`, `day:${day}`);
+  if (!docs && !error) return null;
+  const begun = error || [...docs!.values()].some((doc) => doc?.columns?.some((column) => column.blocks.length));
+  const plan = (className: string, label: string) => <a className={className} href={`/day/${day}`} onClick={onLinkClick}>{label}</a>;
+  if (begun) return <div className="empty tr-empty"><p>{W.empty}</p>{plan('btn ghost sm', T.nav.today)}</div>;
+  return <FirstUse title={T.firstUse.time.title} text={T.firstUse.time.text} sample={<TimeSample />}
+    actions={plan('btn primary', T.firstUse.time.plan)} />;
 }
 
 function DailyChart({ byDay, range, day }: { byDay: ReadonlyMap<string, number>; range: ReportRange; day: string }) {

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useSettings } from '../App';
+import { FirstUse } from '../components/FirstUse';
+import { ValuesSample } from '../components/firstUseSamples';
 import { IconLeft, IconPencil, IconRight } from '../components/Icons';
 import { OverlayDialog } from '../components/OverlayDialog';
 import { addWeeks, displayWeekDays, displayWeekOf, fmtDay, longDate, rangeLabel, today } from '../lib/dates';
@@ -72,6 +74,10 @@ export function Values({ week }: { week: string }) {
   const dayName = (d: string) => <><small>{fmtDay(d, { weekday: 'short' })}</small>{' '}<b className="num">{Number(d.slice(8))}</b></>;
   const opened = all.find((v) => v.id === openId);
 
+  const addForm = values.length < MAX_VALUES && <form className="vl-add" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; add([name.trim()]); setName(''); }}>
+      <input className="input" maxLength={80} aria-label={V.name} placeholder={V.placeholder} value={name} onChange={(e) => setName(e.target.value)} />
+      <button className="btn" type="submit" disabled={!name.trim()}>{V.add}</button>
+    </form>;
   return <div className="values-screen">
     <div className="title-row"><div><h1>{V.title}</h1><p className="sub">{V.about}</p></div>
       <div className="stepper">
@@ -106,17 +112,16 @@ export function Values({ week }: { week: string }) {
           {docs && <span className="sr-only">{V.keptDays(kept)}</span>}
         </li>;
       })}</ul>
-    </div> : <div className="vl-empty"><p>{V.empty}</p><div className="vl-starters">
-      <section><p>{V.starters.join(' · ')}</p><button type="button" className="btn primary" onClick={() => add(V.starters)}>{V.useStarters}</button></section>
-      <section><p>{V.franklin.join(' · ')}</p><button type="button" className="btn" onClick={() => add(V.franklin)}>{V.useFranklin}</button></section>
-    </div></div>}
-    <div className="vl-foot">
-      {values.length < MAX_VALUES && <form className="vl-add" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; add([name.trim()]); setName(''); }}>
-        <input className="input" maxLength={80} aria-label={V.name} placeholder={V.placeholder} value={name} onChange={(e) => setName(e.target.value)} />
-        <button className="btn" type="submit" disabled={!name.trim()}>{V.add}</button>
-      </form>}
-      {values.length > 0 && <p className="muted">{V.editHint}</p>}
-    </div>
+    </div> : <FirstUse className="vl-empty" title={T.firstUse.values.title} text={V.empty}
+      starters={[
+        { label: V.useStarters, detail: V.starters.join(' · '), onPick: () => add(V.starters) },
+        { label: V.useFranklin, detail: V.franklin.join(' · '), onPick: () => add(V.franklin) },
+      ]}
+      sample={<ValuesSample />}>{addForm}</FirstUse>}
+    {values.length > 0 && <div className="vl-foot">
+      {addForm}
+      <p className="muted">{V.editHint}</p>
+    </div>}
     {archived.length > 0 && <details className="vl-archive"><summary>{V.archived(archived.length)}</summary>
       <ul>{archived.map((v) => <li key={v.id}>
         <button type="button" className="vl-name" aria-haspopup="dialog" onClick={() => setOpenId(v.id)}><b>{v.name}</b></button>
