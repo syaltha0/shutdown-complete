@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { launch } from '../lib/browser.mjs';
-import { demoAccount } from '../lib/demo.mjs';
+import { demoAccount, iso } from '../lib/demo.mjs';
 import { client, startServer } from '../lib/server.mjs';
 
 const shots = process.env.SHOTS_DIR;
@@ -160,6 +160,40 @@ try {
     await fresh.context().close();
     await page.context().close();
     console.log('ok month layouts, weekly links and account preference');
+
+    // Empty Turkish cards with the floating timer, at desktop scale.
+    const now = new Date();
+    const empty = await demoAccount(client(server.url), { lang: 'tr', today: now, email: 'empty-month@example.test' });
+    const dayKey = 'day:' + iso(now);
+    await empty.put(dayKey, { ...(await empty.get(dayKey)).value, focus: { sessions: [], active: {
+      phase: 'focus', startedAt: now.toISOString(), plannedMin: 30, pausedLeft: 1795, blockId: null, label: 'Birlikte',
+    } } });
+    await empty.put('quarter:2027-Q1', { goals: [], notes: '' });
+    await empty.put('month:2026-12', { goals: [], notes: '', dates: [] });
+    await empty.put('month:2027-01', { goals: [], notes: '', dates: [] });
+    const desktop = await browser.newContext({ viewport: { width: 1680, height: 1000 }, reducedMotion: 'reduce' });
+    await desktop.addCookies([{ name: 'sc_session', value: empty.cookie.split('=')[1], url: server.url }]);
+    const january = await desktop.newPage();
+    await january.goto(server.url + '/month/2027-01');
+    await january.locator('.mini-timer').waitFor();
+    await january.locator('.plan-fold').first().waitFor();
+    await january.evaluate(() => document.fonts.ready);
+    const headings = await january.locator('.plan-fold').evaluateAll(buttons => buttons.map(button => ({
+      height: button.offsetHeight, line: parseFloat(getComputedStyle(button).lineHeight),
+      arrow: button.querySelector('svg').getBoundingClientRect().width,
+    })));
+    await january.locator('.month-picker').selectOption('bottom');
+    await january.locator('[data-layout="bottom"] .notes-card').waitFor();
+    const strip = await january.evaluate(() => {
+      const cards = [...document.querySelectorAll('.month-panels .panel')].map(el => el.getBoundingClientRect());
+      return { bottoms: cards.map(c => c.bottom), timer: document.querySelector('.mini-timer').getBoundingClientRect().top };
+    });
+    assert.equal(headings.length, 3);
+    assert.ok(headings.every(h => h.height <= h.line + 1 && h.arrow >= 12 && h.arrow <= 20), JSON.stringify(headings));
+    assert.ok(Math.max(...strip.bottoms) - Math.min(...strip.bottoms) <= 1, JSON.stringify(strip));
+    assert.ok(Math.max(...strip.bottoms) < strip.timer, JSON.stringify(strip));
+    await desktop.close();
+    console.log('ok empty month headings, bottom cards and floating timer');
   } finally {
     await browser.close();
   }

@@ -166,8 +166,8 @@
 
 /* Month layouts share the same calendar, lists and notes. */
 .month-panels { display: contents; }
-.plan-fold { display: inline-flex; align-items: center; gap: 8px; text-align: left; padding: 0; border: 0; background: none; cursor: pointer; }
-.plan-fold svg { color: var(--muted); }
+.plan-fold { display: flex; max-width: 100%; overflow-wrap: normal; align-items: center; gap: 8px; text-align: left; padding: 0; border: 0; background: none; cursor: pointer; }
+.plan-fold svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
 .plan-fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .month-focus { display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; border-left: 1px solid var(--rule); min-width: 0; font-size: var(--fs-small); }
 .month-focus span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
@@ -199,9 +199,11 @@
   .grid.month-layout[data-layout="side"] { grid-template-columns: minmax(0, 1fr) clamp(286px, 26%, 440px); grid-template-rows: 1fr; }
   [data-layout="side"] .month-panels { contain: size; overflow-y: auto; scrollbar-width: thin; }
   .month-layout[data-layout="bottom"] .cal-row:not(.head) { min-height: 60px; }
-  [data-layout="bottom"] .month-panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); align-items: start; }
-  [data-layout="bottom"] .month-panels > .plan-list { align-self: start; }
-  [data-layout="bottom"] .month-side #m-notes { min-height: 88px; }
+  [data-layout="bottom"] .month-panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); }
+  [data-layout="bottom"] .notes-card > header { min-height: 47px; padding: 14px 16px 10px; }
+  [data-layout="bottom"] .month-side #m-notes { height: 0; min-height: 80px; padding: 12px 16px; }
+  /* Leave the docked timer its own space below the month, including at the end of a long page. */
+  .canvas:has(> .month-screen):has(~ .mini-timer[data-v="bottom"]) { padding-bottom: 106px; }
   [data-layout="weeks"] .month-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 }
 @media (width <= 1000px) {
