@@ -529,11 +529,11 @@ try {
   // ---------- boards ----------
   {
     await page.goto(`${srv.url}/boards`);
-    await page.locator('.kb-part').first().waitFor({ timeout: 6000 });
-    check('the boards page has a personal part, a team part and the board templates, each with a tile to make one, and nothing to search yet', (await page.locator('.kb-part').count()) === 3 && await page.locator('.kb-new', { hasText: 'Make a template' }).isVisible()
-      && await page.locator('.kb-new', { hasText: 'Create project' }).isVisible() && await page.locator('.kb-new', { hasText: 'Create team project' }).isVisible()
-      && !(await page.locator('.kb-filters').isVisible()));
-    await page.locator('.kb-new', { hasText: 'Create project' }).click();
+    await page.locator('.boards-screen .first-use').waitFor({ timeout: 6000 });
+    const begin = (name) => page.locator('.fu-starters').getByRole('button', { name, exact: true });
+    check('the boards page without a project offers a project, a team project and a template, and nothing to search yet',
+      await begin('Create project').isVisible() && await begin('Create team project').isVisible() && await begin('Make a template').isVisible() && await page.locator('.kb-filters').count() === 0);
+    await begin('Create project').click();
     check('making a project asks for a title and a description', await page.locator('#kp-name').isVisible() && await page.locator('#kp-desc').isVisible());
     await page.locator('#kp-name').fill('Thesis work');
     await page.locator('#kp-desc').fill('Everything for the bachelor thesis');

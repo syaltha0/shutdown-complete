@@ -42,7 +42,7 @@ export const firstUse: typeof EnglishArea = {
       report: 'Rapor taslağı', call: 'Dişçiyi ara', shop: 'Haftalık alışveriş', book: 'Kütüphane kitabını geri ver',
     },
     countdown: { sample: 'Matematik sınavı' },
-    boards: { project: 'Tez', labels: ['Yazım', 'Araştırma', 'Görsel'], people: ['Deniz', 'Ece', 'Mert'], lists: [
+    boards: { title: 'Büyük işi kartlara böl', text: 'Her iş bir kart olur, bitene kadar listeden listeye ilerler.', project: 'Tez', labels: ['Yazım', 'Araştırma', 'Görsel'], people: ['Deniz', 'Ece', 'Mert'], lists: [
       { name: 'Yapılacak', cards: ['Girişi yaz', 'Şekilleri çiz'] },
       { name: 'Yapılıyor', cards: ['Kaynakları topla', 'İkinci bölümün taslağını yaz'] },
       { name: 'Bitti', cards: ['Konuyu seç', 'Danışmanla görüş'] },

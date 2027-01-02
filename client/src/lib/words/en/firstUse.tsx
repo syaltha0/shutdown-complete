@@ -40,7 +40,7 @@ export const firstUse = {
       report: 'Report draft', call: 'Call the dentist', shop: 'Weekly shopping', book: 'Return the library book',
     },
     countdown: { sample: 'Maths exam' },
-    boards: { project: 'Thesis', labels: ['Writing', 'Research', 'Figures'], people: ['Robin', 'Ada', 'Sam'], lists: [
+    boards: { title: 'Break big work into cards', text: 'Each piece of work is a card. It moves from list to list until it is done.', project: 'Thesis', labels: ['Writing', 'Research', 'Figures'], people: ['Robin', 'Ada', 'Sam'], lists: [
       { name: 'To do', cards: ['Write the introduction', 'Draw the figures'] },
       { name: 'Doing', cards: ['Collect sources', 'Draft the second chapter'] },
       { name: 'Done', cards: ['Choose a topic', 'Meet the adviser'] },

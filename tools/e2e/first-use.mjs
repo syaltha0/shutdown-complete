@@ -22,7 +22,7 @@ try {
     for (let i = 0; i < 50; i++) { value = await doc(key); if (value && test(value)) return value; await new Promise((r) => setTimeout(r, 100)); }
     assert.fail(`${what}: ${JSON.stringify(value)}`);
   };
-  const screens = ['/bills', '/routines', '/grades', '/time', '/values', '/templates', '/countdown', '/habits', '/tasks'];
+  const screens = ['/bills', '/routines', '/grades', '/time', '/values', '/templates', '/countdown', '/habits', '/tasks', '/boards'];
   await Promise.all([{ width: 1920, height: 1100 }, { width: 1000, height: 760 }, { width: 360, height: 740 }].map(async (size) => {
     const p = await open(size);
     for (const at of screens) {
@@ -65,6 +65,11 @@ try {
     assert.equal(await m.locator('.fu-tick[data-on]').count(), 1);
     await m.waitForFunction(() => document.querySelectorAll('.fu-tick[data-on]').length === 2);
     await m.waitForFunction(() => !document.querySelector('.fu-stack').getAnimations({ subtree: true }).some((a) => a.playState === 'running'), null, { timeout: 6000 });
+    // a template has its cards in the first list only, and its way to begin opens the template form
+    await q.goto(s.url + '/boards'); await q.locator('.fu-starters li').nth(2).hover();
+    await q.waitForFunction(() => document.querySelectorAll('.fu-board section:first-child .kb-card').length === 4);
+    await q.locator('.fu-begin').getByRole('button', { name: 'Make a template', exact: true }).click();
+    await q.locator('dialog[open]').waitFor();
     // on the boards page the finished card ends in the last list, its steps all ticked
     await m.goto(s.url + '/boards'); await m.locator('.fu-stack[data-seen]').waitFor();
     const last = m.locator('.fu-board section').last().locator('.kb-card');

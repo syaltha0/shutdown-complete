@@ -19,7 +19,7 @@ import { insertAt, offerUndo } from '../../lib/undo';
 import { dropKey, updateKey } from '../../lib/useDoc';
 import { bgLook, cardsDue, daysTo, markOpened, openedAt } from '../../lib/boards';
 import { Faces, Pop, useBoardTemplates, usePersonal } from './shared';
-import { Sample } from '../../components/FirstUse';
+import { FirstUse } from '../../components/FirstUse';
 import { BgPicker } from './BgPicker';
 import { BoardSample } from './BoardSample';
 import { TemplateDialog } from './NewBoard';
@@ -71,6 +71,9 @@ export function Boards() {
     kind,
     shown: (kind === 'personal' ? mine : ours).filter(match).sort(order),
   }));
+  // nothing made yet: the ways to begin, as on every other page, instead of three empty parts
+  const bare = !!doc && !projects.length && !doc.templates?.length, first = bare && !!teams && !teams.length;
+  const [template, setTemplate] = useState<object | null>(null);
   const noMatches = filtering && visibleGroups.every(({ kind, shown }) => shown.length === 0 && (kind === 'personal' ? doc : teams));
 
   const setProject = (id: string, p: Partial<Project>) => update((d) => ({ ...d, projects: (d.projects ?? []).map((x) => (x.id === id ? { ...x, ...p } : x)) }));
@@ -177,6 +180,13 @@ export function Boards() {
       </div>
       <DocNotice status={status} error={error} retry={retry} />
 
+      {first ? <FirstUse title={T.firstUse.boards.title} text={T.firstUse.boards.text}
+        starters={[
+          { label: T.kbCreateProject, detail: T.kbPersonalAbout, onPick: () => setDialog({ kind: 'personal' }) },
+          { label: T.kbCreateTeamProject, detail: T.kbTeamAbout, onPick: () => setDialog({ kind: 'team' }) },
+          { label: T.kbTplMake, detail: T.kbTemplatesAbout, onPick: () => setTemplate({}) },
+        ]}
+        sample={<BoardSample />} /> : bare && !teams ? null : <>
       <div className="kb-filters" role="search">
         <label className="kb-search wide">
           <IconSearch />
@@ -207,7 +217,6 @@ export function Boards() {
         {visibleGroups.filter(({ shown }) => !filtering || shown.length > 0).map(part)}
         {show !== 'team' && !filtering && <TemplatesPart />}
 
-        {!filtering && doc && teams && !tiles.length && <Sample><BoardSample /></Sample>}
         {!filtering && due.length > 0 && (
           <section className="panel kb-soon" aria-labelledby="kb-soon-h" data-anim>
             <header><h2 id="kb-soon-h">{T.kbSoon}</h2><span className="meta num">{T.kbSoonMeta(due.length)}</span></header>
@@ -223,6 +232,8 @@ export function Boards() {
           </section>
         )}
       </div>
+      </>}
+      <TemplateDialog value={template} onClose={() => setTemplate(null)} />
       <ProjectDialog value={dialog} onClose={() => setDialog(null)} onSave={save} />
     </div>
   );
