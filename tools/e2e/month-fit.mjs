@@ -213,7 +213,7 @@ try {
         if (layout === 'bottom' && width >= 1366) assert.ok(Math.max(...fit.bottoms) - Math.min(...fit.bottoms) <= 1, label);
       }
     }
-    assert.equal(headings.length, 3);
+    assert.equal(headings.length, 4);
     assert.ok(headings.every(h => h.height <= h.line + 1 && h.arrow >= 12 && h.arrow <= 20), JSON.stringify(headings));
     // A long month should scroll inside its rail, with a reachable heading and room for the thumb.
     const items = (prefix, count) => Array.from({ length: count }, (_, i) => ({
@@ -270,7 +270,29 @@ try {
     await checkNotes();
     await january.locator('.month-picker').selectOption('side');
     assert.equal(await notes.inputValue(), longNote);
+    const chip = await january.locator('.cal-day.weekend').first().evaluate(day => {
+      const rem = day.appendChild(Object.assign(document.createElement('span'), { className: 'rem' }));
+      const shades = [getComputedStyle(rem).backgroundColor, getComputedStyle(day).backgroundColor];
+      rem.remove();
+      const light = shades.map(c => Number(c.match(/[\d.]+/)[0]) * (c.startsWith('rgb') ? 1 : 255));
+      return light[1] - light[0];
+    });
+    assert.ok(chip >= 12, `weekend event chips stand out: ${chip}`);
+    const foldNotes = rail.locator('.notes-card .plan-fold');
+    const header = await rail.locator('.notes-card > header').evaluate(el => {
+      const box = el.getBoundingClientRect(), title = el.querySelector('h2').getBoundingClientRect();
+      const other = document.querySelector('.plan-todos h2').getBoundingClientRect();
+      return { above: title.top - box.top, below: box.bottom - title.bottom, aligned: title.left - other.left };
+    });
+    assert.ok(Math.abs(header.above - header.below) <= 2 && Math.abs(header.aligned) <= 1, JSON.stringify(header));
+    await foldNotes.click();
+    assert.equal(await notes.isVisible(), false);
+    assert.ok(await rail.locator('.notes-card').evaluate(el => el.offsetHeight <= 52), 'folded notes keep only their heading');
+    if (shots) await january.screenshot({ path: join(shots, 'month-notes-folded.png') });
+    await foldNotes.click();
+    assert.equal(await notes.inputValue(), longNote);
     await notes.fill('Short note');
+    if (shots) await january.screenshot({ path: join(shots, 'month-notes-short.png') });
     assert.ok(await notes.evaluate(el => el.clientHeight < innerHeight));
     await desktop.close();
     console.log('ok empty month headings, bottom cards and floating timer');

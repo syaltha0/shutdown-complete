@@ -5,7 +5,7 @@ import { CalendarView } from '../components/CalendarView';
 import { useRef, useState } from 'react';
 import { useSettings } from '../App';
 import { DocNotice, SaveStamp } from '../components/Common';
-import { IconPrint, IconLeft, IconRight, IconX } from '../components/Icons';
+import { IconCaret, IconPrint, IconLeft, IconRight, IconX } from '../components/Icons';
 import {
   addMonths, clock, duration, fmtDay, longDate, monthDays, monthOf, monthTitle, displayMonthWeeks as monthWeeks, quarterOf, shortDate, today, displayWeekDays as weekDays, weekNumber, displayWeekOf as weekOf,
 } from '../lib/dates';
@@ -37,6 +37,7 @@ export function Month({ id }: { id: string }) {
   const savedLayout = settings.views?.month?.layout;
   const layout = savedLayout === 'weeks' || savedLayout === 'bottom' ? savedLayout : 'side';
   const [showGoalTools, setShowGoalTools] = useState(false);
+  const [notesFolded, setNotesFolded] = useState(false);
   const [openPanel, setOpenPanel] = useState<PlanList | 'details'>();
   const weeks = monthWeeks(id);
   const first = weekDays(weeks[0])[0], last = weekDays(weeks[weeks.length - 1])[6];
@@ -161,8 +162,12 @@ export function Month({ id }: { id: string }) {
         </section>}
 
         {showNotes && <section className="panel flush notes-card" aria-labelledby="mn-h" data-anim>
-          <header><h2 id="mn-h"><label htmlFor="m-notes">{T.monthNotes}</label></h2></header>
-          {month ? <ProseArea grow id="m-notes" className="input" rows={5} value={month.notes} placeholder={T.monthNotesPh}
+          <header><h2 id="mn-h">{layout === 'side' ? (
+            <button type="button" className="plan-fold" aria-expanded={!notesFolded} onClick={() => setNotesFolded(folded => !folded)}>
+              {T.monthNotes}<IconCaret />
+            </button>
+          ) : <label htmlFor="m-notes">{T.monthNotes}</label>}</h2></header>
+          {month ? <ProseArea grow id="m-notes" aria-labelledby="mn-h" className="input" rows={5} value={month.notes} placeholder={T.monthNotesPh}
             onChange={(e) => update((m) => ({ ...m, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
         </section>}
       </div>

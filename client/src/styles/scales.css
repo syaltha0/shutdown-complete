@@ -20,7 +20,7 @@
 .month-cal .cal-row:last-child .cal-day:last-child { border-bottom-right-radius: var(--radius-card); }
 .month-cal .cal-row:last-child .wk { border-bottom-left-radius: var(--radius-card); }
 /* a plan's card and the notes beside it: one head height, one rule under both */
-:is(.month-cal, .quarter-agenda, .week-days-panel, .notes-card) > header { align-items: center; min-height: 56px; padding: 8px var(--card-pad); margin: 0; }
+.panel:is(.month-cal, .quarter-agenda, .week-days-panel, .notes-card) > header { align-items: center; min-height: 56px; padding: 8px var(--card-pad); margin: 0; }
 .month-cal > header { flex-wrap: wrap; gap: 8px 16px; }
 .month-cal > header h2 { margin-right: auto; }
 .notes-card { display: flex; flex-direction: column; }
@@ -41,6 +41,7 @@
 .cal-day.out { background: var(--ground); color: var(--muted); }
 .cal-day.weekend { background: color-mix(in srgb, var(--text) 6%, var(--surface)); }
 .cal-day.weekend.out { background: color-mix(in srgb, var(--text) 6%, var(--ground)); }
+.cal-day.weekend :is(.rem, .hb) { background: color-mix(in srgb, var(--text) 14%, var(--surface)); }
 .cal-day.weekend:hover, .cal-day.day-off-selected { background: var(--active); }
 .cal-day .dn { font-size: 13px; font-weight: 500; }
 .cal-reminder-dot { display: none; }
