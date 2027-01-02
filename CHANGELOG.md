@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - While a screen loads, quiet placeholders stand where its content will be, in the shape of that screen.
   Figures not known yet are no longer shown as zero or "none".
+- Android: the same placeholders while an account's planner arrives for the first time and while older
+  days, boards, search results and the server's pages are fetched, instead of screens that looked empty.
 - Step-by-step planning for the day, month, quarter and year, next to the week's. Each looks
   back at the plan before, takes items in from the plan above, and puts them on free hours,
   weeks, months or quarters by dragging or with a press.

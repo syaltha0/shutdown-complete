@@ -862,7 +862,6 @@
     <string name="w_historySearch_kinds_note">Note</string>
     <string name="w_historySearch_kinds_routines">Routines</string>
     <string name="w_historySearch_kinds_task">Day task</string>
-    <string name="w_historySearch_loading">Searching...</string>
     <string name="w_historySearch_none">No results. Try another word.</string>
     <string name="w_historySearch_placeholder">Search your history</string>
     <string name="w_historySearch_sub">Find notes, plans, tasks and cards across your planner.</string>
@@ -1447,7 +1446,6 @@
     <string name="w_routines_totalMinutes">%1$s min</string>
     <string name="w_routines_totalTime">Total time</string>
     <string name="w_sameAsLastWeek">same as last week</string>
-    <string name="w_save_loading">Loading…</string>
     <string name="w_schedImport_add">Add %1$s to the weekly schedule</string>
     <string name="w_schedImport_added">Added %1$s to the weekly schedule</string>
     <string name="w_schedImport_failed">The file could not be read.</string>
@@ -1514,7 +1512,6 @@
     <string name="w_serverStatus_available">%1$s available</string>
     <string name="w_serverStatus_backup">Backups</string>
     <string name="w_serverStatus_calendarFeeds">Calendar subscriptions</string>
-    <string name="w_serverStatus_checking">Checking…</string>
     <string name="w_serverStatus_connections">Connections</string>
     <string name="w_serverStatus_dataFolder">Planner data, backups included</string>
     <string name="w_serverStatus_databaseFiles">Database</string>

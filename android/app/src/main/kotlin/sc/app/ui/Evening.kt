@@ -52,7 +52,7 @@ import java.time.LocalDate
     fun close(done: Boolean) { ui.repo.editDay(date) { closeDay(it, done, s.rows("ritual"), iso(System.currentTimeMillis())) }; if (done) haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
     fun step(id: String, on: Boolean) = ui.repo.editDay(date) { setStep(it, id, on) }
 
-    Screen(ui, if (date == today) stringResource(R.string.tab_shutdown) else stringResource(R.string.w_shutdownTitle, dateText(context, date, "EEEEdMMMM")), if (closed) null else stringResource(R.string.w_stepsDone, ticked, steps.size, open.size), actions = {
+    Screen(ui, if (date == today) stringResource(R.string.tab_shutdown) else stringResource(R.string.w_shutdownTitle, dateText(context, date, "EEEEdMMMM")), if (closed) null else stringResource(R.string.w_stepsDone, ticked, steps.size, open.size), bones = Bones.Rows, needs = "day:$date|day:$tomorrow", actions = {
         Tool(Icons.Day, stringResource(R.string.w_openTheDay), { ui.go("day/$date") })
     }) {
         if (closed) Card {

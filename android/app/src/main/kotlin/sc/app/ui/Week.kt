@@ -47,7 +47,7 @@ import java.time.LocalDateTime
     val closed = days.count { closed(ui.planner.doc("day:$it")) }
     val sub = listOfNotNull(rangeText(context, days[0], days[6]), if (planned.isNotEmpty()) stringResource(R.string.done_of, done, planned.size) else null, if (id <= thisWeek && closed > 0) pluralStringResource(R.plurals.closed_n, closed, closed) else null).joinToString(" · ")
     fun to(n: Int) = ui.swap("week/${addWeeks(id, n)}")
-    Screen(ui, stringResource(R.string.w_weekN, weekNumber(id)), sub, actions = {
+    Screen(ui, stringResource(R.string.w_weekN, weekNumber(id)), sub, bones = Bones.Hours, needs = "day:${days[0]}|day:${days[6]}", actions = {
         ViewMenu(ui, "week", if (ui.today in days) ui.today else days[0])
         Stepper2(stringResource(R.string.w_prevWeek), stringResource(R.string.w_nextWeek), { to(-1) }, { to(1) })
     }, swipe = { to(-1) } to { to(1) }) {
@@ -368,7 +368,7 @@ import java.time.LocalDateTime
     val plan = planRows("week:$id", week).filter { !it.str("text").isNullOrBlank() && !it.flag("cancelled") }
     fun to(n: Int) { if (n < 0 || id < ui.thisWeek) ui.swap("review/${addWeeks(id, n)}") }
     @Composable fun delta(now: Int, was: Int, text: (Int) -> String) = if (was == 0 || now == was) "" else (if (now > was) "+" else "−") + text(kotlin.math.abs(now - was))
-    Screen(ui, stringResource(R.string.w_review_title, weekNumber(id)), rangeText(context, days[0], days[6]), actions = {
+    Screen(ui, stringResource(R.string.w_review_title, weekNumber(id)), rangeText(context, days[0], days[6]), bones = Bones.Chart, needs = "day:${before[0]}|day:${days[6]}", actions = {
         Share(ui, stringResource(R.string.w_review_download), stringResource(R.string.w_review_file, id), "text/markdown") { reviewText(context, ui, id, days, focused, deep, closed, r) }
         Tool(Icons.Left, stringResource(R.string.w_review_prev), { to(-1) }); Tool(Icons.Right, stringResource(R.string.w_review_next), { to(1) }, enabled = id < ui.thisWeek)
     }, swipe = { to(-1) } to { to(1) }) {
@@ -432,7 +432,7 @@ private fun reviewText(context: android.content.Context, ui: Ui, id: String, day
     NeedDays(ui, date, end, events = true)
     LaunchedEffect(date, end) { ui.repo.need("month:${monthOf(date)}", "month:${monthOf(end)}") }
     val events by ui.repo.events.collectAsStateWithLifecycle()
-    Screen(ui, stringResource(R.string.w_calendarViews_agenda), rangeText(context, date, end), actions = {
+    Screen(ui, stringResource(R.string.w_calendarViews_agenda), rangeText(context, date, end), bones = Bones.Rows, needs = "day:$date|day:$end", actions = {
         ViewMenu(ui, "agenda", date)
         Stepper2(stringResource(R.string.w_prevWeek), stringResource(R.string.w_nextWeek), { ui.swap("agenda/${addDays(date, -7)}") }, { ui.swap("agenda/${addDays(date, 7)}") })
     }) {

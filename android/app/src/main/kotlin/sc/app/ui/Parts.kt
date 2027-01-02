@@ -132,20 +132,22 @@ val floatEdge: androidx.compose.foundation.BorderStroke? @Composable get() = if 
 
 /** A screen's title row, its actions, then its content in one scroll. The title stays in a slim bar once it has scrolled away. */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun Screen(ui: Ui, title: String, sub: String? = null, actions: @Composable RowScope.() -> Unit = {}, swipe: Pair<() -> Unit, () -> Unit>? = null, scroll: ScrollState? = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
+@Composable fun Screen(ui: Ui, title: String, sub: String? = null, bones: Bones = Bones.Cards, needs: String? = null, actions: @Composable RowScope.() -> Unit = {}, swipe: Pair<() -> Unit, () -> Unit>? = null, scroll: ScrollState? = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
     var pulling by remember { mutableStateOf(false) }
     LaunchedEffect(pulling, ui.planner.link) { if (pulling) { delay(700); if (ui.planner.link != Link.Working) pulling = false } }
+    // what is still unknown is neither counted nor called empty; `needs` is the range the screen asked for, "from|to"
+    val waiting = ui.planner.filling || needs != null && needs in ui.planner.arriving
     val body: @Composable BoxScope.() -> Unit = {
         Column(Modifier.fillMaxSize().then(if (swipe != null) Modifier.swipe(swipe.first, swipe.second) else Modifier).then(if (scroll != null) Modifier.verticalScroll(scroll) else Modifier.padding(bottom = LocalBarSpace.current)).padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (ui.deep) Tool(Icons.Left, stringResource(R.string.back), ui::back, modifier = Modifier.offset(x = (-12).dp))
                 Column(Modifier.weight(1f).then(if (ui.deep) Modifier.offset(x = (-8).dp) else Modifier.padding(start = 4.dp))) {
                     Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() }, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (!sub.isNullOrEmpty()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = ink.muted)
+                    if (!sub.isNullOrEmpty() && !waiting) Text(sub, style = MaterialTheme.typography.bodyMedium, color = ink.muted)
                 }
                 actions()
             }
-            content()
+            if (waiting) Skeleton(bones) else content()
             if (scroll != null) Spacer(Modifier.height(40.dp + LocalBarSpace.current))
         }
         if (scroll != null) {

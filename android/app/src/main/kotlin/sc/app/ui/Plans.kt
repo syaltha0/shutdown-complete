@@ -52,7 +52,7 @@ import sc.core.*
     fun go(n: Int) = ui.swap("month/${addMonths(id, n)}")
     val now = monthOf(ui.today)
 
-    Screen(ui, dateText(context, "$id-01", "LLLLy").replaceFirstChar { it.titlecase(locale(context)) }, pluralStringResource(R.plurals.w_monthFinding, days.count { closed(it) }, goals.count { it.flag("done") }, goals.size, days.count { closed(it) }, duration(context, deep)).let { if (goals.isEmpty()) it.substringAfter(" · ") else it }, actions = {
+    Screen(ui, dateText(context, "$id-01", "LLLLy").replaceFirstChar { it.titlecase(locale(context)) }, pluralStringResource(R.plurals.w_monthFinding, days.count { closed(it) }, goals.count { it.flag("done") }, goals.size, days.count { closed(it) }, duration(context, deep)).let { if (goals.isEmpty()) it.substringAfter(" · ") else it }, bones = Bones.Grid, needs = "day:$from|day:$to", actions = {
         ViewMenu(ui, "month", if (id == now) ui.today else "$id-01")
         Stepper2(stringResource(R.string.w_prevMonth), stringResource(R.string.w_nextMonth), { go(-1) }, { go(1) })
     }, swipe = { go(-1) } to { go(1) }) {
@@ -229,7 +229,7 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
     var summary by rememberSaveable { mutableStateOf(false) }
     fun go(n: Int) = ui.swap("quarter/${addQuarters(id, n)}")
     val now = quarterOf(ui.today)
-    Screen(ui, stringResource(R.string.w_quarterTitle, id.takeLast(1), id.take(4)), listOfNotNull(rangeText(context, from, to), if (at >= 0) stringResource(R.string.w_weekOfN, at + 1, weeks.size) else null).joinToString(" · "), actions = {
+    Screen(ui, stringResource(R.string.w_quarterTitle, id.takeLast(1), id.take(4)), listOfNotNull(rangeText(context, from, to), if (at >= 0) stringResource(R.string.w_weekOfN, at + 1, weeks.size) else null).joinToString(" · "), bones = Bones.Rows, needs = "day:$first|day:$last", actions = {
         Stepper2(stringResource(R.string.w_prevQuarter), stringResource(R.string.w_nextQuarter), { go(-1) }, { go(1) })
     }, swipe = { go(-1) } to { go(1) }) {
         ChipRow(Modifier.padding(bottom = 12.dp)) {
@@ -370,7 +370,7 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
     val best = byMonth.maxBy { it.value }
     val review = quarters.filter { ui.doc("quarter:$it").child("checkin") == null }.map { it to (ui.doc("quarter:$it").str("nextReview") ?: quarterRange(it).second) }.filter { it.second >= today }.minByOrNull { it.second }
     fun go(n: Int) = ui.swap("year/${id.toInt() + n}")
-    Screen(ui, "${stringResource(R.string.w_year_title)} $id", if (total > 0 && start <= today) stringResource(R.string.w_year_headline, dateText(context, "${best.key}-01", "LLLL"), top.firstOrNull()?.first ?: "—") else null, actions = {
+    Screen(ui, "${stringResource(R.string.w_year_title)} $id", if (total > 0 && start <= today) stringResource(R.string.w_year_headline, dateText(context, "${best.key}-01", "LLLL"), top.firstOrNull()?.first ?: "—") else null, bones = Bones.Grid, needs = "day:$start|day:$end", actions = {
         Stepper2(stringResource(R.string.w_year_prev), stringResource(R.string.w_year_next), { go(-1) }, { go(1) })
     }, swipe = { go(-1) } to { go(1) }) {
         if (id != today.take(4)) Quiet(stringResource(R.string.w_year_current), { ui.swap("year/${today.take(4)}") })

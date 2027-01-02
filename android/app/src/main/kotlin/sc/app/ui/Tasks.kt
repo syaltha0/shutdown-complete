@@ -97,7 +97,7 @@ private val SORT = mapOf("due" to R.string.w_tkSorts_due, "priority" to R.string
     LaunchedEffect(Unit) { val old = iso(System.currentTimeMillis() - 30L * 86_400_000); if (doc.rows("trash").any { it.str("deletedAt").orEmpty() < old }) ui.repo.edit("inbox") { b -> b.with("trash" to b.rows("trash").filter { it.str("deletedAt").orEmpty() >= old }) } }
     val waiting = items.filter { isActive(it) && it.str("list") == null && it.str("due") == null && it.str("start") == null && !it.flag("waiting") && it.child("repeat") == null }
 
-    Screen(ui, name, if (view == "completed" || view == "trash") null else stringResource(R.string.open_n, items.count { inside(it) && isOpen(it) }), actions = {
+    Screen(ui, name, if (view == "completed" || view == "trash") null else stringResource(R.string.open_n, items.count { inside(it) && isOpen(it) }), bones = Bones.Rows, actions = {
         Tool(Icons.Search, stringResource(R.string.w_tkSearch), { searching = !searching; if (!searching) { query = ""; limit = null } })
         Menu(stringResource(R.string.w_tkTools), listOfNotNull(
             stringResource(if (matrix) R.string.w_tkLayout_list else R.string.w_tkLayout_matrix) to { matrix = !matrix; Look.keep("tasks", if (matrix) "matrix" else "list") },

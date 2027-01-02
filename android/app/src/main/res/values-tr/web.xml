@@ -862,7 +862,6 @@
     <string name="w_historySearch_kinds_note">Not</string>
     <string name="w_historySearch_kinds_routines">Rutinler</string>
     <string name="w_historySearch_kinds_task">Günün görevi</string>
-    <string name="w_historySearch_loading">Aranıyor…</string>
     <string name="w_historySearch_none">Sonuç yok. Başka bir kelime dene.</string>
     <string name="w_historySearch_placeholder">Geçmişte ara</string>
     <string name="w_historySearch_sub">Notlarında, planlarında, görevlerinde ve kartlarında ara.</string>
@@ -1447,7 +1446,6 @@
     <string name="w_routines_totalMinutes">%1$s dk</string>
     <string name="w_routines_totalTime">Toplam süre</string>
     <string name="w_sameAsLastWeek">geçen haftayla aynı</string>
-    <string name="w_save_loading">Yükleniyor…</string>
     <string name="w_schedImport_add">%1$s dersi haftalık programa ekle</string>
     <string name="w_schedImport_added">%1$s ders haftalık programa eklendi</string>
     <string name="w_schedImport_failed">Dosya okunamadı.</string>
@@ -1514,7 +1512,6 @@
     <string name="w_serverStatus_available">%1$s yayımlandı</string>
     <string name="w_serverStatus_backup">Yedekler</string>
     <string name="w_serverStatus_calendarFeeds">Takvim abonelikleri</string>
-    <string name="w_serverStatus_checking">Denetleniyor…</string>
     <string name="w_serverStatus_connections">Bağlantılar</string>
     <string name="w_serverStatus_dataFolder">Planlayıcı verileri (yedekler dâhil)</string>
     <string name="w_serverStatus_databaseFiles">Veritabanı</string>
