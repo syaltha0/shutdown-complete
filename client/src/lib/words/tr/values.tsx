@@ -39,6 +39,7 @@ export const values: typeof EnglishArea = {
     add: 'Ekle',
     remove: 'Sil',
     removed: (name) => `${name} silindi`,
+    order: 'Listedeki yeri',
     archive: 'Arşivle',
     restore: 'Arşivden çıkar',
     archived: (n) => `Arşiv (${n})`,

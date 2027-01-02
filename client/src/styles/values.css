@@ -50,21 +50,29 @@
 /* a value's own window */
 .vl-dialog .overlay-body { display: grid; gap: 18px; }
 .vl-dialog h2:focus { outline: none; }
-.vl-dialog .overlay-footer .vl-remove { margin-right: auto; color: var(--negative); }
+.vl-leave { display: flex; margin: 0 auto 0 -12px; }
+.vl-leave .btn { padding-inline: 12px; }
+.vl-dialog .vl-remove { color: var(--negative); }
 .vl-field { display: grid; gap: 6px; }
-.vl-field > span, .vl-history-head span:first-child { font-size: 14px; font-weight: 500; line-height: 20px; }
+.vl-field > span, .vl-order > span { font-size: 14px; font-weight: 500; line-height: 20px; }
 .vl-field .input { width: 100%; }
 .vl-field textarea { resize: vertical; }
-.vl-history { display: grid; gap: 8px; }
-.vl-history-head, .vl-history-ends { display: flex; justify-content: space-between; gap: 12px; }
-.vl-history-head .num { color: var(--muted); font-size: 14px; }
-.vl-history-ends { font-size: 13px; }
-.vl-history-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.vl-history { display: flex; align-items: center; gap: 24px; }
+.vl-history p { display: flex; flex-direction: column; margin: 0; color: var(--muted); font-size: 14px; line-height: 20px; }
+.vl-history p b { color: var(--text); font-size: 18px; font-weight: 500; line-height: 26px; }
+/* nothing marked yet: one line */
+.vl-history p:only-child { flex: 1; flex-direction: row; justify-content: space-between; }
+.vl-history p:only-child b { color: inherit; font-size: inherit; font-weight: 400; line-height: inherit; }
+.vl-history-ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; line-height: 18px; }
+.vl-history-grid { display: flex; gap: 4px; }
 .vl-history-grid > div { display: grid; gap: 4px; }
-.vl-history-grid i { height: 12px; border-radius: 3px; background: var(--raised); }
+.vl-history-grid i { width: 13px; height: 13px; border-radius: 3px; background: var(--raised); }
 .vl-history-grid i[data-on] { background: var(--hue); }
 .vl-history-grid i[data-later] { background: none; box-shadow: inset 0 0 0 1px var(--border); }
-.vl-order { display: flex; align-items: center; gap: 12px; }
+.vl-order { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vl-order .stepper > span { min-width: 64px; color: var(--muted); font-size: 14px; text-align: center; }
+.vl-order .stepper .btn { border-radius: var(--radius-control); }
+.vl-order .btn:first-child svg { transform: rotate(180deg); }
 /* on a phone: pick a day, then mark it down the list under the thumb */
 @media (max-width: 760px) {
   .vl-focus { padding: 16px; margin-bottom: 12px; }
