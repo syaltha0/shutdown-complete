@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { reducedMotion } from './theme';
 
 // Motion helpers shared by screens. Every one of them does nothing when the person asked for less motion
@@ -85,14 +85,14 @@ function play(el: HTMLElement, frames: Keyframe[], timing: KeyframeAnimationOpti
 export function useListMotion(ref: RefObject<HTMLElement | null>, keys: readonly string[] | undefined, order = '') {
   const previous = useRef<Set<string> | undefined>(undefined);
   const pending = useRef<{ boxes: Map<string, Box>; delay: number; exit: boolean } | undefined>(undefined);
-  const keyOrder = keys && JSON.stringify(keys);
+  const keyOrder = useMemo(() => keys && JSON.stringify(keys), [keys]);
+  const current = useMemo(() => keyOrder === undefined ? undefined : new Set<string>(JSON.parse(keyOrder)), [keyOrder]);
   const ghosts = useRef(new Map<string, HTMLElement>());
   const rows = (host: HTMLElement) => Array.from(host.querySelectorAll<HTMLElement>(`[${rowKey}]`))
     .filter(row => row.closest('.m-list') === host);
 
   useLayoutEffect(() => {
     const old = previous.current;
-    const current = keyOrder === undefined ? undefined : new Set<string>(JSON.parse(keyOrder));
     previous.current = current;
     const snapshot = pending.current;
     pending.current = undefined;
@@ -112,7 +112,7 @@ export function useListMotion(ref: RefObject<HTMLElement | null>, keys: readonly
       if (!old.has(key)) play(el, [{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: 'none' }],
         { duration: milliseconds('enter'), easing: EASE_OUT });
     }
-  }, [ref, keyOrder, order]);
+  }, [ref, current, order]);
 
   return (key?: string, complete = false) => {
     const host = ref.current;

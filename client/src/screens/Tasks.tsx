@@ -774,7 +774,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
                 searchInput.current?.focus();
               }}>{T.historySearch.clear}</button>}
             </div>
-            {!matrixNoMatch && <div className="tk-matrix" key={JSON.stringify([view, q])}>
+            {!matrixNoMatch && <div className="tk-matrix" key={view}>
               {TASK_QUADRANTS.map((quadrant) => {
                 const tasks = quadrants[quadrant];
                 const heading = `tk-matrix-${quadrant}`;
@@ -783,12 +783,12 @@ function InboxTasks({ view: asked }: { view?: string }) {
                     <h3 id={heading} tabIndex={-1}>{T.tkMatrix[quadrant]}</h3>
                     <span className="num muted">{tasks.length}</span>
                   </header>
-                  {tasks.length ? <TasksRows items={tasks} row={row} /> : <p className="empty">{T.tkMatrix.empty}</p>}
+                  {tasks.length ? <TasksRows items={tasks} row={row} query={q} /> : <p className="empty">{T.tkMatrix.empty}</p>}
                 </section>;
               })}
             </div>}
           </>) : <>
-          {shown.length > 0 && <TasksRows key={JSON.stringify([view, q])} items={shown} row={dayRow} />}
+          {shown.length > 0 && <TasksRows key={view} items={shown} row={dayRow} query={q} />}
           {firstTask && <FirstUse className="tk-first" title={T.firstUse.tasks.title} text={T.firstUse.tasks.hint}
             starters={T.firstUse.tasks.starters.map(([text, detail]) => ({ label: text, detail, onPick: () => { setDraft(text); addInput.current?.focus(); } }))}
             sample={<TasksSample />} />}
@@ -803,7 +803,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
               <button type="button" className="card-link quiet" onClick={clearDone}>{T.tkDeleteDone}</button>
             </div>
           )}
-          {showDone && doneHere.length > 0 && <TasksRows key={JSON.stringify([view, q, 'done'])} items={doneHere} row={row} />}
+          {showDone && doneHere.length > 0 && <TasksRows key={JSON.stringify([view, 'done'])} items={doneHere} row={row} query={q} />}
           </>}
           </div>
           {sel && (

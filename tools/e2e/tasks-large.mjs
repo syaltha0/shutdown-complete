@@ -34,6 +34,16 @@ try {
     assert.equal(await row(64).count(), 0);
 
     const star = row(63).locator('.tk-star');
+    const firstRow = await row(0).elementHandle();
+    await star.focus();
+    await row(64).waitFor({ state: 'attached' });
+    const search = page.locator('.tk-search input[type="search"]');
+    await search.fill('Task 0');
+    await row(64).waitFor({ state: 'detached' });
+    assert.ok(await firstRow.evaluate(node => node.isConnected));
+    await search.clear();
+    assert.equal(await rows.count(), mounted);
+    assert.ok(await firstRow.evaluate(node => node.isConnected));
     await star.focus();
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.closest('.tk-row')?.dataset.id), 'large-64');
