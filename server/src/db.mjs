@@ -143,6 +143,8 @@ export function openDb(file) {
     // Compare this compact snapshot before fetching any plans for task reminders.
     dayVersions: db.prepare("SELECT json_group_object(key, version ORDER BY key) AS versions FROM user_docs WHERE user_id = ? AND key >= 'day:' AND key < 'day;'"),
     docVersion: db.prepare('SELECT version FROM user_docs WHERE user_id = ? AND key = ?'),
+    docStamp: db.prepare("SELECT version || ' ' || updated_at AS stamp FROM user_docs WHERE user_id = ? AND key = ?"),
+    changes: db.prepare('SELECT total_changes() AS own, data_version AS others FROM pragma_data_version'),
     docRange: db.prepare('SELECT key, value, version, updated_at, fmt FROM user_docs WHERE user_id = ? AND key >= ? AND key <= ? ORDER BY key'),
     // Transfer one SQLite value instead of creating a JS object per row. Keep stored JSON quoted
     // so it is decoded by the same parser as a single document and can have arbitrary JSON depth.
@@ -452,6 +454,10 @@ export function openDb(file) {
       get: (u, key) => row(q.docGet.get(u, key)),
       dayVersions: (u) => q.dayVersions.get(u).versions,
       version: (u, key) => q.docVersion.get(u, key)?.version ?? 0,
+      // unlike the version alone, it also tells a deleted document from one made again under the same key
+      stamp: (u, key) => q.docStamp.get(u, key)?.stamp ?? null,
+      // moves with every write to the database, by this process or another: while it stands, nothing read before is stale
+      changes() { const { own, others } = q.changes.get(); return `${own} ${others}`; },
       range: (u, from, to) => q.docRange.all(u, from, to).map(row),
       rangeForResponse(u, from, to) {
         let batch;

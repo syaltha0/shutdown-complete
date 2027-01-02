@@ -139,6 +139,19 @@ function routinesDue(doc, date, minute, weekday, dayStart) {
 const reminds = (t) => !!t && typeof t === 'object' && !t.done && !t.cancelled && !t.someday && Number.isFinite(t.remind) && t.remind >= 0
   && typeof t.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.due) && typeof t.dueTime === 'string' && TIME.test(t.dueTime);
 
+// The same few tasks around today are asked about every minute and for every device, and when one is due never changes.
+const dueTimes = new Map();
+function dueAt(due, dueTime, timeZone) {
+  const key = `${due}T${dueTime} ${timeZone}`;
+  let at = dueTimes.get(key);
+  if (at === undefined) {
+    at = zonedToUtc({ y: +due.slice(0, 4), mo: +due.slice(5, 7), d: +due.slice(8), h: +dueTime.slice(0, 2), mi: +dueTime.slice(3) }, timeZone);
+    if (dueTimes.size >= 5000) dueTimes.clear();
+    dueTimes.set(key, at);
+  }
+  return at;
+}
+
 /** Tasks whose reminder time has come and that are not due longer ago than a quarter of an hour (pure; unit tested). A
  *  repeating task of the lists that is also on the day is reminded of once, as the day has it. */
 export function tasksDue(listed, planned, at, timeZone) {
@@ -150,7 +163,7 @@ export function tasksDue(listed, planned, at, timeZone) {
     // local date is within a day of UTC, and a reminder has at most one day to be delivered.
     const estimate = Date.parse(`${t.due}T${t.dueTime}:00Z`) - t.remind * 60000;
     if (estimate > at + 86400_000 || estimate < at - 2 * 86400_000 - LATE) return false;
-    const due = zonedToUtc({ y: +t.due.slice(0, 4), mo: +t.due.slice(5, 7), d: +t.due.slice(8), h: +t.dueTime.slice(0, 2), mi: +t.dueTime.slice(3) }, timeZone);
+    const due = dueAt(t.due, t.dueTime, timeZone);
     const first = due - t.remind * 60_000;
     // what was sent is remembered for two days, so one set a week ahead has its say on its own day only
     return at >= first && at < Math.min(due + LATE, first + 86400_000 + LATE);
@@ -202,7 +215,29 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
     return results.every(Boolean) ? null : 'push-failed';
   }
 
-  const dayDoc = (user, date) => db.docs.get(user, `day:${date}`)?.value;
+  // The minute check asks for the same few documents for every device and every kind of reminder. Each is parsed again
+  // only when it has changed; what a whole minute did not ask for is let go. The values are shared: never change one.
+  const parsed = new Map();   // user -> key -> { stamp, value, used }
+  let round = 0;
+  function docOf(user, key) {
+    const stamp = db.docs.stamp(user, key);
+    if (stamp == null) { parsed.get(user)?.delete(key); return undefined; }
+    let own = parsed.get(user);
+    if (!own) parsed.set(user, own = new Map());
+    let entry = own.get(key);
+    if (entry?.stamp !== stamp) own.set(key, entry = { stamp, value: db.docs.get(user, key)?.value });
+    entry.used = round;
+    return entry.value;
+  }
+  function forget() {
+    for (const [user, own] of parsed) {
+      for (const [key, entry] of own) if (entry.used < round) own.delete(key);
+      if (!own.size) parsed.delete(user);
+    }
+    round++;
+  }
+
+  const dayDoc = (user, date) => docOf(user, `day:${date}`);
   /** Today with the blocks of the weekly schedule, which the day itself gets only when it is opened. */
   const blocksOf = (user, settings, date, today = date) => plannedDay(dayDoc(user, date), date, settings, today)?.columns?.at(-1)?.blocks ?? [];
 
@@ -227,9 +262,12 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
   const reminders = new Map();
   function remindersOf(user) {
     const previous = reminders.get(user);
+    // the day versions are a walk over every day there is: the next device of the same minute does without it
+    const changes = db.docs.changes();
+    if (previous?.changes === changes) return previous;
     const version = db.docs.version(user, 'inbox');
     const days = db.docs.dayVersions(user);
-    if (previous?.version === version && previous.days === days) return previous;
+    if (previous?.version === version && previous.days === days) { previous.changes = changes; return previous; }
     const docs = new Map();
     const planned = [];
     function read(key, version, field) {
@@ -252,7 +290,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
     for (const [key, version] of Object.entries(JSON.parse(days))) {
       for (const t of read(key, version, 'tasks')) planned.push(t);
     }
-    const current = { version, days, docs, listed, planned };
+    const current = { changes, version, days, docs, listed, planned };
     reminders.set(user, current);
     return current;
   }
@@ -269,7 +307,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
     if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
     const day = dayDoc(user, date);
     if (type === 'block') {
-      const b = (plannedDay(day, date, db.docs.get(user, 'settings')?.value, date)?.columns?.at(-1)?.blocks ?? []).find((x) => x.id === id);
+      const b = (plannedDay(day, date, docOf(user, 'settings'), date)?.columns?.at(-1)?.blocks ?? []).find((x) => x.id === id);
       return b ? { name: String(b.label ?? ''), start: b.start, end: b.end } : null;
     }
     const t = type === 'task' ? [...(day?.tasks ?? []), ...(db.docs.get(user, 'inbox')?.value?.items ?? [])].find((x) => x?.id === id) : null;
@@ -296,10 +334,10 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
     const day = dayDoc(sub.user_id, local.date);
     if (n.morning && local.minute < 1440 && due(n.morningAt, true)) {
       const count = blocksOf(sub.user_id, settings, local.date).length;
-      const tasks = settings.notify?.morningTasks === false ? [] : [...(db.docs.get(sub.user_id, 'inbox')?.value?.items ?? []), ...(day?.tasks ?? [])];
+      const tasks = settings.notify?.morningTasks === false ? [] : [...(docOf(sub.user_id, 'inbox')?.items ?? []), ...(day?.tasks ?? [])];
       const dueTasks = new Set(tasks.filter(t => !t.done && !t.cancelled && !t.someday && t.due === local.date).map(t => t.plannedRepeat?.id ?? t.id)).size;
       // bills due today that still need paying by hand, when the Bills part is on (it is off unless turned on)
-      const bills = settings.features?.bills === true ? billsToPay(db.docs.get(sub.user_id, 'bills')?.value?.items, local.date) : 0;
+      const bills = settings.features?.bills === true ? billsToPay(docOf(sub.user_id, 'bills')?.items, local.date) : 0;
       await deliver(sub, `morning:${local.date}`, { type: 'morning', ...(count > 0 ? { n: Math.min(count, 99) } : {}), ...(dueTasks > 0 ? { tasks: dueTasks } : {}), ...(bills > 0 ? { bills: Math.min(bills, 99) } : {}) }, 1800, at);
     }
     if (n.evening && due(n.eveningAt) && !day?.shutdown?.done) await deliver(sub, `evening:${local.date}`, { type: 'evening', ...(local.minute >= 1440 ? { day: local.date } : {}) }, 1800, at);
@@ -316,7 +354,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
   /** Routines with a suggested time: one push per time when their feature is on (only the count leaves the server). */
   async function routines(sub, settings, local, at) {
     if (settings?.features?.routines !== true) return;
-    const due = routinesDue(db.docs.get(sub.user_id, 'routines')?.value, local.date, local.minute, (local.weekday + 6) % 7, dayStartOf(settings));
+    const due = routinesDue(docOf(sub.user_id, 'routines'), local.date, local.minute, (local.weekday + 6) % 7, dayStartOf(settings));
     const groups = new Map();
     for (const r of due) groups.set(r.time, (groups.get(r.time) ?? 0) + 1);
     for (const [time, count] of groups) await deliver(sub, `routine:${local.date}:${time}`, { type: 'routine', n: Math.min(count, 99) }, 1800, at);
@@ -324,7 +362,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
 
   async function check(sub, at) {
     try {
-      const settings = db.docs.get(sub.user_id, 'settings')?.value;
+      const settings = docOf(sub.user_id, 'settings');
       if (inQuietHours(settings, at, sub.timezone)) return;
       const local = planningLocal(at, sub.timezone, settings);
       // the day is closed and the person chose quiet: until the next planning day begins, only a running focus or break may speak
@@ -340,7 +378,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
 
   /** The focus announcements waiting for this account: what, and when each goes out (arms the timer; the tests read it). */
   function pending(user, at = clock()) {
-    const settings = db.docs.get(user, 'settings')?.value, out = [];
+    const settings = docOf(user, 'settings'), out = [];
     for (const sub of db.push.forUser(user)) {
       try { for (const p of plansFor(sub, settings, planningLocal(at, sub.timezone, settings))) if (p.at > at - LATE) out.push({ ...p, endpoint: sub.endpoint }); } catch { /* ignore */ }
     }
@@ -372,6 +410,7 @@ export function pushService(db, { subject = process.env.VAPID_SUBJECT || 'mailto
       for (const sub of db.push.all()) { users.add(sub.user_id); await check(sub, now.getTime()); }
       for (const u of reminders.keys()) if (!users.has(u)) reminders.delete(u);
       for (const u of users) arm(u, now.getTime());
+      forget();
     } finally { running = false; }
   }
   return { publicKey: keys.publicKey, test, about, tick, refresh, pending, start() { const t = setInterval(() => void tick(), 60000); t.unref(); void tick(); return t; } };

@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { pushService, tasksDue } from '../src/push.mjs';
 import { openDb } from '../src/db.mjs';
 import { fakeSubscription } from '../../tools/lib/push-receive.mjs';
@@ -117,4 +121,52 @@ test('an announced repeat does not ring again when copied to a plan', async () =
   s.put('day:2026-12-30', withTasks(task('copy', { plannedRepeat: { id: 'list', due: '2026-12-29', doneCount: 0 } })));
   await s.tick('14:16');
   assert.deepEqual(s.log, [{ type: 'task', id: 'list', day: '2026-12-29' }]);
+});
+
+test('a reminder follows a document edited, made again or written by another process between two minutes', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sc-push-')), file = join(dir, 'a.db');
+  const db = openDb(file), other = openDb(file);
+  try {
+    const user = db.users.create({ email: 'a@example.org', name: 'A', password: 'x' }).id;
+    const log = [];
+    for (let i = 0; i < 2; i++) {
+      const sub = fakeSubscription(); sub.timeZone = TZ; db.push.put(user, sub.json());
+      sub.log = []; log.push(sub);
+    }
+    const svc = pushService(db, { timers: false, send: async (url, init) => { const s = log.find((x) => x.endpoint === url); s.log.push(JSON.parse(s.open(init.body))); return new Response(null, { status: 201 }); } });
+    const tick = (hm) => svc.tick(new Date(at(hm)));
+    const plan = (start, ...tasks) => ({ columns: [{ from: null, closedAt: null, blocks: [{ id: 'b', start, end: start + 30, label: 'B', kind: 'deep' }] }], tasks, shutdown: { done: false } });
+    const write = (to, key, value) => assert.ok(!to.docs.put(user, key, value, to.docs.version(user, key)).conflict);
+    const key = 'day:2026-12-29';
+    write(db, 'settings', { reminders: { before: 0 } });
+    write(db, key, plan(900));
+    await tick('14:00');
+    assert.deepEqual(log.map((s) => s.log.length), [0, 0]);
+
+    // another connection moves the block and adds a task
+    write(other, key, plan(841, task('x', { dueTime: '14:02', remind: 0 })));
+    await tick('14:01');
+    await tick('14:02');
+    for (const s of log) assert.deepEqual(s.log.splice(0).map((p) => [p.type, p.id]), [['block', 'b'], ['task', 'x']]);
+
+    // reminders turned off and on again in the settings
+    write(db, key, plan(843));
+    write(db, 'settings', { reminders: {} });
+    await tick('14:03');
+    for (const s of log) assert.equal(s.log.length, 0);
+    write(other, 'settings', { reminders: { before: 0 } });
+    await tick('14:04');
+    for (const s of log) assert.deepEqual(s.log.splice(0).map((p) => p.type), ['block']);
+
+    // deleted and made again: the version starts over at one, the contents differ
+    const fresh = '2026-12-30';
+    write(db, `day:${fresh}`, plan(600));
+    assert.equal(svc.about(user, 'block', 'b', fresh).start, 600);
+    const raw = new DatabaseSync(file);
+    raw.prepare('DELETE FROM user_docs WHERE user_id = ? AND key = ?').run(user, `day:${fresh}`);
+    raw.close();
+    assert.equal(svc.about(user, 'block', 'b', fresh), null);
+    write(db, `day:${fresh}`, plan(660));
+    assert.equal(svc.about(user, 'block', 'b', fresh).start, 660);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
