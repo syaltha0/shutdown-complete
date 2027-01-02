@@ -36,14 +36,10 @@
 .vl-trend i { width: 4px; min-height: 2px; border-radius: 1px; background: var(--line-mid); }
 .vl-trend i:last-child { background: var(--text); }
 .vl-trend i[data-empty] { background: var(--border); }
-.vl-empty { padding: 12px 0 8px; }
-.vl-empty > p { max-width: 60ch; margin: 0 0 16px; font-size: 16px; line-height: 24px; }
-.vl-starters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--gap); }
-.vl-starters section { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 16px; padding: var(--card-pad); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
-.vl-starters p { margin: 0; color: var(--muted); line-height: 22px; }
 .vl-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-top: 16px; }
 .vl-foot p { margin: 0; font-size: 14px; }
 .vl-add { display: flex; flex: 0 1 460px; gap: 8px; }
+.fu-begin > .vl-add { flex: none; }
 .vl-add .input { flex: 1; min-width: 0; }
 /* values put away */
 .vl-archive { margin-top: 24px; border-top: 1px solid var(--border); }

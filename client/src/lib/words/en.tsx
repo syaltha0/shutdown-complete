@@ -7,6 +7,7 @@ import { calendars } from './en/calendars';
 import { countdown } from './en/countdown';
 import { day } from './en/day';
 import { exams } from './en/exams';
+import { firstUse } from './en/firstUse';
 import { focus } from './en/focus';
 import { grades } from './en/grades';
 import { habits } from './en/habits';
@@ -37,6 +38,7 @@ export const en = {
   ...countdown,
   ...day,
   ...exams,
+  ...firstUse,
   ...focus,
   ...grades,
   ...habits,

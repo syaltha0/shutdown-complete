@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Screens with nothing in them yet show ways to begin, each one click, beside an example of the screen in use.
 - The focus room shows the time of day.
 - The focus settings can turn the focus sounds off, on the web and in the Android app.
 - Android: reminders can be answered where they stand: done, in an hour, start focus,

@@ -111,9 +111,7 @@
 .habits-v2 .habit-add { margin: 0; }
 .habits-v2 .habit-add .input { flex: 1; min-width: 0; }
 .hv-empty { padding: 48px 24px 36px; max-width: 580px; }
-.hv-empty h2 { font-size: 28px; font-weight: 450; line-height: 1.3; margin: 0 0 12px; }
 .hv-empty p { color: var(--muted); line-height: 1.65; margin: 0 0 24px; }
-.hv-suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .habits-v2 > details { margin-top: 20px; }
 .hv-field { display: grid; gap: 6px; min-width: 0; font-size: 15px; }
 .hv-field > span { color: var(--muted); font-size: 13px; }
