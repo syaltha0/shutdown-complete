@@ -4,6 +4,7 @@ import { s } from '../plural';
 export const month = {
   // month
   monthLayout: {
+    goalDetails: 'Details', goalTools: 'Show if-then plans and checkpoint controls for all goals',
     label: 'Month layout', side: 'Side panel', bottom: 'Bottom strip', weeks: 'Week plan', focus: 'Weekly focus', plan: 'Plan week', details: 'Dates and notes', dates: 'Dates'
   },
   monthFinding: (goalsDone: number, goals: number, shutdowns: number, deep: string) =>

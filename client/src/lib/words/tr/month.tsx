@@ -3,6 +3,7 @@ import type { month as EnglishArea } from '../en/month';
 
 export const month: typeof EnglishArea = {
   monthLayout: {
+    goalDetails: 'Ayrıntılar', goalTools: 'Tüm hedeflerde koşullu plan ve ara not seçeneklerini göster',
     label: 'Ay düzeni', side: 'Yan panel', bottom: 'Alt şerit', weeks: 'Hafta planı', focus: 'Haftanın odağı', plan: 'Haftayı planla', details: 'Tarihler ve notlar', dates: 'Tarihler'
   },
   monthFinding: (goalsDone, goals, shutdowns, deep) =>

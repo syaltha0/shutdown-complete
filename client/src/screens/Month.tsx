@@ -36,6 +36,7 @@ export function Month({ id }: { id: string }) {
   const { value: month, update, status, error, retry } = useDoc<MonthDoc>(`month:${id}`, emptyMonth);
   const savedLayout = settings.views?.month?.layout;
   const layout = savedLayout === 'weeks' || savedLayout === 'bottom' ? savedLayout : 'side';
+  const [showGoalTools, setShowGoalTools] = useState(false);
   const [openPanel, setOpenPanel] = useState<PlanList | 'details'>();
   const weeks = monthWeeks(id);
   const first = weekDays(weeks[0])[0], last = weekDays(weeks[weeks.length - 1])[6];
@@ -88,7 +89,15 @@ export function Month({ id }: { id: string }) {
     <div key="panels" className="month-panels" id="month-panels" data-open={openPanel}>
       <PlanLists collapsible={layout === 'side'} planKey={mkey} doc={month} below={weekDocs}
         setItems={(list, items) => update((m) => ({ ...m, [list]: items }))}
-        goals={{ title: T.mustDeliverMonth, label: T.monthGoals, placeholder: T.addMonthGoal, aside: <MonthCarry id={id} />, line: (g, change) => {
+        goals={{ title: T.mustDeliverMonth, label: T.monthGoals, placeholder: T.addMonthGoal, aside: <>
+          {layout === 'side' && goals.some(g => !g.ifThen && !g.checkpoints?.length) && (
+            <button type="button" className="goal-tools-toggle" aria-pressed={showGoalTools}
+              title={T.monthLayout.goalTools} onClick={() => setShowGoalTools(shown => !shown)}>
+              {T.monthLayout.goalDetails}
+            </button>
+          )}
+          <MonthCarry id={id} />
+        </>, line: (g, change) => {
           const prog = progressFor(g);
           return <>
             {prog && (
@@ -100,7 +109,7 @@ export function Month({ id }: { id: string }) {
                 </div>
               </div>
             )}
-            <div className="goal-row-notes">
+            <div className="goal-row-notes" hidden={layout === 'side' && !showGoalTools && !g.ifThen && !g.checkpoints?.length}>
               <GoalIfThen value={g.ifThen} onSave={ifThen => change({ ifThen })} />
               <GoalCheckpoints goal={g} progress={prog} change={change} />
             </div>
