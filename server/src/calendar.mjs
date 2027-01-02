@@ -308,6 +308,17 @@ function eventLengthMs(ev, viewerTz) {
   return parseDuration(ev.duration) ?? 0;
 }
 
+// Most of a subscription can be years of past appointments. The query already
+// allows a day for the viewer's offset. Pad again for the event's own zones
+// (the start and end can use different ones) before doing any Intl conversions.
+function outsideWindow(ev, fromMs, toMs) {
+  const start = wallMs(ev.start.wall);
+  if (start > toMs + DAY) return true;
+  if (start >= fromMs - DAY) return false;
+  const end = ev.end ? wallMs(ev.end.wall) : start + (parseDuration(ev.duration) ?? 0);
+  return end < fromMs - DAY;
+}
+
 /**
  * The events between two dates (inclusive), in the viewer's zone, split by day:
  * { 'YYYY-MM-DD': [{ title, start, end, allDay }] } with start/end in minutes of that day. What one of `mine` (the
@@ -386,6 +397,11 @@ export function eventsBetween(feed, from, to, viewerTz, onInstance, mine = []) {
     // THISANDFUTURE overrides are applied via their master series (unless orphaned)
     if (ev.recurrenceRange === 'THISANDFUTURE' && ev.uid && masterUids.has(ev.uid)) continue;
     if (ev.cancelled || ev.free || !ev.start || (ev.recurrenceId && declined(ev))) continue;
+
+    // The preview callback observes starts outside the window too. Series and
+    // shifted occurrences need the full expansion below.
+    if (!onInstance && !ev.start.allDay && !ev.rrule && !ev.rdates && !futureOverrides.has(ev.uid)
+        && outsideWindow(ev, fromMs, toMs)) continue;
 
     const masterTz = ev.start.allDay ? null : ev.start.tz || viewerTz;
     const baseLengthMs = eventLengthMs(ev, viewerTz);

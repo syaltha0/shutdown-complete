@@ -260,3 +260,24 @@ test('the partial first week counts only weekdays on or after the original start
   assert.deepEqual(Object.keys(days), ['1970-03-09', '1970-03-11']);
   assert.equal(days['1970-03-11'][0].start, 540);
 });
+
+test('a narrow calendar query keeps long visits, date line crossings and moved dates', () => {
+  const events = feed(
+    ['UID:old', 'DTSTART:20210304T150000Z', 'DTEND:20210304T160000Z'],
+    ['UID:visit', 'DTSTART:20261201T100000Z', 'DTEND;TZID=America/New_York:20270102T100000'],
+    ['UID:long', 'DTSTART:20261201T100000Z', 'DURATION:P35D'],
+    ['UID:east', 'DTSTART;TZID=Pacific/Pago_Pago:20261230T234500', 'DURATION:PT10M'],
+    ['UID:west', 'DTSTART;TZID=Pacific/Kiritimati:20270103T001500', 'DURATION:PT10M'],
+    ['UID:extra', 'DTSTART:20250201T090000', 'RDATE:20270101T100000', 'DURATION:PT30M'],
+    ['UID:future', 'DTSTART:20340102T090000Z'],
+  );
+  const date = '2027-01-01';
+  for (const [zone, crossing] of [['Pacific/Kiritimati', 'east'], ['Pacific/Pago_Pago', 'west']]) {
+    const seen = [];
+    const full = eventsBetween(events, date, date, zone, ms => seen.push(ms));
+    assert.equal(seen.length, 8, 'preview observes out-of-window starts');
+    const day = eventsBetween(events, date, date, zone);
+    assert.deepEqual(day, full);
+    assert.deepEqual(day[date].map(x => x.uid).sort(), [crossing, 'long', 'visit', 'extra'].sort());
+  }
+});
