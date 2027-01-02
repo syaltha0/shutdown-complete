@@ -47,13 +47,26 @@ export function habitStats(h: MetricDef, dates: string[], get: (date: string) =>
  * Skipped and unplanned dates never receive a completion tone. */
 export function habitHeatmap(h: MetricDef, get: (date: string) => DayDoc | null | undefined, end: string, startDay: 1 | 0 | 6 = 1) {
   const start = shift(end, -(new Date(end + "T12:00:00Z").getUTCDay() - startDay + 7) % 7 - 51 * 7);
+  // Quotas always follow ISO weeks, even when a display column starts on Saturday or Sunday.
+  const levels = new Map<string, number>();
+  const levelFor = (date: string) => {
+    if (h.frequency?.mode !== 'weekly') return 4;
+    const first = monday(date);
+    let level = levels.get(first);
+    if (level === undefined) {
+      const dates = Array.from({length: 7}, (_, i) => shift(first, i));
+      level = Math.max(1, Math.ceil(habitStats(h, dates, get, end).rate * 4));
+      levels.set(first, level);
+    }
+    return level;
+  };
   return Array.from({ length: 364 }, (_, i) => {
-    const date = shift(start, i), state = !planned(h,date) ? 'unavailable' : habitState(h, get(date), date);
+    const date = shift(start, i), eligible = planned(h, date);
+    const doc = eligible ? get(date) : undefined;
+    const state = eligible ? habitState(h, doc, date) : 'unavailable';
     const week = Math.floor(i / 7), day = i % 7;
-    const fraction = h.frequency?.mode === 'weekly'
-      ? habitStats(h, Array.from({length: 7}, (_, j) => shift(monday(date), j)), get, end).rate : 1;
-    const level = date <= end && planned(h, date) && state === 'done' ? Math.max(1, Math.ceil(fraction * 4)) : 0;
-    const partial = h.kind === 'number' && date <= end && state === 'empty' && Number(get(date)?.metrics[h.id]) > 0;
+    const level = date <= end && state === 'done' ? levelFor(date) : 0;
+    const partial = h.kind === 'number' && date <= end && state === 'empty' && Number(doc?.metrics[h.id]) > 0;
     return { date, week, day, state, level, partial };
   });
 }

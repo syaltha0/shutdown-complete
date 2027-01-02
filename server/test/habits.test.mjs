@@ -69,3 +69,16 @@ test('since excludes past days from totals, streaks and heatmaps',()=>{
  const weekly={...fresh,frequency:{mode:'weekly',count:7}};
  assert.equal(habitStats(weekly,days,()=>doc(true),days.at(-1)).total,2);
 });
+
+test('weekly tones follow ISO weeks across display columns and skip weeks with no marks', () => {
+  const weekly = { ...h, frequency: { mode: 'weekly', count: 4 } };
+  for (const start of [0, 6, 1]) {
+    let reads = 0;
+    const marked = new Set(['2027-01-03', '2027-01-04', '2027-01-05']);
+    const cells = habitHeatmap(weekly, d => { reads++; return doc(marked.has(d)); }, '2027-01-05', start);
+    assert.deepEqual(cells.filter(c => c.level).map(c => [c.date, c.level]), [
+      ['2027-01-03', 1], ['2027-01-04', 2], ['2027-01-05', 2],
+    ]);
+    assert.ok(reads <= 364 + 2 * 7 * 3, 'only the two marked weeks need quota reads');
+  }
+});
