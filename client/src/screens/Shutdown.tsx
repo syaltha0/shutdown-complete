@@ -23,7 +23,7 @@ import { dayFocus } from '../lib/focus';
 import { duration } from '../lib/dates';
 import { useCalendar } from '../lib/calendar';
 import { finishForecast, forecastText } from '../lib/forecast';
-import { toggleValue, valueKept } from '../lib/values';
+import { activeValues, noteOf, toggleValue, valueKept, valueOfWeek } from '../lib/values';
 import '../styles/bills.css';
 import '../styles/values.css';
 
@@ -62,6 +62,7 @@ export function Shutdown({ date }: { date: string }) {
   const doneSteps = day ? steps.filter((s) => day.shutdown.steps[s.id]).length : 0;
   const now = today();
   const isToday = date === now;
+  const weekValue = valueOfWeek(settings, weekOf(date)), values = activeValues(settings).sort((a, b) => Number(b === weekValue) - Number(a === weekValue));
   const at = day?.shutdown.at ? new Date(day.shutdown.at) : null;
   const reviewDue = (t: Item) => !!t.waiting && !!t.review && t.review < now;
   const repeatedlyDeferred = (t: Item) => (t.deferCount ?? 0) >= 3;
@@ -207,9 +208,9 @@ export function Shutdown({ date }: { date: string }) {
                   </div>
                 ))}
               </div>
-              {featureOn(settings, 'values') && !!settings.values?.length && <section className="vl-today" aria-labelledby="vl-h">
+              {featureOn(settings, 'values') && values.length > 0 && <section className="vl-today" aria-labelledby="vl-h">
                 <header><h3 id="vl-h">{isToday ? T.values.today : T.values.thatDay}</h3><a className="card-link" href={`/values/${weekOf(date)}`} onClick={onLinkClick}>{T.values.open}</a></header>
-                <div>{settings.values.map((v) => <label key={v.id}><input type="checkbox" className="check" checked={valueKept(day, v.id)} onChange={() => update((d) => toggleValue(d, v.id))} /><span>{v.name}</span></label>)}</div>
+                <div>{values.map((v) => <label key={v.id} className={v === weekValue ? 'vl-first' : undefined}><input type="checkbox" className="check" checked={valueKept(day, v.id)} onChange={() => update((d) => toggleValue(d, v.id))} />{v === weekValue ? <span><b>{v.name}</b><small>{T.values.thisWeek}{noteOf(v, T.values) && ` · ${noteOf(v, T.values)}`}</small></span> : <span>{v.name}</span>}</label>)}</div>
               </section>}
               <div className="ritual-foot">
                 {day.shutdown.done ? (

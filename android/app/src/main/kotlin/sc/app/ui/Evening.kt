@@ -78,9 +78,14 @@ import java.time.LocalDate
                 TickRow(x.str("text").orEmpty(), on, { step(x.id, !on) })
                 if (x.id == "tomorrow") Tomorrow(ui, tomorrow)
             }
-            if (ui.on("values") && s.rows("values").isNotEmpty()) {
+            if (ui.on("values") && activeValues(s).isNotEmpty()) {
                 Text(stringResource(if (date == today) R.string.w_values_today else R.string.w_values_thatDay), Modifier.padding(top = 14.dp), style = MaterialTheme.typography.titleSmall)
-                s.rows("values").forEach { v -> TickRow(v.str("name").orEmpty(), v.id in day.strings("values"), { ui.repo.editDay(date) { toggleValue(it, v.id) } }, picks = true) }
+                // the week's own value first, with what it means
+                val own = valueOfWeek(s, weekOf(date, ui.weekStart), ui.weekStart, ui.thisWeek)?.id
+                activeValues(s).sortedBy { it.id != own }.forEach { v ->
+                    val meta = if (v.id == own) listOf(stringResource(R.string.w_values_thisWeek), noteOf(context, v)).filter { it.isNotEmpty() }.joinToString(" · ") else null
+                    key(v.id) { TickRow(v.str("name").orEmpty(), v.id in day.strings("values"), { ui.repo.editDay(date) { toggleValue(it, v.id) } }, meta = meta, picks = true) }
+                }
             }
             if (!closed) Primary(stringResource(R.string.w_scheduleShutdown), { if (ticked < steps.size) sure = true else close(true) }, Modifier.fillMaxWidth().padding(top = 14.dp))
         }

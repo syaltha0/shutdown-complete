@@ -38,6 +38,9 @@ try {
   assert.equal(await cell(waste, after).isDisabled(), true, 'the future is locked');
   await p.getByText('2 gün işaretli').waitFor({ state: 'attached' });
   const weekAddress = p.url();
+  // Monday to Thursday, two of them marked: half a bar, not two sevenths
+  const bars = p.locator('.vl-list li').first().locator('.vl-trend i');
+  assert.equal(await bars.last().evaluate(el => el.style.height), '50%', 'this week is measured by the days there have been'); assert.equal(await bars.first().getAttribute('data-empty'), 'true');
   const todayCell = cell(waste, t);
   await todayCell.focus();
   await p.keyboard.press('ArrowRight');
@@ -58,6 +61,7 @@ try {
   const dialog = p.locator('.vl-dialog'), button = name => dialog.getByRole('button', { name, exact: true });
   await p.locator('.vl-add input').fill('Dinledim'); await p.locator('.vl-add button').click();
   await until(names, [...starters, 'Dinledim']);
+  assert.equal(await p.locator('.vl-focus strong').textContent(), focus, 'a longer list leaves this week its value');
   await open('Dinledim'); await dialog.getByLabel('Değer', { exact: true }).fill('Sözünü kesmeden dinledim'); await dialog.getByLabel('Senin için anlamı').fill('Karşımdaki bitirmeden konuşmadım'); await button('Kaydet').click();
   await until(async () => (await doc('settings')).values.at(-1).note, 'Karşımdaki bitirmeden konuşmadım', 'what it means is kept');
   await p.locator('.vl-name').filter({ hasText: 'Karşımdaki bitirmeden konuşmadım' }).waitFor();
@@ -66,6 +70,20 @@ try {
   await p.getByRole('button', { name: 'Geri al' }).click(); await until(async () => (await names())[0], 'İsraf etmedim', 'undo puts it back in place');
   assert.equal(await p.locator('.vl-cell[aria-pressed=true]').count(), 2, 'with its marks');
   console.log('PASS values: weekly turn, add, rename, meaning, move, delete and undo');
+
+  // archived: out of the list with its marks kept, and back in its place
+  const order = await names();
+  await open(focus); await button('Arşivle').click();
+  await p.locator('.vl-list .vl-name').filter({ hasText: focus }).waitFor({ state: 'detached' });
+  assert.notEqual(await p.locator('.vl-focus strong').textContent(), focus, 'the week goes to the next one');
+  await p.getByRole('button', { name: 'Geri al' }).click(); await p.locator('.vl-focus strong').filter({ hasText: focus }).waitFor();
+  await open('İsraf etmedim'); await button('Arşivle').click(); await p.locator('.vl-archive summary').click();
+  await p.locator('.vl-archive .vl-name').click(); assert.equal(await dialog.locator('i[data-on]').count(), 2, 'its history stays');
+  assert.equal(await button('Arşivle').count(), 0); await button('Vazgeç').click();
+  await p.screenshot({ path: `${shots}/archive-1440.png`, fullPage: true });
+  await p.getByRole('button', { name: 'Arşivden çıkar' }).click(); await p.locator('.vl-archive').waitFor({ state: 'detached' });
+  assert.deepEqual(await names(), order); assert.equal(await p.locator('.vl-cell[aria-pressed=true]').count(), 2);
+  console.log('PASS values: archive, undo, restore');
 
   // Franklin's virtues carry his words until the owner writes their own, or none
   const own = (await doc('settings')).values, all = await doc('settings');
@@ -91,8 +109,26 @@ try {
   }
   await p.setViewportSize({ width: 1440, height: 900 });
   const d = await doc('day:' + t); await api.put('day:' + t, { ...d, metrics: { ...d.metrics, deep: 1.5 } });
+  for (const [w, h] of [[390, 844], [1440, 900]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.goto(s.url + '/day'); await p.locator('.vl-line').filter({ hasText: focus }).waitFor();
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the day fits at ' + w);
+    if (w === 390) for (const width of [390, 360]) {
+      await p.setViewportSize({ width, height: h });
+      const tops = await p.locator('.day-title .title-actions').evaluate(el => [...el.querySelectorAll('.btn')].filter(x => x.offsetParent).map(x => Math.round(x.getBoundingClientRect().top + x.offsetHeight / 2)));
+      assert.ok(tops.length >= 5 && Math.max(...tops) - Math.min(...tops) <= 2, `the day's actions are on one row at ${width}: ${tops}`);
+    }
+    await p.screenshot({ path: `${shots}/day-${w}.png` });
+  }
+  for (const [w, h] of [[390, 844], [1440, 900]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.goto(s.url + '/review/2026-W48'); await p.locator('.wr-value').filter({ hasText: '0 gün işaretli' }).waitFor(); await p.locator('.wr-stats').waitFor();
+    assert.ok((await p.locator('.wr-value').innerText()).includes(focus)); assert.ok((await p.locator('.wr-value').innerText()).includes('Gelecek hafta: '));
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the review fits at ' + w);
+    await p.screenshot({ path: `${shots}/review-${w}.png` });
+  }
+  await p.goto(s.url + '/day/' + before); await p.locator('.day-title').waitFor(); assert.equal(await p.locator('.vl-line').count(), 0, 'only on today');
   await p.goto(s.url + '/shutdown'); const list = p.locator('.vl-today'); await list.waitFor();
   assert.equal(await list.locator('input:checked').count(), 1, 'the shutdown shows today');
+  assert.ok((await list.locator('label').first().innerText()).startsWith(focus), 'the week’s value comes first');
   assert.ok((await p.locator('.shutdown-summary').innerText()).includes('1,5'), 'amounts are written the Turkish way');
   await list.getByLabel('Ahlaklı davrandım').click();
   await until(async () => (await doc('day:' + t)).values, [waste.id, moral.id], 'and marks it');

@@ -14,7 +14,7 @@ import { MenuButton } from '../components/SettingRow';
 import { useSettings } from '../App';
 import { Checklist } from '../components/Checklist';
 import { DocNotice, SaveStamp, ScreenLoading } from '../components/Common';
-import { IconCalendar, IconLeft, IconPrint, IconRight, IconTemplate } from '../components/Icons';
+import { IconCalendar, IconLeft, IconMore, IconPrint, IconRight, IconTemplate } from '../components/Icons';
 import { addDays, duration, gridHours, numericDate, longDate, nowMinutes, shortDate, today, displayWeekOf as weekOf } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import {
@@ -41,6 +41,7 @@ import { Segmented } from '../components/Segmented';
 import { eventUid, refreshCalendars, useCalendar, useHasCalendars, type CalEvent } from '../lib/calendar';
 import { DRIFT_SPAN, driftOf } from '../lib/drift';
 import { offerUndo } from '../lib/undo';
+import { noteOf, valueOfWeek } from '../lib/values';
 import { TaskMeta } from '../components/TaskMeta';
 import { FromLists, InboxPicker, toDay } from './DayTaskLists';
 import { CardChip, PartOf, whereOf } from '../components/Links';
@@ -147,15 +148,10 @@ export function Day({ date }: { date: string }) {
     block?.scrollIntoView({ block: 'center', inline: 'nearest' });
   }
 
-  const head = (
-    <div key="day-title" className="title-row day-title">
-      <div>
-        <h1>{title}</h1><time className="meta" dateTime={date}>{numericDate(date)}</time>
-        <p className="sub">{day ? <Finding day={day} isToday={isToday} past={date < t} onJump={jumpToCurrentBlock} /> : ' '}</p>
-      </div>
-      <div className="title-actions"><span className="day-view"><CalendarView view="day" date={date} /></span>
-        <SaveStamp status={status} />
-        <MenuButton label={T.dayOptions} title={T.dayOptions} disabled={!day} items={[
+  const weekValue = isToday && featureOn(settings, 'values') ? valueOfWeek(settings, weekId) : undefined;
+
+  // on a phone ⋯ at the end, so that the actions stay on one row
+  const dayMenu = <MenuButton label={T.dayOptions} title={T.dayOptions} icon={phone ? <IconMore /> : undefined} disabled={!day} items={[
           { key: 'hours', label: settings.wholeDay ? T.showWorkHours : T.showWholeDay,
             onSelect: () => update(d => ({ ...d, wholeDay: !settings.wholeDay })) },
           ...(day?.wholeDay == null ? [] : [{ key: 'default-hours', label: T.resetDayHours,
@@ -163,7 +159,18 @@ export function Day({ date }: { date: string }) {
           { key: 'day-off', separator: true, label: (settings.exceptions ?? []).some(e => e.from <= date && date <= e.to) ? T.dayOff.remove : T.dayOff.make, onSelect: () => updateSettings(s => {
           const matches = (s.exceptions ?? []).filter(e => e.from <= date && date <= e.to);
           return { ...s, exceptions: matches.length ? (s.exceptions ?? []).flatMap(e => !matches.includes(e) ? [e] : [...(e.from < date ? [{ ...e, to: addDays(date, -1) }] : []), ...(date < e.to ? [{ ...e, id: uid(), from: addDays(date, 1) }] : [])]) : [...(s.exceptions ?? []), { id: uid(), from: date, to: date, label: '', applies: 'all' }] };
-        }) }]} />
+        }) }]} />;
+
+  const head = (
+    <div key="day-title" className="title-row day-title">
+      <div>
+        <h1>{title}</h1><time className="meta" dateTime={date}>{numericDate(date)}</time>
+        <p className="sub">{day ? <Finding day={day} isToday={isToday} past={date < t} onJump={jumpToCurrentBlock} /> : ' '}</p>
+        {weekValue && <a className="vl-line" href={`/values/${weekId}`} onClick={onLinkClick}><span>{T.values.thisWeek}: </span><b>{weekValue.name}</b>{noteOf(weekValue, T.values) && <span> · {noteOf(weekValue, T.values)}</span>}</a>}
+      </div>
+      <div className="title-actions"><span className="day-view"><CalendarView view="day" date={date} /></span>
+        <SaveStamp status={status} />
+        {!phone && dayMenu}
         <div className="stepper">
           <a className="btn icon" href={`/day/${addDays(date, -1)}`} onClick={onLinkClick} aria-label={T.prevDay}><IconLeft /></a>
           <a className="btn" href={`/day/${t}`} onClick={onLinkClick} aria-disabled={isToday}>{T.todayBtn}</a>
@@ -171,6 +178,7 @@ export function Day({ date }: { date: string }) {
         </div>
         <button type="button" className="btn icon hide-phone" onClick={() => window.print()} aria-label={T.printTitle} title={T.printTitle}><IconPrint /></button>
         {day && <PlanActions day={day} onAdd={opener => addBlock(undefined, opener)} onRevise={openRevise} />}
+        {phone && dayMenu}
       </div>
     </div>
   );

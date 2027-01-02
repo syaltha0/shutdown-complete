@@ -520,11 +520,13 @@ export function readLegacyChoice<T extends string>(key: string, choices: readonl
 }
 
 /** `note` is what the value means to its owner; missing, one of Franklin's virtues shows his own words, and '' shows none */
-export interface ValueDef { id: string; name: string; note?: string }
+export interface ValueDef { id: string; name: string; note?: string; /** out of the list, its marks kept */ archived?: boolean }
 
 export interface Settings {
   /** the daily values, in the owner's order */
   values?: ValueDef[];
+  /** week id -> the value it looked at most closely, written down when the list changes (lib/values.ts) */
+  valueWeeks?: Record<string, string>;
   views?: PageViews;
   home?: HomeLayout;
   homeScratchpad?: string;

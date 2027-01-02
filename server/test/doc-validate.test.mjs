@@ -180,4 +180,8 @@ test('a value may say what it means, in words', () => {
   const value = { id: 'v', name: 'Order', note: 'Everything has its place' };
   assert.deepEqual(validateDocument('settings', { values: [value] }).value.values, [value]);
   assert.throws(() => validateDocument('settings', { values: [{ ...value, note: 3 }] }), withStatus(400));
+  const settings = { values: [{ ...value, archived: true }], valueWeeks: { '2026-W48': value.id } };
+  assert.deepEqual(validateDocument('settings', settings).value, { ...validateDocument('settings', {}).value, ...settings });
+  assert.throws(() => validateDocument('settings', { values: [{ ...value, archived: 1 }] }), withStatus(400));
+  assert.throws(() => validateDocument('settings', { valueWeeks: { '2026-W48': 1 } }), withStatus(400));
 });

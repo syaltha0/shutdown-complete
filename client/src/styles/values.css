@@ -31,10 +31,11 @@
 .vl-cell:focus[aria-pressed="true"] i { animation: vl-mark var(--t-move) var(--ease-spring); }
 @keyframes vl-mark { from { transform: scale(.5); } }
 :root[data-motion="reduce"] .vl-cell i { transition: none; animation: none !important; }
-/* a bar a week, this one last: how many of its days are marked */
+/* a bar a week, this one last: how many of its days so far are marked; a week without a mark is only a faint dot */
 .vl-trend { display: flex; align-items: flex-end; justify-self: end; gap: 3px; height: 28px; }
 .vl-trend i { width: 4px; min-height: 2px; border-radius: 1px; background: var(--line-mid); }
 .vl-trend i:last-child { background: var(--text); }
+.vl-trend i[data-empty] { background: var(--border); }
 .vl-empty { padding: 12px 0 8px; }
 .vl-empty > p { max-width: 60ch; margin: 0 0 16px; font-size: 16px; line-height: 24px; }
 .vl-starters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--gap); }
@@ -44,6 +45,12 @@
 .vl-foot p { margin: 0; font-size: 14px; }
 .vl-add { display: flex; flex: 0 1 460px; gap: 8px; }
 .vl-add .input { flex: 1; min-width: 0; }
+/* values put away */
+.vl-archive { margin-top: 24px; border-top: 1px solid var(--border); }
+.vl-archive summary { width: fit-content; padding: 12px 0; color: var(--muted); font-size: 15px; cursor: pointer; }
+.vl-archive ul { list-style: none; margin: 0; padding: 0; }
+.vl-archive li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
+.vl-archive .vl-name { flex: 1; }
 /* a value's own window */
 .vl-dialog .overlay-body { display: grid; gap: 18px; }
 .vl-dialog h2:focus { outline: none; }
@@ -80,10 +87,13 @@
   .vl-foot { align-items: stretch; flex-direction: column; }
   .vl-add { flex: none; }
 }
-/* the closing ritual's short version */
+/* the closing ritual's short version: the week's own value first, on a line of its own */
 .vl-today { margin-top: 20px; }
 .vl-today header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .vl-today h3 { margin: 0; font-size: 16px; font-weight: 500; }
 .vl-today > div { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .vl-today label { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; min-width: 0; cursor: pointer; }
 .vl-today label span { overflow-wrap: anywhere; }
+.vl-today label.vl-first { flex: 1 0 100%; }
+.vl-first b { font-weight: 500; }
+.vl-first small { display: block; color: var(--muted); font-size: 14px; line-height: 19px; }

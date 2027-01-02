@@ -328,6 +328,7 @@ dialog.focus-room {
 @media (max-width: 860px) {
   .day-title .title-actions { flex-wrap: wrap; align-items: center; }
   .day-title .day-view, .day-title .stamp { display: none; }
+  .day-title .set-menu .btn.icon { background: var(--surface); }
   .day-actions-toggle { display: flex; list-style: none; }
   .day-actions-toggle::-webkit-details-marker { display: none; }
   .day-actions-menu::details-content { content-visibility: hidden; }
