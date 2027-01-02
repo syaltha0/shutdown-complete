@@ -42,3 +42,28 @@ test('time limits are inclusive, combine with words, and do not count a missing 
   assert(!taskSearch('sunday', 'none')(task));
   assert(taskSearch('')(task));
 });
+
+test('cached searches reflect edits, deletions and other tasks with the same id', () => {
+  const item = structuredClone(task);
+  const original = taskSearch('rent bank home balance');
+  assert.ok(original(item));
+  item.text = 'İş planı';
+  item.notes = 'Çarşamba';
+  item.tags[0] = 'Sağlık';
+  item.steps[0].text = 'Görüşme';
+  assert.ok(!original(item));
+  assert.ok(original(task));
+  const updated = taskSearch('is carsamba saglik gorusme');
+  assert.ok(updated(item));
+  item.steps[0].text = 'Call';
+  assert.ok(!updated(item));
+  assert.ok(taskMatches(item, 'call'));
+  item.tags[0] = 'work';
+  assert.ok(!taskMatches(item, 'saglik'));
+  item.tags.push('new');
+  assert.ok(taskMatches(item, 'new'));
+  item.steps.length = 0;
+  delete item.notes;
+  assert.ok(!taskMatches(item, 'call'));
+  assert.ok(!taskMatches(item, 'carsamba'));
+});
