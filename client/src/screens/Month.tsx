@@ -237,23 +237,20 @@ export function Month({ id }: { id: string }) {
                   const dayOffs = (settings.exceptions ?? []).filter((e, i, all) => e.from <= d && d <= e.to &&
                     all.findIndex(x => x.from === e.from && x.to === e.to && x.label === e.label && JSON.stringify(x.applies) === JSON.stringify(e.applies)) === i);
                   return (
-                    <a key={d} href={`/day/${d}`} onClick={e => { if (!selecting) { onLinkClick(e); return; } e.preventDefault(); exceptionTrigger.current = e.currentTarget; const r = e.currentTarget.getBoundingClientRect(); setOffPop({ left: r.left, top: r.bottom }); if (!anchor) { setAnchor(d); setSelection({ from: d, to: d }); } else { setSelection({ from: anchor < d ? anchor : d, to: anchor > d ? anchor : d }); setAnchor(undefined); } }}
+                    <a key={d} title={[...dayOffs.map(e => e.label || T.dayOff.title), ...remember.map(r => r.text)].join('\n') || undefined}
+                      href={`/day/${d}`} onClick={e => { if (!selecting) { onLinkClick(e); return; } e.preventDefault(); exceptionTrigger.current = e.currentTarget; const r = e.currentTarget.getBoundingClientRect(); setOffPop({ left: r.left, top: r.bottom }); if (!anchor) { setAnchor(d); setSelection({ from: d, to: d }); } else { setSelection({ from: anchor < d ? anchor : d, to: anchor > d ? anchor : d }); setAnchor(undefined); } }}
                       className={`cal-day${weekdayIndex(d) >= 5 ? ' weekend' : ''}${inMonth ? '' : ' out'}${d === t ? ' is-today' : ''}${selecting && selection && selection.from <= d && d <= selection.to ? ' day-off-selected' : ''}`}>
                       <span className="cal-day-meta">
                         <span className="dn num" aria-hidden="true">{Number(d.slice(8))}</span>
                         <span className="sr-only">{longDate(d)}{remember.length > 0 && `, ${T.monthReminderCount(remember.length)}`}</span>
-                        {remember.length > 0 && <span className="cal-reminder-dot" aria-hidden="true" />}
+                        {(remember.length > 0 || dayOffs.length > 0) && <span className="cal-reminder-dot" aria-hidden="true" />}
                         {typeof deep === 'number' && <span className="dv num">{amount(deep, settings.metrics.find((m) => m.id === 'deep')?.unit)}</span>}
                       </span>
                       {doc?.shutdown.done && <span className="shut" title={T.legendShutdown} />}
-                      <span className="cal-day-chips">
-                        <span className="cal-chips">
-                          {dayOffs.map(e => <span className="rem day-off-mark" key={e.id} title={e.label || T.dayOff.title}>{e.label || T.dayOff.title}</span>)}
-                        </span>
-                        <span className="cal-chips">
-                          {remember.slice(0, 2).map((r) => <span key={r.id} className="rem" title={r.text}>{r.text}</span>)}
-                          {remember.length > 2 && <span className="rem" title={remember.slice(2).map((r) => r.text).join(", ")}>{T.monthDatesMore(remember.length - 2)}</span>}
-                        </span>
+                      <span className="cal-chips">
+                        {dayOffs.map(e => <span className="rem day-off-mark" key={e.id} title={e.label || T.dayOff.title}>{e.label || T.dayOff.title}</span>)}
+                        {remember.slice(0, 2).map((r) => <span key={r.id} className="rem" title={r.text}>{r.text}</span>)}
+                        {remember.length > 2 && <span className="rem" title={remember.slice(2).map((r) => r.text).join(", ")}>{T.monthDatesMore(remember.length - 2)}</span>}
                       </span>
                       {habits.length > 0 && doc && (
                         <span className="hb" aria-label={`${T.legendHabits}: ${done}/${habits.length}`}>

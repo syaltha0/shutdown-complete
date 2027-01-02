@@ -142,7 +142,7 @@
 .month-layout .cal-row.head { flex: 0 0 32px; min-height: 32px; }
 .month-layout .cal-day .rem { white-space: nowrap; flex-shrink: 0; }
 .month-layout .date-row > span { overflow-wrap: anywhere; min-width: 0; }
-.month-layout :is(.cal-day-meta, .cal-day-chips, .cal-chips) { display: contents; }
+.month-layout :is(.cal-day-meta, .cal-chips) { display: contents; }
 @media (max-width: 860px) {
   .month-layout .cal-day-meta { display: flex; align-items: center; gap: 4px; }
 }
@@ -155,12 +155,10 @@
   .month-side .month-notes { flex: 1; }
   .month-side:empty { display: none; }
   .month-layout .cal-row.head { align-items: center; }
-  .month-layout .cal-row:not(.head) { min-height: 84px; }
   .month-layout .cal-day { min-height: 0; padding: 4px 8px 8px; gap: 2px; overflow: hidden; }
   .month-layout .cal-day-meta { display: flex; align-items: center; gap: 3px; min-height: 21px; padding-right: 10px; }
   .month-layout .cal-day .dn { flex: none; }
   .month-layout .cal-day .dv { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .month-layout .cal-chips:not(:empty) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .month-layout .cal-chips .rem { min-width: 0; padding-inline: 4px; }
   .month-layout .cal-day .hb { left: 8px; right: 8px; bottom: 4px; }
   .month-layout .cal-day .shut { top: 11px; right: 8px; width: 7px; height: 7px; }

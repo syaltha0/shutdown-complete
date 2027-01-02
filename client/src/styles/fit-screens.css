@@ -196,22 +196,114 @@
   [data-layout="weeks"] .month-panels:not([data-open="details"]) > .month-side { display: none; }
 }
 @media screen and (width > 860px) {
-  .grid.month-layout[data-layout="side"] { grid-template-columns: minmax(0, 1fr) clamp(286px, 26%, 440px); grid-template-rows: 1fr; }
-  [data-layout="side"] .month-panels { contain: size; overflow-y: auto; scrollbar-width: thin; }
-  .month-layout[data-layout="bottom"] .cal-row:not(.head) { min-height: 60px; }
-  [data-layout="bottom"] .month-panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); }
+  /* Give the calendar what remains after the actual title, notices and controls. */
+  .canvas:has(> .month-screen) { height: 100dvh; padding-block: clamp(10px, 2dvh, 20px); }
+  .canvas > .month-screen, .canvas .grid.month-layout, .month-layout .month-cal, .month-layout .cal {
+    flex: 1 1 0; min-height: 0;
+  }
+  .month-screen .title-row { margin-bottom: clamp(8px, 1.6dvh, 16px); }
+  .month-layout .month-cal > header { flex: none; }
+  .month-layout .cal { grid-auto-rows: minmax(0, 1fr); }
+  .month-layout .cal-row:not(.head) { min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .month-layout .cal-day-meta { flex: none; }
+  .month-layout .cal-day { container: month-day / size; }
+  .month-focus { overflow-y: auto; scrollbar-width: thin; }
+  .month-focus span { flex-shrink: 0; }
+  .month-panels { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .grid.month-layout[data-layout="side"] { grid-template-columns: minmax(0, 1fr) clamp(286px, 26%, 440px); grid-template-rows: minmax(0, 1fr); }
+  [data-layout="side"] .month-panels { display: flex; flex-direction: column; }
+  [data-layout="side"] .month-panels > * { flex: none; }
+  [data-layout="side"] .month-side:has(.notes-card) { flex: 1 0 auto; }
+  [data-layout="side"] .month-side > .panel { flex-shrink: 0; }
+  [data-layout="side"] .month-side .notes-card { flex: 1 0 auto; }
+  [data-layout="side"] #m-notes { height: 0; min-height: clamp(80px, 12dvh, 140px); }
+  .grid.month-layout[data-layout="bottom"] { grid-template-rows: minmax(0, 1fr) minmax(0, 27%); }
+  [data-layout="bottom"] .month-panels { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  [data-layout="bottom"] .month-panels > * { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  [data-layout="bottom"] .month-side > .panel { flex-shrink: 0; }
   [data-layout="bottom"] .notes-card > header { min-height: 47px; padding: 14px 16px 10px; }
   [data-layout="bottom"] .month-side #m-notes { height: 0; min-height: 80px; padding: 12px 16px; }
-  /* Leave the docked timer its own space below the month, including at the end of a long page. */
-  .canvas:has(> .month-screen):has(~ .mini-timer[data-v="bottom"]) { padding-bottom: 106px; }
+  .grid.month-layout[data-layout="weeks"] { grid-template-rows: auto minmax(0, 1fr); }
+  .grid.month-layout[data-layout="weeks"]:has(.month-panels[data-open]) { grid-template-rows: auto fit-content(25%) minmax(0, 1fr); }
   [data-layout="weeks"] .month-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+
+  /* Dock the timer beside the title controls, leaving the full height for all seven days. */
+  .app:has(.month-screen) { --month-clock: clamp(200px, 19vw, 300px); }
+  .app:has(.mini-timer[data-compact="true"]) { --month-clock: 44px; }
+  .app:has(.mini-timer[data-h="right"]) .month-screen .title-row { padding-right: calc(var(--month-clock) + 14px); }
+  .app:has(.mini-timer[data-h="left"]) .month-screen .title-row { padding-left: calc(var(--month-clock) + 14px); }
+  .app:has(.month-screen) .mini-timer:not([data-dragging="true"]) { top: clamp(10px, 2dvh, 20px); bottom: auto; }
+  .app:has(.month-screen) .mini-timer:not([data-dragging="true"], [data-open="true"]) { width: var(--month-clock); }
+  .app:has(.month-screen) .mini-timer .mt-row { order: -1; }
+  .app:has(.month-screen) .mini-timer .mt-body { border-bottom: 0; border-top: 1px solid var(--rule); }
+  .app:has(.month-screen) .mini-timer:not([data-open="true"]) .mt-phase-label { display: none; }
 }
-@media (width <= 1000px) {
+@media screen and (860px < width <= 1150px), screen and (width > 860px) and (height <= 730px) {
+  .month-screen .title-row { gap: 8px; }
+  .month-layout { --gap: 8px; }
+  .month-layout .month-cal > header { gap: 4px 10px; padding: 4px 10px; min-height: 44px; }
+  .month-layout .month-panels .panel:not(.flush) { padding: 10px; }
+  .month-layout .cal-day { padding-inline: 4px; }
+  .month-layout .cal-day.is-today .dn { margin-left: 0; }
+  .month-layout .month-focus { padding: 4px 6px; }
+}
+
+/* The day number takes 21px and each event line takes another 18px including the gap. */
+@container month-day (height < 93px) {
+  .month-layout .cal-chips .rem:nth-child(n+4) { display: none; }
+}
+@container month-day (height < 75px) {
+  .month-layout .cal-chips .rem:nth-child(n+3) { display: none; }
+}
+@container month-day (height < 57px) {
+  .month-layout .cal-chips .rem:nth-child(n+2) { display: none; }
+}
+@container month-day (height < 39px) {
+  .month-layout .cal-chips .rem { display: none; }
+  .month-layout .cal-reminder-dot { display: block; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+}
+@media (width <= 860px) {
   .month-layout[data-layout="weeks"] .cal-row { grid-template-columns: 28px repeat(7, minmax(0, 1fr)); }
   .month-focus-label { display: none; }
   .month-focus { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 10px; border: 0; border-top: 1px solid var(--rule); min-height: 44px; }
   .month-focus .muted { flex: none; }
 }
 @media screen and (width <= 860px) {
+  .app:has(.month-screen) { min-height: 0; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .app .canvas:has(> .month-screen) {
+    display: flex; flex-direction: column; height: calc(100dvh - 64px - env(safe-area-inset-bottom));
+    padding-block: 10px 14px; overflow-y: auto;
+  }
+  .app:has(.mini-timer[data-v="bottom"]) .canvas:has(> .month-screen) { padding-bottom: 94px; }
+  .month-screen { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; }
+  .app .month-screen .title-row { flex: none; margin-bottom: 8px; gap: 6px; }
+  .month-screen .title-actions { flex-wrap: wrap; }
+  .month-screen .month-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .month-screen .month-tabs .btn { padding-inline: 4px; }
+  .month-screen .month-cal { min-height: 0; overflow-y: auto; }
+  .month-screen .month-cal > header { flex: none; }
+  .month-layout .cal { min-height: min-content; }
+  .month-layout .cal-row.head { flex-basis: 26px; min-height: 26px; height: 26px; }
+  .month-screen .grid.month-layout[data-layout="weeks"] { grid-template-rows: auto minmax(0, 1fr); }
+  .month-screen .grid.month-layout[data-layout="weeks"]:has(.month-panels[data-open]) { grid-template-rows: auto auto minmax(0, 1fr); }
+  .grid.month-layout { flex: 1; min-height: 0; align-items: stretch; gap: 8px; grid-template-rows: minmax(0, 1fr) clamp(104px, 19dvh, 220px); }
+  .month-layout .month-panels { min-height: 0; overflow-y: auto; }
   .month-layout[data-layout="bottom"] .month-panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+  .month-layout[data-layout="weeks"] .month-panels { max-height: 20dvh; }
+  .month-layout .month-cal > header { min-height: 44px; padding: 4px 10px; gap: 4px 8px; justify-content: space-between; }
+  .month-layout .month-cal > header :is(h2, .legend) { display: none; }
+  .month-layout .cal-day { min-height: 44px; }
+  .month-layout .month-focus { min-height: 26px; padding: 2px 8px; }
+  .month-layout .cal-row:not(.head) { min-height: 45px; }
+  .month-layout[data-layout="weeks"] .cal-day, .month-layout[data-layout="weeks"] .wk { min-height: 34px; }
+  .month-layout[data-layout="weeks"] .cal-row:not(.head) { min-height: 61px; }
+  .month-layout .cal-row.head .wk { min-height: 0; }
+}
+
+@media screen and (width <= 520px) {
+  .month-screen .title-row { position: relative; }
+  .month-screen .title-row .sub { margin: 0; line-height: 18px; }
+  .app .month-screen .title-row h1 { display: flex; align-items: center; min-height: 40px; padding-right: 150px; font-size: clamp(18px, 5.5vw, 24px); }
+  .month-screen .title-row .stepper { position: absolute; right: 0; top: 0; }
+  .app .month-screen .title-row .btn:not(.icon) { padding-inline: 6px; }
 }
