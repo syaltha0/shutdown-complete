@@ -208,6 +208,8 @@ export const quarterMonths = (q: string) => {
 
 /** Validate route identifiers before dated screens can access documents. */
 export function canonicalDateId(section: string, id: string, now: string): string {
+ // a plan can be for a day, a month, a quarter or a year as well as for a week: its shape says which
+ if (section === 'plan') section = /^\d{4}-\d{2}-\d{2}$/.test(id) ? 'day' : /^\d{4}-\d{2}$/.test(id) ? 'month' : /^\d{4}-Q\d$/.test(id) ? 'quarter' : /^\d{4}$/.test(id) ? 'year' : 'week';
  const y = Number(id.slice(0,4)), validYear = y >= 1000 && y <= 9999;
  if (['day', 'agenda', 'shutdown'].includes(section)) {
   if (validYear && /^\d{4}-\d{2}-\d{2}$/.test(id)) {

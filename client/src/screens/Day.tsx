@@ -170,6 +170,7 @@ export function Day({ date }: { date: string }) {
           <a className="btn icon" href={`/day/${addDays(date, 1)}`} onClick={onLinkClick} aria-label={T.nextDay}><IconRight /></a>
         </div>
         <button type="button" className="btn icon hide-phone" onClick={() => window.print()} aria-label={T.printTitle} title={T.printTitle}><IconPrint /></button>
+        {day && date >= t && !day.shutdown.done && <a className="btn day-plan-link" href={`/plan/${date}`} onClick={onLinkClick}>{T.planFlow.day.start}</a>}
         {day && <PlanActions day={day} onAdd={opener => addBlock(undefined, opener)} onRevise={openRevise} />}
       </div>
     </div>

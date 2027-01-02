@@ -170,6 +170,7 @@ export function Year({ id }: { id: string }) {
             {Y.nextReview(shortDate.format(utcDate(review.date)))}</a>}
         </div>
         <SaveStamp status={status}/>
+        {id >= date.slice(0, 4) && <a className={`btn${value && !value.plannedAt ? ' primary' : ''}`} href={`/plan/${id}`} onClick={onLinkClick}>{value?.plannedAt ? T.weekPlan.replan : T.planFlow.year.start}</a>}
         <div className="stepper">
           <a className="btn icon" aria-label={Y.prev} href={`/year/${Number(id) - 1}`} onClick={onLinkClick}><IconLeft/></a>
           <a className="btn" href={`/year/${date.slice(0, 4)}`} onClick={onLinkClick}>{Y.current}</a>

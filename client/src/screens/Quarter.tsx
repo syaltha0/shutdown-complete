@@ -286,6 +286,7 @@ export function Quarter({ id }: { id: string }) {
           {qq === '1' && <CarryForward year={Number(yy)} defaultQuarter={id} />}
         </div>}
           <SaveStamp status={status} />
+          {id >= quarterOf(t) && <a className={`btn${q && !q.plannedAt ? ' primary' : ''}`} href={`/plan/${id}`} onClick={onLinkClick}>{q?.plannedAt ? T.weekPlan.replan : T.planFlow.quarter.start}</a>}
           <button type="button" className="q-jump btn ghost" onClick={() => {
             weeksHeading.current?.focus({ preventScroll: true });
             weeksHeading.current?.scrollIntoView({ block: 'start' });

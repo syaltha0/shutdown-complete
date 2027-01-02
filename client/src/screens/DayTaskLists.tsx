@@ -14,7 +14,7 @@ import { updateKey, useDoc } from '../lib/useDoc';
 /** What only the lists need: their order and shelf, the rule it comes back by, and its form in the apps they sync with. */
 const LISTS_ONLY = new Set(['id', 'pinned', 'sortOrder', 'someday', 'after', 'cancelled', 'repeat', 'doneCount', 'lastDone', 'doneAt', 'href', 'davRaw', 'davBase']);
 /** What a day gets of a task: all that is written on it, as a one-off leaves the lists. A repeating one stays there and the copy remembers which date it is. */
-const forDay = (t: Item): Item => {
+export const forDay = (t: Item): Item => {
   const own = Object.fromEntries(Object.entries(t).filter(([k, v]) => v !== undefined && !LISTS_ONLY.has(k) && !(t.repeat && (k === 'spent' || k === 'percent')))) as unknown as Item;
   return { ...own, id: uid(), done: false, ...(t.steps ? { steps: t.steps.map((s) => ({ id: s.id, text: s.text, done: !t.repeat && s.done })) } : {}),
     ...(t.repeat ? { plannedRepeat: { id: t.id, due: t.due, start: t.start, doneCount: t.doneCount ?? 0 } } : {}) };
@@ -40,7 +40,7 @@ export async function toDay(items: Item[], date: string, T?: import('../lib/word
   return ids;
 }
 
-const takeOut = (b: InboxDoc, ids: string[]): InboxDoc => ({
+export const takeOut = (b: InboxDoc, ids: string[]): InboxDoc => ({
   ...b,
   items: b.items.flatMap((x) => (!ids.includes(x.id) ? [x] : x.repeat ? [x] : [])),
 });

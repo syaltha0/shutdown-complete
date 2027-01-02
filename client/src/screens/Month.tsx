@@ -86,6 +86,7 @@ export function Month({ id }: { id: string }) {
         </div>
         <div className="title-actions"><CalendarView view="month" date={`${id}-01`} />
           <SaveStamp status={status} />
+          {id >= monthOf(t) && <a className={`btn${month && !month.plannedAt ? ' primary' : ''}`} href={`/plan/${id}`} onClick={onLinkClick}>{month?.plannedAt ? T.weekPlan.replan : T.planFlow.month.start}</a>}
           {featureOn(settings, 'exams') && <button type="button" className="btn" onClick={() => setExamOpen({ exam: null })}>{T.examPlan}</button>}
           <button type="button" className="btn icon hide-phone" onClick={() => window.print()} aria-label={T.printPage} title={T.printPage}><IconPrint /></button>
           <div className="stepper">

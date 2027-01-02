@@ -17,6 +17,7 @@ import { metrics } from './en/metrics';
 import { month } from './en/month';
 import { overview } from './en/overview';
 import { personalize } from './en/personalize';
+import { planFlow } from './en/planFlow';
 import { quarter } from './en/quarter';
 import { routines } from './en/routines';
 import { settings } from './en/settings';
@@ -47,6 +48,7 @@ export const en = {
   ...month,
   ...overview,
   ...personalize,
+  ...planFlow,
   ...quarter,
   ...routines,
   ...values,

@@ -28,9 +28,11 @@
 - **Calendars** — link a Google, Outlook or iCloud calendar by its private iCal address; its events show faintly on the
   day's grid (in your own time zone, repeats and exceptions included) and one click turns an event into an appointment block.
   Read-only: nothing is written to the calendar. The server fetches the feed and refuses addresses on its own network.
-- **Weekly planning** — the start of the week, step by step: last week (and what to carry over), the month, the
-  season and the week's events, what this week is for, and which days each item goes on. A quiet reminder on
-  Monday and Tuesday.
+- **Planning, step by step** — for the day, week, month, quarter and year. Each flow looks back at the one before (and
+  what to carry over), shows the plan above, the lists' due tasks or the calendar with a button to take an item in,
+  lets you write the plan, then puts each item in its place: free hours, days, weeks, months or quarters. Drag an item
+  onto the board or press a button beside it. Nothing is saved before the last step, and a plan left half-way waits in
+  that tab. The week is offered on Monday and Tuesday.
 - **On a phone** — swipe sideways between days, weeks and months; hold a block for a moment to move it.
 - **Keyboard shortcuts** (press `?`) and **undo** for anything deleted or changed (the note at the bottom, or Ctrl+Z, step by step).
 - **Focus** — a pomodoro timer that runs inside your blocks, or **Flowtime**, which counts up and gives a break in proportion to the work. A finished session is logged on the day, and time spent
