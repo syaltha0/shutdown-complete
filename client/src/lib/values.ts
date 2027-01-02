@@ -41,14 +41,17 @@ export function changeValues<S extends ValueSettings>(s: S, change: (list: Value
   return { ...s, values, valueWeeks: turns };
 }
 
-/** One step up or down among the values in the list; archived ones between them are passed over. */
-export function moveValue(list: ValueDef[], id: string, step: 1 | -1): ValueDef[] {
-  const next = [...list], at = next.findIndex((v) => v.id === id);
-  let to = at + step;
-  while (next[to]?.archived) to += step;
-  if (at < 0 || !next[to]) return list;
-  [next[at], next[to]] = [next[to], next[at]];
-  return next;
+/** The list with its values in the order of `ids`; archived ones keep their place between them. */
+export function orderValues(list: ValueDef[], ids: string[]): ValueDef[] {
+  const byId = new Map(list.map((v) => [v.id, v])), listed = new Set(ids), next = ids.filter((id) => byId.has(id));
+  let i = 0;
+  return list.map((v) => listed.has(v.id) ? byId.get(next[i++])! : v);
+}
+
+/** Gives a week another value; the weeks after it go on from that one. What was before stays as it was. */
+export function setWeekValue<S extends ValueSettings>(s: S, week: string, id: string, now = displayWeekOf(today())): S {
+  const kept = changeValues(s, (list) => list, now);
+  return { ...kept, valueWeeks: { ...kept.valueWeeks, [week]: id } };
 }
 
 /** What a value means: its owner's own words, or for one of Franklin's virtues the precept he gave it. */

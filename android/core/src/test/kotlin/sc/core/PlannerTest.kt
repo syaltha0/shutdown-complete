@@ -18,12 +18,19 @@ class PlannerTest {
         val had = turns(start)
         val added = changeValues(start, 1, now) { listOf(obj("id" to "x", "name" to "x")) + it }
         assertEquals(had, turns(added))
-        assertEquals(had, turns(changeValues(added, 1, now) { moveValue(it, "x", 1) }))
+        assertEquals(had, turns(changeValues(added, 1, now) { orderValues(it, listOf("a", "x", "d", "b", "c")) }))
         val next = valueOfWeek(start, addWeeks(now, 1), 1, now)?.id
         val archived = changeValues(start, 1, now) { l -> l.change(had.last()!!) { it.with("archived" to true) } }
         assertEquals(had.dropLast(1) + next, turns(archived))
         val gone = changeValues(start, 1, now) { l -> l.filter { it.id != had.last() } }
         assertEquals(had.dropLast(1).map { id -> id.takeIf { it != had.last() } } + next, turns(gone))
+        val other = listOf("a", "b", "c", "d").first { it != had.last() }
+        val chosen = setWeekValue(start, now, other, 1, now)
+        assertEquals(had.dropLast(1) + other, turns(chosen))
+        val order = listOf("a", "b", "c", "d")
+        assertEquals(order[(order.indexOf(other) + 1) % 4], valueOfWeek(chosen, addWeeks(now, 1), 1, now)?.id)
+        assertEquals(had, turns(setWeekValue(start, addWeeks(now, 2), other, 1, now)))
+        assertEquals(listOf("c", "b", "a"), orderValues(listOf(obj("id" to "a"), obj("id" to "b", "archived" to true), obj("id" to "c")), listOf("c", "a")).map { it.id })
         assertNull(valueOfWeek(obj("values" to start.rows("values").take(1)), now, 1, now))
     }
 

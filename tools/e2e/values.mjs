@@ -65,7 +65,37 @@ try {
   await open('Dinledim'); await dialog.getByLabel('Değer', { exact: true }).fill('Sözünü kesmeden dinledim'); await dialog.getByLabel('Senin için anlamı').fill('Karşımdaki bitirmeden konuşmadım'); await button('Kaydet').click();
   await until(async () => (await doc('settings')).values.at(-1).note, 'Karşımdaki bitirmeden konuşmadım', 'what it means is kept');
   await p.locator('.vl-name').filter({ hasText: 'Karşımdaki bitirmeden konuşmadım' }).waitFor();
-  await open('Sözünü kesmeden dinledim'); await button('Yukarı taşı').click(); await dialog.getByText('4/5').waitFor(); await button('Vazgeç').click(); await until(names, [...starters.slice(0, 3), 'Sözünü kesmeden dinledim', starters[3]]);
+  // the nine dots: dragged or with the arrow keys, and only once it is agreed to
+  const shown = () => p.locator('.vl-list .vl-name b').allTextContents(), sure = p.locator('.confirm-dialog[open]');
+  const drag = async (from, to, drop = true) => {
+    const a = await p.locator('.vl-grip').nth(from).boundingBox(), z = await p.locator('.vl-grip').nth(to).boundingBox(), x = a.x + a.width / 2;
+    await p.mouse.move(x, a.y + a.height / 2); await p.mouse.down(); await p.mouse.move(x, a.y + a.height / 2 + 8); await p.mouse.move(x, z.y + z.height / 2 + Math.sign(to - from) * 6, { steps: 6 });
+    if (drop) await p.mouse.up();
+  };
+  const five = [...starters, 'Sözünü kesmeden dinledim'], moved = [...starters.slice(0, 3), five[4], starters[3]];
+  await drag(4, 3, false); await p.screenshot({ path: `${shots}/drag-1440.png` }); await p.mouse.up();
+  await sure.waitFor(); assert.ok((await sure.innerText()).includes('“Sözünü kesmeden dinledim” 4. sıraya taşınsın mı?'));
+  assert.ok((await sure.innerText()).includes(`yine “${focus}”`), 'it says what happens to the week'); await p.screenshot({ path: `${shots}/sure-1440.png` });
+  await sure.getByRole('button', { name: 'Vazgeç' }).click(); await sure.waitFor({ state: 'detached' }); await p.locator('ul[data-sorting]').waitFor({ state: 'detached' });
+  assert.deepEqual(await names(), five, 'not agreed to, not moved'); assert.deepEqual(await shown(), five);
+  await drag(4, 3); await sure.getByRole('button', { name: 'Taşı' }).click(); await until(names, moved); assert.deepEqual(await shown(), moved);
+  await drag(0, 2); await p.keyboard.press('Escape'); await until(names, moved);
+  await p.locator('.vl-grip').first().focus(); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown');
+  assert.ok((await p.locator('.vl-list [role=status]').innerText()).endsWith('3/5')); await p.keyboard.press('Escape'); await p.locator('ul[data-sorting]').waitFor({ state: 'detached' });
+  await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await sure.getByRole('button', { name: 'Taşı' }).click(); await until(names, [moved[1], moved[0], ...moved.slice(2)]);
+  await p.locator('.vl-grip').nth(1).focus(); await p.keyboard.press('ArrowUp'); await p.keyboard.press('Enter'); await sure.getByRole('button', { name: 'Taşı' }).click(); await until(names, moved);
+  assert.equal(await p.locator('.vl-focus strong').textContent(), focus, 'the week keeps its value through it all');
+  // another value for the week
+  const pick = p.locator('.vl-pick[open]');
+  await p.getByRole('button', { name: 'Değiştir', exact: true }).click(); await pick.waitFor(); assert.equal(await pick.locator('[aria-current]').innerText(), focus);
+  await p.waitForTimeout(250); await p.screenshot({ path: `${shots}/pick-1440.png` });
+  await pick.getByRole('button', { name: 'Sabırlı oldum' }).click(); await p.locator('.vl-focus strong').filter({ hasText: 'Sabırlı oldum' }).waitFor();
+  assert.equal(await p.locator('.vl-focus small').innerText(), 'Gelecek hafta: Sözünü kesmeden dinledim', 'the turn goes on from it');
+  await p.getByRole('button', { name: 'Geri al' }).click(); await p.locator('.vl-focus strong').filter({ hasText: focus }).waitFor();
+  await open('Sabırlı oldum'); await dialog.getByLabel('Bu haftanın değeri olsun').check(); await button('Kaydet').click(); await p.locator('.vl-focus strong').filter({ hasText: 'Sabırlı oldum' }).waitFor();
+  await open('Sabırlı oldum'); await dialog.getByText('Bu haftanın değeri bu.').waitFor(); await button('Vazgeç').click();
+  await p.getByRole('button', { name: 'Değiştir', exact: true }).click(); await pick.getByRole('button', { name: focus }).click(); await p.locator('.vl-focus strong').filter({ hasText: focus }).waitFor();
+  console.log('PASS values: order by the nine dots, asked first; the week given another value');
   await open('İsraf etmedim'); assert.equal(await dialog.locator('i[data-on]').count(), 2, 'its last weeks'); await button('Sil').click(); await until(async () => (await names()).length, 4);
   await p.getByRole('button', { name: 'Geri al' }).click(); await until(async () => (await names())[0], 'İsraf etmedim', 'undo puts it back in place');
   assert.equal(await p.locator('.vl-cell[aria-pressed=true]').count(), 2, 'with its marks');
@@ -83,7 +113,7 @@ try {
   await p.screenshot({ path: `${shots}/archive-1440.png`, fullPage: true });
   for (const [w, h, v] of [[1440, 900, 'İsraf etmedim'], [1440, 900, 'Sabırlı oldum'], [390, 844, 'İsraf etmedim'], [360, 740, 'Sabırlı oldum']]) {
     await p.setViewportSize({ width: w, height: h }); await p.locator('.vl-name').filter({ hasText: v }).click(); await p.locator('.vl-dialog[open]').waitFor(); await p.waitForTimeout(300);
-    assert.equal(await dialog.locator('.vl-history-grid').count(), v === 'İsraf etmedim' ? 1 : 0, 'the days are drawn once there is one');
+    assert.equal(await dialog.locator('.vl-history-map').count(), v === 'İsraf etmedim' ? 1 : 0, 'the days are drawn once there is one');
     const row = await dialog.locator('.overlay-footer .btn').evaluateAll(l => l.map(x => Math.round(x.getBoundingClientRect().top + x.offsetHeight / 2))); assert.ok(Math.max(...row) - Math.min(...row) <= 2, 'one row of buttons at ' + w + ': ' + row);
     await p.screenshot({ path: `${shots}/dialog-${w}.png` });
     if (w === 1440) await p.screenshot({ path: `${shots}/dialog-${v.slice(0, 2)}.png` });
@@ -110,6 +140,8 @@ try {
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no overflow at ' + w);
     const box = await p.locator('.vl-cell').first().boundingBox(); assert.ok(box.width >= 40 && box.height >= 44, 'touch size ' + JSON.stringify(box));
     if (w === 390) {
+      await drag(0, 1); await sure.waitFor(); await p.waitForTimeout(300); await p.screenshot({ path: `${shots}/sure-390.png` }); { const q = await sure.boundingBox(); assert.ok(Math.abs(q.x - (390 - q.x - q.width)) <= 1, 'the question stands in the middle ' + JSON.stringify(q)); } await sure.getByRole('button', { name: 'Vazgeç' }).click(); await sure.waitFor({ state: 'detached' });
+      await p.getByRole('button', { name: 'Değiştir', exact: true }).click(); await pick.waitFor(); await p.waitForTimeout(250); await p.screenshot({ path: `${shots}/pick-390.png` }); await p.keyboard.press('Escape'); await pick.waitFor({ state: 'detached' });
       assert.equal(await p.locator('.vl-cell').count(), 5, 'a phone marks one day at a time');
       const day = p.locator('.vl-days button'); assert.equal(await day.nth(3).getAttribute('aria-pressed'), 'true', 'today first'); assert.equal(await day.nth(4).isDisabled(), true);
       await day.nth(2).click(); assert.equal(await p.locator('.vl-cell[aria-pressed=true]').count(), 1, 'yesterday shows its own marks'); await day.nth(3).click();

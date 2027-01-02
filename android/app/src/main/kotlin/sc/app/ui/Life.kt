@@ -353,6 +353,16 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
     fun archive(id: String, on: Boolean): (List<JsonObject>) -> List<JsonObject> = { l -> l.change(id) { it.with("archived" to if (on) true else null) } }
     fun to(n: Int) = ui.swap("values/${addWeeks(week, n)}")
     var renaming by remember { mutableStateOf<JsonObject?>(null) }
+    // a new order waits here until it is agreed to; `shown` puts the rows back when it is not
+    var asked by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
+    var shown by remember { mutableIntStateOf(0) }
+    var picking by remember { mutableStateOf(false) }
+    fun order(id: String, ids: List<String>) { if (ids != values.map { it.id }) asked = id to ids }
+    fun choose(v: JsonObject) {
+        val was = ui.settings["valueWeeks"]
+        ui.repo.edit("settings") { setWeekValue(it, week, v.id, ui.weekStart, ui.thisWeek) }
+        ui.undo(context.getString(R.string.w_values_focusNow, v.str("name"))) { ui.repo.edit("settings") { it.with("valueWeeks" to was) } }
+    }
     val haptics = LocalHapticFeedback.current
     Screen(ui, stringResource(R.string.w_values_title), rangeText(context, days[0], days[6]), actions = { Stepper2(stringResource(R.string.w_prevWeek), stringResource(R.string.w_nextWeek), { to(-1) }, { to(1) }) }, swipe = { to(-1) } to { to(1) }) {
         if (values.isEmpty()) Card {
@@ -362,17 +372,25 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
             Adder(stringResource(R.string.w_values_placeholder)) { add(listOf(it)) }
         }
         val focus = valueOfWeek(ui.settings, week, ui.weekStart, ui.thisWeek)
-        if (focus != null) Card { Small(stringResource(R.string.w_values_weekFocus)); Text(focus.str("name").orEmpty(), style = MaterialTheme.typography.titleLarge); noteOf(context, focus).takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.padding(top = 2.dp)) } }
+        if (focus != null) Card {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Small(stringResource(R.string.w_values_weekFocus), Modifier.weight(1f))
+                if (week >= ui.thisWeek) Quiet(stringResource(R.string.w_values_changeFocus), { picking = true })
+            }
+            Text(focus.str("name").orEmpty(), style = MaterialTheme.typography.titleLarge)
+            noteOf(context, focus).takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.padding(top = 2.dp)) }
+        }
         if (values.isNotEmpty()) Card {
-            values.forEachIndexed { i, v ->
-                key(v.id) {
-                    if (i > 0) Rule()
+            key(shown) { Sortable(values, ::order, grip = true) { v, hold ->
+                val i = values.indexOfFirst { it.id == v.id }
+                Column {
                     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (values.size > 1) Box(hold.padding(end = 4.dp).size(width = 36.dp, height = 48.dp), contentAlignment = Alignment.CenterStart) { Icon(Icons.Grip, null, Modifier.size(22.dp), tint = ink.muted) }
                         Text(v.str("name").orEmpty(), Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { renaming = v }.padding(vertical = 12.dp), style = MaterialTheme.typography.titleSmall, color = if (v.id == focus?.id) ink.hue else ink.text)
                         Menu(stringResource(R.string.more_for, v.str("name").orEmpty()), listOfNotNull(
                             stringResource(R.string.w_bills_edit) to { renaming = v },
-                            if (i > 0) stringResource(R.string.w_habitUp) to { change { l -> moveValue(l, v.id, -1) } } else null,
-                            if (i < values.lastIndex) stringResource(R.string.w_habitDown) to { change { l -> moveValue(l, v.id, 1) } } else null,
+                            if (i > 0) stringResource(R.string.w_habitUp) to { order(v.id, values.map { it.id }.toMutableList().apply { add(i - 1, removeAt(i)) }) } else null,
+                            if (i < values.lastIndex) stringResource(R.string.w_habitDown) to { order(v.id, values.map { it.id }.toMutableList().apply { add(i + 1, removeAt(i)) }) } else null,
                             stringResource(R.string.w_values_archive) to { leave(context.getString(R.string.w_values_archivedNow, v.str("name")), archive(v.id, true), archive(v.id, false)) },
                             stringResource(R.string.w_values_remove) to { remove(v) },
                         ))
@@ -390,7 +408,7 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
                         }
                     }
                 }
-            }
+            } }
             if (values.size < 30) Adder(stringResource(R.string.w_values_placeholder)) { add(listOf(it)) }
         }
         if (archived.isNotEmpty()) Card(title = stringResource(R.string.w_values_archived, archived.size)) {
@@ -409,11 +427,34 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
         }
         Small(stringResource(R.string.w_values_about), Modifier.padding(horizontal = 4.dp))
     }
+    asked?.let { (id, ids) ->
+        val after = changeValues(ui.settings, ui.weekStart, ui.thisWeek) { orderValues(it, ids) }
+        val names = listOf(ui.thisWeek, addWeeks(ui.thisWeek, 1)).map { valueOfWeek(after, it, ui.weekStart, ui.thisWeek)?.str("name").orEmpty() }
+        Confirm(stringResource(R.string.w_values_ask, values.find { it.id == id }?.str("name").orEmpty(), ids.indexOf(id) + 1), stringResource(R.string.w_values_askText, names[0], names[1]), stringResource(R.string.w_values_move), onClose = { asked = null; shown++ }) { change { orderValues(it, ids) } }
+    }
+    val now = valueOfWeek(ui.settings, week, ui.weekStart, ui.thisWeek)
+    if (picking) Sheet({ picking = false }, stringResource(R.string.w_values_pickFocus)) {
+        Muted(stringResource(R.string.w_values_pickFocusText), Modifier.padding(bottom = 8.dp))
+        values.forEach { v -> Line(v.str("name").orEmpty(), noteOf(context, v).ifEmpty { null }, onClick = { picking = false; if (v.id != now?.id) choose(v) }, end = { if (v.id == now?.id) Icon(Icons.Check, null, tint = ink.text) }) }
+    }
     renaming?.let { v ->
         var name by remember(v.id) { mutableStateOf(v.str("name").orEmpty()) }
         val given = noteOf(context, v)
         var note by remember(v.id) { mutableStateOf(given) }
-        Sheet({ renaming = null }, v.str("name").orEmpty()) { ValueHistory(ui, v.id, weeks); Field(name, { name = it }, stringResource(R.string.w_values_name)); Field(note, { note = it }, stringResource(R.string.w_values_note), lines = 3); Primary(stringResource(R.string.save), { change { l -> l.change(v.id) { x -> x.with("name" to name.trim()).let { if (note.trim() == given) it else it.with("note" to note.trim()) } } }; renaming = null }, Modifier.fillMaxWidth(), enabled = name.isNotBlank()) }
+        var make by remember(v.id) { mutableStateOf(false) }
+        Sheet({ renaming = null }, v.str("name").orEmpty()) {
+            ValueHistory(ui, v.id, weeks)
+            Field(name, { name = it }, stringResource(R.string.w_values_name))
+            Field(note, { note = it }, stringResource(R.string.w_values_note), lines = 2)
+            if (week == ui.thisWeek && now != null && !v.flag("archived")) {
+                if (now.id == v.id) Small(stringResource(R.string.w_values_isFocus), Modifier.padding(vertical = 12.dp)) else SwitchRow(stringResource(R.string.w_values_makeFocus), make, { make = it })
+            }
+            Primary(stringResource(R.string.save), {
+                change { l -> l.change(v.id) { x -> x.with("name" to name.trim()).let { if (note.trim() == given) it else it.with("note" to note.trim()) } } }
+                if (make) choose(v)
+                renaming = null
+            }, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
+        }
     }
 }
 
@@ -422,9 +463,12 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
     val context = LocalContext.current
     fun on(d: String) = id in ui.planner.doc("day:$d")?.strings("values").orEmpty()
     val total = weeks.flatten().count(::on)
-    Row(Modifier.fillMaxWidth()) { Small(stringResource(R.string.w_values_lastWeeks, weeks.size), Modifier.weight(1f)); Small(pluralStringResource(R.plurals.w_values_keptDays, total, total)) }
     // the days only once there is one to see
-    if (total == 0) return Spacer(Modifier.height(12.dp))
+    if (total == 0) return Small(stringResource(R.string.w_values_noMarks, weeks.size), Modifier.padding(bottom = 12.dp))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(pluralStringResource(R.plurals.w_values_keptDays, total, total), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Column(horizontalAlignment = Alignment.End) { Small(stringResource(R.string.w_values_lastWeeks, weeks.size)); Small(stringResource(R.string.w_values_lastMarked, dateText(context, weeks.flatten().last(::on), "dMMMM"))) }
+    }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         weeks.forEach { w ->
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

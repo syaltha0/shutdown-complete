@@ -3,7 +3,8 @@ import { flushSync } from 'react-dom';
 import { useSettings } from '../App';
 import { FirstUse } from '../components/FirstUse';
 import { ValuesSample } from '../components/firstUseSamples';
-import { IconCaret, IconLeft, IconPencil, IconRight } from '../components/Icons';
+import { IconCheck, IconGripDots, IconLeft, IconPencil, IconRight } from '../components/Icons';
+import { confirmAction } from '../components/ConfirmDialog';
 import { OverlayDialog } from '../components/OverlayDialog';
 import { addWeeks, displayWeekDays, displayWeekOf, fmtDay, longDate, rangeLabel, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
@@ -12,7 +13,8 @@ import { emptyDay, uid, type DayDoc, type ValueDef } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { offerUndo } from '../lib/undo';
 import { updateKey, useRange } from '../lib/useDoc';
-import { activeValues, changeValues, moveValue, noteOf, toggleValue, valueKept, valueOfWeek } from '../lib/values';
+import { useSortRows } from '../lib/useSortRows';
+import { activeValues, changeValues, noteOf, orderValues, setWeekValue, toggleValue, valueKept, valueOfWeek } from '../lib/values';
 import '../styles/values.css';
 
 const MAX_VALUES = 30, WEEKS = 12;
@@ -61,6 +63,20 @@ export function Values({ week }: { week: string }) {
   const stop = Math.max(0, days.findLastIndex((d) => d <= t));
   const [chosen, setPicked] = useState(stop), picked = Math.min(chosen, stop);
   const focus = valueOfWeek(settings, week), next = valueOfWeek(settings, addWeeks(week, 1)), current = displayWeekOf(t);
+  const [picking, setPicking] = useState(false), rows = useRef<HTMLUListElement>(null);
+  const setFocus = (id: string) => {
+    const value = values.find((v) => v.id === id), was = settings.valueWeeks;
+    if (!value || id === focus?.id) return;
+    update((s) => setWeekValue(s, week, id));
+    offerUndo(V.focusNow(value.name), () => update((s) => ({ ...s, valueWeeks: was })), 6000);
+  };
+  const sort = useSortRows(rows, values.map((v) => v.id), async (id, ids) => {
+    const put = (s: typeof settings) => changeValues(s, (list) => orderValues(list, ids)), after = put(settings);
+    const mine = valueOfWeek(after, current), then = valueOfWeek(after, addWeeks(current, 1)), at = ids.indexOf(id);
+    if (!await confirmAction(V.ask(values.find((v) => v.id === id)?.name ?? '', at + 1), mine && then ? V.askText(mine.name, then.name) : '', V.move, T.cancel)) return false;
+    update(put);
+    return true;
+  });
   const link = (id: string) => ({ href: `/values/${id}`, onClick: onLinkClick });
   const arrows = (e: React.KeyboardEvent<HTMLButtonElement>, row: number, col: number) => {
     const [dr, dc] = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }[e.key] ?? [0, 0];
@@ -92,15 +108,17 @@ export function Values({ week }: { week: string }) {
       <strong>{focus.name}</strong>
       {noteOf(focus, V) && <p>{noteOf(focus, V)}</p>}
       {next && <small>{V.nextWeek(next.name)}</small>}
+      {week >= current && <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setPicking(true)}>{V.changeFocus}</button>}
     </section>}
     {values.length > 0 ? <div className="vl-list" aria-busy={!docs && !error}>
       {narrow
         ? <div className="vl-days" role="group" aria-label={V.pickDay}>{days.map((d, col) => <button key={d} type="button" className="vl-day" aria-pressed={col === picked} disabled={d > t} data-today={d === t || undefined}
           data-marked={values.some((v) => valueKept(get(d), v.id)) || undefined} onClick={() => setPicked(col)}>{dayName(d)}</button>)}</div>
-        : <div className="vl-row vl-head" aria-hidden="true"><span className="vl-name" />{days.map((d) => <span key={d} className="vl-day" data-today={d === t || undefined}>{dayName(d)}</span>)}<span className="vl-weeks">{V.weeks(WEEKS)}</span></div>}
-      <ul onFocus={rove}>{values.map((v, row) => {
+        : <div className="vl-row vl-head" aria-hidden="true"><span /><span className="vl-name" />{days.map((d) => <span key={d} className="vl-day" data-today={d === t || undefined}>{dayName(d)}</span>)}<span className="vl-weeks">{V.weeks(WEEKS)}</span></div>}
+      <ul ref={rows} onFocus={rove} data-sorting={sort.moving ? '' : undefined}>{values.map((v, row) => {
         const counts = weeks.map((w) => w.filter((d) => valueKept(get(d), v.id)).length), kept = counts[WEEKS - 1], note = noteOf(v, V);
-        return <li className="vl-row" key={v.id} data-focus={v.id === focus?.id || undefined}>
+        return <li className="vl-row" key={v.id} data-focus={v.id === focus?.id || undefined} data-moving={sort.moving?.id === v.id ? (sort.moving.held ? 'held' : 'put') : undefined} style={sort.offset(v.id)}>
+          {values.length > 1 ? <button type="button" className="vl-grip" aria-label={V.drag(v.name)} title={V.move} {...sort.handle(v.id)}><IconGripDots /></button> : <span />}
           <button type="button" className="vl-name" aria-haspopup="dialog" onClick={() => setOpenId(v.id)}><b>{v.name}<IconPencil /></b>{note && <span>{note}</span>}</button>
           {days.map((d, col) => {
             if (narrow && col !== picked) return null;
@@ -112,6 +130,7 @@ export function Values({ week }: { week: string }) {
           {docs && <span className="sr-only">{V.keptDays(kept)}</span>}
         </li>;
       })}</ul>
+      <span className="sr-only" role="status">{sort.moving && V.place(values.find((v) => v.id === sort.moving!.id)?.name ?? '', sort.moving.to + 1, values.length)}</span>
     </div> : <FirstUse className="vl-empty" title={T.firstUse.values.title} text={V.empty}
       starters={[
         { label: V.useStarters, detail: V.starters.join(' · '), onPick: () => add(V.starters) },
@@ -128,26 +147,34 @@ export function Values({ week }: { week: string }) {
         <button type="button" className="btn" aria-label={`${V.restore}: ${v.name}`} disabled={values.length >= MAX_VALUES} onClick={() => patch(v.id, { archived: undefined })}>{V.restore}</button>
       </li>)}</ul>
     </details>}
-    {opened && <ValueDialog key={openId} value={opened} at={values.indexOf(opened)} last={values.length - 1} weeks={weeks} get={get} onClose={() => setOpenId(null)}
-      onMove={(step) => change((list) => moveValue(list, opened.id, step))} onRemove={() => remove(opened)} onArchive={() => archive(opened)}
-      onSave={(p) => { patch(opened.id, p); setOpenId(null); }} />}
+    {opened && <ValueDialog key={openId} value={opened} weeks={weeks} get={get} onClose={() => setOpenId(null)}
+      focus={opened.archived || week !== current || !focus ? undefined : opened.id === focus.id}
+      onRemove={() => remove(opened)} onArchive={() => archive(opened)}
+      onSave={(p, makeFocus) => { patch(opened.id, p); if (makeFocus) setFocus(opened.id); setOpenId(null); }} />}
+    {picking && <OverlayDialog className="vl-pick" focusTitle title={V.pickFocus} onClose={() => setPicking(false)}>
+      <p className="muted">{V.pickFocusText}</p>
+      <ul>{values.map((v) => <li key={v.id}><button type="button" aria-current={v.id === focus?.id || undefined} onClick={() => { setFocus(v.id); setPicking(false); }}>
+        <span><b>{v.name}</b>{noteOf(v, V) && <small>{noteOf(v, V)}</small>}</span>{v.id === focus?.id && <IconCheck />}
+      </button></li>)}</ul>
+    </OverlayDialog>}
   </div>;
 }
 
-/** One value: its name, what it means, how the last weeks went, its place in the list. */
-function ValueDialog({ value, at, last, weeks, get, onClose, onMove, onRemove, onArchive, onSave }: {
-  value: ValueDef; at: number; last: number; weeks: string[][]; get: GetDay; onClose: () => void;
-  onMove: (step: 1 | -1) => void; onRemove: () => void; onArchive: () => void; onSave: (patch: Partial<ValueDef>) => void;
+/** One value: how the last weeks went, its name, what it means, and whether it is this week's. `focus` is missing where
+ *  that cannot be chosen. */
+function ValueDialog({ value, weeks, get, focus, onClose, onRemove, onArchive, onSave }: {
+  value: ValueDef; weeks: string[][]; get: GetDay; focus?: boolean; onClose: () => void;
+  onRemove: () => void; onArchive: () => void; onSave: (patch: Partial<ValueDef>, makeFocus: boolean) => void;
 }) {
   const T = useT(), V = T.values, t = today(), given = noteOf(value, V);
-  const [name, setName] = useState(value.name), [note, setNote] = useState(given), first = useRef<HTMLInputElement>(null);
-  const total = weeks.flat().filter((d) => valueKept(get(d), value.id)).length;
+  const [name, setName] = useState(value.name), [note, setNote] = useState(given), [makeFocus, setMakeFocus] = useState(false), first = useRef<HTMLInputElement>(null);
+  const marked = weeks.flat().filter((d) => valueKept(get(d), value.id)), last = marked.at(-1);
   return <OverlayDialog className="vl-dialog" focusTitle title={value.name} onClose={onClose}
     form={{ onSubmit: (e) => {
       e.preventDefault();
       if (!name.trim()) { first.current?.focus(); return; }
       // words left as they came stay Franklin's, and follow the language
-      onSave({ name: name.trim(), ...(note.trim() === given ? {} : { note: note.trim() }) });
+      onSave({ name: name.trim(), ...(note.trim() === given ? {} : { note: note.trim() }) }, makeFocus);
     } }}
     footer={<><div className="vl-leave">
       {!value.archived && <button type="button" className="btn ghost" onClick={onArchive}>{V.archive}</button>}
@@ -155,22 +182,17 @@ function ValueDialog({ value, at, last, weeks, get, onClose, onMove, onRemove, o
       <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>
       <button type="submit" className="btn primary" disabled={!name.trim()}>{V.save}</button></>}>
     {/* the days only once there is one to see: an empty grid says nothing the line does not */}
-    <div className="vl-history">
-      {total > 0 && <div className="vl-history-map" aria-hidden="true">
-        <div className="vl-history-grid">{weeks.map((w) => <div key={w[0]}>{w.map((d) => <i key={d} data-on={valueKept(get(d), value.id) || undefined} data-later={d > t || undefined} title={longDate(d)} />)}</div>)}</div>
-        <div className="vl-history-ends muted"><span>{fmtDay(weeks[0][0], { day: 'numeric', month: 'short' })}</span><span>{fmtDay(weeks.at(-1)![6], { day: 'numeric', month: 'short' })}</span></div>
-      </div>}
-      <p><span>{V.lastWeeks(weeks.length)}</span><b className="num">{V.keptDays(total)}</b></p>
-    </div>
+    {last ? <div className="vl-history">
+      <p><b className="num">{V.keptDays(marked.length)}</b><span>{V.lastWeeks(weeks.length)}</span><span>{V.lastMarked(fmtDay(last, { day: 'numeric', month: 'long' }))}</span></p>
+      <div className="vl-history-map" aria-hidden="true">
+        <div className="vl-history-days">{weeks[0].map((d, i) => <span key={d}>{i % 2 === 0 && fmtDay(d, { weekday: 'short' })}</span>)}</div>
+        {weeks.map((w) => <div key={w[0]}>{w.map((d) => <i key={d} data-on={valueKept(get(d), value.id) || undefined} data-later={d > t || undefined} title={longDate(d)} />)}</div>)}
+        <small>{fmtDay(weeks[0][0], { day: 'numeric', month: 'short' })}</small><small>{fmtDay(weeks.at(-1)![6], { day: 'numeric', month: 'short' })}</small>
+      </div>
+    </div> : <p className="vl-none muted">{V.noMarks(weeks.length)}</p>}
     <label className="vl-field"><span>{V.name}</span><input ref={first} className="input" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></label>
     <label className="vl-field"><span>{V.note}</span><textarea className="input" rows={2} maxLength={300} placeholder={V.notePlaceholder} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-    {at >= 0 && last > 0 && <div className="vl-order" role="group" aria-label={V.order}>
-      <span>{V.order}</span>
-      <div className="stepper">
-        <button type="button" className="btn icon" disabled={at === 0} aria-label={T.habitUp} title={T.habitUp} onClick={() => onMove(-1)}><IconCaret /></button>
-        <span className="num" role="status">{at + 1}/{last + 1}</span>
-        <button type="button" className="btn icon" disabled={at === last} aria-label={T.habitDown} title={T.habitDown} onClick={() => onMove(1)}><IconCaret /></button>
-      </div>
-    </div>}
+    {focus === false && <label className="vl-make"><input type="checkbox" className="check" checked={makeFocus} onChange={(e) => setMakeFocus(e.target.checked)} /><span>{V.makeFocus}</span></label>}
+    {focus && <p className="vl-make"><IconCheck />{V.isFocus}</p>}
   </OverlayDialog>;
 }

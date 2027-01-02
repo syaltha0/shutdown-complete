@@ -8,6 +8,7 @@ import android.content.Intent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -22,6 +23,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -185,7 +188,10 @@ private fun restore(b: Doc, ids: Set<String>): Doc = b.with("items" to b.rows("i
 }
 
 /** Rows that can be held and carried to another place; `onOrder` gets the ids as they then stand. */
-@Composable fun Sortable(items: List<JsonObject>, onOrder: (List<String>) -> Unit, row: @Composable (JsonObject) -> Unit) {
+@Composable fun Sortable(items: List<JsonObject>, onOrder: (List<String>) -> Unit, row: @Composable (JsonObject) -> Unit) = Sortable(items, { _, ids -> onOrder(ids) }, grip = false) { t, _ -> row(t) }
+
+/** With `grip` only what the row gives the modifier to takes hold of it, at once; otherwise the whole row does, held for a moment. */
+@Composable fun Sortable(items: List<JsonObject>, onOrder: (String, List<String>) -> Unit, grip: Boolean, row: @Composable (JsonObject, Modifier) -> Unit) {
     val haptics = LocalHapticFeedback.current
     var held by remember { mutableStateOf<String?>(null) }
     var by by remember { mutableFloatStateOf(0f) }
@@ -194,21 +200,26 @@ private fun restore(b: Doc, ids: Set<String>): Doc = b.with("items" to b.rows("i
     val all = items.associateBy { it.id }
     order.mapNotNull { all[it] }.forEachIndexed { i, t ->
         key(t.id) {
+            val drop = { held = null; by = 0f }
+            val drag = { change: PointerInputChange, amount: Offset ->
+                change.consume()
+                by += amount.y
+                val at = order.indexOf(t.id)
+                val step = if (by > 0) 1 else -1
+                val h = order.getOrNull(at + step)?.let { heights[it] }
+                if (h != null && kotlin.math.abs(by) > h / 2f) {
+                    order = order.toMutableList().apply { removeAt(at); add(at + step, t.id) }
+                    by -= step * h
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                }
+            }
+            val take = { _: Offset -> held = t.id; by = 0f; haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+            val hold = Modifier.pointerInput(t.id, items.map { it.id }) {
+                if (grip) detectDragGestures(onDragStart = take, onDragCancel = drop, onDragEnd = { drop(); onOrder(t.id, order) }, onDrag = drag)
+                else detectDragGesturesAfterLongPress(onDragStart = take, onDragCancel = drop, onDragEnd = { drop(); onOrder(t.id, order) }, onDrag = drag)
+            }
             Row(Modifier.fillMaxWidth().zIndex(if (held == t.id) 1f else 0f).graphicsLayer { translationY = if (held == t.id) by else 0f; shadowElevation = if (held == t.id) 12f else 0f }.background(ink.surface).onSizeChanged { heights[t.id] = it.height }
-                .pointerInput(t.id) {
-                    detectDragGesturesAfterLongPress(onDragStart = { held = t.id; by = 0f; haptics.performHapticFeedback(HapticFeedbackType.LongPress) }, onDragCancel = { held = null; by = 0f }, onDragEnd = { held = null; by = 0f; onOrder(order) }) { change, amount ->
-                        change.consume()
-                        by += amount.y
-                        val at = order.indexOf(t.id)
-                        val next = order.getOrNull(at + if (by > 0) 1 else -1)
-                        val h = next?.let { heights[it] } ?: return@detectDragGesturesAfterLongPress
-                        if (kotlin.math.abs(by) > h / 2f) {
-                            order = order.toMutableList().apply { removeAt(at); add(at + if (by > 0) 1 else -1, t.id) }
-                            by += if (by > 0) -h else h
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        }
-                    }
-                }, verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { row(t) } }
+                .then(if (grip) Modifier else hold), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { row(t, if (grip) hold else Modifier) } }
             if (i < order.lastIndex) Rule()
         }
     }

@@ -169,14 +169,15 @@ fun changeValues(settings: JsonObject, start: Int, now: String, change: (List<Js
     return settings.with("values" to values, "valueWeeks" to obj(*turns.toList().toTypedArray()))
 }
 
-/** One step up or down among the values in the list; archived ones between them are passed over. */
-fun moveValue(list: List<JsonObject>, id: String, step: Int): List<JsonObject> {
-    val at = list.indexOfFirst { it.id == id }
-    var to = at + step
-    while (list.getOrNull(to)?.flag("archived") == true) to += step
-    if (at < 0 || to !in list.indices) return list
-    return list.toMutableList().apply { this[at] = list[to]; this[to] = list[at] }
+/** The list with its values in the order of `ids`; archived ones keep their place between them. */
+fun orderValues(list: List<JsonObject>, ids: List<String>): List<JsonObject> {
+    val next = ids.mapNotNull { id -> list.find { it.id == id } }.iterator()
+    return list.map { if (it.id in ids) next.next() else it }
 }
+
+/** Gives a week another value; the weeks after it go on from that one. What was before stays as it was. */
+fun setWeekValue(settings: JsonObject, week: String, id: String, start: Int, now: String): JsonObject =
+    changeValues(settings, start, now) { it }.let { s -> s.with("valueWeeks" to (s.child("valueWeeks") ?: obj()).with(week to id)) }
 
 fun toggleValue(day: Doc, id: String): Doc = day.strings("values").let { v -> day.with("values" to if (id in v) v - id else v + id) }
 

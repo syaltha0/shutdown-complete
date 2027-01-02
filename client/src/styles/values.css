@@ -4,11 +4,12 @@
 .vl-focus { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 24px; margin: 4px 0 20px; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .vl-focus > * { grid-column: 1; margin: 0; }
 .vl-focus > span, .vl-focus > small { color: var(--muted); font-size: 14px; line-height: 20px; }
-.vl-focus > small { grid-column: 2; grid-row: 1; }
+.vl-focus > small { grid-column: 2; grid-row: 1; text-align: right; }
+.vl-focus > .btn { grid-column: 2; grid-row: 2 / span 2; align-self: end; justify-self: end; }
 .vl-focus strong { font-size: 28px; font-weight: 500; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .vl-focus p { max-width: 60ch; font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
 .vl-list ul { list-style: none; margin: 0; padding: 0; }
-.vl-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 48px) 105px; align-items: center; min-height: 60px; border-bottom: 1px solid var(--border); }
+.vl-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) repeat(7, 48px) 105px; align-items: center; min-height: 60px; border-bottom: 1px solid var(--border); }
 .vl-head { min-height: 48px; padding-bottom: 4px; }
 .vl-name { display: grid; gap: 1px; align-content: center; justify-items: start; align-self: stretch; min-width: 0; padding: 8px 24px 8px 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .vl-head .vl-name { cursor: default; }
@@ -54,29 +55,56 @@
 .vl-leave .btn { padding-inline: 12px; }
 .vl-dialog .vl-remove { color: var(--negative); }
 .vl-field { display: grid; gap: 6px; }
-.vl-field > span, .vl-order > span { font-size: 14px; font-weight: 500; line-height: 20px; }
+.vl-field > span { font-size: 14px; font-weight: 500; line-height: 20px; }
 .vl-field .input { width: 100%; }
-.vl-field textarea { resize: vertical; }
-.vl-history { display: flex; align-items: center; gap: 24px; }
-.vl-history p { display: flex; flex-direction: column; margin: 0; color: var(--muted); font-size: 14px; line-height: 20px; }
-.vl-history p b { color: var(--text); font-size: 18px; font-weight: 500; line-height: 26px; }
-/* nothing marked yet: one line */
-.vl-history p:only-child { flex: 1; flex-direction: row; justify-content: space-between; }
-.vl-history p:only-child b { color: inherit; font-size: inherit; font-weight: 400; line-height: inherit; }
-.vl-history-ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; line-height: 18px; }
-.vl-history-grid { display: flex; gap: 4px; }
-.vl-history-grid > div { display: grid; gap: 4px; }
-.vl-history-grid i { width: 13px; height: 13px; border-radius: 3px; background: var(--raised); }
-.vl-history-grid i[data-on] { background: var(--hue); }
-.vl-history-grid i[data-later] { background: none; box-shadow: inset 0 0 0 1px var(--border); }
-.vl-order { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.vl-order .stepper > span { min-width: 64px; color: var(--muted); font-size: 14px; text-align: center; }
-.vl-order .stepper .btn { border-radius: var(--radius-control); }
-.vl-order .btn:first-child svg { transform: rotate(180deg); }
+.vl-field textarea { field-sizing: content; min-height: calc(2lh + 18px); max-height: 9lh; resize: none; }
+.vl-none { font-size: 14px; }
+.vl-history { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.vl-history p { display: grid; gap: 1px; margin: 0; color: var(--muted); font-size: 14px; line-height: 20px; }
+.vl-history p b { color: var(--text); font-size: 20px; font-weight: 500; line-height: 28px; }
+.vl-history-map { display: grid; grid-template-columns: 34px repeat(12, 16px); gap: 6px 4px; }
+.vl-history-map > div { display: grid; grid-template-rows: repeat(7, 16px); gap: 4px; }
+.vl-history-days { color: var(--muted); font-size: 12px; line-height: 16px; }
+.vl-history-map i { border-radius: 4px; background: var(--raised); }
+.vl-history-map i[data-on] { background: var(--hue); }
+.vl-history-map i[data-later] { background: none; box-shadow: inset 0 0 0 1px var(--border); }
+.vl-history-map small { grid-column: 2 / 8; color: var(--muted); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.vl-history-map small:last-child { grid-column: 8 / 14; text-align: right; }
+.vl-dialog .vl-make { display: flex; align-items: center; gap: 10px; min-height: 24px; margin: 0; font-size: 15px; line-height: 22px; }
+label.vl-make { cursor: pointer; }
+.vl-make svg { width: 16px; height: 16px; flex: none; }
+/* choosing the week's value */
+.vl-pick ul { display: grid; gap: 2px; margin: 0 -8px; padding: 0; list-style: none; }
+.vl-pick li button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 48px; padding: 9px 12px 9px 8px; border: 0; border-radius: var(--radius-control); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.vl-pick li button:hover, .vl-pick li button[aria-current] { background: var(--raised); }
+.vl-pick li span { display: grid; gap: 1px; min-width: 0; }
+.vl-pick li b { font-size: 16px; font-weight: 500; line-height: 22px; }
+.vl-pick li small { color: var(--muted); font-size: 14px; line-height: 19px; }
+.vl-pick li svg { width: 18px; height: 18px; flex: none; }
+.vl-pick h2:focus { outline: none; }
+/* a row in another place: the nine dots before its name */
+.vl-grip { display: grid; place-items: center; align-self: stretch; justify-self: start; width: 32px; margin-left: -8px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: grab; touch-action: none; }
+.vl-grip svg { width: 18px; height: 18px; }
+.vl-grip:hover { color: var(--text); }
+.vl-list ul { position: relative; }
+.vl-list ul[data-sorting] { user-select: none; }
+.vl-list ul[data-sorting] .vl-row { transition: transform var(--t-move) var(--ease-out); }
+.vl-list ul[data-sorting] .vl-row[data-moving] { position: relative; z-index: 2; margin-inline: -10px; padding-inline: 10px; border-bottom-color: transparent; background: var(--surface); box-shadow: 0 0 0 1px var(--border), 0 6px 18px rgb(0 0 0 / 10%); border-radius: 6px; }
+.vl-list ul[data-sorting] .vl-row[data-moving="held"] { transition: none; cursor: grabbing; }
+.vl-row[data-moving="held"] .vl-grip { cursor: grabbing; }
+:root[data-motion="reduce"] .vl-list ul[data-sorting] .vl-row { transition: none; }
+@media (max-width: 480px) {
+  .vl-history { align-items: stretch; flex-direction: column; gap: 14px; }
+  .vl-history p { grid-template-columns: 1fr auto; }
+  .vl-history p b { grid-row: span 2; align-self: center; }
+  .vl-history p span { text-align: right; }
+  .vl-history-map { grid-template-columns: 34px repeat(12, minmax(0, 1fr)); }
+}
 /* on a phone: pick a day, then mark it down the list under the thumb */
 @media (max-width: 760px) {
   .vl-focus { padding: 16px; margin-bottom: 12px; }
-  .vl-focus > small { grid-column: 1; grid-row: auto; margin-top: 8px; }
+  .vl-focus > small { grid-column: 1; grid-row: auto; margin-top: 8px; text-align: left; }
+  .vl-focus > .btn { grid-row: 1 / span 2; align-self: start; }
   .vl-focus strong { font-size: 24px; }
   .vl-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
   .vl-days .vl-day { position: relative; align-content: center; min-height: 56px; padding: 4px 0 8px; border: 0; border-radius: var(--radius-control); background: none; font-family: inherit; cursor: pointer; }
@@ -84,7 +112,7 @@
   .vl-days .vl-day[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
   .vl-days .vl-day[aria-pressed="true"] b { color: inherit; }
   .vl-days .vl-day[data-marked]::after { content: ""; position: absolute; bottom: 6px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
-  .vl-row { grid-template-columns: minmax(0, 1fr) 52px; }
+  .vl-row { grid-template-columns: 30px minmax(0, 1fr) 52px; }
   .vl-name { padding-right: 12px; }
   .vl-cell { width: 52px; height: 52px; }
   .vl-cell i { width: 26px; height: 26px; }

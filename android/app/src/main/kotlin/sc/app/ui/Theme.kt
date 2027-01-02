@@ -118,6 +118,7 @@ object Icons {
     val Up = line("up", "M6 14.5l6-6 6 6")
     val Check = line("check", "M5.5 12.5l4.5 4.5 8.5-9.5", weight = 2f)
     val Close = line("close", "M7 7l10 10M17 7L7 17")
+    val Grip = line("grip", "M6 6v.01M12 6v.01M18 6v.01M6 12v.01M12 12v.01M18 12v.01M6 18v.01M12 18v.01M18 18v.01", weight = 2.4f)
     val More = line("more", "M12 5.5v.01M12 12v.01M12 18.5v.01", weight = 2.4f)
     val Menu = line("menu", "M5.5 12h.01M12 12h.01M18.5 12h.01", weight = 3f)
     val Home = line("home", "M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z")

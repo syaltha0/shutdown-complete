@@ -295,8 +295,9 @@ dialog.overlay-surface.command-palette[open] { transition-duration: var(--t-pres
 
 /* Confirmations: a compact alert, not a sheet — no rules between its parts, no close button (Cancel and Esc do that),
    the question in front, the consequence under it, the two answers side by side; it eases in. */
+/* narrower screens show it as a sheet, as wide as they are */
+@media (min-width: 700px) { dialog.overlay-surface.confirm-dialog:not(.triage) { width: min(440px, calc(100vw - 32px)); } }
 dialog.overlay-surface.confirm-dialog:not(.triage) {
-  width: min(440px, calc(100vw - 32px));
   animation: confirm-in 180ms var(--ease-out) backwards;
 }
 dialog.overlay-surface.confirm-dialog .overlay-header { padding: 22px 24px 0; border-bottom: 0; }
