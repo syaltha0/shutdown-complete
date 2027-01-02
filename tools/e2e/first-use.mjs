@@ -42,6 +42,32 @@ try {
   }));
   console.log('PASS the first-use pages fill a wide window, fit narrow ones and pass axe');
 
+  // the example shows the way to begin that is pointed at, or reached with the keyboard
+  {
+    const q = await open({ width: 1440, height: 900 });
+    await q.goto(s.url + '/templates');
+    const day = q.locator('.fu-figure b');
+    assert.equal(await day.textContent(), 'School day');
+    await q.locator('.fu-starters li').nth(1).hover();
+    await q.waitForFunction(() => document.querySelector('.fu-figure b').textContent === 'Work day');
+    await q.locator('.fu-starters button').first().focus();
+    await q.waitForFunction(() => document.querySelector('.fu-figure b').textContent === 'School day');
+    // with less motion a scene is over at once: the electricity bill is already paid
+    await q.goto(s.url + '/bills'); await q.locator('.fu-sheet').waitFor();
+    assert.equal(await q.locator('.fu-tick[data-on]').count(), 2);
+    assert.equal(await q.evaluate(() => document.querySelector('.fu-stack').getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation).length), 0);
+    // with motion it plays once and comes to rest
+    const c = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference', locale: 'en' });
+    await c.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: s.url }]);
+    const m = await c.newPage();
+    await m.goto(s.url + '/bills'); await m.locator('.fu-stack[data-seen]').waitFor();
+    assert.equal(await m.locator('.fu-tick[data-on]').count(), 1);
+    await m.waitForFunction(() => document.querySelectorAll('.fu-tick[data-on]').length === 2);
+    await m.waitForFunction(() => !document.querySelector('.fu-stack').getAnimations({ subtree: true }).some((a) => a.playState === 'running'), null, { timeout: 6000 });
+    await q.close(); await c.close();
+    console.log('PASS the example answers to the ways to begin, plays once and keeps still with less motion');
+  }
+
   const p = await open({ width: 1440, height: 900 });
   const press = (name) => p.locator('.fu-begin').getByRole('button', { name, exact: true }).click();
   await p.goto(s.url + '/bills'); await press('Music subscription');
