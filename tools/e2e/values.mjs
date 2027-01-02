@@ -81,6 +81,15 @@ try {
   await p.locator('.vl-archive .vl-name').click(); assert.equal(await dialog.locator('i[data-on]').count(), 2, 'its history stays');
   assert.equal(await button('Arşivle').count(), 0); await button('Vazgeç').click();
   await p.screenshot({ path: `${shots}/archive-1440.png`, fullPage: true });
+  for (const [w, h, v] of [[1440, 900, 'İsraf etmedim'], [1440, 900, 'Sabırlı oldum'], [390, 844, 'İsraf etmedim'], [360, 740, 'Sabırlı oldum']]) {
+    await p.setViewportSize({ width: w, height: h }); await p.locator('.vl-name').filter({ hasText: v }).click(); await p.locator('.vl-dialog[open]').waitFor(); await p.waitForTimeout(300);
+    assert.equal(await dialog.locator('.vl-history-grid').count(), v === 'İsraf etmedim' ? 1 : 0, 'the days are drawn once there is one');
+    const row = await dialog.locator('.overlay-footer .btn').evaluateAll(l => l.map(x => Math.round(x.getBoundingClientRect().top + x.offsetHeight / 2))); assert.ok(Math.max(...row) - Math.min(...row) <= 2, 'one row of buttons at ' + w + ': ' + row);
+    await p.screenshot({ path: `${shots}/dialog-${w}.png` });
+    if (w === 1440) await p.screenshot({ path: `${shots}/dialog-${v.slice(0, 2)}.png` });
+    await button('Vazgeç').click(); await dialog.waitFor({ state: 'detached' });
+  }
+  await p.setViewportSize({ width: 1440, height: 900 });
   await p.getByRole('button', { name: 'Arşivden çıkar' }).click(); await p.locator('.vl-archive').waitFor({ state: 'detached' });
   assert.deepEqual(await names(), order); assert.equal(await p.locator('.vl-cell[aria-pressed=true]').count(), 2);
   console.log('PASS values: archive, undo, restore');

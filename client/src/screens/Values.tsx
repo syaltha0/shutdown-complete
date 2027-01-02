@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { useSettings } from '../App';
 import { FirstUse } from '../components/FirstUse';
 import { ValuesSample } from '../components/firstUseSamples';
-import { IconLeft, IconPencil, IconRight } from '../components/Icons';
+import { IconCaret, IconLeft, IconPencil, IconRight } from '../components/Icons';
 import { OverlayDialog } from '../components/OverlayDialog';
 import { addWeeks, displayWeekDays, displayWeekOf, fmtDay, longDate, rangeLabel, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
@@ -149,21 +149,28 @@ function ValueDialog({ value, at, last, weeks, get, onClose, onMove, onRemove, o
       // words left as they came stay Franklin's, and follow the language
       onSave({ name: name.trim(), ...(note.trim() === given ? {} : { note: note.trim() }) });
     } }}
-    footer={<><button type="button" className="btn ghost vl-remove" onClick={onRemove}>{V.remove}</button>
+    footer={<><div className="vl-leave">
       {!value.archived && <button type="button" className="btn ghost" onClick={onArchive}>{V.archive}</button>}
+      <button type="button" className="btn ghost vl-remove" onClick={onRemove}>{V.remove}</button></div>
       <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>
       <button type="submit" className="btn primary" disabled={!name.trim()}>{V.save}</button></>}>
+    {/* the days only once there is one to see: an empty grid says nothing the line does not */}
     <div className="vl-history">
-      <div className="vl-history-head"><span>{V.lastWeeks(weeks.length)}</span><span className="num">{V.keptDays(total)}</span></div>
-      <div className="vl-history-grid" aria-hidden="true">{weeks.map((w) => <div key={w[0]}>{w.map((d) => <i key={d} data-on={valueKept(get(d), value.id) || undefined} data-later={d > t || undefined} title={longDate(d)} />)}</div>)}</div>
-      <div className="vl-history-ends muted" aria-hidden="true"><span>{fmtDay(weeks[0][0], { day: 'numeric', month: 'short' })}</span><span>{fmtDay(weeks.at(-1)![6], { day: 'numeric', month: 'short' })}</span></div>
+      {total > 0 && <div className="vl-history-map" aria-hidden="true">
+        <div className="vl-history-grid">{weeks.map((w) => <div key={w[0]}>{w.map((d) => <i key={d} data-on={valueKept(get(d), value.id) || undefined} data-later={d > t || undefined} title={longDate(d)} />)}</div>)}</div>
+        <div className="vl-history-ends muted"><span>{fmtDay(weeks[0][0], { day: 'numeric', month: 'short' })}</span><span>{fmtDay(weeks.at(-1)![6], { day: 'numeric', month: 'short' })}</span></div>
+      </div>}
+      <p><span>{V.lastWeeks(weeks.length)}</span><b className="num">{V.keptDays(total)}</b></p>
     </div>
     <label className="vl-field"><span>{V.name}</span><input ref={first} className="input" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></label>
-    <label className="vl-field"><span>{V.note}</span><textarea className="input" rows={3} maxLength={300} placeholder={V.notePlaceholder} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-    {at >= 0 && last > 0 && <div className="vl-order">
-      <button type="button" className="btn" disabled={at === 0} onClick={() => onMove(-1)}>{T.habitUp}</button>
-      <span className="muted num" role="status">{at + 1}/{last + 1}</span>
-      <button type="button" className="btn" disabled={at === last} onClick={() => onMove(1)}>{T.habitDown}</button>
+    <label className="vl-field"><span>{V.note}</span><textarea className="input" rows={2} maxLength={300} placeholder={V.notePlaceholder} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+    {at >= 0 && last > 0 && <div className="vl-order" role="group" aria-label={V.order}>
+      <span>{V.order}</span>
+      <div className="stepper">
+        <button type="button" className="btn icon" disabled={at === 0} aria-label={T.habitUp} title={T.habitUp} onClick={() => onMove(-1)}><IconCaret /></button>
+        <span className="num" role="status">{at + 1}/{last + 1}</span>
+        <button type="button" className="btn icon" disabled={at === last} aria-label={T.habitDown} title={T.habitDown} onClick={() => onMove(1)}><IconCaret /></button>
+      </div>
     </div>}
   </OverlayDialog>;
 }

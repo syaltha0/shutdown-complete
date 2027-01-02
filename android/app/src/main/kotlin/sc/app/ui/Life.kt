@@ -423,6 +423,8 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
     fun on(d: String) = id in ui.planner.doc("day:$d")?.strings("values").orEmpty()
     val total = weeks.flatten().count(::on)
     Row(Modifier.fillMaxWidth()) { Small(stringResource(R.string.w_values_lastWeeks, weeks.size), Modifier.weight(1f)); Small(pluralStringResource(R.plurals.w_values_keptDays, total, total)) }
+    // the days only once there is one to see
+    if (total == 0) return Spacer(Modifier.height(12.dp))
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         weeks.forEach { w ->
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

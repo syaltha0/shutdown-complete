@@ -37,6 +37,7 @@ export const values = {
     add: 'Add',
     remove: 'Delete',
     removed: (name: string) => `${name} deleted`,
+    order: 'Place in the list',
     archive: 'Archive',
     restore: 'Restore',
     archived: (n: number) => `Archive (${n})`,
