@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {habitStats,habitLongest,shift} from '../../client/src/lib/habits.ts';
+import {habitStats,habitLongest,habitsToday,shift} from '../../client/src/lib/habits.ts';
 import {planned,habitState,habitDue,reminderTimes,ruleAt} from '../src/habit-rules.mjs';
 const h={id:'h',kind:'number',trackAsHabit:true,target:8,unit:'glasses'};
 const day=n=>({metrics:{h:n}}), get=()=>day(8);
@@ -63,4 +63,24 @@ test('an avoid habit is done only by a logged value within its limit; an unlogge
 test('reminder times merge the single time with the extra list, valid and sorted',()=>{
  assert.deepEqual(reminderTimes({remindAt:'21:00',reminders:['09:30','bad','21:00','24:00']}),['09:30','21:00']);
  assert.deepEqual(reminderTimes({}),[]);assert.deepEqual(reminderTimes({reminders:'09:00'}),[]);
+});
+
+test('today keeps completed habits and checks each open quota only once', () => {
+  const date = '2027-01-31';
+  const monthly = { ...h, frequency: { mode: 'monthly', count: 1 } };
+  const read = [];
+  assert.equal(habitDue(monthly, date, d => {
+    read.push(d);
+    return d === date ? undefined : day(8);
+  }), false);
+  assert.deepEqual(read, [date, '2027-01-01']);
+
+  const finished = { ...monthly, id: 'finished' }, skipped = { ...monthly, id: 'skipped' };
+  let past = 0;
+  const summary = habitsToday([finished, monthly, skipped, { ...monthly, archived: true }], date, d => {
+    if (d === date) return { metrics: { finished: 8 }, skippedHabits: ['skipped'] };
+    past++;
+  });
+  assert.deepEqual(summary, { list: [finished, monthly], done: 1, open: [monthly] });
+  assert.equal(past, 30);
 });

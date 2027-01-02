@@ -33,7 +33,11 @@ export function habitDue(h,date,get) {
   const f = ruleAt(h,date).frequency;
   if (f?.mode !== 'weekly' && f?.mode !== 'monthly') return true;
   const start = f.mode === 'monthly' ? date.slice(0,7)+'-01' : new Date(Date.parse(date+'T12:00:00Z')-((new Date(date+'T12:00:00Z').getUTCDay()+6)%7)*86400000).toISOString().slice(0,10);
+  // Today is already known to be empty. Stop reading past days as soon as the quota is met.
+  const target = Math.max(1, f.count ?? 1);
   let done = 0;
-  for (let d = start; d <= date; d = new Date(Date.parse(d+'T12:00:00Z')+86400000).toISOString().slice(0,10)) if (planned(h,d) && habitState(h,get(d),d) === 'done') done++;
-  return done < Math.max(1,f.count ?? 1);
+  for (let d = start; d < date && done < target; d = new Date(Date.parse(d+'T12:00:00Z')+86400000).toISOString().slice(0,10)) {
+    if (planned(h, d) && habitState(h, get(d), d) === 'done') done++;
+  }
+  return done < target;
 }

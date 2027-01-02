@@ -130,9 +130,17 @@ export type Slot = typeof SLOTS[number];
 export const cueLine = (h: MetricDef) => [h.after, h.smallest].map(x => x?.trim()).filter(Boolean).join(' · ');
 
 /** Habits that count toward today: done today, or still open (planned, not skipped, quota not yet met). The page, the Overview card, the closing card and the reminders all use this one rule. */
-export function habitsToday(habits: MetricDef[], date: string, get: (date: string) => DayDoc | null | undefined) {
-  const list = habits.filter(h => isHabit(h) && !h.archived && planned(h, date) && (habitState(h, get(date), date) === 'done' || habitDue(h, date, get)));
-  return { list, done: list.filter(h => habitState(h, get(date), date) === 'done').length, open: list.filter(h => habitDue(h, date, get)) };
+export function habitsToday(habits: MetricDef[], date: string, get: ReadDay) {
+  const list: MetricDef[] = [], open: MetricDef[] = [];
+  for (const h of habits) {
+    if (!isHabit(h) || h.archived || !planned(h, date)) continue;
+    if (habitState(h, get(date), date) !== 'done') {
+      if (!habitDue(h, date, get)) continue;
+      open.push(h);
+    }
+    list.push(h);
+  }
+  return { list, done: list.length - open.length, open };
 }
 
 /** What a percentage was made of: days in the period that were left out of it, and why. */
