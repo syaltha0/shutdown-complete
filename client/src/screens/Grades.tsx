@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
+import { FirstUse } from '../components/FirstUse';
+import { GradesSample } from '../components/firstUseSamples';
 import { confirmAction } from '../components/ConfirmDialog';
 import { Segmented } from '../components/Segmented';
 import { shortDate, today } from '../lib/dates';
@@ -206,6 +208,8 @@ export function Grades() {
   const formatter = new Intl.NumberFormat(T.locale, { maximumFractionDigits: value?.scale?.kind === 'gpa4' ? 2 : 1 });
   const format = (number?: number) => number == null ? W.noGrade : formatter.format(number);
 
+  const percent = new Intl.NumberFormat(T.locale, { style: 'percent' });
+
   const active = value?.courses.filter(course => !course.archived) ?? [];
   const archived = value?.courses.filter(course => course.archived) ?? [];
   const date = today();
@@ -218,8 +222,8 @@ export function Grades() {
   const examLinks = linkedAssessments(value?.courses ?? []);
 
   const makeCourse = (name: string): Course => ({ id: uid(), name, parts: [] });
-  const add = () => {
-    const course = makeCourse('');
+  const add = (parts: Course['parts'] = []) => {
+    const course = { ...makeCourse(''), parts };
     setOpen(course.id);
     setNewCourse(course.id);
     void update(doc => ({ ...doc, courses: [...doc.courses, course] }));
@@ -257,18 +261,18 @@ export function Grades() {
   return <div className="grades-page">
     <div className="title-row grades-title">
       <h1>{W.title}</h1>
-      {value && <button ref={addButton} className="btn sm" type="button" onClick={add}>{W.addCourse}</button>}
+      {value && <button ref={addButton} className="btn sm" type="button" onClick={() => add()}>{W.addCourse}</button>}
     </div>
     {status === 'error' && <div className="notice error" role="status">
       {value ? T.save.error : W.loadError} <button className="btn ghost sm" type="button" onClick={retry}>{T.retry}</button>
     </div>}
     {status === 'loading' && <p className="empty" role="status">{T.save.loading}</p>}
     {value && scale && <>
-      <dl className="panel grades-summary">
+      {value.courses.length > 0 && <dl className="panel grades-summary">
         <div className="grades-overall"><dt>{W.overall}</dt><dd>{format(overallGrade(active))}</dd></div>
         <div><dt>{W.courses}</dt><dd>{format(active.length)}</dd></div>
         {next && <div><dt>{W.next}</dt><dd><time dateTime={next}>{shortDate(next)}</time></dd></div>}
-      </dl>
+      </dl>}
       <div className="grades-scale">
         <span>{W.scale}</span>
         <Segmented className="sm" role="group" aria-label={W.scale}>
@@ -301,16 +305,22 @@ export function Grades() {
           })}
         </ul>
       </details>}
-      {active.length > 0 ? <div className="grades-list">{active.map(card)}</div> : <div className="empty grades-empty">
+      {active.length > 0 ? <div className="grades-list">{active.map(card)}</div> : archived.length > 0 ? <div className="empty grades-empty">
         <p>{W.empty}</p>
-        <div>
-          <button className="btn sm" type="button" onClick={add}>{archived.length ? W.addCourse : W.addFirst}</button>
-          {!archived.length && subjects.length > 0 && <button className="btn ghost sm" type="button"
+        <div><button className="btn sm" type="button" onClick={() => add()}>{W.addCourse}</button></div>
+      </div> : <FirstUse title={T.firstUse.grades.title} text={W.empty}
+        starters={T.firstUse.grades.starters.map(({ name, parts }) => ({
+          label: name, detail: parts.map(([part, weight]) => `${part} ${percent.format(weight / 100)}`).join(' · '),
+          onPick: () => add(parts.map(([part, weight]) => ({ id: uid(), name: part, weight }))),
+        }))}
+        actions={<>
+          <button className="btn primary" type="button" onClick={() => add()}>{W.addFirst}</button>
+          {subjects.length > 0 && <button className="btn" type="button"
             onClick={() => { void update(doc => doc.courses.length ? doc : { ...doc, courses: subjects.map(makeCourse) }); }}>
             {W.useSubjects}
           </button>}
-        </div>
-      </div>}
+        </>}
+        sample={<GradesSample />} />}
       {archived.length > 0 && <section className="grades-list grades-archived" aria-label={W.archived}>
         <h2>{W.archived}</h2>
         {archived.map(card)}

@@ -94,6 +94,22 @@ try {
   };
   await shots('week');
 
+  // The report once shrank to its content in the middle of the window. Some browsers hide that while the label table
+  // is on the page (its percentage columns ask for all the width), so the empty period below is measured as well.
+  const fillsWindow = async () => {
+    for (const width of [900, 1280, 1440, 2000]) {
+      await page.setViewportSize({ width, height: 1000 });
+      const [own, room] = await page.locator('.time-report').evaluate((el) => {
+        const canvas = el.parentElement, style = getComputedStyle(canvas);
+        return [el.getBoundingClientRect().width, canvas.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)];
+      });
+      const wanted = width >= 1400 ? room : Math.min(room, 1100);
+      assert.ok(Math.abs(own - wanted) < 1, `the report is ${own}px wide at ${width}px, not ${wanted}px`);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  };
+  await fillsWindow();
+
   const [download] = await Promise.all([page.waitForEvent('download'), period('Export CSV').click()]);
   assert.equal(download.suggestedFilename(), `time-report-${weekFrom}-${weekTo}.csv`);
   const file = readFileSync(await download.path(), 'utf8');
@@ -130,6 +146,8 @@ try {
   await empty.waitFor();
   assert.equal(await page.getByRole('link', { name: 'Today', exact: true }).last().getAttribute('href'), `/day/${today}`);
   await shots('empty', false);
+  await fillsWindow();
+  console.log('PASS the report fills its window, with blocks and without');
   await period('Custom').click();
   await page.getByLabel('From', { exact: true }).fill(today);
   await page.getByLabel('To', { exact: true }).fill(date(-1));

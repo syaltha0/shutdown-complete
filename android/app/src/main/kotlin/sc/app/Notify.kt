@@ -9,10 +9,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.StyleSpan
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -154,7 +158,9 @@ object Notify {
     }
 
     private fun build(context: Context, channel: String, title: String, text: String?, screen: String, taskId: String? = null) = NotificationCompat.Builder(context, channel)
-        .setSmallIcon(R.drawable.ic_mark).setColor(context.getColor(R.color.icon_tick)).setContentTitle(title).setContentText(text).setContentIntent(open(context, screen, taskId)).setAutoCancel(true)
+        .setSmallIcon(R.drawable.ic_mark).setColor(context.getColor(R.color.icon_tick)).setContentTitle(title.noticeLine()).setContentText(text?.noticeLine()).setContentIntent(open(context, screen, taskId)).setAutoCancel(true)
+
+    private fun phaseIcon(a: JsonObject) = if (a.str("phase") == "focus") R.drawable.ic_tile_focus else R.drawable.ic_notice_cup
 
     private fun post(context: Context, id: Int, n: Notification, tag: String? = null) {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
@@ -174,10 +180,13 @@ object Notify {
     fun timer(context: Context, a: JsonObject?, end: Long?) {
         if (a == null) return NotificationManagerCompat.from(context).cancel(TIMER_ID)
         val settings = context.repo.state.value.settings
-        val label = a.str("label").orEmpty()
+        val label = a.str("label").orEmpty().noticeLine()
         val name = phaseName(context, a)
         val until = end?.takeIf { !isCountUp(a) }?.let { context.getString(R.string.until, sc.app.ui.timeText(context, it)) }
-        val n = build(context, TIMER, label.ifEmpty { name }, listOfNotNull(name.takeIf { label.isNotEmpty() }, until).joinToString(" · ").ifEmpty { null }, "focus")
+        val detail = until ?: a.int("plannedMin")?.takeUnless { isCountUp(a) }?.let { duration(context, it) }
+        val n = build(context, TIMER, label.ifEmpty { name }, detail, "focus")
+            .setSmallIcon(if (end == null) R.drawable.ic_pause else phaseIcon(a))
+            .setSubText(name.takeIf { label.isNotEmpty() && label != name })
             .setAutoCancel(false).setOngoing(true).setOnlyAlertOnce(true).setSilent(true).setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setRequestPromotedOngoing(true)
         if (end != null) {
@@ -203,13 +212,15 @@ object Notify {
         val a = context.repo.state.value.let { activeFocus(it.doc("day:${it.focusDay}")) }
         val over = result == Finish.BreakOver
         val label = was.str("label").orEmpty()
-        val text = if (a != null && !over) context.getString(R.string.break_now, a.int("plannedMin") ?: 0) else label.ifEmpty { null }
+        val next = if (a != null && !over) context.getString(R.string.break_now, a.int("plannedMin") ?: 0) else null
+        val text = listOfNotNull(next, label.takeIf { it.isNotBlank() && it != phaseName(context, was) }).joinToString(" · ").ifEmpty { null }
         val f = focusSettings(context.repo.state.value.settings)
         // "sound" off means quiet; a chosen bell is rung here, the usual one by the phone's own sound
         val own = f.bool("sound") == false || f.str("bell") != null || f.num("volume") != null
         if (allowed(context) && f.bool("sound") != false && own) Bell.ring(f)
         if (allowed(context) && f.flag("voice")) Bell.say(context, context.getString(if (over) R.string.w_focusOptions_focusVoice else R.string.w_focusOptions_breakVoice))
         val n = build(context, if (own) BELL else ENDED, context.getString(if (over) R.string.break_over else R.string.focus_over), text, "focus")
+            .setSmallIcon(phaseIcon(was))
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH).setTimeoutAfter(HOUR)
         if (over && a == null) n.addAction(0, context.getString(R.string.act_focus), button(context, AlarmReceiver.AGAIN, "", AlarmReceiver.PHASE to obj("label" to label, "task" to was.child("task"), "blockId" to was.str("blockId")).toString()))
         if (!over && a != null) {
@@ -220,7 +231,7 @@ object Notify {
     }
 
     /** One to see that they arrive. */
-    fun test(context: Context) = post(context, REMIND_ID, build(context, TASKS, context.getString(R.string.w_notif_test), null, "settings").build(), tag = "test")
+    fun test(context: Context) = post(context, REMIND_ID, build(context, TASKS, context.getString(R.string.notice_test), context.getString(R.string.notice_test_body), "settings").build(), tag = "test")
 
     /** How long "later" is: a block is soon over, the rest can wait an hour. */
     fun pause(kind: Remind) = if (kind == Remind.Block) 10 else 60
@@ -228,12 +239,47 @@ object Notify {
     /** `again`: it is there already and only says something new. */
     fun reminder(context: Context, r: Reminder, again: Boolean = false) {
         val s = context.repo.state.value
-        val title = r.title.ifEmpty { context.getString(if (r.kind == Remind.Morning) R.string.remind_morning else if (r.kind == Remind.Break) R.string.phase_long else if (r.kind == Remind.Evening) R.string.remind_evening else R.string.untitled) }
-        val (text, more) = words(context, r)
-        val channel = when (r.kind) { Remind.Block, Remind.Break -> BLOCKS; Remind.Task -> TASKS; Remind.Habit, Remind.Routine -> HABITS; else -> DAY }
-        val data = r.toJson().toString()
-        val n = build(context, channel, title, text, r.screen(), r.ref.takeIf { r.kind == Remind.Task }).setCategory(NotificationCompat.CATEGORY_REMINDER).setSilent(again).addExtras(Bundle().apply { putString(AlarmReceiver.REMINDER, data) })
-        if (more.isNotEmpty()) n.setStyle(NotificationCompat.BigTextStyle().bigText((listOfNotNull(text) + more).joinToString("\n")))
+        val bills = if (r.kind == Remind.Bills) unpaid(s.doc("bills"), r.date) else emptyList()
+        val untitled = context.getString(R.string.untitled)
+        val title = when (r.kind) {
+            Remind.Morning -> context.getString(R.string.remind_morning)
+            Remind.Evening -> context.getString(R.string.remind_evening)
+            Remind.Bills -> when (bills.size) {
+                0 -> return drop(context, r.id)
+                1 -> bills.first().bill.str("name").orEmpty().ifBlank { untitled }
+                else -> context.resources.getQuantityString(R.plurals.notice_bills, bills.size, bills.size)
+            }
+            Remind.Break -> r.title.ifBlank { context.getString(R.string.notice_break) }
+            Remind.AutoFocus -> return
+            else -> r.title.ifBlank { untitled }
+        }
+        val (channel, icon) = when (r.kind) {
+            Remind.Block -> BLOCKS to R.drawable.ic_tile_plan
+            Remind.Break -> BLOCKS to R.drawable.ic_notice_cup
+            Remind.Task -> TASKS to R.drawable.ic_mark
+            Remind.Habit -> HABITS to R.drawable.ic_tile_habits
+            Remind.Routine -> HABITS to R.drawable.ic_notice_routine
+            Remind.Morning -> DAY to R.drawable.ic_tile_plan
+            Remind.Evening -> DAY to R.drawable.ic_tile_shutdown
+            Remind.Bills -> DAY to R.drawable.ic_notice_bill
+            Remind.AutoFocus -> return
+        }
+        val (text, more) = words(context, r, bills)
+        val data = (if (r.kind == Remind.Bills) r.copy(title = title) else r).toJson().toString()
+        val n = build(context, channel, title, text, r.screen(), r.ref.takeIf { r.kind == Remind.Task })
+            .setSmallIcon(icon).setCategory(NotificationCompat.CATEGORY_REMINDER).setSilent(again)
+            .addExtras(Bundle().apply { putString(AlarmReceiver.REMINDER, data) })
+        if (more.isNotEmpty()) {
+            val expanded = SpannableStringBuilder()
+            if (text != null && r.kind != Remind.Bills) {
+                expanded.append(text.noticeLine(), StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            for (row in more) {
+                if (expanded.isNotEmpty()) expanded.append('\n')
+                expanded.append(row)
+            }
+            n.setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
+        }
         fun act(label: Int, action: String) = n.addAction(0, context.getString(label), button(context, action, r.id, AlarmReceiver.REMINDER to data))
         when (r.kind) {
             Remind.Block -> {
@@ -244,9 +290,14 @@ object Notify {
                 r.end?.let { e -> java.time.Duration.between(LocalDateTime.now(), r.date.date().atStartOfDay().plusMinutes(e.toLong())).toMillis().takeIf { it > 0 }?.let(n::setTimeoutAfter) }
             }
             Remind.Task -> { act(R.string.act_done, AlarmReceiver.DONE); act(R.string.later_hour, AlarmReceiver.LATER) }
-            Remind.Habit -> { if (s.settings.rows("metrics").find { it.id == r.ref }?.str("kind") == "number") act(R.string.act_plus, AlarmReceiver.DONE) else act(R.string.act_did, AlarmReceiver.DONE); act(R.string.later_hour, AlarmReceiver.LATER) }
+            Remind.Habit -> {
+                val habit = s.settings.rows("metrics").find { it.id == r.ref }
+                habit?.let { habitProgress(it, s.day(r.date), r.date) }?.let { n.setProgress(100, it, false) }
+                act(if (habit?.str("kind") == "number") R.string.act_plus else R.string.act_did, AlarmReceiver.DONE)
+                act(R.string.later_hour, AlarmReceiver.LATER)
+            }
             Remind.Routine -> { act(R.string.act_done, AlarmReceiver.DONE); act(R.string.later_hour, AlarmReceiver.LATER) }
-            Remind.Bills -> { if (unpaid(s.doc("bills"), r.date).size == 1) act(R.string.act_paid, AlarmReceiver.DONE); act(R.string.later_hour, AlarmReceiver.LATER) }
+            Remind.Bills -> { if (bills.size == 1) act(R.string.act_paid, AlarmReceiver.DONE); act(R.string.later_hour, AlarmReceiver.LATER) }
             Remind.Evening, Remind.Morning -> act(R.string.later_hour, AlarmReceiver.LATER)
             else -> {}
         }
@@ -254,48 +305,62 @@ object Notify {
     }
 
     /** What a reminder says under its title: a line, and what shows once it is opened out. */
-    private fun words(context: Context, r: Reminder): Pair<String?, List<String>> {
+    private fun words(context: Context, r: Reminder, bills: List<Due>): Pair<String?, List<String>> {
         val s = context.repo.state.value
         val day = s.day(r.date)
         val time = r.start?.let { clock(context, it) + (r.end?.let { e -> "–" + clock(context, e) }.orEmpty()) }
+        fun rows(items: List<String>) = noticeRows(items) { context.getString(R.string.notice_more, it) }
         fun line(vararg parts: String?) = parts.filter { !it.isNullOrEmpty() }.joinToString(" · ").ifEmpty { null }
         return when (r.kind) {
             Remind.Block -> {
                 val b = activeBlocks(day).find { it.id == r.ref }
-                line(time, context.getString(kindName(b?.str("kind")))) to listOfNotNull(findResumeNote(day, b), b?.str("note")).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+                line(time, context.getString(kindName(b?.str("kind")))) to listOfNotNull(findResumeNote(day, b), b?.str("note")).map { it.noticeLine(240) }.filter { it.isNotEmpty() }.distinct()
             }
             Remind.Task -> {
                 val t = taskOf(r, s.inbox, s::day)
-                val list = t?.str("list")?.let { id -> s.inbox.rows("lists").find { it.id == id }?.str("name") }?.let { "#$it" }
-                line(context.getString(R.string.due_at, if (r.date == s.today) time else "${dateText(context, r.date, "EEEEdMMMM")}, $time"), t?.int("estimate")?.let { duration(context, it) }, list) to listOfNotNull(t?.str("notes")?.trim()?.take(300)?.ifEmpty { null })
+                val list = t?.str("list")?.let { id -> s.inbox.rows("lists").find { it.id == id }?.str("name") }?.noticeLine(40)?.takeIf { it.isNotEmpty() }
+                val due = time?.let { if (r.date == s.today) it else "${dateText(context, r.date, "dMMM")} · $it" }
+                line(due?.let { context.getString(R.string.due_at, it) }, t?.int("estimate")?.let { duration(context, it) }, list) to
+                    listOfNotNull(t?.str("notes")?.noticeLine(300)?.ifEmpty { null })
             }
             Remind.Habit -> {
                 val h = s.settings.rows("metrics").find { it.id == r.ref }
                 val get = { d: String -> s.doc("day:$d") }
                 val goal = h?.takeIf { it.str("kind") == "number" }?.let { x -> habitTarget(x, r.date)?.let { "${amount(context, day.child("metrics")?.num(x.id) ?: 0.0)}/${amount(context, it)} ${x.str("unit").orEmpty()}".trim() } }
                 val streak = h?.let { x -> habitStats(x, (0..89).map { addDays(r.date, -it) }.reversed(), r.date, get).streak }?.takeIf { it > 1 }?.let { context.getString(R.string.streak_n, it) }
-                (line(goal, streak) ?: context.getString(R.string.tab_habits)) to listOfNotNull(h?.str("after"), h?.str("smallest")).map { it.trim() }.filter { it.isNotEmpty() }
+                (line(goal, streak) ?: context.getString(R.string.tab_habits)) to listOfNotNull(h?.str("after"), h?.str("smallest")).map { it.noticeLine(240) }.filter { it.isNotEmpty() }
             }
             Remind.Morning -> {
                 val blocks = activeBlocks(day)
                 val tasks = if (s.settings.child("notify")?.bool("morningTasks") == false) 0 else todaysTasks(s).size
                 val all = line(if (blocks.isEmpty()) null else context.resources.getQuantityString(R.plurals.blocks_n, blocks.size, blocks.size), if (tasks == 0) null else context.resources.getQuantityString(R.plurals.tasks_today, tasks, tasks))
-                (all ?: context.getString(R.string.remind_morning_text)) to blocks.take(5).map { clock(context, it.start) + "  " + it.str("label").orEmpty().ifEmpty { context.getString(R.string.untitled) } }
+                (all ?: context.getString(R.string.remind_morning_text)) to
+                    rows(blocks.map { clock(context, it.start) + " · " + it.str("label").orEmpty().ifBlank { context.getString(R.string.untitled) } })
             }
             Remind.Evening -> {
                 val open = todaysTasks(s).size
                 val focus = dayFocus(day, s.settings)
                 (line(if (open == 0) null else context.resources.getQuantityString(R.plurals.tasks_left, open, open), if (focus == 0) null else context.getString(R.string.focused_for, duration(context, focus))) ?: context.getString(R.string.remind_evening_text)) to emptyList()
             }
-            Remind.Routine -> context.getString(R.string.w_routines_pushTitle) to s.doc("routines")?.rows("routines")?.find { it.id == r.ref }?.rows("steps").orEmpty().take(6).mapNotNull { it.str("text") ?: it.str("name") }
-            Remind.Bills -> context.getString(R.string.w_nav_bills) to emptyList()
+            Remind.Routine -> {
+                val routine = s.doc("routines")?.rows("routines")?.find { it.id == r.ref }
+                val steps = routine?.rows("steps").orEmpty().mapNotNull { it.str("text") ?: it.str("name") }.filter { it.isNotBlank() }
+                val count = context.resources.getQuantityString(R.plurals.notice_steps, steps.size, steps.size)
+                val length = routine?.let(::routineMinutes)?.takeIf { it > 0 }?.let { duration(context, it) }
+                line(count, length) to rows(steps.mapIndexed { i, step -> "${i + 1}. $step" })
+            }
+            Remind.Bills -> {
+                val names = bills.map { it.bill.str("name").orEmpty().ifBlank { context.getString(R.string.untitled) } }
+                if (names.size == 1) context.getString(R.string.notice_bill) to emptyList()
+                else names.take(2).joinToString(" · ") { it.noticeLine(24) } to rows(names)
+            }
             Remind.Break -> r.end?.let { context.getString(R.string.break_now, it) } to emptyList()
             Remind.AutoFocus -> null to emptyList()
         }
     }
 
     /** What a button did, for a moment, with the way back. */
-    fun done(context: Context, r: Reminder, was: JsonObject) = post(context, REMIND_ID, build(context, TIMER, context.getString(R.string.completed_task, r.title), null, "today").setSilent(true).setTimeoutAfter(15_000)
+    fun done(context: Context, r: Reminder, was: JsonObject) = post(context, REMIND_ID, build(context, TIMER, context.getString(R.string.completed_task, r.title), null, r.screen(), r.ref.takeIf { r.kind == Remind.Task }).setSilent(true).setTimeoutAfter(15_000)
         .addAction(0, context.getString(R.string.undo), button(context, AlarmReceiver.UNDO, r.id, AlarmReceiver.REMINDER to r.toJson().toString(), AlarmReceiver.WAS to was.toString())).build(), tag = r.id)
 
     /** Takes away reminders of what was done meanwhile, in the app or on another device. */

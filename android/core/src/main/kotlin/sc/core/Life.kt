@@ -133,9 +133,51 @@ fun timeOf(minute: Int): String = "%02d:%02d".format(java.util.Locale.ROOT, Math
 
 // ---- values ----
 
-/** The value the week looks at most closely: they take turns, so every device shows the same one. */
-fun valueOfWeek(values: List<JsonObject>, week: String, start: Int): JsonObject? = if (values.isEmpty()) null else
-    values[Math.floorMod(Math.round(daysBetween("2024-01-01", weekStart(week, start)) / 7.0), values.size.toLong()).toInt()]
+fun activeValues(settings: JsonObject): List<JsonObject> = settings.rows("values").filter { !it.flag("archived") }
+
+/** The value the week looks at most closely: they take turns, so every device shows the same one. Until the list changes
+ *  the turn is counted from the date; a change writes the weeks so far down, and it goes on from there
+ *  (client/src/lib/values.ts). `now` is the week of today. */
+fun valueOfWeek(settings: JsonObject, week: String, start: Int, now: String): JsonObject? {
+    val list = activeValues(settings)
+    val turns = settings.child("valueWeeks") ?: obj()
+    val past = week < now
+    val id = turns.str(week)
+    val written = (if (past) settings.rows("values") else list).find { it.id == id }
+    if (written != null || past && id != null) return written
+    if (list.size < 2) return null
+    val last = turns.keys.filter { w -> w < week && list.any { it.id == turns.str(w) } }.maxOrNull()
+    // earlier than anything written down: the list of that time is not known
+    if (last == null && past && turns.isNotEmpty()) return null
+    fun number(w: String) = Math.round(daysBetween("2024-01-01", weekStart(w, start)) / 7.0)
+    val n = if (last == null) number(week) else list.indexOfFirst { it.id == turns.str(last) } + number(week) - number(last)
+    return list[Math.floorMod(n, list.size.toLong()).toInt()]
+}
+
+/** Changes the list without changing which value this week and the weeks before it had. When this week's own value leaves
+ *  the list, the one after it takes its place. */
+fun changeValues(settings: JsonObject, start: Int, now: String, change: (List<JsonObject>) -> List<JsonObject>): JsonObject {
+    val was = settings.child("valueWeeks") ?: obj()
+    val turns = was.keys.associateWith { was.str(it) }.toMutableMap()
+    var w = was.keys.filter { it < now }.maxOrNull() ?: addWeeks(now, -11)
+    while (w <= now) { valueOfWeek(settings, w, start, now)?.let { turns[w] = it.id }; w = addWeeks(w, 1) }
+    val values = change(settings.rows("values"))
+    val before = activeValues(settings)
+    val at = before.indexOfFirst { it.id == turns[now] }.coerceAtLeast(0)
+    val stays = (before.drop(at) + before.take(at)).find { v -> values.any { it.id == v.id && !it.flag("archived") } }
+    if (stays != null && turns[now] != null) turns[now] = stays.id else turns.remove(now)
+    return settings.with("values" to values, "valueWeeks" to obj(*turns.toList().toTypedArray()))
+}
+
+/** One step up or down among the values in the list; archived ones between them are passed over. */
+fun moveValue(list: List<JsonObject>, id: String, step: Int): List<JsonObject> {
+    val at = list.indexOfFirst { it.id == id }
+    var to = at + step
+    while (list.getOrNull(to)?.flag("archived") == true) to += step
+    if (at < 0 || to !in list.indices) return list
+    return list.toMutableList().apply { this[at] = list[to]; this[to] = list[at] }
+}
+
 fun toggleValue(day: Doc, id: String): Doc = day.strings("values").let { v -> day.with("values" to if (id in v) v - id else v + id) }
 
 // ---- countdowns ----

@@ -1,5 +1,7 @@
 import { foldSearch } from '../../../server/src/search-text.mjs';
 import { amount as numText } from '../lib/numbers';
+import { FirstUse } from '../components/FirstUse';
+import { HabitsSample } from '../components/firstUseSamples';
 import { containOverlayTab } from '../components/OverlayDialog';
 import { MenuButton } from '../components/SettingRow';
 import { TimeSelect } from '../components/TimeSelect';
@@ -425,13 +427,13 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
   const sectioned = sections.length > 1 || !!sections[0]?.slot;
   return <div ref={page} className={`habits-v2 hv-view-${view} hv-layout-${layout}${entering ? ' hv-entering' : ''}`} style={{'--hv-month-days':monthDays(id).length} as React.CSSProperties}>
     <div className="title-row"><div><h1>{T.habitsTitle}</h1><p className="sub">{T.habitDesign.subtitle}</p></div><button className="btn hv-primary-add" onClick={() => {setAdding(true);window.setTimeout(() => document.getElementById('habit-name')?.focus(),0);}}><IconPlus />{T.addHabit}</button></div>
-    <div className="hv-summary">
+    {habits.length > 0 && <div className="hv-summary">
       <div><strong>{todayProgress ? `${todayProgress.done} / ${todayProgress.list.length}` : '—'}</strong><span>{T.habitDesign.completedToday}</span>
         {todayProgress && <div className="hv-summary-line"><i style={{ width: `${todayRate}%` }} /></div>}
       </div>
       {todayProgress && <div className="hv-next"><span>{T.habitDesign.nextStep}</span><p>{nextHabit ? cueLine(nextHabit) || nextHabit.name : T.habitUx.nothingRemaining}</p></div>}
       <div className="hv-date">{fmtDay(t,{day:'numeric',month:'long',year:'numeric'})}<br />{fmtDay(t,{weekday:'long'})} · {T.habitDesign.week(Number(weekOf(t).split('W')[1]))}</div>
-    </div>
+    </div>}
     <div className="hv-toolbar"><div className="segmented"><button className="btn ghost" aria-pressed={view === 'recent'} onClick={() => {void changeView(() => setView('recent'));}}>{T.habitRecent}</button><button className="btn ghost" aria-pressed={view === 'month'} onClick={() => {void changeView(() => setView('month'));}}>{T.habitMonthView}</button><button className="btn ghost" aria-pressed={view === 'chain'} onClick={() => {void changeView(() => setView('chain'));}}>{T.habitChain.view}</button></div>
       {view !== 'chain' && <>
       <div className="segmented hv-layout-toggle">{(['grid','list'] as const).map(mode => <button key={mode} className="btn ghost" aria-label={T.habitLayout[mode]} title={T.habitLayout[mode]} aria-pressed={layout === mode} onClick={() => {void changeView(() => setLayout(mode));}}>{T.habitLayout[mode]}</button>)}</div>
@@ -448,12 +450,17 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
       current={h => stats(h, history).streak} units={units} onDay={(h, d) => mark(h, d, x => cycleHabit(h, x))} onEdit={editDay}
       onToday={h => h.kind === 'number' ? editDay(h, t) : mark(h, t, x => ({...x, metrics: {...x.metrics, [h.id]: habitState(h, x) !== 'done'}, skippedHabits: (x.skippedHabits ?? []).filter(id => id !== h.id)}))} />
     </> : <>
-    {loading && <p className="meta" role="status">{T.habitLoading}</p>}
+    {loading && habits.length > 0 && <p className="meta" role="status">{T.habitLoading}</p>}
     {error && <div className="notice error"><span role="alert">{T.couldntLoadDays}</span> <button className="btn" onClick={retry}>{T.retry}</button></div>}
     <section className={`hv-ledger${habits.some(h => cueLine(h)) ? ' has-cues' : ''}`} aria-label={T.habitsTitle} aria-busy={loading} onBlur={e => {if (held.size && !e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(new Set());}}>
     {listHead}
     <div className="hv-rows m-list" ref={habitRows}>
-    {!habits.length && <div className="hv-empty"><p>{T.habitBegin}</p><div className="hv-suggestions">{T.habitSuggestions.map(n => <button key={n} className="btn ghost" onClick={() => startDraft(n)}>{n}</button>)}<button className="btn ghost" onClick={() => startDraft(T.habitB.starterAmount.name,T.habitB.starterAmount)}>{T.habitB.starterAmount.name} · {T.habitB.starterAmount.target} {T.habitB.starterAmount.unit}</button></div></div>}
+    {!habits.length && <FirstUse title={T.habitBegin} className="hv-first"
+      starters={[
+        ...T.habitSuggestions.map(n => ({ label: n, onPick: () => startDraft(n) })),
+        { label: T.habitB.starterAmount.name, detail: `${T.habitB.starterAmount.target} ${T.habitB.starterAmount.unit}`, onPick: () => startDraft(T.habitB.starterAmount.name, T.habitB.starterAmount) },
+      ]}
+      sample={<HabitsSample />} />}
     {habits.length > 0 && !shown.length && <div className="hv-empty hv-filter-empty" role="status"><p>{search ? T.habitUx.noMatch : T.habitUx.nothingRemaining}</p><button className="btn" onClick={() => {setFilter('all');setQuery('');setHeld(new Set());}}>{T.habitUx.showAll}</button></div>}
     {sectioned ? <>
       {sections.map(sec => <section className="hv-section" key={sec.slot ?? 'any'} aria-label={T.habitB.slots[sec.slot ?? 'any']}><h2 className="hv-section-head">{T.habitB.slots[sec.slot ?? 'any']} <span className="num">{sec.items.length}</span></h2><div className="hgrid">{sec.items.map(renderHabit)}</div></section>)}

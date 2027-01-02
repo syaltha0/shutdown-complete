@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The bill form says what a bill comes to in a month and a year, suggests common names,
   explains autopay, warns when a past date makes payments overdue, names each problem
   beside its field, and can save one bill and go on to the next.
+- Screens with nothing in them yet show ways to begin, each one click, beside an example of the screen in use.
 - The focus room shows the time of day.
 - The focus settings can turn the focus sounds off, on the web and in the Android app.
 - Android: reminders can be answered where they stand: done, in an hour, start focus,

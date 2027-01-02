@@ -94,6 +94,11 @@ main:focus { outline: none; } /* not a control: reaching it through the skip lin
 .title-row .sub strong { color: var(--text); font-weight: 500; }
 .title-row .sub .now { color: var(--hue); font-weight: 500; }
 .title-row > h1 { align-self: flex-start; }
+/* the week's value under a title, one line: what does not fit is on its page */
+.vl-line { display: block; overflow: hidden; color: var(--muted); font-size: .9375rem; line-height: 22px; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.vl-line b { color: var(--text); font-weight: 500; }
+.vl-line:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.vl-line.wr-value { overflow-wrap: anywhere; white-space: normal; }
 .title-row .sub .card-link { font-weight: 400; }
 /* a row of quiet controls under a title (season, review date, intention): chips that show their edge on hover */
 .title-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; font-size: var(--fs-small); color: var(--muted); }

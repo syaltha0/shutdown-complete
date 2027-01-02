@@ -127,6 +127,10 @@ class Hours(settings: JsonObject, day: Doc) {
         ), tint = ink.text)
     }, swipe = { to(addDays(date, -1)) } to { to(addDays(date, 1)) }) {
         WeekStrip(ui, date, ::to)
+        if (date == today && ui.on("values")) valueOfWeek(s, ui.thisWeek, ui.weekStart, ui.thisWeek)?.let { v ->
+            val words = listOf("${stringResource(R.string.w_values_thisWeek)}: ${v.str("name").orEmpty()}", noteOf(context, v)).filter { it.isNotEmpty() }.joinToString(" · ")
+            Text(words, Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { ui.go("values/${ui.thisWeek}") }.padding(horizontal = 4.dp, vertical = 12.dp), color = ink.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         DayNotes(ui, date, day, blocks, timed, now)
         Segments(listOf("plan" to stringResource(R.string.plan), "tasks" to if (open > 0) stringResource(R.string.tasks_n, open) else stringResource(R.string.tasks), "day" to stringResource(R.string.w_notes)), part, { part = it }, Modifier.padding(bottom = 12.dp))
         when (part) {

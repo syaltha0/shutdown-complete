@@ -1,5 +1,7 @@
 import { foldSearch } from '../../../server/src/search-text.mjs';
 import { useMemo, useRef, useState } from 'react';
+import { FirstUse } from '../components/FirstUse';
+import { BillsSample } from '../components/firstUseSamples';
 import { confirmAction } from '../components/ConfirmDialog';
 import { IconArchive, IconCaret, IconOk, IconSearch, IconX, IconLeft, IconPencil, IconPlus, IconRight, IconTrash, IconUnarchive } from '../components/Icons';
 import { Segmented } from '../components/Segmented';
@@ -122,7 +124,7 @@ export function Bills() {
   const [view, setView] = useState<'month' | 'upcoming' | 'overdue'>('month');
   const [unpaidOnly, setUnpaidOnly] = useState(false);
   const [selectedMonth, setMonth] = useState<string>();
-  const [editor, setEditor] = useState<{ bill: Bill | null }>();
+  const [editor, setEditor] = useState<{ bill: Bill | null; start?: Pick<Bill, 'name' | 'kind'> }>();
   const month = selectedMonth ?? currentMonth;
   const currency = value?.currency ?? defaultBillCurrency(t.locale);
   const format = useMemo(() => new Intl.NumberFormat(t.locale, { style: 'currency', currency }).format, [t.locale, currency]);
@@ -217,12 +219,10 @@ export function Bills() {
     {status === 'error' && <div className="notice error" role="status">
       {value ? t.save.error : w.loadError} <button type="button" className="btn ghost sm" onClick={retry}>{t.retry}</button>
     </div>}
-    {value && (items.length === 0 ? <>
-      <div className="empty bills-empty">
-        <p>{w.empty}</p>
-        <button id="bills-add" type="button" className="btn primary" onClick={openAdd}>{w.addFirst}</button>
-      </div>
-    </> : <>
+    {value && (items.length === 0 ? <FirstUse title={t.firstUse.bills.title} text={w.empty}
+      starters={t.firstUse.bills.starters.map(start => ({ label: start.name, onPick: () => setEditor({ bill: null, start }) }))}
+      actions={<button id="bills-add" type="button" className="btn primary" onClick={openAdd}>{w.addFirst}</button>}
+      sample={<BillsSample currency={currency} format={format} />} /> : <>
       <dl className="panel bills-summary">
         <div className="bills-primary"><dt>{w.remaining}</dt><dd>{format(current.remaining)}</dd></div>
         <div><dt>{w.paidMonth}</dt><dd>{format(current.paid)}</dd></div>
@@ -322,6 +322,6 @@ export function Bills() {
       if (code !== currency) void update(doc => ({ ...doc, currency: code, items: trimPayments(doc.items, cutoff) }));
       setCurrencyOpen(false);
     }} />}
-    {editor && <BillEditor bill={editor.bill} taken={items.map(item => item.name)} today={today} currency={currency} onSave={save} onClose={() => setEditor(undefined)} />}
+    {editor && <BillEditor bill={editor.bill} start={editor.start} taken={items.map(item => item.name)} today={today} currency={currency} onSave={save} onClose={() => setEditor(undefined)} />}
   </div>;
 }

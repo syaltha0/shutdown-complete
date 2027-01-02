@@ -26,7 +26,7 @@ try {
  await open();
 
  // 6: a suggestion opens an editable draft; nothing is saved until Add
- await p.locator('.hv-suggestions button').first().click();
+ await p.locator('.fu-starters button').first().click();
  await p.locator('.hv-draft-note').waitFor();
  assert.equal(await p.locator('#habit-name').inputValue(),'20 sayfa oku');
  assert.equal(await p.evaluate(()=>document.activeElement?.id),'habit-name','draft name is focused');
@@ -34,7 +34,7 @@ try {
  await p.screenshot({path:`${shots}/draft-1440-light.png`});
  await p.locator('.hv-add-actions button[type=button]').click();
  assert.equal(await p.locator('.hv-draft-note').count(),0);assert.equal(await p.locator('#habit-name').count(),0);
- await p.locator('.hv-suggestions button').last().click();
+ await p.locator('.fu-starters button').last().click();
  assert.equal(await p.locator('#habit-name').inputValue(),'Su iç');
  assert.equal(await p.locator('.habit-add input[type=number]').inputValue(),'8');
  assert.equal(await p.locator('.habit-add input[placeholder=Birim]').inputValue(),'bardak');

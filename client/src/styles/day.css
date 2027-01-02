@@ -253,6 +253,7 @@
 .day-screen .block.tiny .bl { font-size: 12px; }
 /* the numeric date (Settings → date format) sits beside the title, not on a line of its own */
 .day-title h1 { display: inline; }
+.day-title > div:first-child { min-width: 0; }
 .day-title h1 + .meta { margin-left: 10px; vertical-align: 3px; }
 /* a block that makes room (or goes back) glides there; the one in the hand follows the pointer at once */
 .col.active .block:not(.dragging, .ghost) { transition: transform var(--t-press) var(--ease-out), top var(--t-ui) var(--ease-out), height var(--t-ui) var(--ease-out), left var(--t-ui) var(--ease-out), width var(--t-ui) var(--ease-out); }

@@ -1,0 +1,80 @@
+// Screens with nothing in them yet: each fills its window, and every way to begin does what it says.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { launch } from '../lib/browser.mjs';
+import { startServer, client } from '../lib/server.mjs';
+const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+const s = await startServer(), b = await launch();
+try {
+  const api = client(s.url);
+  await api.call('/api/auth/setup', { email: 'sam@example.test', password: 'Demo-password-1', signupMode: 'closed', lang: 'en' });
+  const doc = async (key) => (await api.get(key))?.value;
+  const on = Object.fromEntries(['habits', 'metrics', 'routines', 'grades', 'countdown', 'boards', 'timeReport', 'bills', 'values', 'inbox'].map((f) => [f, true]));
+  await api.put('settings', { ...(await doc('settings')), lang: 'en', metrics: [], setupDone: true, tourDone: true, features: on });
+  const open = async (size) => {
+    const c = await b.newContext({ viewport: size, reducedMotion: 'reduce', locale: 'en' });
+    await c.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: s.url }]);
+    return c.newPage();
+  };
+  const saved = async (key, test, what) => {
+    let value;
+    for (let i = 0; i < 50; i++) { value = await doc(key); if (value && test(value)) return value; await new Promise((r) => setTimeout(r, 100)); }
+    assert.fail(`${what}: ${JSON.stringify(value)}`);
+  };
+  const screens = ['/bills', '/routines', '/grades', '/time', '/values', '/templates', '/countdown', '/habits', '/tasks'];
+  await Promise.all([{ width: 1920, height: 1100 }, { width: 1000, height: 760 }, { width: 360, height: 740 }].map(async (size) => {
+    const p = await open(size);
+    for (const at of screens) {
+      await p.goto(s.url + at);
+      await p.locator('.first-use').waitFor();
+      const box = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, bottom: document.querySelector('.first-use').getBoundingClientRect().bottom,
+        page: document.documentElement.scrollHeight }));
+      assert.ok(box.over <= 0, `${at} at ${size.width} does not scroll sideways`);
+      if (size.width === 1920) assert.ok(box.bottom > size.height - 70 && box.page <= size.height, `${at} ends at the foot of the window: ${JSON.stringify(box)}`);
+      assert.equal(await p.locator('.fu-sample').evaluate((el) => el.inert && el.getAttribute('aria-hidden')), 'true', `${at}: the example is only to look at`);
+      if (size.width === 1000) {
+        await p.evaluate(axe);
+        const bad = await p.evaluate(async () => (await window.axe.run('.first-use')).violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 120)}`));
+        assert.deepEqual(bad, [], `${at}: accessible`);
+      }
+    }
+  }));
+  console.log('PASS the first-use pages fill a wide window, fit narrow ones and pass axe');
+
+  const p = await open({ width: 1440, height: 900 });
+  const press = (name) => p.locator('.fu-begin').getByRole('button', { name, exact: true }).click();
+  await p.goto(s.url + '/bills'); await press('Music subscription');
+  const sheet = p.getByRole('dialog');
+  assert.equal(await sheet.locator('[name=name]').inputValue(), 'Music subscription');
+  assert.equal(await sheet.getByRole('button', { name: 'Subscription' }).getAttribute('aria-pressed'), 'true');
+  assert.ok(await sheet.locator('[name=amount]').evaluate((el) => el === document.activeElement), 'only the amount is left to type');
+  await p.keyboard.type('11'); await p.keyboard.press('Enter');
+  await saved('bills', (v) => v.items[0]?.name === 'Music subscription' && v.items[0].amount === 11 && v.items[0].kind === 'subscription', 'the bill');
+  await p.locator('.first-use').waitFor({ state: 'detached' });
+
+  await p.goto(s.url + '/grades'); await press('Midterm, project, final');
+  const grades = await saved('courses', (v) => v.courses[0]?.parts.length === 3, 'the course');
+  assert.deepEqual(grades.courses[0].parts.map((x) => x.weight), [30, 20, 50]);
+
+  await p.goto(s.url + '/templates'); await press('Work day');
+  const settings = await saved('settings', (v) => v.templates?.length === 1, 'the template');
+  assert.equal(settings.templates[0].blocks.length, 5); assert.deepEqual(settings.templates[0].days, []);
+
+  await p.goto(s.url + '/tasks'); await press('Call the dentist !1');
+  assert.equal(await p.locator('#tk-new').inputValue(), 'Call the dentist !1');
+  await p.keyboard.press('Enter');
+  const inbox = await saved('inbox', (v) => v.items.length === 1, 'the task');
+  assert.equal(inbox.items[0].text, 'Call the dentist'); assert.equal(inbox.items[0].priority, 1);
+
+  await p.goto(s.url + '/habits'); await press('Read 20 pages');
+  assert.equal(await p.locator('#habit-name').inputValue(), 'Read 20 pages');
+  console.log('PASS every way to begin does what it says');
+
+  // someone who plans sees one line for a period without blocks, not the first-use page again
+  const past = new Date(Date.now() - 40 * 86400000).toISOString().slice(0, 10);
+  await api.put(`day:${past}`, { columns: [{ from: 540, closedAt: null, blocks: [{ id: 'a', start: 540, end: 600, label: 'Work', note: '', kind: 'deep' }] }], tasks: [], notes: '' });
+  await p.goto(s.url + '/time'); await p.locator('.tr-empty').waitFor();
+  assert.equal(await p.locator('.first-use').count(), 0);
+  console.log('PASS an empty period of a planner in use stays one line');
+} finally { await b.close(); s.stop(); }

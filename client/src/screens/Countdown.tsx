@@ -1,3 +1,4 @@
+import { FirstUse } from '../components/FirstUse';
 import { OverlayDialog } from '../components/OverlayDialog';
 import { useState, type FormEvent } from 'react';
 import { useSettings } from '../App';
@@ -73,11 +74,10 @@ export function Countdowns() {
       </div>
 
       {rows.length === 0 && (
-        <section className="panel kb-start" aria-labelledby="cd-first-h" data-anim>
-          <h2 id="cd-first-h">{T.cdFirst}</h2>
-          <p className="muted">{T.cdFirstBody}</p>
+        <FirstUse title={T.cdFirst} text={T.cdFirstBody}
+          sample={<Card lead row={{ id: 'example', name: T.firstUse.countdown.sample, date: addDays(t, 23), next: addDays(t, 23), time: 600, created: addDays(t, -14), kind: 'exam', exam: false }} />}>
           <CountdownForm onSave={save} />
-        </section>
+        </FirstUse>
       )}
 
       {lead && (

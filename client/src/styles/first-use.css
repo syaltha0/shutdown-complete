@@ -1,0 +1,91 @@
+/* A screen with nothing in it yet (components/FirstUse.tsx): ways to begin on the left, an example of the screen in
+   use on the right, together as tall as the room the screen has. */
+.panel.first-use { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); min-width: 0; padding: 0; overflow: hidden; container: first-use / inline-size; }
+.fu-begin { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 40px clamp(20px, 3.5vw, 56px); }
+.fu-begin > h2 { margin: 0; font-size: 28px; font-weight: 500; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+.fu-begin > p { max-width: 52ch; margin: 10px 0 0; color: var(--muted); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+.fu-starters { margin: 24px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+/* the whole row is the button's: its ::after covers the row, so the detail is clickable but not part of its name */
+.fu-starters li { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; column-gap: 12px; min-height: 52px; padding-block: 8px; border-bottom: 1px solid var(--border); }
+.fu-starters svg { width: 18px; height: 18px; color: var(--muted); transition: color var(--t-hover) var(--ease-out); }
+.fu-starters button { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 500; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.fu-starters button::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-chip); }
+.fu-starters button:focus-visible { outline: none; }
+.fu-starters button:focus-visible::after { outline: 2px solid var(--text); outline-offset: -2px; }
+.fu-starters li > span { grid-column: 2; color: var(--muted); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.fu-starters li:active svg { color: var(--text); }
+@media (hover: hover) { .fu-starters li:hover svg { color: var(--text); } .fu-starters li:hover button { text-decoration: underline; text-underline-offset: 3px; } }
+.fu-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fu-begin > :is(form, .fu-actions) { margin-top: 24px; }
+
+.fu-sample { display: grid; align-items: center; justify-items: center; min-width: 0; padding: 40px clamp(20px, 3.5vw, 56px); background: var(--raised); }
+.fu-sheet { display: grid; gap: 16px; width: 100%; max-width: 520px; min-width: 0; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.fu-tag { color: var(--muted); font-size: 13px; }
+.fu-sheet :is(p, ul, ol) { margin: 0; padding: 0; list-style: none; }
+.fu-sheet b { font-weight: 500; overflow-wrap: anywhere; }
+.fu-sheet small { color: var(--muted); font-size: 13px; }
+.fu-sheet i { font-style: normal; }
+.fu-figure { display: grid; gap: 2px; }
+.fu-figure span { color: var(--muted); font-size: 14px; }
+.fu-figure b { font-size: 32px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.fu-note { color: var(--muted); font-size: 14px; }
+.fu-rows li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding-block: 6px; border-top: 1px solid var(--border); }
+.fu-when { flex: 0 0 56px; color: var(--muted); font-size: 14px; }
+.fu-name { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
+.fu-rows li[data-done="true"] :is(.fu-name b, .num) { color: var(--muted); font-weight: 400; }
+.fu-tick { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--control); border-radius: 5px; }
+.fu-tick[data-on] { border-color: var(--hue); background: var(--hue); color: var(--surface); }
+.fu-tick svg { width: 14px; height: 14px; }
+
+/* the countdown example is the real card; the sheet is its frame */
+.fu-sheet .cd-card { padding: 0; border: 0; background: none; animation: none; }
+
+.fu-week { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 24px); align-items: center; gap: 18px 6px; }
+.fu-week > :is(small, i) { justify-self: center; }
+.fu-week > i { width: 18px; height: 18px; border: 1.5px solid var(--control); border-radius: 50%; }
+.fu-week > i[data-on] { border-color: var(--hue); background: var(--hue); }
+
+.fu-bars { display: grid; gap: 12px; }
+.fu-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; }
+.fu-bars li > i { grid-column: 1 / -1; height: 5px; border-radius: 4px; background: var(--raised); }
+.fu-bars i > i { display: block; height: 100%; border-radius: inherit; background: var(--hue); }
+.fu-columns { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; height: 120px; }
+.fu-columns span { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; }
+.fu-columns i { flex: 0 1 auto; width: 100%; max-width: 36px; border-radius: 3px 3px 0 0; background: var(--chart-1); }
+.fu-columns small { flex: none; }
+
+.fu-day { display: flex; flex-direction: column; gap: 4px; height: 340px; }
+.fu-day li { display: flex; flex-basis: 0; gap: 12px; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius-chip); overflow: hidden; line-height: 1.3; }
+.fu-day li > .num { flex: 0 0 44px; color: var(--muted); font-size: 14px; }
+.fu-day li[data-kind="deep"] { border-color: var(--raised); border-left: 3px solid var(--text); background: var(--raised); }
+
+.fu-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 8px; }
+.fu-board > div { display: grid; gap: 6px; padding: 10px 8px 8px; border-radius: var(--radius-control); background: var(--raised); }
+.fu-board b { padding-inline: 2px; font-size: 14px; }
+.fu-board span { padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-chip); background: var(--surface); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+
+/* the screen gives it the rest of the window, whatever stands above it (a notice, a scale picker) */
+@media screen and (width > 860px) {
+  .canvas:has(> .first-use, > * > .first-use, .tr-report > .first-use) { display: flex; flex-direction: column; min-height: 100dvh; }
+  .canvas > :has(> .first-use) { display: flex; flex: 1; flex-direction: column; }
+  .time-report:has(.first-use), .tr-report:has(> .first-use), :is(.tk-rows, .hv-rows):has(> .first-use) { display: flex; flex: 1; flex-direction: column; }
+  .first-use { flex: 1 0 auto; }
+}
+/* the boards page keeps its own create tiles; the example stands beside them */
+.boards-content > .fu-sample { border-radius: var(--radius-card); }
+@media (width > 1100px) {
+  .boards-content:has(> .fu-sample) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto auto 1fr; column-gap: 24px; align-items: start; }
+  .boards-content:has(> .fu-sample) > .kb-part { grid-column: 1; }
+  .boards-content > .fu-sample { grid-column: 2; grid-row: 1 / span 3; align-self: stretch; }
+}
+@media (width <= 860px) {
+  .panel.first-use { grid-template-columns: minmax(0, 1fr); }
+  .fu-begin, .fu-sample { padding: 24px 16px; }
+  .fu-begin > h2 { font-size: 24px; }
+}
+@media (width <= 480px) {
+  .fu-sheet { padding: 16px; }
+  .fu-week { grid-template-columns: minmax(0, 1fr) repeat(7, 18px); column-gap: 4px; }
+  .fu-week > i { width: 16px; height: 16px; }
+}
+@media print { .fu-sample { display: none !important; } }

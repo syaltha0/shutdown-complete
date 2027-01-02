@@ -16,6 +16,7 @@ import { DocNotice, SaveStamp } from '../components/Common';
 import { onLinkClick } from '../lib/router';
 import { downloadText, weekReviewMarkdown } from '../lib/export';
 import { aggregate, type ReportRange } from '../lib/timeReport';
+import { valueKept, valueOfWeek } from '../lib/values';
 
 /** A change against last week, as "+1 h 20 m" / "−2", in the hue when it went up. */
 function Delta({ now, before, fmt }: { now: number; before: number; fmt: (n: number) => string }) {
@@ -87,12 +88,17 @@ export function WeekReview({ id }: { id: string }) {
   const max = Math.max(120, Math.ceil(peak / 120) * 120);
   const current = weekOf(today());
   const hours = (m: number) => duration(m);
+  const valuesOn = featureOn(settings, 'values'), value = valuesOn ? valueOfWeek(settings, id) : undefined;
+  const nextValue = valuesOn ? valueOfWeek(settings, addWeeks(id, 1)) : undefined;
   return (
     <div className="review-screen">
       <div className="title-row">
         <div>
           <h1>{W.title(weekNumber(id))}</h1>
-          <p className="sub num">{r ? rangeLabel(r.from, r.to) : ' '}</p>
+          <p className="sub num">{r ? rangeLabel(r.from, r.to) : ' '}</p>
+          {value && <a className="vl-line wr-value" href={`/values/${id}`} onClick={onLinkClick}><span>{T.values.thisWeek}: </span><b>{value.name}</b>
+            {daily.docs && <span> · {T.values.keptDays(currentDays.filter((d) => valueKept(daily.docs!.get('day:' + d), value.id)).length)}</span>}
+            {nextValue && <span> · {T.values.nextWeek(nextValue.name)}</span>}</a>}
         </div>
         <div className="title-actions">
           <button type="button" className="btn ghost" disabled={!r || !week} onClick={() => r && week && downloadText(W.file(id), weekReviewMarkdown(r, {
