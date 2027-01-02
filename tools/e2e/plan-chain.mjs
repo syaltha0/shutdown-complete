@@ -65,7 +65,7 @@ try {
       assert.deepEqual(seen.inner, [], `${key} ${width}: a card scrolls on its own`);
       assert.equal(seen.lists.length, 3);
       // the week puts its priorities over its to-dos in a wide window, so that the days and notes stand beside them
-      assert.equal(new Set(seen.lists).size, width <= 1100 ? 3 : key === W && width >= 1500 ? 2 : 1, `${key} ${width}: the three lists stand side by side only where they fit`);
+      assert.equal(new Set(seen.lists).size, key === M || width <= 1100 ? 3 : key === W && width >= 1500 ? 2 : 1, `${key} ${width}: the three lists stand side by side only where they fit`);
     }
     await view.context().close();
   }

@@ -74,16 +74,16 @@ try {
               weeks, overflow, lang: document.documentElement.lang, theme: document.documentElement.dataset.theme,
               notes: bounds(layout.querySelector('#m-notes')).height,
               foot: innerHeight - bounds(layout).bottom, page: document.documentElement.scrollHeight - innerHeight,
-              ends: Math.abs(bounds(layout.querySelector('.month-cal')).bottom - bounds(layout.querySelector('.notes-card')).bottom),
+              ends: Math.abs(bounds(layout.querySelector('.month-cal')).bottom - bounds(layout.querySelector('.month-panels')).bottom),
             };
           });
           const m = await measure();
           assert.ok(m.lang.startsWith(lang) && m.theme === theme, label);
           assert.ok(m.notes >= 79, `${label}: notes height ${m.notes}`);
           assert.equal(m.weeks.length, 6, label);
-          // the month reaches the foot of the window, and the calendar and the notes beside it end on one line
+          // the month reaches the foot of the window, and the calendar and the side panel end on one line
           assert.ok(m.foot <= 33, `${label}: ${m.foot}px left empty under the month`);
-          if (width > 1180) assert.ok(m.ends <= 1, `${label}: calendar and notes end ${m.ends}px apart`);
+          if (width > 1180) assert.ok(m.ends <= 1, `${label}: calendar and panel end ${m.ends}px apart`);
           if (width > 1180 && height >= 1200) assert.ok(m.page <= 0, `${label}: page scrolls by ${m.page}px`);
           // a day with more to name than a cell holds makes its own week taller
           if (account !== 'crowded') assert.ok(Math.max(...m.weeks) - Math.min(...m.weeks) <= 1, `${label}: unequal weeks`);
@@ -100,6 +100,66 @@ try {
         await context.close();
       }
     }
+
+    // Exercise the same account across viewport changes and a fresh browser context.
+    const api = accounts.tr;
+    const openMonth = async () => {
+      const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
+      await context.addCookies([{ name: 'sc_session', value: api.cookie.split('=')[1], url: server.url }]);
+      const page = await context.newPage();
+      await page.goto(server.url + path);
+      await page.locator('.month-picker').waitFor();
+      return page;
+    };
+    const page = await openMonth();
+    const picker = page.locator('.month-picker');
+    assert.equal(await picker.inputValue(), 'side');
+    const fold = page.locator('.plan-goals .plan-fold');
+    await fold.click();
+    assert.equal(await page.locator('.plan-goals .check-row').first().isVisible(), false);
+    await fold.click();
+    await page.locator('#m-notes').fill('Ay sonu değerlendirmesi');
+    for (const width of [1366, 960, 390]) {
+      await page.setViewportSize({ width, height: 768 });
+      for (const layout of ['side', 'bottom', 'weeks']) {
+        await picker.selectOption(layout);
+        await page.locator(`.month-layout[data-layout="${layout}"]`).waitFor();
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${layout} fits`);
+        if (layout === 'weeks') {
+          assert.equal(await page.locator('.month-focus').count(), 6);
+          const week = page.locator('.month-focus[href="/week/2026-W34"]');
+          await week.getByText('4. bölüm taslağını bitir').waitFor();
+          const details = page.locator('.month-tabs button').last();
+          await details.click();
+          assert.equal(await page.locator('#m-notes').inputValue(), 'Ay sonu değerlendirmesi');
+          assert.ok(await page.locator('#m-notes').isVisible());
+          await details.click();
+          assert.equal(await page.locator('.month-panels').isVisible(), false);
+        } else {
+          const cal = await page.locator('.month-cal').boundingBox();
+          const panels = await page.locator('.month-panels').boundingBox();
+          if (layout === 'side' && width > 860) assert.ok(panels.x >= cal.x + cal.width);
+          else assert.ok(panels.y >= cal.y + cal.height - 1);
+        }
+        if (shots) {
+          await page.evaluate(() => scrollTo(0, 0));
+          await page.screenshot({ path: join(shots, `layout-${layout}-${width}.png`), fullPage: true });
+        }
+      }
+    }
+    await page.waitForFunction(async () => {
+      const response = await fetch('/api/doc/settings');
+      return response.ok && (await response.json()).value?.views?.month?.layout === 'weeks';
+    }, undefined, { polling: 250, timeout: 8000 });
+    const fresh = await openMonth();
+    await fresh.locator('.month-focus').first().waitFor();
+    assert.equal(await fresh.locator('.month-picker').inputValue(), 'weeks');
+    assert.equal((await api.get('month:2026-08')).value.notes, 'Ay sonu değerlendirmesi');
+    await fresh.locator('.month-focus[href="/week/2026-W34"]').click();
+    await fresh.waitForURL('**/week/2026-W34');
+    await fresh.context().close();
+    await page.context().close();
+    console.log('ok month layouts, weekly links and account preference');
   } finally {
     await browser.close();
   }

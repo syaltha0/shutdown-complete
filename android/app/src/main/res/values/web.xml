@@ -1159,7 +1159,7 @@
     <string name="w_personalize_pageViews_habitPeriod_0">Habit history period</string>
     <string name="w_personalize_pageViews_habitPeriod_1">Open Habits on the current week or the full month.</string>
     <string name="w_personalize_pageViews_monthNotes_0">Month notes</string>
-    <string name="w_personalize_pageViews_monthNotes_1">Show the notes card next to the monthly calendar.</string>
+    <string name="w_personalize_pageViews_monthNotes_1">Show the notes card in the month view.</string>
     <string name="w_personalize_pageViews_projectSort_0">Project order</string>
     <string name="w_personalize_pageViews_projectSort_1">Choose how projects are ordered on the Boards page.</string>
     <string name="w_personalize_pageViews_taskSortLabels_created">Newest</string>

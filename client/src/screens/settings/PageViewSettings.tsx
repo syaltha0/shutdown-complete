@@ -3,7 +3,7 @@ import { Segmented } from '../../components/Segmented';
 import { SettingRow, SwitchRow } from '../../components/SettingRow';
 import { readFocusMode } from '../../lib/focus';
 import { useT } from '../../lib/i18n';
-import { featureOn, PROJECT_SORTS, readLegacyChoice, readLegacyView, setPageView, type PageViews } from '../../lib/model';
+import { featureOn, MONTH_LAYOUTS, PROJECT_SORTS, readLegacyChoice, readLegacyView, setPageView, type PageViews } from '../../lib/model';
 import { pageViewMetadata } from '../../lib/settingMetadata';
 import { SORTS } from '../../lib/tasks';
 
@@ -38,6 +38,7 @@ export function PageViewSettings() {
       toggle('s-view-week-goals', views?.week?.seasonGoals !== false, seasonGoals => change('week', { seasonGoals })),
     ] },
     { id: 'month', title: T.nav.month, options: [
+      choose('s-view-month-layout', views?.month?.layout ?? 'side', MONTH_LAYOUTS, key => T.monthLayout[key], layout => change('month', { layout })),
       toggle('s-view-month-notes', views?.month?.notes !== false, notes => change('month', { notes })),
     ] },
     { id: 'tasks', title: T.nav.inbox, options: [

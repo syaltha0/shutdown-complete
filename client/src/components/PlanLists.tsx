@@ -10,7 +10,7 @@ import {
 import type { DayDoc, Item } from '../lib/model';
 import { useDoc, useRange } from '../lib/useDoc';
 import { Checklist } from './Checklist';
-import { IconPlus } from './Icons';
+import { IconCaret, IconPlus } from './Icons';
 import { BrokenDown, PartOf, whereOf } from './Links';
 
 const SHOWN = 4;
@@ -43,7 +43,8 @@ const isPast = (key: string) => {
   return id < (kind === 'week' ? weekOf(t) : kind === 'month' ? monthOf(t) : quarterOf(t));
 };
 
-export function PlanLists<D extends object>({ planKey, doc, setItems, goals, choices, below }: {
+export function PlanLists<D extends object>({ planKey, doc, setItems, goals, choices, below, collapsible }: {
+  collapsible?: boolean;
   planKey: string;
   doc: D | null | undefined;
   setItems: (list: PlanList, items: Item[]) => void;
@@ -55,6 +56,7 @@ export function PlanLists<D extends object>({ planKey, doc, setItems, goals, cho
   below: Map<string, object> | null | undefined;
 }) {
   const T = useT();
+  const [folded, setFolded] = useState<PlanList[]>([]);
   const [aKey = planKey, bKey = aKey] = aboveKeys(planKey);
   const { value: a } = useDoc<object>(aKey, () => ({}));
   const { value: b } = useDoc<object>(bKey, () => ({}));
@@ -82,7 +84,12 @@ export function PlanLists<D extends object>({ planKey, doc, setItems, goals, cho
       return (
         <section className={`panel plan-list plan-${list}`} aria-labelledby={id} key={list} data-anim>
           <header>
-            <h2 id={id}>{w.title}</h2>
+            <h2 id={id}>{collapsible ? (
+              <button type="button" className="plan-fold" aria-expanded={!folded.includes(list)}
+                onClick={() => setFolded(current => current.includes(list) ? current.filter(l => l !== list) : [...current, list])}>
+                {w.title}<IconCaret />
+              </button>
+            ) : w.title}</h2>
             {named.length > 0 && <span className="meta num">{T.of(done, named.length)}</span>}
             {w.aside}
           </header>

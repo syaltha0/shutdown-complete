@@ -488,10 +488,13 @@ export function phoneSlots(settings: Settings) {
   });
 }
 
+export const MONTH_LAYOUTS = ['side', 'bottom', 'weeks'] as const;
+export type MonthLayout = typeof MONTH_LAYOUTS[number];
+
 export interface PageViews {
   day?: { notes?: boolean; metrics?: boolean };
   week?: { notes?: boolean; seasonGoals?: boolean };
-  month?: { notes?: boolean };
+  month?: { notes?: boolean; layout?: MonthLayout };
   tasks?: { collection?: Collection | 'inbox'; sort?: Sort; showCompleted?: boolean };
   focus?: { mode?: FocusMode; history?: boolean };
   habits?: { layout?: 'grid' | 'list'; period?: 'recent' | 'month' | 'chain'; chain?: string; chainStyle?: 'calendar' | 'months' | 'links' };
