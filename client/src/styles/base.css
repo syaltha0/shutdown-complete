@@ -26,11 +26,14 @@ img, svg { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Keep the native control and use one menu across screens and dialogs. */
+:root { --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none' stroke='%23222' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.5 3 3 6-7'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] { --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none' stroke='%23eee' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.5 3 3 6-7'/%3E%3C/svg%3E"); }
 @supports (appearance: base-select) {
   select:not([multiple], [size]), select:not([multiple], [size])::picker(select) { appearance: base-select; }
   select:not([multiple], [size]) { align-items: center; align-content: center; }
   select::picker(select) { margin-block: 4px; max-height: min(320px, 55dvh); }
   select::picker-icon { color: var(--muted); }
+  select option::checkmark { order: 1; content: var(--tick); flex: none; width: 14px; height: 14px; }
 }
 .select-picker { position: fixed; inset: auto; margin: 0; width: max-content; }
 .select-picker {
@@ -47,8 +50,14 @@ select::picker(select) {
   min-height: 36px; padding: 7px 12px; border-radius: var(--radius-control);
   white-space: normal; overflow-wrap: anywhere; cursor: pointer;
 }
-.select-picker :is(.active, [role="option"]:hover), select option:is(:hover, :focus-visible) { background: var(--raised); color: var(--text); }
-.select-picker [aria-selected="true"], select option:checked { font-weight: 600; }
+.select-picker [role="option"]:not([hidden]), select option:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* one row is lit at a time: the one under the pointer, else the one the keyboard is on */
+.select-picker .active, select option:is(:hover, :focus-visible) { background: var(--raised); color: var(--text); }
+select:has(option:hover) option:not(:hover) { background: none; }
+/* the chosen row has a tick, and opens in the middle of a long list with its neighbours on both sides */
+.select-picker [aria-selected="true"], select option:checked { font-weight: 500; scroll-margin-block: 142px; }
+.select-picker [aria-selected="true"]::after { content: var(--tick); flex: none; width: 14px; height: 14px; }
+.select-picker:focus-visible { outline: none; } /* the lit row shows where the keyboard is */
 .select-picker [aria-disabled="true"], select option:disabled { color: var(--muted); cursor: default; }
 a { color: inherit; text-decoration: none; }
 :root { --focus-ring: var(--text); }

@@ -38,6 +38,30 @@ try {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     assert.equal(Number(await input.inputValue()), fallback ? 6 : before + 1);
+    // a long list of times: the chosen one opens in the middle, and only one row is lit under the pointer
+    await page.goto(server.url + '/countdown');
+    await page.evaluate(() => {
+      const select = document.createElement('select');
+      select.id = 'long'; select.className = 'input num'; select.style.cssText = 'position:fixed;top:120px;left:20px;width:240px;z-index:9999';
+      for (let m = 0; m < 1440; m += 15) select.add(new Option(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, String(m), false, m === 660));
+      document.body.append(select);
+    });
+    const long = page.locator('#long');
+    await long.click();
+    const rows = fallback ? page.locator('.select-picker [role=option]') : long.locator('option');
+    const at = async (i) => { const b = await rows.nth(i).boundingBox(); return b.y + b.height / 2; };
+    await page.waitForTimeout(200);
+    const middle = await at(44);
+    assert.ok(Math.abs(middle - (166 + 160)) < 40, `the chosen time opens in the middle of the list (${middle})`);
+    await rows.nth(43).hover();
+    await page.waitForTimeout(200);
+    const lit = await rows.evaluateAll(l => l.filter(o => !['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(o).backgroundColor)).map(o => o.textContent));
+    assert.deepEqual(lit, ['10:45']);
+    for (const theme of process.env.SHOTS ? ['light', 'dark'] : []) {
+      await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+      await page.waitForTimeout(200);
+      await page.screenshot({ path: `${process.env.SHOTS}/picker-${fallback ? 'fallback' : 'native'}-${theme}.png`, clip: { x: 0, y: 100, width: 300, height: 400 } });
+    }
     await ctx.close();
   }
   console.log('PASS styled select and fallback picker selection, dismissal and viewport fit');

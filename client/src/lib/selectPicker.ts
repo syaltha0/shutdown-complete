@@ -25,6 +25,8 @@ export function installSelectPicker() {
       row.ariaSelected = String(option.selected);
       row.hidden = option.hidden;
       row.onclick = () => choose(i);
+      // the pointer and the keyboard share one highlight; a row that only scrolled under the pointer does not take it
+      row.onmousemove = () => { if (i !== active && row.ariaDisabled !== 'true') highlight(i, false); };
       list.append(row);
       return row;
     });
@@ -38,13 +40,13 @@ export function installSelectPicker() {
       select.dispatchEvent(new Event('change', { bubbles: true }));
     };
     let active = select.selectedIndex;
-    function highlight(i: number) {
+    function highlight(i: number, scroll = true) {
       rows[active]?.classList.remove('active');
       active = i;
       if (!rows[i]) return;
       rows[i].classList.add('active');
       list.setAttribute('aria-activedescendant', rows[i].id);
-      rows[i].scrollIntoView({ block: 'nearest' });
+      if (scroll) rows[i].scrollIntoView({ block: 'nearest' });
     }
     list.onkeydown = e => {
       if (e.key === 'Tab') { list.hidePopover(); select.focus(); return; }
