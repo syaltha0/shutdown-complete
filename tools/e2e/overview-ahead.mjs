@@ -53,5 +53,19 @@ try {
   await p.goto(s.url+'/countdown');await p.locator('h1').waitFor();
   assert.equal(await p.getByText('QA visibility exam',{exact:true}).count(),enabled?1:0);
  }
+ // an event of several whole days is on each of them, those before today included, and gives way to what is on one day
+ const event=(uid,title)=>({uid,title,start:0,end:1440,allDay:true,cal:'c'}),days={};
+ for(let d=10;d<=29;d++) days[`2026-11-${d}`]=[event('finals','Finals')];
+ days['2026-11-09']=[event('over','Already over')];
+ days['2026-11-18'].push(event('trip','Trip'));
+ await p.route('**/api/calendar?*',r=>{const q=new URL(r.request().url()).searchParams;return r.fulfill({json:{days:Object.fromEntries(Object.entries(days).filter(([d])=>d>=q.get('from')&&d<=q.get('to'))),errors:[]}});});
+ await api.put('month:2026-11',{goals:[],notes:'',dates:[]});
+ await api.put('settings',{...settings,schedule:[],exams:[],countdowns:[],calendars:[{id:'c',name:'Uni',url:'https://example.com/c.ics'}]});
+ await p.clock.setFixedTime(new Date('2026-11-14T12:00:00'));await p.setViewportSize({width:1440,height:900});await p.goto(s.url+'/');
+ await p.locator('.b-ahead').getByText('Finals',{exact:true}).first().waitFor();
+ const labels=await p.locator('.b-calendar>a').evaluateAll(l=>l.map(a=>a.querySelector('.b-ahead-event')?.textContent??''));
+ assert.deepEqual(labels,['',...Array(8).fill('Finals'),'Trip+1',...Array(4).fill('Finals')]);
+ assert.equal(await p.locator('.b-events>a').count(),0,'An event already in the calendar is not listed below it');
+ await p.screenshot({path:`${shots}/several-days.png`});
  console.log('PASS Ahead: 32 screenshots, four datasets, responsive fit and day routes');
 } finally {await b.close();s.stop();}

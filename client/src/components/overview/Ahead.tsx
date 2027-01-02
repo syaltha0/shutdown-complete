@@ -5,7 +5,7 @@ import { assessmentsBetween, emptyGrades, examsRepresentedByAssessments, gradeCo
 import { activeColumn, emptyMonth, featureOn, type MonthDoc } from "../../lib/model";
 import { onLinkClick } from "../../lib/router";
 import { useDoc } from "../../lib/useDoc";
-import { eventUid, useCalendar } from "../../lib/calendar";
+import { eventUid, useCalendar, type CalEvent } from "../../lib/calendar";
 import { nextCountdownDate } from "../../lib/countdown";
 import { RoundAction } from "./RoundAction";
 import type { OverviewData } from "./data";
@@ -51,14 +51,22 @@ function AheadCalendar({ settings, t, B, monday, upcoming, T, bills, grades, opt
     emptyMonth,
   );
   const through = addDays(t, span);
-  // whole-day events of the calendars (holidays, exam weeks): each once, on its first day
-  const linked = useCalendar(t, through, shows("dates"));
+  // whole-day events of the calendars (holidays, exam weeks), on every day they last; one still running today keeps
+  // its days earlier this week too
+  const linked = useCalendar(monday, through, shows("dates"));
+  const wholeDay = (d: string) => (linked?.days[d] ?? []).filter((e) => e.allDay && !e.declined);
+  const linkedId = (e: CalEvent) => `v${e.cal}:${eventUid(e)}`;
+  const lasts = (e: CalEvent, d: string) => wholeDay(d).some((x) => linkedId(x) === linkedId(e));
+  const running = (e: CalEvent, d: string) => {
+    while (d < t) { d = addDays(d, 1); if (!lasts(e, d)) return false; }
+    return true;
+  };
   const format = bills && new Intl.NumberFormat(T.locale, { style: "currency", currency: bills.currency }).format;
   const exams = featureOn(settings, "exams") && shows("exams") ? settings.exams ?? [] : [];
   const assessments = shows("grades") ? assessmentsBetween(grades ?? null, t, through) : [];
   const represented = examsRepresentedByAssessments(assessments, exams);
   const alreadyRepresented = (date: string, name: string) => represented.some(exam => exam.date === date && exam.name === name);
-  const entries: { id: string; date: string; text: string; href: string; hint?: string; assessment?: boolean }[] = [
+  const entries: { id: string; date: string; text: string; href: string; hint?: string; assessment?: boolean; /** a later day of an event that began before */ continued?: boolean; running?: boolean }[] = [
     ...assessments.map(({ course, part, date }) => ({
       id: `grade:${course.id}:${part.id}`,
       date,
@@ -76,9 +84,9 @@ function AheadCalendar({ settings, t, B, monday, upcoming, T, bills, grades, opt
       ...x,
       href: longTerm ? `/month/${monthOf(x.date)}` : `/day/${x.date}`,
     })),
-    ...Object.entries(shows("dates") ? linked?.days ?? {} : {}).sort(([a], [b]) => a.localeCompare(b))
-      .flatMap(([date, list]) => list.filter((e) => e.allDay && !e.declined).map((e) => ({ id: `v${e.cal}:${eventUid(e)}`, date, text: e.title, href: `/day/${date}` })))
-      .filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i && !alreadyRepresented(x.date, x.text)),
+    ...Object.keys(linked?.days ?? {}).flatMap((date) => wholeDay(date).filter((e) => running(e, date)).map((e) => ({
+      id: `${linkedId(e)}:${date}`, date, text: e.title, href: `/day/${date}`, continued: lasts(e, addDays(date, -1)), running: true,
+    }))).filter((x) => !alreadyRepresented(x.date, x.text)),
     ...(featureOn(settings, "countdown") && shows("countdown")
       ? (settings.countdowns ?? [])
       : []
@@ -101,12 +109,13 @@ function AheadCalendar({ settings, t, B, monday, upcoming, T, bills, grades, opt
       (x, i, all) =>
         x.assessment || all.findIndex((y) => y.date === x.date && y.text === x.text) === i,
     )
-    .filter((x) => x.date >= t && x.date <= through)
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .filter((x) => (x.date >= t || x.running) && x.date <= through)
+    // what happens on the day itself comes before an event that only goes on
+    .sort((a, b) => a.date.localeCompare(b.date) || Number(!!a.continued) - Number(!!b.continued));
   // empty only once both months have loaded, so the empty state does not flash while they arrive
   const empty = !ahead.length && m0 != null && m1 != null && bills !== null && grades !== null;
   const calendar = Array.from({ length: span }, (_, i) => addDays(monday, i));
-  const outside = ahead.filter((x) => x.date > calendar[calendar.length - 1]);
+  const outside = ahead.filter((x) => x.date > calendar[calendar.length - 1] && !x.continued);
   return (
     <section className={`panel b-ahead${empty && longTerm ? " is-empty" : ""}`}>
       <CardHead title={<>{span === 14 ? B.ahead : B.aheadDays(span)}</>} aside={longTerm && outside.length > 2 ? link(`/month/${monthOf(t)}`, B.aheadMore(outside.length - 2)) : undefined} />
