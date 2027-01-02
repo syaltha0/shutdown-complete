@@ -121,7 +121,7 @@
   .canvas .grid:is(.month-layout, .week-layout, .quarter-layout, .shutdown-grid) { flex: 1 0 auto; align-items: stretch; }
 
   /* the three lists take a row each up to 1100px, then share one; the row after them takes what is left */
-  .grid:is(.month-layout, .week-layout, .quarter-layout) { grid-template-rows: repeat(3, auto) minmax(0, 1fr); }
+  .grid:is(.week-layout, .quarter-layout) { grid-template-rows: repeat(3, auto) minmax(0, 1fr); }
 
   .quarter-agenda { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
   .quarter-weeks { height: 100%; }
@@ -139,7 +139,7 @@
   .shutdown-summary-panels > .stack:last-child, .shutdown-summary-panels > .stack > .panel:last-child { flex: 1; }
 }
 @media screen and (width > 1100px) {
-  .grid:is(.month-layout, .week-layout, .quarter-layout) { grid-template-rows: auto minmax(0, 1fr); }
+  .grid:is(.week-layout, .quarter-layout) { grid-template-rows: auto minmax(0, 1fr); }
 }
 /* three equal columns: the ritual, what is still open, what was done */
 @media screen and (width >= 1500px) {
@@ -163,3 +163,53 @@
   .week-layout .dayrow .first { display: none; }
 }
 .shutdown-grid .panel > header { align-items: center; min-height: 36px; }
+
+/* Month layouts share the same calendar, lists and notes. */
+.month-panels { display: contents; }
+.plan-fold { display: inline-flex; align-items: center; gap: 8px; text-align: left; padding: 0; border: 0; background: none; cursor: pointer; }
+.plan-fold svg { color: var(--muted); }
+.plan-fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.month-focus { display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; border-left: 1px solid var(--rule); min-width: 0; font-size: var(--fs-small); }
+.month-focus span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.month-focus .completed { text-decoration: line-through; }
+.month-focus:hover { background: var(--ground); }
+.month-focus-label { padding-inline: 12px; }
+.month-layout[data-layout="weeks"] .cal-row { grid-template-columns: 40px repeat(7, minmax(0, 1fr)) minmax(160px, 21%); }
+.month-layout[data-layout="weeks"] .cal-row.cur .month-focus { box-shadow: inset 2px 0 var(--hue); }
+
+@media screen {
+  .month-panels .plan-list:has(.plan-fold[aria-expanded="false"]) > :not(header) { display: none; }
+  .month-panels .plan-list:has(.plan-fold[aria-expanded="false"]) > header { margin: 0; padding: 0; border: 0; }
+  .month-panels .panel:not(.flush) { padding: 14px 16px; }
+  .grid.month-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
+  .month-layout .month-cal, .month-panels > :is(.plan-list, .month-side) { grid-column: auto; }
+  .month-panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); min-width: 0; align-content: start; }
+  .month-side:empty { display: none; }
+  .month-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .month-tabs .btn[aria-expanded="true"] { background: var(--active); border-color: var(--control); }
+  .grid.month-layout[data-layout="weeks"] { grid-template-rows: auto 1fr; }
+  .grid.month-layout[data-layout="weeks"]:has(.month-panels[data-open]) { grid-template-rows: auto auto 1fr; }
+  [data-layout="weeks"] .month-panels:not([data-open]),
+  [data-layout="weeks"] .month-panels:not([data-open="goals"]) > .plan-goals,
+  [data-layout="weeks"] .month-panels:not([data-open="priorities"]) > .plan-priorities,
+  [data-layout="weeks"] .month-panels:not([data-open="todos"]) > .plan-todos,
+  [data-layout="weeks"] .month-panels:not([data-open="details"]) > .month-side { display: none; }
+}
+@media screen and (width > 860px) {
+  .grid.month-layout[data-layout="side"] { grid-template-columns: minmax(0, 1fr) clamp(286px, 26%, 440px); grid-template-rows: 1fr; }
+  [data-layout="side"] .month-panels { contain: size; overflow-y: auto; scrollbar-width: thin; }
+  .month-layout[data-layout="bottom"] .cal-row:not(.head) { min-height: 60px; }
+  [data-layout="bottom"] .month-panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); align-items: start; }
+  [data-layout="bottom"] .month-panels > .plan-list { align-self: start; }
+  [data-layout="bottom"] .month-side #m-notes { min-height: 88px; }
+  [data-layout="weeks"] .month-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+}
+@media (width <= 1000px) {
+  .month-layout[data-layout="weeks"] .cal-row { grid-template-columns: 28px repeat(7, minmax(0, 1fr)); }
+  .month-focus-label { display: none; }
+  .month-focus { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 10px; border: 0; border-top: 1px solid var(--rule); min-height: 44px; }
+  .month-focus .muted { flex: none; }
+}
+@media screen and (width <= 860px) {
+  .month-layout[data-layout="bottom"] .month-panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+}

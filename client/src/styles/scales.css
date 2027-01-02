@@ -149,12 +149,10 @@
 @media screen and (width > 860px) {
   .month-side { display: flex; flex-direction: column; }
   .month-side .notes-card { flex: 1; }
-  .month-cal:has(+ .month-side:empty) { grid-column: 1 / -1; }
   .month-side:empty { display: none; }
   /* equal weeks, never shorter than what their days name */
   .month-layout .cal { display: grid; grid-template-rows: 32px; grid-auto-rows: 1fr; }
   .month-side .month-notes { flex: 1; }
-  .month-cal:has(+ .month-side:empty) { grid-column: 1 / -1; }
   .month-side:empty { display: none; }
   .month-layout .cal-row.head { align-items: center; }
   .month-layout .cal-row:not(.head) { min-height: 84px; }
