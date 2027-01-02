@@ -5,6 +5,7 @@
 //
 // A feed address comes from a user, so the fetch is careful: http(s) only, no addresses on this machine or its private
 // network (the planner must not become a way to reach them), a short timeout, a size cap, a few redirects at most.
+import { clockParts, wallInstant, zoneFormat } from './zone-format.mjs';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { guardedFetch, privateAddress } from './safefetch.mjs';
@@ -87,7 +88,7 @@ function zone(tzid) {
   const t = tzid.replace(/^\/[^/]*\/[^/]*\//, ''); // "/mozilla.org/20050126_1/Europe/Istanbul" style prefixes
   const key = t.toLowerCase();
   const name = Object.hasOwn(WINDOWS_ZONES, key) ? WINDOWS_ZONES[key] : t;
-  try { new Intl.DateTimeFormat('en', { timeZone: name }); return name; } catch { return null; }
+  try { zoneFormat(name); return name; } catch { return null; }
 }
 
 // ---- zones only the feed itself describes ----
@@ -134,29 +135,13 @@ function describedZones(text) {
 }
 
 /** Wall-clock parts of an instant in a zone. */
-// Building a formatter costs far more than using one, and a feed walks thousands of instants in a handful of zones.
-// The zone names come from feeds, so the cache is bounded: when full it starts over.
-const zoneFormats = new Map();
 function partsIn(ms, tz) {
-  let f = zoneFormats.get(tz);
-  if (!f) {
-    f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    if (zoneFormats.size >= 64) zoneFormats.clear();
-    zoneFormats.set(tz, f);
-  }
-  const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  const p = clockParts(ms, tz);
   return { y: +p.year, mo: +p.month, d: +p.day, h: +p.hour, mi: +p.minute, s: +p.second };
 }
 /** The instant of a wall-clock time in a zone. */
 function zonedToUtc(w, tz) {
-  const guess = Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi, w.s || 0);
-  let t = guess;
-  for (let i = 0; i < 2; i++) {
-    const p = partsIn(t, tz);
-    const asIf = Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s);
-    t = guess - (asIf - t);
-  }
-  return t;
+  return wallInstant(wallMs(w), tz, 2);
 }
 
 /** A DTSTART/DTEND/EXDATE value (floating times take the viewer's zone later). */

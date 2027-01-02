@@ -147,3 +147,19 @@ test('a partial calendar read preserves exact bodies, ETags and custom names wit
     assert.deepEqual(selected, new Map([...all].filter(([name]) => names.includes(name))));
   }
 });
+
+test('alternating task zones keep seasonal offsets and unknown-zone fallbacks separate', () => {
+  for (const [tz, winter, summer] of [
+    ['Europe/Berlin', '08:00', '07:00'],
+    ['America/New_York', '14:00', '13:00'],
+    ['Custom/Office', '09:00', '09:00'],
+    ['Europe/Berlin', '08:00', '07:00'],
+  ]) {
+    const raw = wrap(`DTSTART;TZID=${tz}:20260114T090000\nDUE;TZID=${tz}:20260714T090000`);
+    const parsed = parseTodo(raw, 'UTC');
+    assert.deepEqual([parsed.startTime, parsed.dueTime], [winter, summer]);
+    const emitted = taskIcs({ id: 'x', text: 'Task', start: '2026-01-14', startTime: '09:00', due: '2026-07-14', dueTime: '09:00' }, tz);
+    const roundTrip = parseTodo(emitted, 'UTC');
+    assert.deepEqual([roundTrip.startTime, roundTrip.dueTime], [winter, summer]);
+  }
+});
