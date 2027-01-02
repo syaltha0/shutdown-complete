@@ -146,6 +146,8 @@ try {
   check('Switching back to List also survives reload', await listButton.getAttribute('aria-pressed') === 'true');
 
   const trApi = await demoAccount(client(srv.url), { lang: 'tr' });
+  // The first-use screen hides the layout selector until there is a task.
+  await trApi.put('inbox', { items: [{ id: 'tr', text: 'Plan', done: false }] });
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
   await phone.addCookies([{ name: 'sc_session', value: trApi.cookie.split('=')[1], url: srv.url }]);
   const trPage = await phone.newPage();
