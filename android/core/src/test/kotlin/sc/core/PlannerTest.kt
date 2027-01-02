@@ -11,6 +11,22 @@ class PlannerTest {
         assertEquals(listOf("Ödev cuma 14.30", null, 45), listOf(t.str("text"), t.str("due"), t.int("estimate")))
     }
 
+    @Test fun aChangedListLeavesTheWeeksTheirValues() {
+        val now = "2026-W48"
+        val start = obj("values" to listOf("a", "b", "c", "d").map { obj("id" to it, "name" to it) })
+        fun turns(s: kotlinx.serialization.json.JsonObject) = (-11..0).map { valueOfWeek(s, addWeeks(now, it), 1, now)?.id }
+        val had = turns(start)
+        val added = changeValues(start, 1, now) { listOf(obj("id" to "x", "name" to "x")) + it }
+        assertEquals(had, turns(added))
+        assertEquals(had, turns(changeValues(added, 1, now) { moveValue(it, "x", 1) }))
+        val next = valueOfWeek(start, addWeeks(now, 1), 1, now)?.id
+        val archived = changeValues(start, 1, now) { l -> l.change(had.last()!!) { it.with("archived" to true) } }
+        assertEquals(had.dropLast(1) + next, turns(archived))
+        val gone = changeValues(start, 1, now) { l -> l.filter { it.id != had.last() } }
+        assertEquals(had.dropLast(1).map { id -> id.takeIf { it != had.last() } } + next, turns(gone))
+        assertNull(valueOfWeek(obj("values" to start.rows("values").take(1)), now, 1, now))
+    }
+
     @Test fun unknownFieldsSurviveEdits() {
         val day = emptyDay().with("future" to obj("x" to 1), "tasks" to listOf(obj("id" to "1", "text" to "a", "done" to false, "card" to obj("k" to 2))))
         val next = changeTask(setMetric(day, "deep", 2.0), "tasks", "1") { toggleTask(it, "2027-01-13", false) }

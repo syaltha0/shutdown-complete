@@ -41,6 +41,7 @@ import { Segmented } from '../components/Segmented';
 import { eventUid, refreshCalendars, useCalendar, useHasCalendars, type CalEvent } from '../lib/calendar';
 import { DRIFT_SPAN, driftOf } from '../lib/drift';
 import { offerUndo } from '../lib/undo';
+import { noteOf, valueOfWeek } from '../lib/values';
 import { TaskMeta } from '../components/TaskMeta';
 import { FromLists, InboxPicker, toDay } from './DayTaskLists';
 import { CardChip, PartOf, whereOf } from '../components/Links';
@@ -147,11 +148,14 @@ export function Day({ date }: { date: string }) {
     block?.scrollIntoView({ block: 'center', inline: 'nearest' });
   }
 
+  const weekValue = isToday && featureOn(settings, 'values') ? valueOfWeek(settings, weekId) : undefined;
+
   const head = (
     <div key="day-title" className="title-row day-title">
       <div>
         <h1>{title}</h1><time className="meta" dateTime={date}>{numericDate(date)}</time>
         <p className="sub">{day ? <Finding day={day} isToday={isToday} past={date < t} onJump={jumpToCurrentBlock} /> : ' '}</p>
+        {weekValue && <a className="day-value" href={`/values/${weekId}`} onClick={onLinkClick}><span>{T.values.thisWeek}: </span><b>{weekValue.name}</b>{noteOf(weekValue, T.values) && <span> · {noteOf(weekValue, T.values)}</span>}</a>}
       </div>
       <div className="title-actions"><span className="day-view"><CalendarView view="day" date={date} /></span>
         <SaveStamp status={status} />

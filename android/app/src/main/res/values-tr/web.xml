@@ -1911,6 +1911,9 @@
     <string name="w_undoRevision">Revizyonu geri al</string>
     <string name="w_unifiedTasks">Görevleri tek yerde göster</string>
     <string name="w_values_about">Günün sonunda, bağlı kaldığın değerleri işaretle.</string>
+    <string name="w_values_archive">Arşivle</string>
+    <string name="w_values_archived">Arşiv (%1$s)</string>
+    <string name="w_values_archivedNow">%1$s arşivlendi</string>
     <string name="w_values_empty">Nasıl yaşamak istediğini kısa cümlelerle yaz. Emin değilsen hazır bir listeyle başla, sonra dilediğin gibi değiştir.</string>
     <string name="w_values_franklin_0">Ölçülülük</string>
     <string name="w_values_franklin_1">Sessizlik</string>
@@ -1943,11 +1946,13 @@
     <string name="w_values_precepts_9">Bedeninde, giysinde ve evinde kirliliğe göz yumma.</string>
     <string name="w_values_remove">Sil</string>
     <string name="w_values_removed">%1$s silindi</string>
+    <string name="w_values_restore">Arşivden çıkar</string>
     <string name="w_values_starters_0">İsraf etmedim</string>
     <string name="w_values_starters_1">Ahlaklı davrandım</string>
     <string name="w_values_starters_2">Sabırlı oldum</string>
     <string name="w_values_starters_3">Sözümü tuttum</string>
     <string name="w_values_thatDay">O günün değerleri</string>
+    <string name="w_values_thisWeek">Haftanın değeri</string>
     <string name="w_values_title">Değerler</string>
     <string name="w_values_today">Bugünün değerleri</string>
     <string name="w_values_useFranklin">Franklin’in on üç erdemi</string>

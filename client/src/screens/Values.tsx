@@ -10,7 +10,7 @@ import { emptyDay, uid, type DayDoc, type ValueDef } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { offerUndo } from '../lib/undo';
 import { updateKey, useRange } from '../lib/useDoc';
-import { noteOf, toggleValue, valueKept, valueOfWeek } from '../lib/values';
+import { activeValues, changeValues, moveValue, noteOf, toggleValue, valueKept, valueOfWeek } from '../lib/values';
 import '../styles/values.css';
 
 const MAX_VALUES = 30, WEEKS = 12;
@@ -32,27 +32,31 @@ type GetDay = (date: string) => DayDoc | null | undefined;
 /** Daily values: looking back in the evening, a mark for every value the day was true to. A day without a mark is only unmarked, never counted against anyone. */
 export function Values({ week }: { week: string }) {
   const T = useT(), V = T.values, { settings, update } = useSettings();
-  const values = settings.values ?? [], t = today(), days = displayWeekDays(week), narrow = useNarrow();
+  const all = settings.values ?? [], values = activeValues(settings), archived = all.filter((v) => v.archived), t = today(), days = displayWeekDays(week), narrow = useNarrow();
   const weeks = Array.from({ length: WEEKS }, (_, i) => displayWeekDays(addWeeks(week, i - WEEKS + 1)));
   const { docs, error, retry } = useRange<DayDoc>(`day:${weeks[0][0]}`, `day:${days[6]}`);
   const [name, setName] = useState(''), [openId, setOpenId] = useState<string | null>(null);
   const get: GetDay = (d) => docs?.get(`day:${d}`);
-  const change = (f: (list: ValueDef[]) => ValueDef[]) => update((s) => ({ ...s, values: f(s.values ?? []) }));
-  const add = (names: readonly string[]) => change((list) => [...list, ...names.map((n) => ({ id: uid(), name: n }))].slice(0, MAX_VALUES));
-  const move = (id: string, step: number) => change((list) => {
-    const next = [...list], at = next.findIndex((v) => v.id === id), to = at + step;
-    if (at < 0 || to < 0 || to >= next.length) return list;
-    [next[at], next[to]] = [next[to], next[at]];
-    return next;
-  });
-  const remove = (value: ValueDef, at: number) => {
-    change((list) => list.filter((v) => v.id !== value.id));
-    offerUndo(V.removed(value.name), () => change((list) => list.some((v) => v.id === value.id) ? list : [...list.slice(0, at), value, ...list.slice(at)]), 6000);
+  const change = (f: (list: ValueDef[]) => ValueDef[]) => update((s) => changeValues(s, f));
+  const patch = (id: string, p: Partial<ValueDef>) => change((list) => list.map((v) => v.id === id ? { ...v, ...p } : v));
+  const add = (names: readonly string[]) => change((list) => [...list, ...names.slice(0, MAX_VALUES - list.filter((v) => !v.archived).length).map((n) => ({ id: uid(), name: n }))]);
+  // undo also gives the week its value back
+  const leave = (said: string, go: (list: ValueDef[]) => ValueDef[], back: (list: ValueDef[]) => ValueDef[]) => {
+    const was = settings.valueWeeks;
+    setOpenId(null); change(go);
+    offerUndo(said, () => update((s) => ({ ...s, values: back(s.values ?? []), valueWeeks: was })), 6000);
   };
+  const remove = (value: ValueDef) => {
+    const at = all.indexOf(value);
+    leave(V.removed(value.name), (list) => list.filter((v) => v.id !== value.id),
+      (list) => list.some((v) => v.id === value.id) ? list : [...list.slice(0, at), value, ...list.slice(at)]);
+  };
+  const archive = (value: ValueDef) => leave(V.archivedNow(value.name), (list) => list.map((v) => v.id === value.id ? { ...v, archived: true } : v),
+    (list) => list.map((v) => v.id === value.id ? { ...v, archived: undefined } : v));
   // Tab reaches the marks once, at today (or the week's last open day); arrows go on from there
   const stop = Math.max(0, days.findLastIndex((d) => d <= t));
   const [chosen, setPicked] = useState(stop), picked = Math.min(chosen, stop);
-  const focus = values.length > 1 ? valueOfWeek(values, week) : undefined, next = valueOfWeek(values, addWeeks(week, 1)), current = displayWeekOf(t);
+  const focus = valueOfWeek(settings, week), next = valueOfWeek(settings, addWeeks(week, 1)), current = displayWeekOf(t);
   const link = (id: string) => ({ href: `/values/${id}`, onClick: onLinkClick });
   const arrows = (e: React.KeyboardEvent<HTMLButtonElement>, row: number, col: number) => {
     const [dr, dc] = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }[e.key] ?? [0, 0];
@@ -64,7 +68,7 @@ export function Values({ week }: { week: string }) {
     list?.querySelector<HTMLButtonElement>(`[data-cell="${row + dr}:${col + dc}"]:not(:disabled)`)?.focus();
   };
   const dayName = (d: string) => <><small>{fmtDay(d, { weekday: 'short' })}</small>{' '}<b className="num">{Number(d.slice(8))}</b></>;
-  const opened = values.findIndex((v) => v.id === openId);
+  const opened = all.find((v) => v.id === openId);
 
   return <div className="values-screen">
     <div className="title-row"><div><h1>{V.title}</h1><p className="sub">{V.about}</p></div>
@@ -111,16 +115,22 @@ export function Values({ week }: { week: string }) {
       </form>}
       {values.length > 0 && <p className="muted">{V.editHint}</p>}
     </div>
-    {opened >= 0 && <ValueDialog key={openId} value={values[opened]} at={opened} last={values.length - 1} weeks={weeks} get={get} onClose={() => setOpenId(null)}
-      onMove={(step) => move(values[opened].id, step)} onRemove={() => { setOpenId(null); remove(values[opened], opened); }}
-      onSave={(patch) => { change((list) => list.map((v) => v.id === openId ? { ...v, ...patch } : v)); setOpenId(null); }} />}
+    {archived.length > 0 && <details className="vl-archive"><summary>{V.archived(archived.length)}</summary>
+      <ul>{archived.map((v) => <li key={v.id}>
+        <button type="button" className="vl-name" aria-haspopup="dialog" onClick={() => setOpenId(v.id)}><b>{v.name}</b></button>
+        <button type="button" className="btn" aria-label={`${V.restore}: ${v.name}`} disabled={values.length >= MAX_VALUES} onClick={() => patch(v.id, { archived: undefined })}>{V.restore}</button>
+      </li>)}</ul>
+    </details>}
+    {opened && <ValueDialog key={openId} value={opened} at={values.indexOf(opened)} last={values.length - 1} weeks={weeks} get={get} onClose={() => setOpenId(null)}
+      onMove={(step) => change((list) => moveValue(list, opened.id, step))} onRemove={() => remove(opened)} onArchive={() => archive(opened)}
+      onSave={(p) => { patch(opened.id, p); setOpenId(null); }} />}
   </div>;
 }
 
 /** One value: its name, what it means, how the last weeks went, its place in the list. */
-function ValueDialog({ value, at, last, weeks, get, onClose, onMove, onRemove, onSave }: {
+function ValueDialog({ value, at, last, weeks, get, onClose, onMove, onRemove, onArchive, onSave }: {
   value: ValueDef; at: number; last: number; weeks: string[][]; get: GetDay; onClose: () => void;
-  onMove: (step: number) => void; onRemove: () => void; onSave: (patch: Partial<ValueDef>) => void;
+  onMove: (step: 1 | -1) => void; onRemove: () => void; onArchive: () => void; onSave: (patch: Partial<ValueDef>) => void;
 }) {
   const T = useT(), V = T.values, t = today(), given = noteOf(value, V);
   const [name, setName] = useState(value.name), [note, setNote] = useState(given), first = useRef<HTMLInputElement>(null);
@@ -133,6 +143,7 @@ function ValueDialog({ value, at, last, weeks, get, onClose, onMove, onRemove, o
       onSave({ name: name.trim(), ...(note.trim() === given ? {} : { note: note.trim() }) });
     } }}
     footer={<><button type="button" className="btn ghost vl-remove" onClick={onRemove}>{V.remove}</button>
+      {!value.archived && <button type="button" className="btn ghost" onClick={onArchive}>{V.archive}</button>}
       <button type="button" className="btn" onClick={onClose}>{T.cancel}</button>
       <button type="submit" className="btn primary" disabled={!name.trim()}>{V.save}</button></>}>
     <div className="vl-history">
@@ -142,7 +153,7 @@ function ValueDialog({ value, at, last, weeks, get, onClose, onMove, onRemove, o
     </div>
     <label className="vl-field"><span>{V.name}</span><input ref={first} className="input" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></label>
     <label className="vl-field"><span>{V.note}</span><textarea className="input" rows={3} maxLength={300} placeholder={V.notePlaceholder} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-    {last > 0 && <div className="vl-order">
+    {at >= 0 && last > 0 && <div className="vl-order">
       <button type="button" className="btn" disabled={at === 0} onClick={() => onMove(-1)}>{T.habitUp}</button>
       <span className="muted num" role="status">{at + 1}/{last + 1}</span>
       <button type="button" className="btn" disabled={at === last} onClick={() => onMove(1)}>{T.habitDown}</button>

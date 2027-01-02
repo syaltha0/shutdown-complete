@@ -1911,6 +1911,9 @@
     <string name="w_undoRevision">Undo revision</string>
     <string name="w_unifiedTasks">Unified tasks</string>
     <string name="w_values_about">At the end of the day, mark the values you were true to.</string>
+    <string name="w_values_archive">Archive</string>
+    <string name="w_values_archived">Archive (%1$s)</string>
+    <string name="w_values_archivedNow">%1$s archived</string>
     <string name="w_values_empty">Write down how you want to live, one short sentence each. Not sure? Begin with a set and change it as you like.</string>
     <string name="w_values_franklin_0">Temperance</string>
     <string name="w_values_franklin_1">Silence</string>
@@ -1943,11 +1946,13 @@
     <string name="w_values_precepts_9">Tolerate no uncleanliness in body, clothes or habitation.</string>
     <string name="w_values_remove">Delete</string>
     <string name="w_values_removed">%1$s deleted</string>
+    <string name="w_values_restore">Restore</string>
     <string name="w_values_starters_0">I wasted nothing</string>
     <string name="w_values_starters_1">I acted with integrity</string>
     <string name="w_values_starters_2">I was patient</string>
     <string name="w_values_starters_3">I kept my word</string>
     <string name="w_values_thatDay">The day\'s values</string>
+    <string name="w_values_thisWeek">This week’s value</string>
     <string name="w_values_title">Values</string>
     <string name="w_values_today">Today\'s values</string>
     <string name="w_values_useFranklin">Franklin\'s thirteen virtues</string>

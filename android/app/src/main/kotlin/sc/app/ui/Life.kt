@@ -326,39 +326,52 @@ private val PRECEPTS = listOf(R.string.w_values_precepts_0, R.string.w_values_pr
     R.string.w_values_precepts_7, R.string.w_values_precepts_8, R.string.w_values_precepts_9, R.string.w_values_precepts_10, R.string.w_values_precepts_11, R.string.w_values_precepts_12)
 
 /** What a value means: its owner's own words, or for one of Franklin's virtues the precept he gave it (client/src/lib/values.ts). */
-private fun noteOf(context: android.content.Context, v: JsonObject): String =
+internal fun noteOf(context: android.content.Context, v: JsonObject): String =
     v.str("note") ?: FRANKLIN.indexOfFirst { context.getString(it) == v.str("name")?.trim() }.takeIf { it >= 0 }?.let { context.getString(PRECEPTS[it]) }.orEmpty()
 
 @Composable fun Values(ui: Ui, week: String) {
     val context = LocalContext.current
-    val values = ui.settings.rows("values")
+    val values = activeValues(ui.settings)
+    val archived = ui.settings.rows("values").filter { it.flag("archived") }
     val days = weekDays(week, ui.weekStart)
     NeedDays(ui, days[0], days[6])
-    fun change(f: (List<JsonObject>) -> List<JsonObject>) = ui.repo.edit("settings") { it.with("values" to f(it.rows("values")).take(30)) }
-    fun add(names: List<String>) = change { l -> l + names.map { obj("id" to uid(), "name" to it) } }
+    fun change(f: (List<JsonObject>) -> List<JsonObject>) = ui.repo.edit("settings") { changeValues(it, ui.weekStart, ui.thisWeek, f) }
+    fun add(names: List<String>) = change { l -> l + names.take((30 - l.count { !it.flag("archived") }).coerceAtLeast(0)).map { obj("id" to uid(), "name" to it) } }
+    // undo also gives the week its value back
+    fun leave(said: String, go: (List<JsonObject>) -> List<JsonObject>, back: (List<JsonObject>) -> List<JsonObject>) {
+        val was = ui.settings["valueWeeks"]
+        change(go)
+        ui.undo(said) { ui.repo.edit("settings") { it.with("values" to back(it.rows("values")), "valueWeeks" to was) } }
+    }
+    fun remove(v: JsonObject) {
+        val at = ui.settings.rows("values").indexOfFirst { it.id == v.id }.coerceAtLeast(0)
+        leave(context.getString(R.string.w_values_removed, v.str("name")), { l -> l.filter { it.id != v.id } }) { l -> if (l.any { it.id == v.id }) l else l.toMutableList().apply { add(at.coerceAtMost(size), v) } }
+    }
+    fun archive(id: String, on: Boolean): (List<JsonObject>) -> List<JsonObject> = { l -> l.change(id) { it.with("archived" to if (on) true else null) } }
     fun to(n: Int) = ui.swap("values/${addWeeks(week, n)}")
     var renaming by remember { mutableStateOf<JsonObject?>(null) }
     val haptics = LocalHapticFeedback.current
     Screen(ui, stringResource(R.string.w_values_title), rangeText(context, days[0], days[6]), actions = { Stepper2(stringResource(R.string.w_prevWeek), stringResource(R.string.w_nextWeek), { to(-1) }, { to(1) }) }, swipe = { to(-1) } to { to(1) }) {
-        if (values.isEmpty()) return@Screen Card {
+        if (values.isEmpty()) Card {
             Muted(stringResource(R.string.w_values_empty), Modifier.padding(bottom = 12.dp))
             Primary(stringResource(R.string.w_values_useStarters), { add(STARTERS.map { context.getString(it) }) }, Modifier.fillMaxWidth())
             Secondary(stringResource(R.string.w_values_useFranklin), { add(FRANKLIN.map { context.getString(it) }) }, Modifier.fillMaxWidth().padding(top = 8.dp))
             Adder(stringResource(R.string.w_values_placeholder)) { add(listOf(it)) }
         }
-        val focus = valueOfWeek(values, week, ui.weekStart)
-        if (values.size > 1 && focus != null) Card { Small(stringResource(R.string.w_values_weekFocus)); Text(focus.str("name").orEmpty(), style = MaterialTheme.typography.titleLarge); noteOf(context, focus).takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.padding(top = 2.dp)) } }
-        Card {
+        val focus = valueOfWeek(ui.settings, week, ui.weekStart, ui.thisWeek)
+        if (focus != null) Card { Small(stringResource(R.string.w_values_weekFocus)); Text(focus.str("name").orEmpty(), style = MaterialTheme.typography.titleLarge); noteOf(context, focus).takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.padding(top = 2.dp)) } }
+        if (values.isNotEmpty()) Card {
             values.forEachIndexed { i, v ->
                 key(v.id) {
                     if (i > 0) Rule()
                     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(v.str("name").orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = if (v.id == focus?.id && values.size > 1) ink.hue else ink.text)
+                        Text(v.str("name").orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = if (v.id == focus?.id) ink.hue else ink.text)
                         Menu(stringResource(R.string.more_for, v.str("name").orEmpty()), listOfNotNull(
                             stringResource(R.string.w_bills_edit) to { renaming = v },
-                            if (i > 0) stringResource(R.string.w_habitUp) to { change { l -> l.toMutableList().apply { add(i - 1, removeAt(i)) } } } else null,
-                            if (i < values.lastIndex) stringResource(R.string.w_habitDown) to { change { l -> l.toMutableList().apply { add(i + 1, removeAt(i)) } } } else null,
-                            stringResource(R.string.w_values_remove) to { change { l -> l.filter { it.id != v.id } }; ui.undo(context.getString(R.string.w_values_removed, v.str("name"))) { change { l -> l.toMutableList().apply { add(i.coerceAtMost(size), v) } } } },
+                            if (i > 0) stringResource(R.string.w_habitUp) to { change { l -> moveValue(l, v.id, -1) } } else null,
+                            if (i < values.lastIndex) stringResource(R.string.w_habitDown) to { change { l -> moveValue(l, v.id, 1) } } else null,
+                            stringResource(R.string.w_values_archive) to { leave(context.getString(R.string.w_values_archivedNow, v.str("name")), archive(v.id, true), archive(v.id, false)) },
+                            stringResource(R.string.w_values_remove) to { remove(v) },
                         ))
                     }
                     noteOf(context, v).takeIf { it.isNotEmpty() }?.let { Small(it, Modifier.padding(bottom = 4.dp)) }
@@ -376,6 +389,20 @@ private fun noteOf(context: android.content.Context, v: JsonObject): String =
                 }
             }
             if (values.size < 30) Adder(stringResource(R.string.w_values_placeholder)) { add(listOf(it)) }
+        }
+        if (archived.isNotEmpty()) Card(title = stringResource(R.string.w_values_archived, archived.size)) {
+            archived.forEachIndexed { i, v ->
+                key(v.id) {
+                    if (i > 0) Rule()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(v.str("name").orEmpty(), Modifier.weight(1f))
+                        Menu(stringResource(R.string.more_for, v.str("name").orEmpty()), listOfNotNull(
+                            if (values.size < 30) stringResource(R.string.w_values_restore) to { change(archive(v.id, false)) } else null,
+                            stringResource(R.string.w_values_remove) to { remove(v) },
+                        ))
+                    }
+                }
+            }
         }
         Small(stringResource(R.string.w_values_about), Modifier.padding(horizontal = 4.dp))
     }
