@@ -147,6 +147,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- "This quarter" on Metrics no longer stops the screen in the first days of a quarter.
+- The shutdown tick in the day's planning flow is no longer drawn across its whole box.
 - Every screen makes use of the window it is given. Week, month, quarter, shutdown, metrics
   and the time report reach its foot, with cards that start and end on the same lines; a
   short day has taller hours instead of an empty strip under them; in a wide window the

@@ -445,6 +445,7 @@ kbd { white-space: nowrap; flex-shrink: 0; display: inline-grid; place-items: ce
 .pw-stats > div { display: grid; gap: 4px; padding: 12px 16px; }
 .pw-stats > div + div { border-left: 1px solid var(--border); }
 .pw-stats b { font-size: 24px; line-height: 1.15; font-weight: 500; }
+.pw-stats b > svg { display: block; width: 24px; height: 28px; }
 .pw-stats span { color: var(--muted); font-size: 13px; }
 .pw-carry, .pw-spread { display: grid; gap: 4px; }
 .pw-carry .label, .plan-week .label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 14px; }

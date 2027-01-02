@@ -35,9 +35,9 @@ export function Metrics() {
   const fmtVal = (v: number, m: MetricDef) => `${nf1.format(v)}${m.unit ? ` ${m.unit}` : ''}`;
   const t = today();
   const cur = weekOf(t);
-  const allWeeks = span === '8w'
-    ? Array.from({ length: 8 }, (_, i) => addWeeks(cur, i - 7))
-    : quarterWeeks(quarterOf(t)).filter((w) => w <= cur);
+  const begun = quarterWeeks(quarterOf(t)).filter((w) => w <= cur);
+  // in the first days of a quarter its first week may still be ahead: this week is shown until then
+  const allWeeks = span === '8w' ? Array.from({ length: 8 }, (_, i) => addWeeks(cur, i - 7)) : begun.length ? begun : [cur];
   // one week more than shown, for the comparison with the week before the first one
   const fetchFrom = weekDays(addWeeks(allWeeks[0], -1))[0], to = weekDays(allWeeks[allWeeks.length - 1])[6];
   const historyFrom = calibrationStart(t);
