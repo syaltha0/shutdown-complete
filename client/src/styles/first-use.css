@@ -96,22 +96,36 @@
 .fu-now { position: absolute; inset: 36% -10px auto; height: 2px; background: var(--hue); }
 .fu-now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; }
 
-.fu-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 10px; min-height: 230px; }
-.fu-board > div { display: flex; flex-direction: column; gap: 7px; padding: 10px 8px 8px; border-radius: var(--radius-control); background: var(--raised); }
-.fu-board b { display: flex; justify-content: space-between; gap: 6px; padding-inline: 2px; font-size: 14px; }
-.fu-board span { padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-chip); background: var(--surface); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; transition: color var(--t-emph) var(--ease-out); }
-.fu-board [data-last] { color: var(--muted); }
+/* a project's board: its bar in the project's own tone, lists and cards as the board draws them */
+.fu-stack:has(.fu-board) { max-width: 820px; }
+.fu-sheet:has(.fu-board) { gap: 12px; padding: 20px; }
+.fu-board { overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--ground); }
+.fu-board > header { display: flex; align-items: center; min-height: 48px; padding: 8px 14px; background: color-mix(in srgb, var(--kb-bg), #000 var(--kb-dim)); color: #ffffff; }
+.fu-board > header b { font-size: 17px; }
+.fu-board .kb-faces i { border-color: color-mix(in srgb, var(--kb-bg), #000 var(--kb-dim)); background: rgb(255 255 255 / 90%); color: #141414; }
+.fu-board > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-height: 330px; padding: 12px; }
+.fu-board section { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--kb-list); }
+.fu-board h3 { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; padding: 2px 4px 4px; font-size: 14px; font-weight: 500; }
+.fu-board h3 span { color: var(--muted); font-size: 13px; font-weight: 400; }
+.fu-board .kb-card { position: relative; cursor: default; overflow-wrap: anywhere; }
+.fu-board .kb-card .lbl { max-width: 100%; }
+.fu-board .kb-card[data-last] { padding-right: 32px; }
+.fu-board .kb-card[data-last] .kb-title { color: var(--muted); }
+.fu-board .kb-card[data-last] > svg { position: absolute; top: 9px; right: 9px; width: 18px; height: 18px; color: var(--hue); }
 
-/* a wide page shows the example larger; the board grows by its width, as its moving card is measured in page pixels */
-@container fu-sample (width > 640px) { .fu-stack:not(:has(.fu-board)) { zoom: 1.2; } .fu-stack:has(.fu-board) { max-width: 680px; } }
+/* a wide page shows the example larger; the board has the width instead, as its moving card is measured in page pixels */
+@container fu-sample (width > 640px) { .fu-stack:not(:has(.fu-board)) { zoom: 1.2; } }
 @container fu-sample (width > 860px) { .fu-stack:not(:has(.fu-board)) { zoom: 1.35; } }
 
-@container fu-sample (width < 420px) {
-  .fu-board { gap: 5px; margin-inline: -8px; }
-  .fu-board > div { padding: 8px 5px 5px; }
-  .fu-board :is(b, span) { font-size: 12px; }
-  .fu-board b small { display: none; }
-  .fu-board span { padding: 7px 6px; }
+@container fu-sample (width < 560px) {
+  /* room for two lists: the card under way, and where it goes */
+  .fu-sheet:has(.fu-board) { padding: 14px; }
+  .fu-board > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; min-height: 0; padding: 8px; }
+  .fu-board section:first-child { display: none; }
+  .fu-board .kb-card, .fu-board .kb-card[data-last] { padding: 9px; }
+  .fu-board .kb-card[data-last]:not(:has(.lbl)) > svg { display: none; }
+  .fu-board .kb-title { font-size: 13px; }
+  .fu-board section { padding: 5px; }
 }
 
 /* the countdown example is the real card; the sheet is its frame */
@@ -135,7 +149,7 @@
       .fu-sheet { animation: fu-sheet 620ms var(--ease-expo) backwards; }
       &::before { animation: fu-pile 560ms var(--ease-out) 380ms backwards; }
       &::after { animation: fu-pile 560ms var(--ease-out) 460ms backwards; }
-      .fu-rows li, .fu-week > div { animation: fu-row 460ms var(--ease-out) calc(200ms + var(--i, 0) * 70ms) backwards; }
+      .fu-rows li, .fu-week > div, .fu-board section { animation: fu-row 460ms var(--ease-out) calc(200ms + var(--i, 0) * 70ms) backwards; }
       .fu-rows li[data-fresh] { animation: fu-fresh 480ms var(--ease-out) backwards; }
       .fu-week i[data-on] { animation: fu-pop 380ms var(--ease-spring) calc(500ms + var(--i) * 55ms) backwards; }
       .fu-columns i { animation: fu-tall 700ms var(--ease-out) calc(250ms + var(--i) * 70ms) backwards; }
@@ -171,12 +185,19 @@
 .tk-main:has(.tk-first) > .tk-rows { margin-inline: calc(-1 * var(--card-pad)); padding-inline: 0; }
 .panel.first-use.tk-first { border: 0; border-radius: 0; background: none; }
 
-/* the boards page keeps its own create tiles; the example stands beside them */
-.boards-content > .fu-sample { border-radius: var(--radius-card); }
-@media (width > 1100px) {
-  .boards-content:has(> .fu-sample) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto auto 1fr; column-gap: 24px; align-items: start; }
+/* the boards page keeps its own create tiles; with the example they are the two halves of one panel, as on the other pages */
+.boards-content:has(> .fu-sample) { display: grid; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.boards-content:has(> .fu-sample) > .kb-part { margin: 0; padding: 0 clamp(20px, 3.5vw, 56px) 26px; }
+.boards-content:has(> .fu-sample) > .kb-part:first-child { padding-top: 40px; }
+@media (width > 1000px) {
+  .boards-content:has(> .fu-sample) { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); grid-template-rows: 1fr auto 1fr; }
   .boards-content:has(> .fu-sample) > .kb-part { grid-column: 1; }
-  .boards-content > .fu-sample { grid-column: 2; grid-row: 1 / span 3; align-self: stretch; }
+  .boards-content:has(> .fu-sample) > .kb-part:first-child { align-self: end; }
+  .boards-content > .fu-sample { grid-column: 2; grid-row: 1 / span 3; }
+}
+@media (width <= 860px) {
+  .boards-content:has(> .fu-sample) > .kb-part { padding-inline: 16px; }
+  .boards-content:has(> .fu-sample) > .kb-part:first-child { padding-top: 20px; }
 }
 @media (width <= 860px) {
   .panel.first-use { grid-template-columns: minmax(0, 1fr); }

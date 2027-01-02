@@ -65,6 +65,12 @@ try {
     assert.equal(await m.locator('.fu-tick[data-on]').count(), 1);
     await m.waitForFunction(() => document.querySelectorAll('.fu-tick[data-on]').length === 2);
     await m.waitForFunction(() => !document.querySelector('.fu-stack').getAnimations({ subtree: true }).some((a) => a.playState === 'running'), null, { timeout: 6000 });
+    // on the boards page the finished card ends in the last list, its steps all ticked
+    await m.goto(s.url + '/boards'); await m.locator('.fu-stack[data-seen]').waitFor();
+    const last = m.locator('.fu-board section').last().locator('.kb-card');
+    assert.equal(await last.count(), 2);
+    await m.waitForFunction(() => document.querySelectorAll('.fu-board section:last-child .kb-card').length === 3);
+    assert.match(await last.first().textContent(), /Collect sources.*4\/4/);
     await q.close(); await c.close();
     console.log('PASS the example answers to the ways to begin, plays once and keeps still with less motion');
   }

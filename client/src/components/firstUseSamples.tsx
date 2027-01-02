@@ -1,10 +1,9 @@
 // The examples shown on screens with nothing in them yet (components/FirstUse.tsx). Nothing here is saved. Each one is a
 // short scene, played once, that ends on a full picture; pointing at a way to begin shows that one.
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { type CSSProperties } from 'react';
 import { addDays, clock, displayWeekDays, displayWeekOf, duration, fmtDay, shortDate, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import type { DayTemplate, Kind } from '../lib/model';
-import { flip, measure } from '../lib/motion';
 import { useCount, usePicked, useScene } from './FirstUse';
 
 /** Its turn to come in. */
@@ -163,18 +162,4 @@ function TemplateScene({ at }: { at: number }) {
       <span className="num">{clock(b.start)}</span><b>{b.label}</b>
     </li>)}<li className="fu-now" /></ol>
   </>;
-}
-
-/** The card under way is finished: it moves to the last list. */
-export function BoardSample() {
-  const { lists } = useT().firstUse.boards, moved = useScene([1500]) > 0, card = lists[1].cards[0];
-  const board = useRef<HTMLDivElement>(null), before = useRef<ReturnType<typeof measure>>(undefined);
-  useLayoutEffect(() => {
-    const cards = board.current!.querySelectorAll('[data-card]');
-    before.current = before.current ? flip(board.current, 'data-card', before.current, 520, cards) : measure(board.current, 'data-card', cards);
-  }, [moved]);
-  return <div className="fu-board" ref={board}>{lists.map((list, i) => {
-    const cards = !moved ? list.cards : i === 1 ? [] : i === 2 ? [card, ...list.cards] : list.cards;
-    return <div key={list.name}><b>{list.name}<small className="num">{cards.length}</small></b>{cards.map((name) => <span key={name} data-card={name} data-last={i === 2 || undefined}>{name}</span>)}</div>;
-  })}</div>;
 }
