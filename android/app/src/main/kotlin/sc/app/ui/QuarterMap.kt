@@ -45,7 +45,7 @@ fun markDates(context: Context, m: Mark): String = dateText(context, m.from, "dM
     val context = LocalContext.current
     var open by rememberSaveable(key) { mutableStateOf<String?>(null) }
     @Composable fun Cells(height: Dp, cell: @Composable (String) -> Unit) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        shown.forEach { w -> Box(Modifier.weight(1f).height(height).alpha(if (w in own) 1f else .55f), contentAlignment = Alignment.Center) { cell(w) } }
+        shown.forEach { w -> Box(Modifier.weight(1f).height(height).alpha(if (w in own || w == ui.thisWeek) 1f else .55f), contentAlignment = Alignment.Center) { cell(w) } }
     }
     Box(Modifier.clearAndSetSemantics {}) {
         // fourteen numbers share a phone's width: they shrink to fit when the text is large

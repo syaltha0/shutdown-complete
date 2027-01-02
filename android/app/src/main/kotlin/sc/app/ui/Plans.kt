@@ -268,27 +268,6 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
             FromPlans(ui, key, "goals")
         }
         PlanCards(ui, key, below)
-        Card(title = stringResource(R.string.w_strategy)) { Notes(q.str("notes").orEmpty(), { t -> ui.repo.edit(key) { it.with("notes" to t) } }, stringResource(R.string.w_strategyPh)) }
-        Card {
-            Picker(stringResource(R.string.w_year_season), listOf<Pair<String?, String>>(null to stringResource(R.string.none)) + SEASONS.map { (k, n) -> k to stringResource(n) }, q.str("season"), { s -> ui.repo.edit(key) { it.with("season" to s) } })
-            DateField(stringResource(R.string.w_year_reviewDate), q.str("nextReview") ?: to, { d -> ui.repo.edit(key) { it.with("nextReview" to d) } }, Modifier.padding(top = 10.dp), clear = q.str("nextReview") != null)
-            val middle = "${months[1]}-15"
-            if (middle > ui.today && q.str("nextReview") != middle) Quiet(stringResource(R.string.w_quarterMidpoint, dateText(context, middle, "dMMM")), { ui.repo.edit(key) { it.with("nextReview" to middle) } })
-            q.str("reviewed")?.let { Small(stringResource(R.string.w_quarterReviewed, dateText(context, it, "dMMM")), Modifier.padding(top = 10.dp)) }
-            q.child("checkin")?.str("at")?.let { Small(stringResource(R.string.w_year_checkinDone, dateText(context, it.take(10), "dMMMy")), Modifier.padding(top = 10.dp)) }
-        }
-        if (ui.today >= from) Card(title = stringResource(R.string.w_quarterSummary)) {
-            Segments(listOf(false to stringResource(R.string.w_quarterByMonth), true to stringResource(R.string.w_quarterByWeekday)), summary, { summary = it }, Modifier.padding(bottom = 10.dp))
-            val days = generateSequence(from) { addDays(it, 1) }.takeWhile { it <= minOf(to, ui.today) }.map { it to dayFocus(ui.planner.doc("day:$it"), ui.settings) }.toList()
-            if (!summary) {
-                val sums = months.map { m -> days.filter { monthOf(it.first) == m }.sumOf { it.second } }
-                months.forEachIndexed { i, m -> Meter(dateText(context, "$m-01", "LLLL"), if (m > monthOf(ui.today)) "—" else duration(context, sums[i]), sums[i] / maxOf(1, sums.max()).toFloat()) { ui.go("month/$m") } }
-            } else {
-                val means = weekDays(ui.thisWeek, ui.weekStart).map { d -> days.filter { weekdayOf(it.first) == weekdayOf(d) }.let { l -> d to if (l.isEmpty()) 0.0 else l.sumOf { it.second }.toDouble() / l.size } }
-                if (means.all { it.second == 0.0 }) Muted(stringResource(R.string.w_quarterNoFocus)) else Small(stringResource(R.string.w_quarterAverage))
-                means.forEach { (d, m) -> Meter(dateText(context, d, "EEEE"), duration(context, m.toInt()), (m / maxOf(1.0, means.maxOf { it.second })).toFloat()) }
-            }
-        }
         Card(title = stringResource(R.string.w_theWeeks)) {
             val byGoal = named.isNotEmpty() && ui.settings.child("views")?.child("quarter")?.str("weeks") != "table"
             if (named.isNotEmpty()) Segments(listOf(true to stringResource(R.string.w_quarterMap_views_goals), false to stringResource(R.string.w_quarterMap_views_table)), byGoal, { ui.saveView("quarter", "weeks" to if (it) "goals" else "table") }, Modifier.padding(bottom = 10.dp))
@@ -309,6 +288,27 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
                     else if (w >= ui.thisWeek) Quiet(stringResource(R.string.w_year_plan), { ui.go("plan/$w") }, color = ink.muted)
                     if (w <= ui.thisWeek) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { ds.forEach { d -> Box(Modifier.size(6.dp).clip(CircleShape).background(if (closed(ui.planner.doc("day:$d"))) ink.primary else ink.raised)) } }
                 }
+            }
+        }
+        Card(title = stringResource(R.string.w_strategy)) { Notes(q.str("notes").orEmpty(), { t -> ui.repo.edit(key) { it.with("notes" to t) } }, stringResource(R.string.w_strategyPh)) }
+        Card {
+            Picker(stringResource(R.string.w_year_season), listOf<Pair<String?, String>>(null to stringResource(R.string.none)) + SEASONS.map { (k, n) -> k to stringResource(n) }, q.str("season"), { s -> ui.repo.edit(key) { it.with("season" to s) } })
+            DateField(stringResource(R.string.w_year_reviewDate), q.str("nextReview") ?: to, { d -> ui.repo.edit(key) { it.with("nextReview" to d) } }, Modifier.padding(top = 10.dp), clear = q.str("nextReview") != null)
+            val middle = "${months[1]}-15"
+            if (middle > ui.today && q.str("nextReview") != middle) Quiet(stringResource(R.string.w_quarterMidpoint, dateText(context, middle, "dMMM")), { ui.repo.edit(key) { it.with("nextReview" to middle) } })
+            q.str("reviewed")?.let { Small(stringResource(R.string.w_quarterReviewed, dateText(context, it, "dMMM")), Modifier.padding(top = 10.dp)) }
+            q.child("checkin")?.str("at")?.let { Small(stringResource(R.string.w_year_checkinDone, dateText(context, it.take(10), "dMMMy")), Modifier.padding(top = 10.dp)) }
+        }
+        if (ui.today >= from) Card(title = stringResource(R.string.w_quarterSummary)) {
+            Segments(listOf(false to stringResource(R.string.w_quarterByMonth), true to stringResource(R.string.w_quarterByWeekday)), summary, { summary = it }, Modifier.padding(bottom = 10.dp))
+            val days = generateSequence(from) { addDays(it, 1) }.takeWhile { it <= minOf(to, ui.today) }.map { it to dayFocus(ui.planner.doc("day:$it"), ui.settings) }.toList()
+            if (!summary) {
+                val sums = months.map { m -> days.filter { monthOf(it.first) == m }.sumOf { it.second } }
+                months.forEachIndexed { i, m -> Meter(dateText(context, "$m-01", "LLLL"), if (m > monthOf(ui.today)) "—" else duration(context, sums[i]), sums[i] / maxOf(1, sums.max()).toFloat()) { ui.go("month/$m") } }
+            } else {
+                val means = weekDays(ui.thisWeek, ui.weekStart).map { d -> days.filter { weekdayOf(it.first) == weekdayOf(d) }.let { l -> d to if (l.isEmpty()) 0.0 else l.sumOf { it.second }.toDouble() / l.size } }
+                if (means.all { it.second == 0.0 }) Muted(stringResource(R.string.w_quarterNoFocus)) else Small(stringResource(R.string.w_quarterAverage))
+                means.forEach { (d, m) -> Meter(dateText(context, d, "EEEE"), duration(context, m.toInt()), (m / maxOf(1.0, means.maxOf { it.second })).toFloat()) }
             }
         }
     }

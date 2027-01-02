@@ -78,7 +78,7 @@ button.q-map-row:hover { background: var(--raised); }
 .q-map > ul > li { border-bottom: 1px solid var(--rule); }
 .q-map-head { padding-block: 8px 0; font-size: 12px; color: var(--muted); text-align: center; }
 .q-map-head .is-current { color: var(--hue); font-weight: 500; }
-.q-map button .is-edge { opacity: .5; }
+.q-map button .is-edge:not(.is-current) { opacity: .5; }
 .q-map-goal { display: flex; align-items: flex-start; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .q-map-goal > span { min-width: 0; }
 .q-map-goal svg { flex: none; width: 14px; height: 14px; margin-top: 4px; color: var(--muted); }
