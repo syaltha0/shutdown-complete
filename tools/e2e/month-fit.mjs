@@ -66,6 +66,7 @@ try {
             const bounds = el => el.getBoundingClientRect();
             const weeks = [...layout.querySelectorAll('.cal-row:not(.head)')].map(row => bounds(row).height);
             const overflow = [...layout.querySelectorAll('.cal-day .rem')].filter(chip => {
+              if (!chip.getClientRects().length) return false;
               const cell = bounds(chip.closest('.cal-day'));
               const r = bounds(chip);
               return r.top < cell.top - 1 || r.bottom > cell.bottom + 1 || r.left < cell.left - 1 || r.right > cell.right + 1;
@@ -84,9 +85,8 @@ try {
           // the month reaches the foot of the window, and the calendar and the side panel end on one line
           assert.ok(m.foot <= 33, `${label}: ${m.foot}px left empty under the month`);
           if (width > 1180) assert.ok(m.ends <= 1, `${label}: calendar and panel end ${m.ends}px apart`);
-          if (width > 1180 && height >= 1200) assert.ok(m.page <= 0, `${label}: page scrolls by ${m.page}px`);
-          // a day with more to name than a cell holds makes its own week taller
-          if (account !== 'crowded') assert.ok(Math.max(...m.weeks) - Math.min(...m.weeks) <= 1, `${label}: unequal weeks`);
+          assert.ok(m.page <= 0, `${label}: page scrolls by ${m.page}px`);
+          assert.ok(Math.max(...m.weeks) - Math.min(...m.weeks) <= 1, `${label}: unequal weeks`);
           assert.deepEqual(m.overflow, [], `${label}: clipped calendar chips`);
           if (account === 'crowded') {
             assert.equal(await page.getByRole('button', { name: 'Select days' }).getAttribute('aria-pressed'), 'true', label);
@@ -125,6 +125,7 @@ try {
         await picker.selectOption(layout);
         await page.locator(`.month-layout[data-layout="${layout}"]`).waitFor();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${layout} fits`);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${width} ${layout} fits vertically`);
         if (layout === 'weeks') {
           assert.equal(await page.locator('.month-focus').count(), 6);
           const week = page.locator('.month-focus[href="/week/2026-W34"]');
@@ -182,16 +183,38 @@ try {
       height: button.offsetHeight, line: parseFloat(getComputedStyle(button).lineHeight),
       arrow: button.querySelector('svg').getBoundingClientRect().width,
     })));
-    await january.locator('.month-picker').selectOption('bottom');
-    await january.locator('[data-layout="bottom"] .notes-card').waitFor();
-    const strip = await january.evaluate(() => {
-      const cards = [...document.querySelectorAll('.month-panels .panel')].map(el => el.getBoundingClientRect());
-      return { bottoms: cards.map(c => c.bottom), timer: document.querySelector('.mini-timer').getBoundingClientRect().top };
-    });
+    for (const [width, height] of [[1680, 1000], [2000, 1180], [1366, 657], [960, 700], [861, 600]]) {
+      await january.setViewportSize({ width, height });
+      for (const layout of ['side', 'bottom', 'weeks']) {
+        await january.locator('.month-picker').selectOption(layout);
+        await january.locator(`.month-layout[data-layout="${layout}"]`).waitFor();
+        const fit = await january.evaluate(() => {
+          const box = selector => document.querySelector(selector).getBoundingClientRect();
+          const timer = box('.mini-timer');
+          const calendar = box('.month-cal');
+          const panels = box('.month-panels');
+          const end = box('.cal-row:last-child');
+          const notes = box('.notes-card');
+          return {
+            scroll: [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight],
+            space: innerHeight - Math.max(calendar.bottom, panels.bottom),
+            gap: calendar.bottom - end.bottom, week: end.height,
+            overlap: timer.bottom > box('.month-layout').top || timer.left < box('.title-actions').right,
+            notes: panels.bottom - notes.bottom,
+            bottoms: [...document.querySelectorAll('.month-panels .panel')].map(el => el.getBoundingClientRect().bottom),
+          };
+        });
+        const label = `${width}x${height} ${layout} ${JSON.stringify(fit)}`;
+        if (shots) await january.screenshot({ path: join(shots, `timer-${layout}-${width}.png`) });
+        assert.deepEqual(fit.scroll, [0, 0], label);
+        assert.ok(fit.space >= 0 && fit.space <= 24 && fit.gap <= 2 && fit.gap >= 0 && fit.week >= 32, label);
+        assert.ok(!fit.overlap, label);
+        if (width >= 1366 && height >= 900 && layout === 'side') assert.ok(Math.abs(fit.notes) <= 1, label);
+        if (layout === 'bottom' && width >= 1366) assert.ok(Math.max(...fit.bottoms) - Math.min(...fit.bottoms) <= 1, label);
+      }
+    }
     assert.equal(headings.length, 3);
     assert.ok(headings.every(h => h.height <= h.line + 1 && h.arrow >= 12 && h.arrow <= 20), JSON.stringify(headings));
-    assert.ok(Math.max(...strip.bottoms) - Math.min(...strip.bottoms) <= 1, JSON.stringify(strip));
-    assert.ok(Math.max(...strip.bottoms) < strip.timer, JSON.stringify(strip));
     await desktop.close();
     console.log('ok empty month headings, bottom cards and floating timer');
   } finally {
