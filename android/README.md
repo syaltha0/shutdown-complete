@@ -16,15 +16,34 @@ report, search and the shutdown, and every setting of the planner, the account a
   choose which stays.
 - **Focus timer.** The phase ends on time with the screen off, and a phase started on the web can be paused or ended
   here.
-- **Reminders** for blocks, tasks, habits, the morning and the evening follow the account's choices. They are set on
-  the phone itself, so they need no push service. Each says what it is about and can be answered in place: done, in an
-  hour, start focus; a tick can be taken back, and one done elsewhere goes away by itself. Every kind has a channel of its own. If the web planner also sends push messages to the same phone,
-  turn those off in the browser to avoid hearing everything twice.
+- **Reminders** run on the phone, even offline. If you also enabled web push on this phone, turn it off in the
+  browser to avoid duplicate alerts. See [Phone notifications](#phone-notifications) for triggers and actions.
 - **Do Not Disturb while focusing**, for whoever turns it on: silent with the session, back in the breaks.
 - **Widgets** for today's plan, the habits and the focus timer, and tasks added by voice.
 - **Buttons in the Quick Settings panel.** Add a task, a block or a note in a small sheet over the app you are in, tick
   habits, start or pause focus and its sound in place, and see the current block and whether the day is closed. Add
   them from Settings → Navigation (Android 13 or later) or with the panel's own edit button.
+
+## Phone notifications
+
+Android groups the alerts into channels. You can change their sound and visibility in system settings.
+The phone controls the layout, including how much text fits before you expand a notification.
+
+- **Blocks and breaks.** A block shows its time range and type at the lead time you chose. Expand for notes.
+  Snooze for ten minutes or start focus on an eligible block. Scheduled breaks show their duration.
+- **Tasks.** A task needs a due date, a time and a reminder. The alert shows the deadline, estimate and list
+  when available. Expand for notes, mark the task done or snooze for an hour.
+- **Habits and routines.** At the scheduled time, a habit shows its goal or streak when available.
+  Increasing a count updates the progress bar for positive goals. A routine shows the step count and
+  planned duration. Expand it for the numbered steps.
+- **Morning, evening and bills.** On workdays the morning summary previews the schedule. With bills enabled,
+  manual payments due today arrive separately. You can mark a single bill paid. The evening reminder
+  summarizes open tasks and focus time unless you already closed the day.
+- **Focus.** The ongoing timer shows the current phase and lets you control it within the session rules.
+  Session and break endings can alert you separately. Automatic focus starts the timer without a separate alert.
+
+Snoozing affects only this phone. It leaves the plan unchanged. After marking an item complete, you have
+15 seconds to undo it. The test button in notification settings sends one sample through the task channel.
 
 ## Build
 

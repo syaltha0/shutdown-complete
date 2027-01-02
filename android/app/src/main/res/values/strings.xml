@@ -89,7 +89,7 @@
     <string name="start_focus">Start focus</string>
     <string name="pause">Pause</string>
     <string name="paused">Paused</string>
-    <string name="paused_at">Paused at %1$s</string>
+    <string name="paused_at">Paused · %1$s</string>
     <string name="resume">Resume</string>
     <string name="finish">Finish</string>
     <string name="end_break">End break</string>
@@ -157,11 +157,11 @@
 
     <string name="channel_timer">Running timer</string>
     <string name="channel_ended">End of a session or break</string>
-    <string name="due_at">Due at %1$s</string>
-    <string name="remind_morning">Plan your day</string>
-    <string name="remind_morning_text">Give the hours ahead a purpose.</string>
+    <string name="due_at">Due %1$s</string>
+    <string name="remind_morning">Today’s plan</string>
+    <string name="remind_morning_text">Start the day with your first block.</string>
     <string name="remind_evening">Time to shut down</string>
-    <string name="remind_evening_text">Go through the ritual and close the day.</string>
+    <string name="remind_evening_text">Review your day and finish your shutdown.</string>
 
     <string name="widget_name">Today’s plan</string>
     <string name="widget_about">The blocks ahead and the tasks of today</string>
@@ -262,4 +262,11 @@
     <plurals name="blocks_n"><item quantity="one">%1$d block</item><item quantity="other">%1$d blocks</item></plurals>
     <plurals name="tasks_today"><item quantity="one">%1$d task today</item><item quantity="other">%1$d tasks today</item></plurals>
     <plurals name="tasks_left"><item quantity="one">%1$d task still open</item><item quantity="other">%1$d tasks still open</item></plurals>
+    <string name="notice_test">Test notification</string>
+    <string name="notice_test_body">Tap to open settings.</string>
+    <string name="notice_break">Time for a break</string>
+    <string name="notice_bill">Due today</string>
+    <string name="notice_more">+%1$d more</string>
+    <plurals name="notice_bills"><item quantity="one">%1$d bill due today</item><item quantity="other">%1$d bills due today</item></plurals>
+    <plurals name="notice_steps"><item quantity="one">%1$d step</item><item quantity="other">%1$d steps</item></plurals>
 </resources>
