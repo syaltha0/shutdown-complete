@@ -129,6 +129,15 @@ test('filtered reorder against full list order never collides with hidden siblin
 });
 
 
+test('title sorting uses locale case folding, stable ties and independent pin groups', () => {
+  const items = ['İş', 'Işık', 'çay', 'İş', 'Çay', 'ışık', 'Şubat', 'iş', 'çay', 'Çağrı']
+    .map((text, id) => ({ id, text, pinned: id % 4 === 0, created: String(id % 2) }));
+  const expected = [...items].sort((a, b) => a.text.toLocaleLowerCase().localeCompare(b.text.toLocaleLowerCase()) ||
+    a.created.localeCompare(b.created));
+  assert.deepEqual(sortTasks(items, 'title'), [...expected.filter(t => t.pinned), ...expected.filter(t => !t.pinned)]);
+  assert.deepEqual(items.map(t => t.id), Array.from({ length: 10 }, (_, i) => i));
+});
+
 test('a low priority comes before none', () => {
   const items = [{ id: 'none', created: '1' }, { id: 'low', priority: 9, created: '2' }, { id: 'high', priority: 1, created: '3' }];
   assert.deepEqual(sortTasks(items, 'priority').map((x) => x.id), ['high', 'low', 'none']);

@@ -100,16 +100,18 @@ export const plannedAmong = (tasks: Item[] | undefined, t: Item) =>
 /** The order of a view; tasks without the field sorted by come last, then by when they were written down. */
 export function sortTasks(items: Item[], by: Sort): Item[] {
   // pinned tasks lead the list in every sort, keeping their own order among themselves
-  const pinnedFirst = (list: Item[]) => [...list.filter((t) => t.pinned), ...list.filter((t) => !t.pinned)];
+  const pinnedFirst = (a: Item, b: Item) => Number(!!b.pinned) - Number(!!a.pinned);
   // one's own order: tasks with an explicit sortOrder (from dragging or CalDAV X-APPLE-SORT-ORDER) lead in that order, ties by created
   if (by === 'manual') {
     const has = (t: Item) => Number.isInteger(t.sortOrder);
-    return pinnedFirst([...items].sort((a, b) => {
+    return [...items].sort((a, b) => {
+      const pinned = pinnedFirst(a, b);
+      if (pinned) return pinned;
       const ha = has(a), hb = has(b);
       if (ha && hb) return (a.sortOrder! - b.sortOrder!) || (a.created ?? '').localeCompare(b.created ?? '');
       if (ha !== hb) return ha ? -1 : 1;
       return 0;
-    }));
+    });
   }
   const key = (t: Item): string => {
     switch (by) {
@@ -120,7 +122,11 @@ export function sortTasks(items: Item[], by: Sort): Item[] {
       case 'title': return t.text.toLocaleLowerCase();
     }
   };
-  return pinnedFirst([...items].sort((a, b) => key(a).localeCompare(key(b)) || (a.created ?? '').localeCompare(b.created ?? '')));
+  // Parse dates and lowercase titles once per task, keeping the existing locale and tie-breaker.
+  return items.map(item => ({ item, key: key(item) }))
+    .sort((a, b) => pinnedFirst(a.item, b.item) || a.key.localeCompare(b.key) ||
+      (a.item.created ?? '').localeCompare(b.item.created ?? ''))
+    .map(entry => entry.item);
 }
 
 // the dates rules come back on live with the server, which rolls a task on when a phone app marks it done
