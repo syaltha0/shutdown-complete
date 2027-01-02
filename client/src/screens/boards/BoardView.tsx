@@ -2,18 +2,17 @@
 import { foldSearch } from '../../../../server/src/search-text.mjs';
 import { useRef, useState, type ReactNode } from 'react';
 import { DocNotice, SaveStamp } from '../../components/Common';
-import { IconCopy, IconDue, IconMore, IconNotes, IconPencil, IconPlus, IconSearch, IconStopwatch, IconTasks, IconTrash, IconX, IconDay } from '../../components/Icons';
-import { dueWords } from '../../components/TaskMeta';
-import { duration, today, shortDate } from '../../lib/dates';
+import { IconCopy, IconMore, IconPencil, IconPlus, IconSearch, IconTrash, IconX } from '../../components/Icons';
+import { today } from '../../lib/dates';
 import { useT } from '../../lib/i18n';
 import { uid, type Board, type Card } from '../../lib/model';
 import { lockSwipe } from '../../lib/swipe';
 import { insertAt, offerUndo } from '../../lib/undo';
-import { daysTo, watchSecs, watchText } from '../../lib/boards';
 import { Pop, useBoardTemplates, useTick } from './shared';
 import { taskOfCard } from '../../lib/links';
 import { TemplateDialog } from './NewBoard';
 import { CardDialog } from './CardDialog';
+import { CardFace } from './CardFace';
 
 type Over = { list: string; index: number } | null;
 
@@ -369,31 +368,6 @@ export function BoardView({ board, setBoard, onDelete, card, status, error, retr
       <CardDialog project={project} board={board} entry={openCard} onClose={() => setOpen(null)} setBoard={setBoard} onRemove={removeCard} />
       <TemplateDialog value={tplFrom ? { board: tplFrom } : null} triggerRef={boardMenu} onClose={() => setTplFrom(null)}
         onSaved={(id) => { const n = tplFrom?.name ?? ''; setTplFrom(null); offerUndo(T.kbTplSaved(n), () => tpl.remove(id)); }} />
-    </>
-  );
-}
-
-/** A card on the board: its labels, title and badges (due, estimate, stopwatch, tasks, notes). */
-function CardFace({ board, c }: { board: Board; c: Card }) {
-  const T = useT();
-  const done = c.checklist.filter((x) => x.done).length;
-  const secs = watchSecs(c.stopwatch);
-  return (
-    <>
-      {c.labels.length > 0 && <span className="kb-labels">{c.labels.map((lid) => { const lb = board.labels.find((x) => x.id === lid); return lb ? <i key={lid} className={`lbl lb-${lb.color}`}>{lb.name}</i> : null; })}</span>}
-      <span className="kb-title">{c.title}</span>
-      {(c.due || c.estimate || c.checklist.length > 0 || c.description || c.stopwatch || c.planned) && (
-        <span className="kb-meta num">
-          {c.planned && <span className="planned" title={T.kbPlannedOn(shortDate(c.planned.day))}><IconDay />{c.planned.day === today() ? T.todayBtn : shortDate(c.planned.day)}</span>}
-          {c.due && <span className={`due${daysTo(c.due) < 0 ? ' late' : daysTo(c.due) === 0 ? ' today' : ''}`}><IconDue />{dueWords(T, c.due)}</span>}
-          {c.stopwatch && (secs > 0 || c.stopwatch.startedAt) && <span className={`watch${c.stopwatch.startedAt ? ' on' : ''}`}><IconStopwatch />{watchText(secs)}</span>}
-          {c.estimate && <span>{duration(c.estimate)}</span>}
-          {c.checklist.length > 0 && (
-            <span className={done === c.checklist.length ? 'all' : undefined} aria-label={T.kbChecklistDone(done, c.checklist.length)}><IconTasks />{done}/{c.checklist.length}</span>
-          )}
-          {c.description && <span aria-label={T.kbHasNote}><IconNotes /></span>}
-        </span>
-      )}
     </>
   );
 }

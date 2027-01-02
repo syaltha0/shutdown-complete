@@ -146,9 +146,17 @@ private val KIND = listOf("exam" to R.string.w_cdKinds_exam, "due" to R.string.w
         ui.repo.edit("settings") { s -> s.with("countdowns" to s.rows("countdowns").filter { it.id != c.id }) }
         ui.undo(context.getString(R.string.deleted, c.str("name"))) { ui.repo.edit("settings") { s -> s.with("countdowns" to s.rows("countdowns") + c) } }
     }
-    fun add() { editing = obj("id" to uid(), "name" to "", "created" to today) }
-    Screen(ui, stringResource(R.string.w_cdTitle), ahead.firstOrNull()?.let { (c, d) -> pluralStringResource(R.plurals.w_cdNext, daysBetween(today, d), c.str("name").orEmpty(), daysBetween(today, d)) }, actions = { Tool(Icons.Plus, stringResource(R.string.w_cdNew), ::add) }) {
-        if (rows.isEmpty()) Card { Text(stringResource(R.string.w_cdFirst), style = MaterialTheme.typography.titleMedium); Empty(stringResource(R.string.w_cdFirstBody), stringResource(R.string.w_cdNew), ::add) }
+    fun add(kind: String? = null) { editing = obj("id" to uid(), "name" to "", "created" to today, "kind" to kind, "yearly" to if (kind == "birthday") true else null) }
+    Screen(ui, stringResource(R.string.w_cdTitle), ahead.firstOrNull()?.let { (c, d) -> pluralStringResource(R.plurals.w_cdNext, daysBetween(today, d), c.str("name").orEmpty(), daysBetween(today, d)) }, actions = { Tool(Icons.Plus, stringResource(R.string.w_cdNew), { add() }) }) {
+        if (rows.isEmpty()) FirstUse(stringResource(R.string.w_cdFirst), stringResource(R.string.w_cdFirstBody), KIND.map { (k, n) -> Starter(stringResource(n)) { add(k) } }, stringResource(R.string.w_cdNew) to { add() }) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.w_firstUse_countdown_sample), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge); Chip(stringResource(R.string.w_cdKinds_exam)) }
+            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("23", style = MaterialTheme.typography.displayLarge, color = ink.hue)
+                Muted(stringResource(R.string.w_cdDays), Modifier.padding(bottom = 10.dp))
+            }
+            Muted(dateText(context, addDays(today, 23), "EEEEdMMMM") + " · " + clock(context, 600))
+            Dots(ui, 23)
+        }
         ahead.forEachIndexed { i, (c, d) ->
             val lead = i == 0
             val n = daysBetween(today, d)
@@ -223,6 +231,12 @@ private val KIND = listOf("exam" to R.string.w_cdKinds_exam, "due" to R.string.w
     Field(text, { text = it; val v = it.trim().replace(',', '.'); if (v.isEmpty()) onChange(null) else v.toDoubleOrNull()?.let { x -> onChange(x.coerceIn(0.0, max)) } }, label, modifier, type = KeyboardType.Decimal)
 }
 
+private val GRADE_STARTERS = listOf(
+    R.string.w_firstUse_grades_starters_0_name to listOf(R.string.w_firstUse_grades_starters_0_parts_0_0 to 40, R.string.w_firstUse_grades_starters_0_parts_1_0 to 60),
+    R.string.w_firstUse_grades_starters_1_name to listOf(R.string.w_firstUse_grades_starters_1_parts_0_0 to 30, R.string.w_firstUse_grades_starters_1_parts_1_0 to 20, R.string.w_firstUse_grades_starters_1_parts_2_0 to 50),
+    R.string.w_firstUse_grades_starters_2_name to listOf(R.string.w_firstUse_grades_starters_2_parts_0_0 to 40, R.string.w_firstUse_grades_starters_2_parts_1_0 to 60),
+)
+
 @Composable fun Grades(ui: Ui, course: String?) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { ui.repo.need("courses") }
@@ -255,13 +269,19 @@ private val KIND = listOf("exam" to R.string.w_cdKinds_exam, "due" to R.string.w
         if (exams.isNotEmpty()) Tool(Icons.Day, stringResource(R.string.w_grades_addFromExams), { importing = true })
         Tool(Icons.Plus, stringResource(R.string.w_grades_addCourse), { add() })
     }) {
-        Card { Facts(f(overallGrade(active)) to stringResource(R.string.w_grades_overall), active.size.toString() to stringResource(R.string.w_grades_courses), (next?.let { dateText(context, it, "dMMM") } ?: "—") to stringResource(R.string.w_grades_next), hue = true) }
-        Segments(listOf("percent" to stringResource(R.string.w_grades_percent), "gpa4" to stringResource(R.string.w_grades_gpa4), "custom" to stringResource(R.string.w_grades_custom)), scale.str("kind") ?: "percent", { k -> ui.repo.edit("courses") { changeScale(it, k, if (k == "percent") 100.0 else if (k == "gpa4") 4.0 else max) } }, Modifier.padding(bottom = 12.dp))
-        if (scale.str("kind") == "custom") Number(max, stringResource(R.string.w_grades_scaleMax), Modifier.padding(bottom = 12.dp)) { v -> if (v != null && v > 0) ui.repo.edit("courses") { changeScale(it, "custom", v) } }
-        if (active.isEmpty()) Card {
+        if (doc.rows("courses").isNotEmpty()) Card { Facts(f(overallGrade(active)) to stringResource(R.string.w_grades_overall), active.size.toString() to stringResource(R.string.w_grades_courses), (next?.let { dateText(context, it, "dMMM") } ?: "—") to stringResource(R.string.w_grades_next), hue = true) }
+        // the scale is chosen once there is a course to grade
+        if (doc.rows("courses").isNotEmpty()) Segments(listOf("percent" to stringResource(R.string.w_grades_percent), "gpa4" to stringResource(R.string.w_grades_gpa4), "custom" to stringResource(R.string.w_grades_custom)), scale.str("kind") ?: "percent", { k -> ui.repo.edit("courses") { changeScale(it, k, if (k == "percent") 100.0 else if (k == "gpa4") 4.0 else max) } }, Modifier.padding(bottom = 12.dp))
+        if (doc.rows("courses").isNotEmpty() && scale.str("kind") == "custom") Number(max, stringResource(R.string.w_grades_scaleMax), Modifier.padding(bottom = 12.dp)) { v -> if (v != null && v > 0) ui.repo.edit("courses") { changeScale(it, "custom", v) } }
+        if (active.isEmpty() && archived.isNotEmpty()) Card { Empty(stringResource(R.string.w_grades_empty), stringResource(R.string.w_grades_addCourse)) { add() } }
+        else if (active.isEmpty()) {
             val subjects = (ui.settings.rows("exams").mapNotNull { it.str("subject") } + ui.settings.strings("subjects")).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-            Empty(stringResource(R.string.w_grades_empty), stringResource(R.string.w_grades_addFirst)) { add() }
-            if (subjects.isNotEmpty()) Quiet(stringResource(R.string.w_grades_useSubjects), { edit { l -> l + subjects.map { obj("id" to uid(), "name" to it, "parts" to emptyList<Any>()) } } }, Modifier.align(Alignment.CenterHorizontally))
+            FirstUse(stringResource(R.string.w_firstUse_grades_title), stringResource(R.string.w_grades_empty),
+                GRADE_STARTERS.map { (n, parts) -> Starter(stringResource(n), parts.joinToString(" · ") { (p, w) -> "${context.getString(p)} ${percent(context, w)}" }) {
+                    add(obj("id" to uid(), "name" to "", "parts" to parts.map { (p, w) -> obj("id" to uid(), "name" to context.getString(p), "weight" to w) }))
+                } },
+                stringResource(R.string.w_grades_addFirst) to { add() },
+                more = { if (subjects.isNotEmpty()) { Rule(); Quiet(stringResource(R.string.w_grades_useSubjects), { edit { l -> l + subjects.map { obj("id" to uid(), "name" to it, "parts" to emptyList<Any>()) } } }) } }) { GradesSample() }
         }
         active.forEach { key(it.id) { row(it) } }
         if (archived.isNotEmpty()) { Text(stringResource(R.string.w_grades_archived), Modifier.padding(vertical = 10.dp, horizontal = 4.dp), style = MaterialTheme.typography.titleMedium); archived.forEach { key(it.id) { row(it) } } }

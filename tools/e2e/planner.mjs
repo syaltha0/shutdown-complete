@@ -530,9 +530,9 @@ try {
   {
     await page.goto(`${srv.url}/boards`);
     await page.locator('.kb-part').first().waitFor({ timeout: 6000 });
-    check('the boards page has a personal part, a team part and the board templates, each with a tile to make one', (await page.locator('.kb-part').count()) === 3 && await page.locator('.kb-new', { hasText: 'Make a template' }).isVisible()
+    check('the boards page has a personal part, a team part and the board templates, each with a tile to make one, and nothing to search yet', (await page.locator('.kb-part').count()) === 3 && await page.locator('.kb-new', { hasText: 'Make a template' }).isVisible()
       && await page.locator('.kb-new', { hasText: 'Create project' }).isVisible() && await page.locator('.kb-new', { hasText: 'Create team project' }).isVisible()
-      && await page.locator('.kb-filters input[type=search]').isVisible());
+      && !(await page.locator('.kb-filters').isVisible()));
     await page.locator('.kb-new', { hasText: 'Create project' }).click();
     check('making a project asks for a title and a description', await page.locator('#kp-name').isVisible() && await page.locator('#kp-desc').isVisible());
     await page.locator('#kp-name').fill('Thesis work');

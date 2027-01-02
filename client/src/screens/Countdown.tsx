@@ -1,4 +1,4 @@
-import { FirstUse } from '../components/FirstUse';
+import { FirstUse, useCount } from '../components/FirstUse';
 import { OverlayDialog } from '../components/OverlayDialog';
 import { useState, type FormEvent } from 'react';
 import { useSettings } from '../App';
@@ -75,7 +75,7 @@ export function Countdowns() {
 
       {rows.length === 0 && (
         <FirstUse title={T.cdFirst} text={T.cdFirstBody}
-          sample={<Card lead row={{ id: 'example', name: T.firstUse.countdown.sample, date: addDays(t, 23), next: addDays(t, 23), time: 600, created: addDays(t, -14), kind: 'exam', exam: false }} />}>
+          sample={<CountdownSample today={t} />}>
           <CountdownForm onSave={save} />
         </FirstUse>
       )}
@@ -121,8 +121,14 @@ export function Countdowns() {
   );
 }
 
+/** The example on the page without countdowns: a real card, its days counted out. */
+function CountdownSample({ today: t }: { today: string }) {
+  const T = useT(), date = addDays(t, 23);
+  return <Card lead shown={Math.round(useCount(23, 900))} row={{ id: 'example', name: T.firstUse.countdown.sample, date, next: date, time: 600, created: addDays(t, -14), kind: 'exam', exam: false }} />;
+}
+
 /** One countdown: what, the days (hours when under two days), when, how much of the wait is behind. */
-function Card({ row: r, lead = false, onEdit, onPrepare }: { row: Row; lead?: boolean; onEdit?: () => void; onPrepare?: () => void }) {
+function Card({ row: r, lead = false, shown, onEdit, onPrepare }: { row: Row; lead?: boolean; shown?: number; onEdit?: () => void; onPrepare?: () => void }) {
   const T = useT();
   const { settings } = useSettings();
   const t = today();
@@ -144,7 +150,7 @@ function Card({ row: r, lead = false, onEdit, onPrepare }: { row: Row; lead?: bo
           {lead ? <h2 id="cd-lead-h">{r.name}</h2> : <h2>{r.name}</h2>}
         </div>
         <p className="cd-num num">
-          {n === 0 && !soon ? <b>{T.cdToday}</b> : soon ? <><b>{hours}</b><span>{T.cdHours(hours)}</span></> : <><b>{n}</b><span>{T.cdDays(n)}</span></>}
+          {n === 0 && !soon ? <b>{T.cdToday}</b> : soon ? <><b>{hours}</b><span>{T.cdHours(hours)}</span></> : <><b>{shown ?? n}</b><span>{T.cdDays(n)}</span></>}
         </p>
         <p className="muted cd-when num">
           {longDate(r.next)}{r.time != null ? ` · ${clock(r.time)}` : ''}{n >= 14 ? ` · ${T.cdWeeks(Math.floor(n / 7), n % 7)}` : ''}{r.yearly ? ` · ${T.cdEveryYear}` : ''}

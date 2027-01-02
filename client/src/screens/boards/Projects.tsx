@@ -19,8 +19,8 @@ import { dropKey, updateKey } from '../../lib/useDoc';
 import { bgLook, cardsDue, daysTo, markOpened, openedAt } from '../../lib/boards';
 import { Faces, Pop, useBoardTemplates, usePersonal } from './shared';
 import { Sample } from '../../components/FirstUse';
-import { BoardSample } from '../../components/firstUseSamples';
 import { BgPicker } from './BgPicker';
+import { BoardSample } from './BoardSample';
 import { TemplateDialog } from './NewBoard';
 import '../../styles/boards.css';
 

@@ -655,8 +655,13 @@ private data class Held(val id: String, val grip: Grip, val by: Float)
     val all = ui.settings.rows("templates")
     fun change(f: (List<JsonObject>) -> List<JsonObject>) = ui.repo.edit("settings") { it.with("templates" to f(it.rows("templates"))) }
     Screen(ui, stringResource(R.string.w_tplTitle)) {
-        Muted(stringResource(R.string.w_tplSettingsAbout), Modifier.padding(start = 4.dp, end = 4.dp, bottom = 14.dp))
-        if (all.isEmpty()) Card { Empty(stringResource(R.string.w_tplNone)) }
+        if (all.isNotEmpty()) Muted(stringResource(R.string.w_tplSettingsAbout), Modifier.padding(start = 4.dp, end = 4.dp, bottom = 14.dp))
+        if (all.isEmpty()) {
+            val days = dayTemplates()
+            FirstUse(stringResource(R.string.w_firstUse_templates_title), stringResource(R.string.w_firstUse_templates_text),
+                days.map { d -> Starter(d.str("name").orEmpty(), d.rows("blocks").joinToString(" · ") { "${clock(context, it.start)} ${it.str("label")}" }) { change { it + d.with("id" to uid()) } } },
+                stringResource(R.string.w_firstUse_templates_plan) to { ui.go("day/${ui.today}") }) { TemplateSample(days[0]) }
+        }
         all.forEach { t ->
             key(t.id) {
                 Card {

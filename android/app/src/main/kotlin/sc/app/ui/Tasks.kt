@@ -82,6 +82,8 @@ private val SORT = mapOf("due" to R.string.w_tkSorts_due, "priority" to R.string
     var picked by remember { mutableStateOf<Set<String>?>(null) }
     var sheet by remember { mutableStateOf<String?>(null) }
     var filtering by remember { mutableStateOf<JsonObject?>(null) }
+    // a way of writing a task, put on the line to be read over; the number lets the same one be picked again
+    var example by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val filter = filters.find { it.id == wanted }
     val view = if (filter != null || VIEWS.any { it.first == wanted } || lists.any { it.id == wanted } || wanted == "trash" || wanted.startsWith("tag:") && wanted.drop(4) in tags) wanted else "all"
     val list = lists.find { it.id == view }
@@ -124,10 +126,14 @@ private val SORT = mapOf("due" to R.string.w_tkSorts_due, "priority" to R.string
             ChipRow(Modifier.padding(bottom = 12.dp)) { Choice(stringResource(R.string.w_tkTimeFilter_any), limit == null) { limit = null }; listOf(15, 30, 60, 120).forEach { m -> Choice("≤ ${duration(context, m)}", limit == m) { limit = if (limit == m) null else m } }; Choice(stringResource(R.string.w_tkTimeFilter_missing), limit == 0) { limit = 0 } }
         }
         if (view == "trash") return@Screen Trash(ui, doc)
-        if (picked == null) QuickAdd(ui, list = list?.id, view = view)
+        if (picked == null) key(example) { QuickAdd(ui, list = list?.id, initial = example?.first.orEmpty(), focus = example != null, view = view) }
         if (view == "inbox" && waiting.size > 1 && picked == null) Quiet(stringResource(R.string.w_triage_start, waiting.size), { sheet = "triage" })
         Spacer(Modifier.height(12.dp))
         val row: @Composable (JsonObject) -> Unit = { t -> ListedRow(ui, t, named = list == null, picked = picked?.let { t.id in it }, onPick = { picked = picked.orEmpty().let { if (t.id in it) it - t.id else it + t.id } }) }
+        if (items.isEmpty() && doc.rows("trash").isEmpty() && view != "completed" && !matrix && query.isBlank() && limit == null && picked == null) return@Screen FirstUse(
+            stringResource(R.string.w_firstUse_tasks_title), stringResource(R.string.w_firstUse_tasks_hint),
+            listOf(R.string.w_firstUse_tasks_starters_0_0 to R.string.w_firstUse_tasks_starters_0_1, R.string.w_firstUse_tasks_starters_1_0 to R.string.w_firstUse_tasks_starters_1_1, R.string.w_firstUse_tasks_starters_2_0 to R.string.w_firstUse_tasks_starters_2_1)
+                .map { (line, about) -> Starter(stringResource(line), stringResource(about)) { example = context.getString(line) to (example?.second ?: 0) + 1 } }) { TasksSample(today) }
         if (matrix && view != "completed") listOf(R.string.w_tkMatrix_doNow, R.string.w_tkMatrix_schedule, R.string.w_tkMatrix_quickWins, R.string.w_tkMatrix_later).forEachIndexed { q, n ->
             val l = shown.filter { quadrantOf(it, today) == q }
             Card(title = stringResource(n), trailing = l.size.toString()) { if (l.isEmpty()) Muted(stringResource(R.string.w_tkMatrix_empty)); l.forEachIndexed { i, t -> key(t.id) { if (i > 0) Rule(); row(t) } } }
