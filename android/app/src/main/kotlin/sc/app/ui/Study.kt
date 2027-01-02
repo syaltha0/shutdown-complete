@@ -270,8 +270,9 @@ private val GRADE_STARTERS = listOf(
         Tool(Icons.Plus, stringResource(R.string.w_grades_addCourse), { add() })
     }) {
         if (doc.rows("courses").isNotEmpty()) Card { Facts(f(overallGrade(active)) to stringResource(R.string.w_grades_overall), active.size.toString() to stringResource(R.string.w_grades_courses), (next?.let { dateText(context, it, "dMMM") } ?: "—") to stringResource(R.string.w_grades_next), hue = true) }
-        Segments(listOf("percent" to stringResource(R.string.w_grades_percent), "gpa4" to stringResource(R.string.w_grades_gpa4), "custom" to stringResource(R.string.w_grades_custom)), scale.str("kind") ?: "percent", { k -> ui.repo.edit("courses") { changeScale(it, k, if (k == "percent") 100.0 else if (k == "gpa4") 4.0 else max) } }, Modifier.padding(bottom = 12.dp))
-        if (scale.str("kind") == "custom") Number(max, stringResource(R.string.w_grades_scaleMax), Modifier.padding(bottom = 12.dp)) { v -> if (v != null && v > 0) ui.repo.edit("courses") { changeScale(it, "custom", v) } }
+        // the scale is chosen once there is a course to grade
+        if (doc.rows("courses").isNotEmpty()) Segments(listOf("percent" to stringResource(R.string.w_grades_percent), "gpa4" to stringResource(R.string.w_grades_gpa4), "custom" to stringResource(R.string.w_grades_custom)), scale.str("kind") ?: "percent", { k -> ui.repo.edit("courses") { changeScale(it, k, if (k == "percent") 100.0 else if (k == "gpa4") 4.0 else max) } }, Modifier.padding(bottom = 12.dp))
+        if (doc.rows("courses").isNotEmpty() && scale.str("kind") == "custom") Number(max, stringResource(R.string.w_grades_scaleMax), Modifier.padding(bottom = 12.dp)) { v -> if (v != null && v > 0) ui.repo.edit("courses") { changeScale(it, "custom", v) } }
         if (active.isEmpty() && archived.isNotEmpty()) Card { Empty(stringResource(R.string.w_grades_empty), stringResource(R.string.w_grades_addCourse)) { add() } }
         else if (active.isEmpty()) {
             val subjects = (ui.settings.rows("exams").mapNotNull { it.str("subject") } + ui.settings.strings("subjects")).map { it.trim() }.filter { it.isNotEmpty() }.distinct()

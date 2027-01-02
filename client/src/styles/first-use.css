@@ -156,6 +156,21 @@
   .time-report:has(.first-use), .tr-report:has(> .first-use), :is(.tk-rows, .hv-rows):has(> .first-use) { display: flex; flex: 1; flex-direction: column; }
   .first-use { flex: 1 0 auto; }
 }
+/* with nothing there yet, there is nothing to order, filter, scale or page through: those controls come with the first one */
+.grades-page:has(> .first-use) > .grades-scale,
+.habits-v2:has(.first-use):not(:has(.hv-archive)) > .hv-toolbar,
+.values-screen:has(> .first-use) > .title-row > .stepper,
+.time-report:has(.first-use) :is(.tr-controls, .title-row .sub),
+.boards-screen:has(.boards-content > .fu-sample) > .kb-filters,
+.canvas:has(> .first-use) > .title-row .sub,
+.tk-main:has(.tk-first) :is(.tk-head, .tk-examples) { display: none; }
+
+/* in the task list it is the card's own lower half, not a card inside the card */
+.tk-main:has(.tk-first) { padding-bottom: 0; overflow: hidden; }
+.tk-main:has(.tk-first) > .tk-quick-help { margin: 0 calc(-1 * var(--card-pad)); padding: 0 var(--card-pad) 10px; }
+.tk-main:has(.tk-first) > .tk-rows { margin-inline: calc(-1 * var(--card-pad)); padding-inline: 0; }
+.panel.first-use.tk-first { border: 0; border-radius: 0; background: none; }
+
 /* the boards page keeps its own create tiles; the example stands beside them */
 .boards-content > .fu-sample { border-radius: var(--radius-card); }
 @media (width > 1100px) {

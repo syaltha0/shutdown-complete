@@ -178,7 +178,7 @@ function ReportBody({ report, range, day }: { report: ReturnType<typeof aggregat
 /** A period without blocks: one line for someone who plans, the first-use page for someone who has not begun. */
 function EmptyReport({ day }: { day: string }) {
   const T = useT(), W = T.timeReport;
-  const { docs, error } = useRange<DayDoc>(`day:${addDays(day, -90)}`, `day:${day}`);
+  const { docs, error } = useRange<DayDoc>(`day:${addDays(day, -1100)}`, `day:${day}`);
   if (!docs && !error) return null;
   const begun = error || [...docs!.values()].some((doc) => doc?.columns?.some((column) => column.blocks.length));
   const plan = (className: string, label: string) => <a className={className} href={`/day/${day}`} onClick={onLinkClick}>{label}</a>;

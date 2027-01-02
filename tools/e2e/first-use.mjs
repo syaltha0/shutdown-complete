@@ -32,6 +32,7 @@ try {
         page: document.documentElement.scrollHeight }));
       assert.ok(box.over <= 0, `${at} at ${size.width} does not scroll sideways`);
       if (size.width === 1920) assert.ok(box.bottom > size.height - 70 && box.page <= size.height, `${at} ends at the foot of the window: ${JSON.stringify(box)}`);
+      assert.equal(await p.locator('.grades-scale, .hv-toolbar, .tr-controls, .tk-head, .values-screen .stepper').filter({ visible: true }).count(), 0, `${at}: no controls for what is not there yet`);
       assert.equal(await p.locator('.fu-sample').evaluate((el) => el.inert && el.getAttribute('aria-hidden')), 'true', `${at}: the example is only to look at`);
       if (size.width === 1000) {
         await p.evaluate(axe);
