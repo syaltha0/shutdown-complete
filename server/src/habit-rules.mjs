@@ -2,7 +2,12 @@
 export const isHabit = h => h.kind === 'check' || h.trackAsHabit === true;
 export function ruleAt(h, date) {
   if (!h.ruleHistory?.length) return h; // asked for every habit on every day of a year
-  return [...(h.ruleHistory ?? [])].sort((a,b) => a.from.localeCompare(b.from)).find(r => date < r.from) ?? h;
+  // Each change records the rule it replaced. Imported changes may be out of order.
+  let next;
+  for (const rule of h.ruleHistory) {
+    if (date < rule.from && (!next || rule.from < next.from)) next = rule;
+  }
+  return next ?? h;
 }
 export function planned(h, date) {
   const rule = ruleAt(h,date), f = rule.frequency;

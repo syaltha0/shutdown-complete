@@ -1,9 +1,20 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {habitStats,habitLongest,shift} from '../../client/src/lib/habits.ts';
-import {planned,habitState,habitDue,reminderTimes} from '../src/habit-rules.mjs';
+import {planned,habitState,habitDue,reminderTimes,ruleAt} from '../src/habit-rules.mjs';
 const h={id:'h',kind:'number',trackAsHabit:true,target:8,unit:'glasses'};
 const day=n=>({metrics:{h:n}}), get=()=>day(8);
+test('unsorted rule changes use the first matching boundary and never reorder history', () => {
+  const changes = Object.freeze([
+    { from: '2027-01-18', target: 4 },
+    { from: '2026-12-30', target: 2 },
+    { from: '2026-12-30', target: 3 },
+  ]);
+  const updated = { ...h, ruleHistory: changes };
+  assert.equal(ruleAt(updated, '2026-12-29'), changes[1]);
+  assert.equal(ruleAt(updated, '2026-12-30'), changes[0]);
+  assert.equal(ruleAt(updated, '2027-01-18'), updated);
+});
 test('numeric habits keep partial and explicit zero, meeting the target completes',()=>{
  for(const n of [0,3,7])assert.equal(habitState(h,day(n)),'empty');
  assert.equal(habitState(h,day(8)),'done');assert.equal(habitDue(h,'2026-11-29',get),false);
