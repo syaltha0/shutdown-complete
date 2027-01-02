@@ -24,8 +24,9 @@ function foldedText(t: Item) {
 
 /** Compile once per query, including for the completed rows and saved-filter counts. */
 export function taskSearch(query: string, limit?: EstimateFilter) {
-  const words = fold(query).split(/\s+/).filter(Boolean);
-  return (t: Item) => {
+  const text = fold(query).trim();
+  const words = text ? text.split(/\s+/) : [];
+  const matches = (t: Item) => {
     if (limit !== undefined) {
       const minutes = t.estimate ?? 0;
       const known = Number.isFinite(minutes) && minutes > 0;
@@ -34,5 +35,21 @@ export function taskSearch(query: string, limit?: EstimateFilter) {
     if (!words.length) return true;
     const hay = foldedText(t);
     return words.every(w => hay.includes(w));
+  };
+  return Object.assign(matches, { text, limit });
+}
+
+/** Bind to a single immutable, ordered view. Extending the folded query can
+ * only remove matches. Keep just the most recent subset, even on long searches. */
+export function searchTaskList(items: Item[]) {
+  let previous: ReturnType<typeof taskSearch> | undefined;
+  let result = items;
+  return (search: ReturnType<typeof taskSearch>) => {
+    const last = previous;
+    const narrower = last && search.limit === last.limit && search.text.startsWith(last.text);
+    if (narrower && search.text === last.text) return result;
+    result = !search.text && search.limit === undefined ? items : (narrower ? result : items).filter(search);
+    previous = search;
+    return result;
   };
 }

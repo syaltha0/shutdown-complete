@@ -1,8 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { taskSearch } from '../../client/src/lib/taskSearch.ts';
+import { searchTaskList, taskSearch } from '../../client/src/lib/taskSearch.ts';
 
 const taskMatches = (item, query) => taskSearch(query)(item);
+
+test('incremental results preserve order on refinements, edits, backspace and estimate changes', () => {
+  const items = [
+    { text: 'İŞ PLANI', estimate: 25 }, { text: 'Işık', notes: 'plan', estimate: 10 },
+    { text: 'Plan', tags: ['iş'] }, { text: 'Görüşme', estimate: 10 },
+  ];
+  const find = searchTaskList(items);
+  for (const [query, limit] of [
+    [''], ['i'], ['İŞ'], ['is  '], ['iş p'], ['is plani'], ['is plani!'], ['iş plan'],
+    ['is plan', 10], ['is plan', 25], ['is plan', 'none'], ['is plan'], ['plan iş'],
+    ['gorusme'], ['IŞI'], ['Işık'], ['i'], [''], ['', 'none'], [''],
+  ]) {
+    const search = taskSearch(query, limit);
+    assert.deepEqual(find(search), items.filter(search), JSON.stringify([query, limit]));
+  }
+});
+
+test('a narrower search skips rows already rejected in this view', () => {
+  let reads = 0;
+  const find = searchTaskList([{ text: 'İŞ PLANI' }, { get text() { reads++; return 'other'; } }]);
+  assert.equal(find(taskSearch('iş')).length, 1);
+  const initial = reads;
+  assert.equal(find(taskSearch('is p')).length, 1);
+  assert.equal(reads, initial);
+  assert.equal(find(taskSearch('other')).length, 1);
+  assert.ok(reads > initial);
+});
 
 const task = { id: 'a', text: 'Pay the rent', notes: 'bank transfer on friday', tags: ['home'], done: false, steps: [{ id: 'b', text: 'Check the balance', done: false }] };
 test('every word must match, in any order and any field', () => {

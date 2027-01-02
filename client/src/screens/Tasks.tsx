@@ -35,7 +35,7 @@ import { updateKey, useDoc } from '../lib/useDoc';
 import { SettingRow, SwitchRow } from '../components/SettingRow';
 import { captureTask, insertCaptured, parseTaskDraft, unknownTaskLists } from '../lib/taskQuickAdd';
 import { cleanTrash, trashTasks, restoreTasks } from '../lib/taskTrash';
-import { taskSearch, type EstimateFilter } from '../lib/taskSearch';
+import { searchTaskList, taskSearch, type EstimateFilter } from '../lib/taskSearch';
 import { TaskTimeFilter } from './tasks/TaskTimeFilter';
 import { TaskFilterBar, TaskFilterDialog } from './tasks/TaskFilterDialog';
 import { savedTaskSearch } from '../lib/taskFilters';
@@ -197,9 +197,11 @@ function InboxTasks({ view: asked }: { view?: string }) {
     }
     update((b) => ({ ...b, items: b.items.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
   };
-  const shown = useMemo(() => view === 'trash' ? noTasks : sortTasks(items.filter((t) =>
-    (!matrix || isActive(t)) && (matchesSaved ? matchesSaved(t) : inView(t, view, byId, date)) && search(t)), sort),
-  [items, view, matchesSaved, date, byId, search, sort, matrix]);
+  // Filtering an ordered view keeps the same stable ties as sorting each set of matches.
+  const searchView = useMemo(() => searchTaskList(view === 'trash' ? noTasks : sortTasks(items.filter((t) =>
+    (!matrix || isActive(t)) && (matchesSaved ? matchesSaved(t) : inView(t, view, byId, date))), sort)),
+  [items, view, matchesSaved, date, byId, sort, matrix]);
+  const shown = useMemo(() => searchView(search), [searchView, search]);
   const quadrants = useMemo(() => {
     if (!matrix) return null;
     const groups: Record<TaskQuadrant, Item[]> = { doNow: [], schedule: [], quickWins: [], later: [] };
@@ -217,9 +219,12 @@ function InboxTasks({ view: asked }: { view?: string }) {
     (checkbox(move.nextId) || checkbox(move.previousId) || heading || clearSearchButton.current)?.focus();
   }, [quadrants]);
   // in a list, its done tasks fold away under the open ones
-  const doneHere = useMemo(() => isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view && search(t)), sort) : noTasks,
-    [items, isList, view, search, sort]);
-  const animateRows = useListMotion(taskRows, doc ? items.map(t => t.id) : undefined, JSON.stringify(shown.map(t => t.id)));
+  const searchDone = useMemo(() => searchTaskList(isList ? sortTasks(items.filter((t) => t.done && listOf(t) === view), sort) : noTasks),
+    [items, isList, view, sort]);
+  const doneHere = useMemo(() => searchDone(search), [searchDone, search]);
+  const itemIds = useMemo(() => items.map(t => t.id), [items]);
+  const shownOrder = useMemo(() => JSON.stringify(shown.map(t => t.id)), [shown]);
+  const animateRows = useListMotion(taskRows, doc ? itemIds : undefined, shownOrder);
   const { counts, openCount } = useMemo(() => {
     const counts = new Map<string, number>();
     const increment = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
