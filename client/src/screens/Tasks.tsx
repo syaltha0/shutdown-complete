@@ -26,7 +26,7 @@ import { navigate } from '../lib/router';
 import { useSettings } from '../App';
 import { useListSuggestions } from '../components/useListSuggestions';
 import {
-  COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, dayHeadings, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, taskDraftDetails, tickOf, type Sort, type TaskQuadrant,
+  COLLECTIONS, DEFAULT_LIST, SORTS, TAG, TASK_QUADRANTS, blockedBy, dayHeadings, daysTo, inView, isActive, isOpen, listOf, listsOf, quadrantOf, recurWords, rollOn, sortTasks, taskCounts, taskDraftDetails, tickOf, type Sort, type TaskQuadrant,
 } from '../lib/tasks';
 import { assignSortOrder } from '../../../server/src/task-order.mjs';
 import { backInPlace, insertAt, offerUndo } from '../lib/undo';
@@ -38,7 +38,7 @@ import { cleanTrash, trashTasks, restoreTasks } from '../lib/taskTrash';
 import { searchTaskList, taskSearch, type EstimateFilter } from '../lib/taskSearch';
 import { TaskTimeFilter } from './tasks/TaskTimeFilter';
 import { TaskFilterBar, TaskFilterDialog } from './tasks/TaskFilterDialog';
-import { savedTaskSearch } from '../lib/taskFilters';
+import { countSavedTasks, savedTaskSearch } from '../lib/taskFilters';
 import { useListMotion } from '../lib/motion';
 
 import { safeUrl, planOn, forTemplate, fromTemplate, noTasks } from './tasks/shared';
@@ -88,7 +88,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const date = today();
   const byId = useMemo(() => new Map(items.map((t) => [t.id, t])), [items]);
   const lists = listsOf(doc ?? emptyInbox(), T);
-  const allTags = useMemo(() => [...new Set(items.flatMap((t) => t.tags ?? []))].sort((a, b) => a.localeCompare(b)), [items]);
+  const { counts, openCount, allTags } = useMemo(() => taskCounts(items, byId, date), [items, byId, date]);
   // the address names a collection, a list, or a tag (tag:<name>)
   const wanted = asked ? decodeURIComponent(asked) : settings.views?.tasks?.collection ?? 'all';
   const tagView = wanted.startsWith(TAG) ? wanted.slice(TAG.length) : null;
@@ -101,7 +101,7 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const search = useMemo(() => taskSearch(q, estimate), [q, estimate]);
   const searching = !!q.trim() || estimate !== undefined;
   const clearSearch = () => { setQ(''); setEstimate(undefined); };
-  const matchesSaved = useMemo(() => filter && savedTaskSearch(filter, date), [filter, date]);
+  const matchesSaved = useMemo(() => filter && savedTaskSearch(filter, date), [filter, date, settings.weekStart]);
   const view = wanted === 'trash' ? 'trash' : filter ? wanted : (COLLECTIONS as readonly string[]).includes(wanted) || lists.some((l) => l.id === wanted) || (tagView && allTags.includes(tagView)) ? wanted : 'all';
   const isList = view !== 'trash' && !filter && !(COLLECTIONS as readonly string[]).includes(view) && !view.startsWith(TAG);
   const viewName = view === 'trash' ? T.tkTrash : filter ? filter.name : isList ? lists.find((l) => l.id === view)!.name : view.startsWith(TAG) ? `#${view.slice(TAG.length)}` : T.tkViews[view as keyof typeof T.tkViews];
@@ -198,9 +198,13 @@ function InboxTasks({ view: asked }: { view?: string }) {
     update((b) => ({ ...b, items: b.items.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
   };
   // Filtering an ordered view keeps the same stable ties as sorting each set of matches.
-  const searchView = useMemo(() => searchTaskList(view === 'trash' ? noTasks : sortTasks(items.filter((t) =>
-    (!matrix || isActive(t)) && (matchesSaved ? matchesSaved(t) : inView(t, view, byId, date))), sort)),
-  [items, view, matchesSaved, date, byId, sort, matrix]);
+  const searchView = useMemo(() => {
+    if (view === 'trash') return searchTaskList(noTasks);
+    const weekEnd = view === 'week' ? addDays(date, 7) : undefined;
+    const visible = items.filter(t => (!matrix || isActive(t)) &&
+      (matchesSaved ? matchesSaved(t) : inView(t, view, byId, date, weekEnd)));
+    return searchTaskList(sortTasks(visible, sort));
+  }, [items, view, matchesSaved, date, byId, sort, matrix]);
   const shown = useMemo(() => searchView(search), [searchView, search]);
   const quadrants = useMemo(() => {
     if (!matrix) return null;
@@ -225,24 +229,8 @@ function InboxTasks({ view: asked }: { view?: string }) {
   const itemIds = useMemo(() => items.map(t => t.id), [items]);
   const shownOrder = useMemo(() => JSON.stringify(shown.map(t => t.id)), [shown]);
   const animateRows = useListMotion(taskRows, doc ? itemIds : undefined, shownOrder);
-  const { counts, openCount } = useMemo(() => {
-    const counts = new Map<string, number>();
-    const increment = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
-    let openCount = 0;
-    for (const t of items) {
-      if (isOpen(t)) openCount++;
-      for (const collection of COLLECTIONS) {
-        if (inView(t, collection, byId, date)) increment(collection);
-      }
-      if (t.done) continue;
-      const list = listOf(t);
-      if (!(COLLECTIONS as readonly string[]).includes(list) && !list.startsWith(TAG)) increment(list);
-      for (const tag of new Set(t.tags)) increment(TAG + tag);
-    }
-    return { counts, openCount };
-  }, [items, byId, date]);
   const savedFilters = doc?.filters;
-  const filterCounts = useMemo(() => savedFilters?.map(f => items.filter(savedTaskSearch(f, date)).length), [savedFilters, items, date]);
+  const filterCounts = useMemo(() => savedFilters?.map(f => countSavedTasks(items, f, date)), [savedFilters, items, date, settings.weekStart]);
   const count = (v: string) => counts.get(v) ?? 0;
   const open = openId === null ? null : byId.get(openId) ?? null;
   const waitingInInbox = useMemo(() => items.filter((t) => isActive(t) && !t.list && !t.due && !t.start && !t.waiting && !t.repeat), [items]);

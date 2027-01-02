@@ -33,10 +33,11 @@ export function quadrantOf(task: { priority?: number; due?: string }, todayIso: 
 
 /** Open prerequisites that still block a task (derived: completed, cancelled, or deleted prerequisites clear it). */
 type TaskLookup = readonly Item[] | ReadonlyMap<string, Item>;
+const lookup = (items: TaskLookup) => 'get' in items ? items : new Map(items.map((x) => [x.id, x]));
 
 export function blockedBy(t: Item, items: TaskLookup): Item[] {
   if (!t.after?.length) return [];
-  const byId = 'get' in items ? items : new Map(items.map((x) => [x.id, x]));
+  const byId = lookup(items);
   const out: Item[] = [];
   const seen = new Set<string>();
   for (const id of t.after) {
@@ -48,7 +49,15 @@ export function blockedBy(t: Item, items: TaskLookup): Item[] {
   return out;
 }
 
-export const isBlocked = (t: Item, items: TaskLookup): boolean => isOpen(t) && blockedBy(t, items).length > 0;
+export function isBlocked(t: Item, items: TaskLookup): boolean {
+  if (!t.after?.length || !isOpen(t)) return false;
+  const byId = lookup(items);
+  for (const id of t.after) {
+    const dep = byId.get(id);
+    if (dep && isOpen(dep)) return true;
+  }
+  return false;
+}
 
 /** A task cannot wait for itself or for any of its dependents. Walk the reverse
  * edges once for the whole picker, including paths through closed tasks. */
@@ -76,7 +85,7 @@ export function cyclicPrerequisites(taskId: string, items: readonly Item[]): Set
 }
 
 /** Whether a task belongs in a collection (or a list, by its id). */
-export function inView(t: Item, view: string, items: TaskLookup = [], now = today()): boolean {
+export function inView(t: Item, view: string, items: TaskLookup = [], now = today(), weekEnd?: string): boolean {
   switch (view) {
     case 'all': return !t.done;
     case 'someday': return isOpen(t) && !!t.someday;
@@ -84,13 +93,39 @@ export function inView(t: Item, view: string, items: TaskLookup = [], now = toda
     case 'waiting': return isOpen(t) && !!t.waiting;
     case 'blocked': return isBlocked(t, items);
     case 'today': return !isBlocked(t, items) && isActive(t) && (!t.waiting || (!!t.review && t.review <= now)) && ((!!t.waiting && !!t.review && t.review <= now) || (!!t.due && t.due <= now) || (!!t.start && t.start <= now));
-    case 'week': return !isBlocked(t, items) && isActive(t) && !!t.due && daysTo(t.due) <= 7;
+    case 'week': return isActive(t) && !!t.due && t.due <= (weekEnd ?? addDays(now, 7)) && !isBlocked(t, items);
     case 'important': return isActive(t) && t.priority === 1;
     // begun: started, partly done, or some of its steps ticked
     case 'current': return isActive(t) && ((!!t.start && t.start <= now) || (t.percent ?? 0) > 0 || !!t.steps?.some((s) => s.done));
     case 'completed': return !!t.done;
     default: return !t.done && (view.startsWith(TAG) ? !!t.tags?.includes(view.slice(TAG.length)) : listOf(t) === view);
   }
+}
+
+/** One pass for the sidebar. Completed tasks still supply tag names but not tag counts. */
+export function taskCounts(items: readonly Item[], byId: ReadonlyMap<string, Item>, date: string) {
+  const counts = new Map<string, number>();
+  const increment = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+  const lastRow = new Map<string, number>();
+  const weekEnd = addDays(date, 7);
+  let openCount = 0;
+  for (let i = 0; i < items.length; i++) {
+    const t = items[i];
+    for (const tag of t.tags ?? []) {
+      if (lastRow.get(tag) === i) continue;
+      lastRow.set(tag, i);
+      if (!t.done) increment(TAG + tag);
+    }
+    if (t.done) { increment('completed'); continue; }
+    if (isOpen(t)) openCount++;
+    for (const collection of COLLECTIONS) {
+      if (inView(t, collection, byId, date, weekEnd)) increment(collection);
+    }
+    const list = listOf(t);
+    if (!(COLLECTIONS as readonly string[]).includes(list) && !list.startsWith(TAG)) increment(list);
+  }
+  const allTags = [...lastRow.keys()].sort((a, b) => a.localeCompare(b));
+  return { counts, openCount, allTags };
 }
 
 /** Whether this date of a repeating task is among a day's tasks already: the lists do not offer it there a second time. */

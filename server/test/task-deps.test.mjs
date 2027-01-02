@@ -1,26 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { build } from 'esbuild';
 
-// Transpile client/src/lib/tasks.ts with lightweight stubs for dates/recur imports
-const raw = readFileSync('client/src/lib/tasks.ts', 'utf8')
-  .replace(/import \{[^}]+\} from '\.\/dates';/, `
-    const today = () => '2026-12-10';
-    const parseISODate = (d) => new Date(d + 'T00:00:00Z');
-    const displayWeekOf = (d) => d;
-    const fmtDay = (d) => d;
-    const shortDate = (d) => d;
-    const weekDays = () => [];
-    const weekOf = (d) => d;
-  `)
-  .replace(/export \{ nextDate, onRuleDay \} from '\.\.\/\.\.\/\.\.\/server\/src\/recur\.mjs';/, '')
-  .replace(/import \{ rollOn as roll \} from '\.\.\/\.\.\/\.\.\/server\/src\/recur\.mjs';/, 'const roll = () => ({});');
-
-const code = ts.transpileModule(raw, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const { blockedBy, isBlocked, cyclicPrerequisites, inView } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { outputFiles } = await build({
+  stdin: { resolveDir: process.cwd(), contents: `
+    export * from './client/src/lib/tasks';
+    export * from './client/src/lib/taskFilters';
+    export { addDays, displayWeekOf, setWeekStart } from './client/src/lib/dates';
+  ` },
+  bundle: true, platform: 'node', format: 'esm', write: false,
+});
+globalThis.document ??= { documentElement: {} };
+const { blockedBy, isBlocked, cyclicPrerequisites, inView, taskCounts, COLLECTIONS, countSavedTasks,
+  savedTaskSearch, setWeekStart, displayWeekOf, addDays } =
+  await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
 
 test('blockedBy and isBlocked derive from open prerequisites only', () => {
   const a = { id: 'a', text: 'Prereq A', done: false };
@@ -77,13 +70,49 @@ test('blocked tasks are excluded from today/week and included in blocked collect
   const dep = { id: 'd', text: 'Dependent', done: false, due: '2026-12-10', after: ['p'] };
   const items = [prereq, dep];
 
-  assert.equal(inView(dep, 'blocked', items), true);
-  assert.equal(inView(dep, 'today', items), false);
-  assert.equal(inView(dep, 'week', items), false);
-  assert.equal(inView(dep, 'all', items), true);
+  assert.equal(inView(dep, 'blocked', items, '2026-12-10'), true);
+  assert.equal(inView(dep, 'today', items, '2026-12-10'), false);
+  assert.equal(inView(dep, 'week', items, '2026-12-10'), false);
+  assert.equal(inView(dep, 'all', items, '2026-12-10'), true);
 
   const itemsDone = [{ ...prereq, done: true }, dep];
-  assert.equal(inView(dep, 'blocked', itemsDone), false);
-  assert.equal(inView(dep, 'today', itemsDone), true);
-  assert.equal(inView(dep, 'week', itemsDone), true);
+  assert.equal(inView(dep, 'blocked', itemsDone, '2026-12-10'), false);
+  assert.equal(inView(dep, 'today', itemsDone, '2026-12-10'), true);
+  assert.equal(inView(dep, 'week', itemsDone, '2026-12-10'), true);
+});
+
+test('sidebar counts match collection, list and tag membership, including duplicate tags', () => {
+  const date = '2026-12-30';
+  const items = [
+    { id: 'a', list: 'work', tags: ['İş', 'İş'], due: '2027-01-06', priority: 1 },
+    { id: 'b', tags: ['İş'], due: date, after: ['a'] },
+    { id: 'c', tags: ['İş', 'Bitti'], done: true },
+    { id: 'd', tags: ['Çay'], cancelled: true },
+    { id: 'e', due: '2027-01-07', steps: [{ done: true }] },
+    { id: 'f', waiting: true, review: date },
+    { id: 'g', someday: true, list: 'work' },
+  ];
+  const byId = new Map(items.map(t => [t.id, t]));
+  const { counts, openCount, allTags } = taskCounts(items, byId, date);
+  assert.equal(openCount, 5);
+  assert.equal(counts.get('week'), 1);
+  assert.deepEqual(allTags, ['İş', 'Bitti', 'Çay'].sort((a, b) => a.localeCompare(b)));
+  for (const view of [...COLLECTIONS, 'inbox', 'work', ...allTags.map(tag => 'tag:' + tag)]) {
+    assert.equal(counts.get(view) ?? 0, items.filter(t => inView(t, view, byId, date)).length, view);
+  }
+});
+
+test('saved weeks use the selected first weekday across year and DST boundaries', () => {
+  try {
+    for (const first of [0, 1, 6]) {
+      setWeekStart(first);
+      for (const date of ['2026-12-31', '2027-01-03', '2026-03-29', '2026-10-25']) {
+        const items = Array.from({ length: 21 }, (_, i) => ({ text: 'İŞ PLANI', due: addDays(date, i - 10) }));
+        const filter = { date: 'week', query: 'is plani' };
+        assert.deepEqual(items.filter(savedTaskSearch(filter, date)),
+          items.filter(t => displayWeekOf(t.due) === displayWeekOf(date)));
+        assert.equal(countSavedTasks(items, filter, date), 7);
+      }
+    }
+  } finally { setWeekStart(1); }
 });
