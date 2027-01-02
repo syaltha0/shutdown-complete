@@ -1112,7 +1112,6 @@
     <string name="w_notif_evening">Sends an evening reminder to shut down for the day.</string>
     <string name="w_notif_focusEnds">Tells you when a focus session or a break ends.</string>
     <string name="w_notif_morning">Sends a morning reminder to plan the day.</string>
-    <string name="w_notif_test">Send a test notification</string>
     <string name="w_notif_title">Notifications</string>
     <string name="w_onTargetCol">On target</string>
     <string name="w_open">Open</string>
@@ -1342,7 +1341,6 @@
     <string name="w_routines_newRoutine">New routine</string>
     <string name="w_routines_next">Next</string>
     <string name="w_routines_progress">Step %1$s of %2$s</string>
-    <string name="w_routines_pushTitle">Routine time</string>
     <string name="w_routines_remaining">Time remaining</string>
     <string name="w_routines_scratch">Start from scratch</string>
     <string name="w_routines_skip">Skip</string>

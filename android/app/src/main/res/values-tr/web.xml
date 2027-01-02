@@ -1112,7 +1112,6 @@
     <string name="w_notif_evening">Günü kapatman için akşam bir hatırlatma gönderir.</string>
     <string name="w_notif_focusEnds">Bir odak oturumu ya da mola bittiğinde haber verir.</string>
     <string name="w_notif_morning">Günü planlaman için sabah bir hatırlatma gönderir.</string>
-    <string name="w_notif_test">Deneme bildirimi gönder</string>
     <string name="w_notif_title">Bildirimler</string>
     <string name="w_onTargetCol">Hedefte</string>
     <string name="w_open">Boş</string>
@@ -1342,7 +1341,6 @@
     <string name="w_routines_newRoutine">Yeni rutin</string>
     <string name="w_routines_next">İleri</string>
     <string name="w_routines_progress">Adım %1$s/%2$s</string>
-    <string name="w_routines_pushTitle">Rutin zamanı</string>
     <string name="w_routines_remaining">Kalan süre</string>
     <string name="w_routines_scratch">Sıfırdan başla</string>
     <string name="w_routines_skip">Atla</string>
