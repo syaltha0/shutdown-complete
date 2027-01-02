@@ -1,3 +1,4 @@
+import { Sk, SkBars, SkCard, SkText } from '../components/Skeleton';
 import { forInput, typedNumber } from '../lib/numbers';
 import { MetricsEditor } from '../components/MetricsEditor';
 import { useEffect, useState } from 'react';
@@ -66,7 +67,8 @@ export function Metrics() {
     <><div className="title-row metric-title">
       <div>
         <h1>{T.metricsTitle}</h1>
-        <p className="sub">{docs ? <Finding since={settings.setupAt} m={m} val={val} cur={cur} fmtVal={fmtVal} /> : ' '}</p>
+        <p className="sub">{docs ? <Finding since={settings.setupAt} m={m} val={val} cur={cur} fmtVal={fmtVal} /> : <SkText w={260} />}</p>
+        {!docs && !error && m && m.id !== FOCUS_ID && <div className="today-entry" aria-hidden="true"><Sk w={190} h={36} className="sk-soft" /></div>}
         {docs && m && m.id !== FOCUS_ID && <TodayEntry m={m} doc={docs.get(`day:${t}`)} day={t} />}
       </div>
       <div className="title-actions metric-controls"><button className="btn" type="button" aria-expanded={editing} aria-controls="metrics-editor" onClick={() => setEditing(!editing)}>{T.editMetrics}</button>
@@ -128,22 +130,22 @@ export function Metrics() {
         <div className="kpis metric-kpis" aria-label={`${m.name}, ${T.thisWeekKpi}`}>
           <div className="kpi lead">
             <div className="kpi-label">{isCheck ? T.daysThisWeek : T.thisWeekKpi}</div>
-            <div className="kpi-value num">{docs ? (isCheck ? <span data-count={total}>{total}<small>/{thisWeekDays.length}</small></span> : <span data-count={total}>{nf1.format(total)}<small>{m.unit}</small></span>) : <span className="skeleton" style={{ display: 'inline-block', width: 80, height: 28 }} />}</div>
-            <div className="delta">{docs && (versus(total, before.sum, fmtSum, avoid) ?? (m.kind === 'number' && m.target != null ? T.againstFive(fmtVal(m.target * 7, m)) : rangeLabel(weekDays(cur)[0], weekDays(cur)[6])))}</div>
+            <div className="kpi-value num">{docs ? (isCheck ? <span data-count={total}>{total}<small>/{thisWeekDays.length}</small></span> : <span data-count={total}>{nf1.format(total)}<small>{m.unit}</small></span>) : <SkText w={72} />}</div>
+            <div className="delta">{!docs ? <SkText w={130} /> : (versus(total, before.sum, fmtSum, avoid) ?? (m.kind === 'number' && m.target != null ? T.againstFive(fmtVal(m.target * 7, m)) : rangeLabel(weekDays(cur)[0], weekDays(cur)[6])))}</div>
           </div>
           <div className="kpi">
             <div className="kpi-label">{isCheck ? T.daysLogged : T.dailyAverage}</div>
-            <div className="kpi-value num">{now.n ? (isCheck ? now.n : <>{nf1.format(total / now.n)}<small>{m.unit}</small></>) : <span className="muted">—</span>}</div>
-            <div className="delta">{now.n ? (!isCheck && versus(now.avg, before.avg, (v) => fmtVal(v, m), avoid)) || T.overLogged(now.n) : T.nothingLogged}</div>
+            <div className="kpi-value num">{!docs ? <SkText w={56} i={1} /> : now.n ? (isCheck ? now.n : <>{nf1.format(total / now.n)}<small>{m.unit}</small></>) : <span className="muted">—</span>}</div>
+            <div className="delta">{!docs ? <SkText w={110} i={1} /> : now.n ? (!isCheck && versus(now.avg, before.avg, (v) => fmtVal(v, m), avoid)) || T.overLogged(now.n) : T.nothingLogged}</div>
           </div>
           <div className="kpi">
             <div className="kpi-label">{T.daysOnTarget}</div>
-            <div className="kpi-value num">{now.hit != null ? <>{now.hit}<small>/{now.n}</small></> : <span className="muted">—</span>}</div>
+            <div className="kpi-value num">{!docs ? <SkText w={48} i={2} /> : now.hit != null ? <>{now.hit}<small>/{now.n}</small></> : <span className="muted">—</span>}</div>
             <div className="delta">{m.target != null ? (versus(now.hit, before.hit, fmtDays) ?? T.targetADay(fmtVal(m.target, m))) : T.noTarget}</div>
           </div>
           <div className="kpi">
             <div className="kpi-label">{T.streak}</div>
-            <div className="kpi-value num">{docs ? <>{streak}<small>{T.workdays(streak)}</small></> : '—'}</div>
+            <div className="kpi-value num">{docs ? <>{streak}<small>{T.workdays(streak)}</small></> : <SkText w={40} i={3} />}</div>
             <div className="delta">{T.inARow}</div>
           </div>
         </div>
@@ -174,12 +176,13 @@ export function Metrics() {
                   });
                 }} />
               )
-            ) : <div className="skeleton" style={{ height: 240 }} />}
+            ) : <SkBars n={28} height={240} />}
           </div>
         </section>
 
         <div className="metric-breakdown">
           {shown && <Weekdays weeks={weeks} val={val} today={t} cur={cur} isCheck={isCheck} fmt={(v) => fmtVal(v, m)} nf1={nf1} />}
+          {!docs && <><SkCard><SkBars n={7} height={110} /></SkCard><SkCard><SkBars n={5} height={110} /></SkCard></>}
           {docs && <FocusByHour docs={docs} today={t} nf1={nf1} />}
           <Subjects docs={shown} from={from} to={to} />
           <PlanReality docs={shown} calibrationTags={calibrationTags} />
@@ -202,10 +205,10 @@ export function Metrics() {
                 {rows.map((r) => (
                   <tr key={r.w} className={r.w === cur ? 'is-current' : undefined}>
                     <td><a href={`/week/${r.w}`} onClick={onLinkClick}><b>{T.weekN(weekNumber(r.w))}</b></a> <span className="muted hide-phone">· {rangeLabel(weekDays(r.w)[0], weekDays(r.w)[6])}</span></td>
-                    <td className="n">{r.n ? (isCheck ? T.of(r.sum, r.n) : fmtVal(r.sum, m)) : <span className="muted">—</span>}</td>
-                    {m.kind === 'number' && <td className="n hide-phone">{r.avg != null ? fmtVal(r.avg, m) : <span className="muted">—</span>}</td>}
-                    {m.target != null && <td className="n">{r.n ? T.of(r.hit ?? 0, r.n) : <span className="muted">—</span>}</td>}
-                    <td className="n">{r.wd ? T.of(r.sd, r.wd) : <span className="muted">—</span>}</td>
+                    <td className="n">{r.n ? (isCheck ? T.of(r.sum, r.n) : fmtVal(r.sum, m)) : !docs ? <SkText w={40} i={rows.indexOf(r)} /> : <span className="muted">—</span>}</td>
+                    {m.kind === 'number' && <td className="n hide-phone">{r.avg != null ? fmtVal(r.avg, m) : !docs ? <SkText w={32} i={rows.indexOf(r)} /> : <span className="muted">—</span>}</td>}
+                    {m.target != null && <td className="n">{r.n ? T.of(r.hit ?? 0, r.n) : !docs ? <SkText w={24} i={rows.indexOf(r)} /> : <span className="muted">—</span>}</td>}
+                    <td className="n">{!docs ? <SkText w={24} i={rows.indexOf(r)} /> : r.wd ? T.of(r.sd, r.wd) : <span className="muted">—</span>}</td>
                   </tr>
                 ))}
               </tbody>

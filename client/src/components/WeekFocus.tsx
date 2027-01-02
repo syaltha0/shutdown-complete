@@ -1,4 +1,5 @@
-﻿import { duration, shortDate, displayWeekDays as weekDays, weekdayShort } from '../lib/dates';
+import { SkCard, SkRows } from './Skeleton';
+import { duration, shortDate, displayWeekDays as weekDays, weekdayShort } from '../lib/dates';
 import { focusMinutes } from '../lib/focus';
 import { useT } from '../lib/i18n';
 import type { DayDoc, FocusSession } from '../lib/model';
@@ -10,7 +11,7 @@ export function WeekFocus({ id }: { id: string }) {
   const T = useT(), W = T.review, dates = weekDays(id);
   const { docs, error, retry } = useRange<DayDoc>(`day:${dates[0]}`, `day:${dates[6]}`);
   if (error) return <section className="panel span-12"><button className="btn" onClick={retry}>{T.retry}</button></section>;
-  if (!docs) return <div className="skeleton span-12" style={{ height: 100 }} />;
+  if (!docs) return <SkCard className="span-12"><SkRows n={3} end /></SkCard>;
   const days = dates.map((date) => ({ date, doc: docs.get(`day:${date}`) }));
   const sessions = days.flatMap(({ doc }) => doc?.focus?.sessions ?? []);
   const groups: { sessions: FocusSession[]; minutes: number; label: string }[] = [];

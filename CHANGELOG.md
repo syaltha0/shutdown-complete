@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- While a screen loads, quiet placeholders stand where its content will be, in the shape of that screen.
+  Figures not known yet are no longer shown as zero or "none".
 - Step-by-step planning for the day, month, quarter and year, next to the week's. Each looks
   back at the plan before, takes items in from the plan above, and puts them on free hours,
   weeks, months or quarters by dragging or with a press.

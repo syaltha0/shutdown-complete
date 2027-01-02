@@ -1,3 +1,4 @@
+import { SkBars, SkCard, SkLines, SkRows, SkStats, SkText } from '../components/Skeleton';
 import { useEffect, useState } from 'react';
 import { WeekFocus } from '../components/WeekFocus';
 import { useSettings } from '../App';
@@ -95,7 +96,7 @@ export function WeekReview({ id }: { id: string }) {
       <div className="title-row">
         <div>
           <h1>{W.title(weekNumber(id))}</h1>
-          <p className="sub num">{r ? rangeLabel(r.from, r.to) : ' '}</p>
+          <p className="sub num">{r ? rangeLabel(r.from, r.to) : failed ? '\u00a0' : <SkText w={170} />}</p>
           {value && <a className="vl-line wr-value" href={`/values/${id}`} onClick={onLinkClick}><span>{T.values.thisWeek}: </span><b>{value.name}</b>
             {daily.docs && <span> · {T.values.keptDays(currentDays.filter((d) => valueKept(daily.docs!.get('day:' + d), value.id)).length)}</span>}
             {nextValue && <span> · {T.values.nextWeek(nextValue.name)}</span>}</a>}
@@ -117,9 +118,12 @@ export function WeekReview({ id }: { id: string }) {
           </div>
         </div>
       </div>
-      {failed || daily.error ? <LoadFailed retry={() => { setTries((n) => n + 1); daily.retry(); }} /> : !r || !t ? <div className="panel wr-loading" aria-hidden="true">
-        <div className="skeleton" />
-        <div className="skeleton" />
+      {failed || daily.error ? <LoadFailed retry={() => { setTries((n) => n + 1); daily.retry(); }} /> : !r || !t ? <div className="grid wr" aria-busy="true">
+        <span className="sr-only" role="status">{T.save.loading}</span>
+        <div className="panel span-12"><SkStats /></div>
+        <SkCard className="span-8"><SkBars n={7} height={200} /></SkCard>
+        <SkCard className="span-4"><SkRows n={5} end /></SkCard>
+        <SkCard className="span-12"><SkLines n={2} /></SkCard>
       </div> : (
         <div className="grid wr" data-anim>
           <section className="panel span-12 wr-stats" aria-label={W.title(weekNumber(id))}>

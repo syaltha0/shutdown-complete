@@ -1,6 +1,7 @@
 // The three lists of a plan above the day (week, month, quarter): what it is for, what comes first and what is to be
 // done. Each list offers what the plan above still has open, so a quarter's to-do can be taken into a month, a week and
 // a day; what is taken stays tied to where it came from (lib/links.ts, server/src/chain.mjs).
+import { SkRows } from './Skeleton';
 import { useState, type ReactNode } from 'react';
 import { displayWeekOf as weekOf, monthOf, quarterOf, today } from '../lib/dates';
 import { useT } from '../lib/i18n';
@@ -102,7 +103,7 @@ export function PlanLists<D extends object>({ planKey, doc, setItems, goals, cho
             tools={(g, put) => <>
               <PartOf up={g.up} choices={serves} onChange={setUp(put)} level={level} place="tool" />
               <BrokenDown parent={{ key: planKey, item: g }} serving={servingFor(g)} place="tool" list={list} />
-            </>} /> : <div className="skeleton" style={{ height: 132 }} />}
+            </>} /> : <SkRows n={3} check />}
           {doc && <FromAbove offers={offers} onTake={(o) => setItems(list, [...items, takenFrom(o.key, o.item, o.list)])} />}
         </section>
       );

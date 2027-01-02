@@ -1,3 +1,4 @@
+import { SkRows } from '../components/Skeleton';
 import { longDate, monthTitle, weekNumber } from '../lib/dates';
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../App';
@@ -116,7 +117,7 @@ export function Search() {
               <p>{active && hits.length ? T.noMatch(T.kinds[active]) : T.none}</p>
               {active && hits.length > 0 && <button type="button" className="btn" onClick={() => setKind('')}>{T.more}</button>}
             </div>
-          ) : [...groups].map(([date, group]) => (
+          ) : loading && !groups.size ? <SkRows n={5} two end /> : [...groups].map(([date, group]) => (
             <section key={date} className="history-group">
               <h2>{date ? groupTitle(date) : T.undated}</h2>
               {group.map((r, i) => {

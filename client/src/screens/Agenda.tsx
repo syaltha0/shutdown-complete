@@ -1,4 +1,5 @@
 ﻿import { useMemo, useRef, useState } from 'react';
+import { SkRows } from '../components/Skeleton';
 import { useSettings } from '../App';
 import { CalendarView } from '../components/CalendarView';
 import { DocNotice } from '../components/Common';
@@ -92,6 +93,7 @@ export function Agenda({ date }: {date: string}) {
     <div className="agenda-list" ref={list}><div className="agenda-days">{groups.map(g => g.entries.length ? <Day key={g.dates[0]} d={g.dates[0]} entries={g.entries} tick={tick} />
       : g.dates.length === 1 ? <section className={`panel agenda-day${g.dates[0] === t ? ' today' : ''}${docs ? ' is-empty' : ''}`} key={g.dates[0]}>
         <h2><a href={`/day/${g.dates[0]}`} onClick={onLinkClick}>{longDate(g.dates[0])}</a></h2>
+        {!docs && !days.error && groups.indexOf(g) < 4 && <SkRows n={groups.indexOf(g) ? 2 : 5} end />}
         {docs && <RoundAction href={`/day/${g.dates[0]}`} title={T.calendarViews.planDay} hint={T.calendarViews.empty} />}
       </section>
       : <section className="panel agenda-run" key={g.dates[0]} aria-label={`${longDate(g.dates[0])} – ${longDate(g.dates.at(-1)!)}`}>

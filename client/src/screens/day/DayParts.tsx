@@ -1,3 +1,4 @@
+import { Sk, SkLines, SkRows } from '../../components/Skeleton';
 import { amount } from '../../lib/numbers';
 import { Pop } from '../../components/Pop';
 import { finishForecast, forecastText } from '../../lib/forecast';
@@ -163,13 +164,26 @@ export function MetricsBox({ day, date, defs, update }: { day: DayDoc; date: str
 }
 
 export function DaySkeleton() {
+  const T = useT();
+  const { settings } = useSettings();
+  const view = settings.views?.day;
+  // the page of a planned day: its headings are known, the rest is on its way
+  const hours = [1, 4, 1, 2, 2, 3, 1];
   return (
     <div className="spread" aria-busy="true">
+      <span className="sr-only" role="status">{T.save.loading}</span>
       <div className="page-left">
-        <div className="panel" style={{ height: 196 }}><div className="skeleton" style={{ width: 120, height: 20 }} /></div>
-        <div className="panel" style={{ height: 360 }}><div className="skeleton" style={{ width: 80, height: 20 }} /></div>
+        <div className="panel capture">
+          <section className="sk-part" style={view?.notes === false ? { gridColumn: '1 / -1' } : undefined}><h2>{T.tasks}</h2><SkRows n={4} check /></section>
+          {view?.notes !== false && <section className="sk-part"><h2>{T.notes}</h2><SkLines n={3} /></section>}
+        </div>
+        {view?.metrics !== false && <div className="panel metrics-box"><header><h2>{T.dailyMetrics}</h2></header><SkRows n={4} end /></div>}
       </div>
-      <div className="panel page-right" style={{ height: 620 }}><div className="skeleton" style={{ width: 110, height: 20 }} /></div>
+      <div className="panel plan page-right">
+        <div className="plan-head"><h2>{T.timeBlocks}</h2></div>
+        <div className="sk sk-hours" aria-hidden="true">{hours.map((rows, i) =>
+          <div className="sk-hour" key={i} style={{ flexGrow: rows }}><Sk w={34} i={i} /><div className="sk-block-card"><Sk w={`${24 + (i * 11) % 23}%`} h={10} i={i} />{rows > 1 && <Sk w={72} h={8} i={i} />}</div></div>)}</div>
+      </div>
     </div>
   );
 }

@@ -16,7 +16,7 @@ suite.push('settings-timetable');
 suite.push('allpages-visual', 'overlays');
 suite.push('interaction-states');
 suite.push('motion');
-suite.push('load-flash');
+suite.push('load-flash', 'skeleton');
 suite.push('day-tick');
 suite.push('time-report');
 // Added later: real assertion suites that were missing from the full run.

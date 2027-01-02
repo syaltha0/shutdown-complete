@@ -1,3 +1,4 @@
+import { SkCard, SkRows, SkText } from '../components/Skeleton';
 import { amount } from '../lib/numbers';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { isHabit, planned, habitState } from '../lib/habits';
@@ -160,7 +161,7 @@ export function Shutdown({ date }: { date: string }) {
           <p className="sub num">
             {day?.shutdown.done
               ? T.completeSub(at ? clock(at.getHours() * 60 + at.getMinutes()) : null, weekdayLong(tomorrow))
-              : day ? T.stepsDone(doneSteps, steps.length, openTasks.length) : ' '}
+              : day ? T.stepsDone(doneSteps, steps.length, openTasks.length) : <SkText w={200} />}
           </p>
         </div>
         <div className="title-actions">
@@ -170,6 +171,13 @@ export function Shutdown({ date }: { date: string }) {
       </div>
       <DocNotice status={status} error={error} retry={retry} />
 
+      {!day && status === 'loading' && (
+        <div className="kpis shutdown-summary" style={{ marginBottom: 'var(--gap)' }} aria-busy="true">
+          {[...settings.metrics.filter((m) => !m.archived).slice(0, 4).map((m) => m.name), T.tasksDoneKpi].map((name, i) => <div className="kpi" key={i}>
+            <div className="kpi-label">{name}</div><div className="kpi-value"><SkText w={44} i={i} /></div><div className="delta"><SkText w={64} i={i} /></div>
+          </div>)}
+        </div>
+      )}
       {day && (
         <div className="kpis shutdown-summary num" style={{ marginBottom: 'var(--gap)' }} aria-label={T.dayInNumbers}>
           {settings.metrics.filter((m) => !m.archived).slice(0, 4).map((m) => {
@@ -194,7 +202,7 @@ export function Shutdown({ date }: { date: string }) {
         <section className="panel span-7 fill" aria-labelledby="rit-h">
           <header><h2 id="rit-h">{T.theRitual}</h2><button className="btn ghost" type="button" aria-expanded={editing} aria-controls="ritual-editor" onClick={() => setEditing(!editing)}>{T.editSteps}</button></header>
           {editing && <div id="ritual-editor"><RitualEditor /></div>}
-          {!day ? <div className="skeleton" style={{ height: 260 }} /> : (
+          {!day ? <SkRows n={Math.max(3, settings.ritual.length)} check /> : (
             <>
               <div className="ritual">
                 {steps.length === 0 && <div className="empty">{T.noSteps}</div>}
@@ -243,7 +251,7 @@ export function Shutdown({ date }: { date: string }) {
               <p className="muted">{T.openLoopMoveFailed}</p>
               <button type="button" className="btn" onClick={failedMove} ref={retryButton}>{T.retry}</button>
             </div>}
-            {!day ? <div className="skeleton" style={{ height: 88 }} /> : openTasks.length ? (
+            {!day ? <SkRows n={3} check /> : openTasks.length ? (
               <div>
                 {openTasks.map(t => <div className="open-loop" key={t.id} data-loop-id={t.id}>
                   <label className={`carry${t.id === day.keyTaskId ? ' key-task-selected' : ''}`} title={t.id === day.keyTaskId ? T.keyTask : undefined}>
@@ -286,7 +294,7 @@ export function Shutdown({ date }: { date: string }) {
               <h2 id="wk-h">{T.leftInWeek}</h2>
               <a className="card-link" href={`/week/${weekOf(date)}`} onClick={onLinkClick}>{T.weeklyPlan}</a>
             </header>
-            {!week ? (weekStatus === 'error' ? <LoadFailed retry={retryWeek} /> : <div className="skeleton" style={{ height: 88 }} />) : openWeek.length ? (
+            {!week ? (weekStatus === 'error' ? <LoadFailed retry={retryWeek} /> : <SkRows n={3} />) : openWeek.length ? (
               <div>{openWeek.slice(0, 5).map((i) => <div className="carry" key={i.id}><span>{i.text}</span></div>)}
                 {openWeek.length > 5 && <div className="list-foot">{T.andMore(openWeek.length - 5)}</div>}
               </div>
@@ -294,6 +302,7 @@ export function Shutdown({ date }: { date: string }) {
           </section>
           </div>
           <div className="stack">
+          {!day && status === 'loading' && <SkCard><SkRows n={2} end /></SkCard>}
           {day && (
             <section className="panel" aria-labelledby="fo-h">
               <header><h2 id="fo-h" className="focus-heading">{T.focusMetric}{dayFocus(day, settings).manual && <small className="manual-chip">{T.focusManual}</small>}</h2><a className="card-link" style={{ fontWeight: 400 }} href={date < today() ? focusLogHref(date) : '/focus'} onClick={onLinkClick}>{date < today() ? T.focusJournal : T.openFocus}</a></header>
@@ -353,7 +362,7 @@ function Tomorrow({ date, next, blocks, failed, retry }: { date: string; next: D
   const { settings } = useSettings();
   const calendar = useCalendar(date, date);
   if (!next && failed) return <LoadFailed retry={retry} />;
-  if (!next) return <div className="skeleton tomorrow" style={{ height: 88 }} />;
+  if (!next) return <SkRows n={2} className="tomorrow" />;
   const forecast = forecastText(finishForecast({
     date, from: Math.max(settings.startHour * 60, activeColumn(next).from ?? 0), settings,
     blocks, tasks: next.tasks, events: calendar?.days[date],

@@ -1,0 +1,74 @@
+/* Loading placeholders (components/Skeleton.tsx). No shine and no gradient: the shapes breathe one after another, so a
+   slow wave runs down the card. They wait a moment before they appear; a quick load shows none of them. */
+.skeleton { display: block; flex: none; max-width: 100%; border-radius: 4px; background: var(--raised); animation: fade-in 260ms ease 140ms backwards, sk-breathe 2s var(--ease-in-out, ease-in-out) calc(400ms + var(--sk-i, 0) * 110ms) infinite; }
+@keyframes sk-breathe { 50% { opacity: .45; } }
+:root[data-motion="reduce"] .skeleton { animation: fade-in 260ms ease 140ms backwards; }
+/* nothing is on its way any more: the shapes stand still beside the message that says so */
+.canvas:has(.notice.error) .skeleton { animation: none; }
+
+.sk-text { display: inline-block; height: .72em; vertical-align: baseline; }
+/* large shapes: an outline with a quiet fill, or a whole card of them would weigh more than what it stands for */
+.sk-soft, .sk-cells.sk-soft > .skeleton { border: 1px solid var(--rule); border-radius: var(--radius-chip); background: var(--ground); }
+.sk-cells.sk-soft { border: 0; background: none; }
+.sk-check { width: 18px; height: 18px; }
+.sk { min-width: 0; }
+.sk-row { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--rule); }
+.sk-row:last-child { border-bottom-color: transparent; }
+.sk-words { display: grid; gap: 7px; flex: 1; min-width: 0; }
+.sk-lines { display: grid; gap: 12px; align-content: start; }
+.sk-bars { display: flex; align-items: flex-end; gap: clamp(2px, 1%, 12px); min-height: 48px; border-bottom: 1px solid var(--rule); }
+.sk-bars > .skeleton { flex: 1 1 0; max-width: 36px; margin-inline: auto; border-radius: 3px 3px 0 0; }
+.sk-cells { display: grid; gap: 4px; }
+.sk-cells > .skeleton { min-height: 12px; }
+.sk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px 24px; }
+.sk-stats > div { display: grid; gap: 9px; align-content: start; }
+.sk-card { display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+.panel > .sk-lines { padding-block: 4px 8px; }
+.panel.flush > .sk { padding: 16px var(--card-pad); }
+
+/* the overview's cards keep their own size; the shapes fill it */
+.sk-home { width: 100%; display: flex; flex-direction: column; gap: 14px; height: 100%; min-height: 0; overflow: hidden; }
+.home .panel > .sk-home { grid-area: 1 / 1 / -1 / -1; }
+.home-card > .home-card-body > .sk-home { padding: var(--card-pad-fit); }
+.sk-fill { flex: 1 1 0; min-height: 24px; }
+.sk-ring-row { display: flex; align-items: center; gap: 16px; }
+.sk-ring-row > .sk-lines { flex: 1; }
+.sk-ring { width: 52px; height: 52px; border-radius: 50%; }
+
+/* a whole screen whose code is still on the way */
+.sk-screen { display: grid; gap: 20px; width: 100%; }
+.sk-head { display: grid; gap: 10px; padding-block: 4px; }
+.sk-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: minmax(104px, auto); gap: var(--gap); }
+.sk-grid > .sk-card { grid-column: span var(--sk-span, 12); grid-row: span var(--sk-rows, 1); }
+.sk-dial { width: min(240px, 60%); height: auto; aspect-ratio: 1; margin: auto; border: 6px solid var(--raised); border-radius: 50%; background: none; }
+.sk-form { display: grid; gap: 20px; width: min(380px, 100%); padding: 28px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.sk-form > div { display: grid; gap: 8px; }
+.screen-loading { position: relative; width: 100%; min-width: 0; }
+.loading-screen.screen-loading { min-height: 100svh; padding: 16px; }
+
+/* screens with a shape of their own */
+.week-cal-col > .sk-block { position: absolute; inset-inline: 4px; }
+.sk-month-day { position: absolute; inset-inline: 8px; bottom: 6px; height: 3px; }
+.habits-v2 .hrow > .skeleton.sk-habit-ring { border: 4px solid var(--raised); background: none; cursor: default; }
+.year-bar:has(.skeleton) > span::after { content: none; }
+.sk-year-bar { position: absolute; inset-inline: 16%; bottom: 0; border-radius: 2px 2px 0 0; }
+.kb-tile.sk-tile { cursor: default; }
+.sk-page, .sk-pair { display: grid; gap: 16px; }
+.sk-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sk-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 280px)); align-items: start; gap: 12px; }
+.sk-lane { display: grid; gap: 10px; padding: 12px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--border); }
+.sk-note { padding: 12px; border: 1px solid var(--rule); border-radius: var(--radius-control); }
+/* the day's hours: blocks of the usual lengths beside their times */
+.sk-part > .sk-lines { padding-top: 12px; }
+.day-screen .spread[aria-busy] .plan-head { min-height: 56px; align-items: center; }
+.plan > .sk-hours { display: flex; flex-direction: column; flex: 1; gap: 10px; min-height: 420px; padding: 12px var(--card-pad) 16px; }
+.sk-hour { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; flex: 1 1 24px; }
+.sk-hour > .skeleton:first-child { height: 11px; }
+.sk-block-card { display: grid; align-content: start; gap: 8px; min-height: 26px; padding: 8px 10px; overflow: hidden; border: 1px solid var(--rule); border-left: 3px solid var(--raised); border-radius: var(--radius-chip); }
+@media (max-width: 860px) {
+  .sk-pair { grid-template-columns: minmax(0, 1fr); }
+  .sk-grid > .sk-card { grid-column: 1 / -1; grid-row: auto; }
+  .sk-grid > .sk-card:nth-child(n + 4) { display: none; }
+}
+/* a figure in the title says nothing beside an error */
+.canvas:has(.notice.error) .title-row .skeleton { visibility: hidden; }

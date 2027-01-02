@@ -1,3 +1,4 @@
+import { SkRows } from '../components/Skeleton';
 import { confirmAction } from '../components/ConfirmDialog';
 import { useAccount } from '../App';
 import { refreshCalendars, viewerZone } from '../lib/calendar';
@@ -70,7 +71,7 @@ export function TaskApps() {
       actions={info && info.passwords.length > 0 && <button type="button" className="btn" disabled={revoke.busy} onClick={async () => {
         if (await confirmAction(T.accountTools.revokeConfirm, info.passwords.map(p => p.name).join('\n'), T.accountTools.revokeAll, T.cancel)) revoke.run(async () => { setInfo(await api.appPasswordsRevoke()); setFresh(null); });
       }}>{T.accountTools.revokeAll}</button>}>
-      {!info ? <div className="skeleton" style={{ height: 56 }} /> : <>
+      {!info ? <SkRows n={2} /> : <>
         <dl className="set-facts one">
           <div className="set-address"><dt>{W.serverAddress}</dt><dd><code>{info.url}</code><Copy text={info.url} label={W.copyAddress} /></dd></div>
           <div><dt>{W.userName}</dt><dd><code>{info.user}</code></dd></div>
@@ -134,7 +135,7 @@ export function ApiTokens() {
       actions={info && info.tokens.length > 0 && <button type="button" className="btn" disabled={revoke.busy} onClick={async () => {
         if (await confirmAction(W.apiTokensRevokeConfirm, info.tokens.map((t) => t.name).join('\n'), T.accountTools.revokeAll, T.cancel)) revoke.run(async () => { setInfo(await api.apiTokensRevoke()); setFresh(null); });
       }}>{T.accountTools.revokeAll}</button>}>
-      {!info ? <div className="skeleton" style={{ height: 56 }} /> : <>
+      {!info ? <SkRows n={2} /> : <>
         <dl className="set-facts one">
           <div className="set-address"><dt>{W.apiTokensEndpoint}</dt><dd><code>{info.url}</code><Copy text={info.url} label={W.copyAddress} /></dd></div>
         </dl>
@@ -184,7 +185,7 @@ export function Nextcloud() {
     <SettingDisclosure id="a-nc" title={W.ncTitle} about={<>{S.ncAbout} <Guide /></>} summary={link === undefined ? undefined : link ? host : S.ncNotLinked} action={link ? S.edit : S.setUp}
       list={failed ? <LoadFailed retry={load} /> : link?.error ? <p className="err-line" role="alert">{said(link.error)} <Guide /></p> : null}
       actions={link && <button type="button" className="btn" disabled={busy} onClick={() => act(() => api.nextcloudSync())}>{busy ? W.syncing : W.syncNow}</button>}>
-      {link === undefined ? <div className="skeleton" style={{ height: 56 }} /> : link ? (
+      {link === undefined ? <SkRows n={2} /> : link ? (
         <div className="dav-linked">
           <p><b>{W.linkedTo(link.url)}</b><small className="num">{W.as(link.username)} · {W.listsN(link.lists)}{link.lastSync ? ` · ${W.synced(ago(link.lastSync))}` : ''}</small></p>
           <div className="set-subs narrow">

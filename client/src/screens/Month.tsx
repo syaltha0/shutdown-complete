@@ -1,3 +1,4 @@
+import { Sk, SkLines, SkText } from '../components/Skeleton';
 import { ProseArea } from '../components/ProseArea';
 import { Pop } from '../components/Pop';
 import { ScheduleExceptions } from './ScheduleExceptions';
@@ -41,7 +42,7 @@ export function Month({ id }: { id: string }) {
   const [openPanel, setOpenPanel] = useState<PlanList | 'details'>();
   const weeks = monthWeeks(id);
   const first = weekDays(weeks[0])[0], last = weekDays(weeks[weeks.length - 1])[6];
-  const { docs } = useRange<DayDoc>(`day:${first}`, `day:${last}`);
+  const { docs, error: docsError } = useRange<DayDoc>(`day:${first}`, `day:${last}`);
   const calendar = useCalendar(first, last);
   const { value: inbox } = useDoc<InboxDoc>('inbox', emptyInbox);
   const [selecting, setSelecting] = useState(false);
@@ -168,7 +169,7 @@ export function Month({ id }: { id: string }) {
             </button>
           ) : <label htmlFor="m-notes">{T.monthNotes}</label>}</h2></header>
           {month ? <ProseArea grow id="m-notes" aria-labelledby="mn-h" className="input" rows={5} value={month.notes} placeholder={T.monthNotesPh}
-            onChange={(e) => update((m) => ({ ...m, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
+            onChange={(e) => update((m) => ({ ...m, notes: e.target.value }))} /> : <SkLines n={3} />}
         </section>}
       </div>
     </div>
@@ -180,7 +181,7 @@ export function Month({ id }: { id: string }) {
         <div>
           <h1>{monthTitle(id)}</h1>
           <p className="sub num">
-            {docs ? T.monthFinding(goals.filter((g) => g.done).length, goals.length, shutdowns, duration(Math.round(deepMin))) : ' '}
+            {docs ? T.monthFinding(goals.filter((g) => g.done).length, goals.length, shutdowns, duration(Math.round(deepMin))) : <SkText w={220} />}
             {' · '}<a className="card-link" style={{ fontWeight: 400 }} href={`/quarter/${quarterOf(`${id}-01`)}`} onClick={onLinkClick}>{T.quarterShort(quarterOf(`${id}-01`))}</a>
           </p>
         </div>
@@ -266,6 +267,7 @@ export function Month({ id }: { id: string }) {
                         {remember.slice(0, 2).map((r) => <span key={r.id} className="rem" title={r.text}>{r.text}</span>)}
                         {remember.length > 2 && <span className="rem" title={remember.slice(2).map((r) => r.text).join(", ")}>{T.monthDatesMore(remember.length - 2)}</span>}
                       </span>
+                      {!docs && !docsError && inMonth && d <= t && <Sk className="sk-month-day" i={Number(d.slice(8)) / 4} />}
                       {habits.length > 0 && doc && (
                         <span className="hb" aria-label={`${T.legendHabits}: ${done}/${habits.length}`}>
                           <i style={{ transform: `scaleX(${done / habits.length})` }} />

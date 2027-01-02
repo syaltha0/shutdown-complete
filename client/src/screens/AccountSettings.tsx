@@ -1,3 +1,4 @@
+import { SkRows } from '../components/Skeleton';
 import { settingMetadata } from '../lib/settingMetadata';
 import { ActionRow, MenuButton, SettingDisclosure, SettingRow as Row } from '../components/SettingRow';
 import { SettingsGroup } from '../components/SettingsGroup';
@@ -268,7 +269,7 @@ function Sessions() {
   return (
     <Row id="a-sessions" {...settingMetadata()['a-sessions']} summary={list ? W.sessionsSummary(list.length) : undefined}
       body={<>
-        {!list ? <div className="skeleton" style={{ height: 56 }} /> : (
+        {!list ? <SkRows n={2} two end /> : (
           <div className="set-list">
             {list.map((s) => (
               <div className="set-item session-row" key={s.id}>
