@@ -22,7 +22,7 @@ import {
   daySettings, type Block, type DayDoc, type DayTemplate, type Item, type WeekDoc,
   featureOn,
 } from '../lib/model';
-import { onLinkClick } from '../lib/router';
+import { navigate, onLinkClick } from '../lib/router';
 import { useSwipeNav } from '../lib/swipe';
 import { updateKey, useDoc } from '../lib/useDoc';
 import { changeFrequency, isExcepted, placeRepeats, repeatFromBlock } from '../lib/repeat';
@@ -151,7 +151,10 @@ export function Day({ date }: { date: string }) {
   const weekValue = isToday && featureOn(settings, 'values') ? valueOfWeek(settings, weekId) : undefined;
 
   // on a phone ⋯ at the end, so that the actions stay on one row
+  const canPlan = !!day && date >= t && !day.shutdown.done;
   const dayMenu = <MenuButton label={T.dayOptions} title={T.dayOptions} icon={phone ? <IconMore /> : undefined} disabled={!day} items={[
+          // a phone's title has one row for its actions: planning is the first thing in the menu there
+          ...(phone && canPlan ? [{ key: 'plan', label: T.planFlow.day.start, onSelect: () => navigate(`/plan/${date}`) }] : []),
           { key: 'hours', label: settings.wholeDay ? T.showWorkHours : T.showWholeDay,
             onSelect: () => update(d => ({ ...d, wholeDay: !settings.wholeDay })) },
           ...(day?.wholeDay == null ? [] : [{ key: 'default-hours', label: T.resetDayHours,
@@ -177,7 +180,7 @@ export function Day({ date }: { date: string }) {
           <a className="btn icon" href={`/day/${addDays(date, 1)}`} onClick={onLinkClick} aria-label={T.nextDay}><IconRight /></a>
         </div>
         <button type="button" className="btn icon hide-phone" onClick={() => window.print()} aria-label={T.printTitle} title={T.printTitle}><IconPrint /></button>
-        {day && date >= t && !day.shutdown.done && <a className="btn day-plan-link" href={`/plan/${date}`} onClick={onLinkClick}>{T.planFlow.day.start}</a>}
+        {!phone && canPlan && <a className="btn day-plan-link" href={`/plan/${date}`} onClick={onLinkClick}>{T.planFlow.day.start}</a>}
         {day && <PlanActions day={day} onAdd={opener => addBlock(undefined, opener)} onRevise={openRevise} />}
         {phone && dayMenu}
       </div>

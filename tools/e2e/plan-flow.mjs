@@ -207,6 +207,9 @@ try {
       }
     }
   }));
+  await p.setViewportSize({ width: 390, height: 844 }); await p.goto(server.url + '/day/2027-02-10');
+  await p.getByRole('button', { name: 'Gün seçenekleri' }).click();
+  await p.getByText('Günü planla', { exact: true }).click(); await p.waitForURL('**/plan/2027-02-10');
   pass('addresses, phone and Turkish');
   assert.deepEqual(errors, []);
 } finally { await browser.close(); server.stop(); }
