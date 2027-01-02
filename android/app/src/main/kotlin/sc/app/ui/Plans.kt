@@ -76,7 +76,13 @@ import sc.core.*
                         val done = habits.count { doc?.child("metrics")?.bool(it.id) == true }
                         val chosen = range?.let { d in it.first..it.second } == true
                         val words = (listOf(dateText(context, d, "EEEEdMMMM")) + said + listOfNotNull(if (closed(doc)) stringResource(R.string.w_legendShutdown) else null, if (off2) stringResource(R.string.w_dayOff_title) else null)).joinToString(", ")
-                        Column(Modifier.weight(1f).aspectRatio(.82f).padding(1.5.dp).clip(MaterialTheme.shapes.small).background(if (chosen) ink.control else if (d == ui.today) ink.raised else Color.Transparent)
+                        val background = when {
+                            chosen -> ink.control
+                            d == ui.today -> ink.raised
+                            weekdayOf(d) >= 5 -> ink.text.copy(alpha = .06f)
+                            else -> Color.Transparent
+                        }
+                        Column(Modifier.weight(1f).aspectRatio(.82f).padding(1.5.dp).clip(MaterialTheme.shapes.small).background(background)
                             .clickable(role = Role.Button) {
                                 if (!picking) ui.go("day/$d") else { val a = range; if (a == null) range = d to d else { off = minOf(a.first, d) to maxOf(a.first, d); range = off } }
                             }.semantics(mergeDescendants = true) { contentDescription = words }.padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -364,7 +364,6 @@ dialog.confirm-dialog:not(.triage) { width: min(620px, calc(100vw - 32px)); padd
   .set-row.set-hours .set-summary { order: 3; }
 }
 
-.day-off-selected { background: var(--raised); }
 .day-off-mark { color: var(--muted); }
 
 .settings .about label { cursor: pointer; }

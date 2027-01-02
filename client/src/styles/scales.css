@@ -39,6 +39,9 @@
 .cal-row .wk + .cal-day { border-left: 0; }
 .cal-day:hover { background: var(--ground); }
 .cal-day.out { background: var(--ground); color: var(--muted); }
+.cal-day.weekend { background: color-mix(in srgb, var(--text) 6%, var(--surface)); }
+.cal-day.weekend.out { background: color-mix(in srgb, var(--text) 6%, var(--ground)); }
+.cal-day.weekend:hover, .cal-day.day-off-selected { background: var(--active); }
 .cal-day .dn { font-size: 13px; font-weight: 500; }
 .cal-reminder-dot { display: none; }
 .cal-day.is-today .dn { color: var(--text); background: transparent; outline: 1px solid var(--today-ring); border-radius: 999px; width: 24px; height: 24px; display: grid; place-items: center; margin: -3px 0 0 -5px; }
