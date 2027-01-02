@@ -529,7 +529,8 @@ try {
   // ---------- boards ----------
   {
     await page.goto(`${srv.url}/boards`);
-    await page.locator('.kb-part').first().waitFor({ timeout: 6000 });
+    // the search bar goes once the team projects have answered too and the example board is drawn
+    await page.locator('.boards-content > .fu-sample').waitFor({ timeout: 6000 });
     check('the boards page has a personal part, a team part and the board templates, each with a tile to make one, and nothing to search yet', (await page.locator('.kb-part').count()) === 3 && await page.locator('.kb-new', { hasText: 'Make a template' }).isVisible()
       && await page.locator('.kb-new', { hasText: 'Create project' }).isVisible() && await page.locator('.kb-new', { hasText: 'Create team project' }).isVisible()
       && !(await page.locator('.kb-filters').isVisible()));
