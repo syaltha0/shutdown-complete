@@ -206,9 +206,6 @@ export const IconPrint = () => (
     <rect x="6" y="11" width="8" height="6" rx="1" />
   </svg>
 );
-export const IconCheck = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M4.5 10.5l3.6 3.6 7.4-8" /></svg>
-);
 /** Nine dots: a row put in another place by hand. */
 export const IconGripDots = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor">{[5, 10, 15].flatMap((y) => [5, 10, 15].map((x) => <circle key={`${x} ${y}`} cx={x} cy={y} r="1.35" />))}</g></svg>
