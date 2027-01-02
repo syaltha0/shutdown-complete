@@ -119,8 +119,9 @@ private fun taskOfCard(ui: Ui, card: JsonObject, done: Boolean) {
             Text(stringResource(R.string.w_kbTeam), Modifier.padding(start = 4.dp, bottom = 2.dp), style = MaterialTheme.typography.titleMedium)
             Small(stringResource(R.string.w_kbTeamAbout), Modifier.padding(start = 4.dp, bottom = 12.dp))
             order(shared.filter(::match)).forEach { tile(it, true) }
-            Secondary("+  " + stringResource(R.string.w_kbCreateTeamProject), { making = true }, Modifier.fillMaxWidth())
+            Secondary("+  " + stringResource(R.string.w_kbCreateTeamProject), { making = true }, Modifier.fillMaxWidth().padding(bottom = 18.dp))
         }
+        if (own.isEmpty() && shared.isEmpty() && !starred) Sample { BoardSample() }
     }
     making?.let { team ->
         var name by remember { mutableStateOf("") }

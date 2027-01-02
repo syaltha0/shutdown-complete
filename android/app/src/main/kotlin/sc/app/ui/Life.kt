@@ -15,6 +15,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -69,12 +71,15 @@ fun payBill(ui: Ui, context: android.content.Context, due: Due, paid: Boolean) {
     val late = dueIn(items, cutoff, addDays(today, -1)).filter { it.overdue(today) }
     val live = liveBills(items, today)
     val next = soon.find { !it.paid(today) }
-    fun add() { editing = obj("id" to uid(), "name" to "", "cycle" to "monthly", "anchor" to today, "kind" to "bill", "paid" to emptyList<String>()) }
+    fun add(name: String = "", kind: String = "bill") { editing = obj("id" to uid(), "name" to name, "cycle" to "monthly", "anchor" to today, "kind" to kind, "paid" to emptyList<String>()) }
     Screen(ui, stringResource(R.string.w_bills_title), next?.let { stringResource(R.string.w_bills_nextPayment, dateText(context, it.date, "dMMM"), it.bill.str("name").orEmpty(), m(it.bill.num("amount") ?: 0.0)) }, actions = {
         Quiet(currency, { choosing = true })
-        Tool(Icons.Plus, stringResource(R.string.w_bills_addBill), ::add)
+        Tool(Icons.Plus, stringResource(R.string.w_bills_addBill), { add() })
     }) {
-        if (items.isEmpty()) return@Screen Card { Empty(stringResource(R.string.w_bills_empty), stringResource(R.string.w_bills_addFirst), ::add) }
+        if (items.isEmpty()) return@Screen FirstUse(stringResource(R.string.w_firstUse_bills_title), stringResource(R.string.w_bills_empty),
+            listOf(R.string.w_firstUse_bills_starters_0_name, R.string.w_firstUse_bills_starters_1_name, R.string.w_firstUse_bills_starters_2_name, R.string.w_firstUse_bills_starters_3_name).map { n -> Starter(stringResource(n)) { add(context.getString(n)) } }
+                + Starter(stringResource(R.string.w_firstUse_bills_starters_4_name)) { add(context.getString(R.string.w_firstUse_bills_starters_4_name), "subscription") },
+            stringResource(R.string.w_bills_addFirst) to { add() }) { BillsSample(today, currency) }
         Card {
             Facts(m(sum(now.filter { !it.paid(today) })) to stringResource(R.string.w_bills_remaining), m(sum(now.filter { it.paid(today) })) to stringResource(R.string.w_bills_paidMonth), hue = true)
             Spacer(Modifier.height(16.dp))
@@ -141,12 +146,15 @@ fun payBill(ui: Ui, context: android.content.Context, due: Due, paid: Boolean) {
     var tried by remember { mutableStateOf(false) }
     var sure by remember { mutableStateOf(false) }
     val value = parseAmount(amount)
+    // begun from a suggestion: its name is there, only the amount is left to type
+    val amountField = remember { FocusRequester() }
+    if (!known && !first.str("name").isNullOrEmpty()) LaunchedEffect(Unit) { amountField.requestFocus() }
     // changing an amount must not turn a short month's date into the day all others follow
     val anchor = if (known && b.str("cycle") == first.str("cycle") && next == shownFirst) first.str("anchor")!! else next
     Sheet(onClose, stringResource(if (known) R.string.w_bills_editBill else R.string.w_bills_addBill)) {
         Segments(listOf("bill" to stringResource(R.string.w_bills_kinds_bill), "subscription" to stringResource(R.string.w_bills_kinds_subscription)), b.str("kind") ?: "bill", { b = b.with("kind" to it) })
         Field(b.str("name").orEmpty(), { b = b.with("name" to it) }, stringResource(R.string.w_bills_name), error = tried && b.str("name").isNullOrBlank())
-        Field(amount, { amount = it }, stringResource(R.string.w_bills_amount, currency), type = KeyboardType.Decimal, error = tried && value == null)
+        Field(amount, { amount = it }, stringResource(R.string.w_bills_amount, currency), Modifier.focusRequester(amountField), type = KeyboardType.Decimal, error = tried && value == null)
         if (tried && value == null) Small(stringResource(R.string.w_bills_invalidAmount), color = ink.negative)
         Picker(stringResource(R.string.w_bills_cycle), CYCLES.map { it to stringResource(cycleName(it)) }, b.str("cycle") ?: "monthly", { b = b.with("cycle" to it) })
         DateField(stringResource(R.string.w_bills_nextDue), next, { if (it != null) next = it }, clear = false)
@@ -190,14 +198,15 @@ fun payBill(ui: Ui, context: android.content.Context, due: Due, paid: Boolean) {
     fun blank() = obj("id" to uid(), "name" to "", "steps" to listOf(obj("id" to uid(), "text" to "")))
     all.find { it.id == running && it.rows("steps").isNotEmpty() }?.let { r -> return RoutineRun(ui, r, { running = null }) { ui.repo.edit("routines") { completeRoutine(it, r.id, today) } } }
     Screen(ui, stringResource(R.string.w_routines_title), if (due.isEmpty()) null else stringResource(R.string.w_routines_todayProgress, due.count { routineDone(doc, it.id, today) }, due.size), actions = { Tool(Icons.Plus, stringResource(R.string.w_routines_newRoutine), { editing = blank() }) }) {
-        if (all.isEmpty()) return@Screen Card {
-            Empty(stringResource(R.string.w_routines_empty), stringResource(R.string.w_routines_scratch)) { editing = blank() }
+        if (all.isEmpty()) {
             val starters = listOf(
                 R.string.w_routines_templates_0_name to listOf(R.string.w_routines_templates_0_steps_0_text to 2, R.string.w_routines_templates_0_steps_1_text to 5, R.string.w_routines_templates_0_steps_2_text to 3),
                 R.string.w_routines_templates_1_name to listOf(R.string.w_routines_templates_1_steps_0_text to 2, R.string.w_routines_templates_1_steps_1_text to 3, R.string.w_routines_templates_1_steps_2_text to null),
                 R.string.w_routines_templates_2_name to listOf(R.string.w_routines_templates_2_steps_0_text to 10, R.string.w_routines_templates_2_steps_1_text to 10, R.string.w_routines_templates_2_steps_2_text to 10),
             )
-            starters.forEach { (n, steps) -> Line(stringResource(n), pluralStringResource(R.plurals.w_routines_stepCount, steps.size, steps.size), onClick = { editing = obj("id" to uid(), "name" to context.getString(n), "steps" to steps.map { (t, m) -> obj("id" to uid(), "text" to context.getString(t), "minutes" to m) }) }) }
+            return@Screen FirstUse(stringResource(R.string.w_firstUse_routines_title), stringResource(R.string.w_routines_empty),
+                starters.map { (n, steps) -> Starter(stringResource(n), steps.map { context.getString(it.first) }.joinToString(" · ")) { editing = obj("id" to uid(), "name" to context.getString(n), "steps" to steps.map { (t, m) -> obj("id" to uid(), "text" to context.getString(t), "minutes" to m) }) } },
+                stringResource(R.string.w_routines_scratch) to { editing = blank() }) { RoutineSample() }
         }
         if (due.isNotEmpty()) Card(title = stringResource(R.string.w_routines_todayTitle)) {
             val next = due.find { !routineDone(doc, it.id, today) && !late(it) }?.id
@@ -365,12 +374,9 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
     }
     val haptics = LocalHapticFeedback.current
     Screen(ui, stringResource(R.string.w_values_title), rangeText(context, days[0], days[6]), actions = { Stepper2(stringResource(R.string.w_prevWeek), stringResource(R.string.w_nextWeek), { to(-1) }, { to(1) }) }, swipe = { to(-1) } to { to(1) }) {
-        if (values.isEmpty()) Card {
-            Muted(stringResource(R.string.w_values_empty), Modifier.padding(bottom = 12.dp))
-            Primary(stringResource(R.string.w_values_useStarters), { add(STARTERS.map { context.getString(it) }) }, Modifier.fillMaxWidth())
-            Secondary(stringResource(R.string.w_values_useFranklin), { add(FRANKLIN.map { context.getString(it) }) }, Modifier.fillMaxWidth().padding(top = 8.dp))
-            Adder(stringResource(R.string.w_values_placeholder)) { add(listOf(it)) }
-        }
+        if (values.isEmpty()) FirstUse(stringResource(R.string.w_firstUse_values_title), stringResource(R.string.w_values_empty),
+            listOf(R.string.w_values_useStarters to STARTERS, R.string.w_values_useFranklin to FRANKLIN).map { (n, names) -> names.map { context.getString(it) }.let { l -> Starter(stringResource(n), l.joinToString(" · ")) { add(l) } } },
+            more = { Rule(); Adder(stringResource(R.string.w_values_placeholder)) { add(listOf(it)) } }) { ValuesSample(ui) }
         val focus = valueOfWeek(ui.settings, week, ui.weekStart, ui.thisWeek)
         if (focus != null) Card {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -512,6 +518,9 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
             DateField(stringResource(R.string.w_timeReport_from), from, { if (it != null) from = it }, Modifier.weight(1f), clear = false)
             DateField(stringResource(R.string.w_timeReport_to), to, { if (it != null) to = it }, Modifier.weight(1f), clear = false)
         }
+        // a period without blocks is one line for someone who plans; the first-use page is for someone who has not begun
+        if (r.total == 0 && r.focus == 0 && ui.planner.docs.none { (key, e) -> key.startsWith("day:") && e.value?.rows("columns").orEmpty().any { it.rows("blocks").isNotEmpty() } })
+            return@Screen FirstUse(stringResource(R.string.w_firstUse_time_title), stringResource(R.string.w_firstUse_time_text), action = stringResource(R.string.w_firstUse_time_plan) to { ui.go("day/$today") }) { TimeSample(ui) }
         if (r.total == 0 && r.focus == 0) return@Screen Card { Empty(stringResource(R.string.w_timeReport_empty), stringResource(R.string.today)) { ui.go("day/$today") } }
         Card {
             Facts(duration(context, r.total) to stringResource(R.string.w_timeReport_total), duration(context, r.focus) to stringResource(R.string.w_timeReport_focus), hue = true)

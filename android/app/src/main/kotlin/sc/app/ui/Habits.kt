@@ -76,9 +76,14 @@ private fun changeHabit(ui: Ui, id: String, change: (JsonObject) -> JsonObject) 
         Tool(Icons.Plus, stringResource(R.string.w_addHabit), { adding = blank() })
         if (all.isNotEmpty()) Menu(stringResource(R.string.w_habitB_exportMore), listOf(stringResource(R.string.w_habitB_exportTitle) to { exporting = true }))
     }) {
-        if (habits.isEmpty()) Card {
-            Empty(stringResource(R.string.w_habitBegin), stringResource(R.string.w_addHabit)) { adding = blank() }
-            listOf(R.string.w_habitSuggestions_0, R.string.w_habitSuggestions_1, R.string.w_habitSuggestions_2).forEach { n -> Line(stringResource(n), icon = Icons.Plus, onClick = { adding = blank(context.getString(n)) }, end = {}) }
+        if (habits.isEmpty()) {
+            val water = stringResource(R.string.w_habitB_starterAmount_name)
+            val unit = stringResource(R.string.w_habitB_starterAmount_unit)
+            val target = stringResource(R.string.w_habitB_starterAmount_target)
+            FirstUse(stringResource(R.string.w_habitBegin),
+                starters = listOf(R.string.w_habitSuggestions_0, R.string.w_habitSuggestions_1, R.string.w_habitSuggestions_2).map { n -> Starter(stringResource(n)) { adding = blank(context.getString(n)) } }
+                    + Starter(water, "$target $unit") { adding = blank(water).with("kind" to "number", "unit" to unit, "target" to target.toInt()) },
+                action = stringResource(R.string.w_addHabit) to { adding = blank() }) { HabitsSample(ui) }
         } else {
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
