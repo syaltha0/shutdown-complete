@@ -88,7 +88,7 @@
     <string name="start_focus">Odaklanmaya başla</string>
     <string name="pause">Duraklat</string>
     <string name="paused">Duraklatıldı</string>
-    <string name="paused_at">%1$s üzerinde duraklatıldı</string>
+    <string name="paused_at">Duraklatıldı · %1$s</string>
     <string name="resume">Sürdür</string>
     <string name="finish">Bitir</string>
     <string name="end_break">Molayı bitir</string>
@@ -156,11 +156,11 @@
 
     <string name="channel_timer">Çalışan zamanlayıcı</string>
     <string name="channel_ended">Oturum ve mola bitişi</string>
-    <string name="due_at">Bitiş: %1$s</string>
-    <string name="remind_morning">Gününü planla</string>
-    <string name="remind_morning_text">Önündeki saatlere bir amaç ver.</string>
-    <string name="remind_evening">Günü kapatma vakti</string>
-    <string name="remind_evening_text">Ritüeli tamamla ve günü kapat.</string>
+    <string name="due_at">Teslim %1$s</string>
+    <string name="remind_morning">Bugünün planı</string>
+    <string name="remind_morning_text">İlk bloğunu ekleyerek güne başla.</string>
+    <string name="remind_evening">Günü kapatma zamanı</string>
+    <string name="remind_evening_text">Gününü gözden geçir ve kapanışı tamamla.</string>
 
     <string name="widget_name">Bugünün planı</string>
     <string name="widget_about">Sıradaki bloklar ve bugünün görevleri</string>
@@ -261,4 +261,11 @@
     <plurals name="blocks_n"><item quantity="one">%1$d blok</item><item quantity="other">%1$d blok</item></plurals>
     <plurals name="tasks_today"><item quantity="one">bugün %1$d görev</item><item quantity="other">bugün %1$d görev</item></plurals>
     <plurals name="tasks_left"><item quantity="one">%1$d açık görev</item><item quantity="other">%1$d açık görev</item></plurals>
+    <string name="notice_test">Deneme bildirimi</string>
+    <string name="notice_test_body">Ayarları açmak için dokun.</string>
+    <string name="notice_break">Mola zamanı</string>
+    <string name="notice_bill">Bugün ödenecek</string>
+    <string name="notice_more">+%1$d daha</string>
+    <plurals name="notice_bills"><item quantity="one">Bugün %1$d fatura ödenecek</item><item quantity="other">Bugün %1$d fatura ödenecek</item></plurals>
+    <plurals name="notice_steps"><item quantity="one">%1$d adım</item><item quantity="other">%1$d adım</item></plurals>
 </resources>
