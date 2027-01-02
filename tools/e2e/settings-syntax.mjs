@@ -6,6 +6,7 @@ import { demoAccount } from '../lib/demo.mjs';
 const srv = await startServer(), browser = await launch();
 try {
   const api = await demoAccount(client(srv.url), {lang:'en', history:0});
+  await api.put('inbox', { items: [{ id: 'first', text: 'First task', done: false, created: '2026-01-01T09:00:00.000Z' }] }); // the list's tools come with the first task
   const ctx = await browser.newContext({viewport:{width:390,height:844}});
   await ctx.addCookies([{name:'sc_session',value:api.cookie.split('=')[1],url:srv.url}]);
   const p = await ctx.newPage();

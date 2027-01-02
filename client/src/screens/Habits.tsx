@@ -446,7 +446,7 @@ return <button key={d} data-weekend={[0,6].includes(new Date(d+'T12:00:00').getD
       {docs && <MenuButton className="hv-page-menu" label={T.habitB.export} title={T.habitB.exportMore} items={[{key:'export',label:T.habitB.export + '…',onSelect:() => {remember(); setExporting({from:shift(t,-364),to:t,archived:false});}}]} />}</div>
       {view === 'month' && <div className="stepper"><a className="btn icon" href={`/habits/${addMonths(id,-1)}?view=month`} onClick={onLinkClick} aria-label={T.prevMonth}><IconLeft /></a><a className="btn" href={`/habits/${monthOf(t)}?view=month`} onClick={onLinkClick}>{monthTitle(id)}</a><a className="btn icon" href={`/habits/${addMonths(id,1)}?view=month`} onClick={onLinkClick} aria-label={T.nextMonth}><IconRight /></a></div>}
     </div>
-    {view === 'chain' ? <>
+    {view === 'chain' && habits.length > 0 ? <>
     {addRow && <div className="hgrid hv-add-grid">{addRow}</div>}
     <HabitChain habits={habits} chosen={settings.views?.habits?.chain} onChoose={chain => update(s => setPageView(s, 'habits', { chain }))} style={settings.views?.habits?.chainStyle ?? 'calendar'} onStyle={chainStyle => update(s => setPageView(s, 'habits', { chainStyle }))} today={t} history={history} getRecent={docs ? get : null} editableFrom={history[0]} weekStart={settings.weekStart}
       current={h => stats(h, history).streak} units={units} onDay={(h, d) => mark(h, d, x => cycleHabit(h, x))} onEdit={editDay}

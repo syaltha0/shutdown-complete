@@ -373,7 +373,7 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
         ui.undo(context.getString(R.string.w_values_focusNow, v.str("name"))) { ui.repo.edit("settings") { it.with("valueWeeks" to was) } }
     }
     val haptics = LocalHapticFeedback.current
-    Screen(ui, stringResource(R.string.w_values_title), rangeText(context, days[0], days[6]), bones = Bones.Rows, needs = "day:${weeks[0][0]}|day:${days[6]}", actions = { Stepper2(stringResource(R.string.w_prevWeek), stringResource(R.string.w_nextWeek), { to(-1) }, { to(1) }) }, swipe = { to(-1) } to { to(1) }) {
+    Screen(ui, stringResource(R.string.w_values_title), if (values.isEmpty()) null else rangeText(context, days[0], days[6]), bones = Bones.Rows, needs = "day:${weeks[0][0]}|day:${days[6]}", actions = { if (values.isNotEmpty()) Stepper2(stringResource(R.string.w_prevWeek), stringResource(R.string.w_nextWeek), { to(-1) }, { to(1) }) }, swipe = { to(-1) } to { to(1) }) {
         if (values.isEmpty()) FirstUse(stringResource(R.string.w_firstUse_values_title), stringResource(R.string.w_values_empty),
             listOf(R.string.w_values_useStarters to STARTERS, R.string.w_values_useFranklin to FRANKLIN).map { (n, names) -> names.map { context.getString(it) }.let { l -> Starter(stringResource(n), l.joinToString(" · ")) { add(l) } } },
             more = { Rule(); Adder(stringResource(R.string.w_values_placeholder)) { add(listOf(it)) } }) { ValuesSample(ui) }
@@ -507,20 +507,20 @@ internal fun noteOf(context: android.content.Context, v: JsonObject): String =
     val r = remember(ui.planner.docs, a, z, now) { report(days.mapNotNull { d -> ui.planner.doc("day:$d")?.let { d to it } }, today, now) }
     var project by rememberSaveable(a, z) { mutableStateOf<String?>(null) }
     val none = stringResource(R.string.w_timeReport_noProject)
-    Screen(ui, stringResource(R.string.w_timeReport_title), rangeText(context, a, z), bones = Bones.Chart, needs = "day:$a|day:$z", actions = {
+    // a period without blocks is one line for someone who plans; the first-use page is for someone who has not begun
+    val first = r.total == 0 && r.focus == 0 && ui.planner.docs.none { (key, e) -> key.startsWith("day:") && e.value?.rows("columns").orEmpty().any { it.rows("blocks").isNotEmpty() } }
+    Screen(ui, stringResource(R.string.w_timeReport_title), if (first) null else rangeText(context, a, z), bones = Bones.Chart, needs = "day:$a|day:$z", actions = {
         if (r.rows.isNotEmpty()) Share(ui, stringResource(R.string.w_timeReport_export), "time-report-$a-$z.csv", "text/csv") {
             csv(listOf(listOf(R.string.w_timeReport_csvColumns_0, R.string.w_timeReport_csvColumns_1, R.string.w_timeReport_csvColumns_2, R.string.w_timeReport_csvColumns_3, R.string.w_timeReport_csvColumns_4, R.string.w_timeReport_csvColumns_5, R.string.w_timeReport_csvColumns_6, R.string.w_timeReport_csvColumns_7, R.string.w_timeReport_csvColumns_8).map { context.getString(it) }) +
                 r.rows.map { x -> listOf(x.date, timeOf(x.block.start), timeOf(x.block.start + x.minutes), x.minutes, "%.2f".format(java.util.Locale.ROOT, x.minutes / 60.0), context.getString(kindName(x.block.str("kind"))), x.block.str("subject").orEmpty().ifBlank { none }, x.block.str("label"), x.focus) })
         }
     }) {
+        if (first) return@Screen FirstUse(stringResource(R.string.w_firstUse_time_title), stringResource(R.string.w_firstUse_time_text), action = stringResource(R.string.w_firstUse_time_plan) to { ui.go("day/$today") }) { TimeSample(ui) }
         ChipRow(Modifier.padding(bottom = 12.dp)) { listOf("thisWeek" to R.string.w_timeReport_thisWeek, "lastWeek" to R.string.w_timeReport_lastWeek, "thisMonth" to R.string.w_timeReport_thisMonth, "lastMonth" to R.string.w_timeReport_lastMonth, "custom" to R.string.w_timeReport_custom).forEach { (id, n) -> Choice(stringResource(n), period == id) { period = id } } }
         if (period == "custom") Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             DateField(stringResource(R.string.w_timeReport_from), from, { if (it != null) from = it }, Modifier.weight(1f), clear = false)
             DateField(stringResource(R.string.w_timeReport_to), to, { if (it != null) to = it }, Modifier.weight(1f), clear = false)
         }
-        // a period without blocks is one line for someone who plans; the first-use page is for someone who has not begun
-        if (r.total == 0 && r.focus == 0 && ui.planner.docs.none { (key, e) -> key.startsWith("day:") && e.value?.rows("columns").orEmpty().any { it.rows("blocks").isNotEmpty() } })
-            return@Screen FirstUse(stringResource(R.string.w_firstUse_time_title), stringResource(R.string.w_firstUse_time_text), action = stringResource(R.string.w_firstUse_time_plan) to { ui.go("day/$today") }) { TimeSample(ui) }
         if (r.total == 0 && r.focus == 0) return@Screen Card { Empty(stringResource(R.string.w_timeReport_empty), stringResource(R.string.today)) { ui.go("day/$today") } }
         Card {
             Facts(duration(context, r.total) to stringResource(R.string.w_timeReport_total), duration(context, r.focus) to stringResource(R.string.w_timeReport_focus), hue = true)

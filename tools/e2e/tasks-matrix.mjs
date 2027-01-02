@@ -146,6 +146,7 @@ try {
   check('Switching back to List also survives reload', await listButton.getAttribute('aria-pressed') === 'true');
 
   const trApi = await demoAccount(client(srv.url), { lang: 'tr' });
+  await trApi.put('inbox', { items: [{ id: 'first', text: 'İlk görev', done: false, created: '2026-01-01T09:00:00.000Z' }] }); // the list's tools come with the first task
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
   await phone.addCookies([{ name: 'sc_session', value: trApi.cookie.split('=')[1], url: srv.url }]);
   const trPage = await phone.newPage();

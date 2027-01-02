@@ -2,13 +2,15 @@
    use on the right, together as tall as the room the screen has. */
 .panel.first-use { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); min-width: 0; padding: 0; overflow: hidden; container: first-use / inline-size; }
 .fu-begin { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 40px clamp(20px, 3.5vw, 56px); }
+.fu-begin > * { box-sizing: border-box; width: 100%; max-width: 600px; margin-inline: auto !important; }
 .fu-begin > h2 { margin: 0; font-size: 28px; font-weight: 500; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
-.fu-begin > p { max-width: 52ch; margin: 10px 0 0; color: var(--muted); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+.fu-begin > p { margin: 10px 0 0; color: var(--muted); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
 .fu-starters { margin: 24px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
 /* the whole row is the button's: its ::after covers the row, so the detail is clickable but not part of its name */
 .fu-starters li { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; column-gap: 12px; min-height: 52px; padding-block: 8px; border-bottom: 1px solid var(--border); }
 .fu-starters svg { width: 18px; height: 18px; color: var(--muted); transition: color var(--t-hover) var(--ease-out); }
 .fu-starters button { min-height: 24px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 500; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.first-use .fu-starters button { min-width: 0; min-height: 0; }
 .fu-starters button::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-chip); }
 .fu-starters button:focus-visible { outline: none; }
 .fu-starters button:focus-visible::after { outline: 2px solid var(--text); outline-offset: -2px; }
@@ -89,7 +91,7 @@
 .fu-columns i { flex: 0 1 auto; width: 100%; border-radius: 4px 4px 0 0; background: var(--chart-1); transform-origin: bottom; }
 .fu-columns small { flex: none; }
 
-.fu-day { position: relative; display: flex; flex-direction: column; gap: 4px; height: 360px; }
+.fu-day { position: relative; display: flex; flex-direction: column; gap: 4px; height: clamp(250px, 40dvh, 360px); }
 .fu-day li:not(.fu-now) { display: flex; flex-basis: 0; gap: 12px; padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; line-height: 1.3; transform-origin: top; }
 .fu-day li > .num { flex: 0 0 44px; color: var(--muted); font-size: 14px; }
 .fu-day li[data-kind="deep"] { border-color: var(--raised); border-left: 3px solid var(--text); background: var(--raised); }
@@ -112,6 +114,7 @@
 /* a wide page shows the example larger */
 @container fu-sample (width > 640px) { .fu-stack { zoom: 1.2; } }
 @container fu-sample (width > 860px) { .fu-stack { zoom: 1.35; } }
+@container fu-sample (width > 1100px) { .fu-stack { zoom: 1.5; } }
 
 @container fu-sample (width < 500px) {
   /* room for two lists: the card under way, and where it goes; a template has its cards in the first */
@@ -159,6 +162,9 @@
 @media screen and (width > 860px) {
   .canvas:has(> .first-use, > * > .first-use, .tr-report > .first-use) { display: flex; flex-direction: column; min-height: 100dvh; }
   .canvas > :has(> .first-use) { display: flex; flex: 1; flex-direction: column; }
+  /* one width and one place for the title, whichever page it is */
+  .canvas > :is(.bills-page, .routines-screen, .values-screen, .tpl-page, .time-report):has(.first-use) { width: 100%; max-width: none; }
+  .canvas:has(> .first-use, > * > .first-use, .tr-report > .first-use) .title-row { align-items: center; }
   .time-report:has(.first-use), .tr-report:has(> .first-use), :is(.tk-rows, .hv-rows):has(> .first-use) { display: flex; flex: 1; flex-direction: column; }
   .first-use { flex: 1 0 auto; }
 }

@@ -97,8 +97,11 @@ private val SORT = mapOf("due" to R.string.w_tkSorts_due, "priority" to R.string
     LaunchedEffect(Unit) { val old = iso(System.currentTimeMillis() - 30L * 86_400_000); if (doc.rows("trash").any { it.str("deletedAt").orEmpty() < old }) ui.repo.edit("inbox") { b -> b.with("trash" to b.rows("trash").filter { it.str("deletedAt").orEmpty() >= old }) } }
     val waiting = items.filter { isActive(it) && it.str("list") == null && it.str("due") == null && it.str("start") == null && !it.flag("waiting") && it.child("repeat") == null }
 
-    Screen(ui, name, if (view == "completed" || view == "trash") null else stringResource(R.string.open_n, items.count { inside(it) && isOpen(it) }), bones = Bones.Rows, actions = {
-        Tool(Icons.Search, stringResource(R.string.w_tkSearch), { searching = !searching; if (!searching) { query = ""; limit = null } })
+    // nothing has ever been written down: the ways to begin, without the lists and views there is nothing in
+    val first = items.isEmpty() && doc.rows("trash").isEmpty() && view != "completed" && !matrix && query.isBlank() && limit == null && picked == null && view == "all" && lists.size == 1 && filters.isEmpty()
+
+    Screen(ui, if (first) stringResource(R.string.w_tkTitle) else name, if (first) null else if (view == "completed" || view == "trash") null else stringResource(R.string.open_n, items.count { inside(it) && isOpen(it) }), bones = Bones.Rows, actions = {
+        if (!first || searching) Tool(Icons.Search, stringResource(R.string.w_tkSearch), { searching = !searching; if (!searching) { query = ""; limit = null } })
         Menu(stringResource(R.string.w_tkTools), listOfNotNull(
             stringResource(if (matrix) R.string.w_tkLayout_list else R.string.w_tkLayout_matrix) to { matrix = !matrix; Look.keep("tasks", if (matrix) "matrix" else "list") },
             stringResource(R.string.w_tkSortLabel) to { sheet = "sort" },
@@ -113,10 +116,10 @@ private val SORT = mapOf("due" to R.string.w_tkSorts_due, "priority" to R.string
         ), tint = ink.text)
     }) {
         // the ways to look at the tasks, then the lists, tags and saved filters
-        ChipRow(Modifier.padding(bottom = 4.dp)) {
+        if (!first) ChipRow(Modifier.padding(bottom = 4.dp)) {
             VIEWS.forEach { (id, n) -> val c = items.count { inView(it, id, items, today) }; if (id !in setOf("waiting", "blocked", "current") || c > 0 || view == id) Choice(stringResource(n) + if (id == "today" && c > 0) "  $c" else "", view == id) { wanted = id } }
         }
-        ChipRow(Modifier.padding(bottom = 12.dp)) {
+        if (!first) ChipRow(Modifier.padding(bottom = 12.dp)) {
             lists.forEach { l -> Choice(l.str("name").orEmpty() + items.count { !it.flag("done") && listIdOf(it) == l.id }.let { if (it > 0) "  $it" else "" }, view == l.id) { wanted = l.id } }
             tags.forEach { g -> Choice("@$g", view == "tag:$g") { wanted = "tag:$g" } }
             filters.forEach { f -> Choice("⌕ ${f.str("name")}", view == f.id) { wanted = f.id } }
@@ -130,7 +133,7 @@ private val SORT = mapOf("due" to R.string.w_tkSorts_due, "priority" to R.string
         if (view == "inbox" && waiting.size > 1 && picked == null) Quiet(stringResource(R.string.w_triage_start, waiting.size), { sheet = "triage" })
         Spacer(Modifier.height(12.dp))
         val row: @Composable (JsonObject) -> Unit = { t -> ListedRow(ui, t, named = list == null, picked = picked?.let { t.id in it }, onPick = { picked = picked.orEmpty().let { if (t.id in it) it - t.id else it + t.id } }) }
-        if (items.isEmpty() && doc.rows("trash").isEmpty() && view != "completed" && !matrix && query.isBlank() && limit == null && picked == null) return@Screen FirstUse(
+        if (first) return@Screen FirstUse(
             stringResource(R.string.w_firstUse_tasks_title), stringResource(R.string.w_firstUse_tasks_hint),
             listOf(R.string.w_firstUse_tasks_starters_0_0 to R.string.w_firstUse_tasks_starters_0_1, R.string.w_firstUse_tasks_starters_1_0 to R.string.w_firstUse_tasks_starters_1_1, R.string.w_firstUse_tasks_starters_2_0 to R.string.w_firstUse_tasks_starters_2_1)
                 .map { (line, about) -> Starter(stringResource(line), stringResource(about)) { example = context.getString(line) to (example?.second ?: 0) + 1 } }) { TasksSample(today) }

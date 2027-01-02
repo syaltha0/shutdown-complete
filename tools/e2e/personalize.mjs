@@ -284,6 +284,8 @@ try {
   await has('.focus-history', false);
   assert.equal((await page.getByRole('timer').innerText()).trim(), '00:00');
   await visit('/habits', '.hv-layout-list.hv-view-month');
+  // the order of projects comes with the first one
+  await api.put('boards', { projects: [{ id: 'first', name: 'First project', boards: [], created: '2026-01-01' }] });
   await visit('/boards', '.kb-sort select');
   assert.equal(await page.locator('.kb-sort select').inputValue(), 'name');
   await visit('/habits', '.hv-layout-list.hv-view-month');
