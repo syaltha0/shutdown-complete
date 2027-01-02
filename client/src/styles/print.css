@@ -62,3 +62,7 @@
   .day-screen .block.current { border-left-color: var(--text) !important; }
   .day-screen :is(.inbox-pull, .from-lists, .plan-guide, .title-actions) { display: none !important; }
 }
+@media print {
+  .month-tabs, .month-picker { display: none !important; }
+  .month-layout .month-cal { grid-column: 1 / -1 !important; }
+}

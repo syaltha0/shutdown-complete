@@ -3,6 +3,9 @@ import { s } from '../plural';
 
 export const month = {
   // month
+  monthLayout: {
+    label: 'Month layout', side: 'Side panel', bottom: 'Bottom strip', weeks: 'Week plan', focus: 'Weekly focus', plan: 'Plan week', details: 'Dates and notes', dates: 'Dates'
+  },
   monthFinding: (goalsDone: number, goals: number, shutdowns: number, deep: string) =>
     [goals ? `${goalsDone} of ${goals} goals done` : '', `${shutdowns} ${s(shutdowns, 'shutdown', 'shutdowns')}`, `${deep} of deep focus`].filter(Boolean).join(' · '),
   mustDeliverMonth: 'What this month is for',

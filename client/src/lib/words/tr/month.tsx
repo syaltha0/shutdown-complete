@@ -2,6 +2,9 @@
 import type { month as EnglishArea } from '../en/month';
 
 export const month: typeof EnglishArea = {
+  monthLayout: {
+    label: 'Ay düzeni', side: 'Yan panel', bottom: 'Alt şerit', weeks: 'Hafta planı', focus: 'Haftanın odağı', plan: 'Haftayı planla', details: 'Tarihler ve notlar', dates: 'Tarihler'
+  },
   monthFinding: (goalsDone, goals, shutdowns, deep) =>
     [goals ? `${goalsDone}/${goals} hedef tamam` : '', `${shutdowns} kapanış`, `${deep} derin odak`].filter(Boolean).join(' · '),
   mustDeliverMonth: 'Bu ayın amacı',

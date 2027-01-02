@@ -261,7 +261,7 @@ try {
   await open('personalize-pages');
   for (const [id, checked] of Object.entries(switches)) await row(id).getByRole('switch').setChecked(checked);
   for (const [id, choice] of [
-    ['s-view-tasks-start', 'Inbox'], ['s-view-tasks-sort', 'Title'], ['s-view-focus-mode', 'Flowtime'],
+    ['s-view-month-layout', 'Bottom strip'], ['s-view-tasks-start', 'Inbox'], ['s-view-tasks-sort', 'Title'], ['s-view-focus-mode', 'Flowtime'],
     ['s-view-habits-layout', 'List'], ['s-view-habits-period', 'Month'], ['s-view-projects-sort', 'Name'],
   ]) await press(id, choice);
   await saveSettings(page);
@@ -274,6 +274,7 @@ try {
   await has('#qg-h', false);
   await visit(monthPath, '#plan-goals');
   await has('#m-notes', false);
+  assert.equal(await page.locator('.month-picker').inputValue(), 'bottom');
   await visit('/tasks', '.tk-main .tk-row');
   assert.equal(await page.locator('#tk-h').innerText(), 'Inbox');
   assert.deepEqual(await taskTitles(), ['Apple task', 'Zebra task', 'Finished task']);
@@ -317,7 +318,7 @@ try {
   console.log('PASS settings search opens the moved row');
 
   for (const [id, label] of [
-    ['day-notes', 'Day notes'], ['week-notes', 'Week notes'], ['month-notes', 'Month notes'],
+    ['day-notes', 'Day notes'], ['week-notes', 'Week notes'], ['month-notes', 'Month notes'], ['month-layout', 'Month layout'],
     ['tasks-start', 'Task starting view'], ['focus-history', 'Four-week focus chart'], ['habits-layout', 'Habit layout'],
   ]) {
     await page.goto(server.url + '/settings');

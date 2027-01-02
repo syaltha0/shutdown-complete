@@ -1159,7 +1159,7 @@
     <string name="w_personalize_pageViews_habitPeriod_0">Alışkanlık geçmişi aralığı</string>
     <string name="w_personalize_pageViews_habitPeriod_1">Alışkanlıklar sayfasını hafta ya da ay görünümünde aç.</string>
     <string name="w_personalize_pageViews_monthNotes_0">Ay notları</string>
-    <string name="w_personalize_pageViews_monthNotes_1">Not kartını aylık takvimin yanında göster.</string>
+    <string name="w_personalize_pageViews_monthNotes_1">Not kartını ay görünümünde göster.</string>
     <string name="w_personalize_pageViews_projectSort_0">Proje sırası</string>
     <string name="w_personalize_pageViews_projectSort_1">Panolar sayfasında projelerin hangi sırada görüneceğini seç.</string>
     <string name="w_personalize_pageViews_taskSortLabels_created">En yeni</string>

@@ -11,12 +11,12 @@ import {
 } from '../lib/dates';
 import { useT } from '../lib/i18n';
 import { amount } from '../lib/numbers';
-import { emptyMonth, featureOn, minutesOfKind, type DayDoc, type MonthDoc } from '../lib/model';
+import { emptyMonth, MONTH_LAYOUTS, setPageView, featureOn, minutesOfKind, type DayDoc, type MonthDoc } from '../lib/model';
 import { onLinkClick } from '../lib/router';
 import { useSwipeNav } from '../lib/swipe';
 import { useDoc, useRange } from '../lib/useDoc';
 import { PlanLists } from '../components/PlanLists';
-import { belowRange } from '../lib/links';
+import { belowRange, planItems, PLAN_LISTS, type PlanList } from '../lib/links';
 import { emptyInbox, type InboxDoc, type Item, type WeekDoc } from '../lib/model';
 import { eventUid, useCalendar } from '../lib/calendar';
 import { isActive } from '../lib/tasks';
@@ -34,6 +34,9 @@ export function Month({ id }: { id: string }) {
   const T = useT();
   const { settings, update: updateSettings } = useSettings();
   const { value: month, update, status, error, retry } = useDoc<MonthDoc>(`month:${id}`, emptyMonth);
+  const savedLayout = settings.views?.month?.layout;
+  const layout = savedLayout === 'weeks' || savedLayout === 'bottom' ? savedLayout : 'side';
+  const [openPanel, setOpenPanel] = useState<PlanList | 'details'>();
   const weeks = monthWeeks(id);
   const first = weekDays(weeks[0])[0], last = weekDays(weeks[weeks.length - 1])[6];
   const { docs } = useRange<DayDoc>(`day:${first}`, `day:${last}`);
@@ -75,6 +78,88 @@ export function Month({ id }: { id: string }) {
   const weekdayNames = weekDays(weeks[0]).map((d) => fmtDay(d, { weekday: 'short' }));
 
   const swipe = useSwipeNav(`/month/${addMonths(id, -1)}`, `/month/${addMonths(id, 1)}`);
+  const showNotes = settings.views?.month?.notes !== false;
+  const hasDates = kept.length > 0 || (featureOn(settings, 'exams') && exams.length > 0);
+  const panelLabels = {
+    goals: T.monthGoals, priorities: T.planLists.priorities, todos: T.planLists.todos,
+    details: hasDates ? (showNotes ? T.monthLayout.details : T.monthLayout.dates) : T.monthNotes,
+  };
+  const panels = (
+    <div key="panels" className="month-panels" id="month-panels" data-open={openPanel}>
+      <PlanLists collapsible={layout === 'side'} planKey={mkey} doc={month} below={weekDocs}
+        setItems={(list, items) => update((m) => ({ ...m, [list]: items }))}
+        goals={{ title: T.mustDeliverMonth, label: T.monthGoals, placeholder: T.addMonthGoal, aside: <MonthCarry id={id} />, line: (g, change) => {
+          const prog = progressFor(g);
+          return <>
+            {prog && (
+              <div className="goal-progress">
+                <span className="goal-progress-text">{T.goalProgress(prog.done, prog.total, prog.weekIndex, prog.totalWeeks)}</span>
+                <div className="goal-pace" role="img" aria-label={T.goalPaceLabel(prog.donePct, prog.elapsedPct)}>
+                  <i className="goal-pace-done" style={{ width: `${prog.donePct}%` }} />
+                  {prog.elapsedPct > 0 && <span className="goal-pace-elapsed" style={{ left: `${prog.elapsedPct}%` }} />}
+                </div>
+              </div>
+            )}
+            <div className="goal-row-notes">
+              <GoalIfThen value={g.ifThen} onSave={ifThen => change({ ifThen })} />
+              <GoalCheckpoints goal={g} progress={prog} change={change} />
+            </div>
+          </>;
+        } }} />
+      <div className="stack span-4 month-side">
+        {featureOn(settings, 'exams') && exams.length > 0 && (
+          <section className="panel" aria-labelledby="ex-h" data-anim>
+            <header><h2 id="ex-h">{T.exams}</h2></header>
+            <div className="date-list">
+              {exams.map((x) => {
+                const left = Math.round((parseISODate(x.date).getTime() - parseISODate(t).getTime()) / 86400000);
+                return (
+                  <div className="date-row exam-row" key={x.id}>
+                    <span className="num">{shortDate(x.date)}</span>
+                    <span><b style={{ fontWeight: 500 }}>{x.name}</b> <small className="muted num">· {T.examLeft(left)}</small></span>
+                    <span className="row-actions">
+                      <button type="button" className="card-link" onClick={() => setExamOpen({ exam: x })}>{T.examReplan}</button>
+                      <button type="button" className="btn ghost icon" aria-label={T.examRemove(x.name)}
+                        onClick={() => {
+                          updateSettings((s) => ({ ...s, exams: (s.exams ?? []).filter((y) => y.id !== x.id) }));
+                          void markExam(x, null);
+                          offerUndo(T.deleted(x.name), () => { updateSettings((s) => ({ ...s, exams: [...(s.exams ?? []), x] })); void markExam(null, x); });
+                        }}><IconX /></button>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* dates kept here before the calendar took them over: still on it, and removable */}
+        {kept.length > 0 && <section className="panel" aria-labelledby="md-h" data-anim>
+          <header><h2 id="md-h">{T.datesToRemember}</h2></header>
+          <div className="date-list" id="month-dates">
+            {kept.map((d) => (
+              <div className="date-row" key={d.id}>
+                <a className="num" href={`/day/${d.date}`} onClick={onLinkClick}>{shortDate(d.date)}</a>
+                <span>{d.text}</span>
+                <button type="button" className="btn ghost icon" aria-label={T.remove(d.text)} onClick={() => {
+                  const at = (month?.dates ?? []).findIndex((x) => x.id === d.id);
+                  update((m) => ({ ...m, dates: m.dates.filter((x) => x.id !== d.id) }));
+                  offerUndo(T.deleted(d.text || shortDate(d.date)), () => update((m) => ({ ...m, dates: insertAt(m.dates, at, d) })));
+                }}><IconX /></button>
+              </div>
+            ))}
+          </div>
+        </section>}
+
+        {showNotes && <section className="panel flush notes-card" aria-labelledby="mn-h" data-anim>
+          <header><h2 id="mn-h"><label htmlFor="m-notes">{T.monthNotes}</label></h2></header>
+          {month ? <ProseArea id="m-notes" className="input" rows={5} value={month.notes} placeholder={T.monthNotesPh}
+            onChange={(e) => update((m) => ({ ...m, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
+        </section>}
+      </div>
+    </div>
+  );
+
   return (
     <div className="swipe-area month-screen" ref={swipe}>
       <div className="title-row">
@@ -86,6 +171,16 @@ export function Month({ id }: { id: string }) {
           </p>
         </div>
         <div className="title-actions"><CalendarView view="month" date={`${id}-01`} />
+          <select className="btn month-picker" aria-label={T.monthLayout.label} title={T.monthLayout.label} value={layout}
+            onChange={e => {
+              const next = MONTH_LAYOUTS.find(value => value === e.currentTarget.value);
+              if (next) {
+                setOpenPanel(undefined);
+                updateSettings(s => setPageView(s, 'month', { layout: next }));
+              }
+            }}>
+            {MONTH_LAYOUTS.map(value => <option key={value} value={value}>{T.monthLayout[value]}</option>)}
+          </select>
           <SaveStamp status={status} />
           {id >= monthOf(t) && <a className={`btn${month && !month.plannedAt ? ' primary' : ''}`} href={`/plan/${id}`} onClick={onLinkClick}>{month?.plannedAt ? T.weekPlan.replan : T.planFlow.month.start}</a>}
           {featureOn(settings, 'exams') && <button type="button" className="btn" onClick={() => setExamOpen({ exam: null })}>{T.examPlan}</button>}
@@ -99,29 +194,21 @@ export function Month({ id }: { id: string }) {
       </div>
       <DocNotice status={status} error={error} retry={retry} />
 
-      <div className="grid month-layout">
-        <PlanLists planKey={mkey} doc={month} below={weekDocs}
-          setItems={(list, items) => update((m) => ({ ...m, [list]: items }))}
-          goals={{ title: T.mustDeliverMonth, label: T.monthGoals, placeholder: T.addMonthGoal, aside: <MonthCarry id={id} />, line: (g, change) => {
-            const prog = progressFor(g);
-            return <>
-              {prog && (
-                <div className="goal-progress">
-                  <span className="goal-progress-text">{T.goalProgress(prog.done, prog.total, prog.weekIndex, prog.totalWeeks)}</span>
-                  <div className="goal-pace" role="img" aria-label={T.goalPaceLabel(prog.donePct, prog.elapsedPct)}>
-                    <i className="goal-pace-done" style={{ width: `${prog.donePct}%` }} />
-                    {prog.elapsedPct > 0 && <span className="goal-pace-elapsed" style={{ left: `${prog.elapsedPct}%` }} />}
-                  </div>
-                </div>
-              )}
-              <div className="goal-row-notes">
-                <GoalIfThen value={g.ifThen} onSave={ifThen => change({ ifThen })} />
-                <GoalCheckpoints goal={g} progress={prog} change={change} />
-              </div>
-            </>;
-          } }} />
-
-        <section className="panel flush span-8 month-cal" aria-labelledby="cal-h" data-anim>
+      <div className="grid month-layout" data-layout={layout}>
+        {layout === 'weeks' && (
+          <div className="month-tabs">
+            {([...PLAN_LISTS, 'details'] as const).map(panel => {
+              if (panel === 'details' && !hasDates && !showNotes) return null;
+              const items = panel === 'details' ? [] : planItems(mkey, month, panel).filter(item => item.text.trim());
+              return <button type="button" className="btn" key={panel} aria-expanded={openPanel === panel}
+                aria-controls="month-panels" onClick={() => setOpenPanel(openPanel === panel ? undefined : panel)}>
+                {panelLabels[panel]}{items.length > 0 && <span className="num muted">{T.of(items.filter(item => item.done).length, items.length)}</span>}
+              </button>;
+            })}
+          </div>
+        )}
+        {layout === 'weeks' && panels}
+        <section key="calendar" className="panel flush span-8 month-cal" aria-labelledby="cal-h" data-anim>
           <header>
             <h2 id="cal-h">{T.monthCalendar}</h2>
             <div className="legend">
@@ -136,6 +223,7 @@ export function Month({ id }: { id: string }) {
             <div className="cal-row head" aria-hidden="true">
               <span className="wk" />
               {weekdayNames.map((n) => <span key={n}>{n}</span>)}
+              {layout === 'weeks' && <span className="month-focus-label">{T.monthLayout.focus}</span>}
             </div>
             {weeks.map((w) => (
               <div className={`cal-row${w === weekOf(t) ? ' cur' : ''}`} key={w}>
@@ -175,65 +263,29 @@ export function Month({ id }: { id: string }) {
                     </a>
                   );
                 })}
+                {layout === 'weeks' && <WeekFocus id={w} week={weekDocs?.get(`week:${w}`)} />}
               </div>
             ))}
           </div>
         </section>
-        <div className="stack span-4 month-side">
-          {featureOn(settings, 'exams') && exams.length > 0 && (
-            <section className="panel" aria-labelledby="ex-h" data-anim>
-              <header><h2 id="ex-h">{T.exams}</h2></header>
-              <div className="date-list">
-                {exams.map((x) => {
-                  const left = Math.round((parseISODate(x.date).getTime() - parseISODate(t).getTime()) / 86400000);
-                  return (
-                    <div className="date-row exam-row" key={x.id}>
-                      <span className="num">{shortDate(x.date)}</span>
-                      <span><b style={{ fontWeight: 500 }}>{x.name}</b> <small className="muted num">· {T.examLeft(left)}</small></span>
-                      <span className="row-actions">
-                        <button type="button" className="card-link" onClick={() => setExamOpen({ exam: x })}>{T.examReplan}</button>
-                        <button type="button" className="btn ghost icon" aria-label={T.examRemove(x.name)}
-                          onClick={() => {
-                            updateSettings((s) => ({ ...s, exams: (s.exams ?? []).filter((y) => y.id !== x.id) }));
-                            void markExam(x, null);
-                            offerUndo(T.deleted(x.name), () => { updateSettings((s) => ({ ...s, exams: [...(s.exams ?? []), x] })); void markExam(null, x); });
-                          }}><IconX /></button>
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* dates kept here before the calendar took them over: still on it, and removable */}
-          {kept.length > 0 && <section className="panel" aria-labelledby="md-h" data-anim>
-            <header><h2 id="md-h">{T.datesToRemember}</h2></header>
-            <div className="date-list" id="month-dates">
-              {kept.map((d) => (
-                <div className="date-row" key={d.id}>
-                  <a className="num" href={`/day/${d.date}`} onClick={onLinkClick}>{shortDate(d.date)}</a>
-                  <span>{d.text}</span>
-                  <button type="button" className="btn ghost icon" aria-label={T.remove(d.text)} onClick={() => {
-                    const at = (month?.dates ?? []).findIndex((x) => x.id === d.id);
-                    update((m) => ({ ...m, dates: m.dates.filter((x) => x.id !== d.id) }));
-                    offerUndo(T.deleted(d.text || shortDate(d.date)), () => update((m) => ({ ...m, dates: insertAt(m.dates, at, d) })));
-                  }}><IconX /></button>
-                </div>
-              ))}
-            </div>
-          </section>}
-
-          {settings.views?.month?.notes !== false && <section className="panel flush notes-card" aria-labelledby="mn-h" data-anim>
-            <header><h2 id="mn-h"><label htmlFor="m-notes">{T.monthNotes}</label></h2></header>
-            {month ? <ProseArea id="m-notes" className="input" rows={5} value={month.notes} placeholder={T.monthNotesPh}
-              onChange={(e) => update((m) => ({ ...m, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
-          </section>}
-        </div>
-
+        {layout !== 'weeks' && panels}
       </div>
       <div className="exception-anchor" style={{ position: 'fixed', left: offPop?.left ?? 0, top: offPop?.top ?? 0 }}><Pop triggerRef={exceptionTrigger} floating open={!!offPop} onClose={() => { setOffPop(undefined); }} title={offPop?.list || !selection ? T.dayOff.title : selection.from === selection.to ? shortDate(selection.from) : shortDate(selection.from) + ' - ' + shortDate(selection.to)} className="exception-pop"><ScheduleExceptions key={selection?.from + ':' + selection?.to + ':' + offPop?.list} settings={{ ...settings, exceptions: (settings.exceptions ?? []).filter(e => e.from <= `${id}-31` && e.to >= `${id}-01`) }} update={updateSettings} selection={offPop?.list ? undefined : selection} onClose={() => setOffPop(undefined)} /></Pop></div>
       <ExamPlanner open={!!examOpen} exam={examOpen?.exam ?? null} onClose={() => setExamOpen(null)} />
     </div>
+  );
+}
+
+function WeekFocus({ id, week }: { id: string; week?: WeekDoc }) {
+  const T = useT();
+  const items = planItems(`week:${id}`, week).filter(item => !item.cancelled && item.text.trim());
+  const open = items.filter(item => !item.done);
+  const shown = (open.length ? open : items).slice(0, 2);
+  return (
+    <a className="month-focus" href={`/week/${id}`} onClick={onLinkClick}>
+      <span className="muted">{T.weekN(weekNumber(id))}{items.length > 0 && ` · ${T.of(items.length - open.length, items.length)}`}</span>
+      {shown.length === 0 ? T.monthLayout.plan : shown.map(item =>
+        <span className={item.done ? 'completed' : undefined} key={item.id} title={item.text}>{item.text}</span>)}
+    </a>
   );
 }
