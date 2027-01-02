@@ -7,8 +7,24 @@ export function shift(date: string, n: number) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
-const weekday = (date: string) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
-const monday = (date: string) => shift(date, -weekday(date));
+
+// All habits share the same ISO weeks and calendar months. Keep only immutable
+// calendar dates here. Progress, targets and pauses always come from this render.
+const periods = new Map<string, readonly string[]>();
+function periodDays(date: string, monthly: boolean) {
+  const key = monthly ? date.slice(0, 7) : date;
+  const cached = periods.get(key);
+  if (cached) return cached;
+  const first = monthly ? key + '-01' : shift(date, -((new Date(date + 'T12:00:00Z').getUTCDay() + 6) % 7));
+  const length = monthly ? new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 0).getDate() : 7;
+  const days = Object.freeze(Array.from({ length }, (_, i) => shift(first, i)));
+  if (periods.size >= 800) periods.clear();
+  if (monthly) periods.set(key, days);
+  else for (const day of days) periods.set(day, days);
+  return days;
+}
+const monday = (date: string) => periodDays(date, false)[0];
+
 export function cycleHabit(h: MetricDef, doc: DayDoc): DayDoc {
   const state = habitState(h, doc);
   return { ...doc, metrics: { ...doc.metrics, [h.id]: state === 'empty' }, skippedHabits: [...(doc.skippedHabits ?? []).filter(id => id !== h.id), ...(state === 'done' ? [h.id] : [])] };
@@ -18,11 +34,9 @@ type Frequency = NonNullable<MetricDef['frequency']>;
 
 /** A quota applies to the entire period, including dates outside the displayed range.
  * Future opportunities still count toward the target, but only past skips reduce it. */
-function quotaStats(h: MetricDef, first: string, f: Frequency, get: ReadDay, today: string) {
-  const length = f.mode === 'monthly' ? new Date(Number(first.slice(0, 4)), Number(first.slice(5, 7)), 0).getDate() : 7;
-  let available = 0, done = 0, date = first;
-  for (let i = 0; i < length; i++) {
-    date = i ? shift(first, i) : first;
+function quotaStats(h: MetricDef, days: readonly string[], f: Frequency, get: ReadDay, today: string) {
+  let available = 0, done = 0;
+  for (const date of days) {
     if (!planned(h, date)) continue;
     if (h.ruleHistory?.length) {
       const effective = ruleAt(h, date).frequency;
@@ -33,32 +47,27 @@ function quotaStats(h: MetricDef, first: string, f: Frequency, get: ReadDay, tod
     if (state === 'done') done++;
   }
   const target = Math.min(Math.max(1, f.count ?? 1), available);
-  return { done: Math.min(done, target), target, last: date };
+  return { done: Math.min(done, target), target };
 }
 
-export function habitStats(h: MetricDef, dates: string[], get: ReadDay, today: string) {
+export function habitStats(h: MetricDef, dates: readonly string[], get: ReadDay, today: string) {
   const seen = new Set<string>();
   let done = 0, total = 0, streak = 0;
-  let weekStart = '', weekEnd = '';
   for (const date of dates) {
     if (date > today || !planned(h, date)) continue;
     const f = ruleAt(h, date).frequency;
     if (f?.mode === 'weekly' || f?.mode === 'monthly') {
-      if (f.mode === 'weekly' && (date < weekStart || date > weekEnd)) {
-        weekStart = monday(date);
-        weekEnd = shift(weekStart, 6);
-      }
-      const first = f.mode === 'weekly' ? weekStart : date.slice(0, 7) + '-01';
+      const days = periodDays(date, f.mode === 'monthly'), first = days[0];
       // A rule change can split a week or month into distinct quotas.
       const key = h.ruleHistory?.length ? `${first}:${JSON.stringify(f)}` : first;
       if (seen.has(key)) continue;
       seen.add(key);
-      const unit = quotaStats(h, first, f, get, today);
+      const unit = quotaStats(h, days, f, get, today);
       if (!unit.target) continue;
       total += unit.target;
       done += unit.done;
       if (unit.done >= unit.target) streak++;
-      else if (unit.last < today) streak = 0;
+      else if (days[days.length - 1] < today) streak = 0;
     } else {
       if (seen.has(date)) continue;
       seen.add(date);
@@ -81,10 +90,9 @@ export function habitHeatmap(h: MetricDef, get: (date: string) => DayDoc | null 
   const levels = new Map<string, number>();
   const levelFor = (date: string) => {
     if (h.frequency?.mode !== 'weekly') return 4;
-    const first = monday(date);
+    const dates = periodDays(date, false), first = dates[0];
     let level = levels.get(first);
     if (level === undefined) {
-      const dates = Array.from({length: 7}, (_, i) => shift(first, i));
       level = Math.max(1, Math.ceil(habitStats(h, dates, get, end).rate * 4));
       levels.set(first, level);
     }
@@ -107,11 +115,11 @@ export function habitLongest(h: MetricDef, dates: string[], get: (date: string) 
   const units = [...new Set(dates.filter(d => d <= today && planned(h, d)).map(d => monthly ? d.slice(0,7)+'-01' : weekly ? monday(d) : d))].sort();
   let longest = 0, run = 0;
   for (const date of units) {
-    const ds = weekly || monthly ? Array.from({length: monthly ? new Date(Number(date.slice(0,4)),Number(date.slice(5,7)),0).getDate() : 7}, (_, i) => shift(date, i)) : [date];
+    const ds = weekly || monthly ? periodDays(date, monthly) : [date];
     const s = habitStats(h, ds, get, today);
     if (!s.total) continue;
     if (s.done >= s.total) longest = Math.max(longest, ++run);
-    else if (weekly ? shift(date, 6) < today : date < today) run = 0;
+    else if ((weekly ? ds[6] : date) < today) run = 0;
   }
   return longest;
 }
@@ -142,10 +150,11 @@ export function habitMilestones(h: MetricDef, dates: string[], get: (date: strin
   for (const d of dates) {
     if (d > today || !planned(h, d) || habitState(h, get(d), d) !== 'done') continue;
     total++;
-    weeks.set(monday(d), (weeks.get(monday(d)) ?? 0) + 1);
+    const first = monday(d);
+    weeks.set(first, (weeks.get(first) ?? 0) + 1);
   }
-  const current = weeks.get(monday(today)) ?? 0;
-  const earlier = [...weeks].filter(([w]) => w !== monday(today)).map(([, n]) => n);
+  const first = monday(today), current = weeks.get(first) ?? 0;
+  const earlier = [...weeks].filter(([w]) => w !== first).map(([, n]) => n);
   return { total, bestWeek: current >= 2 && earlier.length > 0 && current >= Math.max(...earlier) };
 }
 
@@ -196,11 +205,10 @@ export type ChainDay = { date: string; state: 'done' | 'rest' | 'miss' | 'open' 
 export function habitChain(h: MetricDef, dates: string[], get: (date: string) => DayDoc | null | undefined, today: string): ChainDay[] {
   const mode = h.frequency?.mode, quota = mode === 'weekly' || mode === 'monthly', units = new Map<string, boolean>();
   const unitMet = (d: string) => {
-    const start = mode === 'monthly' ? d.slice(0, 7) + '-01' : monday(d);
+    const period = periodDays(d, mode === 'monthly'), start = period[0];
     if (!units.has(start)) {
-      const length = mode === 'monthly' ? new Date(Number(start.slice(0, 4)), Number(start.slice(5, 7)), 0).getDate() : 7;
-      const days = Array.from({ length }, (_, i) => shift(start, i)), s = habitStats(h, days, get, today);
-      units.set(start, days[length - 1] >= today || s.done >= s.total);
+      const s = habitStats(h, period, get, today);
+      units.set(start, period[period.length - 1] >= today || s.done >= s.total);
     }
     return units.get(start)!;
   };

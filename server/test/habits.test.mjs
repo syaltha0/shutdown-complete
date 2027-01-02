@@ -30,7 +30,7 @@ test('partial rates and weekly skips preserve completed quotas',()=>{
  assert.equal(habitStats(weekly,firstWeek,d=>doc(['02','04'].includes(d.slice(-2)),d.endsWith('03')),firstWeek.at(-1)).streak,1);
  assert.equal(habitStats(h,firstWeek,d=>doc(d.endsWith('02')),firstWeek.at(-1)).rate,1/7);
 });
-import { habitHeatmap, habitLongest } from '../../client/src/lib/habits.ts';
+import { habitHeatmap, habitLongest, habitChain } from '../../client/src/lib/habits.ts';
 
 test('annual heatmap maps Mondays into exactly 52 columns and seven rows', () => {
  const cells=habitHeatmap(h,()=>doc(),'2026-11-17');
@@ -102,4 +102,18 @@ test('a single selected date counts the full month including leap day and skips'
   const selected = ['2028-02-14', '2028-02-15'];
   const stats = habitStats(habit, selected, date => doc(date !== '2028-02-05', date === '2028-02-05'), '2028-03-01');
   assert.deepEqual(stats, { done: 28, total: 28, streak: 1, rate: 1 });
+});
+
+test('cached periods never reuse marks or targets, even when a week starts on the first', () => {
+  // February 2027 starts on a Monday.
+  const date = '2027-02-01', end = '2027-02-10';
+  const weekly = { ...h, frequency: { mode: 'weekly', count: 1 } };
+  const monthly = { ...h, frequency: { mode: 'monthly', count: 9 } };
+  const chain = (habit, get) => habitChain(habit, [date, '2027-02-08'], get, end).map(d => d.state);
+  const marked = d => doc(d === '2027-02-03');
+  assert.deepEqual(chain(weekly, () => doc()), ['miss', 'rest']);
+  assert.deepEqual(chain(monthly, () => doc()), ['rest', 'rest']);
+  assert.deepEqual(chain(weekly, marked), ['rest', 'rest']);
+  assert.deepEqual(chain({ ...weekly, frequency: { mode: 'weekly', count: 2 } }, marked), ['miss', 'rest']);
+  assert.equal(habitStats(monthly, [date], () => doc(true), end).done, 9);
 });
