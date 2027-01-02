@@ -66,3 +66,5 @@
   .month-tabs, .month-picker { display: none !important; }
   .month-layout .month-cal { grid-column: 1 / -1 !important; }
 }
+
+@media print { .q-view, .quarter-due, .goal-unplanned button { display: none; } }

@@ -12,6 +12,7 @@ import { duration, today } from '../lib/dates';
 import { yearDays, heatLevel, longestStreak } from '../lib/year';
 import { useWholeRows } from './useWholeRows';
 import { CarryForward, CheckinDialog, IntentionDialog, SeasonSelect, nextReview } from './yearPlanning';
+import { unsettled } from '../lib/quarter';
 import './Year.css';
 
 const emptyYear = (): YearDoc => ({ good: '', change: '', less: '' });
@@ -316,7 +317,7 @@ export function Year({ id }: { id: string }) {
     </div>
     {intentionOpen && value && <IntentionDialog value={value.intention ?? ''} onClose={() => setIntentionOpen(false)}
       onSave={text => update(doc => ({ ...doc, intention: text || undefined }))}/>}
-    {checkin && <CheckinDialog quarter={checkin} goals={quarterRows.find(row => row.key === checkin)?.goals ?? []}
+    {checkin && <CheckinDialog quarter={checkin} goals={unsettled(quarters.docs?.get(`quarter:${checkin}`) ?? emptyQuarter())}
       onClose={() => setCheckin(null)}/>}
   </div>;
 }

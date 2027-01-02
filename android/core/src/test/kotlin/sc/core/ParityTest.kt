@@ -94,6 +94,33 @@ class ParityTest {
             "quarter" to quarter, "range" to quarterRange(quarter).toList(), "weeks" to quarterWeeks(quarter), "after" to addQuarters(quarter, 5)))
     }
 
+    @Test fun quarters() = cases("quarters", 80).forEachIndexed { i, c ->
+        val id = c.str("id")!!
+        val start = c.int("start")!!
+        val now = c.str("today")!!
+        val doc = c.child("doc")!!
+        val docs = c.child("docs")!!.map { (k, d) -> k to d.jsonObject }
+        val shown = shownQuarterWeeks(id, start)
+        check("quarter $i $id $now $start", c["value"], obj("shown" to shown, "due" to (quarterDue(id, doc, now) ?: JsonNull), "unsettled" to unsettled(doc).map { it.id },
+            "marks" to marksIn(weekStart(shown.first(), start), addDays(weekStart(shown.last(), start), 6), c.child("settings")!!, docs.filter { it.first.startsWith("month:") }.map { it.second }, "Off").map { listOf(it.from, it.to, it.text) },
+            "goals" to doc.rows("goals").map { g ->
+                val w = goalWork("quarter:$id", g.id, docs, start)
+                obj("linked" to w.linked.size, "months" to w.months.map { it.second.id }, "weeks" to JsonObject(w.weeks.mapValues { (_, l) -> json(l.map { it.second.id }) }),
+                    "gap" to (goalGap(g.flag("done"), w, quarterWeeks(id), weekOf(now, start))?.let { listOf(it.first.name.lowercase(), it.second) } ?: JsonNull))
+            }))
+    }
+
+    @Test fun reviewedGoals() {
+        val was = obj("goals" to listOf("a", "b", "c").map { obj("id" to it, "text" to it, "done" to false) }, "nextReview" to "2027-02-15")
+        val choices = mapOf("a" to "drop", "b" to "change", "c" to "change")
+        val texts = mapOf("b" to " B2 ", "c" to " ")
+        val done = reviewGoals(was, choices, texts, "2027-02-16")
+        assertEquals(listOf("B2", "c"), done.rows("goals").map { it.str("text") })
+        assertEquals("2027-02-16", done.str("reviewed"))
+        assertEquals(null, done.str("nextReview"))
+        check("undo", was, undoReview(done, was, choices, texts))
+    }
+
     @Test fun repeatsAhead() = cases("ahead", 60).forEach { c ->
         val p = repeatPreview(c.child("rule")!!, c.str("after")!!, c.rows("exceptions"))
         check("${c["rule"]} ${c["after"]}", c["value"], obj("dates" to p.dates, "skipped" to p.skipped?.let { obj("date" to it.first, "label" to it.second) }))

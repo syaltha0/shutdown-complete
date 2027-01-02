@@ -1,36 +1,12 @@
 // The quarter's goals against its weeks: which weeks had work for each goal, how much of it is done, and which goals
-// nothing serves. The work is what the links between the plans already say (lib/goalProgress.ts); nothing is stored here.
+// nothing serves. The work is what the links between the plans already say (lib/quarter.ts); nothing is stored here.
 import { useState } from 'react';
 import { IconRight } from '../../components/Icons';
-import { monthName, displayWeekOf as weekOf, weekNumber } from '../../lib/dates';
-import { linkedItems, type LinkedItem } from '../../lib/goalProgress';
+import { monthName, weekNumber } from '../../lib/dates';
 import { useT } from '../../lib/i18n';
-import type { DayDoc, Item, MonthDoc, WeekDoc } from '../../lib/model';
+import type { Item } from '../../lib/model';
+import { goalGap, goalWork, type GoalDocs } from '../../lib/quarter';
 import { onLinkClick } from '../../lib/router';
-
-export interface GoalDocs {
-  monthDocs: Map<string, MonthDoc> | null;
-  weekDocs: Map<string, WeekDoc> | null;
-  dayDocs: Map<string, DayDoc> | null;
-}
-
-/** A goal's work by week. A to-do taken into a day is the same one as in its week: it counts once. */
-export function goalWeeks(goalKey: string, goal: Item, docs: GoalDocs) {
-  const linked = linkedItems({ goalKey, goalId: goal.id, ...docs });
-  const refs = new Set(linked.map(({ key, item }) => `${key}#${item.id}`));
-  const months: LinkedItem[] = [], weeks = new Map<string, LinkedItem[]>();
-  for (const entry of linked) {
-    const [kind, id] = entry.key.split(':');
-    if (kind === 'month') { months.push(entry); continue; }
-    const { up, same } = entry.item;
-    if (kind === 'day' && same && up && refs.has(`${up.key}#${up.id}`)) continue;
-    const week = kind === 'day' ? weekOf(id) : id;
-    weeks.set(week, [...(weeks.get(week) ?? []), entry]);
-  }
-  return { linked, months, weeks };
-}
-
-const IDLE = 2;
 
 export function GoalMap({ goalKey, goals, weeks, own, current, docs }: {
   goalKey: string;
@@ -46,8 +22,6 @@ export function GoalMap({ goalKey, goals, weeks, own, current, docs }: {
   const [open, setOpen] = useState<string | null>(null);
   const columns = { gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` };
   const side = (w: string) => `${w === current ? ' is-current' : ''}${own.includes(w) ? '' : ' is-edge'}`;
-  // only whole weeks that have gone by, and the one under way, can be idle
-  const elapsed = own.filter((w) => w <= current);
 
   return <div className="q-map">
     <div className="q-map-row q-map-head" aria-hidden="true">
@@ -55,12 +29,9 @@ export function GoalMap({ goalKey, goals, weeks, own, current, docs }: {
       <span className="q-map-cells num" style={columns}>{weeks.map((w) => <span key={w} className={side(w).trim()}>{weekNumber(w)}</span>)}</span>
     </div>
     <ul>{goals.map((goal) => {
-      const work = goalWeeks(goalKey, goal, docs);
+      const work = goalWork(goalKey, goal.id, docs), gap = goalGap(goal.done, work, own, current);
       const done = work.linked.filter(({ item }) => item.done).length;
-      const last = elapsed.findLastIndex((w) => work.weeks.has(w));
-      const idle = elapsed.length - 1 - last;
-      const ended = !own.includes(current) && own[own.length - 1] < current;
-      const warn = goal.done ? null : !work.linked.length ? W.unplanned : !work.weeks.size ? W.monthOnly : !ended && idle >= IDLE ? W.idle(idle) : null;
+      const warn = gap && (gap.kind === 'idle' ? W.idle(gap.weeks) : W[gap.kind]);
       const note = warn ?? (work.linked.length ? W.linked(done, work.linked.length) : '');
       const shown = open === goal.id;
       return <li key={goal.id}>

@@ -129,9 +129,16 @@ try {
   await shot(early, 'phone-list');
   await early.getByRole('button', { name: 'Hedeflere göre' }).click();
   await until(async () => (await read('settings')).views?.quarter?.weeks === 'goals', 'back to the goals');
+  // work planned for a later week: nothing to warn about
+  await write('week:2027-W10', { items: [item('w6', 'Dergi şablonu', up('month:2027-01', 'mb'))], notes: '' });
+  // a goal already taken into the next quarter is not asked about again
+  await write(Q, { ...await read(Q), carried: { d: '2027-Q2' } });
+  const later = await open(1280, 720, '2027-02-17');
+  assert.doesNotMatch(await later.locator('button.q-map-row', { hasText: 'Makaleyi gönder' }).innerText(), /iş yok/);
   const last = await open(1280, 720, '2027-03-31');
   await last.locator('.quarter-due button').click();
   await last.locator('dialog[open] input[value=keep]').first().waitFor();
+  assert.equal(await last.locator('dialog[open] fieldset').count(), 3, 'the carried goal is settled');
   console.log('PASS season and review date in one menu, phone width, and the check-in on the last day');
 } finally {
   await browser.close();

@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   with the quarters beside it.
 - On the quarter's review date you can keep, reword or drop each goal. Season and review date now
   sit in one menu.
+- The Android app has all of this too, with the same rules.
 - Every planning flow shows the plan as it grows, lets you jump between its steps, and keeps
   a plan you left half-way in that tab. The week can spread its items over the days with room.
 - The bill form says what a bill comes to in a month and a year, suggests common names,

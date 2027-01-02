@@ -312,6 +312,9 @@ private val RITUAL_WORDS = listOf(R.string.ritual_inbox, R.string.ritual_capture
     if (ui.on("longTerm")) Card(title = stringResource(R.string.w_nav_month)) {
         toggle("month", "notes", R.string.w_personalize_pageViews_monthNotes_0, R.string.w_personalize_pageViews_monthNotes_1)
     }
+    if (ui.on("longTerm")) Card(title = stringResource(R.string.w_nav_quarter)) {
+        Few(stringResource(R.string.w_personalize_pageViews_quarterWeeks_0), stringResource(R.string.w_personalize_pageViews_quarterWeeks_1), words("goals" to R.string.w_quarterMap_views_goals, "table" to R.string.w_quarterMap_views_table), v.child("quarter")?.str("weeks") ?: "goals") { ui.saveView("quarter", "weeks" to it) }
+    }
     if (ui.on("inbox")) Card(title = stringResource(R.string.w_nav_inbox)) {
         Few(stringResource(R.string.w_personalize_pageViews_tasksStart_0), stringResource(R.string.w_personalize_pageViews_tasksStart_1), words("all" to R.string.w_tkViews_all, "inbox" to R.string.w_tkInbox, "today" to R.string.w_tkViews_today), v.child("tasks")?.str("collection") ?: "all") { ui.saveView("tasks", "collection" to it) }
         val names = listOf(R.string.w_personalize_pageViews_taskSortLabels_due, R.string.w_personalize_pageViews_taskSortLabels_priority, R.string.w_personalize_pageViews_taskSortLabels_start, R.string.w_personalize_pageViews_taskSortLabels_created, R.string.w_personalize_pageViews_taskSortLabels_title, R.string.w_personalize_pageViews_taskSortLabels_manual)

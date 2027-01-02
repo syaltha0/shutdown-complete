@@ -21,7 +21,7 @@ import { CarryForward, CheckinDialog, SeasonSelect } from './yearPlanning';
 import type { MonthDoc } from '../lib/model';
 import { GoalMap } from './quarter/GoalMap';
 import { GoalReview } from './quarter/GoalReview';
-import { marksIn, type Mark } from './quarter/marks';
+import { marksIn, quarterDue, unsettled, type Mark } from '../lib/quarter';
 import '../styles/quarter.css';
 
 export function GoalIfThen({ value, onSave }: { value?: string; onSave: (value?: string) => void }) {
@@ -257,6 +257,18 @@ function QuarterSettings({ id, doc, end, change }: { id: string; doc: QuarterDoc
   </span>;
 }
 
+/** A goal no plan holds yet, and one press that puts it into the month. */
+function Unplanned({ parent }: { parent: { key: string; item: Item } }) {
+  const T = useT();
+  const [busy, setBusy] = useState(false);
+  const words = T.linkAddTo(monthName(belowKey(parent.key)!.slice(6)));
+  return <div className="goal-unplanned">
+    <span>{T.quarterMap.unplanned}</span>
+    <button type="button" className="goal-ifthen-toggle" disabled={busy} aria-label={`${words}: ${parent.item.text}`}
+      onClick={() => { setBusy(true); addBelow(parent).catch(() => setBusy(false)); }}><IconPlus />{words}</button>
+  </div>;
+}
+
 /** The dates of a week, under it in the list. */
 function WeekMarks({ marks, className }: { marks: Mark[]; className: string }) {
   if (!marks.length) return null;
@@ -298,13 +310,10 @@ export function Quarter({ id }: { id: string }) {
   const dateOf = (day: string) => fullDate.format(new Date(day + 'T12:00:00Z'));
   const named = goals.filter((g) => g.text.trim() && !g.cancelled);
   const view = named.length ? settings.views?.quarter?.weeks ?? 'goals' : 'table';
-  const marks = useMemo(() => marksIn(firstDay, lastDay, settings, monthDocs, T.dayOff.title), [firstDay, lastDay, settings, monthDocs, T]);
+  const marks = useMemo(() => marksIn(firstDay, lastDay, settings, monthDocs?.values() ?? [], T.dayOff.title), [firstDay, lastDay, settings, monthDocs, T]);
   const marksOf = (days: string[]) => marks.filter((m) => m.to >= days[0] && m.from <= days[6]);
   // what the goals ask for now: a look at them on the day chosen for it, or the check-in as the quarter ends
-  const open = named.some((g) => !g.done), ending = t >= to;
-  const due = !q || q.checkin ? null
-    : ending ? (named.length && t <= quarterRange(addQuarters(id, 1))[1] ? 'end' : null)
-      : t >= from && open && q.nextReview && q.nextReview <= t ? 'middle' : null;
+  const due = q ? quarterDue(id, q, t) : null;
   const [reviewing, setReviewing] = useState(false);
   const ready = !!(monthDocs && weekDocs && dayDocs);
 
@@ -323,7 +332,7 @@ export function Quarter({ id }: { id: string }) {
           {q && <div className="title-meta quarter-plan">
           <QuarterSettings id={id} doc={q} end={to} change={(patch) => update((x) => ({ ...x, ...patch }))} />
           {q.checkin ? <span className="meta">{T.year.checkinDone(dateOf(q.checkin.at))}</span>
-            : named.length > 0 && t >= addDays(to, -30) && <button type="button" className="year-link" onClick={() => setCheckin(true)}>{T.year.checkin}</button>}
+            : unsettled(q).length > 0 && t >= addDays(to, -30) && <button type="button" className="year-link" onClick={() => setCheckin(true)}>{T.year.checkin}</button>}
           {qq === '1' && <CarryForward year={Number(yy)} defaultQuarter={id} />}
         </div>}
           <SaveStamp status={status} />
@@ -361,11 +370,7 @@ export function Quarter({ id }: { id: string }) {
                   </div>
                 </div>
               )}
-              {!prog && ready && !g.done && g.text.trim() && t <= to && <div className="goal-unplanned">
-                <span>{T.quarterMap.unplanned}</span>
-                <button type="button" className="goal-ifthen-toggle" aria-label={`${T.linkAddTo(monthName(belowKey(qkey)!.slice(6)))}: ${g.text}`}
-                  onClick={() => void addBelow({ key: qkey, item: g })}><IconPlus />{T.linkAddTo(monthName(belowKey(qkey)!.slice(6)))}</button>
-              </div>}
+              {!prog && ready && !g.done && g.text.trim() && t <= to && <Unplanned parent={{ key: qkey, item: g }} />}
               <div className="goal-row-notes">
                 <GoalIfThen value={g.ifThen} onSave={ifThen => change({ ifThen })} />
                 <GoalCheckpoints goal={g} progress={prog} change={change} />
@@ -467,7 +472,7 @@ export function Quarter({ id }: { id: string }) {
         </section>
       </div>
       {summaryOpen && dayDocs && <QuarterSummary id={id} today={t} docs={dayDocs} onClose={() => setSummaryOpen(false)} />}
-      {checkin && <CheckinDialog quarter={id} goals={goals} onClose={() => setCheckin(false)} />}
+      {checkin && q && <CheckinDialog quarter={id} goals={unsettled(q)} onClose={() => setCheckin(false)} />}
       {reviewing && <GoalReview quarter={id} goals={goals} onClose={() => setReviewing(false)} />}
     </div>
   );

@@ -215,18 +215,24 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
     val key = "quarter:$id"
     val weeks = quarterWeeks(id)
     val (from, to) = quarterRange(id)
-    val first = minOf(from, weekStart(weeks.first(), ui.weekStart))
-    val last = maxOf(to, addDays(weekStart(weeks.last(), ui.weekStart), 6))
+    val shown = shownQuarterWeeks(id, ui.weekStart)
+    val first = weekStart(shown.first(), ui.weekStart)
+    val last = addDays(weekStart(shown.last(), ui.weekStart), 6)
     val months = quarterMonths(id)
-    LaunchedEffect(id) { ui.repo.need(key); ui.repo.need("year:${id.take(4)}"); ui.repo.need("quarter:${id.take(4).toInt() - 1}-Q1", "quarter:${id.take(4).toInt() - 1}-Q4"); ui.repo.need("month:${months[0]}", "month:${months[2]}"); ui.repo.need("week:${weeks.first()}", "week:${weeks.last()}") }
+    LaunchedEffect(id) { ui.repo.need(key); ui.repo.need("year:${id.take(4)}"); ui.repo.need("quarter:${id.take(4).toInt() - 1}-Q1", "quarter:${id.take(4).toInt() - 1}-Q4"); ui.repo.need("month:${months[0]}", "month:${months[2]}"); ui.repo.need("week:${shown.first()}", "week:${shown.last()}") }
     NeedDays(ui, first, last)
     val q = ui.doc(key)
     val goals = q.rows("goals")
     val below = months.map { "month:$it" to ui.doc("month:$it") }
-    val under = below + weeks.map { "week:$it" to ui.doc("week:$it") } + generateSequence(first) { addDays(it, 1) }.takeWhile { it <= last }.mapNotNull { d -> ui.planner.doc("day:$d")?.let { "day:$d" to it } }
+    val under = below + shown.map { "week:$it" to ui.doc("week:$it") } + generateSequence(first) { addDays(it, 1) }.takeWhile { it <= last }.mapNotNull { d -> ui.planner.doc("day:$d")?.let { "day:$d" to it } }
     val at = weeks.indexOf(ui.thisWeek)
     var checkin by remember { mutableStateOf(false) }
+    var reviewing by remember { mutableStateOf(false) }
     var summary by rememberSaveable { mutableStateOf(false) }
+    val named = goals.filter { !it.str("text").isNullOrBlank() && !it.flag("cancelled") }
+    val asked = unsettled(q)
+    val due = quarterDue(id, q, ui.today)
+    val marks = marksIn(first, last, ui.settings, below.map { it.second }, stringResource(R.string.w_dayOff_title))
     fun go(n: Int) = ui.swap("quarter/${addQuarters(id, n)}")
     val now = quarterOf(ui.today)
     Screen(ui, stringResource(R.string.w_quarterTitle, id.takeLast(1), id.take(4)), listOfNotNull(rangeText(context, from, to), if (at >= 0) stringResource(R.string.w_weekOfN, at + 1, weeks.size) else null).joinToString(" · "), actions = {
@@ -235,7 +241,7 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
         ChipRow(Modifier.padding(bottom = 12.dp)) {
             if (id != now) Secondary(stringResource(R.string.w_thisQuarter), { ui.swap("quarter/$now") })
             Secondary("${stringResource(R.string.w_year_title)} ${id.take(4)}", { ui.go("year/${id.take(4)}") })
-            if (goals.any { !it.str("text").isNullOrBlank() } && q.child("checkin") == null) Secondary(stringResource(R.string.w_year_checkin), { checkin = true })
+            if (due == null && asked.isNotEmpty() && q.child("checkin") == null && ui.today >= addDays(to, -30)) Secondary(stringResource(R.string.w_year_checkin), { checkin = true })
         }
         Card {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -247,11 +253,17 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
             }
             Small(if (ui.today < from) pluralStringResource(R.plurals.w_quarterStarts, daysBetween(ui.today, from), daysBetween(ui.today, from)) else if (ui.today <= to) pluralStringResource(R.plurals.w_quarterTime, daysBetween(ui.today, to), daysBetween(ui.today, to)) else "", Modifier.padding(top = 6.dp))
         }
+        if (due != null) Card(title = stringResource(if (due == "end") R.string.w_quarterCheck_endTitle else R.string.w_quarterCheck_title)) {
+            Muted(stringResource(if (due == "end") R.string.w_quarterCheck_endBody else R.string.w_quarterCheck_body), Modifier.padding(bottom = 12.dp))
+            Secondary(stringResource(R.string.w_quarterCheck_start), { if (due == "end") checkin = true else reviewing = true })
+        }
         if (id.endsWith("Q1")) CarryYear(ui, id.take(4), id)
         Card(title = stringResource(R.string.w_seasonFor), trailing = if (goals.isEmpty()) null else "${goals.count { it.flag("done") }}/${goals.size}") {
             if (goals.isEmpty()) Muted(stringResource(R.string.w_goalsMeta))
             Checklist(ui, goals, stringResource(R.string.w_addGoal), { f -> ui.repo.edit(key) { it.with("goals" to f(it.rows("goals"))) } },
-                line = { g -> Column { PartOf(ui, key, g); goalProgress(key, g.id, weeks, ui.thisWeek, under)?.let { Pace(it) }; g.str("ifThen")?.let { Small(it, Modifier.padding(bottom = 8.dp)) } } },
+                line = { g -> Column { PartOf(ui, key, g); val p = goalProgress(key, g.id, weeks, ui.thisWeek, under)
+                    if (p != null) Pace(p) else if (ui.today <= to && !g.flag("done") && !g.str("text").isNullOrBlank()) Unplanned(ui, key, g)
+                    g.str("ifThen")?.let { Small(it, Modifier.padding(bottom = 8.dp)) } } },
                 extra = { g, change -> PartOfField(ui, key, g, change); BrokenDown(ui, key, g, below); GoalExtras(ui, g, goalProgress(key, g.id, weeks, ui.thisWeek, under), change) })
             FromPlans(ui, key, "goals")
         }
@@ -260,6 +272,9 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
         Card {
             Picker(stringResource(R.string.w_year_season), listOf<Pair<String?, String>>(null to stringResource(R.string.none)) + SEASONS.map { (k, n) -> k to stringResource(n) }, q.str("season"), { s -> ui.repo.edit(key) { it.with("season" to s) } })
             DateField(stringResource(R.string.w_year_reviewDate), q.str("nextReview") ?: to, { d -> ui.repo.edit(key) { it.with("nextReview" to d) } }, Modifier.padding(top = 10.dp), clear = q.str("nextReview") != null)
+            val middle = "${months[1]}-15"
+            if (middle > ui.today && q.str("nextReview") != middle) Quiet(stringResource(R.string.w_quarterMidpoint, dateText(context, middle, "dMMM")), { ui.repo.edit(key) { it.with("nextReview" to middle) } })
+            q.str("reviewed")?.let { Small(stringResource(R.string.w_quarterReviewed, dateText(context, it, "dMMM")), Modifier.padding(top = 10.dp)) }
             q.child("checkin")?.str("at")?.let { Small(stringResource(R.string.w_year_checkinDone, dateText(context, it.take(10), "dMMMy")), Modifier.padding(top = 10.dp)) }
         }
         if (ui.today >= from) Card(title = stringResource(R.string.w_quarterSummary)) {
@@ -275,12 +290,21 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
             }
         }
         Card(title = stringResource(R.string.w_theWeeks)) {
-            weeks.forEachIndexed { i, w ->
+            val byGoal = named.isNotEmpty() && ui.settings.child("views")?.child("quarter")?.str("weeks") != "table"
+            if (named.isNotEmpty()) Segments(listOf(true to stringResource(R.string.w_quarterMap_views_goals), false to stringResource(R.string.w_quarterMap_views_table)), byGoal, { ui.saveView("quarter", "weeks" to if (it) "goals" else "table") }, Modifier.padding(bottom = 10.dp))
+            if (byGoal) {
+                GoalMap(ui, key, named, shown, weeks, under)
+                QuarterDates(ui, marks)
+            } else shown.forEachIndexed { i, w ->
                 if (i > 0) Rule()
                 val items = ui.doc("week:$w").rows("items")
                 val ds = weekDays(w, ui.weekStart)
                 Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { ui.go("week/$w") }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Text(stringResource(R.string.w_weekN, weekNumber(w)), style = MaterialTheme.typography.titleSmall, color = if (w == ui.thisWeek) ink.hue else if (w < ui.thisWeek) ink.muted else ink.text); Small("${dateText(context, ds[0], "dMMM")} – ${dateText(context, ds[6], "dMMM")}") }
+                    Column(Modifier.weight(1f)) { Text(stringResource(R.string.w_weekN, weekNumber(w)), style = MaterialTheme.typography.titleSmall, color = if (w == ui.thisWeek) ink.hue else if (w < ui.thisWeek || w !in weeks) ink.muted else ink.text)
+                        val inside = ds.count { it in from..to }
+                        Small("${dateText(context, ds[0], "dMMM")} – ${dateText(context, ds[6], "dMMM")}" + if (w in weeks) "" else " · " + pluralStringResource(R.plurals.w_quarterEdge, inside, inside))
+                        marks.filter { it.to >= ds[0] && it.from <= ds[6] }.forEach { Small("${markDates(context, it)} ${it.text}", color = ink.text) }
+                    }
                     if (items.isNotEmpty()) Text("${items.count { it.flag("done") }}/${items.size}", Modifier.padding(end = 14.dp), style = MaterialTheme.typography.labelLarge)
                     else if (w >= ui.thisWeek) Quiet(stringResource(R.string.w_year_plan), { ui.go("plan/$w") }, color = ink.muted)
                     if (w <= ui.thisWeek) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { ds.forEach { d -> Box(Modifier.size(6.dp).clip(CircleShape).background(if (closed(ui.planner.doc("day:$d"))) ink.primary else ink.raised)) } }
@@ -288,7 +312,8 @@ private val SEASONS = listOf("light" to R.string.w_year_seasons_light, "normal" 
             }
         }
     }
-    if (checkin) CheckinSheet(ui, id, goals) { checkin = false }
+    if (checkin) CheckinSheet(ui, id, asked) { checkin = false }
+    if (reviewing) ReviewSheet(ui, id, named.filter { !it.flag("done") }) { reviewing = false }
 }
 
 /** At the end of a quarter: what happens to each goal. Nothing is added before it is confirmed. */

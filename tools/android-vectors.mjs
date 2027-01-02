@@ -23,7 +23,7 @@ const out = await build({
       export { nextDate, rollOn } from '../../../server/src/recur.mjs'; export * as habits from '../../../server/src/habit-rules.mjs';
       export { inView } from './tasks'; export * as dates from './dates'; export * as stats from './habits'; export * as bills from './bills';
       export * as grades from './grades'; export { repeatPreview } from './repeat'; export { longRuns } from './breaks'; export * as plans from './insights';
-      export { planScheduleDraft } from './scheduleDraft';`,
+      export { planScheduleDraft } from './scheduleDraft'; export * as quarter from './quarter';`,
   },
   bundle: true, platform: 'node', format: 'esm', write: false, jsx: 'automatic',
   plugins: [{ name: 'store', setup(b) {
@@ -219,6 +219,31 @@ const drafts = Array.from({ length: 150 }, () => {
   return { blocks, events, tasks, split, from, until: Math.min(plan.closing, 1080), reserve, buffer, placed: plan.placed.map((p) => [p.task.id, p.start, p.end, p.kind]), out: Object.fromEntries(plan.unplaced.map((u) => [u.task.id, [u.reason === 'prereq-unplaced' ? 'blocked' : u.reason, u.largestGap ?? null, u.splitCount ?? null]])) };
 });
 
+const quarters = Array.from({ length: 90 }, (_, n) => {
+  const D = lib.dates, Q = lib.quarter, start = [1, 0, 6][n % 3], id = D.addQuarters('2026-Q4', rnd(5) - 1), key = `quarter:${id}`;
+  D.setWeekStart(start);
+  const [from, to] = D.quarterRange(id), shown = D.shownQuarterWeeks(id), own = D.quarterWeeks(id);
+  const first = D.displayWeekStart(shown[0]), today = D.addDays(from, rnd(200) - 20), docs = {}, refs = [];
+  const serve = (i, more) => ({ id: 'i' + i, text: 'I' + i, done: !rnd(3), ...(rnd(12) ? {} : { cancelled: true }), ...more });
+  const goals = ['a', 'b', 'c'].map((g) => ({ id: g, text: rnd(9) ? 'Goal ' + g : ' ', done: !rnd(4) }));
+  let at = 0;
+  const put = (k, field, above) => { const up = pick(above); docs[k] ??= {}; (docs[k][field] ??= []).push(serve(++at, { up, ...(field === 'todos' || (k.startsWith('day:') && rnd(2)) ? { same: true } : {}) })); return { key: k, id: 'i' + at }; };
+  const top = goals.slice(0, 1 + rnd(3)).map((g) => ({ key, id: g.id }));
+  for (const m of D.quarterMonths(id)) if (rnd(3)) refs.push(put(`month:${m}`, pick(['goals', 'priorities', 'todos']), top));
+  if (refs.length) for (const w of shown) if (!rnd(4)) refs.push(put(`week:${w}`, pick(['items', 'priorities', 'todos']), refs));
+  if (refs.length) for (let d = 0; d < 95; d += 1 + rnd(20)) put(`day:${D.addDays(first, d)}`, 'tasks', refs);
+  for (const m of D.quarterMonths(id)) if (!rnd(2)) (docs[`month:${m}`] ??= {}).dates = [{ id: 'd', date: `${m}-10`, text: pick(['Exam', 'Trip']) }];
+  const settings = { ...(rnd(4) ? {} : { features: { exams: false } }), exams: [{ id: 'e', name: 'Exam', date: D.addDays(from, 9) }], exceptions: [{ id: 'x', from: D.addDays(from, -9), to: D.addDays(from, rnd(20) - 9), label: pick(['', 'Break']), applies: 'all' }],
+    countdowns: [{ id: 'c', name: 'Birthday', date: '2000-02-29', time: null, yearly: true }, { id: 'o', name: 'Trip', date: day(rnd(200)), time: null }] };
+  const doc = { goals, notes: '', ...(rnd(2) ? { nextReview: D.addDays(from, rnd(90)) } : {}), ...(rnd(5) ? {} : { checkin: { at: to, choices: {}, added: 0 } }), ...(rnd(3) ? {} : { carried: { a: D.addQuarters(id, 1) } }) };
+  const of = (kind) => new Map(Object.keys(docs).filter((k) => k.startsWith(kind)).sort().map((k) => [k, docs[k]]));
+  const all = { monthDocs: of('month:'), weekDocs: of('week:'), dayDocs: of('day:') }, last = D.addDays(D.displayWeekStart(shown.at(-1)), 6);
+  const value = { shown, due: Q.quarterDue(id, doc, today), unsettled: Q.unsettled(doc).map((g) => g.id), marks: Q.marksIn(first, last, settings, all.monthDocs.values(), 'Off').map((m) => [m.from, m.to, m.text]),
+    goals: goals.map((g) => { const w = Q.goalWork(key, g.id, all), gap = Q.goalGap(g.done, w, own, D.displayWeekOf(today)); return { linked: w.linked.length, months: w.months.map((x) => x.item.id), weeks: Object.fromEntries([...w.weeks].map(([k, l]) => [k, l.map((x) => x.item.id)])), gap: gap && [gap.kind.toLowerCase(), gap.weeks] }; }) };
+  D.setWeekStart(1);
+  return { id, start, today, settings, doc, docs: Object.fromEntries([all.monthDocs, all.weekDocs, all.dayDocs].flatMap((m) => [...m])), value };
+});
+
 const file = join(root, 'android/core/src/test/resources/vectors.json');
-writeFileSync(file, JSON.stringify({ today: TODAY, lists, merge, parse, complete, roll, repeats, habits, timer, views, weeks, stats, calendar, ahead, runs, plans, bills, grades, drafts }) + '\n');
+writeFileSync(file, JSON.stringify({ today: TODAY, lists, merge, parse, complete, roll, repeats, habits, timer, views, weeks, stats, calendar, ahead, runs, plans, bills, grades, drafts, quarters }) + '\n');
 console.log(`${merge.length} merges (${merge.filter((m) => m.value).length} resolved), ${parse.length} lines, ${roll.length} repeats, ${repeats.length} days, ${habits.length} habits, ${timer.length} timers`);

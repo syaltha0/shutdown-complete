@@ -1239,6 +1239,8 @@
     <string name="w_personalize_pageViews_monthNotes_1">Not kartını ay görünümünde göster.</string>
     <string name="w_personalize_pageViews_projectSort_0">Proje sırası</string>
     <string name="w_personalize_pageViews_projectSort_1">Panolar sayfasında projelerin hangi sırada görüneceğini seç.</string>
+    <string name="w_personalize_pageViews_quarterWeeks_0">Çeyreğin haftaları</string>
+    <string name="w_personalize_pageViews_quarterWeeks_1">Her hedef için hangi haftalarda iş olduğunu ya da hafta listesini göster.</string>
     <string name="w_personalize_pageViews_taskSortLabels_created">En yeni</string>
     <string name="w_personalize_pageViews_taskSortLabels_due">Bitiş</string>
     <string name="w_personalize_pageViews_taskSortLabels_manual">Kendi sıran</string>
@@ -1317,7 +1319,29 @@
     <string name="w_quarterAverage">Günlük ortalama</string>
     <string name="w_quarterByMonth">Aylara göre</string>
     <string name="w_quarterByWeekday">Haftanın günleri</string>
+    <string name="w_quarterCheck_body">Her hedef için karar ver: sürdür, değiştir ya da bırak.</string>
+    <string name="w_quarterCheck_dialog">Hedefleri gözden geçir</string>
+    <string name="w_quarterCheck_endBody">Hangi hedeflerin sonraki çeyrekte süreceğine karar ver.</string>
+    <string name="w_quarterCheck_endTitle">Çeyreği kapat</string>
+    <string name="w_quarterCheck_help">Kaydedene kadar hiçbir şey değişmez. Bıraktığın hedef listeden çıkar, sonraki gözden geçirme çeyreğin son gününe alınır.</string>
+    <string name="w_quarterCheck_save">Kaydet</string>
+    <string name="w_quarterCheck_saved">Hedefler gözden geçirildi</string>
+    <string name="w_quarterCheck_start">Hedefleri gözden geçir</string>
+    <string name="w_quarterCheck_title">Hedeflerine yeniden bakma zamanı</string>
+    <string name="w_quarterDates">Önemli tarihler</string>
+    <string name="w_quarterMap_idle">%1$s haftadır iş yok</string>
+    <string name="w_quarterMap_legend_done">Bitti</string>
+    <string name="w_quarterMap_legend_part">Bir kısmı bitti</string>
+    <string name="w_quarterMap_legend_planned">Planlandı</string>
+    <string name="w_quarterMap_linked">Bağlı %2$s işin %1$s tanesi bitti</string>
+    <string name="w_quarterMap_monthOnly">Ay planında var, haftaya girmedi</string>
+    <string name="w_quarterMap_none">Henüz hiçbir haftada bu hedefe bağlı iş yok. Önce bir ayın planına, oradan haftaya al.</string>
+    <string name="w_quarterMap_unplanned">Henüz plana girmedi</string>
+    <string name="w_quarterMap_views_goals">Hedeflere göre</string>
+    <string name="w_quarterMap_views_table">Hafta listesi</string>
+    <string name="w_quarterMidpoint">Dönem ortası: %1$s</string>
     <string name="w_quarterNoFocus">Bu dönemde henüz odak kaydı yok.</string>
+    <string name="w_quarterReviewed">Son gözden geçirme: %1$s</string>
     <string name="w_quarterSummary">Dönem özeti</string>
     <string name="w_quarterTitle">%2$s, %1$s. çeyrek</string>
     <string name="w_quickCapture_add">Ekle</string>
@@ -2212,6 +2236,8 @@
     <plurals name="w_monthCarry_done"><item quantity="one">%1$s madde devralındı</item><item quantity="other">%1$s madde devralındı</item></plurals>
     <plurals name="w_monthCarry_offer"><item quantity="one">%1$s ayından %2$s madde</item><item quantity="other">%1$s ayından %2$s madde</item></plurals>
     <plurals name="w_monthFinding"><item quantity="one">%1$s/%2$s hedef tamam · %3$s kapanış · %4$s derin odak</item><item quantity="other">%1$s/%2$s hedef tamam · %3$s kapanış · %4$s derin odak</item></plurals>
+    <plurals name="w_quarterEdge"><item quantity="one">%1$s günü bu çeyrekte</item><item quantity="other">%1$s günü bu çeyrekte</item></plurals>
+    <plurals name="w_quarterMap_inWeeks"><item quantity="one">%1$s haftada iş var</item><item quantity="other">%1$s haftada iş var</item></plurals>
     <plurals name="w_quarterStarts"><item quantity="one">%1$s gün sonra başlıyor</item><item quantity="other">%1$s gün sonra başlıyor</item></plurals>
     <plurals name="w_quarterTime"><item quantity="one">%1$s gün kaldı</item><item quantity="other">%1$s gün kaldı</item></plurals>
     <plurals name="w_review_revisions"><item quantity="one">Plan bu hafta %1$s kez revize edildi.</item><item quantity="other">Plan bu hafta %1$s kez revize edildi.</item></plurals>
