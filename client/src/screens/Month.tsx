@@ -162,7 +162,7 @@ export function Month({ id }: { id: string }) {
 
         {showNotes && <section className="panel flush notes-card" aria-labelledby="mn-h" data-anim>
           <header><h2 id="mn-h"><label htmlFor="m-notes">{T.monthNotes}</label></h2></header>
-          {month ? <ProseArea id="m-notes" className="input" rows={5} value={month.notes} placeholder={T.monthNotesPh}
+          {month ? <ProseArea grow id="m-notes" className="input" rows={5} value={month.notes} placeholder={T.monthNotesPh}
             onChange={(e) => update((m) => ({ ...m, notes: e.target.value }))} /> : <div className="skeleton" style={{ height: 80 }} />}
         </section>}
       </div>

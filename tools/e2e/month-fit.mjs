@@ -219,7 +219,7 @@ try {
     const items = (prefix, count) => Array.from({ length: count }, (_, i) => ({
       id: prefix + i, text: prefix + ' ' + (i + 1), done: false,
     }));
-    await empty.put('month:2027-02', { goals: items('Hedef', 5), priorities: items('Öncelik', 7), dates: [], notes: '' });
+    await empty.put('month:2027-02', { goals: items('Hedef', 5), priorities: items('Öncelik', 7), todos: items('İş', 9), dates: [], notes: '' });
     await january.setViewportSize({ width: 1680, height: 840 });
     await january.locator('.month-picker').selectOption('side');
     await january.locator('.stepper a').last().click();
@@ -243,6 +243,35 @@ try {
     if (shots) await rail.screenshot({ path: join(shots, 'month-rail-scrolled.png') });
     await rail.locator('.plan-goals .plan-fold').click();
     assert.equal(await rail.locator('.plan-goals .check-row:visible').count(), 0);
+    const notes = rail.locator('#m-notes');
+    const longNote = 'A long monthly note '.repeat(400);
+    await notes.fill(longNote);
+    await rail.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    const checkNotes = async () => {
+      const fit = await notes.evaluate(area => ({
+        inner: area.scrollHeight - area.clientHeight,
+        end: area.getBoundingClientRect().bottom - innerHeight,
+      }));
+      assert.ok(fit.inner <= 1 && fit.end <= 0, JSON.stringify(fit));
+    };
+    await checkNotes();
+    assert.ok(await rail.evaluate(el => Math.abs(el.querySelector('.notes-card header').getBoundingClientRect().top - el.getBoundingClientRect().top) <= 1));
+    if (shots) await january.screenshot({ path: join(shots, 'month-side-notes.png') });
+    await january.locator('.month-picker').selectOption('bottom');
+    for (const selector of ['.plan-goals', '.plan-priorities', '.plan-todos', '.month-side']) {
+      const pinned = await rail.locator(selector).evaluate(card => {
+        card.scrollTop = 76;
+        return { offset: card.scrollTop, top: card.querySelector('header').getBoundingClientRect().top - card.getBoundingClientRect().top };
+      });
+      assert.ok(pinned.offset > 0 && Math.abs(pinned.top) <= 1, selector + JSON.stringify(pinned));
+    }
+    if (shots) await january.screenshot({ path: join(shots, 'month-bottom-scrolled.png') });
+    await rail.locator('.month-side').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await checkNotes();
+    await january.locator('.month-picker').selectOption('side');
+    assert.equal(await notes.inputValue(), longNote);
+    await notes.fill('Short note');
+    assert.ok(await notes.evaluate(el => el.clientHeight < innerHeight));
     await desktop.close();
     console.log('ok empty month headings, bottom cards and floating timer');
   } finally {
