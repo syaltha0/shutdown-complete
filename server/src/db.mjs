@@ -159,10 +159,13 @@ export function openDb(file) {
   };
 
   // Upgrades are pure reads: counters and timestamps change only on a user write.
-  const readFormat = (key, value, fmt) => {
+  const upToDate = (key, fmt) => {
     const type = key.split(':', 1)[0];
+    return Object.hasOwn(documentMigrations, type) && documentMigrations[type].length + 1 === fmt;
+  };
+  const readFormat = (key, value, fmt) => {
     // A freshly parsed value already belongs to this read.
-    if (Object.hasOwn(documentMigrations, type) && documentMigrations[type].length + 1 === fmt) return { value, fmt };
+    if (upToDate(key, fmt)) return { value, fmt };
     return upgradeDocument(key, value, fmt);
   };
   const row = (r) => r ? { key: r.key, ...readFormat(r.key, JSON.parse(r.value), r.fmt), version: r.version, updatedAt: r.updated_at } : null;
@@ -476,7 +479,8 @@ export function openDb(file) {
           key, ...readFormat(key, JSON.parse(value), fmt), version, updatedAt,
         }));
       },
-      all: (u) => q.docAll.all(u).map(row),
+      // those that `worth` turns down by their stored JSON are left out without being parsed
+      all: (u, worth) => (worth ? q.docAll.all(u).filter((r) => !upToDate(r.key, r.fmt) || worth(r.key, r.value)) : q.docAll.all(u)).map(row),
       // write only if the caller saw the latest version (0 = "I believe it does not exist yet")
       put(u, key, value, version, fmt = 1, authorize) {
         ({ value, fmt } = upgradeDocument(key, value, fmt));

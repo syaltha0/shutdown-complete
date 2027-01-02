@@ -1,5 +1,25 @@
 import { foldSearch as normalize } from './search-text.mjs';
 export { normalize };
+
+// What each printable ASCII character may be written as before folding ("s": s S ş Ş ś …). Only the code points below
+// the CJK blocks fold to ASCII.
+let spellings;
+function spellingsOf() {
+  if (spellings) return spellings;
+  spellings = new Map();
+  for (let code = 0x20; code < 0x3000; code++) {
+    const written = String.fromCharCode(code), read = normalize(written);
+    if (read.length === 1 && read >= ' ' && read <= '~') spellings.set(read, (spellings.get(read) ?? '') + `\\u{${code.toString(16)}}`);
+  }
+  return spellings;
+}
+/** A test for text that is not folded yet, or null for a term that stored JSON writes differently. It says the same as folding and looking. */
+export function termPattern(term) {
+  if (!/^[!#-[\]-~]+$/.test(term)) return null;
+  const letters = spellingsOf();
+  return new RegExp([...term].map((c) => `[${letters.get(c)}]`).join('\\p{M}*'), 'u');
+}
+
 function firstHit(folded, terms) {
   let first = Infinity;
   for (const term of terms) {
@@ -40,7 +60,10 @@ export function search(db, user, query, limit = 50) {
   if (foldedQuery.length < 2) return [];
   const terms = foldedQuery.split(/\s+/);
   const results = [];
-  const personal = db.docs.all(user).filter(d => !d.key.startsWith('team:'));
+  // Folding every text is most of the work, so only what holds the terms is folded, and only documents that do are parsed.
+  const patterns = terms.map(termPattern).filter(Boolean);
+  const holds = text => patterns.every(pattern => pattern.test(text));
+  const personal = db.docs.all(user, (key, json) => key === 'settings' || holds(json)).filter(d => !d.key.startsWith('team:'));
   const features = personal.find(d => d.key === 'settings')?.value?.features;
   const docs = [...personal, ...db.teams.of(user).filter(t => db.teams.role(t.id, user)).map(t => db.teams.doc(t.id)).filter(Boolean)];
   for (const { key, value: v } of docs) {
@@ -49,9 +72,9 @@ export function search(db, user, query, limit = 50) {
     const href = dated ? `/${scale}/${id}` : key === 'inbox' ? '/tasks' : '/countdown';
     const add = (kind, title, body = '', url = href, date = dated ? id : undefined) => {
       const text = [title, body].filter(Boolean).join(' · ');
-      if (!text) return;
-      const hit = firstHit(normalize(text), terms);
-      if (hit >= 0) results.push({ key, kind, date, hit, title: title || body.slice(0, 80), text, href: url });
+      if (!text || !holds(text)) return;
+      if (patterns.length < terms.length && firstHit(normalize(text), terms) < 0) return;
+      results.push({ key, kind, date, title: title || body.slice(0, 80), text, href: url });
     };
     const items = (list, kind, url = href) => { for (const x of list ?? []) { add(kind, x.text, [x.notes, x.waitingNote, x.review].filter(Boolean).join(' '), url, dated ? id : x.due || x.created?.slice(0, 10)); items(x.steps, kind, url); } };
     if (dated) {
@@ -104,7 +127,7 @@ export function search(db, user, query, limit = 50) {
   const rank = result => (result.rank ??= sortDate(result.date));
   return results.sort((a,b) => rank(b).localeCompare(rank(a)) || a.key.localeCompare(b.key))
     .slice(0, Math.max(1, Math.min(100, Number(limit) || 50)))
-    .map(({ key, kind, date, title, text, hit, href }) => ({
-      key, kind, ...(date ? { date } : {}), title, snippet: excerpt(text, hit), href,
+    .map(({ key, kind, date, title, text, href }) => ({
+      key, kind, ...(date ? { date } : {}), title, snippet: snippet(text, terms), href,
     }));
 }

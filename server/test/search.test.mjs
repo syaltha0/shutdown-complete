@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../src/db.mjs';
-import { normalize, search, snippet } from '../src/search.mjs';
+import { normalize, search, snippet, termPattern } from '../src/search.mjs';
 test('Turkish case, accents and dotted/dotless i', () => {
   assert.equal(normalize('Iİıi ŞĞÇÖÜ'), 'iiii sgcou');
 });
@@ -110,4 +110,33 @@ test('snippets use the same contextual lowercase as the full search and preserve
 test('long ASCII snippets center on the first match regardless of query order', () => {
   const text = 'x'.repeat(8000) + 'first second' + 'y'.repeat(200);
   assert.equal(snippet(text, ['second', 'first']), '…' + 'x'.repeat(30) + 'first second' + 'y'.repeat(38) + '…');
+});
+test('looking in text that is not folded finds what folding it finds', () => {
+  const pieces = [...'aAiIİıŞşsSçcğgÖoüz09-&.*(]^/âéK≠Σ ', '\u0307', '\u0327', '\u0301', '🙂'];
+  let seed = 11;
+  const pick = (n) => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) % n;
+  const write = (n) => Array.from({ length: n }, () => pieces[pick(pieces.length)]).join('');
+  let found = 0;
+  for (let i = 0; i < 20_000; i++) {
+    const text = write(pick(14));
+    const term = normalize(pick(2) ? text.slice(pick(5), 5 + pick(6)) : write(1 + pick(3))).trim().split(/\s+/)[0];
+    const pattern = term && termPattern(term);
+    if (!pattern) continue;
+    const there = normalize(text).includes(term);
+    if (there) found++;
+    assert.equal(pattern.test(text), there, JSON.stringify([text, term]));
+    if (there) assert.ok(pattern.test(JSON.stringify(text)));
+  }
+  assert.ok(found > 2000);
+  // only what lies below the CJK blocks can be read as ASCII
+  for (let code = 0x3000; code < 0x110000; code++) {
+    if (code >= 0xd800 && code < 0xe000) continue;
+    if (/[ -~]/.test(normalize(String.fromCodePoint(code)))) assert.fail(code.toString(16));
+  }
+});
+test('quotes, backslashes and the separator are found although stored JSON writes them differently', () => {
+  const db = openDb(':memory:'), a = db.users.create({ email: 'a@test.dev', name: 'A', password: 'hash' }).id;
+  db.docs.put(a, 'inbox', { items: [{ id: 'q', text: 'Say "çay"', notes: 'C:\\İş\\plan' }, { id: 'z', text: 'other' }], lists: [] }, 0);
+  for (const query of ['"cay"', 'say "çay', 'c:\\is', 'cay" ·', 'IS\\PLAN', 'c: pla']) assert.deepEqual(search(db, a, query).map((r) => r.title), ['Say "çay"'], query);
+  for (const query of ['"plan"', 'notes', '":"']) assert.equal(search(db, a, query).length, 0, query);
 });
