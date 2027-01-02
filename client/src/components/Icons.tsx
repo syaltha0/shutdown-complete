@@ -135,6 +135,9 @@ export const IconLeft = () => (
 export const IconRight = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M8 5l5 5-5 5" /></svg>
 );
+export const IconCheck = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg>
+);
 export const IconPlus = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true" {...P}><path d="M10 4v12M4 10h12" /></svg>
 );

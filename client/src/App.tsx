@@ -65,6 +65,9 @@ const MustChange = later(() => import('./screens/Auth'), 'MustChange', 'signedOu
 const AppSignIn = later(() => import('./screens/Auth'), 'AppSignIn', 'signedOut');
 const Welcome = later(() => import('./screens/Welcome'), 'Welcome', 'signedOut');
 const WeekPlan = later(() => import('./screens/WeekPlan'), 'WeekPlan');
+const DayPlan = later(() => import('./screens/plan/DayPlan'), 'DayPlan');
+const LongPlan = later(() => import('./screens/plan/LongPlan'), 'LongPlan', 'longTerm');
+const YearPlan = later(() => import('./screens/plan/YearPlan'), 'YearPlan', 'longTerm');
 const WeekReview = later(() => import('./screens/WeekReview'), 'WeekReview');
 const Boards = later(() => import('./screens/boards/Projects'), 'Boards', 'boards');
 const LegacyBoard = later(() => import('./screens/boards/Project'), 'LegacyBoard', 'boards');
@@ -306,7 +309,13 @@ function route(path: string, startScreen?: string) {
     case 'month': if (MONTH.test(arg)) return { nav: 'month', el: <Month id={arg} key={arg} /> }; break;
     case 'year': if (/^[1-9]\d{3}$/.test(arg)) return { nav: 'year', el: <Year id={arg} key={arg} /> }; break;
     case 'quarter': if (/^\d{4}-Q[1-4]$/.test(arg)) return { nav: 'quarter', el: <Quarter id={arg} key={arg} /> }; break;
-    case 'plan': if (/^\d{4}-W\d{2}$/.test(arg)) return { nav: 'week', el: <WeekPlan id={arg} key={arg} /> }; break;
+    case 'plan':
+      if (/^\d{4}-W\d{2}$/.test(arg)) return { nav: 'week', el: <WeekPlan id={arg} key={arg} /> };
+      if (DATE.test(arg)) return { nav: 'day', el: <DayPlan date={arg} key={arg} /> };
+      if (MONTH.test(arg)) return { nav: 'month', el: <LongPlan scale="month" id={arg} key={arg} /> };
+      if (/^\d{4}-Q[1-4]$/.test(arg)) return { nav: 'quarter', el: <LongPlan scale="quarter" id={arg} key={arg} /> };
+      if (/^[1-9]\d{3}$/.test(arg)) return { nav: 'year', el: <YearPlan id={arg} key={arg} /> };
+      break;
     case 'review': if (/^\d{4}-W\d{2}$/.test(arg)) return { nav: 'week', el: <WeekReview id={arg} key={arg} /> }; break;
     case 'focus': return { nav: 'focus', el: <Focus /> };
     // the task lists (the old inbox's address leads there too); the part after it is the list or collection shown

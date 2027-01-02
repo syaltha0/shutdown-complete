@@ -1,5 +1,5 @@
 import { foldSearch } from '../../../server/src/search-text.mjs';
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { FirstUse } from '../components/FirstUse';
 import { BillsSample } from '../components/firstUseSamples';
 import { confirmAction } from '../components/ConfirmDialog';
@@ -7,8 +7,8 @@ import { IconArchive, IconCaret, IconOk, IconSearch, IconX, IconLeft, IconPencil
 import { Segmented } from '../components/Segmented';
 import { OverlayDialog } from '../components/OverlayDialog';
 import {
-  addBillDays, defaultBillCurrency, dueIn, dueTotals, isAutopaid, isOverdue, isPaid, occurrences,
-  parseBillAmount, paymentCutoff, paymentPreview, recurringTotals, trimPayments,
+  addBillDays, defaultBillCurrency, dueIn, dueTotals, isAutopaid, isOverdue, isPaid,
+  paymentCutoff, recurringTotals, trimPayments,
   type Bill, type BillDue, type BillsDoc,
 } from '../lib/bills';
 import { addMonths, fmtDay, monthOf, monthRange, shortDate, toISODate } from '../lib/dates';
@@ -18,12 +18,10 @@ import { uid } from '../lib/model';
 import { useDoc } from '../lib/useDoc';
 import { useListMotion } from '../lib/motion';
 import '../styles/bills.css';
+import { BillEditor, type BillFields } from './BillEditor';
 
 const emptyBills = (): BillsDoc => ({ currency: defaultBillCurrency(T().locale), items: [] });
 const currencies = Intl.supportedValuesOf('currency');
-const cycles = ['weekly', 'monthly', 'quarterly', 'yearly'] as const;
-const kinds = ['bill', 'subscription'] as const;
-type BillFields = Omit<Bill, 'id' | 'paid' | 'archived'>;
 
 const scopes = ['all', 'bill', 'subscription', 'archive'] as const;
 
@@ -58,107 +56,6 @@ function CurrencyPicker({ currency, select, close }: {
         <b>{code}</b><span>{name}</span>{currency === code && <IconOk />}
       </button>)}
       {!matches.length && <p role="status">{w.noCurrency}</p>}
-    </div>
-  </OverlayDialog>;
-}
-
-function BillEditor({ bill, start, today, currency, onSave, onClose }: {
-  bill: Bill | null;
-  /** a new bill begun from one of the suggestions */
-  start?: Pick<Bill, 'name' | 'kind'>;
-  today: string;
-  currency: string;
-  onSave: (fields: BillFields) => void;
-  onClose: () => void;
-}) {
-  const t = useT();
-  const w = t.bills;
-  const [initialDate] = useState(() => bill
-    ? occurrences({ ...bill, archived: false }, today, addBillDays(today, 366))[0] ?? bill.anchor
-    : today);
-  const [kind, setKind] = useState(bill?.kind ?? start?.kind ?? 'bill');
-  const [endsOn, setEndsOn] = useState(bill?.endsOn ?? '');
-  const [nextDue, setNextDue] = useState(initialDate);
-  const [cycle, setCycle] = useState(bill?.cycle ?? 'monthly');
-  const [error, setError] = useState('');
-  // Editing an amount or note must not turn a short month's due date into the recurring anchor.
-  const anchor = bill && cycle === bill.cycle && nextDue === initialDate ? bill.anchor : nextDue;
-
-  const preview = nextDue.length === 10 ? paymentPreview({ anchor, cycle, endsOn }, today) : [];
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const name = String(form.get('name')).trim();
-    const amount = parseBillAmount(String(form.get('amount')));
-    if (!name || amount == null) {
-      setError(!name ? w.nameRequired : w.invalidAmount);
-      return;
-    }
-    onSave({
-      name, amount, cycle, anchor,
-      kind,
-      autopay: form.has('autopay'),
-      note: String(form.get('note')).trim() || undefined,
-      endsOn: endsOn || undefined,
-    });
-  }
-
-  return <OverlayDialog title={bill ? w.editBill : w.addBill} onClose={onClose} className="bills-dialog"
-    form={{ onSubmit: submit }} footer={<>
-      <button className="btn" type="button" onClick={onClose}>{t.cancel}</button>
-      <button className="btn primary" type="submit">{w.save}</button>
-    </>}>
-    <div className="bills-fields">
-      <Segmented className="bills-wide" role="group" aria-label={w.kind}>
-        {kinds.map(k => <button type="button" key={k} aria-pressed={kind === k}
-          onClick={() => setKind(k)}>{w.kinds[k]}</button>)}
-      </Segmented>
-      <label className="bill-field">{w.name}
-        <input className="input" name="name" defaultValue={bill?.name ?? start?.name} required maxLength={120}
-          placeholder={w.nameHint[kind]} data-overlay-focus={start ? undefined : true} />
-      </label>
-      <label className="bill-field">{w.amount(currency)}
-        <input className="input num" name="amount" inputMode="decimal" data-overlay-focus={start ? true : undefined} defaultValue={bill ? Number(bill.amount.toFixed(2)) : undefined}
-          placeholder={new Intl.NumberFormat(t.locale, { minimumFractionDigits: 2 }).format(0)} required />
-      </label>
-      <div className="bill-field bills-wide">
-        <span>{w.cycle}</span>
-        <Segmented role="group" aria-label={w.cycle}>
-          {cycles.map(c => <button type="button" key={c} aria-pressed={cycle === c}
-            onClick={() => setCycle(c)}>{w.cycles[c]}</button>)}
-        </Segmented>
-      </div>
-      <label className="bill-field">{w.nextDue}
-        <span className="bill-date">
-          <input className="input" type="date" name="anchor" required min="0001-01-01" max="9999-12-31"
-            aria-label={w.nextDue} value={nextDue} onChange={e => setNextDue(e.target.value)} />
-          {nextDue && <span aria-hidden="true">{fmtDay(nextDue, { day: 'numeric', month: 'long', year: 'numeric' })}</span>}
-        </span>
-      </label>
-      <label className="bills-autopay">
-        {w.autopay}<input className="switch" type="checkbox" name="autopay" defaultChecked={bill?.autopay} />
-      </label>
-      <div className="bills-wide bill-preview" aria-live="polite">
-        <span className="bills-muted">{w.preview}</span>
-        {preview.length ? <ol>{preview.map(date => <li key={date}>
-          <time dateTime={date}>{fmtDay(date, { day: 'numeric', month: 'short', year: 'numeric' })}</time>
-        </li>)}</ol> : <span>{w.noDates}</span>}
-      </div>
-      <details className="bills-wide bill-extras" open={!!(bill?.endsOn || bill?.note)}>
-        <summary>{w.extraFields}<IconCaret /></summary>
-        <label className="bill-field">{w.endsOn}
-          <span className="bill-date">
-            <input className="input" type="date" name="endsOn" max="9999-12-31" aria-label={w.endsOn}
-              min={anchor || '0001-01-01'} value={endsOn} onChange={e => setEndsOn(e.target.value)} />
-            <span aria-hidden="true">{endsOn ? fmtDay(endsOn, { day: 'numeric', month: 'long', year: 'numeric' }) : w.noEnd}</span>
-          </span>
-        </label>
-        <label className="bill-field">{w.note}
-          <textarea className="input" name="note" rows={2} maxLength={1000} defaultValue={bill?.note} />
-        </label>
-      </details>
-      {error && <p className="bills-wide bills-error" role="alert">{error}</p>}
     </div>
   </OverlayDialog>;
 }
@@ -283,12 +180,13 @@ export function Bills() {
     offerUndo(w.paymentChanged(bill.name, shortDate(date), !wasPaid), () => setPaid(wasPaid));
   }
 
-  function save(fields: BillFields) {
+  function save(fields: BillFields, another: boolean) {
     const id = editor?.bill?.id;
     void updateItems(list => id
       ? list.map(item => item.id === id ? { ...item, ...fields } : item)
       : [...list, { ...fields, id: uid(), paid: [] }]);
     if (!id) resetFilters();
+    if (another) return;
     setEditor(undefined);
     if (!items.length) requestAnimationFrame(() => document.getElementById('bills-add')?.focus());
   }
@@ -424,6 +322,6 @@ export function Bills() {
       if (code !== currency) void update(doc => ({ ...doc, currency: code, items: trimPayments(doc.items, cutoff) }));
       setCurrencyOpen(false);
     }} />}
-    {editor && <BillEditor bill={editor.bill} start={editor.start} today={today} currency={currency} onSave={save} onClose={() => setEditor(undefined)} />}
+    {editor && <BillEditor bill={editor.bill} start={editor.start} taken={items.map(item => item.name)} today={today} currency={currency} onSave={save} onClose={() => setEditor(undefined)} />}
   </div>;
 }

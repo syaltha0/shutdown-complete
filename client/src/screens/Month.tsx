@@ -182,6 +182,7 @@ export function Month({ id }: { id: string }) {
             {MONTH_LAYOUTS.map(value => <option key={value} value={value}>{T.monthLayout[value]}</option>)}
           </select>
           <SaveStamp status={status} />
+          {id >= monthOf(t) && <a className={`btn${month && !month.plannedAt ? ' primary' : ''}`} href={`/plan/${id}`} onClick={onLinkClick}>{month?.plannedAt ? T.weekPlan.replan : T.planFlow.month.start}</a>}
           {featureOn(settings, 'exams') && <button type="button" className="btn" onClick={() => setExamOpen({ exam: null })}>{T.examPlan}</button>}
           <button type="button" className="btn icon hide-phone" onClick={() => window.print()} aria-label={T.printPage} title={T.printPage}><IconPrint /></button>
           <div className="stepper">

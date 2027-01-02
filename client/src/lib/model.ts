@@ -284,6 +284,8 @@ export interface MonthDoc extends PlanDoc {
   dates: { id: string; date: string; text: string }[];
   /** goal id -> the month it was carried to, or 'left' when it was let go */
   carried?: Record<string, string>;
+  /** when the month was planned with the planning steps */
+  plannedAt?: string;
 }
 
 export interface WeekDoc extends PlanDoc {
@@ -306,10 +308,12 @@ export interface QuarterDoc extends PlanDoc {
   nextReview?: string;
   /** goal id -> the quarter it was carried forward to */
   carried?: Record<string, string>;
+  /** when the quarter was planned with the planning steps */
+  plannedAt?: string;
 }
 
 /** The year document: the review answers and an optional intention that quarter goals can serve (`up` = key `year:YYYY`, id `intention`). */
-export interface YearDoc { good: string; change: string; less?: string; intention?: string }
+export interface YearDoc { good: string; change: string; less?: string; intention?: string; /** when the year was planned with the planning steps */ plannedAt?: string }
 export const YEAR_INTENTION = 'intention';
 
 export interface MetricDef {

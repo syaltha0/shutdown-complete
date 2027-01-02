@@ -66,6 +66,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   if(user.isAdmin) commands.push({id:'server-status',label:T.serverStatus.title,run:()=>navigate('/settings/status')});
   commands.push({id:'agenda',label:T.calendarViews.agenda,keywords:'agenda ajanda',shortcut:'A',run:()=>navigate('/agenda')});
   commands.push({id:'plan',label:T.keys.planWeek,keywords:other?.keys.planWeek,shortcut:'P',run:()=>navigate(`/plan/${weekOf(t)}`)}, {id:'review',label:T.review.open,keywords:other?.review.open,run:()=>navigate(`/review/${weekOf(t)}`)});
+  const plans = [['day', t], ...(featureOn(settings, 'longTerm') ? [['month', t.slice(0, 7)], ['quarter', quarterOf(t)], ['year', t.slice(0, 4)]] : [])] as ['day' | 'month' | 'quarter' | 'year', string][];
+  for (const [scale, id] of plans) commands.push({ id: `plan-${scale}`, label: T.planFlow[scale].start, keywords: other?.planFlow[scale].start, run: () => navigate(`/plan/${id}`) });
   const add = (id: keyof typeof P, run: () => unknown, available = true) => { if (available) commands.push({id, label: String(P[id]), keywords:other && String(other.palette[id]),run}); };
   add('start',()=>startFocus({blockId:null,label:'',minutes:settingsFocus(settings).focusMin,ifIdle:true}),!active);
   add('pause',()=>pauseFocus(key),!!active && !active.roomId && !locked && active.pausedLeft == null);
