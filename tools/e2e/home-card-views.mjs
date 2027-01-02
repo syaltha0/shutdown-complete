@@ -44,6 +44,8 @@ try {
   check('a small streak shows a week of squares and no month figures', await count('.b-streak-days > a') === 7 && await count('.b-streak-stats') === 0);
   check('habits without the week and the runs', await page.locator('.b-habit-week').first().evaluate(el => getComputedStyle(el).display === 'none')
     && await page.locator('.b-habit-run').first().evaluate(el => getComputedStyle(el).display === 'none'));
+  check('hidden habit history leaves no day cells or streak text', await count('.b-habit-week > span') === 0
+    && (await page.locator('.b-habit-run').allTextContents()).every(text => text === ''));
   check('last days as a list of tasks', await count('.b-recent-list li') === 7 && await count('.b-recent .b-bars') === 0);
   check('weeks as one bar a week', await count('.b-weekbars > a') === 8 && await count('.b-heatmap') === 0);
   const dayTicks = await page.locator('.b-timeline .b-ticks span').allInnerTexts();
