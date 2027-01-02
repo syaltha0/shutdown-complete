@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
@@ -280,6 +281,6 @@ private val CARRIED = 96.dp
             }
         }
         card(R.string.w_firstUse_boards_lists_1_cards_0, R.string.w_firstUse_boards_labels_1, steps = if (moment > 0) "4/4" else "3/4", over = moved,
-            modifier = Modifier.offset(x = 7.dp + (column + 8.dp) * way, y = 7.dp + 26.dp).width(column - 14.dp).height(CARRIED).graphicsLayer { rotationZ = 10 * way * (1 - way); val s = 1 + .16f * way * (1 - way); scaleX = s; scaleY = s })
+            modifier = Modifier.offset { IntOffset((7.dp + (column + 8.dp) * way).roundToPx(), 33.dp.roundToPx()) }.width(column - 14.dp).height(CARRIED).graphicsLayer { rotationZ = 10 * way * (1 - way); val s = 1 + .16f * way * (1 - way); scaleX = s; scaleY = s })
     }
 }
