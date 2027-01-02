@@ -13,31 +13,61 @@ export function cycleHabit(h: MetricDef, doc: DayDoc): DayDoc {
   const state = habitState(h, doc);
   return { ...doc, metrics: { ...doc.metrics, [h.id]: state === 'empty' }, skippedHabits: [...(doc.skippedHabits ?? []).filter(id => id !== h.id), ...(state === 'done' ? [h.id] : [])] };
 }
-/** Weekly quotas use whole ISO weeks; skips reduce available opportunities, never the quota below completed work. */
-export function habitStats(h: MetricDef, dates: string[], get: (date: string) => DayDoc | null | undefined, today: string) {
-  const eligible = dates.filter(d => d <= today && planned(h, d));
-  let done = 0, total = 0;
-  const groups = new Map<string,{d:string; mode?:string; count?:number}>();
-  for (const date of eligible) {
-    const f = ruleAt(h,date).frequency, d = f?.mode === 'weekly' ? monday(date) : f?.mode === 'monthly' ? date.slice(0,7)+'-01' : date;
-    groups.set(`${d}:${JSON.stringify(f ?? {})}`,{d,mode:f?.mode,count:f?.count});
+type ReadDay = (date: string) => DayDoc | null | undefined;
+type Frequency = NonNullable<MetricDef['frequency']>;
+
+/** A quota applies to the entire period, including dates outside the displayed range.
+ * Future opportunities still count toward the target, but only past skips reduce it. */
+function quotaStats(h: MetricDef, first: string, f: Frequency, get: ReadDay, today: string) {
+  const length = f.mode === 'monthly' ? new Date(Number(first.slice(0, 4)), Number(first.slice(5, 7)), 0).getDate() : 7;
+  let available = 0, done = 0, date = first;
+  for (let i = 0; i < length; i++) {
+    date = i ? shift(first, i) : first;
+    if (!planned(h, date)) continue;
+    if (h.ruleHistory?.length) {
+      const effective = ruleAt(h, date).frequency;
+      if (effective?.mode !== f.mode || effective.count !== f.count) continue;
+    }
+    const state = date <= today ? habitState(h, get(date), date) : 'empty';
+    if (state !== 'skipped') available++;
+    if (state === 'done') done++;
   }
-  const results = [...groups.values()].map(({d,mode,count}) => {
-    const monthly = mode === 'monthly', quota = monthly || mode === 'weekly';
-    const length = monthly ? new Date(Number(d.slice(0,4)),Number(d.slice(5,7)),0).getDate() : 7;
-    const all = quota ? Array.from({length},(_,i) => shift(d,i)).filter(x => planned(h,x) && ruleAt(h,x).frequency?.mode === mode && ruleAt(h,x).frequency?.count === count) : [d];
-    const ds = all.filter(x => x <= today);
-    const n = ds.filter(x => habitState(h, get(x), x) === 'done').length;
-    const available = ds.filter(x => habitState(h, get(x)) !== 'skipped').length;
-    const target = quota ? Math.max(0, Math.min(Math.max(1, count ?? 1), all.length - ds.filter(x => habitState(h, get(x),x) === 'skipped').length)) : available;
-    done += Math.min(n, target); total += target;
-    return { d, neutral: target === 0, complete: n >= target, pending: quota ? shift(d, length-1) >= today : d === today };
-  });
-  let streak = 0;
-  for (const r of results.reverse()) {
-    if (r.neutral) continue;
-    if (r.complete) streak++;
-    else if (!r.pending) break;
+  const target = Math.min(Math.max(1, f.count ?? 1), available);
+  return { done: Math.min(done, target), target, last: date };
+}
+
+export function habitStats(h: MetricDef, dates: string[], get: ReadDay, today: string) {
+  const seen = new Set<string>();
+  let done = 0, total = 0, streak = 0;
+  let weekStart = '', weekEnd = '';
+  for (const date of dates) {
+    if (date > today || !planned(h, date)) continue;
+    const f = ruleAt(h, date).frequency;
+    if (f?.mode === 'weekly' || f?.mode === 'monthly') {
+      if (f.mode === 'weekly' && (date < weekStart || date > weekEnd)) {
+        weekStart = monday(date);
+        weekEnd = shift(weekStart, 6);
+      }
+      const first = f.mode === 'weekly' ? weekStart : date.slice(0, 7) + '-01';
+      // A rule change can split a week or month into distinct quotas.
+      const key = h.ruleHistory?.length ? `${first}:${JSON.stringify(f)}` : first;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const unit = quotaStats(h, first, f, get, today);
+      if (!unit.target) continue;
+      total += unit.target;
+      done += unit.done;
+      if (unit.done >= unit.target) streak++;
+      else if (unit.last < today) streak = 0;
+    } else {
+      if (seen.has(date)) continue;
+      seen.add(date);
+      const doc = get(date);
+      if (habitState(h, doc) === 'skipped') continue;
+      total++;
+      if (habitState(h, doc, date) === 'done') { done++; streak++; }
+      else if (date < today) streak = 0;
+    }
   }
   return { done, total, streak, rate: total ? done / total : 0 };
 }

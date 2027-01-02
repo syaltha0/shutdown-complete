@@ -82,3 +82,24 @@ test('weekly tones follow ISO weeks across display columns and skip weeks with n
     assert.ok(reads <= 364 + 2 * 7 * 3, 'only the two marked weeks need quota reads');
   }
 });
+
+test('a changed quota splits a week while duplicate dates and future skips add no work', () => {
+  const habit = {
+    ...h, frequency: { mode: 'weekly', count: 3 },
+    ruleHistory: [{ from: days[3], frequency: { mode: 'weekly', count: 2 } }],
+  };
+  const reads = [];
+  const stats = habitStats(habit, [days[1], days[1], days[3], days[4], days[6]], date => {
+    reads.push(date);
+    return doc([days[0], days[1], days[3]].includes(date), date > days[4]);
+  }, days[4]);
+  assert.deepEqual(stats, { done: 3, total: 5, streak: 1, rate: 0.6 });
+  assert.deepEqual(reads, days.slice(0, 5));
+});
+
+test('a single selected date counts the full month including leap day and skips', () => {
+  const habit = { ...h, frequency: { mode: 'monthly', count: 30 } };
+  const selected = ['2028-02-14', '2028-02-15'];
+  const stats = habitStats(habit, selected, date => doc(date !== '2028-02-05', date === '2028-02-05'), '2028-03-01');
+  assert.deepEqual(stats, { done: 28, total: 28, streak: 1, rate: 1 });
+});
