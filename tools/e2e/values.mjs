@@ -38,6 +38,9 @@ try {
   assert.equal(await cell(waste, after).isDisabled(), true, 'the future is locked');
   await p.getByText('2 gün işaretli').waitFor({ state: 'attached' });
   const weekAddress = p.url();
+  // Monday to Thursday, two of them marked: half a bar, not two sevenths
+  const bars = p.locator('.vl-list li').first().locator('.vl-trend i');
+  assert.equal(await bars.last().evaluate(el => el.style.height), '50%', 'this week is measured by the days there have been'); assert.equal(await bars.first().getAttribute('data-empty'), 'true');
   const todayCell = cell(waste, t);
   await todayCell.focus();
   await p.keyboard.press('ArrowRight');
@@ -107,11 +110,22 @@ try {
   await p.setViewportSize({ width: 1440, height: 900 });
   const d = await doc('day:' + t); await api.put('day:' + t, { ...d, metrics: { ...d.metrics, deep: 1.5 } });
   for (const [w, h] of [[390, 844], [1440, 900]]) {
-    await p.setViewportSize({ width: w, height: h }); await p.goto(s.url + '/day'); await p.locator('.day-value').filter({ hasText: focus }).waitFor();
+    await p.setViewportSize({ width: w, height: h }); await p.goto(s.url + '/day'); await p.locator('.vl-line').filter({ hasText: focus }).waitFor();
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the day fits at ' + w);
+    if (w === 390) for (const width of [390, 360]) {
+      await p.setViewportSize({ width, height: h });
+      const tops = await p.locator('.day-title .title-actions').evaluate(el => [...el.querySelectorAll('.btn')].filter(x => x.offsetParent).map(x => Math.round(x.getBoundingClientRect().top + x.offsetHeight / 2)));
+      assert.ok(tops.length >= 5 && Math.max(...tops) - Math.min(...tops) <= 2, `the day's actions are on one row at ${width}: ${tops}`);
+    }
     await p.screenshot({ path: `${shots}/day-${w}.png` });
   }
-  await p.goto(s.url + '/day/' + before); await p.locator('.day-title').waitFor(); assert.equal(await p.locator('.day-value').count(), 0, 'only on today');
+  for (const [w, h] of [[390, 844], [1440, 900]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.goto(s.url + '/review/2026-W48'); await p.locator('.wr-value').filter({ hasText: '0 gün işaretli' }).waitFor(); await p.locator('.wr-stats').waitFor();
+    assert.ok((await p.locator('.wr-value').innerText()).includes(focus)); assert.ok((await p.locator('.wr-value').innerText()).includes('Gelecek hafta: '));
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the review fits at ' + w);
+    await p.screenshot({ path: `${shots}/review-${w}.png` });
+  }
+  await p.goto(s.url + '/day/' + before); await p.locator('.day-title').waitFor(); assert.equal(await p.locator('.vl-line').count(), 0, 'only on today');
   await p.goto(s.url + '/shutdown'); const list = p.locator('.vl-today'); await list.waitFor();
   assert.equal(await list.locator('input:checked').count(), 1, 'the shutdown shows today');
   assert.ok((await list.locator('label').first().innerText()).startsWith(focus), 'the week’s value comes first');

@@ -53,6 +53,8 @@ export function Values({ week }: { week: string }) {
   };
   const archive = (value: ValueDef) => leave(V.archivedNow(value.name), (list) => list.map((v) => v.id === value.id ? { ...v, archived: true } : v),
     (list) => list.map((v) => v.id === value.id ? { ...v, archived: undefined } : v));
+  // the days of each week there have been: today counts once something is marked on it
+  const lived = weeks.map((w) => w.filter((d) => d < t || (d === t && values.some((v) => valueKept(get(d), v.id)))).length);
   // Tab reaches the marks once, at today (or the week's last open day); arrows go on from there
   const stop = Math.max(0, days.findLastIndex((d) => d <= t));
   const [chosen, setPicked] = useState(stop), picked = Math.min(chosen, stop);
@@ -100,7 +102,7 @@ export function Values({ week }: { week: string }) {
             return <button key={d} type="button" className="vl-cell" data-cell={`${row}:${col}`} data-roving tabIndex={row === 0 && col === (narrow ? picked : stop) ? 0 : -1} aria-pressed={on} disabled={!docs || d > t} aria-label={`${v.name}, ${longDate(d)}`}
               onKeyDown={(e) => arrows(e, row, col)} onClick={() => updateKey<DayDoc>(`day:${d}`, emptyDay, (x) => toggleValue(x, v.id))}><i /></button>;
           })}
-          {!narrow && <span className="vl-trend" aria-hidden="true">{counts.map((n, i) => <i key={i} style={{ height: n ? `${n / 7 * 100}%` : undefined }} />)}</span>}
+          {!narrow && <span className="vl-trend" aria-hidden="true">{counts.map((n, i) => <i key={i} data-empty={!n || undefined} style={{ height: n ? `${n / lived[i] * 100}%` : undefined }} />)}</span>}
           {docs && <span className="sr-only">{V.keptDays(kept)}</span>}
         </li>;
       })}</ul>
