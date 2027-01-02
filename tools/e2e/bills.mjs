@@ -1,6 +1,7 @@
 // npm run build && node tools/e2e/bills.mjs [--shots]
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { launch } from '../lib/browser.mjs';
@@ -17,7 +18,7 @@ try {
   const enabled = { ...settings, features: { ...settings.features, bills: true } };
   await api.put('settings', enabled);
   browser = await launch();
-  const context = await browser.newContext({
+  const context = await browser.newContext({ bypassCSP: true,
     viewport: { width: 1440, height: 900 },
     locale: 'en-GB', timezoneId: 'UTC', colorScheme: 'light', reducedMotion: 'reduce', hasTouch: true,
   });
@@ -113,6 +114,14 @@ try {
   await addSheet.getByLabel('Amount (EUR)').fill('12,50');
   assert.equal(await addSheet.locator('.bill-preview-head b').innerText(), `${eur(150)} a year`);
   assert.equal(await addSheet.locator('.bills-error').count(), 0);
+  await page.addScriptTag({ content: readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8') });
+  for (const [width, colorScheme] of [[1440, 'light'], [390, 'dark']]) {
+    await page.setViewportSize({ width, height: 900 }); await page.emulateMedia({ colorScheme });
+    await page.waitForFunction(theme => document.documentElement.dataset.theme === theme, colorScheme);
+    assert.deepEqual(await page.evaluate(async () => (await window.axe.run('.bills-dialog', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }))
+      .violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.html.slice(0, 160)}`))), []);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 }); await page.emulateMedia({ colorScheme: 'light' });
   await capture('add-sheet-filled');
   await addSheet.getByRole('group', { name: 'Type' }).getByRole('button', { name: 'Subscription' }).click();
   await dialog('Add a subscription').waitFor();

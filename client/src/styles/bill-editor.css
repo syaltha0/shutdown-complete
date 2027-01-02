@@ -1,38 +1,39 @@
-/* The form that adds or edits a bill (screens/BillEditor.tsx); its shared field rules are in bills.css. */
-.bill-another { margin-inline-end: auto; }
-.bill-saved { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-small); overflow-wrap: anywhere; }
-.bill-saved:empty { position: absolute; }
-.bill-saved svg { flex: none; width: 16px; height: 16px; color: var(--positive); }
-.bill-field .input[aria-invalid="true"] { border-color: var(--negative); }
-.bill-field .bills-error { font-size: var(--fs-small); line-height: 1.35; }
-.bill-money { position: relative; display: block; }
-.bill-money > span { position: absolute; inset-block: 0; left: 12px; display: flex; align-items: center; color: var(--muted); font-size: 15px; pointer-events: none; }
-.bill-money .input { padding-left: calc(20px + var(--symbol) * 1.3); }
-.bill-money.after > span { left: auto; right: 12px; }
-.bill-money.after .input { padding-left: 12px; padding-right: calc(20px + var(--symbol) * 1.3); }
+/* The form that adds or edits a bill (screens/BillEditor.tsx); its shared field rules are in bills.css,
+   which may load after this file: every rule here is under .bills-dialog to win over them. */
+.bills-dialog .bill-another { margin-inline-end: auto; }
+.bills-dialog .bill-saved { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-small); overflow-wrap: anywhere; }
+.bills-dialog .bill-saved:empty { position: absolute; }
+.bills-dialog .bill-saved svg { flex: none; width: 16px; height: 16px; color: var(--positive); }
+.bills-dialog .bill-field .input[aria-invalid="true"] { border-color: var(--negative); }
+.bills-dialog .bill-field .bills-error { font-size: var(--fs-small); line-height: 1.35; }
+.bills-dialog .bill-money { position: relative; display: block; }
+.bills-dialog .bill-money > span { position: absolute; inset-block: 0; left: 12px; display: flex; align-items: center; color: var(--muted); font-size: 15px; pointer-events: none; }
+.bills-dialog .bill-money .input { padding-left: calc(20px + var(--symbol) * 1.3); }
+.bills-dialog .bill-money.after > span { left: auto; right: 12px; }
+.bills-dialog .bill-money.after .input { padding-left: 12px; padding-right: calc(20px + var(--symbol) * 1.3); }
 /* the written date stands where the browser's own digits would, on whatever ground the box has */
-.bill-date input:not(:focus):has(+ span) { color: transparent; }
-.bill-date input:not(:focus)::-webkit-datetime-edit { opacity: 0; }
-.bill-date input:not(:focus) + span { background: none; }
-.bill-names { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -8px; }
-.bill-names button { min-height: 30px; padding: 0 11px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); font: inherit; font-size: var(--fs-small); cursor: pointer; }
-.bill-names button:hover { border-color: var(--control); color: var(--text); }
-.bill-names button[aria-pressed="true"] { border-color: var(--text); color: var(--text); }
+.bills-dialog .bill-date input:not(:focus):has(+ span) { color: transparent; }
+.bills-dialog .bill-date input:not(:focus)::-webkit-datetime-edit { opacity: 0; }
+.bills-dialog .bill-date input:not(:focus) + span { background: none; }
+.bills-dialog .bill-names { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -8px; }
+.bills-dialog .bill-names button { min-height: 30px; padding: 0 11px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); font: inherit; font-size: var(--fs-small); cursor: pointer; }
+.bills-dialog .bill-names button:hover { border-color: var(--control); color: var(--text); }
+.bills-dialog .bill-names button[aria-pressed="true"] { border-color: var(--text); color: var(--text); }
 .bills-dialog .bills-autopay { align-self: start; margin-top: 20px; gap: 16px; }
-.bills-autopay > span { display: grid; gap: 2px; }
-.bills-autopay small { line-height: 1.3; }
-.bill-preview-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
-.bill-preview-head b { font-weight: 500; }
-.bill-preview ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
-.bill-preview li { display: grid; gap: 1px; }
-.bill-preview time { font-size: var(--fs-body); }
-.bill-preview p { margin: 4px 0 0; }
-.bill-late { font-weight: 500; }
-.bill-extras > .bill-field:last-child { padding-bottom: 2px; }
+.bills-dialog .bills-autopay > span { display: grid; gap: 2px; }
+.bills-dialog .bills-autopay small { line-height: 1.3; }
+.bills-dialog .bill-preview-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.bills-dialog .bill-preview-head b { font-weight: 500; }
+.bills-dialog .bill-preview ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
+.bills-dialog .bill-preview li { display: grid; gap: 1px; }
+.bills-dialog .bill-preview time { font-size: var(--fs-body); }
+.bills-dialog .bill-preview p { margin: 4px 0 0; }
+.bills-dialog .bill-late { font-weight: 500; }
+.bills-dialog .bill-extras > .bill-field:last-child { padding-bottom: 2px; }
 @media (max-width: 520px) {
   .bills-dialog .bills-autopay { margin-top: 0; }
-  .bill-names { margin-top: 0; }
-  .bill-another { order: 1; flex: 1 0 100%; margin: 0; }
+  .bills-dialog .bill-names { margin-top: 0; }
+  .bills-dialog .bill-another { order: 1; flex: 1 0 100%; margin: 0; }
   .bills-dialog .overlay-footer .btn:not(.bill-another) { flex: 1; }
 }
-@media (pointer: coarse) { .bill-names button { min-height: 44px; padding-inline: 14px; } }
+@media (pointer: coarse) { .bills-dialog .bill-names button { min-height: 44px; padding-inline: 14px; } }
